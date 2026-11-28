@@ -1,4 +1,4 @@
-// Issue 857, slice 0: a one-off "language probe" (owner, 2026-11-28, about 4 upstream calls). On Sun
+// Issue 857, slice 0: a one-off "language probe" (owner, 2026-11-28, 4 upstream calls; D5 amendment of 2026-11-28). On Sun
 // 2026-11-29 the owner changes the game language at 15:00 UTC and keeps it until 16:30 UTC; one GET
 // /v1/players read of the owner's own player at 14:52 (the baseline), 15:22, 15:52 and 16:22 UTC, each on a
 // real tick (tick.yml's :22 and :52) and 30 minutes apart because the tracker's copy can be up to 60 minutes
