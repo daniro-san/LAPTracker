@@ -4,6 +4,7 @@ import { z } from "zod";
 import { sumKills } from "../compute";
 // Player photos live on PHOTO_HOST; anything else (the game's default heads are relative paths) is no photo.
 import { PHOTO_HOST } from "../queries/blocked-keys";
+import { storable } from "../raw-json";
 import { type AllianceSnapshotInput, type Quota, SchemaError, type SchemaCode } from "./types";
 
 // INVARIANT user-agent-always: without it Cloudflare answers 403 before the key is checked (plan §2).
@@ -110,7 +111,8 @@ export function toSnapshotInput(
 }
 
 /**
- * Parse a response body against `schema`. Returns the parsed fields and the whole body (`raw`).
+ * Parse a response body against `schema`. Returns the parsed fields and the whole body (`raw`),
+ * with only the characters jsonb refuses replaced (D170).
  * On failure only issue paths leave, never values.
  */
 export async function readBody<T extends z.ZodType>(
@@ -131,5 +133,5 @@ export async function readBody<T extends z.ZodType>(
       result.error.issues.map((i) => i.path.join(".") || "(root)"),
     );
   }
-  return { data: result.data, raw: body };
+  return { data: result.data, raw: storable(body) };
 }

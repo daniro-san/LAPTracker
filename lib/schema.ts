@@ -170,7 +170,7 @@ export const allianceSnapshots = pgTable(
     error: text("error"),
     rawJson: jsonb("raw_json"),
     // A sample's members (D69) as D60's parallel arrays; a null power or kills stays null (D15). Null on
-    // Before and After rows, which keep member_snapshots and raw_json.
+    // Before and After rows, which keep member_snapshots. All three keep raw_json (D170).
     memberUids: big("member_uids").array(),
     memberNames: text("member_names").array(),
     memberPower: big("member_power").array(),
@@ -327,8 +327,8 @@ export const dailyReads = pgTable(
 
 /**
  * One alliance's roster from a daily read (D60), or from "Get today's details" (D133): the members as four parallel arrays (uid, name, power,
- * kills; a null power or kills stays null, D15) that the member history reads, and the trimmed response
- * in raw_json (D72), which keeps every roster field (daily_tech among them) and which no read model,
+ * kills; a null power or kills stays null, D15) that the member history reads, and the full answer
+ * in raw_json (D72, D170), which keeps every roster field (daily_tech among them) and which no read model,
  * route, page, log or message selects. Error rows and rows from before D72 have none.
  */
 export const dailyRosters = pgTable(

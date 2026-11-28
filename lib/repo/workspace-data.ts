@@ -178,8 +178,8 @@ export const WORKSPACE_TABLES: readonly WorkspaceTable[] = [
   { file: null, table: workspaceGlossary, scope: "workspace" },
   { file: null, table: shieldChecks, scope: "union" },
   { file: null, table: shieldQueue, scope: "union" },
-  // D165: the raid opponent of each raid and its Start and End reads (totals and uid arrays, ours and
-  // another alliance's): deleted with the workspace, not in the download, as the Raid Shield check's rows.
+  // D165: the raid opponent of each raid and its Start and End reads (totals, uid arrays and the full
+  // answers, D170, ours and another alliance's): deleted with the workspace, not in the download, as the Raid Shield check's rows.
   { file: null, table: raidOpponents, scope: "workspace" },
   { file: null, table: raidReads, scope: "workspace" },
   // D148: officers' devices for notifications, sealed like the webhooks, and what each trigger last sent.
@@ -194,8 +194,9 @@ export const WORKSPACE_TABLES: readonly WorkspaceTable[] = [
   { file: null, table: feedbackPictures, scope: "workspace" },
 ];
 
-/** Never downloaded from any table, whatever the list says (CLAUDE.md, D71, D22). */
-const NEVER = new Set<string>([...UNLOGGED_ROSTER_KEYS, "avatar_url"]);
+/** Never downloaded from any table, whatever the list says (CLAUDE.md, D71, D22). Every full upstream answer
+ * is in a column named raw_json (D170). */
+const NEVER = new Set<string>([...UNLOGGED_ROSTER_KEYS, "avatar_url", "raw_json"]);
 
 const columnsOf = (table: PgTable) => getTableColumns(table) as Record<string, PgColumn>;
 

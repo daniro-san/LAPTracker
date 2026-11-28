@@ -1,6 +1,6 @@
 // GET /v1/players/{uid}: the squads the tracker has seen (D117, spike #409) and, since D132, the rest of
-// the read: the facts kept as columns, the `history[]` rows, and the body less `alliance_members` (whose
-// private fields D71 governs, and which the daily roster already has). The fields are not in the API
+// the read: the facts kept as columns, the `history[]` rows, and the full
+// body (D170). The fields are not in the API
 // docs, so the squads keep D117's strict schema and every other field is read leniently: a field that
 // changes type becomes null and never fails the squads read. Nothing of the body is logged.
 import { z } from "zod";
@@ -74,7 +74,7 @@ export const playerSchema = z.object({
   // Each row checked alone below: one odd row is dropped, not the read.
   history: loose(z.array(z.unknown())),
   alliance: loose(z.object({ updated_at: time })),
-  // Only the uids: the rest of each member (D71's private fields among them) is never parsed.
+  // Only the uids: the rest of each member (D71's private fields among them) stays in the body.
   alliance_members: loose(z.array(z.object({ uid: z.number().int() }))),
 });
 
@@ -133,13 +133,6 @@ function rosterOf(d: Player): PlayerSquadsInput["roster"] {
   return { unionId: d.union_id, updatedAt, uids: d.alliance_members.map((m) => m.uid) };
 }
 
-/** The body as kept in `player_reads.raw_json`: everything but `alliance_members` (D132). */
-function rawOf(body: unknown): Record<string, unknown> {
-  const { alliance_members, ...rest } = body as Record<string, unknown>;
-  void alliance_members;
-  return rest;
-}
-
 export function toPlayerSquads(data: Player, body: unknown): PlayerSquadsInput {
   return {
     uid: data.uid,
@@ -162,7 +155,8 @@ export function toPlayerSquads(data: Player, body: unknown): PlayerSquadsInput {
     quota: data.quota ?? null,
     facts: factsOf(data),
     history: historyOf(data.history ?? []),
-    raw: rawOf(body),
+    // The full body (D170): an object, since it passed the schema.
+    raw: body as Record<string, unknown>,
     roster: rosterOf(data),
   };
 }

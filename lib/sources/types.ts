@@ -119,8 +119,8 @@ export interface HistoryInput {
 
 /**
  * One GET /v1/players/{uid} answer (D117, D132): the squads, the facts and history kept, and `raw`, the
- * body less `alliance_members`. `roster`: the uids of the body's alliance roster and when the tracker
- * updated that alliance, used only to queue members who joined during the day (D132); never stored.
+ * full body (D170). `roster`: the uids of the body's alliance roster and when the tracker
+ * updated that alliance, used only to queue members who joined during the day (D132).
  */
 export interface PlayerSquadsInput {
   uid: Uid;
@@ -149,6 +149,8 @@ export interface RanksBoard {
   kills: Map<UnionId, number>;
   /** Every alliance on either board (D133). */
   labels: Map<UnionId, BoardLabel>;
+  /** The full answer, only to be stored (D170). */
+  raw: unknown;
 }
 
 /**

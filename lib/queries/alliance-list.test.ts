@@ -21,6 +21,7 @@ beforeAll(async () => {
     power: new Map(ALL.map((id, i) => [id, 9_000_000 - i * 1000])),
     kills: new Map(ALL.map((id) => [id, 500])),
     labels: new Map(ALL.map((id) => [id, { tag: `A${id % 100}`, name: null, badgeId: null }])),
+    raw: {},
   });
   await claimTrackedSet(db, { day: DAY, allianceIds: TOP, source: "board" }, T0);
 });
