@@ -28,3 +28,5 @@ Why: the KvK opponent (D152) is a whole server, set by the owner on /admin and r
 **Privacy and placement**: desk only, the workspace's own alliance; never on public pages, routes, Discord, logs or analytics (`ws_action` `raid_opponent` carries no tag, server or number). Behind the Raid Shield check's switch: off, the card is not shown and the route answers 403 `turned_off`. Rows are deleted with the workspace and are not in the data download.
 
 **Not built**: a "winner" line; reads on other days or at other times than 00:00–02:00 ST; more than one opponent per raid.
+
+- **Amendment 2026-11-28 ([D170](D170-store-the-full-upstream-answer.md)), storage only:** accepted upstream answers are stored complete, as D170 says. It replaces the limits here on what is stored. Limits on requests, use, display and logs stay.
