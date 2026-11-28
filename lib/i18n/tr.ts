@@ -406,7 +406,11 @@ export const tr = {
     throughPick: "Etkinlik",
     throughShow: "Göster",
     throughStill: "değişim yok",
-    throughMissing: "okunmadı",
+    throughMissing: "okuma yok",
+    throughTime: "Saat (SS)",
+    throughBiggest: "En büyük değişim: Kills {kills} ve Might {might}, {from} ile {to} arasında.",
+    throughStale: "Eskimiş: oyunun verisi 20 dakikadan daha eskiydi.",
+    throughLink: "Dakika dakika",
   },
   settings: {
     language: "Dil",

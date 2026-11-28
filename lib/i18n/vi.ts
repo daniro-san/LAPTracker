@@ -402,6 +402,11 @@ export const vi = {
     throughShow: "Hiện",
     throughStill: "không đổi",
     throughMissing: "chưa đọc",
+    throughTime: "Giờ (GMC)",
+    throughBiggest:
+      "Thay đổi lớn nhất: tiêu diệt {kills} và Lực Chiến {might}, từ {from} đến {to}.",
+    throughStale: "Cũ: dữ liệu của trò chơi đã quá 20 phút.",
+    throughLink: "Từng phút",
   },
   settings: {
     language: "Ngôn ngữ",

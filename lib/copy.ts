@@ -198,8 +198,16 @@ export const en = {
     throughShow: "Show",
     /** A run of readings that changed neither figure: `10:15–14:00 · no change`. */
     throughStill: "no change",
-    /** A reading where the alliance had no row or the player was not in it: `10:15 · not read`. */
-    throughMissing: "not read",
+    /** A reading where the alliance had no row or the player was not in it: `10:15 · no reading`. */
+    throughMissing: "no reading",
+    /** The list's time column on the server's clock ("ST": server time). */
+    throughTime: "Time (ST)",
+    /** Above the list: the reading with the biggest kills rise, `kills +38.8K and might −5.2M`. */
+    throughBiggest: "Biggest change: kills {kills} and might {might} between {from} and {to}.",
+    /** Under the note, when a reading is stale. */
+    throughStale: "Stale: the game's data was more than 20 minutes old.",
+    /** On each Across events card whose event has 15-minute readings: opens "Through the event". */
+    throughLink: "Minute by minute",
   },
   /** The header's settings menu (D38). */
   settings: {

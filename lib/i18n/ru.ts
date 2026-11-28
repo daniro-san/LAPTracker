@@ -401,7 +401,11 @@ export const ru = {
     throughPick: "Событие",
     throughShow: "Показать",
     throughStill: "без изменений",
-    throughMissing: "не прочитано",
+    throughMissing: "чтения нет",
+    throughTime: "Серв. время",
+    throughBiggest: "Крупнейшее изменение: Убийства {kills} и Мощь {might} между {from} и {to}.",
+    throughStale: "Устарели: данные игры были старше 20 минут.",
+    throughLink: "Поминутно",
   },
   settings: {
     language: "Язык",

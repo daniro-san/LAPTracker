@@ -348,7 +348,11 @@ export const sv = {
     throughPick: "Event",
     throughShow: "Visa",
     throughStill: "ingen förändring",
-    throughMissing: "inte avläst",
+    throughMissing: "ingen avläsning",
+    throughTime: "Tid (ST)",
+    throughBiggest: "Största förändringen: Kills {kills} och Might {might} mellan {from} och {to}.",
+    throughStale: "Inaktuell: spelets data var mer än 20 minuter gammal.",
+    throughLink: "Minut för minut",
   },
   settings: {
     language: "Språk",

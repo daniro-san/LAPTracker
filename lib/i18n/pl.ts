@@ -407,7 +407,11 @@ export const pl = {
     throughPick: "Wydarzenie",
     throughShow: "Pokaż",
     throughStill: "bez zmian",
-    throughMissing: "nie odczytano",
+    throughMissing: "brak odczytu",
+    throughTime: "Czas (CS)",
+    throughBiggest: "Największa zmiana: Kills {kills} i Might {might} między {from} a {to}.",
+    throughStale: "Nieaktualne: dane gry były starsze niż 20 minut.",
+    throughLink: "Minuta po minucie",
   },
   settings: {
     language: "Język",

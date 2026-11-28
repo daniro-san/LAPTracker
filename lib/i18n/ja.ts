@@ -396,6 +396,10 @@ export const ja = {
     throughShow: "表示",
     throughStill: "変化なし",
     throughMissing: "読み取りなし",
+    throughTime: "時刻（ST）",
+    throughBiggest: "最も大きな変化：{from}から{to}の間に Kills {kills}、Might {might}。",
+    throughStale: "古いデータ：ゲームのデータが20分以上前のものでした。",
+    throughLink: "分単位で見る",
   },
   settings: {
     language: "言語",

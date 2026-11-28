@@ -90,6 +90,8 @@ interface RowProps {
   prev: PlayerEventRow | undefined;
   clock: Clock;
   showAlliance: boolean;
+  /** The link to this event's readings in "Through the event"; null when it has none. */
+  throughHref: string | null;
   copy: Dictionary;
 }
 
@@ -204,7 +206,7 @@ function timesOf(clock: Clock, eventAt: Date, dataAt: Date | null, beforeAt: Dat
 }
 
 function EventRow(props: RowProps) {
-  const { r, prev, clock, copy } = props;
+  const { r, prev, clock, throughHref, copy } = props;
   const ranks = rankPairs(r, prev);
   const dataAt = (r.reference === "before" ? r.before : r.after)?.updatedAt ?? null;
   const beforeAt = r.inEvent ? (r.before?.updatedAt ?? null) : null;
@@ -245,6 +247,16 @@ function EventRow(props: RowProps) {
           base={(f) => baseOf(r[f], r.step[f])}
         />
       )}
+      {throughHref && (
+        // Above the card's stretched link, so it takes its own tap.
+        <TextLink
+          href={throughHref}
+          className="relative z-10 col-span-full inline-flex min-h-11 items-center justify-self-start text-sm font-medium"
+        >
+          {copy.history.throughLink}
+          <span aria-hidden="true">&nbsp;›</span>
+        </TextLink>
+      )}
       <MoreBar
         row={{
           key: String(r.eventId),
@@ -264,9 +276,12 @@ export async function PlayerAcrossEvents({
   rows,
   clock,
   showAlliance,
+  throughHref,
 }: {
   rows: PlayerEventRow[];
   clock: Clock;
+  /** Each event's link to "Through the event", or null. */
+  throughHref: (eventId: number) => string | null;
   /** Name the alliance on each row only when the player has been in more than one. */
   showAlliance: boolean;
 }) {
@@ -280,6 +295,7 @@ export async function PlayerAcrossEvents({
         prev={rows[i - 1]}
         clock={clock}
         showAlliance={showAlliance}
+        throughHref={throughHref(r.eventId)}
         copy={copy}
       />
     ))

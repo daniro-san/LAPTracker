@@ -407,7 +407,11 @@ export const itIT = {
     throughPick: "Evento",
     throughShow: "Mostra",
     throughStill: "nessuna variazione",
-    throughMissing: "nessun dato",
+    throughMissing: "nessuna lettura",
+    throughTime: "Ora (srv)",
+    throughBiggest: "Variazione maggiore: Kills {kills} e Might {might} tra {from} e {to}.",
+    throughStale: "Non aggiornato: i dati del gioco avevano più di 20 minuti.",
+    throughLink: "Minuto per minuto",
   },
   settings: {
     language: "Lingua",

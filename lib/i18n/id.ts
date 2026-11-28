@@ -410,6 +410,10 @@ export const idID = {
     throughShow: "Tampilkan",
     throughStill: "tidak ada perubahan",
     throughMissing: "tidak dibaca",
+    throughTime: "Waktu (WS)",
+    throughBiggest: "Perubahan terbesar: Kills {kills} dan Might {might} antara {from} dan {to}.",
+    throughStale: "Usang: data game sudah lebih dari 20 menit.",
+    throughLink: "Menit demi menit",
   },
   settings: {
     language: "Bahasa",

@@ -410,7 +410,11 @@ export const fr = {
     throughPick: "Événement",
     throughShow: "Afficher",
     throughStill: "aucun changement",
-    throughMissing: "non relevé",
+    throughMissing: "aucun relevé",
+    throughTime: "Heure srv.",
+    throughBiggest: "Plus forte évolution : Kills {kills} et Might {might} entre {from} et {to}.",
+    throughStale: "Périmé : les données du jeu dataient de plus de 20 minutes.",
+    throughLink: "Minute par minute",
   },
   settings: {
     language: "Langue",

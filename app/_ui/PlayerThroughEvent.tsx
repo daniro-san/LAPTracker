@@ -7,8 +7,9 @@
 import { buttonClass } from "@/lib/brand/components/Button";
 import type { Dictionary } from "@/lib/copy";
 import type { ThroughLine, ThroughReading } from "@/lib/queries";
+import { fill } from "@/lib/words";
 
-import type { Clock } from "./format";
+import { compact, signOf, type Clock } from "./format";
 import { Delta, Num } from "./Num";
 import { LABEL } from "./StatTable";
 import { FreshDots } from "./Status";
@@ -24,10 +25,12 @@ export interface ThroughEventOption {
 function ReadingLine({ r, clock, copy }: { r: ThroughReading; clock: Clock; copy: Dictionary }) {
   const kind =
     r.kind === "before" ? copy.status.start : r.kind === "after" ? copy.status.end : null;
-  const moved = (r.dMight ?? 0) !== 0 || (r.dKills ?? 0) !== 0;
+  const fell = (r.dMight ?? 0) < 0;
+  // A stale reading's figures are the game's older data: dimmed, beside the Stale mark.
+  const stale = r.read && !r.isFresh;
   const cell = (n: number | null, d: number | null) => (
     <span className="min-w-0 text-right tabular-nums">
-      <span className="block font-medium">
+      <span className={`block font-medium ${stale ? MUTED : ""}`}>
         <Num n={n} />
       </span>
       {r.kind !== "before" && (
@@ -38,11 +41,11 @@ function ReadingLine({ r, clock, copy }: { r: ThroughReading; clock: Clock; copy
     </span>
   );
   return (
-    <li className={`${ROW} ${moved ? "bg-yarn/5" : ""} px-3`}>
+    <li className={`${ROW} ${fell ? "bg-yarn/5" : ""} px-3`}>
       <span className="text-sm tabular-nums">
         <span className="block font-medium">{clock.hhmm(r.at)}</span>
         {kind && <span className={`block text-xs ${MUTED}`}>{kind}</span>}
-        {r.read && !r.isFresh && (
+        {stale && (
           <span className="block text-xs">
             <FreshDots
               before={{ isFresh: false, failed: false, updatedAt: null }}
@@ -102,7 +105,7 @@ function EventPicker({
     <form
       method="get"
       action={`/players/${uid}#through`}
-      className="mb-3 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 sm:max-w-md"
+      className="mb-4 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 sm:max-w-md"
     >
       {Object.entries(keep).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
@@ -128,6 +131,21 @@ function EventPicker({
   );
 }
 
+/** `+38.8K`, `−5.2M`: a change in compact numbers with its sign. */
+const signed = (n: number, locale: string) => `${signOf(n)}${compact(n, locale)}`;
+
+/** The reading with the biggest kills rise and both its changes; null when kills never rose. */
+function biggestKills(lines: ThroughLine[]) {
+  let best: { dKills: number; dMight: number; since: Date; at: Date } | null = null;
+  for (const l of lines) {
+    if (l.kind !== "reading") continue;
+    const { dKills, dMight, since, at } = l.reading;
+    if (dKills === null || dKills <= 0 || dMight === null || !since) continue;
+    if (!best || dKills > best.dKills) best = { dKills, dMight, since, at };
+  }
+  return best;
+}
+
 export function PlayerThroughEvent({
   uid,
   options,
@@ -135,6 +153,7 @@ export function PlayerThroughEvent({
   lines,
   keep,
   clock,
+  locale,
   copy,
 }: {
   uid: number;
@@ -145,9 +164,11 @@ export function PlayerThroughEvent({
   /** The page's other query values, kept when another event is picked. */
   keep: Record<string, string>;
   clock: Clock;
+  locale: string;
   copy: Dictionary;
 }) {
   const h = copy.history;
+  const biggest = biggestKills(lines);
   return (
     <section id="through" className="mt-8 scroll-mt-20">
       <h2 className="mb-1 font-subhead text-display-md">{h.throughTitle}</h2>
@@ -156,9 +177,20 @@ export function PlayerThroughEvent({
         <EventPicker uid={uid} options={options} selected={selected} keep={keep} copy={copy} />
       )}
       {options.length === 1 && <p className="mb-2 font-medium">{options[0]?.label}</p>}
-      <div className="drawn-card">
+      {biggest && (
+        <p className="mb-2 text-sm">
+          {fill(h.throughBiggest, {
+            kills: signed(biggest.dKills, locale),
+            might: signed(biggest.dMight, locale),
+            from: clock.hhmm(biggest.since),
+            to: clock.hhmm(biggest.at),
+          })}
+        </p>
+      )}
+      <div className="drawn-card sm:max-w-xl">
         <div className={`${ROW} border-b border-rule px-3 ${LABEL}`}>
-          <span>{clock.zone}</span>
+          {/* "Time (ST)" on the server's clock, short enough not to wrap at 360 px. */}
+          <span>{clock.zone === copy.ledger.yourTime ? clock.zone : h.throughTime}</span>
           <span className="text-right">{copy.ledger.might}</span>
           <span className="text-right">{copy.ledger.kills}</span>
         </div>
@@ -183,6 +215,9 @@ export function PlayerThroughEvent({
         </ul>
       </div>
       <p className={`mt-2 text-sm ${MUTED}`}>{h.throughNote}</p>
+      {lines.some((l) => l.kind === "reading" && l.reading.read && !l.reading.isFresh) && (
+        <p className={`mt-1 text-sm ${MUTED}`}>{h.throughStale}</p>
+      )}
     </section>
   );
 }

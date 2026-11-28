@@ -406,7 +406,11 @@ export const nl = {
     throughPick: "Event",
     throughShow: "Toon",
     throughStill: "geen verschil",
-    throughMissing: "niet gemeten",
+    throughMissing: "geen meting",
+    throughTime: "Tijd (ST)",
+    throughBiggest: "Grootste verandering: kills {kills} en might {might} tussen {from} en {to}.",
+    throughStale: "Verouderd: de gegevens van het spel waren meer dan 20 minuten oud.",
+    throughLink: "Minuut voor minuut",
   },
   settings: {
     language: "Taal",

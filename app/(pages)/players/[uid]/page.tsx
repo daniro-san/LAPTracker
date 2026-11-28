@@ -157,14 +157,18 @@ function History({
   before,
   through,
   clock,
+  locale,
   copy,
 }: {
   data: Loaded;
   before: Date | null;
   through: Awaited<ReturnType<typeof throughOf>>;
   clock: Clock;
+  locale: string;
   copy: Dictionary;
 }) {
+  // "Minute by minute ›" on each Across events card whose event is in the picker.
+  const listed = new Set(through?.options.map((o) => o.id));
   return (
     <>
       <HistoryHeading copy={copy} />
@@ -183,8 +187,19 @@ function History({
         rows={history.rows}
         clock={clock}
         showAlliance={new Set(history.alliances.map((a) => a.unionId)).size > 1}
+        throughHref={(id) =>
+          listed.has(id) ? `/players/${history.uid}?through=${id}#through` : null
+        }
       />
-      {through && <PlayerThroughEvent uid={history.uid} {...through} clock={clock} copy={copy} />}
+      {through && (
+        <PlayerThroughEvent
+          uid={history.uid}
+          {...through}
+          clock={clock}
+          locale={locale}
+          copy={copy}
+        />
+      )}
     </>
   );
 }
@@ -284,7 +299,14 @@ export default async function PlayerPage({
             note={<EventNote bands={bands} clock={clock} copy={copy} />}
           />
         )}
-        <History data={data} before={before} through={through} clock={clock} copy={copy} />
+        <History
+          data={data}
+          before={before}
+          through={through}
+          clock={clock}
+          locale={locale}
+          copy={copy}
+        />
       </main>
       <SiteFooter ornament="granny" copy={copy} />
     </>

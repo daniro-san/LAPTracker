@@ -408,6 +408,10 @@ export const es = {
     throughShow: "Mostrar",
     throughStill: "sin cambio",
     throughMissing: "sin lectura",
+    throughTime: "Hora (HS)",
+    throughBiggest: "Mayor cambio: Kills {kills} y Might {might} entre {from} y {to}.",
+    throughStale: "Desactualizado: los datos del juego tenían más de 20 minutos.",
+    throughLink: "Minuto a minuto",
   },
   settings: {
     language: "Idioma",

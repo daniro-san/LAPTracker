@@ -127,6 +127,8 @@ function sampleRows(db: Db, eventId: number, uid: number, unionIds: number[]) {
 export interface ThroughReading extends PlayerEventReading {
   dMight: number | null;
   dKills: number | null;
+  /** When the reading the changes are measured from was taken; null with no change. */
+  since: Date | null;
 }
 
 /** A line of "Through the event": a reading, or a run of readings with no change or not read. */
@@ -136,6 +138,18 @@ export type ThroughLine =
 
 const diff = (a: number | null, b: number | null | undefined) =>
   a === null || b === null || b === undefined ? null : a - b;
+
+/** The reading with its change from `prev`; no change when it is not `usable` (not read, or stale). */
+const withChange = (
+  r: PlayerEventReading,
+  prev: PlayerEventReading | null,
+  usable: boolean,
+): ThroughReading => ({
+  ...r,
+  dMight: usable ? diff(r.might, prev?.might) : null,
+  dKills: usable ? diff(r.kills, prev?.kills) : null,
+  since: usable ? (prev?.at ?? null) : null,
+});
 
 /**
  * The readings as lines: each change from the previous fresh reading, with every run of readings that
@@ -147,11 +161,7 @@ export function throughEvent(readings: readonly PlayerEventReading[]): ThroughLi
   let prev: PlayerEventReading | null = null;
   for (const r of readings) {
     const usable = r.read && r.isFresh;
-    const reading: ThroughReading = {
-      ...r,
-      dMight: usable ? diff(r.might, prev?.might) : null,
-      dKills: usable ? diff(r.kills, prev?.kills) : null,
-    };
+    const reading = withChange(r, usable ? prev : null, usable);
     if (usable) prev = r;
     const fold = foldOf(reading);
     const last = lines.at(-1);

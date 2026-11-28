@@ -190,6 +190,7 @@ Words already used in `lib/i18n/de.ts`. Reuse them so the pages stay consistent;
 | Alliances recruiting                  | Allianzen suchen Mitglieder            | `alliances.recruiting` — the section heading: alliances with a spot free, read in the last days                                              |
 | Growth / Range                        | Entwicklung / Zeitraum                 | `alliancePage.growth`, `alliancePage.range` — the growth card on the alliance and player pages                                               |
 | not read (a reading missing a row)    | nicht gemessen                         | `history.throughMissing` — a reading where the player was not in the alliance's list                                                         |
+| Time (ST)                             | Zeit (SZ)                              | `history.throughTime` — a column head; SZ = Serverzeit, the server's clock                                                                   |
 | Joins & leaves                        | Zu- & Abgänge                          | `alliancePage.movesTab` — the alliance page's tab; the counts under it read beigetreten / ausgetreten                                        |
 
 - Might, Kills, Members and Level: the word in "Game terms (from the game)" below, also inside labels (`± Might`); English where that section has none. Never coin one (D52).

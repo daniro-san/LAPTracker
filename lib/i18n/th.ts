@@ -387,6 +387,10 @@ export const th = {
     throughShow: "แสดง",
     throughStill: "ไม่เปลี่ยนแปลง",
     throughMissing: "ไม่มีการอ่าน",
+    throughTime: "เวลาเซิร์ฟ",
+    throughBiggest: "การเปลี่ยนแปลงมากที่สุด: Kills {kills} และ Might {might} ระหว่าง {from} และ {to}",
+    throughStale: "เก่า: ข้อมูลของเกมมีอายุเกิน 20 นาที",
+    throughLink: "ทีละนาที",
   },
   settings: {
     language: "ภาษา",

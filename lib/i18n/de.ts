@@ -408,6 +408,10 @@ export const de = {
     throughShow: "Zeigen",
     throughStill: "keine Änderung",
     throughMissing: "nicht gemessen",
+    throughTime: "Zeit (SZ)",
+    throughBiggest: "Größte Änderung: Kills {kills} und Might {might} zwischen {from} und {to}.",
+    throughStale: "Veraltet: Die Daten des Spiels waren mehr als 20 Minuten alt.",
+    throughLink: "Minute für Minute",
   },
   settings: {
     language: "Sprache",

@@ -369,6 +369,10 @@ export const zhCN = {
     throughShow: "显示",
     throughStill: "无变化",
     throughMissing: "未读取",
+    throughTime: "时间（ST）",
+    throughBiggest: "最大变化：Kills {kills}，Might {might}，从 {from} 到 {to}。",
+    throughStale: "过期：游戏数据已超过 20 分钟。",
+    throughLink: "逐分钟",
   },
   settings: {
     language: "语言",

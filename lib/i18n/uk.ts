@@ -402,6 +402,10 @@ export const uk = {
     throughShow: "Показати",
     throughStill: "без змін",
     throughMissing: "знімка немає",
+    throughTime: "Час (сер.)",
+    throughBiggest: "Найбільша зміна: Kills {kills} і Might {might} між {from} і {to}.",
+    throughStale: "Застарілі: дані гри були старші за 20 хвилин.",
+    throughLink: "Хвилина за хвилиною",
   },
   settings: {
     language: "Мова",

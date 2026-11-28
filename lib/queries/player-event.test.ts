@@ -25,11 +25,25 @@ interface Sample {
   player: [number, number] | null;
   /** The alliance has no row at this slot. */
   noRow?: boolean;
+  /** The alliance row is a failed read, with the player's figures still in its arrays. */
+  error?: boolean;
+  /** The sample is still running. */
+  running?: boolean;
+}
+
+interface EventOptions {
+  visibility?: "standalone" | "admin";
+  isTest?: boolean;
 }
 
 /** An event 10:00Z–11:00Z of alliance 1: Start and End with member rows, these samples with arrays. Every row
  * carries map places and a raw_json with blocked keys, which the read must never return. */
-async function seed(samples: Sample[], start: [number, number], end: [number, number]) {
+async function seed(
+  samples: Sample[],
+  start: [number, number],
+  end: [number, number],
+  { visibility = "standalone", isTest = false }: EventOptions = {},
+) {
   const [ev] = await db
     .insert(events)
     .values({
@@ -38,10 +52,12 @@ async function seed(samples: Sample[], start: [number, number], end: [number, nu
       allianceIds: [1],
       beforeAt: at("10:00"),
       afterAt: at("11:00"),
+      visibility,
+      isTest,
     })
     .returning({ id: events.id });
   const eventId = (ev as { id: number }).id;
-  const snap = async (phase: "before" | "sample" | "after", time: string) => {
+  const snap = async (phase: "before" | "sample" | "after", time: string, running = false) => {
     const [s] = await db
       .insert(snapshots)
       .values({
@@ -49,7 +65,7 @@ async function seed(samples: Sample[], start: [number, number], end: [number, nu
         phase,
         slotAt: phase === "sample" ? at(time) : null,
         startedAt: at(time),
-        status: "complete",
+        status: running ? "running" : "complete",
       })
       .returning({ id: snapshots.id });
     return (s as { id: number }).id;
@@ -78,7 +94,7 @@ async function seed(samples: Sample[], start: [number, number], end: [number, nu
     });
   }
   for (const s of samples) {
-    const snapshotId = await snap("sample", s.time);
+    const snapshotId = await snap("sample", s.time, s.running);
     if (s.noRow) continue;
     const members = s.player ? [OTHER, PLAYER] : [OTHER];
     await db.insert(allianceSnapshots).values({
@@ -86,6 +102,7 @@ async function seed(samples: Sample[], start: [number, number], end: [number, nu
       unionId: 1,
       source: "v1",
       isFresh: true,
+      error: s.error ? "v1 503" : null,
       memberUids: members,
       memberNames: members.map(String),
       memberPower: s.player ? [999, s.player[0]] : [999],
@@ -133,6 +150,35 @@ describe("playerEventReadings", () => {
       ["sample", false, null],
       ["sample", false, null],
       ["after", true, 100],
+    ]);
+  });
+
+  it("is null for an admin-only event, though the player is in its Start and End", async () => {
+    const id = await seed([], [100, 10], [100, 10], { visibility: "admin" });
+    expect(await playerEventReadings(db, id, PLAYER)).toBeNull();
+  });
+
+  it("is null for a test event, though the player is in its Start and End", async () => {
+    const id = await seed([], [100, 10], [100, 10], { isTest: true });
+    expect(await playerEventReadings(db, id, PLAYER)).toBeNull();
+  });
+
+  it("shows a failed alliance row as not read, and leaves out a sample still running", async () => {
+    const id = await seed(
+      [
+        { time: "10:15", player: [90, 20], error: true },
+        { time: "10:30", player: [80, 30], running: true },
+      ],
+      [100, 10],
+      [100, 10],
+    );
+    const readings = await playerEventReadings(db, id, PLAYER);
+    expect(
+      readings?.map((r) => [r.kind, r.at.toISOString().slice(11, 16), r.read, r.might]),
+    ).toEqual([
+      ["before", "10:00", true, 100],
+      ["sample", "10:15", false, null],
+      ["after", "11:00", true, 100],
     ]);
   });
 
