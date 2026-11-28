@@ -40,6 +40,6 @@ The CLAUDE.md roster-fields rule is binding; this is its checklist. `app/?privat
 - [ ] Session replay: `/w` and `/admin` text is masked by the layout's `ph-mask`; per-member values such as bars also need `ph-no-capture`.
 - [ ] Fixtures: `x`, `y`, `online`, `last_online_at` and `joined_at` stay neutralised (D76); names are invented.
 - [ ] Public pages never show `online`, `last_online_at`, `last_seen_at`, `joined_at`, squads, VIP or `x`/`y` (D163; owner 2026-11-28: positions stay on the officers' desk and the members' board). The one exception is the public map of a finished KvK, inside every limit of D163's amendments 2026-11-28d, 2026-11-28e and 2026-11-28f.
-- [ ] Both KvK maps call a place the member's "last known place" and keep the note that D163 amendment 2026-11-28f requires on screen. A stored answer (`raw_json`, D170) never leaves the server whole.
+- [ ] Both KvK maps call a place the member's "last known place" and keep the note that D163 amendment 2026-11-28f requires on screen. A stored answer (`raw_json`, D170) never leaves the database whole; reads pick only allowed fields in SQL.
 
 If a change needs a field somewhere this file does not allow, stop and ask the owner; a new use needs a decision in `docs/decisions/`.

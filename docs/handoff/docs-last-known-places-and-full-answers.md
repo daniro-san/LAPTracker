@@ -3,12 +3,14 @@
 ## Built
 
 - D163 amendment 2026-11-28f, with the matching wording in `CLAUDE.md` and `.claude/rules/private.md`.
-- D170, its row in the decisions index, and an amendment to D69. No code changes.
+- D170, its row in the decisions index, and a storage note in each decision it amends. No code changes.
 
 ## Decisions
 
-- The owner decided both on 2026-11-28, in chat. The quotes are in the decisions.
-- The note on the maps, what the maps must not claim, and the removal of everything based on distance from the castle (the KvK debrief's Map section included), the castle's default point, and when a shield shows are the orchestrator's way of applying "deixar isso explícito na tela". They follow from the counts on issue 928.
+- **Owner:** build the maps even though places can repeat, and make that clear on screen so people aren't confused or wrongly blamed. The owner asked whether `fresh` could get newer places. They proposed ("talvez") storing all the upstream data we receive and filtering it in our endpoints. They then said this applies to existing probes and to testing other `/api` endpoints through the tracker's site.
+- **Orchestrator, D163:** the wording and note; the time and change rules; removing everything based on castle distance, including the debrief's Map section; the default castle point and grid (from the site's script, not checked in the game); the shield rules; and adding no read in this amendment. Only the evidence about old or repeated places comes from issue 928's counts.
+- **Orchestrator, D170:** treating the storage proposal as a decision; which answers and fields count; where they are stored; how they are read, exported, deleted and logged; the scheduled-probe exceptions; no new calls or backfill; the size and retention rules; and the source limits. Not testing `/api` is the orchestrator's departure from the owner's request, because of `robots.txt` and the closed refresh. The owner did not choose that limit.
+- D170 point 1 follows "todos os dados", so it has no exception for `alliance_members` or opponent answers. The build reports their size before release.
 
 ## Deviations
 
