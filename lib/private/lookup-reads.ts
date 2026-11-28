@@ -8,7 +8,7 @@ import type {
   PlayerHistory,
   RangeRead,
 } from "../queries";
-import type { PlayerName } from "../queries/player-names";
+import type { PlayerNames } from "../queries/player-names";
 
 /** A public event: never a rehearsal or an admin-only round (`publicEvent`). `sampled`: it has 15-minute
  * readings. */
@@ -30,7 +30,9 @@ export interface LookupReads {
     to: RangeRead,
     unionId: number | null,
   ): Promise<KillsRange>;
-  names(): Promise<PlayerName[]>;
+  /** The readings that got data too old to use (lib/queries/stale-readings.ts), by snapshot id. */
+  staleReadings(eventId: number, unionId: number | null): Promise<number[]>;
+  names(): Promise<PlayerNames>;
   player(uid: number): Promise<{ history: PlayerHistory } | null>;
   playerEvent(uid: number, eventId: number): Promise<PlayerEventReading[] | null>;
 }

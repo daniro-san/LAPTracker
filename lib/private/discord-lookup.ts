@@ -1,7 +1,8 @@
 // Discord's `/kills` and `/player` (issue 922, D169): lookups with no model. They answer only in a server
 // with a workspace, each behind its own switch (D126), for anyone in that server. The answer is private, in
 // the asker's Discord language (D101's mapping), with "Post to channel" when they may write there. Pressing
-// it asks the same question again, so what is posted has passed every check at that moment. Each command and
+// it asks the same question again, so what is posted has passed every check at that moment, and one answer is
+// posted once at most (discord-lookup-run.ts). Each command and
 // each press counts against a limit per person, kept in `auth_attempts` under a hash of their Discord id.
 // Discord is answered at once; the figures are read after (discord-lookup-run.ts). The log holds codes only,
 // and an error leaves here as a code: a query's message would quote the guild id (D71).
@@ -19,14 +20,14 @@ import {
   WORKSPACE_DICTIONARIES,
   type WorkspaceLanguage,
 } from "./dictionary";
-import { DEFERRED_REPLY, EPHEMERAL, REPLY, UPDATE, type Webhook } from "./discord-api";
+import { DEFERRED_REPLY, DEFERRED_UPDATE, EPHEMERAL, REPLY, type Webhook } from "./discord-api";
 import { featureOn, featuresById } from "./features";
 import { privately } from "./http";
 import { privateLog } from "./log";
 import type { Completion } from "./lookup-choices";
 import { lookupsEnabled } from "./lookup-enabled";
+import { mayPost, newEnough, type InteractionChannel } from "./lookup-post";
 import type { LookupAsk } from "./lookup-words";
-import { placesFor } from "./translate-message";
 
 /** Answers one person may ask for in a minute, "Post to channel" included. */
 export const LOOKUPS_PER_MINUTE = 10;
@@ -42,6 +43,7 @@ export interface LookupInput {
   locale: string | undefined;
   /** The person's permissions in this channel, as Discord resolved them (decimal). */
   permissions: string | undefined;
+  channel: InteractionChannel | undefined;
   webhook: Webhook;
 }
 
@@ -55,13 +57,14 @@ export interface LookupOption {
 /** What the reading after the response needs. */
 export interface LookupJob {
   ask: LookupAsk;
-  /** "Post to channel" was pressed: the answer goes to the channel. */
-  post: boolean;
+  /** "Post to channel" was pressed on the private message with this id; null for a command. */
+  postFrom: string | null;
   language: WorkspaceLanguage;
   userId: string;
   /** The asker may write in this channel, so the private answer has "Post to channel". */
   canPost: boolean;
   webhook: Webhook;
+  workspaceId: number;
   /** The server's workspace, for analytics (issue 452). */
   workspace: EventWorkspace;
 }
@@ -96,7 +99,7 @@ function askOf(kind: Kind, options: Readonly<Record<string, string>>): LookupAsk
 const languageOf = (input: Pick<LookupInput, "locale">) =>
   pickWorkspaceLanguage(undefined, input.locale ?? null);
 
-const canPost = (input: LookupInput) => placesFor(input.permissions, false).includes("channel");
+const canPost = (input: LookupInput) => mayPost(input.permissions, input.channel);
 
 /** The per-person key: a hash, so the table never keeps the Discord id. */
 const personKey = (userId: string) =>
@@ -124,7 +127,8 @@ async function admit(db: Db, kind: Kind, input: LookupInput, now: Date) {
     if (!found.on) return refuse("off", t["features.off.command"]);
     if ((await recordFailure(db, personKey(userId), MINUTE_MS, now)) > LOOKUPS_PER_MINUTE)
       return refuse("limited", fill(t["lookup.limited"], { limit: LOOKUPS_PER_MINUTE }));
-    return { userId, workspace: eventWorkspace(found.workspace) };
+    const { workspace } = found;
+    return { userId, workspaceId: workspace.id, workspace: eventWorkspace(workspace) };
   });
 }
 
@@ -156,7 +160,7 @@ export async function lookupCommand(
     body: { type: DEFERRED_REPLY, data: { flags: EPHEMERAL } },
     lookup: {
       ask: askOf(kind, textOptions(options)),
-      post: false,
+      postFrom: null,
       language: languageOf(input),
       canPost: canPost(input),
       webhook: input.webhook,
@@ -173,7 +177,7 @@ export function postId(ask: LookupAsk): string | null {
   const parts =
     ask.kind === "kills"
       ? [ask.kind, ask.event, ask.from, ask.to, ask.alliance]
-      : [ask.kind, ask.name, ask.event];
+      : [ask.kind, ask.name.replace(/^ID /, ""), ask.event];
   const id = ["lookup", ...parts].join("|");
   return id.length <= CUSTOM_ID_MAX ? id : null;
 }
@@ -188,17 +192,18 @@ export function parsePostId(id: string): LookupAsk | null {
   const player = /^lookup\|player\|(\d+)\|(\d+)$/.exec(id);
   if (!player) return null;
   const [name = "", event = ""] = player.slice(1);
-  return { kind: "player", name, event };
+  return { kind: "player", name: `ID ${name}`, event };
 }
 
 /**
- * "Post to channel", null when the press is not ours. Only on the asker's own private answer (`owner`), and
- * only when they may write in the channel now. The button goes away at once, so a second press posts nothing.
+ * "Post to channel", null when the press is not ours. Only on the asker's own private answer (`owner`),
+ * while it is new enough for its claim to be kept, and only when they may write in the channel now. Discord
+ * is told the press was received and the message stays as it is: a slow second press changes nothing on it.
  */
 export async function lookupPress(
   db: Db,
   input: LookupInput,
-  press: { customId: string; owner: string | undefined },
+  press: { customId: string; owner: string | undefined; messageId: string | undefined },
   now: Date,
 ): Promise<LookupReply | null> {
   const ask = parsePostId(press.customId);
@@ -210,12 +215,14 @@ export async function lookupPress(
   if (!input.userId || press.owner !== input.userId)
     return { body: privateReply(t["translate.discord.notYours"]) };
   if (!canPost(input)) return { body: privateReply(t["translate.discord.cantPost"]) };
+  const { messageId } = press;
+  if (!newEnough(messageId, now)) return { body: privateReply(t["lookup.post.old"]) };
   const admitted = await admit(db, ask.kind, input, now);
   if ("refused" in admitted) return { body: privateReply(admitted.refused) };
   const { webhook } = input;
   return {
-    body: { type: UPDATE, data: { content: t["lookup.posting"], components: [] } },
-    lookup: { ask, post: true, language, canPost: true, webhook, ...admitted },
+    body: { type: DEFERRED_UPDATE },
+    lookup: { ask, postFrom: messageId, language, canPost: true, webhook, ...admitted },
   };
 }
 

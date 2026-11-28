@@ -16,6 +16,9 @@ import type { Feature } from "../workspace-features";
 import { handleInteraction, type Job } from "./discord-interaction";
 import type { JobDeps } from "./import-discord";
 
+/** The daily tick's purge, for the route tests, which import no lib/repo (D71). */
+export { purgeOldPostClaims } from "../repo/post-claims";
+
 // A test key pair stands in for the Discord app's: its public key goes where DISCORD_PUBLIC_KEY would.
 export const keys = generateKeyPairSync("ed25519");
 export const PUBLIC_KEY = Buffer.from(

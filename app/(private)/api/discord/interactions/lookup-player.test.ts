@@ -51,11 +51,11 @@ describe("/player (issue 922)", () => {
     ]);
   });
 
-  it("shows a reading the player is missing from as not read, never as 0", async () => {
+  it("shows a reading the player is missing from as no reading, never as 0", async () => {
     const without: Reading = { ...ONE, alliances: { 1: [[11, "Bo", 2_100, 6_000_000]] } };
     const id = await seedEvent(db, [START, NOON, without, END]);
     const { text } = await ask("player", { name: "Ann", event: String(id) });
-    expect(text).toContain("13:00 ST · not read");
+    expect(text).toContain("13:00 ST · no reading");
     expect(text).toContain("Kills 40.8K (+39.3K) · Might 3.00M (−1.90M) · since 12:00 ST");
     expect(text).not.toMatch(/Kills 0\b/);
   });
@@ -121,9 +121,14 @@ describe("hidden events and private fields (issue 922, D28, D163)", () => {
     for (const hidden of [test, admin]) {
       const event = String(hidden);
       const kills = await ask("kills", { event, from: "start", to: "end" });
-      expect(kills).toEqual({ text: "Event not found. Pick one from the list.", button: null });
+      expect(kills).toMatchObject({
+        text: "Event not found. Pick one from the list.",
+        button: null,
+      });
       const player = await ask("player", { name: "Ann", event });
-      expect(player.text).toContain("There are no 15-minute readings of Ann in that event.");
+      expect(player.text).toContain(
+        "There are no 15-minute readings of Ann · ID 10 in that event.",
+      );
       for (const focused of ["from", "to", "alliance"])
         expect(await complete("kills", { event, [focused]: "" }, focused)).toEqual([]);
     }
@@ -176,7 +181,10 @@ describe("what a name can do in an answer (issue 922)", () => {
       expect(text).not.toMatch(/\p{Surrogate}/u);
     }
     expect(answers[1]).toContain("\\*\\*@​everyone\\*\\*");
-    const choices = await complete("player", { name: "" }, "name");
+    const choices = [
+      ...(await complete("player", { name: "ID 10" }, "name")),
+      ...(await complete("player", { name: "ID 11" }, "name")),
+    ];
     expect(choices).toHaveLength(2);
     for (const c of choices) {
       expect(c.name.length).toBeLessThanOrEqual(100);

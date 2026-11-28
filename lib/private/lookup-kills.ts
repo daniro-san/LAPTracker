@@ -4,21 +4,28 @@
 // same figures. No reason is given for a gain, and only gains are listed (D75).
 import { rankBy } from "../compute";
 import { RANGE_PARAMS, type KillsRange, type RangedMember, type RangeRead } from "../queries";
+import type { PlayerName } from "../queries/player-names";
 import { fill, plural } from "../words";
 import {
+  endBeingRead,
   findAlliance,
   findEvent,
   findRead,
   hasEnd,
+  readsOf,
   usedRange,
   type UsedRange,
 } from "./lookup-options";
 import type { LookupAlliance, LookupEvent, LookupReads } from "./lookup-reads";
 import {
+  endBeingReadAnswer,
   eventHeading,
+  nameKey,
   noFigures,
   safeName,
   safeTag,
+  swapLine,
+  whyUnusable,
   type LookupAnswer,
   type LookupAsk,
   type LookupWords,
@@ -39,20 +46,34 @@ interface Found {
   used: UsedRange;
 }
 
-/** The two readings to compare, from the question's times; else why there are none. */
-function findRange(reads: readonly RangeRead[], ask: KillsAsk, w: LookupWords): UsedRange | string {
+/** The line for a time that names no reading: which days it is on, or the readings there are. */
+function badTime(
+  event: LookupEvent,
+  reads: readonly RangeRead[],
+  found: ReturnType<typeof findRead>[],
+  w: LookupWords,
+): string {
   const { t } = w;
-  const [first, last] = [reads[0], reads.at(-1)];
-  if (!first || !last || first === last) return t["lookup.kills.few"];
+  for (const r of found)
+    if (r && "days" in r)
+      return fill(t["lookup.kills.whichDay"], { time: r.time, example: `${r.days[0]} ${r.time}` });
+  const withDay = w.withDay(event, reads);
+  const [from, to] = [reads[0], reads.at(-1)].map((r) => (r ? w.moment(r, withDay) : ""));
+  return fill(t["lookup.kills.badTime"], { from: from ?? "", to: to ?? "" });
+}
+
+/** The two readings to compare, from the question's times; else why there are none. */
+function findRange(
+  event: LookupEvent,
+  reads: readonly RangeRead[],
+  ask: KillsAsk,
+  w: LookupWords,
+): UsedRange | string {
+  const { t } = w;
+  if (reads.length < 2) return t["lookup.kills.few"];
   const from = findRead(reads, ask.from, w.serverTz);
   const to = findRead(reads, ask.to, w.serverTz);
-  if (!from || !to) {
-    const withDay = w.twoDays(reads);
-    return fill(t["lookup.kills.badTime"], {
-      from: w.moment(first, withDay),
-      to: w.moment(last, withDay),
-    });
-  }
+  if (!from || !to || "days" in from || "days" in to) return badTime(event, reads, [from, to], w);
   const used = usedRange(reads, { from, to });
   return used === "order" ? t["lookup.kills.order"] : (used ?? t["lookup.kills.noPair"]);
 }
@@ -62,17 +83,19 @@ async function findAsked(
   source: LookupReads,
   ask: KillsAsk,
   w: LookupWords,
-): Promise<Found | string> {
+): Promise<Found | LookupAnswer> {
   const { t } = w;
   const event = findEvent(await source.events(), ask.event);
-  if (!event) return t["lookup.badEvent"];
+  if (!event) return noFigures(t["lookup.badEvent"]);
+  if ([ask.from, ask.to].includes("end") && endBeingRead(event, w.now))
+    return endBeingReadAnswer(w);
   const alliance = ask.alliance
     ? findAlliance(await source.alliances(event.id), ask.alliance)
     : null;
-  if (ask.alliance && !alliance) return t["lookup.badAlliance"];
-  const reads = (await source.rangeReads(event.id, alliance?.id ?? null)) ?? [];
-  const used = findRange(reads, ask, w);
-  return typeof used === "string" ? used : { event, alliance, reads, used };
+  if (ask.alliance && !alliance) return noFigures(t["lookup.badAlliance"]);
+  const reads = readsOf(event, await source.rangeReads(event.id, alliance?.id ?? null));
+  const used = findRange(event, reads, ask, w);
+  return typeof used === "string" ? noFigures(used) : { event, alliance, reads, used };
 }
 
 /**
@@ -99,24 +122,28 @@ function pageOf({ event, alliance, reads, used }: Found, origin: string) {
 
 /** The alliance's members of `data`, placed among themselves; every member without an alliance. */
 function membersOf(data: KillsRange, alliance: LookupAlliance | null) {
-  if (!alliance) return { ranked: data.ranked, unpaired: data.unpaired.length };
+  if (!alliance) return { ranked: data.ranked, unpaired: data.unpaired };
   const own = data.ranked.filter((m) => m.unionId === alliance.id);
   const places = rankBy(own.map((m) => [m.uid, m.kills] as const));
   return {
     ranked: own.map((m) => ({ ...m, place: places.get(m.uid) ?? m.place })),
-    unpaired: data.unpaired.filter((m) => m.unionId === alliance.id).length,
+    unpaired: data.unpaired.filter((m) => m.unionId === alliance.id),
   };
 }
 
-/** A line for each reading asked for that was not read, with the one used instead. */
-function swapLines({ alliance, reads, used }: Found, w: LookupWords): string[] {
-  const withDay = w.twoDays([...reads, ...used.swaps.map((s) => s.asked)]);
-  return used.swaps.map((s) => {
-    const times = { asked: w.moment(s.asked, withDay), used: w.moment(s.used, withDay) };
-    return alliance
-      ? fill(w.t["lookup.kills.swapped"], { who: allianceText(alliance), ...times })
-      : fill(w.t["lookup.kills.swappedAll"], times);
-  });
+/** A line for each reading asked for that could not be used: why, and the one used instead. */
+function swapLines(
+  { event, alliance, reads, used }: Found,
+  stale: readonly number[],
+  w: LookupWords,
+): string[] {
+  const withDay = w.withDay(event, [...reads, ...used.swaps.map((s) => s.asked)]);
+  return used.swaps.map((s) =>
+    swapLine(w, whyUnusable(s.asked, stale), alliance && allianceText(alliance), {
+      asked: w.moment(s.asked, withDay),
+      used: w.moment(s.used, withDay),
+    }),
+  );
 }
 
 const allianceText = (a: LookupAlliance) => `${safeTag(a.tag)} ${safeName(a.name)}`.trim();
@@ -139,20 +166,61 @@ function unreadLine(
   return [fill(w.t["lookup.kills.unread"], { list: list.join(", ") })];
 }
 
-const memberLine = (m: RangedMember, withTag: boolean, w: LookupWords) =>
-  `\`${m.place}\` ${safeName(m.name)}${withTag ? safeTag(m.tag) : ""} **${w.signed(m.kills)}**`;
+/**
+ * What follows a name that could be taken for another player's: the ID when another member of the answer, or
+ * another player's newest name, reads the same; and the newest name, with the ID, when it has changed since
+ * the later reading.
+ */
+function identities(
+  found: Found,
+  members: readonly { uid: number; name: string }[],
+  players: readonly PlayerName[],
+  w: LookupWords,
+) {
+  const { event, used } = found;
+  const uids = new Map<string, Set<number>>();
+  const add = ({ uid, name }: { uid: number; name: string }) => {
+    const key = nameKey(name);
+    uids.set(key, (uids.get(key) ?? new Set()).add(uid));
+  };
+  members.forEach(add);
+  players.forEach(add);
+  const byUid = new Map(players.map((p) => [p.uid, p]));
+  const since = (p: PlayerName) =>
+    p.at > event.eventAtUtc ||
+    (p.end && p.at.getTime() === event.eventAtUtc.getTime() && used.to.kind !== "after");
+  return ({ uid, name }: RangedMember) => {
+    const newest = byUid.get(uid);
+    const renamed = newest && newest.name !== name && since(newest);
+    const shared = (uids.get(nameKey(name))?.size ?? 0) > 1;
+    const now = renamed
+      ? ` · ${fill(w.t["lookup.kills.now"], { name: safeName(newest.name) })}`
+      : "";
+    return `${shared || renamed ? ` · ID ${uid}` : ""}${now}`;
+  };
+}
+
+/** What the answer says besides its figures. */
+interface Context {
+  labels: LookupAlliance[];
+  players: PlayerName[];
+  /** The readings with data too old to use. */
+  stale: number[];
+  url: string;
+}
 
 function killsText(
   found: Found,
   data: KillsRange,
-  labels: LookupAlliance[],
-  url: string,
+  { labels, players, stale, url }: Context,
   w: LookupWords,
 ): string {
   const { t } = w;
   const { event, alliance, reads, used } = found;
   const { ranked, unpaired } = membersOf(data, alliance);
-  const withDay = w.twoDays(reads);
+  const withDay = w.withDay(event, reads);
+  const identity = identities(found, [...ranked, ...unpaired], players, w);
+  const tagOf = (m: RangedMember) => (alliance ? "" : safeTag(m.tag));
   const top = ranked.filter((m) => m.kills > 0).slice(0, TOP);
   const compared = plural(
     ranked.length,
@@ -167,14 +235,19 @@ function killsText(
   return [
     `**${t["lookup.kills.title"]}** · ${eventHeading(w, event, hasEnd(event))}`,
     `${range} · ${alliance ? allianceText(alliance) : t["lookup.kills.all"]}`,
-    ...swapLines(found, w),
+    ...swapLines(found, stale, w),
     "",
     ...(top.length > 0
-      ? top.map((m) => memberLine(m, alliance === null, w))
+      ? top.map(
+          (m) =>
+            `\`${m.place}\` ${safeName(m.name)}${tagOf(m)}${identity(m)} **${w.signed(m.kills)}**`,
+        )
       : [t["lookup.kills.none"]]),
     "",
     fill(compared, { n: w.compact(ranked.length) }),
-    ...(unpaired > 0 ? [fill(t["lookup.kills.unpaired"], { n: w.compact(unpaired) })] : []),
+    ...(unpaired.length > 0
+      ? [fill(t["lookup.kills.unpaired"], { n: w.compact(unpaired.length) })]
+      : []),
     ...unreadLine(data, found, labels, w),
     ...(windows > 1 ? [fill(t["lookup.kills.windows"], { n: windows })] : []),
     t["lookup.causes"],
@@ -189,7 +262,7 @@ export async function killsAnswer(
   origin: string,
 ): Promise<LookupAnswer> {
   const found = await findAsked(source, ask, w);
-  if (typeof found === "string") return noFigures(found);
+  if ("text" in found) return found;
   const { event, alliance, used } = found;
   const { scope, url } = pageOf(found, origin);
   const data = await source.killsRange(event.id, used.from, used.to, scope);
@@ -199,12 +272,17 @@ export async function killsAnswer(
   // Read at both times, so only a reading between the event's windows can be missing; without an alliance,
   // no alliance may have been read at both.
   if (!read) return noFigures(w.t[data.windows > 1 ? "lookup.kills.gap" : "lookup.kills.noPair"]);
-  const labels = data.unread.length > 0 ? await source.alliances(event.id) : [];
+  const context = {
+    url,
+    labels: data.unread.length > 0 ? await source.alliances(event.id) : [],
+    players: (await source.names()).players,
+    stale: used.swaps.length > 0 ? await source.staleReadings(event.id, alliance?.id ?? null) : [],
+  };
   const [from, to] = [used.from, used.to].map((r) => {
     return used.swaps.find((s) => s.used === r)?.asked.key ?? r.key;
   });
   return {
-    text: killsText(found, data, labels, url, w),
+    text: killsText(found, data, context, w),
     ask: {
       kind: "kills",
       event: String(event.id),

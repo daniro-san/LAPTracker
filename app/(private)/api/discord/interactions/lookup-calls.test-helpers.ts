@@ -25,6 +25,7 @@ interface Message {
   embeds?: { description: string }[];
   components?: { components: { custom_id: string; label: string }[] }[];
   allowed_mentions: { parse: string[] };
+  flags?: number;
 }
 interface Answer {
   type: number;
@@ -33,13 +34,28 @@ interface Answer {
 type Options = Readonly<Record<string, string | number>>;
 
 export const USER = "700000000000000003";
-const SEND_MESSAGES = String(1 << 11);
+export const SEND_MESSAGES = String(1n << 11n);
+export const SEND_IN_THREADS = String(1n << 38n);
+export const MANAGE_THREADS = String(1n << 34n);
+/** What tells Discord's text direction: taken out of `text`, kept in `raw`. */
+const DIRECTION = /[\u200E\u2068\u2069]/g;
+
+/** A Discord message id made at `time`: the id holds its time. */
+export const messageId = (time: Date) =>
+  String((BigInt(time.getTime()) - 1_420_070_400_000n) << 22n);
+
+/** The channel as an interaction carries it. */
+export interface Channel {
+  type: number;
+  thread_metadata?: { locked?: boolean };
+}
 const ORIGIN = "https://laptracker.test";
 
 const base = (locale: string) => ({
   application_id: "900",
   token: "interaction-token",
   guild_id: GUILD as string | undefined,
+  channel: { type: 0 } as Channel | undefined,
   locale,
   member: {
     nick: "Moss",
@@ -73,15 +89,21 @@ export const interaction = (
 /** A press on "Post to channel" under the private answer `owner` got. */
 export const press = (
   customId: string,
-  { owner = USER, permissions = SEND_MESSAGES }: { owner?: string; permissions?: string } = {},
+  {
+    owner = USER,
+    permissions = SEND_MESSAGES,
+    channel = { type: 0 },
+    id = messageId(NOW),
+  }: { owner?: string; permissions?: string; channel?: Channel | null; id?: string | null } = {},
 ) => {
   const b = base("en-US");
   return {
     ...b,
     type: 3,
+    channel: channel ?? undefined,
     member: { ...b.member, permissions },
     data: { custom_id: customId },
-    message: { flags: 64, interaction_metadata: { user: { id: owner } } },
+    message: { id: id ?? undefined, flags: 64, interaction_metadata: { user: { id: owner } } },
   };
 };
 
@@ -102,29 +124,34 @@ export function lookupCalls(
   db: () => Db,
 ) {
   let sent: { method: string; url: string; body: Message }[] = [];
-  const discord = { failPosts: false };
+  /** Discord's answer to a post in the channel: a status, or none ("timeout"). */
+  const discord: { post: number | "timeout" } = { post: 200 };
+  const clock = { offset: 0 };
 
   const reset = async () => {
     await truncateAll(db());
     await seedOgs(db());
-    discord.failPosts = false;
+    discord.post = 200;
+    clock.offset = 0;
     holder.after = [];
-    const { ctx, clock } = testContext(db(), {
+    const { ctx } = testContext(db(), {
       ...TEST_ENV,
       DISCORD_PUBLIC_KEY: PUBLIC_KEY,
       DISCORD_API_BASE_URL: "https://discord.test/api",
     });
-    clock.now = NOW;
+    ctx.now = () => new Date(NOW.getTime() + clock.offset * 1000);
     ctx.fetch = async (url, init) => {
       const method = init?.method ?? "GET";
       sent.push({ method, url: String(url), body: JSON.parse(String(init?.body)) as Message });
-      return new Response("{}", { status: discord.failPosts && method === "POST" ? 403 : 200 });
+      const posting = method === "POST" && !sent.at(-1)?.body.flags;
+      if (posting && discord.post === "timeout") throw new DOMException("", "TimeoutError");
+      return new Response("{}", { status: posting ? Number(discord.post) : 200 });
     };
     holder.ctx = ctx;
   };
 
   const call = async (payload: unknown) => {
-    const { body, signature, timestamp } = signed(payload);
+    const { body, signature, timestamp } = signed(payload, undefined, clock.offset);
     const headers = { "x-signature-ed25519": signature, "x-signature-timestamp": timestamp };
     const path = `${ORIGIN}/api/discord/interactions`;
     const res = await post(new Request(path, { method: "POST", body, headers }));
@@ -147,15 +174,30 @@ export function lookupCalls(
     if (!edit) throw new Error("no edit");
     expect(edit.method).toBe("PATCH");
     expect(edit.body.allowed_mentions).toEqual({ parse: [] });
-    const text = edit.body.embeds?.[0]?.description ?? "";
-    return { text, button: edit.body.components?.[0]?.components[0]?.custom_id ?? null };
+    const raw = edit.body.embeds?.[0]?.description ?? "";
+    return {
+      raw,
+      text: raw.replace(DIRECTION, ""),
+      button: edit.body.components?.[0]?.components[0]?.custom_id ?? null,
+    };
   };
 
-  const complete = async (name: string, options: Options, focused: string) => {
-    const { answer } = await call(interaction(name, options, focused));
+  /** The choices; `length`: each name's as Discord gets it, with the marks `name` leaves out. */
+  const complete = async (name: string, options: Options, focused: string, locale = "en-US") => {
+    const { answer } = await call(interaction(name, options, focused, locale));
     expect(answer.type).toBe(8);
-    return answer.data?.choices ?? [];
+    return (answer.data?.choices ?? []).map((c) => {
+      const choice = { ...c, name: c.name.replace(DIRECTION, "") };
+      return Object.defineProperty(choice, "length", { value: c.name.length }) as typeof choice & {
+        length: number;
+      };
+    });
   };
 
-  return { reset, call, runAfter, ask, complete, discord };
+  /** Moves the app's clock, and the time requests are signed at. */
+  const later = (seconds: number) => {
+    clock.offset += seconds;
+  };
+
+  return { reset, call, runAfter, ask, complete, discord, later };
 }

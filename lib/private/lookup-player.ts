@@ -3,11 +3,13 @@
 // Each change names the reading it is counted from. A missing reading is "not read", never 0, and no reason is
 // given for a change (D75). The events are the page's own: those with 15-minute readings the player was in.
 import { throughEvent, type ThroughLine, type ThroughReading } from "../queries";
+import type { PlayerName } from "../queries/player-names";
 import { fill } from "../words";
-import { findEvent, findPlayers, hasEnd } from "./lookup-options";
+import { findEvent, findPlayers, earlierName, hasEnd } from "./lookup-options";
 import type { LookupEvent, LookupReads } from "./lookup-reads";
 import {
   eventHeading,
+  nameKey,
   noFigures,
   safeName,
   safeTag,
@@ -70,12 +72,20 @@ function biggestLine(lines: readonly ThroughLine[], withDay: boolean, w: LookupW
   return [`**${text}**`];
 }
 
-/** Several players with one name: each with their alliance and id, so the person can ask again. */
-async function severalText(source: LookupReads, uids: readonly number[], w: LookupWords) {
-  const names = await source.names();
+/** The players a typed name may mean: each with their newest name, alliance and id, and the earlier name
+ * that matched, so the person can ask again. */
+function whichText(
+  players: readonly PlayerName[],
+  uids: readonly number[],
+  typed: string,
+  w: LookupWords,
+) {
   const listed = uids.slice(0, SAME_NAME).map((uid) => {
-    const p = names.find((n) => n.uid === uid);
-    return `${safeName(p?.name ?? "")}${safeTag(p?.tag ?? null)} · ID ${uid}`;
+    const p = players.find((n) => n.uid === uid);
+    if (!p) return `ID ${uid}`;
+    const was = earlierName(p, (name) => nameKey(name) === nameKey(typed));
+    const before = was ? ` · ${fill(w.t["lookup.player.was"], { name: safeName(was) })}` : "";
+    return `${safeName(p.name)}${safeTag(p.tag)} · ID ${uid}${before}`;
   });
   const rest = uids.length - listed.length;
   const more = rest > 0 ? [fill(w.t["lookup.kills.more"], { n: rest })] : [];
@@ -90,20 +100,22 @@ function shownLines(lines: readonly ThroughLine[]) {
 
 function playerText(
   lines: readonly ThroughLine[],
-  who: string,
+  who: string[],
   event: LookupEvent,
   url: string,
   w: LookupWords,
 ): string {
+  const [name, ...newest] = who;
   const { t } = w;
   const moments = lines.flatMap((l) =>
     l.kind === "reading" ? [l.reading] : [{ at: l.from }, { at: l.to }],
   );
-  const withDay = w.twoDays(moments);
+  const withDay = w.withDay(event, moments);
   const { shown, left } = shownLines(lines);
   const stale = lines.some((l) => l.kind === "reading" && l.reading.read && !l.reading.isFresh);
   return [
-    `**${who}** · ${eventHeading(w, event, hasEnd(event))}`,
+    `${name} · ${eventHeading(w, event, hasEnd(event))}`,
+    ...newest,
     ...biggestLine(lines, withDay, w),
     "",
     ...shown.map((l) => lineText(l, withDay, w)),
@@ -128,13 +140,14 @@ export async function playerAnswer(
   origin: string,
 ): Promise<LookupAnswer> {
   const { t } = w;
-  const uids = findPlayers(await source.names(), ask.name);
-  if (uids.length > 1) return noFigures(await severalText(source, uids, w));
+  const names = await source.names();
+  const { uids, ask: which } = findPlayers(names, ask.name);
+  if (which) return noFigures(whichText(names.players, uids, ask.name, w));
   const uid = uids[0];
   const player = uid === undefined ? null : await source.player(uid);
   if (uid === undefined || !player) return noFigures(t["lookup.player.unknown"]);
   const { current, rows } = player.history;
-  const name = safeName(current.name) || String(uid);
+  const name = `${safeName(current.name)} · ID ${uid}`;
   const page = `${origin}/players/${uid}`;
   const none = (key: "lookup.player.noEvent" | "lookup.player.noEvents") =>
     noFigures(`${fill(t[key], { name })}\n${page}`);
@@ -148,10 +161,14 @@ export async function playerAnswer(
   if (!readings) return none("lookup.player.noEvent");
   // An End still ahead was not missed: until it is read, it is no line.
   const lines = throughEvent(readings.filter((r) => r.kind !== "after" || hasEnd(event)));
-  const tag = rows.find((r) => r.eventId === event.id)?.tag ?? null;
+  // The name and the alliance as they were at this event.
+  const then = rows.find((r) => r.eventId === event.id) ?? current;
+  const who = [`**${safeName(then.name)}${safeTag(then.tag)}** · ID ${uid}`];
+  if (then.name !== current.name)
+    who.push(fill(t["lookup.player.newest"], { name: safeName(current.name) }));
   const url = `${page}?through=${event.id}#through`;
   return {
-    text: playerText(lines, `${name}${safeTag(tag)}`, event, url, w),
-    ask: { kind: "player", name: String(uid), event: String(event.id) },
+    text: playerText(lines, who, event, url, w),
+    ask: { kind: "player", name: `ID ${uid}`, event: String(event.id) },
   };
 }

@@ -12,11 +12,13 @@ export interface PublicCache {
    * `load`'s value under `name` and `key`, shared until the next `invalidate` or PUBLIC_MAX_AGE_S. Stored as
    * JSON text: a `Date` comes back as a `Date` (`encode`), and a value JSON cannot hold (a Map) throws. A
    * null (no such player or alliance) is never kept: a crawl of unknown ids leaves no entries.
+   * `versioned`: `key` changes whenever the value would, so `invalidate` leaves the entry alone.
    */
   read<T>(
     name: string,
     key: readonly (string | number | boolean | null)[],
     load: () => Promise<T>,
+    versioned?: boolean,
   ): Promise<T>;
   /** `load`'s value for the callers who ask for the same key while it is on its way: it is never kept. A read
    * older than JOIN_MAX_MS takes no more callers, so a slow one holds up only those who already joined it. */
@@ -113,6 +115,7 @@ export const nextPublicCache: PublicCache = {
     name: string,
     key: readonly (string | number | boolean | null)[],
     load: () => Promise<T>,
+    versioned = false,
   ) {
     const id = JSON.stringify([name, ...key]);
     const pending = inFlight.get(id) as Promise<T> | undefined;
@@ -129,7 +132,7 @@ export const nextPublicCache: PublicCache = {
         return encode(value);
       },
       ["reads", BUILD, id],
-      { tags: [READS_TAG], revalidate: PUBLIC_MAX_AGE_S },
+      { tags: versioned ? [] : [READS_TAG], revalidate: PUBLIC_MAX_AGE_S },
     );
     const read = cached()
       .then(

@@ -1,6 +1,5 @@
 // Who may use `/kills` and `/player` (issue 922, D126, D169), their completion, and "Post to channel",
 // through the signed route on PGlite. Invented names and ids only.
-import { eq } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { LOOKUP_TYPED_MAX } from "@/lib/app-commands";
@@ -9,9 +8,10 @@ import type { Db } from "@/lib/db";
 import { openTestDb } from "@/lib/db.test-helpers";
 import { seedWorkspaceWithout } from "@/lib/private/discord-interaction.test-helpers";
 import { LOOKUPS_PER_MINUTE } from "@/lib/private/discord-lookup";
-import { authAttempts, events } from "@/lib/schema";
+import { authAttempts, workspaces } from "@/lib/schema";
+import { workspaceFeatures } from "@/lib/schema-features";
 
-import { interaction, lookupCalls, press, USER, type Holder } from "./lookup-calls.test-helpers";
+import { interaction, lookupCalls, type Holder } from "./lookup-calls.test-helpers";
 import { END, NOON, ONE, seedEvent, START, type Reading } from "./lookup.test-helpers";
 
 const holder = vi.hoisted((): Holder => ({ ctx: null, after: [] }));
@@ -32,7 +32,7 @@ let db: Db;
 beforeAll(async () => {
   db = await openTestDb();
 });
-const { reset, call, runAfter, ask, complete, discord } = lookupCalls(POST, holder, () => db);
+const { reset, call, runAfter, ask, complete, later } = lookupCalls(POST, holder, () => db);
 beforeEach(reset);
 
 const finished = [START, NOON, ONE, END];
@@ -77,7 +77,7 @@ describe("completion (issue 922)", () => {
     };
     const choices = await complete("player", { name: "ann" }, "name");
     expect(choices).toHaveLength(25);
-    expect(choices?.[0]).toEqual({ name: "Ann [OWL] · ID 10", value: "10" });
+    expect(choices?.[0]).toEqual({ name: "Ann [OWL] · ID 10", value: "ID 10" });
     await typeEach();
 
     const client = (db as unknown as { $client: { query: () => unknown } }).$client;
@@ -119,6 +119,18 @@ describe("who may ask (issue 922, D126, D169)", () => {
     expect(holder.after).toEqual([]);
   });
 
+  it("stops completing a command within a minute of it being turned off", async () => {
+    await seedEvent(db, finished);
+    // A minute of its own: the check is kept in memory across the file's tests.
+    later(120);
+    expect(await complete("player", { name: "Ann" }, "name")).toHaveLength(1);
+    const [ws] = await db.select().from(workspaces);
+    const switches = { discord_player: false };
+    await db.insert(workspaceFeatures).values({ workspaceId: ws?.id ?? 0, switches });
+    later(61);
+    expect(await complete("player", { name: "Ann" }, "name")).toEqual([]);
+  });
+
   it("stops one person after the limit, keeps no Discord id, and logs codes only", async () => {
     const log = vi.spyOn(console, "info").mockImplementation(() => undefined);
     const id = await seedEvent(db, finished);
@@ -156,66 +168,5 @@ describe("who may ask (issue 922, D126, D169)", () => {
       const { text } = await ask("kills", { event, from: "start", to: "end" });
       expect(text).toContain("Event not found.");
     }
-  });
-});
-
-describe("“Post to channel” (issue 922)", () => {
-  const asked = async () => {
-    const id = await seedEvent(db, finished);
-    const options = { event: String(id), from: "12:10", to: "13:00", alliance: "1" };
-    const answer = await ask("kills", options);
-    return { id, ...answer, button: answer.button ?? "" };
-  };
-
-  it("posts the answer the asker saw, says who asked, pings no one, and removes the button", async () => {
-    const { text, button } = await asked();
-    expect(button.length).toBeLessThanOrEqual(100);
-    const { answer } = await call(press(button));
-    expect(answer).toEqual({ type: 7, data: { content: "Posting…", components: [] } });
-    const [posted, edited] = await runAfter();
-    expect(posted).toMatchObject({
-      method: "POST",
-      url: "https://discord.test/api/webhooks/900/interaction-token",
-      body: {
-        content: `-# Asked by <@${USER}>`,
-        embeds: [{ description: text }],
-        allowed_mentions: { parse: [] },
-      },
-    });
-    expect(posted?.body).not.toHaveProperty("flags");
-    expect(edited?.body).toMatchObject({ content: "Posted in the channel.", components: [] });
-  });
-
-  it("gives the button back when Discord refuses the post", async () => {
-    const { button } = await asked();
-    discord.failPosts = true;
-    await call(press(button));
-    const [, edited] = await runAfter();
-    expect(edited?.body.content).toBe("It couldn’t be posted. Try again.");
-    expect(edited?.body.components?.[0]?.components[0]?.custom_id).toBe(button);
-  });
-
-  it("posts nothing for another person, or for one who may not write there", async () => {
-    const { button } = await asked();
-    const other = await call(press(button, { owner: "700000000000000009" }));
-    expect(other.answer.data?.content).toContain("Only the person who opened this");
-    const muted = await call(press(button, { permissions: "0" }));
-    expect(muted.answer.data?.content).toBe("You can’t post in this channel.");
-    const forged = await call(press("lookup|kills|1|start"));
-    expect(forged.status).toBe(400);
-    expect(holder.after).toEqual([]);
-  });
-
-  it("posts nothing of an event hidden after the answer, and clears the private message", async () => {
-    const { id, button } = await asked();
-    await db.update(events).set({ visibility: "admin" }).where(eq(events.id, id));
-    holder.ctx?.publicCache.invalidate();
-    await call(press(button));
-    const calls = await runAfter();
-    expect(calls.map((c) => c.method)).toEqual(["PATCH"]);
-    expect(calls[0]?.body).toMatchObject({
-      embeds: [{ description: "Event not found. Pick one from the list." }],
-      components: [],
-    });
   });
 });
