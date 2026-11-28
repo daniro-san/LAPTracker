@@ -1,10 +1,12 @@
-// Kills by time's From / To picker (2026-11-28): a plain GET form of two selects over an event's readings
-// (Start, each 15-minute sample, End), so it works without JavaScript and the URL is the link to share. Used
-// by the event page's server-wide list (server) and the alliance page's member list (client); no hooks.
-// `Figures` is the two views' one row of totals.
+// Kills by time's From / To picker (2026-11-28): quick ranges as links (Last hour, Last 2 hours, Whole event),
+// then a plain GET form of two selects over an event's readings (Start, each 15-minute sample, End) for any
+// other range, so it works without JavaScript and the URL is the link to share. Used by the event page's
+// server-wide list (server) and the alliance page's member list (client); no hooks. `Figures` is the two
+// views' one row of totals, `RangeNotes` the lines under it.
 import { buttonClass } from "@/lib/brand/components/Button";
 import type { Dictionary } from "@/lib/copy";
 import { RANGE_PARAMS } from "@/lib/queries/kills-range-params";
+import { fill } from "@/lib/words";
 
 import { Num } from "./Num";
 import { LABEL } from "./StatTable";
@@ -14,10 +16,54 @@ export interface RangeChoice {
   options: { key: string; label: string }[];
   from: string;
   to: string;
+  /** The chosen range is the first to the last reading (Start to End). */
+  isDefault: boolean;
+  /** The later reading's label, for the compact rows' `Total at 14:00`. */
+  toLabel: string;
+  /** Quick ranges ending at the last reading; one the event is too short for is left out. */
+  presets: { label: string; from: string; to: string }[];
   /** `Start · 12:00 to 14:00 (server time)`. */
   span: string;
   /** Lines under the picker: a reading the alliance lacks (with the nearest one as a link), windows. */
   notes: { text: string; link?: { href: string; label: string } }[];
+}
+
+const CHIP =
+  "drawn-frame-soft tint-button inline-flex min-h-11 items-center px-3 text-sm font-medium";
+
+/** The quick ranges, each a link to the same page with that range and the `keep` params. */
+function Presets({
+  choice,
+  action,
+  keep,
+  label,
+}: {
+  choice: RangeChoice;
+  action: string;
+  keep: Record<string, string>;
+  label: string;
+}) {
+  if (choice.presets.length === 0) return null;
+  const [path, anchor] = action.split("#");
+  const href = (from: string, to: string) =>
+    `${path}?${new URLSearchParams({ ...keep, [RANGE_PARAMS.from]: from, [RANGE_PARAMS.to]: to })}${anchor ? `#${anchor}` : ""}`;
+  return (
+    <div role="group" aria-label={label} className="mb-2 flex flex-wrap gap-2">
+      {choice.presets.map((p) => {
+        const on = p.from === choice.from && p.to === choice.to;
+        return (
+          <a
+            key={p.label}
+            href={href(p.from, p.to)}
+            aria-current={on ? "true" : undefined}
+            className={`${CHIP} ${on ? "bg-plum text-paper" : "text-plum"}`}
+          >
+            {p.label}
+          </a>
+        );
+      })}
+    </div>
+  );
 }
 
 export function RangeForm({
@@ -36,6 +82,7 @@ export function RangeForm({
   const c = copy.killsRange;
   return (
     <div>
+      <Presets choice={choice} action={action} keep={keep} label={c.presets} />
       <form
         method="get"
         action={action}
@@ -95,5 +142,25 @@ export function Figures({ items }: { items: readonly (readonly [string, number])
         </div>
       ))}
     </dl>
+  );
+}
+
+/** Muted lines under the totals: why some members are not counted, and, for a range other than Start to
+ * End, that its kills count every fight in it. */
+export function RangeNotes({
+  unpaired,
+  isDefault,
+  copy,
+}: {
+  unpaired: number;
+  isDefault: boolean;
+  copy: Dictionary;
+}) {
+  const c = copy.killsRange;
+  return (
+    <>
+      {unpaired > 0 && <p className="text-sm text-ink/70">{fill(c.notCounted, { n: unpaired })}</p>}
+      {!isDefault && <p className="mt-1 text-sm text-ink/70">{c.allFights}</p>}
+    </>
   );
 }

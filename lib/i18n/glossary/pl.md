@@ -172,6 +172,9 @@ Words already used in `lib/i18n/pl.ts`. Reuse them so the pages stay consistent;
 | Growth                        | Wzrost                             | `alliancePage.growth` — the growth card, shared with the player page                                                                                                           |
 | Pace                          | tempo                              | `race.lead`, `race.line`, `race.none` — the middle of an alliance's last weekly changes                                                                                        |
 | week (after a number)         | tyg.                               | `race.lead`, `race.ahead`, `race.line` — "za 2 tyg.": the abbreviation stays invariant after a count                                                                           |
+| Quick ranges                  | Szybkie zakresy                    | `killsRange.presets` — the row of preset ranges (last hour, last 2 hours, whole event) on the kills-by-time page                                                               |
+| KvK                           | KvK                                | `killsRange.kvk` — kept as written; a KvK's quick range from its own time to End                                                                                               |
+| Pre-KvK (from Start)          | Pre-KvK (od Początku)              | `killsRange.preKvk` — a KvK's whole event, Start to End, the leaders' fights before the KvK opens included                                                                     |
 
 - Might, Kills, Members and Level: the word in "Game terms (from the game)" below, also inside labels (`± Might`); English where that section has none. Never coin one (D52).
 - Counts read `Label: {n}` so no plural forms are needed.

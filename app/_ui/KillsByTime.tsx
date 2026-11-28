@@ -9,21 +9,20 @@ import Link from "next/link";
 import { buttonClass } from "@/lib/brand/components/Button";
 import type { Dictionary } from "@/lib/copy";
 import {
-  nearestUsable,
   pickRange,
   RANGE_PARAMS,
   rangePage,
   type KillsRange,
   type RangedMember,
-  type RangeRead,
 } from "@/lib/queries";
 import { fill } from "@/lib/words";
 
-import { hhmmOn, onTwoDays, type Clock } from "./format";
+import type { Clock } from "./format";
+import { choiceOf, kvkAt, missingNotes } from "./kills-range-choice";
 import { MEMBERS_ID } from "./member-views";
 import { Num } from "./Num";
 import { sharedKillsRange, sharedRangeReads } from "./public-reads";
-import { Figures, RangeForm, type RangeChoice } from "./RangeForm";
+import { Figures, RangeForm, RangeNotes, type RangeChoice } from "./RangeForm";
 import { LABEL } from "./StatTable";
 
 export const KILLS_BY_TIME_ID = "kills-by-time";
@@ -36,7 +35,6 @@ type Search = Record<string, string | string[] | undefined>;
 /** A chosen range, search or page of Kills by time: such a view is not indexed (event and alliance pages). */
 export const killsRangeIn = (sp: Search) =>
   [RANGE_PARAMS.from, RANGE_PARAMS.to, SEARCH, PAGE].some((k) => sp[k] !== undefined);
-type Range = { from: RangeRead; to: RangeRead };
 
 /** `path?kills_from=…&kills_to=…[&more]#anchor`. */
 const rangeHref = (
@@ -56,72 +54,6 @@ const rangeHref = (
 /** An alliance's event page with this range, its member list sorted by ± Kills. */
 const allianceHref = (eventId: number, unionId: number, range: { from: string; to: string }) =>
   rangeHref(`/events/${eventId}/alliances/${unionId}`, range, { sort: "killsDelta" }, MEMBERS_ID);
-
-function labeler(reads: readonly RangeRead[], clock: Clock, copy: Dictionary) {
-  const withDay = onTwoDays(clock, reads[0]?.at, reads.at(-1)?.at);
-  return (r: RangeRead) => {
-    const time = hhmmOn(clock, r.at, withDay);
-    if (r.kind === "before") return `${copy.status.start} · ${time}`;
-    if (r.kind === "after") return `${copy.status.end} · ${time}`;
-    return time;
-  };
-}
-
-/** The lines for a chosen reading `unionId` has no usable row at, each with the nearest reading it has on
- * that side of the range, as a link to the same list. */
-function missingNotes(
-  reads: readonly RangeRead[],
-  { from, to }: Range,
-  href: (from: string, to: string) => string,
-  labelOf: (r: RangeRead) => string,
-  copy: Dictionary,
-): RangeChoice["notes"] {
-  const c = copy.killsRange;
-  const sides = [
-    {
-      side: from,
-      near: nearestUsable(
-        reads.filter((r) => r.at < to.at),
-        from,
-      ),
-    },
-    {
-      side: to,
-      near: nearestUsable(
-        reads.filter((r) => r.at > from.at),
-        to,
-      ),
-    },
-  ];
-  return sides
-    .filter((s) => !s.side.usable)
-    .map(({ side, near }) => ({
-      text: fill(c.missing, { time: labelOf(side) }),
-      ...(near && {
-        link: {
-          href: side === from ? href(near.key, to.key) : href(from.key, near.key),
-          label: fill(c.nearest, { time: labelOf(near) }),
-        },
-      }),
-    }));
-}
-
-/** The picker's options, the chosen range and its span line. */
-function choiceOf(reads: readonly RangeRead[], range: Range, clock: Clock, copy: Dictionary) {
-  const c = copy.killsRange;
-  const labelOf = labeler(reads, clock, copy);
-  const choice: RangeChoice = {
-    options: reads.map((r) => ({
-      key: r.key,
-      label: r.usable ? labelOf(r) : fill(c.notRead, { time: labelOf(r) }),
-    })),
-    from: range.from.key,
-    to: range.to.key,
-    span: fill(c.span, { from: labelOf(range.from), to: labelOf(range.to), zone: clock.zone }),
-    notes: [],
-  };
-  return { choice, labelOf };
-}
 
 const windowsNote = (data: KillsRange, copy: Dictionary) =>
   data.windows > 1 ? [{ text: fill(copy.killsRange.windows, { n: data.windows }) }] : [];
@@ -152,8 +84,8 @@ export async function memberRange(
   const reads = await sharedRangeReads(eventId, unionId);
   const range = reads && pickRange(reads, search);
   if (!reads || !range) return null;
-  const { choice, labelOf } = choiceOf(reads, range, clock, copy);
-  const isDefault = range.from === reads[0] && range.to === reads.at(-1);
+  const { choice, labelOf } = choiceOf(reads, range, await kvkAt(eventId), clock, copy);
+  const { isDefault } = choice;
   const href = (from: string, to: string) =>
     rangeHref(page, { from, to }, { sort: "killsDelta" }, MEMBERS_ID);
   choice.notes = missingNotes(reads, range, href, labelOf, copy);
@@ -199,11 +131,14 @@ function ServerRows({
         <li key={m.uid} className="flex min-h-11 items-center gap-2 py-1">
           <span className={`w-9 shrink-0 tabular-nums ${LABEL}`}>{m.place}</span>
           <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
-            <Link href={`/players/${m.uid}`} className="text-link name-fit min-w-0 max-w-full">
+            <Link href={`/players/${m.uid}`} className="text-link name-fit min-w-0 max-w-full py-3">
               {m.name}
             </Link>
             {m.tag && (
-              <Link href={allianceHref(eventId, m.unionId, range)} className="text-link text-sm">
+              <Link
+                href={allianceHref(eventId, m.unionId, range)}
+                className="text-link inline-flex min-h-11 items-center px-2 text-sm"
+              >
                 [{m.tag}]
               </Link>
             )}
@@ -294,6 +229,28 @@ function NameSearch({
   );
 }
 
+/** Members not in both readings, as a short list behind their count (names link to the player). */
+function Unpaired({ data, copy }: { data: KillsRange; copy: Dictionary }) {
+  if (data.unpaired.length === 0) return null;
+  return (
+    <details className="mt-3">
+      <summary className="details-bar flex min-h-11 items-center text-sm text-ink/70">
+        {fill(copy.killsRange.notCounted, { n: data.unpaired.length })}
+      </summary>
+      <ul className="divide-y divide-rule">
+        {data.unpaired.map((m) => (
+          <li key={m.uid} className="flex items-center justify-between gap-2">
+            <Link href={`/players/${m.uid}`} className="text-link name-fit min-w-0 py-3">
+              {m.name}
+            </Link>
+            <span className="text-sm text-ink/70">{m.tag && `[${m.tag}]`} —</span>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
 function Unread({
   data,
   eventId,
@@ -306,20 +263,25 @@ function Unread({
   copy: Dictionary;
 }) {
   if (data.unread.length === 0) return null;
+  const c = copy.killsRange;
   return (
     <>
-      <h3 className="mt-4 font-subhead text-display-sm">{copy.killsRange.unread}</h3>
+      <h3 className="mt-4 font-subhead text-display-sm">{c.unread}</h3>
+      <p className="text-sm text-ink/70">{c.unreadNote}</p>
       <ul className="mt-1 flex flex-wrap gap-x-4">
-        {data.unread.map((a) => (
-          <li key={a.unionId}>
-            <Link
-              href={allianceHref(eventId, a.unionId, range)}
-              className="text-link inline-flex min-h-11 items-center"
-            >
-              {a.tag ? `[${a.tag}]` : (a.name ?? a.unionId)}
-            </Link>
-          </li>
-        ))}
+        {data.unread.map((a) => {
+          const tag = a.tag ? `[${a.tag}]` : (a.name ?? String(a.unionId));
+          return (
+            <li key={a.unionId}>
+              <Link
+                href={allianceHref(eventId, a.unionId, range)}
+                className="text-link inline-flex min-h-11 items-center tabular-nums"
+              >
+                {a.members === null ? tag : fill(c.unreadMembers, { tag, n: a.members })}
+              </Link>
+            </li>
+          );
+        })}
       </ul>
     </>
   );
@@ -345,7 +307,7 @@ export async function ServerKillsByTime({
   if (!reads || !range) return null;
   const c = copy.killsRange;
   const data = await sharedKillsRange(eventId, range.from, range.to, null);
-  const { choice } = choiceOf(reads, range, clock, copy);
+  const { choice } = choiceOf(reads, range, await kvkAt(eventId), clock, copy);
   choice.notes = windowsNote(data, copy);
   const keys = { from: range.from.key, to: range.to.key };
   const q = typeof search[SEARCH] === "string" ? search[SEARCH].slice(0, 40) : "";
@@ -357,7 +319,7 @@ export async function ServerKillsByTime({
       <h2 id={KILLS_BY_TIME_ID} className="mb-2 mt-8 scroll-mt-20 font-subhead text-display-md">
         {c.serverTitle}
       </h2>
-      <div className="drawn-card px-3 py-3 sm:px-4">
+      <div className="drawn-card max-w-2xl px-3 py-3 sm:px-4">
         <p className="mb-2 text-sm">{c.intro}</p>
         <RangeForm choice={choice} action={`${path}#${KILLS_BY_TIME_ID}`} copy={copy} />
         <Figures
@@ -367,6 +329,7 @@ export async function ServerKillsByTime({
             [c.alliancesCounted, data.alliances.length],
           ]}
         />
+        <RangeNotes unpaired={0} isDefault={choice.isDefault} copy={copy} />
         <NameSearch path={path} range={keys} q={q} copy={copy} />
         {q && shown.matches === 0 ? (
           <p className="mt-2 flex min-h-11 items-center text-ink/70">{c.noMatch}</p>
@@ -374,11 +337,7 @@ export async function ServerKillsByTime({
           <ServerRows rows={shown.rows} eventId={eventId} range={keys} />
         )}
         <Pager page={shown.page} pages={shown.pages} href={pageHref} copy={copy} />
-        {data.unpaired.length > 0 && (
-          <p className="mt-2 text-sm text-ink/70">
-            {fill(c.unpairedCount, { n: data.unpaired.length })}
-          </p>
-        )}
+        <Unpaired data={data} copy={copy} />
         <Unread data={data} eventId={eventId} range={keys} copy={copy} />
       </div>
     </section>

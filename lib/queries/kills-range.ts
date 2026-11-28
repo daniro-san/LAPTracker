@@ -139,6 +139,8 @@ export interface RangeAlliance {
   unionId: number;
   tag: string | null;
   name: string | null;
+  /** Its members at the later reading it has (the earlier one when it lacks the later). */
+  members: number | null;
 }
 
 export interface KillsRange {
@@ -263,6 +265,7 @@ const labelOf = (union: number, sides: readonly (Side | undefined)[]): RangeAlli
     unionId: union,
     tag: known.find((s) => s.tag !== null)?.tag ?? null,
     name: known.find((s) => s.name !== null)?.name ?? null,
+    members: known[0]?.members.size ?? null,
   };
 };
 
@@ -359,7 +362,7 @@ export async function killsRange(
   const places = rankBy(gains.map((g) => [g.uid, g.kills] as const));
   const ranked = gains
     .map((g) => ({ ...g, place: places.get(g.uid) ?? 0 }))
-    .sort((x, y) => x.place - y.place || x.uid - y.uid);
+    .sort((x, y) => x.place - y.place || x.name.localeCompare(y.name) || x.uid - y.uid);
   return {
     ranked,
     unpaired: unpaired.sort((x, y) => x.name.localeCompare(y.name) || x.uid - y.uid),

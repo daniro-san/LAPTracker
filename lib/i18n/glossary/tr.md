@@ -308,6 +308,7 @@ Words already used in `lib/i18n/tr.ts`. Reuse them so the pages stay consistent;
 | pace                                   | tempo                           | `race.*` — the weekly change the race to #1 projects forward                                                                             |
 | range (two readings picked)            | aralık                          | `killsRange.*` — the span between two readings of an event; the chosen span names both ends                                              |
 | event window                           | pencere                         | `killsRange.windows`, `killsRange.gap` — one of an event's separate time blocks, with the time between them not counted                  |
+| Pre-KvK (the whole event from Start)   | KvK öncesi                      | `killsRange.preKvk` — the quick range from Start to the End, the leaders' fights before the KvK opens included                           |
 
 - Might, Kills, Members and Level: the word in "Game terms (from the game)" below, also inside labels (`± Might`); English where that section has none. Never coin one (D52).
 - Counts read `Label: {n}` so no plural forms are needed.

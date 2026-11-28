@@ -541,6 +541,9 @@ Words already used in `lib/i18n/ko.ts`. Reuse them so the pages stay consistent;
 | Pace                      | 속도                   | `race.lead`, `race.line`, `race.none` — the middle weekly change of an alliance's might, as a rate                          |
 | Kills by time             | 시간별 처치            | `killsRange.serverTitle` — the server's kills gained between two readings of an event                                       |
 | Not in both reads         | 한쪽만 있음            | `killsRange.unpaired`, `killsRange.unpairedCount` — a member present in only one of the two readings                        |
+| Quick ranges              | 빠른 기간              | `killsRange.presets`, `killsRange.lastHour`, `killsRange.lastTwoHours` — the presets above the range selects                |
+| Whole event               | 이벤트 전체            | `killsRange.wholeEvent` — the range from the event's Start to its End                                                       |
+| Pre-KvK (from Start)      | KvK 전 (시작부터)      | `killsRange.preKvk` — the whole event from Start to End, the leaders' fights before the KvK opens included                  |
 
 - Might, Kills, Members and Level: the word in "Game terms (from the game)" below, also inside labels (`± Might`); English where that section has none. Never coin one (D52).
 - Counts read `Label: {n}` so no plural forms are needed.

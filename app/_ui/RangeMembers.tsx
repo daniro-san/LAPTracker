@@ -6,10 +6,11 @@
 import Link from "next/link";
 
 import type { Dictionary } from "@/lib/copy";
+import { fill } from "@/lib/words";
 
 import type { MemberRange } from "./KillsByTime";
 import { Num } from "./Num";
-import { Figures } from "./RangeForm";
+import { Figures, RangeNotes } from "./RangeForm";
 import { LABEL } from "./StatTable";
 
 type Data = NonNullable<MemberRange["data"]>;
@@ -22,7 +23,7 @@ export function rangeRows(data: Data, sort: "kills" | "killsDelta", desc: boolea
   const sign = desc ? -1 : 1;
   return data.rows
     .filter((m) => m.name.toLowerCase().includes(text))
-    .sort((a, b) => sign * (a[key] - b[key]) || a.uid - b.uid)
+    .sort((a, b) => sign * (a[key] - b[key]) || a.name.localeCompare(b.name) || a.uid - b.uid)
     .map((m, i) => ({ ...m, place: sort === "killsDelta" && desc ? m.place : i + 1 }));
 }
 
@@ -31,9 +32,12 @@ export function RangeMembers({
   sort,
   desc,
   name,
+  toLabel,
   copy,
 }: {
   data: Data;
+  /** The later reading's label, for the head `Total at 14:00`. */
+  toLabel: string;
   sort: "kills" | "killsDelta";
   desc: boolean;
   name: string;
@@ -51,11 +55,12 @@ export function RangeMembers({
           [c.counted, data.rows.length],
         ]}
       />
+      <RangeNotes unpaired={data.unpaired.length} isDefault={false} copy={copy} />
       <div className={`flex gap-2 border-b border-rule pb-1 ${LABEL}`} aria-hidden="true">
         <span className="w-9 shrink-0" />
         <span className="flex-1">{copy.ledger.member}</span>
         <span className="w-20 text-right">{c.total}</span>
-        <span className="w-16 text-right">{copy.ledger.kills}</span>
+        <span className="w-20 text-right">{fill(c.totalAt, { time: toLabel })}</span>
       </div>
       {rows.length === 0 ? (
         <p className="flex min-h-11 items-center text-ink/70">—</p>
@@ -64,7 +69,7 @@ export function RangeMembers({
           {rows.map((m) => (
             <li key={m.uid} className="flex min-h-11 items-center gap-2 py-1 tabular-nums">
               <span className={`w-9 shrink-0 ${LABEL}`}>{m.place}</span>
-              <Link href={`/players/${m.uid}`} className="text-link name-fit min-w-0 flex-1">
+              <Link href={`/players/${m.uid}`} className="text-link name-fit min-w-0 flex-1 py-3">
                 {m.name}
               </Link>
               <span className="w-20 shrink-0 text-right text-sm font-medium">
@@ -72,8 +77,8 @@ export function RangeMembers({
                 {m.kills > 0 && "+"}
                 <Num n={m.kills} />
               </span>
-              <span className="w-16 shrink-0 text-right text-sm text-ink/70">
-                <span className="sr-only">{copy.ledger.kills}: </span>
+              <span className="w-20 shrink-0 text-right text-sm text-ink/70">
+                <span className="sr-only">{fill(c.totalAt, { time: toLabel })}: </span>
                 <Num n={m.total} />
               </span>
             </li>
@@ -86,7 +91,7 @@ export function RangeMembers({
           <ul className="mt-1 divide-y divide-rule">
             {unpaired.map((m) => (
               <li key={m.uid} className="flex min-h-11 items-center justify-between gap-2">
-                <Link href={`/players/${m.uid}`} className="text-link name-fit min-w-0">
+                <Link href={`/players/${m.uid}`} className="text-link name-fit min-w-0 py-3">
                   {m.name}
                 </Link>
                 <span className="text-ink/70">—</span>

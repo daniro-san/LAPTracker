@@ -126,8 +126,27 @@ export const en = {
     alliancesCounted: "Alliances counted",
     /** Members missing from one of the two readings: listed with no number. */
     unpaired: "Not in both reads",
+    /** Under the totals when some members are not counted (left or joined between the two readings). */
+    notCounted: "{n} not counted: they left or joined between the two readings.",
+    /** Under the totals for a range other than Start to End. */
+    allFights:
+      "Kills gained count every fight in the chosen range, attacking or defending, including after the event's own time.",
+    /** The quick ranges above the selects, and their group's name. */
+    presets: "Quick ranges",
+    lastHour: "Last hour",
+    lastTwoHours: "Last 2 hours",
+    wholeEvent: "Whole event",
+    /** A KvK's quick range from its first sample at the KvK's own time to the End: `KvK (12:00 → End)`. */
+    kvk: "KvK",
+    /** A KvK's whole event, Start to End: the leaders' fights before the KvK opens included. */
+    preKvk: "Pre-KvK (from Start)",
+    /** The compact rows' head over each member's kills at the later reading: `Total at 14:00`. */
+    totalAt: "Total at {time}",
+    /** Under "Alliances not read at that time". */
+    unreadNote: "Their members are not in the totals or the ranking.",
+    /** One of those alliances: `[OGs] · Members: 30`. */
+    unreadMembers: "{tag} · Members: {n}",
     /** The event page's count of them. */
-    unpairedCount: "Not in both reads: {n}",
     /** The event page's alliances with no usable row at one of the two readings, left out of the totals. */
     unread: "Alliances not read at that time",
     /** The alliance has no usable row at a chosen reading. */

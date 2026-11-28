@@ -145,7 +145,7 @@ describe("killsRange", () => {
     if (!start || !sample) throw new Error("two readings");
     const r = await killsRange(db, id, start, sample);
     expect(brief(r.ranked)).toEqual([[1, "Ann", 1, 30]]);
-    expect(r.unread).toEqual([{ unionId: 2, tag: "T2", name: null }]);
+    expect(r.unread).toEqual([{ unionId: 2, tag: "T2", name: null, members: 1 }]);
     const of2 = await readsOf(id, 2);
     expect(of2.map((x) => [x.key, x.usable])).toEqual([
       ["start", true],

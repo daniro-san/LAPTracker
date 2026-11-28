@@ -145,6 +145,8 @@ Words already used in `lib/i18n/ja.ts`. Reuse them so the pages stay consistent;
 | Race to #1                | 1位争い                   | `race.title` — the section on /alliances: each alliance's place by might now and at the pace                                                                                           |
 | Kills by time             | サーバーの時間別 Kills    | `killsRange.serverTitle` — the event page's section: kills gained between two readings                                                                                                 |
 | Pace                      | ペース                    | `race.*` — a week's change, the middle of the last weekly changes; `race.line`, `race.none`                                                                                            |
+| Quick ranges              | クイック範囲              | `killsRange.presets`, `lastHour`, `lastTwoHours`, `wholeEvent` — preset ranges above the Kills by time selects; 直近 is also the word for "last" in `ledger.liveLast`                  |
+| Pre-KvK (from Start)      | Pre-KvK（開始から）       | `killsRange.preKvk` — a KvK's whole event, Start to End, the leaders' fights before the KvK included                                                                                   |
 
 - Might, Kills, Members and Level: the word in "Game terms (from the game)" below, also inside labels (`± Might`); English where that section has none. Never coin one (D52).
 - Counts read `Label: {n}` so no plural forms are needed.

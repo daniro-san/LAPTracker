@@ -262,23 +262,56 @@ function KillsRange({
   copy,
   children,
 }: {
-  /** Kills by time's picker and, for a range other than Start to End, its figures (`memberRange`). */
+  /** Kills by time's range and, for one other than Start to End, its figures (`memberRange`). */
   range: MemberRange | null;
   f: MemberFilter;
   copy: Dictionary;
   children: ReactNode;
 }) {
-  const sort = f.sort === "kills" || f.sort === "killsDelta" ? f.sort : null;
-  if (!range || !sort) return children;
+  const sort = killsSort(f);
+  if (!range || !sort || range.isDefault) return children;
+  // Another range with no figures (a reading missing): the picker's note says why, and no Start-to-End
+  // card shows under its label.
+  if (!range.data) return null;
+  return (
+    <RangeMembers
+      data={range.data}
+      toLabel={range.choice.toLabel}
+      sort={sort}
+      desc={f.desc}
+      name={f.name}
+      copy={copy}
+    />
+  );
+}
+
+const killsSort = (f: MemberFilter) =>
+  f.sort === "kills" || f.sort === "killsDelta" ? f.sort : null;
+
+/** The sort chips, then Kills by time's picker under them while the list sorts by Kills or ± Kills. */
+function SortAndRange({
+  range,
+  f,
+  set,
+  compared,
+  copy,
+}: {
+  range: MemberRange | null;
+  f: MemberFilter;
+  set: (p: Partial<MemberFilter>) => void;
+  compared: boolean;
+  copy: Dictionary;
+}) {
+  const sort = killsSort(f);
   return (
     <>
-      <div className="mb-3">
-        <RangeForm choice={range.choice} action={range.action} keep={{ sort }} copy={copy} />
+      <div className="min-w-0 sm:order-last sm:col-span-2">
+        <SortChips f={f} set={set} compared={compared} />
       </div>
-      {range.data && !range.isDefault ? (
-        <RangeMembers data={range.data} sort={sort} desc={f.desc} name={f.name} copy={copy} />
-      ) : (
-        children
+      {range && sort && (
+        <div className="min-w-0 sm:order-last sm:col-span-2">
+          <RangeForm choice={range.choice} action={range.action} keep={{ sort }} copy={copy} />
+        </div>
       )}
     </>
   );
@@ -295,10 +328,8 @@ export function MembersExplorer({
   arrival = null,
 }: {
   range: MemberRange | null;
-  /**
-   * The line saying which chart opened the list sorted by ± Kills (D158 rule 7 (d)); shown only while the
-   * list keeps that sort, most first.
-   */
+  /** The line saying which chart opened the list sorted by ± Kills (D158 rule 7 (d)); shown only while
+   * the list keeps that sort, most first. */
   arrival?: ReactNode;
   members: MemberView[];
   canDelta: boolean;
@@ -343,9 +374,7 @@ export function MembersExplorer({
           value={f.name}
           onChange={(e) => set({ name: e.target.value })}
         />
-        <div className="min-w-0 sm:order-last sm:col-span-2">
-          <SortChips f={f} set={set} compared={compared} />
-        </div>
+        <SortAndRange range={range} f={f} set={set} compared={compared} copy={copy} />
         <MightRange f={f} steps={steps} set={set} />
         {shows && (
           <div className="sm:col-span-2">

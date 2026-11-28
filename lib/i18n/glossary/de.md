@@ -182,6 +182,7 @@ Words already used in `lib/i18n/de.ts`. Reuse them so the pages stay consistent;
 | unknown                               | unbekannt                              | `members.startUnknown`, `members.endUnknown` — a Start or End read that is missing                                                           |
 | counted as 0                          | als 0 gezählt                          | `members.countedAsZero` — a missing read counted as zero in the sum                                                                          |
 | percentage points, spelled out        | Prozentpunkte                          | `ledger.carriedGapKey` — the bar's key only, where "points" is spelled out; elsewhere %-Pkt.                                                 |
+| Quick ranges / Whole event            | Schnellauswahl / Ganzes Event          | `killsRange.presets`, `killsRange.wholeEvent` — the one-tap ranges above the kills-by-time selects                                           |
 | Earlier / Later                       | Früher / Später                        | `ledger.readoutEarlier`, `ledger.readoutLater` — the readout's two steps under a pulse or a line chart                                       |
 | event reading                         | Event-Messung                          | `ledger.readoutEventRead` — a line chart's value when the reading was an event's Start or End, not a daily read                              |
 | by alliance (an interval split)       | nach Allianz                           | `ledger.splitLink`, `ledger.splitSum` — one interval's kills split by alliance                                                               |
@@ -191,6 +192,7 @@ Words already used in `lib/i18n/de.ts`. Reuse them so the pages stay consistent;
 | Growth / Range                        | Entwicklung / Zeitraum                 | `alliancePage.growth`, `alliancePage.range` — the growth card on the alliance and player pages                                               |
 | Joins & leaves                        | Zu- & Abgänge                          | `alliancePage.movesTab` — the alliance page's tab; the counts under it read beigetreten / ausgetreten                                        |
 | event window                          | Event-Fenster                          | `killsRange.windows`, `killsRange.gap` — one of the stretches of an event's readings; a range across them skips the time between             |
+| Pre-KvK (from Start)                  | Vor KvK (ab Beginn)                    | `killsRange.preKvk` — the quick range over the whole event from Start to End, the leaders' fights before the KvK opens included              |
 
 - Might, Kills, Members and Level: the word in "Game terms (from the game)" below, also inside labels (`± Might`); English where that section has none. Never coin one (D52).
 - Counts read `Label: {n}` so no plural forms are needed.
