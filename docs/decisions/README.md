@@ -177,3 +177,4 @@ The header text above is the old file's, kept as it was. The split it describes 
 - [D168 — A default desk language per workspace (2026-11-28, issue 438)](D168-workspace-default-desk-language.md)
 - [D169 — Conversational answers: lookup commands first, then a model that only picks a read-only tool (2026-11-28, owner; issue 922)](D169-conversational-answers-tools-not-text.md)
 - [D170 — Store the full answer of every upstream read we make (2026-11-28, owner direction, implementation rules by the orchestrator; amends D5, D22, D65, D69, D72, D132, D133, D152, D155 and D165 for storage only)](D170-store-the-full-upstream-answer.md)
+- [D172 — Prefer a maintained library to custom code when it makes the app simpler to build and maintain (2026-11-28, owner direction; implementation rules by the orchestrator; amends D7, D68, D158 and plan §12.4)](D172-maintained-libraries-before-custom-code.md)
