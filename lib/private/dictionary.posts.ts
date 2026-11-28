@@ -49,7 +49,7 @@ export const postsEn = {
   "posts.kvk.topHeading": "Biggest kills gains:",
   "posts.kvk.top": "{place}. {name} +{kills}",
   "posts.kvk.support":
-    "Defenders and support players gain no kills, and they count just as much. Well done, all of you!",
+    "Kills come from defending and reinforcing too, so everyone counts. Well done, all of you!",
   "posts.kvk.day": "On KvK day ({day}), after the End is read.",
   "posts.kvk_soon.name": "KvK reminder",
   "posts.kvk_soon.what":
@@ -149,7 +149,7 @@ export const postsPt: typeof postsEn = {
   "posts.kvk.topHeading": "Maiores ganhos de kills:",
   "posts.kvk.top": "{place}. {name} +{kills}",
   "posts.kvk.support":
-    "Defensores e jogadores de suporte não ganham kills, e contam do mesmo jeito. Mandaram bem, todos vocês!",
+    "Kills também vêm de defender e de reforçar, então todo mundo conta. Mandaram bem, todos vocês!",
   "posts.kvk.day": "No dia da KvK ({day}), depois da leitura de Fim.",
   "posts.kvk_soon.name": "Lembrete da KvK",
   "posts.kvk_soon.what":
@@ -249,7 +249,7 @@ export const postsFr: typeof postsEn = {
   "posts.kvk.topHeading": "Plus gros gains de Kills :",
   "posts.kvk.top": "{place}. {name} +{kills}",
   "posts.kvk.support":
-    "Les défenseurs et les joueurs en soutien ne gagnent pas de Kills, et ils comptent tout autant. Bravo à vous tous !",
+    "Les Kills viennent aussi de la défense et du renfort, donc tout le monde compte. Bravo à vous tous !",
   "posts.kvk.day": "Le jour de la KvK ({day}), après le relevé de Fin.",
   "posts.kvk_soon.name": "Rappel de la KvK",
   "posts.kvk_soon.what":
