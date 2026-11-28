@@ -1,6 +1,6 @@
 // Issue 857's one-off language probe against PGlite with a stubbed `fetchPlayer`: one read per slot of
-// 15:00, 15:05, 15:10 and 15:15 UTC on Sun 2026-11-29, on the first tick at or after it and never again;
-// nothing else that day or after 15:30; it keeps the squads read's reserve; its run-log lines hold the
+// 14:52, 15:22, 15:52 and 16:22 UTC on Sun 2026-11-29, on the first tick at or after it and never again;
+// nothing else that day or from 16:45; it keeps the squads read's reserve; its run-log lines hold the
 // language and a nick-changed boolean, never the nick or the uid. Removed with lib/language-probe.ts.
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
@@ -17,7 +17,7 @@ import { squadsReserve } from "./squads";
 import { squadsBatch } from "./squads-tick";
 import { tickMayBeDue } from "./tick-gate";
 
-const AT = new Date("2026-11-29T15:00:00Z");
+const AT = new Date("2026-11-29T14:52:00Z");
 const DAY = quotaDayRead(AT, TEST_ENV);
 const UID = 424_242_424_242;
 const NICK = "Sentinel-Wren-7731";
@@ -45,7 +45,7 @@ const answer = (language: string, nick: string): PlayerSquadsInput => ({
   facts: {
     shielding: null,
     shieldType: null,
-    mapUpdatedAt: new Date("2026-11-29T14:55:00Z"),
+    mapUpdatedAt: new Date("2026-11-29T14:45:00Z"),
     lastSeenAt: null,
     language,
     power: null,
@@ -89,49 +89,54 @@ const lines = async () =>
     .map((l) => l.data as Record<string, unknown>);
 
 describe("the language probe of 2026-11-29 (issue 857)", () => {
-  it("reads each slot once, on the first tick at or after it, and only that day until 15:30 UTC", async () => {
+  it("reads each slot once, on the first tick at or after it, and only that day until 16:45 UTC", async () => {
     const d = deps();
     for (const at of [
-      "2026-11-28T15:00:00Z",
-      "2026-11-29T14:59:59Z",
+      "2026-11-28T14:52:00Z",
+      "2026-11-29T14:51:59Z",
+      "2026-11-29T14:52:00Z",
+      "2026-11-29T14:52:01Z",
       "2026-11-29T15:00:00Z",
-      "2026-11-29T15:00:01Z",
-      "2026-11-29T15:07:00Z",
-      "2026-11-29T15:15:00Z",
       "2026-11-29T15:22:00Z",
-      "2026-12-06T15:00:00Z",
+      "2026-11-29T15:30:00Z",
+      "2026-11-29T15:52:00Z",
+      "2026-11-29T16:22:00Z",
+      "2026-11-29T16:30:00Z",
+      "2026-12-06T15:22:00Z",
     ])
       await tick(d, at);
     expect(d.reads).toEqual([UID, UID, UID, UID]);
     expect((await lines()).map((l) => [l.slot, l.at])).toEqual([
-      ["15:00", "2026-11-29T15:00:00.000Z"],
-      ["15:05", "2026-11-29T15:07:00.000Z"],
-      ["15:10", "2026-11-29T15:15:00.000Z"],
-      ["15:15", "2026-11-29T15:15:00.000Z"],
+      ["14:52", "2026-11-29T14:52:00.000Z"],
+      ["15:22", "2026-11-29T15:22:00.000Z"],
+      ["15:52", "2026-11-29T15:52:00.000Z"],
+      ["16:22", "2026-11-29T16:22:00.000Z"],
     ]);
 
-    // A first tick after 15:30 reads nothing at all.
+    // A first tick at or after 16:45 reads nothing at all.
     await truncateAll(db);
     const late = deps();
-    await tick(late, "2026-11-29T15:30:00Z");
+    await tick(late, "2026-11-29T16:45:00Z");
     expect(late.reads).toEqual([]);
   });
 
   it("logs the language and whether the nick changed, never the nick or the uid", async () => {
     const d = deps();
-    await tick(d, "2026-11-29T15:00:00Z");
+    await tick(d, "2026-11-29T14:52:00Z");
     d.reply = answer("pt", NICK);
-    await tick(d, "2026-11-29T15:07:00Z");
+    await tick(d, "2026-11-29T15:22:00Z");
+    d.reply = answer("pt", "Another-Name");
+    await tick(d, "2026-11-29T15:52:00Z");
     d.reply = answer("en", "Another-Name");
-    await tick(d, "2026-11-29T15:15:00Z");
+    await tick(d, "2026-11-29T16:22:00Z");
     const logged = await lines();
     expect(logged.map((l) => [l.language, l.nick_changed])).toEqual([
       ["en", null],
       ["pt", false],
-      ["en", true],
+      ["pt", true],
       ["en", false],
     ]);
-    expect(logged[0]).toMatchObject({ map_updated_at: "2026-11-29T14:55:00.000Z" });
+    expect(logged[0]).toMatchObject({ map_updated_at: "2026-11-29T14:45:00.000Z" });
     const stored = JSON.stringify(await db.select().from(runLogs));
     for (const secret of [NICK, "Another-Name", String(UID)]) expect(stored).not.toContain(secret);
   });
@@ -140,16 +145,16 @@ describe("the language probe of 2026-11-29 (issue 857)", () => {
     const reserve = squadsReserve(AT, TEST_ENV, TRACKED_COUNT);
     await db.update(dailyReads).set({ quotaRemainingBefore: 21 + reserve });
     const d = deps();
-    await tick(d, "2026-11-29T15:00:00Z");
+    await tick(d, "2026-11-29T14:52:00Z");
     expect(d.reads).toEqual([]);
     expect(await lines()).toEqual([
-      expect.objectContaining({ slot: "15:00", reason: "quota_low" }),
+      expect.objectContaining({ slot: "14:52", reason: "quota_low" }),
     ]);
   });
 
   it("reads the player NOTIFY_ADMIN_MENTION's account linked (D142) when PROBE_PLAYER_UID is unset", async () => {
     const none = deps({ NOTIFY_ADMIN_MENTION: ADMIN });
-    await tick(none, "2026-11-29T15:00:00Z");
+    await tick(none, "2026-11-29T14:52:00Z");
     expect(none.reads).toEqual([]);
     expect(await lines()).toEqual([expect.objectContaining({ reason: "no_target" })]);
 
@@ -167,13 +172,13 @@ describe("the language probe of 2026-11-29 (issue 857)", () => {
       playerLink: "approved",
     });
     const linked = deps({ NOTIFY_ADMIN_MENTION: ADMIN });
-    await tick(linked, "2026-11-29T15:07:00Z");
+    await tick(linked, "2026-11-29T15:22:00Z");
     expect(linked.reads).toEqual([UID]);
   });
 
-  it("opens the tick's gate at 15:15 UTC, and the tick's batch runs the probe", async () => {
+  it("opens the tick's gate at 16:37 UTC, and the tick's batch reads every slot not yet read", async () => {
     const { ctx, clock } = testContext(db, { ...TEST_ENV, PROBE_PLAYER_UID: String(UID) });
-    clock.now = new Date("2026-11-29T15:15:00Z");
+    clock.now = new Date("2026-11-29T16:37:00Z");
     const stub = deps();
     ctx.v1 = { ...ctx.v1, fetchPlayer: stub.v1.fetchPlayer };
     expect(await tickMayBeDue(ctx, db)).toBe(true);

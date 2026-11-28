@@ -196,7 +196,7 @@ export async function tickMayBeDue(ctx: AppContext, db: Db): Promise<boolean> {
   if (await raidMayBeDue(ctx, db, now)) return true;
   // Issue 789: the one-off /v1 discovery's window (2026-11-29 02:30 ST); removed by a follow-up PR.
   if (apiProbeDue(now, ctx.env)) return true;
-  // Issue 857: the one-off language probe (2026-11-29 15:00–15:30 UTC); removed by a follow-up PR.
+  // Issue 857: the one-off language probe (2026-11-29 14:52–16:45 UTC); removed by a follow-up PR.
   if (languageProbeDue(now)) return true;
   if (await squadsMayRun(ctx, db)) return true;
   const idle = await ctx.wakeCache.holds(

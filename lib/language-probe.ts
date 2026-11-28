@@ -1,8 +1,9 @@
-// Issue 857, slice 0: a one-off "language probe" (owner, 2026-11-28, about 4 upstream calls). At 15:00 UTC
-// on Sun 2026-11-29 the owner changes the game language once and back; one GET /v1/players read of the
-// owner's own player at each of 15:00, 15:05, 15:10 and 15:15 UTC shows when `language` changes in the API.
-// Each slot is read once, on the first tick at or after it (the tick's `after`, lib/squads-tick.ts), and
-// never after 15:30 UTC. One `language.probe` run-log line per slot: the slot, the read's time, `language`,
+// Issue 857, slice 0: a one-off "language probe" (owner, 2026-11-28, about 4 upstream calls). On Sun
+// 2026-11-29 the owner changes the game language at 15:00 UTC and keeps it until 16:30 UTC; one GET
+// /v1/players read of the owner's own player at 14:52 (the baseline), 15:22, 15:52 and 16:22 UTC, each on a
+// real tick (tick.yml's :22 and :52) and 30 minutes apart because the tracker's copy can be up to 60 minutes
+// old (D117; no `fresh`), shows when `language` changes in the API. Each slot is read once, on the first
+// tick at or after it (the tick's `after`, lib/squads-tick.ts), and never after 16:45 UTC. One `language.probe` run-log line per slot: the slot, the read's time, `language`,
 // whether the nick differs from the previous probe read (a boolean; the nick itself is never stored, only
 // an HMAC of it keyed by CRON_SECRET to compare the next read with), and the body's map and alliance times.
 // Never the uid, a name, x/y, online or another private field. Same key and guards as issue 789's probe
@@ -34,14 +35,14 @@ import type { SquadsDeps } from "./squads-read";
  * earlier claim refuses them. Removed by the follow-up PR.
  */
 export const LANGUAGE_PROBE_SLOTS = [
-  { slot: "15:00", alert: 7 },
-  { slot: "15:05", alert: 8 },
-  { slot: "15:10", alert: 9 },
-  { slot: "15:15", alert: 10 },
+  { slot: "14:52", alert: 7 },
+  { slot: "15:22", alert: 8 },
+  { slot: "15:52", alert: 9 },
+  { slot: "16:22", alert: 10 },
 ].map((s) => ({ ...s, at: new Date(`2026-11-29T${s.slot}:00Z`) }));
-const FIRST_SLOT = new Date("2026-11-29T15:00:00Z");
+const FIRST_SLOT = new Date("2026-11-29T14:52:00Z");
 /** No read at or after this instant. */
-export const LANGUAGE_PROBE_END = new Date("2026-11-29T15:30:00Z");
+export const LANGUAGE_PROBE_END = new Date("2026-11-29T16:45:00Z");
 const CLAIM_GAP_MS = 7 * 86_400_000;
 
 export interface LanguageProbeDeps {
@@ -51,7 +52,7 @@ export interface LanguageProbeDeps {
   secrets?: readonly string[];
 }
 
-/** Whether `now` is inside the probe's span: from the first slot until 15:30 UTC that day. */
+/** Whether `now` is inside the probe's span: from the first slot until 16:45 UTC that day. */
 export const languageProbeDue = (now: Date): boolean =>
   now >= FIRST_SLOT && now < LANGUAGE_PROBE_END;
 

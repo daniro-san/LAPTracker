@@ -67,7 +67,7 @@ export async function squadsBatch(
       await shieldReset(deps, db, startedAt + AFTER_BUDGET_MS);
       // Issue 789: the one-off /v1 discovery of 2026-11-29 02:30 ST; removed by a follow-up PR.
       await apiProbe({ ...deps, v1: ctx.v1 }, db, startedAt + AFTER_BUDGET_MS);
-      // Issue 857: the one-off language probe, 2026-11-29 15:00–15:15 UTC; removed by a follow-up PR.
+      // Issue 857: the one-off language probe, 2026-11-29 14:52–16:22 UTC; removed by a follow-up PR.
       await languageProbe(deps, db, startedAt + AFTER_BUDGET_MS);
     }
   } catch (error) {
