@@ -10,7 +10,7 @@ import { withPageDb } from "@/lib/page";
 import { requireWorkspace, type WorkspaceAccess } from "@/lib/private/access";
 import { isDay, mondayOf } from "@/lib/private/calendar-time";
 import { featureOn } from "@/lib/private/features";
-import { toReviewCount } from "@/lib/private/import-view";
+import { NO_WAITING, toReviewCount } from "@/lib/private/import-view";
 import type { Occasion } from "@/lib/private/roll-call";
 import { RENEW_MS } from "@/lib/private/session";
 import { SLUG } from "@/lib/private/sign-in";
@@ -63,7 +63,7 @@ export async function openRollCall<T>(
   // INVARIANT workspace.access-first: nothing private is read before this check.
   const { access, data, waiting } = await withPageDb(async (db) => {
     const access = await requireWorkspace(db, slug, jar, now, RENEW_MS);
-    if (!access.ok) return { access, data: null, waiting: 0 };
+    if (!access.ok) return { access, data: null, waiting: NO_WAITING };
     // D126: a page turned off for the alliance reads nothing of its own.
     const on = featureOn(access, feature);
     return {

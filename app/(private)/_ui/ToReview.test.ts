@@ -162,7 +162,7 @@ describe("a claim an officer can check on Home (issue 585)", () => {
   it("counts the claim in the Home tab's number on every desk page, as Home does", async () => {
     const access = await claimed();
     expect((await linkReviews(db, access)).length).toBe(1);
-    expect(await toReviewCount(db, access, NOW)).toBe(1);
+    expect((await toReviewCount(db, access, NOW)).home).toBe(1);
   });
 });
 
@@ -190,7 +190,7 @@ describe("Home's number of what waits for a person (issue 585 slice 4)", () => {
     });
     const html = await new Response((await prerender(page)).prelude).text();
     // The other desk pages' tab number is the same sum as Home's (issue 592).
-    expect(await toReviewCount(db, access, NOW)).toBe(2);
+    expect((await toReviewCount(db, access, NOW)).home).toBe(2);
     expect(html).toContain('<span class="sr-only">, 2 to review</span>');
     expect(html).toContain("2 waiting in “To review” ↓");
     expect(html).toMatch(/id="to-review"[^>]*>To review<span[^>]*>2<\/span><\/h2>/);

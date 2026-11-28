@@ -22,7 +22,7 @@ import { calendarDays } from "@/lib/private/calendar";
 import { ACTIVITY_FIRST, activityPage, onDeskNow } from "@/lib/private/desk-activity";
 import type { WorkspaceDictionary, WorkspaceLanguage } from "@/lib/private/dictionary";
 import { featureOn } from "@/lib/private/features";
-import { homeBadge, toReview, type ReviewItem } from "@/lib/private/import-view";
+import { homeBadge, requestsCount, toReview, type ReviewItem } from "@/lib/private/import-view";
 import { cardFormats } from "@/lib/private/member-card";
 import { membersWithProgress, type MembersView } from "@/lib/private/members";
 import { reviewsForMe } from "@/lib/private/notice-reviews";
@@ -230,6 +230,39 @@ function Home(props: {
   );
 }
 
+/** The page asked for (refuse.ts), kept through the sign-in; after a lost share, it says so (D110). Only a renewal goes on to it: signed out, Home shows the sign-in itself. */
+function askedPage(slug: string, query: Record<string, string | string[] | undefined>) {
+  const asked = query.shared === "again" ? `/w/${slug}?shared=again` : null;
+  return returnPath(slug, typeof query.next === "string" ? query.next : asked);
+}
+
+/** Home's own read, after the access check. `desk.requests`: the Members tab's pending /join requests (issue 908). */
+async function readHome(slug: string, now: Date, zone: string, today: string) {
+  const days = digestDays(today);
+  return withPageDb(async (db) => {
+    const access = await requireWorkspace(db, slug, await cookies(), now, RENEW_MS);
+    if (!access.ok) return { access, ...NONE };
+    // D106: a roster read since a new member was added may now list them, as on Members.
+    const pending = await matchOnRead(db, access, now);
+    const members = membersWithProgress(db, access, now, zone);
+    const [items, placed, view, names, activity, reviews, notes, nudge, requests] =
+      await Promise.all([
+        toReview(db, access, now),
+        calendarDays(db, access, days.from, days.to),
+        members,
+        onDeskNow(db, access, now),
+        activityPage(db, access, { now, zone }, null, ACTIVITY_FIRST),
+        featureOn(access, "notices") ? reviewsForMe(db, access) : [],
+        cards(db, access, { now, zone }, members),
+        thanksNudge(db, access, today),
+        requestsCount(db, access, now),
+      ]);
+    const desk = { names, activity, now, requests, ...notes };
+    const unmatched = toMatch(pending, view.readAt).length;
+    return { access, items, placed, view, toMatch: unmatched, desk, reviews, nudge };
+  });
+}
+
 export default async function WorkspacePage({
   params,
   searchParams,
@@ -241,8 +274,7 @@ export default async function WorkspacePage({
   if (!SLUG.test(slug)) notFound();
   const [now, zone] = [new Date(), getEnv().SERVER_TZ];
   const today = serverDay(now, { SERVER_TZ: zone });
-  const days = digestDays(today);
-  // INVARIANT workspace.access-first: nothing private is read before this check.
+  // INVARIANT workspace.access-first: nothing private is read before this check (inside `readHome`).
   const {
     access,
     items,
@@ -252,31 +284,9 @@ export default async function WorkspacePage({
     desk,
     reviews,
     nudge,
-  } = await withPageDb(async (db) => {
-    const access = await requireWorkspace(db, slug, await cookies(), now, RENEW_MS);
-    if (!access.ok) return { access, ...NONE };
-    // D106: a roster read since a new member was added may now list them, as on Members.
-    const pending = await matchOnRead(db, access, now);
-    const members = membersWithProgress(db, access, now, zone);
-    const [items, placed, view, names, activity, reviews, notes, nudge] = await Promise.all([
-      toReview(db, access, now),
-      calendarDays(db, access, days.from, days.to),
-      members,
-      onDeskNow(db, access, now),
-      activityPage(db, access, { now, zone }, null, ACTIVITY_FIRST),
-      featureOn(access, "notices") ? reviewsForMe(db, access) : [],
-      cards(db, access, { now, zone }, members),
-      thanksNudge(db, access, today),
-    ]);
-    const desk = { names, activity, now, ...notes };
-    const unmatched = toMatch(pending, view.readAt).length;
-    return { access, items, placed, view, toMatch: unmatched, desk, reviews, nudge };
-  });
+  } = await readHome(slug, now, zone, today);
   const query = await searchParams;
-  // The page asked for (refuse.ts), kept through the sign-in; after a lost share, it says so (D110).
-  const asked = query.shared === "again" ? `/w/${slug}?shared=again` : null;
-  const back = returnPath(slug, typeof query.next === "string" ? query.next : asked);
-  // Only a renewal goes on to `back`: signed out, Home shows the sign-in itself.
+  const back = askedPage(slug, query);
   if (!access.ok)
     refuse(slug, access.reason, access.reason === "expired" ? (back ?? undefined) : undefined);
   const { language, t } = await workspaceWords(slug);
@@ -295,12 +305,17 @@ export default async function WorkspacePage({
       </Frame>
     );
   }
-  // The Home tab's number: drafts, the notice reviews for this officer (D113), the links to approve (D142),
-  // counted once here for the tab, the jump and the "To review" heading.
+  // The Home tab's number (D113, D142), counted once here for the tab, the jump and the "To review" heading.
   const waiting = homeBadge(items.length, reviews.length, desk.links.length);
   const frame = { access, language, t, waiting };
   return (
-    <SignedInFrame {...frame} current="home" wide keyShown>
+    <SignedInFrame
+      {...frame}
+      waiting={{ home: waiting, requests: desk.requests }}
+      current="home"
+      wide
+      keyShown
+    >
       <Home
         {...frame}
         items={items}

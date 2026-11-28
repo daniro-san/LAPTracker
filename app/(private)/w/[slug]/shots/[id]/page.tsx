@@ -14,7 +14,13 @@ import type { WorkspaceDictionary, WorkspaceLanguage } from "@/lib/private/dicti
 import { featureOn } from "@/lib/private/features";
 import type { ImportKind } from "@/lib/private/import-kinds";
 import { SAVED_KINDS } from "@/lib/private/import-save";
-import { draftView, toReview, toReviewCount, type DraftView } from "@/lib/private/import-view";
+import {
+  draftView,
+  NO_WAITING,
+  toReview,
+  toReviewCount,
+  type DraftView,
+} from "@/lib/private/import-view";
 import { kindLabel } from "@/lib/private/import-words";
 import { RENEW_MS } from "@/lib/private/session";
 import { SLUG } from "@/lib/private/sign-in";
@@ -80,7 +86,7 @@ export default async function DraftPage({
   // INVARIANT workspace.access-first: nothing private is read before this check.
   const { access, view, open, waiting } = await withPageDb(async (db) => {
     const access = await requireWorkspace(db, slug, jar, now, RENEW_MS);
-    if (!access.ok) return { access, open: [], view: null, waiting: 0 };
+    if (!access.ok) return { access, open: [], view: null, waiting: NO_WAITING };
     // The Home tab's number, the same rule as every desk page (drafts, notice reviews, claims; issue 660).
     const [open, view, waiting] = await Promise.all([
       toReview(db, access, now),

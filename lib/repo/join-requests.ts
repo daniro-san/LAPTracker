@@ -59,6 +59,19 @@ export async function openJoinRequests(
     .orderBy(asc(j.createdAt), asc(j.id));
 }
 
+/** How many requests of the workspace are open, counted in SQL (the desk's Members tab, issue 908). */
+export async function countOpenJoinRequests(
+  db: Db,
+  workspaceId: number,
+  since: Date,
+): Promise<number> {
+  const [row] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(j)
+    .where(and(eq(j.workspaceId, workspaceId), gt(j.createdAt, since)));
+  return row?.n ?? 0;
+}
+
 /** One open request of the workspace, or null. */
 export async function findJoinRequest(
   db: Db,

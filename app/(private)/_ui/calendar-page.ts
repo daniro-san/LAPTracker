@@ -9,7 +9,7 @@ import { withPageDb } from "@/lib/page";
 import { requireWorkspace, type WorkspaceAccess } from "@/lib/private/access";
 import { isDay, mondayOf, offsetLabel } from "@/lib/private/calendar-time";
 import { featureOn } from "@/lib/private/features";
-import { toReviewCount } from "@/lib/private/import-view";
+import { NO_WAITING, toReviewCount } from "@/lib/private/import-view";
 import { RENEW_MS } from "@/lib/private/session";
 import { SLUG } from "@/lib/private/sign-in";
 import { serverDay } from "@/lib/schedule";
@@ -40,7 +40,7 @@ export async function openCalendar<T>(
   // INVARIANT workspace.access-first: nothing private is read before this check.
   const { access, data, waiting } = await withPageDb(async (db) => {
     const access = await requireWorkspace(db, slug, jar, now, RENEW_MS);
-    if (!access.ok) return { access, data: null, waiting: 0 };
+    if (!access.ok) return { access, data: null, waiting: NO_WAITING };
     const on = !turnedOff(access, view);
     // The Home tab's count of screenshot drafts waiting for review (issue 299), for the frame.
     return {

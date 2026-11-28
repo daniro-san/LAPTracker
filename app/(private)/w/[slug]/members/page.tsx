@@ -21,7 +21,7 @@ import { LANGUAGES } from "@/lib/private/fact-fields";
 import { featureOn, thanksSwitches } from "@/lib/private/features";
 import { followUpCounts, type WeekCounts } from "@/lib/private/follow-up";
 import { formerMembers } from "@/lib/private/former-members";
-import { toReviewCount } from "@/lib/private/import-view";
+import { NO_WAITING, toReviewCount } from "@/lib/private/import-view";
 import type { Formats } from "@/lib/private/insights-format";
 import { pickSetRef, setRefText, type SetRef } from "@/lib/private/insights-sets";
 import { cardFormats } from "@/lib/private/member-card";
@@ -104,7 +104,7 @@ async function readPage(
 ) {
   const { now, zone, showFormer } = p;
   const access = await requireWorkspace(db, p.slug, p.jar, now, RENEW_MS);
-  if (!access.ok) return { access, waiting: 0, ...REFUSED };
+  if (!access.ok) return { access, waiting: NO_WAITING, ...REFUSED };
   const env = getEnv();
   // Built by the same functions as the Insights count that linked here, for this workspace only; read
   // beside the members' own reads, not before them.
