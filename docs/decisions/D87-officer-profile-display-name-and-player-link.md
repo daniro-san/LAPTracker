@@ -13,3 +13,5 @@ The owner's first real sign-in on production asked for three things: the desk sh
 - **Retention** of `chosen_name` and `player_uid` follows D71's open retention question.
 
 - Amendment (2026-11-21, issue 487, D142): members use "This is me" too, on their own page on the members' board. An officer's link is `approved` at once; every member's link waits for an officer's Approve. One approved link per player in a workspace: a player another user holds is refused with `409 taken`.
+
+**Amendment 2026-11-28 (issue 907): where the settings and the theme are.** "Your settings" (the name, "This is me" and which time comes first) opens from a row of the header's account sheet, over it. The theme moved from it to the account sheet itself, with the same three choices and cookie, so members have it on the board too. The name shows beside the account button from 640 px and in the account sheet at every width.

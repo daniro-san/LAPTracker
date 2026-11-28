@@ -34,7 +34,7 @@ export interface BrandingView {
   accent: Accent;
   badgeId: number | null;
   discordIconHash: string | null;
-  /** The alliance line under the desk's name in the header: "NSE · Natural Selection"; null while unnamed. */
+  /** The alliance's tag beside the desk's name in the header: "NSE"; null while unnamed. */
   subtitle: string | null;
 }
 
@@ -108,7 +108,7 @@ function previewSrc(look: Look, kept: Look, view: BrandingView, slug: string): s
 
 /**
  * The header as it will look: a small browser-tab strip with the tab title, and under it the real header
- * band (the desk's name and the alliance line) in the chosen colour with the chosen icon. The band is always
+ * band (the desk's name and the alliance's tag) in the chosen colour with the chosen icon. The band is always
  * given its own `data-accent`, so it shows the choice, not the accent the page is wearing now.
  */
 function Preview(props: {
@@ -144,8 +144,8 @@ function Preview(props: {
         className="mt-2 flex items-center gap-3 bg-burgundy px-3 py-2 text-wax-paper"
       >
         {icon}
-        <div className="min-w-0">
-          <p className="font-display text-display-sm">{t["app.name"]}</p>
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-3">
+          <p className="font-display text-display-sm leading-tight">{t["app.name"]}</p>
           {view.subtitle && (
             <p className="text-body-sm opacity-90 ph-no-capture">{view.subtitle}</p>
           )}

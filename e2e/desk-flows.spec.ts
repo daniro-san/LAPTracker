@@ -28,6 +28,7 @@ import {
   hydrated,
   isolated,
   noError,
+  openAccount,
   savedAndRefreshed,
   sees,
   signIn,
@@ -61,8 +62,7 @@ test("Sign out: the sign-in screen shows, and Members then shows no member", asy
   await deskFrame(page, A);
   await expect(named(page, "R\\d ", A.names[0] as string).first()).toBeVisible();
 
-  const signOut = page.getByRole("button", { name: "Sign out" });
-  await hydrated(signOut);
+  const signOut = (await openAccount(page)).getByRole("button", { name: "Sign out" });
   await savedAndRefreshed(page, `/w/${A.slug}/members`, () => signOut.click());
   await signInScreen(page);
   await expect(page.getByRole("heading", { level: 1, name: "Members" })).toHaveCount(0);

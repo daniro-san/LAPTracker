@@ -2,9 +2,10 @@
 // source stays under 300 lines by spreading blocks in, as D88 does for the public copy); the pt-BR and fr
 // dictionaries hold these keys inline.
 export const profileEn = {
+  "account.title": "Account",
   "profile.title": "Your settings",
   "profile.name": "Your name",
-  "profile.nameHelp": "Shown at the top of the desk (up to 32 characters).",
+  "profile.nameHelp": "Shown in Account at the top of the desk (up to 32 characters).",
   "profile.save": "Save",
   "profile.saved": "Saved.",
   "profile.invalid": "Write 1 to 32 characters.",
