@@ -19,6 +19,7 @@ import {
   row,
   slot,
   historyOf,
+  type Listed,
 } from "./kills.test-helpers";
 
 describe("killsBetween: whose kills count", () => {

@@ -102,11 +102,24 @@ export interface Sides {
   why: KillsResult["why"];
 }
 
-const spanOf = (rows: Rows): Place | null => {
-  const ats = [...rows.values()].map((r) => r.at);
+const spanOf = (rows: Iterable<{ at: number }>): Place | null => {
+  const ats = [...rows].map((r) => r.at);
   return ats.length === 0 ? null : [Math.min(...ats), Math.max(...ats)];
 };
 const tooFar = (span: Place | null) => span !== null && span[1] - span[0] > SAME_READ_MS;
+
+/** Every expected alliance has a row, and their times are close enough. */
+export const isComplete = (
+  expected: readonly number[],
+  rows: readonly { unionId: number; at: number }[],
+) => {
+  const own = rows.filter((r) => expected.includes(r.unionId));
+  return (
+    expected.length > 0 &&
+    expected.every((id) => own.some((r) => r.unionId === id)) &&
+    !tooFar(spanOf(own))
+  );
+};
 
 /** Some alliance's To data is not later than another's From data: the two readings' times overlap. */
 const overlap = (from: Place | null, to: Place | null) =>
@@ -121,7 +134,7 @@ export function sidesOf(expected: readonly number[], a: KillsReading, b: KillsRe
   const to = rowsOf(b);
   for (const [id, row] of to) if (row.at <= (from.get(id)?.at ?? -Infinity)) to.delete(id);
   const missing = { from: ids.filter((i) => !from.has(i)), to: ids.filter((i) => !to.has(i)) };
-  const [fromAt, toAt] = [spanOf(from), spanOf(to)];
+  const [fromAt, toAt] = [spanOf(from.values()), spanOf(to.values())];
   let why: KillsResult["why"] = null;
   if (ids.length === 0) why = "no_alliances";
   else if (missing.from.length + missing.to.length > 0) why = "not_read";

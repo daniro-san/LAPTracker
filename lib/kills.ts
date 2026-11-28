@@ -7,6 +7,7 @@ import {
   conflicts,
   figuresOf,
   groupBy,
+  isComplete,
   isKnown,
   membersOf,
   NOT_COMPARED,
@@ -91,12 +92,7 @@ function nearbyGain(
   const withOthers = (r: KillsReading): KillsReading => ({
     ...r,
     rows: r.rows.map((row) =>
-      row.unionId === id
-        ? row
-        : {
-            ...row,
-            members: others.get(`${r.key}:${row.unionId}`) ?? [],
-          },
+      row.unionId === id ? row : { ...row, members: others.get(`${r.key}:${row.unionId}`) ?? [] },
     ),
   });
   const sides = sidesOf(input.expected, withOthers(a), withOthers(b));
@@ -145,6 +141,12 @@ function compareOf(
   };
   return { inside: checked(ranges.inside), around: checked(ranges.around) };
 }
+
+/** The complete readings' keys, in the order given. */
+export const completeKeys = (
+  expected: readonly number[],
+  readings: readonly { key: string; rows: readonly { unionId: number; at: number }[] }[],
+): string[] => readings.filter((r) => isComplete(expected, r.rows)).map((r) => r.key);
 
 /** How many of these sorted numbers are above `x`. */
 function above(sorted: readonly number[], x: number): number {
