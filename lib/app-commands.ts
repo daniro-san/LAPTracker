@@ -4,7 +4,7 @@
 // capitals and spaces. `/join` (issue 868) is a slash command (type 1) with one text option: the game name or
 // ID the person types, at most JOIN_TYPED_MAX characters. `/kills` and `/player` (issue 922, D169) are slash
 // commands whose text options are completed from our answers (`autocomplete`); what is sent may still be
-// anything the person typed.
+// anything the person typed. They are not live yet, so they are in no list below.
 import { z } from "zod";
 
 import type { Env } from "./env";
@@ -108,14 +108,13 @@ export const PLAYER_COMMAND = {
   ],
 };
 
-/** Every command of the app. Discord's PUT replaces a guild's whole set, so they are registered together. */
+/** Every command of the app that is live: not `/kills` and `/player` (lib/private/lookup-enabled.ts).
+ * Discord's PUT replaces a guild's whole set, so they are registered together. */
 export const APP_COMMANDS = [
   IMPORT_COMMAND,
   TRANSLATE_FOR_ME,
   TRANSLATE_FOR_EVERYONE,
   JOIN_COMMAND,
-  KILLS_COMMAND,
-  PLAYER_COMMAND,
 ] as const;
 export type AppCommand = (typeof APP_COMMANDS)[number];
 
@@ -125,8 +124,6 @@ export const COMMAND_FEATURE: Record<AppCommand["name"], Feature> = {
   [TRANSLATE_FOR_ME.name]: "discord_translate_me",
   [TRANSLATE_FOR_EVERYONE.name]: "discord_translate_everyone",
   [JOIN_COMMAND.name]: "discord_join",
-  [KILLS_COMMAND.name]: "discord_kills",
-  [PLAYER_COMMAND.name]: "discord_player",
 };
 
 /**

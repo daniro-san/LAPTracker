@@ -14,6 +14,8 @@ vi.mock("@/lib/app-context", async (original) => ({
   ...(await original<typeof import("@/lib/app-context")>()),
   getAppContext: () => holder.ctx,
 }));
+// The commands are not live yet: lookup-off.test.ts checks the real setting.
+vi.mock("@/lib/private/lookup-enabled", () => ({ lookupsEnabled: () => true }));
 vi.mock("next/server", async (original) => ({
   ...(await original<typeof import("next/server")>()),
   after: (task: () => unknown) => holder.after.push(task),
