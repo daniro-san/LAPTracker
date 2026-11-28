@@ -11,6 +11,7 @@ import type { AllianceRow, MemberRow, Role } from "@/lib/queries";
 import type { MemberGap } from "@/lib/queries/windows";
 
 import { hhmmOn, onTwoDays, type Clock } from "./format";
+import { InPlaceLink } from "./InPlace";
 import { requestCopy } from "./locale";
 import { memberRange } from "./member-range";
 import {
@@ -97,13 +98,13 @@ export async function EventMembers({
                   ? copy.ledger.arrivedTurnout
                   : copy.ledger.arrivedKillShare}
               </span>
-              <a
+              <InPlaceLink
                 href={`${page}#${MEMBERS_ID}`}
-                aria-label={copy.ledger.arrivedClear}
+                label={copy.ledger.arrivedClear}
                 className="tint-button flex min-h-11 min-w-11 shrink-0 items-center justify-center text-lg"
               >
                 <span aria-hidden="true">×</span>
-              </a>
+              </InPlaceLink>
             </p>
           )
         }

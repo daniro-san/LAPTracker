@@ -86,6 +86,7 @@ Words already used in `lib/i18n/uk.ts`. Reuse them so the pages stay consistent;
 | split by alliance                   | за альянсами                | `ledger.splitLink`, `ledger.splitSum`, `ledger.splitKey` — an interval's Kills split by alliance                                                                    |
 | recruiting (alliance with room)     | Набирають учасників         | `alliances.recruiting`, `alliances.recruitingLead` — alliances with a free seat; the heading must read at first sight                                               |
 | pace (weekly change rate)           | темп                        | `race.*` — the median weekly might change; arithmetic, never a forecast                                                                                             |
+| results (event or KvK)              | Результати                  | `ledger.resultsKvk`, `ledger.resultsEvent`, `ledger.resultsKvkSoFar`, `ledger.resultsEventSoFar` — the links near an event's top to its results                     |
 | so far / latest reading             | поки що / останній знімок   | `ledger.soFar*`, `killsRange.ahead`, `members.joinedSoFar`, `members.leftSoFar`, `members.latestUnknown` — a running event, before its End                          |
 | when the KvK opened                 | коли відкрився KvK          | `killsContext.kvkFrom`, `killsContext.kvkNoReading` — the KvK's own start time under an alliance's kills gain                                                       |
 

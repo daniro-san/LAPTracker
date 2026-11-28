@@ -50,11 +50,10 @@ function labeler(reads: readonly RangeRead[], clock: Clock, copy: Dictionary) {
 }
 
 /** The lines for a chosen reading `unionId` has no usable row at, each with the nearest reading it has on
- * that side of the range, as a link to the same list. */
+ * that side of the range, as the range its link opens. */
 export function missingNotes(
   reads: readonly RangeRead[],
   { from, to }: Range,
-  href: (from: string, to: string) => string,
   labelOf: (r: RangeRead) => string,
   copy: Dictionary,
 ): RangeChoice["notes"] {
@@ -81,7 +80,8 @@ export function missingNotes(
       text: fill(c.missing, { time: labelOf(side) }),
       ...(near && {
         link: {
-          href: side === from ? href(near.key, to.key) : href(from.key, near.key),
+          from: side === from ? near.key : from.key,
+          to: side === from ? to.key : near.key,
           label: fill(c.nearest, { time: labelOf(near) }),
         },
       }),

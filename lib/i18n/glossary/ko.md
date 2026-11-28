@@ -317,6 +317,13 @@ Level stays English: the game writes a level as `Lv.` before the number (`성당
 | Reset night  | 리셋 밤     | `weekKills.reset` — the night from Friday's daily read to the KvK's Start |
 | Rest of week | 주의 나머지 | `weekKills.rest` — the part from last Saturday's daily read to Friday's   |
 
+## Results links (#939)
+
+| English    | ko      | Key and use                                                                                     |
+| ---------- | ------- | ----------------------------------------------------------------------------------------------- |
+| Results    | 결과    | `ledger.resultsKvk`, `ledger.resultsEvent` — the links to an event's results, KvK or other      |
+| Kill share | 처치 몫 | `ledger.resultsCarried` — the link to the kill share against the might share (`ledger.carried`) |
+
 ## Event with no End (#931)
 
 | English        | ko          | Key and use                                                                                                    |

@@ -120,6 +120,13 @@ export const itIT = {
       "Il numero di alleanze di questo evento non è noto, quindi questa classifica potrebbe essere incompleta.",
     coverageLatest: "Usa {from} → {to}, l’intervallo più recente con tutte le alleanze",
     liveStale: "Nessuna connessione. Questa pagina potrebbe non essere aggiornata.",
+    resultsKvk: "Risultati KvK",
+    resultsEvent: "Risultati evento",
+    resultsKvkSoFar: "KvK finora",
+    resultsEventSoFar: "Evento finora",
+    resultsKills: "Kills per orario",
+    resultsChanges: "Variazioni maggiori",
+    resultsCarried: "Quota Kills",
     liveLast: "Ultimi {min} min: {last} (picco {peak})",
     liveDone:
       "Variazione da Inizio alla lettura delle {time}. La tabella sopra usa la Fine alle {end}.",

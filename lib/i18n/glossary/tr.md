@@ -318,6 +318,7 @@ Words already used in `lib/i18n/tr.ts`. Reuse them so the pages stay consistent;
 | Reset night                                              | Sıfırlama gecesi                | `weekKills.reset`, `weekKills.resetSpan` — the Friday daily read to the KvK's Start, when the server resets                              |
 | fight readings                                           | savaş okumaları                 | `kvkMud.row`, `kvkMud.lead` — readings with at least one member in the mud                                                               |
 | tracker data (times the tracker stored for readings)     | Takip verisi                    | `killsRange.trackerSpan` — the earliest and latest tracker times of the readings under a range                                           |
+| results (an event's results page)                        | sonuçları                       | `ledger.resultsKvk`, `ledger.resultsEvent` — the links to an event's results; the title names the event first (`KvK sonuçları`)          |
 
 - Might, Kills, Members and Level: the word in "Game terms (from the game)" below, also inside labels (`± Might`); English where that section has none. Never coin one (D52).
 - Counts read `Label: {n}` so no plural forms are needed.

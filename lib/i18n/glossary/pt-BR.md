@@ -200,3 +200,11 @@ The Officers' Desk and the members' board (`lib/private/dictionary*.ts`, the tra
 | last known place          | última posição conhecida | `mapPlan.start*`, `mapPlan.others.asOf` — a member's newest place from the tracker; "posição" is not "lugar" (a spot on a plan)     |
 | Add member                | Adicionar membro         | `mapPlan.addMember*`, `mapPlan.left.hint` — the button that places a member on no spot; the member's name stays "membro"            |
 | Renumber spots            | Renumerar lugares        | `mapPlan.renumber`, `mapPlan.renumber.gaps` — closes the gaps in a plan's spot numbers; "lugar" is the spot word                    |
+
+## Results links (#939)
+
+| English       | pt-BR                | Key and use                                                                    |
+| ------------- | -------------------- | ------------------------------------------------------------------------------ |
+| KvK results   | Resultados KvK       | `ledger.resultsKvk` — the links near the top of an event's pages               |
+| Event results | Resultados do evento | `ledger.resultsEvent` — the same link on any other event (two words plus "do") |
+| Kill share    | Fatia de kills       | `ledger.resultsCarried` — reuses `ledger.carried`'s label                      |

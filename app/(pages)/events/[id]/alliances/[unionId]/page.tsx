@@ -16,6 +16,7 @@ import { endOf } from "@/app/_ui/end-time";
 import { eventAllianceCard } from "@/app/_ui/event-page";
 import { killsOf, withKillsContext } from "@/app/_ui/event-rows";
 import { EventMembers } from "@/app/_ui/EventMembers";
+import { AllianceResults } from "@/app/_ui/EventResults";
 import { ExactToggle } from "@/app/_ui/ExactToggle";
 import { allianceLabel, type Clock } from "@/app/_ui/format";
 import { KeepPlace } from "@/app/_ui/KeepPlace";
@@ -32,7 +33,7 @@ import { Leadership } from "@/app/_ui/Leadership";
 import { cardText } from "@/app/_ui/link-card-facts";
 import { LivePage } from "@/app/_ui/LivePage";
 import { notFoundTitle, requestClock, requestCopy, requestLocale } from "@/app/_ui/locale";
-import { leadership, viewsOf } from "@/app/_ui/member-views";
+import { canCompare, leadership, viewsOf } from "@/app/_ui/member-views";
 import { MissingWindows } from "@/app/_ui/MissingWindows";
 import { ownMemberScope } from "@/app/_ui/mover-lists";
 import { Movers } from "@/app/_ui/Movers";
@@ -391,6 +392,10 @@ export default async function AlliancePage({ params, searchParams }: Props) {
             ends={[false, data.detail.after !== null]}
           />
         )}
+        <AllianceResults
+          {...{ ...ids, page, movers, copy }}
+          compared={canDelta && canCompare(detail.membersBefore, detail.membersAfter)}
+        />
         <Legend
           memberMark={showsMemberMark(metrics, history)}
           split={metrics.some((m) => m.split)}

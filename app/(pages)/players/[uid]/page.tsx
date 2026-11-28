@@ -303,6 +303,13 @@ function Head({ data, clock, copy }: { data: Loaded; clock: Clock; copy: Diction
   );
 }
 
+/** Down to "Through the event", below the growth card and the History cards (issue 939). */
+const ThroughLink = ({ copy }: { copy: Dictionary }) => (
+  <a href="#through" className="text-link inline-flex min-h-11 items-center text-sm font-medium">
+    {copy.history.throughTitle} <span aria-hidden="true">&nbsp;↓</span>
+  </a>
+);
+
 export default async function PlayerPage({
   params,
   searchParams,
@@ -355,6 +362,7 @@ export default async function PlayerPage({
           ]}
         />
         <Head data={data} clock={clock} copy={copy} />
+        {through && <ThroughLink copy={copy} />}
         {growth.length > 0 && (
           <GrowthCard
             series={growth}

@@ -1,0 +1,123 @@
+"use client";
+
+// Filters that change the same page (issue 939): the address changes and the server renders the new figures
+// in place, without loading a new document, so the scroll position, the focus and the rest of the page's
+// state stay. Without JavaScript the form is a plain GET and the link a plain link. `next/form` is not used:
+// it shows no pending state for a GET form, and its fields keep their old values after Back.
+import Link, { useLinkStatus } from "next/link";
+import { useRouter } from "next/navigation";
+import { type MouseEvent, type ReactNode, useEffect, useRef, useTransition } from "react";
+
+/** A fixed-size dot that shows while the new figures load, so nothing moves. */
+const DOT = "ml-1.5 inline-block size-2 shrink-0 rounded-full bg-current motion-safe:animate-pulse";
+
+function LinkDot() {
+  const { pending } = useLinkStatus();
+  return <span aria-hidden="true" className={`${DOT} ${pending ? "" : "invisible"}`} />;
+}
+
+/** A link to the same page with another choice. Never prefetched: each address is a server read. */
+export function InPlaceLink({
+  href,
+  className,
+  current = false,
+  disabled = false,
+  label,
+  children,
+  ...data
+}: {
+  href: string;
+  className: string;
+  /** This choice is the one shown. */
+  current?: boolean;
+  /** There is nothing to go to (the last page's Next): it stays a link, so it keeps the focus. */
+  disabled?: boolean;
+  label?: string;
+  children: ReactNode;
+  /** A public view control's name, for the tap count (issue 1064). */
+  "data-view-control"?: string;
+}) {
+  return (
+    <Link
+      href={href}
+      scroll={false}
+      prefetch={false}
+      aria-label={label}
+      aria-current={current ? "true" : undefined}
+      aria-disabled={disabled || undefined}
+      {...(disabled && { onClick: (e: MouseEvent) => e.preventDefault() })}
+      className={className}
+      {...data}
+    >
+      {children}
+      <LinkDot />
+    </Link>
+  );
+}
+
+/**
+ * A GET form whose answer is the same page. `values` are the fields' values from the address. The fields
+ * keep what the reader picks; they take `values` when the address changes (Back, a quick range, a swap) and
+ * when a submit's answer is here, so a choice the server did not take does not stay. New figures for the same
+ * address, such as a page that updates itself (issue 931), leave them alone.
+ */
+export function QueryForm({
+  action,
+  values,
+  role,
+  className,
+  children,
+}: {
+  /** The page's path, with the anchor that the address keeps. */
+  action: string;
+  values: Record<string, string>;
+  role?: "search";
+  className: string;
+  children: ReactNode;
+}) {
+  const router = useRouter();
+  const form = useRef<HTMLFormElement>(null);
+  const [pending, startTransition] = useTransition();
+  const wanted = JSON.stringify(values);
+  const shown = useRef({ wanted, pending });
+  useEffect(() => {
+    const last = shown.current;
+    shown.current = { wanted, pending };
+    if (last.wanted === wanted && !(last.pending && !pending)) return;
+    for (const [name, value] of Object.entries(JSON.parse(wanted) as Record<string, string>)) {
+      const field = form.current?.elements.namedItem(name);
+      if (field instanceof HTMLSelectElement || field instanceof HTMLInputElement)
+        field.value = value;
+    }
+  }, [wanted, pending]);
+  return (
+    <form
+      ref={form}
+      method="get"
+      action={action}
+      role={role}
+      aria-busy={pending}
+      data-pending={pending || undefined}
+      className={`group/query ${className}`}
+      onSubmit={(event) => {
+        event.preventDefault();
+        const [path, anchor] = action.split("#");
+        const query = new URLSearchParams();
+        for (const [name, value] of new FormData(event.currentTarget))
+          if (typeof value === "string") query.append(name, value);
+        const href = `${path}?${query}${anchor ? `#${anchor}` : ""}`;
+        const { pathname, search, hash } = window.location;
+        // The same address again adds no step to Back, as in a browser's own form.
+        const go = href === `${pathname}${search}${hash}` ? router.replace : router.push;
+        startTransition(() => go(href, { scroll: false }));
+      }}
+    >
+      {children}
+    </form>
+  );
+}
+
+/** Inside a `QueryForm`'s submit button. */
+export const SubmitDot = () => (
+  <span aria-hidden="true" className={`${DOT} invisible group-data-[pending]/query:visible`} />
+);

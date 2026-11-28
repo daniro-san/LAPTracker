@@ -10,6 +10,7 @@ import { RANGE_PARAMS } from "@/lib/queries/kills-range-params";
 import { fill } from "@/lib/words";
 
 import { AsOf } from "./AsOf";
+import { InPlaceLink, QueryForm, SubmitDot } from "./InPlace";
 import { Num } from "./Num";
 import { SoFarLine } from "./SoFarLine";
 import { LABEL } from "./StatTable";
@@ -33,11 +34,18 @@ export interface RangeChoice {
    * (`asOfText`, issue 1034). */
   tracker?: string;
   /** Lines under the picker: a reading the alliance lacks (with the nearest one as a link), windows. */
-  notes: { text: string; link?: { href: string; label: string } }[];
+  notes: { text: string; link?: { from: string; to: string; label: string } }[];
 }
 
 const CHIP =
   "drawn-frame-soft tint-button inline-flex min-h-11 items-center px-3 text-sm font-medium";
+
+/** The same page with another range and the `keep` params. */
+function rangeHref(action: string, keep: Record<string, string>, from: string, to: string) {
+  const [path, anchor] = action.split("#");
+  const q = new URLSearchParams({ ...keep, [RANGE_PARAMS.from]: from, [RANGE_PARAMS.to]: to });
+  return `${path}?${q}${anchor ? `#${anchor}` : ""}`;
+}
 
 /** The quick ranges, each a link to the same page with that range and the `keep` params. */
 function Presets({
@@ -52,23 +60,21 @@ function Presets({
   label: string;
 }) {
   if (choice.presets.length === 0) return null;
-  const [path, anchor] = action.split("#");
-  const href = (from: string, to: string) =>
-    `${path}?${new URLSearchParams({ ...keep, [RANGE_PARAMS.from]: from, [RANGE_PARAMS.to]: to })}${anchor ? `#${anchor}` : ""}`;
   return (
     <div role="group" aria-label={label} className="mb-2 flex flex-wrap gap-2">
-      {choice.presets.map((p) => {
+      {choice.presets.map((p, i) => {
         const on = p.from === choice.from && p.to === choice.to;
         return (
-          <a
-            key={p.label}
-            href={href(p.from, p.to)}
-            aria-current={on ? "true" : undefined}
+          <InPlaceLink
+            // By its place: a running event's labels move on with the readings, and the focus stays.
+            key={i}
+            href={rangeHref(action, keep, p.from, p.to)}
+            current={on}
             data-view-control="quick_range"
             className={`${CHIP} ${on ? "bg-plum text-paper" : "text-plum"}`}
           >
             {p.label}
-          </a>
+          </InPlaceLink>
         );
       })}
     </div>
@@ -92,9 +98,9 @@ export function RangeForm({
   return (
     <div>
       <Presets choice={choice} action={action} keep={keep} label={c.presets} />
-      <form
-        method="get"
+      <QueryForm
         action={action}
+        values={{ [RANGE_PARAMS.from]: choice.from, [RANGE_PARAMS.to]: choice.to }}
         className="grid grid-cols-2 items-end gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
       >
         {Object.entries(keep).map(([name, value]) => (
@@ -122,8 +128,9 @@ export function RangeForm({
           className={buttonClass("primary", "col-span-full sm:col-span-1")}
         >
           {c.action}
+          <SubmitDot />
         </button>
-      </form>
+      </QueryForm>
       {choice.soFar && <SoFarLine text={choice.soFar} />}
       <p className="mt-2 text-sm tabular-nums">{choice.span}</p>
       <AsOf text={choice.tracker ?? null} />
@@ -131,12 +138,12 @@ export function RangeForm({
         <p key={n.text} className="mt-2 border-l-2 border-seal pl-3 text-sm">
           {n.text}{" "}
           {n.link && (
-            <a
-              href={n.link.href}
+            <InPlaceLink
+              href={rangeHref(action, keep, n.link.from, n.link.to)}
               className="text-link inline-flex min-h-11 items-center font-medium"
             >
               {n.link.label}
-            </a>
+            </InPlaceLink>
           )}
         </p>
       ))}

@@ -3,7 +3,8 @@
 // in one list, 50 a page with a name search (`ServerKillsByTime`); the alliance page's member list takes the
 // same range while it sorts by kills (`memberRange` in app/_ui/member-range.ts, MembersExplorer). The URL holds the range
 // (`?kills_from=…&kills_to=…`), checked against the event's readings (`pickRange`); anything else reads
-// Start to End.
+// Start to End. The lists' links are not prefetched: each choice draws new rows, and their prefetches cost
+// more reads than the choice (issue 939).
 import Link from "next/link";
 
 import { buttonClass } from "@/lib/brand/components/Button";
@@ -26,6 +27,7 @@ import { fill } from "@/lib/words";
 import { CoverageNote } from "./CoverageNote";
 import { loadSoFar } from "./event-page";
 import type { Clock } from "./format";
+import { InPlaceLink, QueryForm, SubmitDot } from "./InPlace";
 import { lateStartNotes } from "./kills-context";
 import { choiceOf, kvkOf } from "./kills-range-choice";
 import { MEMBERS_ID } from "./member-views";
@@ -90,11 +92,16 @@ function ServerRows({
             {rangePlace(m)}
           </span>
           <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
-            <Link href={`/players/${m.uid}`} className="text-link name-fit min-w-0 max-w-full py-3">
+            <Link
+              prefetch={false}
+              href={`/players/${m.uid}`}
+              className="text-link name-fit min-w-0 max-w-full py-3"
+            >
               {m.name}
             </Link>
             {m.tag && (
               <Link
+                prefetch={false}
                 href={allianceHref(eventId, m.unionId, range)}
                 className="text-link inline-flex min-h-11 items-center px-2 text-sm"
               >
@@ -127,26 +134,29 @@ function Pager({
 }) {
   if (pages < 2) return null;
   const c = copy.killsRange;
-  const step = "text-link inline-flex min-h-11 min-w-11 items-center px-2";
+  const step = (disabled: boolean) =>
+    `inline-flex min-h-11 min-w-11 items-center px-2 ${disabled ? "text-ink/70" : "text-link"}`;
   return (
     <nav className="mt-2 flex items-center justify-between gap-2 text-sm">
-      {page > 1 ? (
-        <Link href={href(page - 1)} className={step}>
-          <span aria-hidden="true">‹&nbsp;</span>
-          {c.previous}
-        </Link>
-      ) : (
-        <span />
-      )}
-      <span className="tabular-nums">{fill(c.page, { page, pages })}</span>
-      {page < pages ? (
-        <Link href={href(page + 1)} className={step}>
-          {c.next}
-          <span aria-hidden="true">&nbsp;›</span>
-        </Link>
-      ) : (
-        <span />
-      )}
+      <InPlaceLink
+        href={href(Math.max(1, page - 1))}
+        disabled={page === 1}
+        className={step(page === 1)}
+      >
+        <span aria-hidden="true">‹&nbsp;</span>
+        {c.previous}
+      </InPlaceLink>
+      <span className="tabular-nums" role="status">
+        {fill(c.page, { page, pages })}
+      </span>
+      <InPlaceLink
+        href={href(Math.min(pages, page + 1))}
+        disabled={page === pages}
+        className={step(page === pages)}
+      >
+        {c.next}
+        <span aria-hidden="true">&nbsp;›</span>
+      </InPlaceLink>
     </nav>
   );
 }
@@ -164,9 +174,9 @@ function NameSearch({
 }) {
   const c = copy.killsRange;
   return (
-    <form
-      method="get"
+    <QueryForm
       action={`${path}#${KILLS_BY_TIME_ID}`}
+      values={{ [SEARCH]: q }}
       role="search"
       className="mt-3 flex gap-2"
     >
@@ -185,8 +195,9 @@ function NameSearch({
       </label>
       <button type="submit" className={buttonClass("secondary")}>
         {c.searchAction}
+        <SubmitDot />
       </button>
-    </form>
+    </QueryForm>
   );
 }
 
@@ -213,7 +224,11 @@ function Unpaired({
       <ul className="divide-y divide-rule">
         {data.unpaired.map((m) => (
           <li key={m.uid} className="flex items-center justify-between gap-2">
-            <Link href={`/players/${m.uid}`} className="text-link name-fit min-w-0 py-3">
+            <Link
+              prefetch={false}
+              href={`/players/${m.uid}`}
+              className="text-link name-fit min-w-0 py-3"
+            >
               {m.name}
             </Link>
             <span className="text-sm text-ink/70">{m.tag && `[${m.tag}]`} —</span>
@@ -305,6 +320,7 @@ async function Unread({
           return (
             <li key={a.unionId}>
               <Link
+                prefetch={false}
                 href={allianceHref(eventId, a.unionId, range)}
                 className="text-link inline-flex min-h-11 items-center tabular-nums"
               >

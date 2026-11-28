@@ -112,6 +112,13 @@ export const nl = {
     soFarMissing: "Geen meting sinds Begin: {list}",
     soFarNotIn: "Niet in de meting van {time}.",
     soFarRanks: "Rangen blijven tot het Einde gelijk aan die van Begin.",
+    resultsKvk: "KvK-resultaten",
+    resultsEvent: "Eventresultaten",
+    resultsKvkSoFar: "KvK tot nu toe",
+    resultsEventSoFar: "Event tot nu toe",
+    resultsKills: "Kills op tijd",
+    resultsChanges: "Grootste veranderingen",
+    resultsCarried: "Aandeel Kills",
     liveLast: "Laatste {min} min: {last} (piek {peak})",
     liveDone:
       "Verschil sinds Begin bij de meting van {time}. De tabel hierboven gebruikt het Einde om {end}.",

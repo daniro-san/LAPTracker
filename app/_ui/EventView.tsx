@@ -37,11 +37,11 @@ import {
   type ComparisonRow,
 } from "./event-rows";
 import { eventCrumbs, eventTitle, ManualMark } from "./EventLabel";
+import { EventResults } from "./EventResults";
 import { ExactToggle } from "./ExactToggle";
 import { type Clock } from "./format";
 import { KeepPlace, LivePlaces } from "./KeepPlace";
 import { killsContextOf, lateStartOf, loadKvkGains, loadLaterStarts } from "./kills-context";
-import { KILLS_BY_TIME_ID } from "./KillsByTime";
 import { KvkMud } from "./KvkMud";
 import { fresh, sinceLast, toStatRow } from "./LedgerRow";
 import { LivePage } from "./LivePage";
@@ -302,6 +302,20 @@ type ViewProps = Page & {
   belowMovers?: ReactNode;
 };
 
+/** The sections the top's result links reach (issue 939); `kills`: this page has Kills by time. */
+const resultsOf = (
+  page: Page,
+  scopes: ReturnType<typeof moverScopesOf>,
+  kills: boolean,
+  progress: Awaited<ReturnType<typeof loadProgress>>,
+) => ({
+  kills,
+  movers: scopes.some((s) => Object.values(s.lists).some((l) => l && l.length > 0)),
+  turnout: page.turnout !== null,
+  carried: page.carried !== null,
+  during: progress !== null && progress.ended && progress.readings > 0,
+});
+
 /** The ledger's table. */
 function Ledger({
   page: { detail, names },
@@ -348,13 +362,12 @@ export async function EventView({ events, homeId, drill, belowMovers, ...page }:
   const basis = { soFar, coverage: page.coverage, tags, clock, copy };
   const liveProps = {
     eventId: detail.id,
-    killsHref: `/events/${detail.id}#${KILLS_BY_TIME_ID}`,
     rows,
     tags,
     endAt: endTime(detail),
     ...{ clock, copy, locale, drill },
   };
-  const hasMovers = moverScopes.some((s) => Object.values(s.lists).some((l) => l && l.length > 0));
+  const results = resultsOf(page, moverScopes, belowMovers !== undefined, progress);
   return (
     <>
       <SiteHeader {...{ events, homeId, clock, copy }} currentId={detail.id} section={section} />
@@ -371,11 +384,11 @@ export async function EventView({ events, homeId, drill, belowMovers, ...page }:
           keys={[page.reading]}
           ends={[liveProps.endAt !== null]}
         />
+        <EventResults eventId={detail.id} has={results} copy={copy} />
         <TopStatus
           worst={rows.map((r) => worstOf(fresh(r.before), fresh(r.after)))}
           live={progress?.live === true}
-          hasDuring={progress !== null && progress.ended && progress.readings > 0}
-          {...{ detail, hasMovers, now, clock, copy }}
+          {...{ detail, now, clock, copy }}
         />
         <Legend
           memberMark={rows.some((r) => r.metrics.some((m) => m.memberMark || m.split))}

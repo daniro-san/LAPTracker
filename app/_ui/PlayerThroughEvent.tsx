@@ -13,6 +13,7 @@ import { trackerTimes } from "@/lib/tracker-time";
 import { fill } from "@/lib/words";
 
 import { compact, signOf, type Clock } from "./format";
+import { QueryForm, SubmitDot } from "./InPlace";
 import { Delta, Num } from "./Num";
 import { LABEL } from "./StatTable";
 import { FreshDots } from "./Status";
@@ -123,9 +124,9 @@ function EventPicker({
 }) {
   const h = copy.history;
   return (
-    <form
-      method="get"
+    <QueryForm
       action={`/players/${uid}#through`}
+      values={{ through: String(selected) }}
       className="mb-4 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 sm:max-w-md"
     >
       {Object.entries(keep).map(([name, value]) => (
@@ -147,8 +148,9 @@ function EventPicker({
       </label>
       <button type="submit" className={buttonClass("primary")}>
         {h.throughShow}
+        <SubmitDot />
       </button>
-    </form>
+    </QueryForm>
   );
 }
 

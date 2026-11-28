@@ -5,6 +5,7 @@ import { buttonClass } from "@/lib/brand/components/Button";
 import type { Dictionary } from "@/lib/copy";
 
 import { dayDate, type Clock } from "./format";
+import { QueryForm, SubmitDot } from "./InPlace";
 import { LABEL } from "./StatTable";
 
 export const FLOW_PATH = "/alliances/flow";
@@ -55,16 +56,17 @@ export function FlowPicker({
 }) {
   const f = copy.flow;
   return (
-    <form
-      method="get"
+    <QueryForm
       action={FLOW_PATH}
+      values={{ from: from ?? "", to: to ?? "" }}
       className="mb-4 grid grid-cols-2 items-end gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
     >
       <DaySelect name="from" label={f.from} value={from} days={days} clock={clock} />
       <DaySelect name="to" label={f.to} value={to} days={days} clock={clock} />
       <button type="submit" className={buttonClass("primary", "col-span-full sm:col-span-1")}>
         {f.action}
+        <SubmitDot />
       </button>
-    </form>
+    </QueryForm>
   );
 }

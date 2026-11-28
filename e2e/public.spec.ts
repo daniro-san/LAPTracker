@@ -515,13 +515,15 @@ test("a running event says so far, as of when, and shows who leads in kills sinc
   await sees(row, `Kills ${big(older.kills[3])} —`);
 
   // Since the second reading, Brackenfold's member leads; Heathcote was not read at the newest one.
-  await page.getByRole("link", { name: "Server kills by time" }).click();
+  await page
+    .getByRole("navigation", { name: "Event so far" })
+    .getByRole("link", { name: "Kills by time" })
+    .click();
   const kills = page.getByRole("region", { name: "Server kills by time" });
   await kills
     .getByRole("combobox", { name: "From" })
     .selectOption(`${(times[2] as Date).toISOString().slice(0, 16)}Z`);
-  // The guard reads every answer: let the links' prefetches finish before the form loads the next page.
-  await page.waitForLoadState("networkidle");
+  await hydrated(kills.getByRole("button", { name: "Show", exact: true }));
   await kills.getByRole("button", { name: "Show", exact: true }).click();
   await expect(page).toHaveURL(/kills_from=.*&kills_to=end/);
   await expect(kills.getByText(`So far, as of ${at(4)} server time · since`)).toBeVisible();

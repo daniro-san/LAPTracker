@@ -19,6 +19,7 @@ import { DrilldownLink } from "./DrilldownLink";
 import { allianceLabel, shareText } from "./format";
 import { useCopy, useLocale } from "./LocaleProvider";
 import { drillHref } from "./member-views";
+import { WHO_FOUGHT_ID } from "./mover-lists";
 import { useMyAlliance } from "./MyAlliance";
 import { AllianceBadge } from "./Pictures";
 import { ShowAllButton } from "./ShowFirst";
@@ -181,8 +182,8 @@ export function WhoFought({
     return { t, ratio, figure: `${shareText(ratio, locale)} · ${basis}`, muted: few };
   });
   return (
-    <section aria-labelledby="who-fought-h" className="mt-8">
-      <h2 id="who-fought-h" className="font-subhead text-display-md">
+    <section aria-labelledby={WHO_FOUGHT_ID} className="mt-8">
+      <h2 id={WHO_FOUGHT_ID} className="scroll-mt-20 font-subhead text-display-md">
         {lists.soFar ? l.foughtSoFar : l.fought}
       </h2>
       <p className="mb-2 text-body-sm text-ink/70">

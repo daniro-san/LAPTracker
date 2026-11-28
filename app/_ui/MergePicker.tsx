@@ -1,12 +1,11 @@
 // The merge simulator's picker (D84, issue 282): a plain GET form, as the compare page's is (D57), so the URL holds
 // the two alliances, it works without JavaScript and can be shared. The swap link flips A and B. Below 640 px the two selects stack, so each shows a whole name.
-import Link from "next/link";
-
 import { buttonClass } from "@/lib/brand/components/Button";
 import type { Dictionary } from "@/lib/copy";
 import type { MergeAlliance } from "@/lib/queries";
 
 import { allianceLabel } from "./format";
+import { InPlaceLink, QueryForm, SubmitDot } from "./InPlace";
 import { LABEL } from "./StatTable";
 
 export const MERGE_PATH = "/alliances/merge";
@@ -69,9 +68,9 @@ export function MergePicker({
 }) {
   const m = copy.merge;
   return (
-    <form
-      method="get"
+    <QueryForm
       action={MERGE_PATH}
+      values={{ a: String(a ?? ""), b: String(b ?? "") }}
       className="mb-4 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto]"
     >
       <AllianceSelect
@@ -82,13 +81,13 @@ export function MergePicker({
         choices={choices}
         placeholder={m.choose}
       />
-      <Link
+      <InPlaceLink
         href={mergeHref(b, a)}
-        aria-label={m.swap}
+        label={m.swap}
         className="tint-button inline-flex row-span-2 self-center sm:row-span-1 sm:self-end min-h-11 min-w-11 items-center justify-center font-medium text-plum"
       >
         <span aria-hidden="true">⇄</span>
-      </Link>
+      </InPlaceLink>
       <AllianceSelect
         name="b"
         letter="B"
@@ -99,7 +98,8 @@ export function MergePicker({
       />
       <button type="submit" className={buttonClass("primary", "col-span-full sm:col-span-1")}>
         {m.action}
+        <SubmitDot />
       </button>
-    </form>
+    </QueryForm>
   );
 }
