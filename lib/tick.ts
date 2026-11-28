@@ -32,6 +32,7 @@ import { purgeOldFeedback } from "./repo/feedback";
 import { joinSince, purgeOldJoinRequests } from "./repo/join-requests";
 import { pruneEndedPictures } from "./repo/notice-picture-cleanup";
 import { clearOldPlayerRaw } from "./repo/player-reads";
+import { purgeOldPostClaims } from "./repo/post-claims";
 import { claimSlot, setSlotOutcome } from "./repo/rehearsals";
 import { insertRunLog } from "./repo/run-logs";
 import { latestTickAt } from "./repo/ticks";
@@ -183,6 +184,9 @@ async function purgeWorkspaces(ctx: AppContext, db: Db, now: Date, day: string):
   await purgeOldJoinRequests(db, joinSince(now))
     .then((rows) => done("join_requests.purged", { rows }))
     .catch(tickJobFailed(ctx, "join_requests.purge_failed", log));
+  await purgeOldPostClaims(db, now)
+    .then((rows) => done("post_claims.purged", { rows }))
+    .catch(tickJobFailed(ctx, "post_claims.purge_failed", log));
 }
 
 /** A tick job's failure: a code-only line (also in `log`, which mirrors it to the console), and PostHog's

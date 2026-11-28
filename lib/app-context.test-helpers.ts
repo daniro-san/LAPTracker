@@ -70,13 +70,16 @@ export function memoryEventCache(): EventCache {
  * not kept, and nothing expires. */
 export function memoryPublicCache(): PublicCache {
   const values = new Map<string, Promise<unknown>>();
+  const versionedIds = new Set<string>();
   return {
     read<T>(
       name: string,
       key: readonly (string | number | boolean | null)[],
       load: () => Promise<T>,
+      versioned = false,
     ) {
       const id = JSON.stringify([name, ...key]);
+      if (versioned) versionedIds.add(id);
       const kept = values.get(id) as Promise<T> | undefined;
       if (kept) return kept;
       const read = load().then((v) => decode<T>(encode(v)));
@@ -88,7 +91,7 @@ export function memoryPublicCache(): PublicCache {
       return read;
     },
     invalidate() {
-      values.clear();
+      for (const id of values.keys()) if (!versionedIds.has(id)) values.delete(id);
     },
   };
 }

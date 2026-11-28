@@ -92,6 +92,14 @@ const interactionSchema = z.object({
   token: z.string(),
   guild_id: z.string().optional(),
   channel_id: z.string().optional(),
+  /** Where it was used. A shape we do not know reads as no channel, which only stops "Post to channel". */
+  channel: z
+    .object({
+      type: z.number(),
+      thread_metadata: z.object({ locked: z.boolean().optional() }).optional(),
+    })
+    .optional()
+    .catch(undefined),
   locale: z.string().optional(),
   /** The server's own language as set in Discord (Community servers); `/join`'s leaders' note uses it. */
   guild_locale: z.string().optional(),
@@ -142,6 +150,7 @@ const interactionSchema = z.object({
   /** The app's own message a picker press came from, and who the command that made it was from. */
   message: z
     .object({
+      id: z.string().optional(),
       flags: z.number().optional(),
       embeds: z.array(z.object({ description: z.string().optional() })).optional(),
       interaction_metadata: z.object({ user: z.object({ id: z.string() }) }).optional(),
@@ -335,6 +344,7 @@ export async function handleInteraction(
 const translateInput = (i: Interaction, bot: boolean) => ({
   guildId: i.guild_id,
   channelId: i.channel_id,
+  channel: i.channel,
   userId: i.member?.user.id,
   locale: i.locale,
   permissions: i.member?.permissions,
@@ -356,6 +366,7 @@ async function press(db: Db, i: Interaction, now: Date, bot: boolean): Promise<H
     values: i.data?.values,
     shownText: i.message?.embeds?.[0]?.description,
     owner: pickerOwner(i),
+    messageId: i.message?.id,
   };
   const input = translateInput(i, bot);
   const answer =

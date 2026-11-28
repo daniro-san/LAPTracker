@@ -11,6 +11,8 @@ export const AUTOCOMPLETE = 4;
 export const PONG = 1;
 export const REPLY = 4;
 export const DEFERRED_REPLY = 5;
+/** Received; the message a press came from stays as it is until it is edited. */
+export const DEFERRED_UPDATE = 6;
 export const UPDATE = 7;
 export const CHOICES = 8;
 /** A message only the person who used the command sees. */
@@ -46,7 +48,7 @@ export function editOriginal(
   }).catch(() => null);
 }
 
-/** Posts a message everyone in the channel sees, mentions off; null on a network error or timeout. */
+/** Posts a message (everyone in the channel sees it, unless its `flags` are EPHEMERAL), mentions off; null on a network error or timeout. */
 export function followUp(
   fetcher: typeof fetch,
   discordBase: string,

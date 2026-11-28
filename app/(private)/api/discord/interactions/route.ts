@@ -43,7 +43,7 @@ function commandUsed(handled: Handled): ServerEvent | null {
   }
   const lookup = handled.lookup;
   // "Post to channel" shares an answer already counted.
-  if (lookup && !lookup.post)
+  if (lookup?.postFrom === null)
     return { event, properties: { command: lookup.ask.kind }, where: lookup.workspace };
   const translation = handled.translation;
   if (!translation) return null;
@@ -64,6 +64,8 @@ async function lookupBody(ctx: AppContext, handled: Handled, origin: string) {
   const { lookup, completion } = handled;
   const deps = {
     source: lookupReads,
+    openDb: ctx.openDb,
+    secret: ctx.env.CRON_SECRET,
     fetch: ctx.fetch,
     discordBase: ctx.env.DISCORD_API_BASE_URL,
     origin,

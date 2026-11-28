@@ -1,21 +1,28 @@
 // Test-only (issue 922): events with a Start, samples and an End for the `/kills` and `/player` route tests.
 // Every row also holds the private fields the collector stores, so a test can show they never come out.
 // Invented names and ids only. 12:00Z is 10:00 ST.
+import { eq, sql } from "drizzle-orm";
+
 import type { Db } from "@/lib/db";
 import { allianceSnapshots, events, memberSnapshots, snapshots } from "@/lib/schema";
 
-export const at = (hhmm: string) => new Date(`2026-11-14T${hhmm}:00Z`);
+/** "14:00" on 2026-11-14, or another day's "2026-11-15T01:30", in UTC. */
+export const at = (time: string) =>
+  new Date(`${time.includes("T") ? time : `2026-11-14T${time}`}:00Z`);
 
 /** [uid, name, kills, might] */
 export type Member = [number, string, number | null, number];
-/** "failed": the alliance's read failed there; left out: it has no row. */
-export type Row = Member[] | "failed";
+/** "failed": the alliance's read failed there; `stale`: the game's data was too old; left out: it has no row. */
+export type Row = Member[] | "failed" | { stale: Member[] };
 
 export interface Reading {
   phase: "before" | "sample" | "after";
   time: string;
   alliances: Record<number, Row>;
-  running?: boolean;
+  status?: "running" | "failed" | "partial";
+  window?: number;
+  /** A row between two windows (D160). */
+  between?: boolean;
 }
 
 const PRIVATE = { x: 4711, y: 4712, online: true, last_online_at: "SECRET", joined_at: "SECRET" };
@@ -26,7 +33,7 @@ export const TAGS: Record<number, [string, string]> = {
 };
 
 async function seedAlliance(db: Db, snapshotId: number, r: Reading, unionId: number, row: Row) {
-  const roster = row === "failed" ? [] : row;
+  const roster = row === "failed" ? [] : Array.isArray(row) ? row : row.stale;
   const sample = r.phase === "sample";
   const [tag, name] = TAGS[unionId] ?? ["", ""];
   const [saved] = await db
@@ -37,13 +44,14 @@ async function seedAlliance(db: Db, snapshotId: number, r: Reading, unionId: num
       tag,
       name,
       source: "v1",
-      isFresh: row !== "failed",
+      isFresh: Array.isArray(row),
       error: row === "failed" ? "v1 503" : null,
       rawJson: { members: roster.map(([uid]) => ({ uid, ...PRIVATE })) },
       ...(sample && {
         memberUids: roster.map((m) => m[0]),
         memberNames: roster.map((m) => m[1]),
-        memberKills: roster.map((m) => m[2] ?? 0),
+        // As text: an unknown figure is stored as NULL, as the collector does (D15), never as 0.
+        memberKills: sql`${`{${roster.map((m) => m[2] ?? "NULL").join(",")}}`}::bigint[]`,
         memberPower: roster.map((m) => m[3]),
         memberX: roster.map(() => PRIVATE.x),
         memberY: roster.map(() => PRIVATE.y),
@@ -61,6 +69,29 @@ async function seedAlliance(db: Db, snapshotId: number, r: Reading, unionId: num
     })),
   );
 }
+
+/** One reading of the event, with its alliances' rows. */
+export async function seedReading(db: Db, eventId: number, r: Reading) {
+  const [snap] = await db
+    .insert(snapshots)
+    .values({
+      eventId,
+      phase: r.phase,
+      slotAt: r.phase === "sample" ? at(r.time) : null,
+      startedAt: at(r.time),
+      finishedAt: r.status === "running" ? null : at(r.time),
+      status: r.status ?? "complete",
+      windowN: r.window ?? 1,
+      betweenWindows: r.between ?? false,
+    })
+    .returning({ id: snapshots.id });
+  for (const [unionId, row] of Object.entries(r.alliances))
+    await seedAlliance(db, snap?.id ?? 0, r, Number(unionId), row);
+}
+
+/** The event as the owner hides it: admin-only. */
+export const hideEvent = (db: Db, eventId: number) =>
+  db.update(events).set({ visibility: "admin" }).where(eq(events.id, eventId));
 
 /** An event of Saturday 2026-11-14, 10:00 to 14:00 ST, with these readings; its id. */
 export async function seedEvent(
@@ -80,20 +111,7 @@ export async function seedEvent(
     })
     .returning({ id: events.id });
   const eventId = saved?.id ?? 0;
-  for (const r of readings) {
-    const [snap] = await db
-      .insert(snapshots)
-      .values({
-        eventId,
-        phase: r.phase,
-        slotAt: r.phase === "sample" ? at(r.time) : null,
-        startedAt: at(r.time),
-        status: r.running ? "running" : "complete",
-      })
-      .returning({ id: snapshots.id });
-    for (const [unionId, row] of Object.entries(r.alliances))
-      await seedAlliance(db, snap?.id ?? 0, r, Number(unionId), row);
-  }
+  for (const r of readings) await seedReading(db, eventId, r);
   return eventId;
 }
 

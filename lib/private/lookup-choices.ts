@@ -3,13 +3,20 @@
 // cache key, and a warm key press reads nothing from the database. Another option counts only once the
 // public reads have it (lib/private/lookup-options.ts), so a made-up id is no cache key either.
 import { fill } from "../words";
-import { findAlliance, findEvent, findRead, hasStart } from "./lookup-options";
+import {
+  earlierName,
+  findAlliance,
+  findEvent,
+  findRead,
+  hasStart,
+  idAsked,
+  readsOf,
+} from "./lookup-options";
 import type { LookupEvent, LookupReads } from "./lookup-reads";
-import { cut, plainName, type LookupWords } from "./lookup-words";
+import { leftToRight, plainName, plainTag, whyUnusable, type LookupWords } from "./lookup-words";
 
-/** Discord's limits for a completion. */
+/** Discord's limit for a completion. A choice's own limit, 100 characters, is kept by its parts' lengths. */
 const MAX_CHOICES = 25;
-const MAX_NAME = 100;
 
 export interface Choice {
   name: string;
@@ -28,25 +35,43 @@ const choicesOf = (all: readonly Choice[], typed: string): Choice[] => {
   return all
     .filter((c) => c.name.toLocaleLowerCase().includes(text))
     .slice(0, MAX_CHOICES)
-    .map((c) => ({ name: cut(c.name, MAX_NAME), value: c.value }));
+    .map((c) => ({ name: leftToRight(c.name), value: c.value }));
 };
 
-/** An exact name first, then names that start with the text, then the rest, each most recently seen first. */
-async function nameChoices(source: LookupReads, typed: string): Promise<Choice[]> {
+/** An earlier name's length in a choice: with the rest, a choice stays within Discord's 100 characters. */
+const WAS_MAX = 18;
+
+/** The characters a name search needs: one letter would match most players. */
+const MIN_NAME = 2;
+
+/**
+ * Players by any name they have or had, or by id: an exact name first, then names that start with the text,
+ * then the rest, each most recently seen first. Under MIN_NAME characters, only a whole name or an id.
+ */
+async function nameChoices(source: LookupReads, typed: string, w: LookupWords): Promise<Choice[]> {
   const text = typed.toLocaleLowerCase();
-  const rank = (name: string) => (name === text ? 0 : name.startsWith(text) ? 1 : 2);
-  return (await source.names())
-    .map((p) => ({ p, name: p.name.toLocaleLowerCase() }))
-    .filter(({ p, name }) => name.includes(text) || String(p.uid) === text)
-    .sort((a, b) => rank(a.name) - rank(b.name))
+  if (!text) return [];
+  const short = [...text].length < MIN_NAME;
+  const id = idAsked(typed) ?? Number(text);
+  const rank = (name: string) => {
+    const lower = name.toLocaleLowerCase();
+    if (lower === text) return 0;
+    if (short || !lower.includes(text)) return 3;
+    return lower.startsWith(text) ? 1 : 2;
+  };
+  return (await source.names()).players
+    .map((p) => ({ p, best: Math.min(...[p.name, ...p.earlier].map(rank)) }))
+    .filter(({ p, best }) => best < 3 || p.uid === id)
+    .sort((a, b) => a.best - b.best)
     .slice(0, MAX_CHOICES)
-    .map(({ p }) => {
-      const tag = p.tag ? ` [${plainName(p.tag)}]` : "";
-      // Two players may share a name: the id tells them apart.
-      return {
-        name: cut(`${plainName(p.name)}${tag} · ID ${p.uid}`, MAX_NAME),
-        value: String(p.uid),
-      };
+    .map(({ p, best }) => {
+      const was = best < 3 ? earlierName(p, (name) => rank(name) < 3) : null;
+      const before = was
+        ? ` · ${fill(w.t["lookup.player.was"], { name: plainName(was, WAS_MAX) })}`
+        : "";
+      // Two players may share a name: the id tells them apart, and is what Discord sends back.
+      const name = `${plainName(p.name)}${plainTag(p.tag)} · ID ${p.uid}${before}`;
+      return { name: leftToRight(name), value: `ID ${p.uid}` };
     });
 }
 
@@ -62,13 +87,17 @@ async function readChoices(
   const alliance = typedAlliance
     ? findAlliance(await source.alliances(event.id), typedAlliance)
     : null;
-  const reads = (await source.rangeReads(event.id, alliance?.id ?? null)) ?? [];
-  const withDay = w.twoDays(reads);
+  const union = alliance?.id ?? null;
+  const reads = readsOf(event, await source.rangeReads(event.id, union));
+  const withDay = w.withDay(event, reads);
+  const stale = reads.every((r) => r.usable) ? [] : await source.staleReadings(event.id, union);
   const from = focused === "to" ? findRead(reads, options.from ?? "", w.serverTz) : null;
-  const offered = from ? reads.filter((r) => r !== from && r.at >= from.at) : reads;
+  const after = from && "at" in from ? from : null;
+  const offered = after ? reads.filter((r) => r !== after && r.at >= after.at) : reads;
   return offered.map((r) => {
     const time = w.moment(r, withDay);
-    return { name: r.usable ? time : fill(w.t["lookup.notRead"], { time }), value: r.key };
+    const why = whyUnusable(r, stale) === "stale" ? "lookup.choice.stale" : "lookup.choice.notRead";
+    return { name: r.usable ? time : fill(w.t[why], { time }), value: r.key };
   });
 }
 
@@ -79,7 +108,7 @@ export async function choicesFor(
 ): Promise<Choice[]> {
   const { kind, options, focused } = completion;
   const typed = options[focused] ?? "";
-  if (focused === "name") return nameChoices(source, typed);
+  if (focused === "name") return nameChoices(source, typed, w);
   const events = await source.events();
   if (focused === "event") {
     const answered = events.filter((e) => (kind === "kills" ? hasStart(e) : e.sampled));
@@ -94,7 +123,7 @@ export async function choicesFor(
     const alliances = await source.alliances(event.id);
     return choicesOf(
       alliances.map((a) => ({
-        name: `[${plainName(a.tag)}] ${plainName(a.name)}`,
+        name: `${plainTag(a.tag)} ${plainName(a.name)}`.trim(),
         value: String(a.id),
       })),
       typed,

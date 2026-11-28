@@ -113,7 +113,9 @@ describe("/kills (issue 922)", () => {
     expect(text).toContain("From Start (10:00 ST) to End (14:00 ST)");
     expect(listed(text)).toEqual([["1", "Ann", "+39.8K"]]);
     expect(text).toContain("Compared: 1 member in both readings.");
-    expect(text).toContain("Not compared, no kills figure in both readings: 1.");
+    expect(text).toContain(
+      "Not compared: 1 (missing from a reading, or kills unknown in at least one).",
+    );
     const { path, hash, search } = linkOf(text);
     expect([path, hash]).toEqual([`/events/${id}`, `#${KILLS_BY_TIME_ID}`]);
     const html = renderToStaticMarkup(
@@ -128,14 +130,16 @@ describe("/kills (issue 922)", () => {
     const options = { event: String(id), from: NOON_KEY, to: ONE_KEY };
     const own = await ask("kills", { ...options, alliance: "1" });
     expect(own.text).toContain(
-      "\\[OWL\\] Night Owls wasn’t read at 13:00 ST. Used instead: End (14:00 ST), the nearest reading.",
+      "\\[OWL\\] Night Owls was not read at 13:00 ST. Used instead: End (14:00 ST), the nearest usable reading.",
     );
     expect(own.text).toContain("From 12:00 ST to End (14:00 ST)");
     expect(listed(own.text)[0]).toEqual(["1", "Ann", "+39.3K"]);
     expect(linkOf(own.text).search.kills_to).toBe("end");
 
     const server = await ask("kills", options);
-    expect(server.text).toContain("Not counted, not read at one of these times: \\[OWL\\].");
+    expect(server.text).toContain(
+      "Not counted, no usable reading at one of these times: \\[OWL\\].",
+    );
     expect(listed(server.text)).toEqual([["1", "Cy", "+12.0K"]]);
   });
 
@@ -144,7 +148,7 @@ describe("/kills (issue 922)", () => {
     const event = String(id);
     const { text } = await ask("kills", { event, from: "12:10", to: "13:00" });
     expect(text).toContain(
-      "No alliance was read at 12:10 ST. Used instead: 12:00 ST, the nearest reading.",
+      "There is no reading at 12:10 ST. Used instead: 12:00 ST, the nearest usable reading.",
     );
     expect(listed(text)[0]).toEqual(["1", "Ann", "+38.8K"]);
     for (const from of ["09:00", "15:00", "noon", "2026-13-99T99:99Z"]) {
@@ -170,7 +174,7 @@ describe("/kills (issue 922)", () => {
   });
 
   it("marks an event whose End is not read as so far", async () => {
-    const id = await seedEvent(db, [START, NOON, ONE, { ...END, running: true }]);
+    const id = await seedEvent(db, [START, NOON, ONE, { ...END, status: "running" }]);
     const options = { event: String(id), from: "12:00", to: "13:00", alliance: "1" };
     const { text } = await ask("kills", options);
     expect(text.split("\n")[0]).toContain("**so far**");
