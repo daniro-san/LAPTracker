@@ -8,7 +8,7 @@
 ## Decisions
 
 - The owner decided both on 2026-11-28, in chat. The quotes are in the decisions.
-- The note on the maps, what the maps must not claim, and the removal of the near, mid-way and far rows are the orchestrator's way of applying "deixar isso explícito na tela". They follow from the counts on issue 928.
+- The note on the maps, what the maps must not claim, and the removal of everything based on distance from the castle (the KvK debrief's Map section included), the castle's default point, and when a shield shows are the orchestrator's way of applying "deixar isso explícito na tela". They follow from the counts on issue 928.
 
 ## Deviations
 
