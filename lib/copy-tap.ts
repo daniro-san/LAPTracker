@@ -15,8 +15,8 @@ export const tapCopy = {
   readoutLater: "Later",
   /** A pulse interval in the readout: its kills and how many alliances were read in it. */
   readoutPulse: "{kills} kills gained · {n} alliances read",
-  /** One event's slot in the strips' readout: its share of the event's kills, and the kills. */
-  readoutShare: "{share} ({kills} kills)",
+  /** One event's slot in the strips' readout: the kills its alliances gained in it. */
+  readoutKills: "{kills} kills",
   /** After a line chart's value when the reading was an event's Start or End, not a daily read. */
   readoutEventRead: "event reading",
   /** Under the readout: opens the chosen interval's kills split by alliance, in the chart's place. */
@@ -25,10 +25,16 @@ export const tapCopy = {
   drillPath: "Where you are in this chart",
   /** The path's Back step from an interval's split to the whole pulse or strip. */
   splitBack: "All intervals",
-  /** Under an interval's split: its kills are the alliances' added up; from and to are its two readings. */
-  splitSum: "{kills} kills gained in {span} by the {n} alliances read at {from} and at {to}.",
-  /** The alliances an interval left out, because one of its two readings of them was missing or stale. */
-  splitLeftOut: "Not read at both times, so left out: {names}.",
+  /** Over an interval's split: its kills, the alliances' added up; `{span}` is between its two updates. */
+  splitSum: "{kills} kills gained in {span}",
+  /** Under it: the alliance that gained the most in the interval, its kills and its share of them. */
+  splitBiggest: "Biggest: {name}, {kills} kills ({share})",
+  /** Under the split: how many of the event's alliances the interval counts. */
+  splitCounted: "{n} of {total} alliances counted",
+  /** The alliances an interval left out, because one of its two updates of them was missing or stale. */
+  splitLeftOut: "No update at both times for: {names}.",
+  /** Closes a fight-clock slot's detail under its strip. */
+  splitClose: "Close",
   /** The fight clock counts a loss as no gain: said when the alliances' sum is below 0. */
   splitLoss: "Together they lost kills here; the fight clock counts that as 0.",
   /** Under the split: the alliances whose kills fell here, drawn and shared as 0. */

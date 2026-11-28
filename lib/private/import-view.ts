@@ -10,6 +10,7 @@ import {
   openDrafts,
   type StoredRow,
 } from "../repo/import";
+import { countOpenJoinRequests, joinSince } from "../repo/join-requests";
 import { countLinksToReview } from "../repo/player-links";
 import { closestNames } from "../screenshot/match-name";
 import type { WorkspaceAccess } from "./access";
@@ -68,15 +69,34 @@ export async function toReview(db: Db, access: WorkspaceAccess, now: Date): Prom
 export const homeBadge = (drafts: number, reviews: number, links: number) =>
   drafts + reviews + links;
 
+/** The open /join requests, counted in SQL; 0 while the switch is off for the alliance (D126). */
+export const requestsCount = (db: Db, access: WorkspaceAccess, now: Date) =>
+  featureOn(access, "discord_join")
+    ? countOpenJoinRequests(db, access.workspaceId, joinSince(now))
+    : Promise.resolve(0);
+
+/** The frame's two numbers: the Home tab's (`home`) and the Members tab's pending /join requests (`requests`, issue 908). */
+export interface Waiting {
+  home: number;
+  requests: number;
+}
+export const NO_WAITING: Waiting = { home: 0, requests: 0 };
+
 /** The Home tab's number on every desk page, counted in SQL. */
-export const toReviewCount = async (db: Db, access: WorkspaceAccess, now: Date) => {
-  const [drafts, reviews, links] = await Promise.all([
+export const toReviewCount = async (
+  db: Db,
+  access: WorkspaceAccess,
+  now: Date,
+): Promise<Waiting> => {
+  const [drafts, reviews, links, requests] = await Promise.all([
     countOpenDrafts(db, access.workspaceId, now),
     // D126: no review requests count while notices are turned off for the alliance.
     featureOn(access, "notices") ? reviewsForMeCount(db, access) : 0,
     countLinksToReview(db, access.workspaceId),
+    // D126: no /join requests count while the switch is off for the alliance.
+    requestsCount(db, access, now),
   ]);
-  return homeBadge(drafts, reviews, links);
+  return { home: homeBadge(drafts, reviews, links), requests };
 };
 
 export interface ViewRow extends StoredRow {

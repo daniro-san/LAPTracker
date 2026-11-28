@@ -20,6 +20,7 @@ export const itIT = {
     allEvents: "Tutti gli eventi",
     latest: "ultimo",
     manualRound: "Turno manuale",
+    unnamedEvent: "Evento · {day}",
     breadcrumb: "Percorso",
     home: "Registro",
     skip: "Vai al registro",
@@ -87,11 +88,12 @@ export const itIT = {
     liveDone:
       "Variazione da Inizio alla lettura delle {time}. La tabella sopra usa la Fine alle {end}.",
     fightClock: "Orologio dei combattimenti del server",
+    fightClockHeadline:
+      "Combattimenti più intensi: {from}–{to} · {kills} Kills, {share} del totale dell’evento.",
+    fightClockBusiestKey: "{span} minuti più intensi",
     fightClockLead:
-      "I Kills delle alleanze seguite, {min} minuti alla volta, evento per evento. L’altezza di una casella è la sua quota dei Kills disegnati per quell’evento, dall’Inizio alla sua ultima lettura.",
+      "I Kills delle alleanze seguite, {min} minuti alla volta, evento per evento, dall’Inizio all’ultima lettura. Le colonne di ogni evento sono tracciate sui suoi {min} minuti più intensi, con i Kills scritti in alto.",
     fightClockLink: "Confronta con altri eventi sull’orologio dei combattimenti del server",
-    fightClockShare: "Quota dei Kills",
-    fightClockOutline: "In contorno: i {span} minuti più intensi di ogni evento",
     fightClockNoBusiest: "Troppe poche letture per indicare i {span} minuti più intensi",
     fightClockOffSince:
       "Nessuna lettura di {min} minuti per questo evento (iniziano con l’evento del {date})",
@@ -103,7 +105,7 @@ export const itIT = {
     fightClockNone:
       "Le letture di {min} minuti di ogni evento saranno disegnate qui, a partire dal prossimo evento.",
     comparePulseHelp:
-      "Quota dei Kills guadagnati da ogni evento in ogni {min} minuti, allineata sull’ora del server. I {span} minuti più intensi sono in contorno.",
+      "Kills guadagnati in ogni {min} minuti da ogni evento, allineati sull’ora del server. Entrambi gli eventi sono disegnati su un’unica scala: la linea in alto è il massimo di Kills guadagnati in {min} minuti. I {span} minuti più intensi sono le colonne più scure.",
     comparePulseOffA:
       "L’evento A ({when}) non ha letture di {min} minuti, quindi i ritmi dei due eventi non si possono confrontare",
     comparePulseOffB:
@@ -113,9 +115,9 @@ export const itIT = {
     fought: "Partecipazione",
     foughtSoFar: "Partecipazione finora",
     foughtHelp:
-      "I Members presenti nell’alleanza a Inizio e a Fine. I giocatori di supporto non guadagnano Kills.",
+      "I Members presenti nell’alleanza a Inizio e a Fine. Le Kills contano in attacco, in difesa e nei rinforzi, quindi un membro colpito può guadagnare Kills anche mentre è offline.",
     foughtSoFarHelp:
-      "I Members presenti nell’alleanza a Inizio e alla sua ultima lettura. I giocatori di supporto non guadagnano Kills.",
+      "I Members presenti nell’alleanza a Inizio e alla sua ultima lettura. Le Kills contano in attacco, in difesa e nei rinforzi, quindi un membro colpito può guadagnare Kills anche mentre è offline.",
     withKills: "Members con Kills guadagnate",
     topShare: "Kills dai primi 5 membri",
     topShareHelp:
@@ -124,7 +126,7 @@ export const itIT = {
     fewGainers: "pochi guadagni",
     carried: "Quota Kills vs quota Might",
     carriedHelp:
-      "Per ogni alleanza, la quota delle Kills guadagnate da Inizio a Fine dai membri presenti in entrambe le liste, accanto alla sua quota di Might a Inizio. I difensori e i giocatori di supporto non guadagnano Kills.",
+      "Per ogni alleanza, la quota delle Kills guadagnate da Inizio a Fine dai membri presenti in entrambe le liste, accanto alla sua quota di Might a Inizio. Le Kills contano in attacco, in difesa e nei rinforzi.",
     carriedTotal: "Tutte le {n} alleanze: {kills} Kills guadagnate, {might} di Might a Inizio",
     carriedGapKey:
       "Barra: quota Kills meno quota Might, in punti percentuali. A destra dello 0: la quota Kills è più alta.",
@@ -142,17 +144,57 @@ export const itIT = {
     readoutEarlier: "Precedente",
     readoutLater: "Successiva",
     readoutPulse: "{kills} Kills guadagnate · {n} alleanze lette",
-    readoutShare: "{share} ({kills} Kills)",
+    readoutKills: "{kills} Kills",
     readoutEventRead: "lettura d’evento",
     splitLink: "{span} per alleanza ›",
     drillPath: "Dove ti trovi in questo grafico",
     splitBack: "Intervalli",
-    splitSum:
-      "{kills} Kills guadagnate in {span} dalle {n} alleanze lette alle {from} e alle {to}.",
-    splitLeftOut: "Manca una delle due letture, quindi escluse: {names}.",
+    splitSum: "{kills} Kills guadagnate in {span}",
+    splitLeftOut: "Nessuna lettura in entrambi i momenti per: {names}.",
     splitLoss: "Insieme hanno perso Kills qui: l’orologio dei combattimenti lo conta come 0.",
     splitLossPart: "Una perdita conta come 0 nelle barre e nelle quote: {names}.",
     splitKey: "Ogni barra: la quota dell’alleanza su questi {kills} Kills.",
+    splitBiggest: "Maggiore: {name}, {kills} Kills ({share})",
+    splitCounted: "{n} alleanze su {total} conteggiate",
+    splitClose: "Chiudi",
+  },
+  killsRange: {
+    serverTitle: "Kills del server per orario",
+    intro:
+      "Scegli due letture di questo evento, fatte ogni 15 minuti, per vedere le Kills guadagnate tra l’una e l’altra.",
+    from: "Da",
+    to: "A",
+    action: "Mostra",
+    notRead: "{time} · non letta",
+    span: "{from} alle {to} ({zone})",
+    total: "Kills guadagnate",
+    counted: "Members contati",
+    alliancesCounted: "Alleanze contate",
+    unpaired: "Non in entrambe le letture",
+    unread: "Alleanze non lette a quell’ora",
+    missing: "Questa alleanza non ha una lettura alle {time}.",
+    nearest: "Usa {time}, la lettura più vicina",
+    windows:
+      "Questo intervallo copre {n} finestre dell’evento; il tempo tra l’una e l’altra non viene conteggiato.",
+    gap: "Manca una lettura tra le finestre di questo evento per questa alleanza, quindi questo intervallo non ha numeri.",
+    search: "Cerca membri",
+    searchAction: "Cerca",
+    noMatch: "Nessun membro corrisponde a questo nome.",
+    page: "Pagina {page} di {pages}",
+    previous: "Precedente",
+    next: "Successiva",
+    notCounted: "{n} non conteggiati: sono usciti o entrati tra le due letture.",
+    allFights:
+      "Le Kills guadagnate contano ogni combattimento nell’intervallo scelto, in attacco o in difesa, anche dopo l’ora dell’evento stesso.",
+    presets: "Intervalli rapidi",
+    lastHour: "Ultima ora",
+    lastTwoHours: "Ultime 2 ore",
+    wholeEvent: "Tutto l’evento",
+    kvk: "KvK",
+    preKvk: "Pre-KvK (da Inizio)",
+    totalAt: "Totale alle {time}",
+    unreadNote: "I loro Members non entrano nei totali né nella classifica.",
+    unreadMembers: "{tag} · Members: {n}",
   },
   compare: {
     title: "Confronto tra eventi",
@@ -341,6 +383,8 @@ export const itIT = {
     next: "Alleanza successiva",
   },
   alliancePage: {
+    inEvent: "In {event}",
+    alliancePage: "Pagina alleanza",
     server: "Server",
     serverRank: "Posizione server",
     growth: "Crescita",
@@ -396,6 +440,19 @@ export const itIT = {
     playerLead: "Ogni riga confronta una lettura di questo giocatore con la lettura precedente.",
     gap: "Nessuna lettura dal {date}. Il giocatore non era in nessuna alleanza seguita, oppure la lettura di quel giorno non è riuscita.",
     moved: "Passato a {tag} da {from}",
+    throughTitle: "Durante l’evento",
+    throughLead:
+      "Might e Kills di questo giocatore all’Inizio dell’evento, a ogni lettura ogni 15 minuti della sua alleanza e alla Fine, ciascuna con la variazione rispetto alla lettura precedente.",
+    throughNote:
+      "Le Kills contano ogni combattimento in quel periodo, in attacco o in difesa, anche dopo la fine dell’evento.",
+    throughPick: "Evento",
+    throughShow: "Mostra",
+    throughStill: "nessuna variazione",
+    throughMissing: "nessuna lettura",
+    throughTime: "Ora (srv)",
+    throughBiggest: "Variazione maggiore: Kills {kills} e Might {might} tra {from} e {to}.",
+    throughStale: "Non aggiornato: i dati del gioco avevano più di 20 minuti.",
+    throughLink: "Minuto per minuto",
   },
   settings: {
     language: "Lingua",

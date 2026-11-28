@@ -20,6 +20,7 @@ export const de = {
     allEvents: "Alle Events",
     latest: "neuestes",
     manualRound: "Manuelle Runde",
+    unnamedEvent: "Event · {day}",
     breadcrumb: "Navigationspfad",
     home: "Chronik",
     skip: "Zur Chronik springen",
@@ -88,10 +89,11 @@ export const de = {
       "Änderung seit Beginn bei der Messung um {time}. Die Tabelle oben rechnet mit dem Ende um {end}.",
     fightClock: "Kampfuhr des Servers",
     fightClockLead:
-      "Die Kills der erfassten Allianzen, je {min} Minuten, Event für Event. Die Höhe eines Kastens ist sein Anteil an den für dieses Event gezeichneten Kills, von Beginn bis zur letzten Messung.",
+      "Die Kills der erfassten Allianzen, je {min} Minuten, Event für Event, von Beginn bis zur letzten Messung. Die Säulen jedes Events beziehen sich auf seine eigenen aktivsten {min} Minuten; deren Kills stehen oben.",
+    fightClockHeadline:
+      "Die meisten Kämpfe: {from}–{to} · {kills} Kills, {share} der Gesamtsumme des Events.",
     fightClockLink: "Mit anderen Events auf der Kampfuhr des Servers vergleichen",
-    fightClockShare: "Anteil an den Kills",
-    fightClockOutline: "Umrandet: die aktivsten {span} Minuten jedes Events",
+    fightClockBusiestKey: "Aktivste {span} Minuten",
     fightClockNoBusiest: "Zu wenige Messungen, um die aktivsten {span} Minuten zu benennen",
     fightClockOffSince:
       "Keine {min}-Minuten-Messungen für dieses Event (sie beginnen mit dem Event vom {date})",
@@ -103,7 +105,7 @@ export const de = {
     fightClockNone:
       "Die {min}-Minuten-Messungen jedes Events werden hier gezeichnet, beginnend mit dem nächsten Event.",
     comparePulseHelp:
-      "Anteil der gewonnenen Kills jedes Events in jeweils {min} Minuten, auf die Serverzeit ausgerichtet. Die aktivsten {span} Minuten sind umrandet.",
+      "Gewonnene Kills in jeweils {min} Minuten, auf die Serverzeit ausgerichtet. Beide Events sind auf einer gemeinsamen Skala gezeichnet: Die oberste Linie zeigt die meisten Kills, die eines der beiden Events in {min} Minuten gewonnen hat. Die aktivsten {span} Minuten sind die dunkleren Säulen.",
     comparePulseOffA:
       "Event A ({when}) hat keine {min}-Minuten-Messungen, daher lassen sich die Pulse der beiden Events nicht vergleichen",
     comparePulseOffB:
@@ -113,9 +115,9 @@ export const de = {
     fought: "Beteiligung am Krieg",
     foughtSoFar: "Beteiligung am Krieg bisher",
     foughtHelp:
-      "Members, die bei Beginn und bei Ende in der Allianz waren. Support-Spieler sammeln keine Kills.",
+      "Members, die bei Beginn und bei Ende in der Allianz waren. Kills zählen beim Angriff, bei der Verteidigung und beim Verstärken, daher kann ein getroffener Member auch offline Kills gewinnen.",
     foughtSoFarHelp:
-      "Members, die bei Beginn und bei ihrer letzten Messung in der Allianz waren. Support-Spieler sammeln keine Kills.",
+      "Members, die bei Beginn und bei ihrer letzten Messung in der Allianz waren. Kills zählen beim Angriff, bei der Verteidigung und beim Verstärken, daher kann ein getroffener Member auch offline Kills gewinnen.",
     withKills: "Members mit gewonnenen Kills",
     topShare: "Kills der Top 5 Members",
     topShareHelp:
@@ -124,7 +126,7 @@ export const de = {
     fewGainers: "wenige Zuwächser",
     carried: "Kills-Anteil gegen Might-Anteil",
     carriedHelp:
-      "Der Anteil jeder Allianz an den Kills, die ihre Mitglieder in beiden Listen von Beginn bis Ende gewonnen haben, neben ihrem Anteil am Might bei Beginn. Verteidiger und Support-Spieler sammeln keine Kills.",
+      "Der Anteil jeder Allianz an den Kills, die ihre Mitglieder in beiden Listen von Beginn bis Ende gewonnen haben, neben ihrem Anteil am Might bei Beginn. Kills zählen beim Angreifen, Verteidigen und Verstärken.",
     carriedTotal: "Alle {n} Allianzen: {kills} Kills gewonnen, {might} Might bei Beginn",
     carriedGapKey:
       "Balken: Kills-Anteil minus Might-Anteil, in Prozentpunkten. Rechts von 0 ist der Kills-Anteil höher.",
@@ -142,17 +144,57 @@ export const de = {
     readoutEarlier: "Früher",
     readoutLater: "Später",
     readoutPulse: "{kills} Kills gewonnen · {n} Allianzen erfasst",
-    readoutShare: "{share} ({kills} Kills)",
+    readoutKills: "{kills} Kills",
     readoutEventRead: "Event-Messung",
     splitLink: "{span} nach Allianz ›",
     drillPath: "Wo du in diesem Diagramm bist",
     splitBack: "Alle Intervalle",
-    splitSum:
-      "{kills} Kills gewonnen in {span} von den {n} Allianzen, die bei {from} und bei {to} gemessen wurden.",
-    splitLeftOut: "Nicht zu beiden Zeitpunkten gemessen, daher nicht gezählt: {names}.",
+    splitSum: "{kills} Kills gewonnen in {span}",
+    splitBiggest: "Größter Gewinn: {name}, {kills} Kills ({share})",
+    splitCounted: "{n} von {total} Allianzen gezählt",
+    splitLeftOut: "Zu beiden Zeitpunkten keine Messung für: {names}.",
+    splitClose: "Schließen",
     splitLoss: "Zusammen haben sie hier Kills verloren; die Kampfuhr zählt das als 0.",
     splitLossPart: "Ein Verlust zählt in den Balken und Anteilen als 0: {names}.",
     splitKey: "Jeder Balken: der Anteil der Allianz an diesen {kills} Kills.",
+  },
+  killsRange: {
+    serverTitle: "Server-Kills nach Zeit",
+    intro:
+      "Wähle zwei Messungen dieses Events, alle 15 Minuten, um die dazwischen gewonnenen Kills zu sehen.",
+    from: "Von",
+    to: "Bis",
+    action: "Zeigen",
+    notRead: "{time} · nicht gemessen",
+    span: "{from} bis {to} ({zone})",
+    total: "Gewonnene Kills",
+    counted: "Gezählte Members",
+    alliancesCounted: "Gezählte Allianzen",
+    unpaired: "Nicht in beiden Messungen",
+    notCounted:
+      "{n} nicht gezählt: Sie sind zwischen den beiden Messungen beigetreten oder ausgetreten.",
+    allFights:
+      "Gewonnene Kills zählen jeden Kampf im gewählten Bereich, im Angriff oder in der Verteidigung, auch nach der eigenen Zeit des Events.",
+    presets: "Schnellauswahl",
+    lastHour: "Letzte Stunde",
+    lastTwoHours: "Letzte 2 Stunden",
+    wholeEvent: "Ganzes Event",
+    kvk: "KvK",
+    preKvk: "Vor KvK (ab Beginn)",
+    totalAt: "Gesamt um {time}",
+    unreadNote: "Ihre Members zählen weder in die Summen noch in die Rangliste.",
+    unreadMembers: "{tag} · Members: {n}",
+    unread: "Allianzen ohne Messung zu dieser Zeit",
+    missing: "Diese Allianz hat um {time} keine Messung.",
+    nearest: "Auf {time} wechseln, die nächste Messung",
+    windows: "Dieser Bereich umfasst {n} Event-Fenster; die Zeit dazwischen wird nicht gezählt.",
+    gap: "Für diese Allianz fehlt eine Messung zwischen den Event-Fenstern, daher hat dieser Bereich keine Zahlen.",
+    search: "Members suchen",
+    searchAction: "Suchen",
+    noMatch: "Kein Member passt zu diesem Namen.",
+    page: "Seite {page} von {pages}",
+    previous: "Zurück",
+    next: "Weiter",
   },
   compare: {
     title: "Event gegen Event",
@@ -341,6 +383,8 @@ export const de = {
     next: "Nächste Allianz",
   },
   alliancePage: {
+    inEvent: "In {event}",
+    alliancePage: "Allianzseite",
     server: "Server",
     serverRank: "Serverrang",
     growth: "Entwicklung",
@@ -396,6 +440,19 @@ export const de = {
     playerLead: "Jede Zeile vergleicht eine Messung dieses Spielers mit der davor.",
     gap: "Keine Messung seit {date}. Der Spieler war in keiner erfassten Allianz, oder der Tagesabruf dieses Tages ist fehlgeschlagen.",
     moved: "Nach {tag} gewechselt, von {from}",
+    throughTitle: "Durch das Event",
+    throughLead:
+      "Might und Kills dieses Spielers zum Beginn des Events, bei jeder 15-Minuten-Messung seiner Allianz und zum Ende, jeweils mit der Veränderung seit der Messung davor.",
+    throughNote:
+      "Kills zählen jeden Kampf in diesem Zeitraum, im Angriff wie in der Verteidigung, auch nach dem Ende des Events.",
+    throughPick: "Event",
+    throughShow: "Zeigen",
+    throughStill: "keine Änderung",
+    throughMissing: "nicht gemessen",
+    throughTime: "Zeit (SZ)",
+    throughBiggest: "Größte Änderung: Kills {kills} und Might {might} zwischen {from} und {to}.",
+    throughStale: "Veraltet: Die Daten des Spiels waren mehr als 20 Minuten alt.",
+    throughLink: "Minute für Minute",
   },
   settings: {
     language: "Sprache",

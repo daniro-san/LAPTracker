@@ -3,6 +3,7 @@
 // English and says no more than the date. A manual round also carries the ✎ mark.
 import type { Dictionary } from "@/lib/copy";
 import { isGeneratedName } from "@/lib/schedule";
+import { fill } from "@/lib/words";
 
 import type { Clock } from "./format";
 
@@ -16,6 +17,14 @@ export interface LabeledEvent {
 export const eventTitle = (e: { name: string; manual: boolean }) =>
   e.manual || !isGeneratedName(e.name) ? e.name : null;
 
+/** An event that keeps its generated name, by its date: "Event · Sat, Nov 21". */
+export const unnamedEvent = (at: Date, clock: Clock, copy: Dictionary) =>
+  fill(copy.site.unnamedEvent, { day: clock.weekday(at) });
+
+/** The one text for an event's label, wherever it is named in one line: its title, else its date. */
+export const eventLabel = (e: LabeledEvent, clock: Clock, copy: Dictionary) =>
+  eventTitle(e) ?? unnamedEvent(e.eventAtUtc, clock, copy);
+
 /** The manual round's mark: a pen to the eye, the words to a screen reader. */
 export function ManualMark({ copy }: { copy: Dictionary }) {
   return (
@@ -26,6 +35,14 @@ export function ManualMark({ copy }: { copy: Dictionary }) {
   );
 }
 
-export function EventLabel({ event, clock }: { event: LabeledEvent; clock: Clock }) {
-  return <>{eventTitle(event) ?? clock.weekday(event.eventAtUtc)}</>;
+export function EventLabel({
+  event,
+  clock,
+  copy,
+}: {
+  event: LabeledEvent;
+  clock: Clock;
+  copy: Dictionary;
+}) {
+  return <>{eventLabel(event, clock, copy)}</>;
 }

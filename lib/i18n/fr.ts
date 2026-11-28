@@ -20,6 +20,7 @@ export const fr = {
     allEvents: "Tous les événements",
     latest: "dernier",
     manualRound: "Manche manuelle",
+    unnamedEvent: "Événement · {day}",
     breadcrumb: "Fil d’Ariane",
     home: "Registre",
     skip: "Aller au registre",
@@ -88,10 +89,11 @@ export const fr = {
       "Évolution depuis Début, au relevé de {time}. Le tableau ci-dessus utilise la Fin à {end}.",
     fightClock: "Horloge des combats du serveur",
     fightClockLead:
-      "Les Kills des alliances suivies, par tranches de {min} minutes, événement par événement. La hauteur d’une case est sa part des Kills tracés pour cet événement, du Début à son dernier relevé.",
+      "Les Kills des alliances suivies, par tranches de {min} minutes, événement par événement, du Début au dernier relevé. Les colonnes de chaque événement sont rapportées à ses propres {min} minutes les plus actives, dont les Kills sont écrits en haut.",
+    fightClockHeadline:
+      "Le plus de combats : {from}–{to} · {kills} Kills, {share} du total de l’événement.",
     fightClockLink: "Comparer avec les autres événements sur l’horloge des combats du serveur",
-    fightClockShare: "Part des Kills",
-    fightClockOutline: "En contour : les {span} minutes les plus actives de chaque événement",
+    fightClockBusiestKey: "{span} minutes les plus actives",
     fightClockNoBusiest: "Trop peu de relevés pour nommer les {span} minutes les plus actives",
     fightClockOffSince:
       "Pas de relevés de {min} minutes pour cet événement (ils commencent avec l’événement du {date})",
@@ -104,7 +106,7 @@ export const fr = {
     fightClockNone:
       "Les relevés de {min} minutes de chaque événement seront tracés ici, à partir du prochain événement.",
     comparePulseHelp:
-      "Part des Kills gagnés par chaque événement dans chaque tranche de {min} minutes, alignée sur l’heure serveur. Les {span} minutes les plus actives sont en contour.",
+      "Kills gagnés par tranches de {min} minutes, alignés sur l’heure serveur. Les deux événements sont tracés sur une même échelle. La ligne du haut marque le plus de Kills gagnés en {min} minutes par l’un des deux. Les {span} minutes les plus actives sont les colonnes les plus foncées.",
     comparePulseOffA:
       "Le premier événement ({when}) n’a pas de relevés de {min} minutes, les rythmes des deux événements ne peuvent donc pas être comparés",
     comparePulseOffB:
@@ -114,9 +116,9 @@ export const fr = {
     fought: "Participation",
     foughtSoFar: "Participation pour l’instant",
     foughtHelp:
-      "Membres qui étaient dans l’alliance au Début et à la Fin. Les joueurs de soutien ne gagnent pas de Kills.",
+      "Membres qui étaient dans l’alliance au Début et à la Fin. Les Kills comptent en attaque, en défense et en renfort : un membre attaqué peut donc gagner des Kills hors ligne.",
     foughtSoFarHelp:
-      "Membres qui étaient dans l’alliance au Début et à son dernier relevé. Les joueurs de soutien ne gagnent pas de Kills.",
+      "Membres qui étaient dans l’alliance au Début et à son dernier relevé. Les Kills comptent en attaque, en défense et en renfort : un membre attaqué peut donc gagner des Kills hors ligne.",
     withKills: "Membres ayant gagné des Kills",
     topShare: "Kills des 5 Membres en tête",
     topShareHelp:
@@ -125,7 +127,7 @@ export const fr = {
     fewGainers: "gagnants rares",
     carried: "Part des Kills contre part du Might",
     carriedHelp:
-      "Part de chaque alliance dans les Kills gagnés de Début à Fin par ses membres présents dans les deux listes, à côté de sa part du Might au Début. Les défenseurs et les joueurs de soutien ne gagnent pas de Kills.",
+      "Part de chaque alliance dans les Kills gagnés de Début à Fin par ses membres présents dans les deux listes, à côté de sa part du Might au Début. Les Kills comptent en attaque, en défense et en renfort.",
     carriedTotal: "Toutes les {n} alliances : {kills} Kills gagnés, {might} de Might au Début",
     carriedGapKey:
       "Barre : part des Kills moins part du Might, en points de pourcentage. À droite de 0 : la part des Kills est plus élevée.",
@@ -143,17 +145,58 @@ export const fr = {
     readoutEarlier: "Plus tôt",
     readoutLater: "Plus tard",
     readoutPulse: "{kills} Kills gagnés · {n} alliances relevées",
-    readoutShare: "{share} ({kills} Kills)",
+    readoutKills: "{kills} Kills",
     readoutEventRead: "relevé d’événement",
     splitLink: "{span} par alliance ›",
     drillPath: "Où vous êtes dans ce graphique",
     splitBack: "Tous intervalles",
-    splitSum: "{kills} Kills gagnés en {span} par les {n} alliances relevées à {from} et à {to}.",
-    splitLeftOut: "Non relevées aux deux moments, donc laissées de côté : {names}.",
+    splitSum: "{kills} Kills gagnés en {span}",
+    splitBiggest: "Plus gros : {name}, {kills} Kills ({share})",
+    splitCounted: "{n} alliances sur {total} comptées",
+    splitLeftOut: "Pas de relevé aux deux moments pour : {names}.",
+    splitClose: "Fermer",
     splitLoss:
       "Ensemble, elles ont perdu des Kills ici ; l’horloge des combats compte cela comme 0.",
     splitLossPart: "Une perte compte pour 0 dans les barres et les parts : {names}.",
     splitKey: "Chaque barre : la part de l’alliance dans ces {kills} Kills.",
+  },
+  killsRange: {
+    serverTitle: "Kills du serveur par heure",
+    intro:
+      "Choisissez deux relevés de cet événement, pris toutes les 15 minutes, pour voir les Kills gagnés entre les deux.",
+    from: "De",
+    to: "À",
+    action: "Afficher",
+    notRead: "{time} · non relevé",
+    span: "{from} à {to} ({zone})",
+    total: "Kills gagnés",
+    counted: "Members comptés",
+    alliancesCounted: "Alliances comptées",
+    unpaired: "Pas dans les deux relevés",
+    notCounted: "{n} non comptés : partis ou arrivés entre les deux relevés.",
+    allFights:
+      "Les Kills gagnés comptent chaque combat de la plage choisie, à l’attaque ou à la défense, y compris après l’heure de l’événement.",
+    presets: "Plages rapides",
+    lastHour: "Dernière heure",
+    lastTwoHours: "2 dernières heures",
+    wholeEvent: "Événement entier",
+    kvk: "KvK",
+    preKvk: "Pré-KvK (depuis le Début)",
+    totalAt: "Total à {time}",
+    unreadNote: "Leurs membres ne sont ni dans les totaux ni dans le classement.",
+    unreadMembers: "{tag} · Members : {n}",
+    unread: "Alliances non relevées à cette heure",
+    missing: "Cette alliance n’a pas de relevé à {time}.",
+    nearest: "Utiliser {time}, le relevé le plus proche",
+    windows:
+      "Cette plage couvre {n} fenêtres de l’événement ; le temps entre elles n’est pas compté.",
+    gap: "Il manque un relevé entre les fenêtres de cet événement pour cette alliance, donc cette plage n’a pas de chiffres.",
+    search: "Nom du membre",
+    searchAction: "Chercher",
+    noMatch: "Aucun membre ne porte ce nom.",
+    page: "Page {page} sur {pages}",
+    previous: "Précédent",
+    next: "Suivant",
   },
   compare: {
     title: "Événement contre événement",
@@ -344,6 +387,8 @@ export const fr = {
     minHq: "HQ min. {level}",
   },
   alliancePage: {
+    inEvent: "Dans {event}",
+    alliancePage: "Page de l’alliance",
     server: "Serveur",
     serverRank: "Classement serveur",
     growth: "Évolution",
@@ -399,6 +444,19 @@ export const fr = {
     playerLead: "Chaque ligne compare un relevé de ce joueur à celui juste avant.",
     gap: "Aucun relevé depuis {date}. Le joueur était hors des alliances suivies, ou le relevé de ce jour a échoué.",
     moved: "Passé de {from} à {tag}",
+    throughTitle: "Pendant l’événement",
+    throughLead:
+      "Le might et les kills de ce joueur au Début de l’événement, à chaque relevé de 15 minutes de son alliance et à la Fin, chacun avec le changement depuis le relevé précédent.",
+    throughNote:
+      "Les Kills comptent chaque combat de cette période, en attaque comme en défense, y compris après la fin de l’événement.",
+    throughPick: "Événement",
+    throughShow: "Afficher",
+    throughStill: "aucun changement",
+    throughMissing: "aucun relevé",
+    throughTime: "Heure srv.",
+    throughBiggest: "Plus forte évolution : Kills {kills} et Might {might} entre {from} et {to}.",
+    throughStale: "Périmé : les données du jeu dataient de plus de 20 minutes.",
+    throughLink: "Minute par minute",
   },
   settings: {
     language: "Langue",

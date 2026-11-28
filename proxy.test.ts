@@ -54,4 +54,10 @@ describe("the page CSP's nonce (D11)", () => {
       expect(pageNonce(res), path).toBeNull();
     }
   });
+
+  it("passes a desk page's path on as x-pathname, and overwrites one the client sent (issue 908)", () => {
+    const sent = { headers: { "x-pathname": "/w/other/x" } };
+    const res = proxy(new NextRequest(`${ORIGIN}/w/lnk/nowhere`, sent));
+    expect(res.headers.get("x-middleware-request-x-pathname")).toBe("/w/lnk/nowhere");
+  });
 });

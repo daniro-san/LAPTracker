@@ -20,6 +20,7 @@ export const nl = {
     allEvents: "Alle events",
     latest: "nieuwste",
     manualRound: "Handmatige ronde",
+    unnamedEvent: "Event · {day}",
     breadcrumb: "Kruimelpad",
     home: "Logboek",
     skip: "Naar het logboek",
@@ -89,9 +90,9 @@ export const nl = {
     fought: "Oorlogsopkomst",
     foughtSoFar: "Oorlogsopkomst tot nu toe",
     foughtHelp:
-      "Leden die bij Begin én bij Einde in de alliantie waren. Support-spelers krijgen geen Kills.",
+      "Leden die bij Begin én bij Einde in de alliantie waren. Kills tellen bij aanvallen, verdedigen en versterken, dus een lid dat wordt aangevallen kan ook offline Kills krijgen.",
     foughtSoFarHelp:
-      "Leden die bij Begin én bij de laatste meting in de alliantie waren. Support-spelers krijgen geen Kills.",
+      "Leden die bij Begin én bij de laatste meting in de alliantie waren. Kills tellen bij aanvallen, verdedigen en versterken, dus een lid dat wordt aangevallen kan ook offline Kills krijgen.",
     withKills: "Members met behaalde Kills",
     topShare: "Kills van de top 5 leden",
     topShareHelp:
@@ -100,10 +101,11 @@ export const nl = {
     fewGainers: "weinig stijgers",
     fightClock: "Strijdklok server",
     fightClockLead:
-      "De Kills van de gevolgde allianties, {min} minuten per keer, event per event. De hoogte van een vakje is zijn aandeel in de voor dat event getekende Kills, van Begin tot de laatste meting.",
+      "De Kills van de gevolgde allianties per {min} minuten, event per event, van Begin tot de laatste meting. De kolommen van elk event zijn getekend tegen de drukste {min} minuten van dat event; de Kills daarvan staan bovenaan.",
+    fightClockHeadline:
+      "Meeste strijd: {from}–{to} · {kills} Kills, {share} van het totaal van het event.",
     fightClockLink: "Vergelijk met andere events op de strijdklok",
-    fightClockShare: "Aandeel Kills",
-    fightClockOutline: "Omlijnd: de drukste {span} minuten van elk event",
+    fightClockBusiestKey: "Drukste {span} minuten",
     fightClockNoBusiest: "Te weinig metingen om de drukste {span} minuten aan te wijzen",
     fightClockOffSince:
       "Geen metingen van {min} minuten voor dit event (die beginnen bij het event van {date})",
@@ -115,7 +117,7 @@ export const nl = {
     fightClockNone:
       "De metingen van {min} minuten van elk event komen hier, te beginnen bij het volgende event.",
     comparePulseHelp:
-      "Aandeel van de gewonnen Kills van elk event per {min} minuten, gelijk met de servertijd. De drukste {span} minuten zijn omlijnd.",
+      "Kills gewonnen in elke {min} minuten, op de servertijd uitgelijnd. Beide events staan op één schaal: de bovenste lijn is het meeste dat een van de twee in {min} minuten aan Kills won. De drukste {span} minuten zijn de donkere kolommen.",
     comparePulseOffA:
       "Event A ({when}) heeft geen metingen van {min} minuten, dus de pulsen van de twee events kunnen niet vergeleken worden",
     comparePulseOffB:
@@ -124,7 +126,7 @@ export const nl = {
       "Geen van beide events heeft metingen van {min} minuten, dus hun pulsen kunnen niet vergeleken worden",
     carried: "Aandeel Kills tegen aandeel Might",
     carriedHelp:
-      "Het aandeel van elke alliantie in de Kills, naast haar aandeel in de Might. Kills die haar leden in beide lijsten wonnen van Begin tot Einde, Might bij Begin. Verdedigers en support-spelers krijgen geen Kills.",
+      "Het aandeel van elke alliantie in de Kills, naast haar aandeel in de Might. Kills die haar leden in beide lijsten wonnen van Begin tot Einde, Might bij Begin. Kills tellen bij aanvallen, verdedigen en versterken.",
     carriedTotal: "Alle {n} allianties: {kills} Kills gewonnen, {might} Might bij Begin",
     carriedGapKey:
       "Balk: aandeel Kills min aandeel Might, in procentpunten. Rechts van 0: het aandeel Kills is hoger.",
@@ -141,17 +143,56 @@ export const nl = {
     readoutEarlier: "Eerder",
     readoutLater: "Later",
     readoutPulse: "{kills} Kills gewonnen · {n} allianties gemeten",
-    readoutShare: "{share} ({kills} Kills)",
+    readoutKills: "{kills} Kills",
     readoutEventRead: "eventmeting",
     splitLink: "{span} per alliantie ›",
     drillPath: "Waar je in deze grafiek bent",
     splitBack: "Alle intervallen",
-    splitSum:
-      "{kills} Kills gewonnen in {span} door de {n} allianties gemeten om {from} en om {to}.",
+    splitSum: "{kills} Kills gewonnen in {span}",
+    splitBiggest: "Grootste: {name}, {kills} Kills ({share})",
+    splitCounted: "{n} van {total} allianties meegeteld",
     splitLeftOut: "Niet op beide momenten gemeten, dus weggelaten: {names}.",
+    splitClose: "Sluiten",
     splitLoss: "Samen verloren ze hier Kills; de strijdklok telt dat als 0.",
     splitLossPart: "Een verlies telt als 0 in de balken en aandelen: {names}.",
     splitKey: "Elke balk: het aandeel van de alliantie in deze {kills} Kills.",
+  },
+  killsRange: {
+    serverTitle: "Server-kills op tijd",
+    intro:
+      "Kies twee metingen van dit event, elke 15 minuten genomen, om de Kills tussen die twee te zien.",
+    from: "Van",
+    to: "Tot",
+    action: "Toon",
+    notRead: "{time} · niet gemeten",
+    span: "{from} tot {to} ({zone})",
+    total: "Kills gewonnen",
+    counted: "Members geteld",
+    alliancesCounted: "Allianties geteld",
+    unpaired: "Niet in beide metingen",
+    notCounted: "{n} niet geteld: ze zijn weg of erbij gekomen tussen de twee metingen.",
+    allFights:
+      "Kills gewonnen telt elk gevecht in het gekozen bereik, aanvallend of verdedigend, ook na het eigen tijdstip van het event.",
+    presets: "Snelkeuze",
+    lastHour: "Laatste uur",
+    lastTwoHours: "Laatste 2 uur",
+    wholeEvent: "Hele event",
+    kvk: "KvK",
+    preKvk: "Pre-KvK (vanaf Begin)",
+    totalAt: "Totaal om {time}",
+    unreadNote: "Hun Members tellen niet mee in de totalen of de ranglijst.",
+    unreadMembers: "{tag} · Members: {n}",
+    unread: "Allianties niet gemeten op dat moment",
+    missing: "Deze alliantie heeft geen meting om {time}.",
+    nearest: "Gebruik {time}, de dichtstbijzijnde meting",
+    windows: "Dit bereik beslaat {n} eventvensters; de tijd ertussen telt niet mee.",
+    gap: "Er ontbreekt een meting tussen de eventvensters van deze alliantie, dus dit bereik heeft geen cijfers.",
+    search: "Zoek leden",
+    searchAction: "Zoek",
+    noMatch: "Geen lid met deze naam.",
+    page: "Pagina {page} van {pages}",
+    previous: "Vorige",
+    next: "Volgende",
   },
   compare: {
     title: "Event tegen event",
@@ -340,6 +381,8 @@ export const nl = {
     next: "Volgende alliantie",
   },
   alliancePage: {
+    inEvent: "In {event}",
+    alliancePage: "Alliantiepagina",
     server: "Server",
     serverRank: "Serverrang",
     growth: "Groei",
@@ -395,6 +438,19 @@ export const nl = {
     playerLead: "Elke regel vergelijkt één meting van deze speler met de meting ervoor.",
     gap: "Geen meting sinds {date}. De speler zat in geen gevolgde alliantie, of de dagelijkse meting van die dag is mislukt.",
     moved: "Overgestapt naar {tag} van {from}",
+    throughTitle: "Door het event",
+    throughLead:
+      "Might en Kills van deze speler bij Begin van het event, bij elke meting van de alliantie om de 15 minuten en bij Einde, elk met de verandering sinds de meting ervoor.",
+    throughNote:
+      "Kills tellen elk gevecht in die tijd mee, aanvallend of verdedigend, ook na het eigen einde van het event.",
+    throughPick: "Event",
+    throughShow: "Toon",
+    throughStill: "geen verschil",
+    throughMissing: "geen meting",
+    throughTime: "Tijd (ST)",
+    throughBiggest: "Grootste verandering: kills {kills} en might {might} tussen {from} en {to}.",
+    throughStale: "Verouderd: de gegevens van het spel waren meer dan 20 minuten oud.",
+    throughLink: "Minuut voor minuut",
   },
   settings: {
     language: "Taal",

@@ -1,26 +1,28 @@
-// `/events/fight-clock`: the server fight clock (issue 284, D86). One row per scheduled public event, newest
-// first; the columns are the event's 15-minute slots on the server clock, so noon is noon in every row; a
-// slot's box is as high as its share of that event's kills. An event with no readings (every event before
-// the first sampled one) is a disabled row with the reason in words: it appears in the sampled views as
-// soon as it has samples, with no further change. A slot's link under a strip opens that slot's kills split
-// by alliance in the strip's place (`?event=<id>&at=<minute>`, D158 rule 7 (b)).
+// `/events/fight-clock`: the server fight clock (issue 284, D86; redesigned in issue 903). One row per
+// scheduled public event, newest first: a sentence naming its busiest 30 minutes, then its 15-minute slots on
+// the server clock, so noon is noon in every row, each column drawn against the event's own busiest slot,
+// whose kills sit at the top line. An event with no readings (every event before the first sampled one) is
+// a disabled row with the reason in words: it appears in the sampled views as soon as it has samples, with
+// no further change. A tap on a column picks it in the readout under the strips (D158 rule 7 (a)); the link
+// under a strip opens that slot's detail under it, the strip kept (`?event=<id>&at=<minute>`): its kills,
+// its biggest alliance and every alliance's bar, each linking to that alliance's members by kills.
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { DrillPath } from "@/app/_ui/charts/DrillPath";
 import { Readout, ReadoutLink } from "@/app/_ui/charts/Readout";
 import { loadFightClock } from "@/app/_ui/event-page";
-import { eventTitle, EventLabel } from "@/app/_ui/EventLabel";
+import { eventLabel, eventTitle, EventLabel } from "@/app/_ui/EventLabel";
 import { allianceLabel, type Clock } from "@/app/_ui/format";
 import { LIVE_DURING_ID } from "@/app/_ui/LiveProgress";
 import { PulseLegend } from "@/app/_ui/LivePulse";
 import { requestClock, requestCopy, requestLocale } from "@/app/_ui/locale";
+import { drillHref } from "@/app/_ui/member-views";
 import { sharedEventAllianceLabels } from "@/app/_ui/public-reads";
 import { PulseSplit } from "@/app/_ui/PulseSplit";
 import {
-  busiestText,
+  clockHeadline,
   FIGHT_CLOCK_PATH,
-  mostShare,
+  peakKills,
   PulseDetails,
   PulseStrip,
   stripsReadout,
@@ -55,12 +57,20 @@ function offText(off: OffReason, min: number, clock: Clock, copy: Dictionary): s
   }
 }
 
-function Heading({ event, clock }: { event: FightClockEvent; clock: Clock }) {
+function Heading({
+  event,
+  clock,
+  copy,
+}: {
+  event: FightClockEvent;
+  clock: Clock;
+  copy: Dictionary;
+}) {
   const title = eventTitle(event);
   return (
     <span className="flex flex-wrap items-baseline gap-x-2">
       <span className="font-medium">
-        <EventLabel event={event} clock={clock} />
+        <EventLabel event={event} clock={clock} copy={copy} />
       </span>
       {title && <span className="text-body-sm text-ink/70">{clock.weekday(event.eventAtUtc)}</span>}
     </span>
@@ -74,7 +84,7 @@ interface View {
   clock: Clock;
   copy: Dictionary;
   locale: string;
-  /** The slot the address splits by alliance, with the alliances' names; null for none. */
+  /** The slot the address opens, with the alliances' names; null for none. */
   split: Split | null;
 }
 
@@ -97,20 +107,22 @@ function splitOf(events: FightClockEvent[], event: unknown, at: unknown) {
   return e && slot?.state === "moved" ? { event: e.id, slot } : null;
 }
 
-/** A slot's kills by alliance in its strip's place, under the path back to every slot. */
-function SlotSplit({ event, split, v }: { event: FightClockEvent; split: Split; v: View }) {
-  // The split names the two readings it compares: the first slot's starts at the off-grid Start.
+/** A slot's detail under its strip (D158 rule 7 (a)): a 44 px Close step, then its kills by alliance, each
+ * alliance linking to its members sorted by kills on the event's alliance page. */
+function SlotDetail({ event, split, v }: { event: FightClockEvent; split: Split; v: View }) {
+  // The detail names the two updates it compares: the first slot's starts at the off-grid Start.
   const times = { from: v.clock.hhmm(split.slot.read.from), to: v.clock.hhmm(split.slot.read.to) };
-  const span = `${times.from}–${times.to}`;
-  const top = `${FIGHT_CLOCK_PATH}#${rowId(event.id)}`;
-  const l = v.copy.ledger;
   return (
-    <div className="px-1">
-      <DrillPath
-        name={l.drillPath}
-        back={{ href: top, label: l.splitBack }}
-        steps={[{ label: l.fightClock, href: top }, { label: span }]}
-      />
+    <div className="mt-2 border-t border-rule px-1">
+      <Link
+        href={`${FIGHT_CLOCK_PATH}#${rowId(event.id)}`}
+        scroll={false}
+        prefetch={false}
+        className="tint-button inline-flex min-h-11 items-center px-1 text-body-sm font-semibold"
+      >
+        <span aria-hidden="true">×&nbsp;</span>
+        {v.copy.ledger.splitClose}
+      </Link>
       <PulseSplit
         parts={split.slot.parts}
         kills={split.slot.kills ?? 0}
@@ -119,17 +131,21 @@ function SlotSplit({ event, split, v }: { event: FightClockEvent; split: Split; 
         labels={split.labels}
         copy={v.copy}
         locale={v.locale}
+        href={(unionId) =>
+          drillHref(`/events/${event.id}/alliances/${unionId}`, { sort: "killsDelta" })
+        }
       />
     </div>
   );
 }
 
-/** Under a strip: the chosen column's link to its slot split by alliance, where the slot moved. */
+/** Under a strip: the chosen column's link to its slot's detail, where the slot moved and is not open. */
 function SlotLinks({ event, columns, v }: { event: FightClockEvent; columns: Column[]; v: View }) {
+  const open = v.split?.event === event.id ? v.split.slot.minute : null;
   const slots = new Map((event.pulse.clock?.slots ?? []).map((s) => [s.minute, s]));
   const links = columns.flatMap((c, at) => {
     const s = slots.get(c.minute);
-    return s?.state === "moved"
+    return s?.state === "moved" && s.minute !== open
       ? [
           {
             at,
@@ -151,7 +167,7 @@ function SlotLinks({ event, columns, v }: { event: FightClockEvent; columns: Col
 function OffRow({ event, v }: { event: FightClockEvent; v: View }) {
   return (
     <li className="rounded-sm border border-dashed border-rule px-3 py-2 text-ink/70">
-      <Heading event={event} clock={v.clock} />
+      <Heading event={event} clock={v.clock} copy={v.copy} />
       <p className="text-body-sm">
         {event.off ? offText(event.off, v.everyMin, v.clock, v.copy) : null}
       </p>
@@ -159,50 +175,42 @@ function OffRow({ event, v }: { event: FightClockEvent; v: View }) {
   );
 }
 
-/** A sampled event: the whole card links to its "During the event" section; the figures sit under Details
- * while the `chart-details` flag is on. */
-function SampledRow({
-  event,
-  columns,
-  most,
-  v,
-}: {
-  event: FightClockEvent;
-  columns: Column[];
-  most: number;
-  v: View;
-}) {
+/** A sampled event: the heading links to its "During the event" section; under it the headline, the strip
+ * drawn against its own busiest slot, the open slot's detail, and the figures under Details while the
+ * `chart-details` flag is on. */
+function SampledRow({ event, columns, v }: { event: FightClockEvent; columns: Column[]; v: View }) {
   const { everyMin, details, clock, copy, locale } = v;
   const own = event.pulse.clock;
   if (!own) return null;
-  const label = eventTitle(event) ?? clock.weekday(event.eventAtUtc);
+  const label = eventLabel(event, clock, copy);
+  // Its own busiest slot is the top line: its kills are written there and draw full height.
+  const peak = peakKills([own]);
   return (
     <li id={rowId(event.id)} className="scroll-mt-20 border-b border-rule pb-1">
       <Link
         href={`/events/${event.id}#${LIVE_DURING_ID}`}
         className="tint-button block min-h-11 px-1 py-1"
       >
-        <Heading event={event} clock={clock} />
-        <span className="mb-1 block text-body-sm text-ink/70">{copy.ledger.liveDuring} ›</span>
-        <span className="mb-2 block text-body-sm tabular-nums">
-          {busiestText(own, everyMin, clock, copy, locale)}
-        </span>
+        <Heading event={event} clock={clock} copy={copy} />
+        <span className="block text-body-sm text-ink/70">{copy.ledger.liveDuring} ›</span>
       </Link>
-      {/* Outside the link: a tap on a column picks it in the readout under the strips (D158 rule 7 (a)). */}
-      {v.split?.event === event.id ? (
-        <SlotSplit event={event} split={v.split} v={v} />
-      ) : own.slots.length > 0 ? (
+      <p className="mb-2 px-1 font-medium tabular-nums">
+        {clockHeadline(own, everyMin, clock, copy, locale)}
+      </p>
+      {own.slots.length > 0 ? (
         <>
+          {/* Outside the link: a tap on a column picks it in the readout under the strips (D158 rule 7 (a)). */}
           <PulseStrip
             columns={columns}
             clock={own}
-            most={most}
+            peak={peak}
             everyMin={everyMin}
             zone={clock}
             copy={copy}
             locale={locale}
           />
           <SlotLinks event={event} columns={columns} v={v} />
+          {v.split?.event === event.id && <SlotDetail event={event} split={v.split} v={v} />}
         </>
       ) : (
         <p className="px-1 text-body-sm text-ink/70">{copy.ledger.liveNoReading}</p>
@@ -222,14 +230,15 @@ function SampledRow({
   );
 }
 
-/** Every event's strip, with one readout for all of them at the chosen slot, kept in view (D158 rule 7 (a)). */
-function Strips(props: { events: FightClockEvent[]; columns: Column[]; most: number; v: View }) {
-  const { events, columns, most, v } = props;
+/** Every event's strip, with one readout for all of them at the chosen slot, kept in view (D158 rule 7 (a)).
+ * It starts on the open slot, else on the first event's busiest. */
+function Strips(props: { events: FightClockEvent[]; columns: Column[]; v: View }) {
+  const { events, columns, v } = props;
   const list = (
     <ul className="grid gap-3">
       {events.map((e) =>
         e.pulse.clock ? (
-          <SampledRow key={e.id} event={e} columns={columns} most={most} v={v} />
+          <SampledRow key={e.id} event={e} columns={columns} v={v} />
         ) : (
           <OffRow key={e.id} event={e} v={v} />
         ),
@@ -238,15 +247,18 @@ function Strips(props: { events: FightClockEvent[]; columns: Column[]; most: num
   );
   const sampled = events.flatMap((e) =>
     e.pulse.clock && e.pulse.clock.slots.length > 0
-      ? [{ short: eventTitle(e) ?? v.clock.weekday(e.eventAtUtc), clock: e.pulse.clock }]
+      ? [{ short: eventLabel(e, v.clock, v.copy), clock: e.pulse.clock }]
       : [],
   );
   if (sampled.length === 0 || columns.length === 0) return list;
   const l = v.copy.ledger;
+  const readout = stripsReadout(columns, sampled, v.everyMin, v.clock, v.copy, v.locale);
+  const open = columns.findIndex((c) => c.minute === v.split?.slot.minute);
   return (
     <Readout
       id="clock"
-      {...stripsReadout(columns, sampled, v.everyMin, v.clock, v.copy, v.locale)}
+      items={readout.items}
+      initial={open >= 0 ? open : readout.initial}
       words={{ earlier: l.readoutEarlier, later: l.readoutLater }}
       sticky
     >
@@ -271,7 +283,7 @@ export default async function FightClockPage({
   const { listed, events, everyMin } = data;
   const l = copy.ledger;
   const clocks = events.flatMap((e) => (e.pulse.clock ? [e.pulse.clock] : []));
-  const [columns, most] = [clockColumns(clocks), mostShare(clocks)];
+  const columns = clockColumns(clocks);
   const picked = splitOf(events, query.event, query.at);
   const split = picked && {
     ...picked,
@@ -302,11 +314,16 @@ export default async function FightClockPage({
         ) : (
           <div className="mb-3 text-body-sm text-ink/70">
             <p className={LABEL}>{clock.zone}</p>
-            <p>{fill(l.fightClockOutline, { span: 2 * everyMin })}</p>
+            <p className="mt-1 flex flex-wrap gap-x-4 text-sm">
+              <span className="inline-flex items-center gap-1.5">
+                <span aria-hidden="true" className="inline-block h-3 w-4 rounded-t-sm bg-plum" />
+                {fill(l.fightClockBusiestKey, { span: 2 * everyMin })}
+              </span>
+            </p>
             <PulseLegend pulse={clocks.flatMap((c) => c.slots)} copy={copy} />
           </div>
         )}
-        <Strips events={events} columns={columns} most={most} v={v} />
+        <Strips events={events} columns={columns} v={v} />
       </main>
       <SiteFooter copy={copy} />
     </>

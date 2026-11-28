@@ -20,6 +20,7 @@ export const vi = {
     allEvents: "Tất cả sự kiện",
     latest: "mới nhất",
     manualRound: "Vòng thủ công",
+    unnamedEvent: "Sự kiện · {day}",
     breadcrumb: "Đường dẫn",
     home: "Sổ",
     skip: "Đến phần sổ",
@@ -87,10 +88,11 @@ export const vi = {
     liveDone: "Thay đổi từ Bắt đầu tại lần đọc {time}. Bảng trên dùng Kết thúc lúc {end}.",
     fightClock: "Đồng hồ giao tranh máy chủ",
     fightClockLead:
-      "Phần Tiêu diệt của các liên minh theo dõi, mỗi {min} phút, từng sự kiện một. Chiều cao của ô là phần của nó trong số Tiêu diệt được vẽ cho sự kiện đó, từ Bắt đầu đến lần đọc cuối.",
+      "Tiêu diệt của các liên minh theo dõi trong mỗi {min} phút, từng sự kiện một, từ Bắt đầu đến lần đọc cuối. Cột của mỗi sự kiện được vẽ theo {min} phút sôi động nhất của chính sự kiện đó, và số Tiêu diệt của các phút ấy được ghi ở trên cùng.",
+    fightClockHeadline:
+      "Giao tranh nhiều nhất: {from}–{to} · {kills} tiêu diệt, {share} tổng tiêu diệt của sự kiện.",
     fightClockLink: "So với các sự kiện khác trên đồng hồ giao tranh máy chủ",
-    fightClockShare: "Phần Tiêu diệt",
-    fightClockOutline: "Viền: {span} phút sôi động nhất của mỗi sự kiện",
+    fightClockBusiestKey: "{span} phút sôi động nhất",
     fightClockNoBusiest: "Quá ít lần đọc để xác định {span} phút sôi động nhất",
     fightClockOffSince: "Sự kiện này không có lần đọc {min} phút (bắt đầu từ sự kiện ngày {date})",
     fightClockOffNext: "Sự kiện này không có lần đọc {min} phút (bắt đầu từ sự kiện kế tiếp)",
@@ -99,7 +101,7 @@ export const vi = {
     fightClockNone:
       "Lần đọc {min} phút của mỗi sự kiện sẽ được vẽ ở đây, bắt đầu từ sự kiện kế tiếp.",
     comparePulseHelp:
-      "Phần Tiêu diệt mỗi sự kiện đạt được trong mỗi {min} phút, khớp theo giờ máy chủ. {span} phút sôi động nhất được tô viền.",
+      "Tiêu diệt tăng trong mỗi {min} phút, khớp theo giờ máy chủ. Cả hai sự kiện vẽ trên cùng một thang: vạch trên cùng là số tiêu diệt nhiều nhất mà một trong hai sự kiện tăng được trong {min} phút. {span} phút sôi động nhất là các cột đậm hơn.",
     comparePulseOffA:
       "Sự kiện A ({when}) không có lần đọc {min} phút, nên không so sánh được nhịp của hai sự kiện",
     comparePulseOffB:
@@ -109,9 +111,9 @@ export const vi = {
     fought: "Tham chiến",
     foughtSoFar: "Tham chiến đến nay",
     foughtHelp:
-      "Thành viên đã ở trong liên minh lúc Bắt đầu và lúc Kết thúc. Vai hỗ trợ không tăng tiêu diệt.",
+      "Thành viên đã ở trong liên minh lúc Bắt đầu và lúc Kết thúc. Tiêu diệt được tính khi tấn công, phòng thủ và tiếp viện, nên thành viên bị đánh vẫn có thể tăng tiêu diệt khi offline.",
     foughtSoFarHelp:
-      "Thành viên đã ở trong liên minh lúc Bắt đầu và ở lần đọc gần nhất. Vai hỗ trợ không tăng tiêu diệt.",
+      "Thành viên đã ở trong liên minh lúc Bắt đầu và ở lần đọc gần nhất. Tiêu diệt được tính khi tấn công, phòng thủ và tiếp viện, nên thành viên bị đánh vẫn có thể tăng tiêu diệt khi offline.",
     withKills: "Thành viên có tiêu diệt tăng",
     topShare: "Tiêu diệt của Top 5 thành viên",
     topShareHelp:
@@ -120,7 +122,7 @@ export const vi = {
     fewGainers: "ít tăng",
     carried: "Phần tiêu diệt so với Lực Chiến",
     carriedHelp:
-      "Phần tiêu diệt của mỗi liên minh, đặt cạnh phần Lực Chiến của liên minh đó. Tiêu diệt do thành viên có trong cả hai danh sách tăng từ Bắt đầu đến Kết thúc, Lực Chiến lúc Bắt đầu. Vai phòng thủ và hỗ trợ không tăng tiêu diệt.",
+      "Phần tiêu diệt của mỗi liên minh, đặt cạnh phần Lực Chiến của liên minh đó. Tiêu diệt do thành viên có trong cả hai danh sách tăng từ Bắt đầu đến Kết thúc, Lực Chiến lúc Bắt đầu. Tiêu diệt được tính khi tấn công, phòng thủ và tiếp viện.",
     carriedTotal: "Cả {n} liên minh: {kills} tiêu diệt tăng, {might} Lực Chiến lúc Bắt đầu",
     carriedGapKey:
       "Thanh: phần tiêu diệt trừ phần Lực Chiến, tính bằng điểm %. Bên phải 0: phần tiêu diệt cao hơn.",
@@ -137,18 +139,57 @@ export const vi = {
     readoutEarlier: "Sớm hơn",
     readoutLater: "Muộn hơn",
     readoutPulse: "{kills} tiêu diệt tăng · {n} liên minh được đọc",
-    readoutShare: "{share} ({kills} tiêu diệt)",
+    readoutKills: "{kills} tiêu diệt",
     readoutEventRead: "lần đọc sự kiện",
     splitLink: "{span} theo liên minh ›",
     drillPath: "Bạn đang ở đâu trong biểu đồ này",
     splitBack: "Mọi chu kỳ",
-    splitSum:
-      "{kills} tiêu diệt tăng trong {span} từ {n} liên minh được đọc lúc {from} và lúc {to}.",
-    splitLeftOut: "Thiếu một trong hai lần đọc, nên không tính: {names}.",
+    splitSum: "{kills} tiêu diệt tăng trong {span}",
+    splitBiggest: "Lớn nhất: {name}, {kills} tiêu diệt ({share})",
+    splitCounted: "{n} trong {total} liên minh được tính",
+    splitLeftOut: "Không có lần đọc ở cả hai thời điểm: {names}.",
+    splitClose: "Đóng",
     splitLoss:
       "Gộp lại, các liên minh này giảm tiêu diệt ở đây; đồng hồ giao tranh máy chủ tính là 0.",
     splitLossPart: "Mức giảm tiêu diệt được tính là 0 ở các thanh và phần tiêu diệt: {names}.",
     splitKey: "Mỗi thanh: phần tiêu diệt của liên minh trong {kills} tiêu diệt này.",
+  },
+  killsRange: {
+    serverTitle: "Tiêu diệt máy chủ theo thời gian",
+    intro:
+      "Chọn hai lần đọc của sự kiện này, mỗi 15 phút một lần, để xem số tiêu diệt tăng giữa hai lần đó.",
+    from: "Từ",
+    to: "Đến",
+    action: "Hiện",
+    notRead: "{time} · chưa đọc",
+    span: "{from} đến {to} ({zone})",
+    total: "Tiêu diệt tăng",
+    counted: "Được tính",
+    alliancesCounted: "Liên minh được tính",
+    unpaired: "Không có ở cả hai lần đọc",
+    notCounted: "{n} không được tính: họ rời đi hoặc vào giữa hai lần đọc.",
+    allFights:
+      "Tiêu diệt tăng tính mọi trận trong khoảng đã chọn, dù tấn công hay phòng thủ, kể cả sau giờ của chính sự kiện.",
+    presets: "Khoảng nhanh",
+    lastHour: "1 giờ qua",
+    lastTwoHours: "2 giờ qua",
+    wholeEvent: "Cả sự kiện",
+    kvk: "KvK",
+    preKvk: "Trước KvK (từ Bắt đầu)",
+    totalAt: "Tổng lúc {time}",
+    unreadNote: "Thành viên của các liên minh này không được tính vào tổng hay bảng xếp hạng.",
+    unreadMembers: "{tag} · Thành viên: {n}",
+    unread: "Liên minh chưa đọc vào giờ đó",
+    missing: "Liên minh này không có lần đọc lúc {time}.",
+    nearest: "Dùng {time}, lần đọc gần nhất",
+    windows: "Khoảng này gồm {n} cửa sổ sự kiện; thời gian giữa các cửa sổ không được tính.",
+    gap: "Liên minh này thiếu một lần đọc giữa các cửa sổ của sự kiện, nên khoảng này không có số liệu.",
+    search: "Tìm thành viên",
+    searchAction: "Tìm",
+    noMatch: "Không có thành viên nào tên đó.",
+    page: "Trang {page} trên {pages}",
+    previous: "Trước",
+    next: "Sau",
   },
   compare: {
     title: "Sự kiện so với sự kiện",
@@ -335,6 +376,8 @@ export const vi = {
     next: "Liên minh sau",
   },
   alliancePage: {
+    inEvent: "Trong {event}",
+    alliancePage: "Trang liên minh",
     server: "Máy chủ",
     serverRank: "Hạng máy chủ",
     growth: "Tăng trưởng",
@@ -390,6 +433,20 @@ export const vi = {
     playerLead: "Mỗi dòng so sánh một lần đọc của người chơi này với lần đọc trước đó.",
     gap: "Không có lần đọc từ {date}. Người chơi không thuộc liên minh theo dõi nào, hoặc lần đọc của ngày đó bị lỗi.",
     moved: "Chuyển sang {tag} từ {from}",
+    throughTitle: "Qua sự kiện",
+    throughLead:
+      "Lực Chiến và tiêu diệt của người chơi này lúc Bắt đầu sự kiện, ở mỗi lần đọc 15 phút của liên minh và lúc Kết thúc, mỗi mốc kèm thay đổi so với lần đọc trước.",
+    throughNote:
+      "Tiêu diệt tính mọi trận đánh trong khoảng thời gian đó, cả tấn công lẫn phòng thủ, kể cả sau khi sự kiện kết thúc.",
+    throughPick: "Sự kiện",
+    throughShow: "Hiện",
+    throughStill: "không đổi",
+    throughMissing: "chưa đọc",
+    throughTime: "Giờ (GMC)",
+    throughBiggest:
+      "Thay đổi lớn nhất: tiêu diệt {kills} và Lực Chiến {might}, từ {from} đến {to}.",
+    throughStale: "Cũ: dữ liệu của trò chơi đã quá 20 phút.",
+    throughLink: "Từng phút",
   },
   settings: {
     language: "Ngôn ngữ",

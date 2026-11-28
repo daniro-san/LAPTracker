@@ -25,6 +25,13 @@ function pulseOf(cells: { state: PulseState; kills: number }[]): PulseSlot[] {
   });
 }
 
+/** The kills the moved slots gained, a loss as 0: the total when no reading was missed. */
+const gainsOf = (pulse: PulseSlot[]) =>
+  pulse.reduce((t, s) => t + (s.state === "moved" ? Math.max(0, s.kills ?? 0) : 0), 0);
+/** `eventClock` over the slots' own gains as the event's kills since Start. */
+const clockOf = (pulse: PulseSlot[], every = EVERY) =>
+  eventClock(pulse, every, minuteOf, gainsOf(pulse));
+
 const moved = (...kills: number[]) => kills.map((k) => ({ state: "moved" as const, kills: k }));
 
 const cell = fc.record({
@@ -34,11 +41,7 @@ const cell = fc.record({
 
 describe("eventClock", () => {
   it("puts one slot on the grid per interval, the last on the last reading's slot, each a cadence after the one before", () => {
-    const clock = eventClock(
-      pulseOf([...moved(10), { state: "still", kills: 0 }, ...moved(30)]),
-      EVERY,
-      minuteOf,
-    );
+    const clock = clockOf(pulseOf([...moved(10), { state: "still", kills: 0 }, ...moved(30)]));
     expect(clock.slots.map((s) => [s.at, s.minute])).toEqual([
       [at("15:00"), 900],
       [at("15:15"), 915],
@@ -47,15 +50,13 @@ describe("eventClock", () => {
   });
 
   it("gives a still slot and a missing slot no share, and counts a loss of kills as no gain", () => {
-    const clock = eventClock(
+    const clock = clockOf(
       pulseOf([
         ...moved(40),
         { state: "still", kills: 0 },
         { state: "missing", kills: 0 },
         ...moved(-5),
       ]),
-      EVERY,
-      minuteOf,
     );
     expect(clock.slots.map((s) => s.share)).toEqual([1, null, null, 0]);
   });
@@ -63,7 +64,7 @@ describe("eventClock", () => {
   it("holds an event's shares to a sum of 1 when it gained kills, and its busiest span inside it, for any readings", () => {
     fc.assert(
       fc.property(fc.array(cell, { minLength: 1, maxLength: 40 }), (cells) => {
-        const clock = eventClock(pulseOf(cells), EVERY, minuteOf);
+        const clock = clockOf(pulseOf(cells));
         const sum = clock.slots.reduce((t, s) => t + (s.share ?? 0), 0);
         if (clock.kills > 0) expect(sum).toBeCloseTo(1, 9);
         else expect(sum).toBe(0);
@@ -80,22 +81,30 @@ describe("eventClock", () => {
 
   it("names the busiest rolling 30 minutes by the best two slots in a row, not by a single slot", () => {
     // 10 | 30 | 10 | 30 | 10: a single slot's best is 30, the best pair is 40 and the first of them wins.
-    const clock = eventClock(pulseOf(moved(10, 30, 10, 30, 10)), EVERY, minuteOf);
+    const clock = clockOf(pulseOf(moved(10, 30, 10, 30, 10)));
     expect(clock.busiest).toMatchObject({ index: 0, kills: 40 });
     expect(clock.busiest?.from).toEqual(at("14:30"));
     expect(clock.busiest?.to).toEqual(at("15:00"));
   });
 
+  it("divides every share by the event's kills since Start, not by the slots' sum, so a missed reading does not inflate it (issue 902)", () => {
+    // The slots gained 100, but the event gained 200 since Start: 100 fell in a gap no slot compared.
+    const clock = eventClock(pulseOf(moved(10, 30, 40, 20)), EVERY, minuteOf, 200);
+    expect(clock.kills).toBe(200);
+    expect(clock.slots.map((s) => s.share)).toEqual([0.05, 0.15, 0.2, 0.1]);
+    expect(clock.busiest).toMatchObject({ kills: 70, share: 70 / 200 });
+  });
+
   it("is empty when there is no interval or the cadence is off", () => {
-    expect(eventClock([], EVERY, minuteOf).slots).toEqual([]);
-    expect(eventClock(pulseOf(moved(5)), 0, minuteOf).slots).toEqual([]);
+    expect(clockOf([]).slots).toEqual([]);
+    expect(clockOf(pulseOf(moved(5)), 0).slots).toEqual([]);
   });
 });
 
 describe("clockColumns and bothCover", () => {
   // 4 slots from 14:45 and 6 slots from 14:15, on the same server clock.
-  const short = eventClock(pulseOf(moved(5, 5, 5, 5)), EVERY, minuteOf);
-  const long = eventClock(pulseOf(moved(5, 5, 5, 5, 5, 5)), EVERY, minuteOf);
+  const short = clockOf(pulseOf(moved(5, 5, 5, 5)));
+  const long = clockOf(pulseOf(moved(5, 5, 5, 5, 5, 5)));
 
   it("lines events up on the server clock: the columns are every minute either covers, in order", () => {
     expect(clockColumns([short, long]).map((c) => c.minute)).toEqual([
@@ -108,7 +117,7 @@ describe("clockColumns and bothCover", () => {
   });
 
   it("covers nothing in common with an event that has no slots", () => {
-    expect(bothCover(short, eventClock([], EVERY, minuteOf))).toEqual([]);
+    expect(bothCover(short, clockOf([]))).toEqual([]);
   });
 });
 

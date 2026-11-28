@@ -21,6 +21,7 @@ import {
   type WorkspaceDictionary,
   type WorkspaceLanguage,
 } from "@/lib/private/dictionary";
+import type { Waiting } from "@/lib/private/import-view";
 import { frameReadStatus } from "@/lib/private/read-status";
 import { SLUG } from "@/lib/private/sign-in";
 import { fill } from "@/lib/words";
@@ -84,7 +85,7 @@ export async function Frame({
     slug: string;
     current: TabId | null;
     view?: DeskView;
-    waiting: number;
+    waiting: Waiting;
     on: ReadonlySet<Feature>;
   };
   /** The page is laid out on the layout components (D122): the full width, not the 960 px fallback. */
@@ -193,7 +194,7 @@ export function SignedInFrame({
   /** The open destination, or one of its views (its destination is open, and the view marked); null on a
    * page that is none of them (Alliance settings, Start here), so no tab claims to be the page (issue 585). */
   current: TabId | DeskView | null;
-  waiting: number;
+  waiting: Waiting;
   /** Laid out for the wider widths (D122); see `Frame`. */
   wide?: boolean;
   /** The page shows the tracker key's state itself (Home's key card, Alliance settings): the read status

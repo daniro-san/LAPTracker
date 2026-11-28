@@ -5,6 +5,7 @@ import type { NavItem } from "@/lib/brand/components/layout/layout-rules";
 import { NavRail } from "@/lib/brand/components/layout/NavRail";
 import { NavSidebar } from "@/lib/brand/components/layout/NavSidebar";
 import type { WorkspaceDictionary } from "@/lib/private/dictionary";
+import type { Waiting as Counts } from "@/lib/private/import-view";
 import { fill } from "@/lib/words";
 import type { Feature } from "@/lib/workspace-features";
 
@@ -37,17 +38,10 @@ const shown = (on: ReadonlySet<Feature>) => (id: TabId | DeskView) => {
   return !feature || on.has(feature);
 };
 
-/** The Home tab's count: screenshot drafts (issue 299) and notice reviews for this officer (D113). Over the
- * icon on the tabs and the rail; at the end of the row on the sidebar (`inline`). */
-function Waiting({
-  n,
-  t,
-  inline = false,
-}: {
-  n: number;
-  t: WorkspaceDictionary;
-  inline?: boolean;
-}) {
+/** A tab's count: on Home, screenshot drafts (issue 299), notice reviews for this officer (D113) and links to
+ * approve; on Members, pending /join requests (issue 908). Over the icon on the tabs and the rail; at the end
+ * of the row on the sidebar (`inline`). `said` is the screen-reader text, "{n} to review". */
+function Waiting({ n, said, inline = false }: { n: number; said: string; inline?: boolean }) {
   if (n === 0) return null;
   return (
     <>
@@ -57,7 +51,7 @@ function Waiting({
       >
         {n}
       </span>
-      <span className="sr-only">{`, ${fill(t["shots.badge"], { n })}`}</span>
+      <span className="sr-only">{`, ${fill(said, { n })}`}</span>
     </>
   );
 }
@@ -123,7 +117,7 @@ export function SideNav({
   slug: string;
   current: TabId | null;
   view?: DeskView;
-  waiting: number;
+  waiting: Counts;
   wide: boolean;
   /** The features on for this workspace (D126). */
   on: ReadonlySet<Feature>;
@@ -142,8 +136,12 @@ export function SideNav({
       </a>
     ),
   };
-  if (!wide) return <NavRail {...props} badges={{ home: <Waiting n={waiting} t={t} /> }} />;
-  return <NavSidebar {...props} badges={{ home: <Waiting n={waiting} t={t} inline /> }} />;
+  const badges = (inline: boolean) => ({
+    home: <Waiting n={waiting.home} said={t["shots.badge"]} inline={inline} />,
+    members: <Waiting n={waiting.requests} said={t["join.badge"]} inline={inline} />,
+  });
+  if (!wide) return <NavRail {...props} badges={badges(false)} />;
+  return <NavSidebar {...props} badges={badges(true)} />;
 }
 
 export function Tabs({
@@ -156,7 +154,7 @@ export function Tabs({
   t: WorkspaceDictionary;
   slug: string;
   current: TabId | null;
-  waiting: number;
+  waiting: Counts;
   on: ReadonlySet<Feature>;
 }) {
   const tabs = TABS.filter(shown(on));
@@ -181,7 +179,8 @@ export function Tabs({
               <span className="max-w-full text-[12px] leading-tight hyphens-none [overflow-wrap:normal]">
                 {label}
               </span>
-              {id === "home" && <Waiting n={waiting} t={t} />}
+              {id === "home" && <Waiting n={waiting.home} said={t["shots.badge"]} />}
+              {id === "members" && <Waiting n={waiting.requests} said={t["join.badge"]} />}
             </>
           );
           const box =

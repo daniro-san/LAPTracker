@@ -20,6 +20,7 @@ export const pl = {
     allEvents: "Wszystkie wydarzenia",
     latest: "najnowsze",
     manualRound: "Runda ręczna",
+    unnamedEvent: "Wydarzenie · {day}",
     breadcrumb: "Ścieżka",
     home: "Księga",
     skip: "Przejdź do księgi",
@@ -88,9 +89,9 @@ export const pl = {
     fought: "Frekwencja wojny",
     foughtSoFar: "Frekwencja wojny dotąd",
     foughtHelp:
-      "Members, którzy byli w sojuszu na Początku i na Końcu. Gracze wsparcia nie zdobywają Kills.",
+      "Members, którzy byli w sojuszu na Początku i na Końcu. Kills liczą się w ataku, obronie i wzmocnieniu, więc trafiony członek może zdobyć Kills, nawet gdy jest offline.",
     foughtSoFarHelp:
-      "Members, którzy byli w sojuszu na Początku i w jego ostatnim odczycie. Gracze wsparcia nie zdobywają Kills.",
+      "Members, którzy byli w sojuszu na Początku i w jego ostatnim odczycie. Kills liczą się w ataku, obronie i wzmocnieniu, więc trafiony członek może zdobyć Kills, nawet gdy jest offline.",
     withKills: "Members ze zdobytymi Kills",
     topShare: "Kills od 5 najlepszych członków",
     topShareHelp:
@@ -99,10 +100,11 @@ export const pl = {
     fewGainers: "mało zdobywców",
     fightClock: "Zegar walk serwera",
     fightClockLead:
-      "Kills śledzonych sojuszy, w przedziałach {min}-minutowych, wydarzenie po wydarzeniu. Wysokość pola to jego udział w narysowanych Kills tego wydarzenia, od Początku do ostatniego odczytu.",
+      "Kills śledzonych sojuszy w każdych {min} minutach, wydarzenie po wydarzeniu, od Początku do ostatniego odczytu. Słupki każdego wydarzenia są rysowane względem jego własnych najaktywniejszych {min} minut, których Kills są podpisane u góry.",
+    fightClockHeadline:
+      "Najwięcej walk: {from}–{to} · {kills} Kills, {share} wszystkich Kills tego wydarzenia.",
     fightClockLink: "Porównaj z innymi wydarzeniami na zegarze walk serwera",
-    fightClockShare: "Udział w Kills",
-    fightClockOutline: "Obrysowane: najaktywniejsze {span} minut każdego wydarzenia",
+    fightClockBusiestKey: "Najaktywniejsze {span} minut",
     fightClockNoBusiest: "Za mało odczytów, by wskazać najaktywniejsze {span} minut",
     fightClockOffSince:
       "Brak odczytów {min}-minutowych w tym wydarzeniu (zaczynają się od wydarzenia z {date})",
@@ -114,7 +116,7 @@ export const pl = {
     fightClockNone:
       "Odczyty {min}-minutowe każdego wydarzenia pojawią się tutaj, zaczynając od następnego wydarzenia.",
     comparePulseHelp:
-      "Udział każdego wydarzenia w zdobytych Kills w każdych {min} minutach, ustawiony na zegarze serwera. Najaktywniejsze {span} minut są obrysowane.",
+      "Zdobyte Kills w każdych {min} minutach, ustawione na zegarze serwera. Obydwa wydarzenia są rysowane w jednej skali: górna linia to najwięcej Kills, jakie którekolwiek z nich zdobyło w ciągu {min} minut. Najaktywniejsze {span} minut to ciemniejsze słupki.",
     comparePulseOffA:
       "Wydarzenie A ({when}) nie ma odczytów {min}-minutowych, więc pulsu obu wydarzeń nie da się porównać",
     comparePulseOffB:
@@ -123,7 +125,7 @@ export const pl = {
       "Żadne z wydarzeń nie ma odczytów {min}-minutowych, więc ich pulsu nie da się porównać",
     carried: "Udział w Kills vs udział w Might",
     carriedHelp:
-      "Udział każdego sojuszu w Kills zdobytych od Początku do Końca przez członków obecnych na obu listach, obok jego udziału w Might na Początku. Obrońcy i gracze wsparcia nie zdobywają Kills.",
+      "Udział każdego sojuszu w Kills zdobytych od Początku do Końca przez członków obecnych na obu listach, obok jego udziału w Might na Początku. Kills liczą się w ataku, obronie i wzmocnieniu.",
     carriedTotal: "Razem ({n}): {kills} zdobytych Kills, {might} Might na Początku",
     carriedShares: "Might {might} · Kills {kills}",
     carriedTurnout: "{share} ze zdobytymi Kills",
@@ -141,17 +143,56 @@ export const pl = {
     readoutEarlier: "Wcześniej",
     readoutLater: "Później",
     readoutPulse: "Zdobyte Kills: {kills} · sojusze odczytane: {n}",
-    readoutShare: "{share} ({kills} Kills)",
+    readoutKills: "{kills} Kills",
     readoutEventRead: "odczyt wydarzenia",
     splitLink: "{span} według sojuszy ›",
     drillPath: "Gdzie jesteś na tym wykresie",
     splitBack: "Wszystkie odstępy",
-    splitSum:
-      "{kills} zdobytych Kills w ciągu {span} przez sojusze ({n}) odczytane o {from} i o {to}.",
+    splitSum: "{kills} zdobytych Kills w ciągu {span}",
+    splitBiggest: "Najwięcej: {name}, {kills} Kills ({share})",
+    splitCounted: "{n} z {total} sojuszy policzonych",
     splitLeftOut: "Nie odczytane w obu terminach, więc pominięte: {names}.",
+    splitClose: "Zamknij",
     splitLoss: "Razem straciły Kills w tym odstępie; zegar walk serwera liczy to jako 0.",
     splitLossPart: "Strata liczy się jako 0 w słupkach i udziałach: {names}.",
     splitKey: "Każdy słupek: udział sojuszu w tych {kills} Kills.",
+  },
+  killsRange: {
+    serverTitle: "Kills serwera w czasie",
+    intro:
+      "Wybierz dwa odczyty tego wydarzenia, robione co 15 minut, żeby zobaczyć Kills zdobyte między nimi.",
+    from: "Od",
+    to: "Do",
+    action: "Pokaż",
+    notRead: "{time} · brak odczytu",
+    span: "{from} do {to} ({zone})",
+    total: "Zdobyte Kills",
+    counted: "Members wliczone",
+    alliancesCounted: "Sojusze wliczone",
+    unpaired: "Nie w obu odczytach",
+    unread: "Sojusze bez odczytu o tej porze",
+    missing: "Ten sojusz nie ma odczytu o {time}.",
+    nearest: "Użyj {time}, najbliższego odczytu",
+    windows: "Ten zakres obejmuje {n} okien wydarzenia; czas między nimi nie jest liczony.",
+    gap: "Dla tego sojuszu brakuje odczytu między oknami tego wydarzenia, więc ten zakres nie ma liczb.",
+    search: "Szukaj członka",
+    searchAction: "Szukaj",
+    noMatch: "Nie ma członka o tej nazwie.",
+    page: "Strona {page} z {pages}",
+    previous: "Wstecz",
+    next: "Dalej",
+    notCounted: "{n} nie wliczono: odeszli albo dołączyli między dwoma odczytami.",
+    allFights:
+      "Zdobyte Kills liczą każdą walkę w wybranym zakresie, w ataku lub w obronie, także po czasie samego wydarzenia.",
+    presets: "Szybkie zakresy",
+    lastHour: "Ostatnia godzina",
+    lastTwoHours: "Ostatnie 2 godziny",
+    wholeEvent: "Całe wydarzenie",
+    kvk: "KvK",
+    preKvk: "Pre-KvK (od Początku)",
+    totalAt: "Razem o {time}",
+    unreadNote: "Ich Members nie są w sumach ani w rankingu.",
+    unreadMembers: "{tag} · Members: {n}",
   },
   compare: {
     title: "Wydarzenie vs wydarzenie",
@@ -341,6 +382,8 @@ export const pl = {
     next: "Następny sojusz",
   },
   alliancePage: {
+    inEvent: "Wydarzenie: {event}",
+    alliancePage: "Strona sojuszu",
     server: "Serwer",
     serverRank: "Ranking serwera",
     growth: "Wzrost",
@@ -396,6 +439,19 @@ export const pl = {
     playerLead: "Każda linia porównuje jeden odczyt tego gracza z poprzednim odczytem.",
     gap: "Brak odczytu od {date}. Gracz nie był w żadnym sojuszu, który odczytujemy, albo tego dnia odczyt się nie udał.",
     moved: "Przejście do {tag} z {from}",
+    throughTitle: "Przez całe wydarzenie",
+    throughLead:
+      "Might i Kills tego gracza na Początku wydarzenia, przy każdym 15-minutowym odczycie jego sojuszu i na Końcu wydarzenia, każde ze zmianą od poprzedniego odczytu.",
+    throughNote:
+      "Kills liczą każdą walkę w tym czasie, zarówno w ataku, jak i w obronie, także po końcu samego wydarzenia.",
+    throughPick: "Wydarzenie",
+    throughShow: "Pokaż",
+    throughStill: "bez zmian",
+    throughMissing: "brak odczytu",
+    throughTime: "Czas (CS)",
+    throughBiggest: "Największa zmiana: Kills {kills} i Might {might} między {from} a {to}.",
+    throughStale: "Nieaktualne: dane gry były starsze niż 20 minut.",
+    throughLink: "Minuta po minucie",
   },
   settings: {
     language: "Język",

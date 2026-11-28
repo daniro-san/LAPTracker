@@ -20,6 +20,7 @@ export const tr = {
     allEvents: "Tüm etkinlikler",
     latest: "en son",
     manualRound: "Elle tur",
+    unnamedEvent: "Etkinlik · {day}",
     breadcrumb: "Konum",
     home: "Defter",
     skip: "Deftere atla",
@@ -89,10 +90,11 @@ export const tr = {
       "{time} okumasına göre Başlangıç’tan beri değişim. Yukarıdaki tablo {end} itibarıyla Bitiş’i kullanır.",
     fightClock: "Sunucu savaş saati",
     fightClockLead:
-      "Takip edilen ittifakların Kills’i, {min} dakikalık dilimlerle, etkinlik etkinlik. Bir kutunun yüksekliği, o etkinlik için çizilen Kills içindeki payıdır; Başlangıç’tan son okumaya kadar.",
+      "Takip edilen ittifakların Kills’i, {min} dakikalık dilimlerle, etkinlik etkinlik; Başlangıç’tan son güncellemeye kadar. Her etkinliğin sütunları, kendi en yoğun {min} dakikasına göre çizilir; onların Kills’i en üstte yazılır.",
+    fightClockHeadline:
+      "En yoğun savaş: {from}–{to} · {kills} Kills, etkinlik toplamının {share} payı.",
     fightClockLink: "Diğer etkinliklerle sunucu savaş saatinde karşılaştır",
-    fightClockShare: "Kills payı",
-    fightClockOutline: "Çerçeveli: her etkinliğin en yoğun {span} dakikası",
+    fightClockBusiestKey: "En yoğun {span} dakika",
     fightClockNoBusiest: "En yoğun {span} dakikayı belirlemek için okuma çok az",
     fightClockOffSince:
       "Bu etkinlik için {min} dakikalık okuma yok ({date} tarihli etkinlikle başlarlar)",
@@ -103,7 +105,7 @@ export const tr = {
     fightClockNone:
       "Her etkinliğin {min} dakikalık okumaları, bir sonraki etkinlikle başlayarak burada çizilir.",
     comparePulseHelp:
-      "Her etkinlikte her {min} dakikada kazanılan Kills’in payı, sunucu saatine göre hizalı. En yoğun {span} dakika çerçevelidir.",
+      "Her {min} dakikada kazanılan Kills, sunucu saatine göre hizalı. İki etkinlik tek ölçekte çizilir: üst çizgi, iki etkinliğin birinde {min} dakikada kazanılan en yüksek Kills’tir. En yoğun {span} dakika koyu sütunlardır.",
     comparePulseOffA:
       "A etkinliğinde ({when}) {min} dakikalık okuma yok, bu yüzden iki etkinliğin nabızları karşılaştırılamaz",
     comparePulseOffB:
@@ -113,9 +115,9 @@ export const tr = {
     fought: "Savaşa katılım",
     foughtSoFar: "Şimdiye kadar savaşa katılım",
     foughtHelp:
-      "Başlangıç’ta ve Bitiş’te ittifakta olan Members. Destek oyuncuları Kills kazanmaz.",
+      "Başlangıç’ta ve Bitiş’te ittifakta olan Members. Kills saldırıda, savunmada ve takviyede sayılır; vurulan bir üye çevrimdışıyken de Kills kazanabilir.",
     foughtSoFarHelp:
-      "Başlangıç’ta ve son okumasında ittifakta olan Members. Destek oyuncuları Kills kazanmaz.",
+      "Başlangıç’ta ve son okumasında ittifakta olan Members. Kills saldırıda, savunmada ve takviyede sayılır; vurulan bir üye çevrimdışıyken de Kills kazanabilir.",
     withKills: "Kills kazanan Members",
     topShare: "İlk 5 Members’in Kills’i",
     topShareHelp:
@@ -124,7 +126,7 @@ export const tr = {
     fewGainers: "az kazanan",
     carried: "Kills payı ile Might payı",
     carriedHelp:
-      "Her ittifakın Kills payı, yanında Might payı. Kills, iki listede de olan üyelerin Başlangıç’tan Bitiş’e kazandığıdır; Might Başlangıç’ta ölçülür. Savunucular ve destek oyuncuları Kills kazanmaz.",
+      "Her ittifakın Kills payı, yanında Might payı. Kills, iki listede de olan üyelerin Başlangıç’tan Bitiş’e kazandığıdır; Might Başlangıç’ta ölçülür. Kills saldırıda, savunmada ve takviyede sayılır.",
     carriedTotal: "Tüm {n} ittifak: {kills} Kills kazanıldı, Başlangıç’ta {might} Might",
     carriedGapKey:
       "Çubuk: Kills payı eksi Might payı, yüzde puan cinsinden. 0’ın sağı: Kills payı daha yüksek.",
@@ -142,17 +144,56 @@ export const tr = {
     readoutEarlier: "Önceki",
     readoutLater: "Sonraki",
     readoutPulse: "{kills} Kills kazanıldı · {n} ittifak okundu",
-    readoutShare: "{share} ({kills} Kills)",
+    readoutKills: "{kills} Kills",
     readoutEventRead: "etkinlik okuması",
     splitLink: "{span} ittifaklara göre ›",
     drillPath: "Bu grafikte bulunduğun yer",
     splitBack: "Tüm aralıklar",
-    splitSum:
-      "{from} ve {to} itibarıyla okunan {n} ittifakın {span} içinde kazandığı {kills} Kills.",
-    splitLeftOut: "İki okumadan biri eksik, bu yüzden dışarıda bırakıldı: {names}.",
+    splitSum: "{span} içinde kazanılan {kills} Kills",
+    splitBiggest: "En büyük: {name}, {kills} Kills ({share})",
+    splitCounted: "{total} ittifaktan {n} tanesi sayıldı",
+    splitLeftOut: "İki zamanda da güncelleme yok: {names}.",
+    splitClose: "Kapat",
     splitLoss: "Bu aralıkta ittifaklar birlikte Kills kaybetti; Sunucu savaş saati bunu 0 sayar.",
     splitLossPart: "Çubuklarda ve paylarda kayıp 0 sayılır: {names}.",
     splitKey: "Her çubuk: ittifakın bu {kills} Kills içindeki payı.",
+  },
+  killsRange: {
+    serverTitle: "Zamana göre sunucu Kills’i",
+    intro:
+      "Bu etkinliğin 15 dakikada bir alınan iki okumasını seç, aralarında kazanılan Kills’i gör.",
+    from: "Başlangıç",
+    to: "Bitiş",
+    action: "Göster",
+    notRead: "{time} · okunmadı",
+    span: "{from} ile {to} arası ({zone})",
+    total: "Kazanılan Kills",
+    counted: "Sayılan Members",
+    alliancesCounted: "Sayılan ittifaklar",
+    unpaired: "İki okumanın birinde yok",
+    notCounted: "{n} sayılmadı: iki okuma arasında katıldılar ya da ayrıldılar.",
+    allFights:
+      "Kazanılan Kills, seçilen aralıktaki her savaşı sayar, saldırırken ya da savunurken; etkinliğin kendi saatinden sonrakiler dahil.",
+    presets: "Hızlı aralıklar",
+    lastHour: "Son saat",
+    lastTwoHours: "Son 2 saat",
+    wholeEvent: "Tüm etkinlik",
+    kvk: "KvK",
+    preKvk: "KvK öncesi (Başlangıç’tan)",
+    totalAt: "{time} itibarıyla toplam",
+    unreadNote: "Bu ittifakların Members’ı toplamlarda ve sıralamada yok.",
+    unreadMembers: "{tag} · Members: {n}",
+    unread: "Bu saatte okunmayan ittifaklar",
+    missing: "Bu ittifakın {time} okuması yok.",
+    nearest: "{time} kullan, en yakın okuma",
+    windows: "Bu aralık {n} etkinlik penceresini kapsıyor; aradaki zaman sayılmaz.",
+    gap: "Bu etkinliğin pencereleri arasında bu ittifak için bir okuma eksik, bu yüzden bu aralıkta rakam yok.",
+    search: "Members’ta ara",
+    searchAction: "Ara",
+    noMatch: "Bu adla eşleşen kimse yok.",
+    page: "Sayfa {page} / {pages}",
+    previous: "Önceki",
+    next: "Sonraki",
   },
   compare: {
     title: "Etkinlik karşılaştırma",
@@ -340,6 +381,8 @@ export const tr = {
     error: "Bir şey ters gitti. Biraz sonra tekrar dene.",
   },
   alliancePage: {
+    inEvent: "{event} içinde",
+    alliancePage: "İttifak sayfası",
     server: "Sunucu",
     serverRank: "Sunucu sıralaması",
     growth: "Büyüme",
@@ -395,6 +438,19 @@ export const tr = {
     playerLead: "Her satır, oyuncunun bir okumasını bir önceki okumayla karşılaştırır.",
     gap: "{date} tarihinden beri okuma yok. Oyuncu okuduğumuz hiçbir ittifakta değildi ya da o günkü okuma başarısız oldu.",
     moved: "Geçiş: {from} → {tag}",
+    throughTitle: "Etkinlik boyunca",
+    throughLead:
+      "Bu oyuncunun Might ve Kills’i: etkinliğin Başlangıç’ında, ittifakının her 15 dakikalık okumasında ve Bitiş’inde. Her biri bir önceki okumadan bu yana değişimiyle.",
+    throughNote:
+      "Bu süredeki her savaş Kills sayılır, saldıran da savunan da; etkinliğin kendi bitişinden sonrakiler de dahil.",
+    throughPick: "Etkinlik",
+    throughShow: "Göster",
+    throughStill: "değişim yok",
+    throughMissing: "okuma yok",
+    throughTime: "Saat (SS)",
+    throughBiggest: "En büyük değişim: Kills {kills} ve Might {might}, {from} ile {to} arasında.",
+    throughStale: "Eskimiş: oyunun verisi 20 dakikadan daha eskiydi.",
+    throughLink: "Dakika dakika",
   },
   settings: {
     language: "Dil",

@@ -8,7 +8,7 @@ import { buttonClass } from "@/lib/brand/components/Button";
 import type { Dictionary } from "@/lib/copy";
 import { type AllianceComparison, comparable, type EventSummary } from "@/lib/queries";
 
-import { eventTitle, type LabeledEvent } from "./EventLabel";
+import { eventTitle, unnamedEvent, type LabeledEvent } from "./EventLabel";
 import type { Clock } from "./format";
 import { LABEL } from "./StatTable";
 
@@ -38,6 +38,7 @@ function EventSelect({
   value,
   choices,
   clock,
+  copy,
   className = "",
 }: {
   name: string;
@@ -46,6 +47,7 @@ function EventSelect({
   value: number | null;
   choices: Choice[];
   clock: Clock;
+  copy: Dictionary;
   className?: string;
 }) {
   return (
@@ -63,7 +65,9 @@ function EventSelect({
           const title = eventTitle(e);
           return (
             <option key={e.id} value={e.id}>
-              {title ? `${title} · ${clock.day(e.eventAtUtc)}` : clock.weekday(e.eventAtUtc)}
+              {title
+                ? `${title} · ${clock.day(e.eventAtUtc)}`
+                : unnamedEvent(e.eventAtUtc, clock, copy)}
             </option>
           );
         })}
@@ -96,7 +100,15 @@ export function ComparePicker({
       action={COMPARE_PATH}
       className="mb-3 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto]"
     >
-      <EventSelect name="a" letter="A" label={c.first} value={a} choices={choices} clock={clock} />
+      <EventSelect
+        name="a"
+        letter="A"
+        label={c.first}
+        value={a}
+        choices={choices}
+        clock={clock}
+        copy={copy}
+      />
       <Link
         href={compareHref(b, a, unionId, uid)}
         aria-label={c.swap}
@@ -113,6 +125,7 @@ export function ComparePicker({
         value={b}
         choices={choices}
         clock={clock}
+        copy={copy}
         className="col-start-1 sm:col-start-3"
       />
       {unionId !== null && <input type="hidden" name="alliance" value={unionId} />}

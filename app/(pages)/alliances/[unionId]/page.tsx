@@ -9,6 +9,7 @@ import { cache } from "react";
 
 import { AllianceDetails } from "@/app/_ui/AllianceDetails";
 import { AllianceMembers, AllianceTabs, allianceFacts } from "@/app/_ui/AllianceDossier";
+import { InEventLink } from "@/app/_ui/AllianceEventLinks";
 import {
   AllianceMovesView,
   moveFilterOf,
@@ -44,7 +45,12 @@ import {
   NO_MOVES,
   type GrowthPoint,
 } from "@/lib/queries";
-import { allianceOnBoard, detailsState, type DetailsState } from "@/lib/queries/alliance-list";
+import {
+  allianceOnBoard,
+  detailsState,
+  newestEventOf,
+  type DetailsState,
+} from "@/lib/queries/alliance-list";
 import { serverDay } from "@/lib/schedule";
 
 type Params = Promise<{ unionId: string }>;
@@ -74,7 +80,7 @@ const load = cache(async (unionId: number) => {
   // Joins and leaves are keyed by the server day too: a new day drops the window that went stale. Null (no
   // usable roster in the window, an unknown id among them) is never cached.
   const today = serverDay(now, env);
-  const [rows, events, statement, moves] = await Promise.all([
+  const [rows, events, statement, moves, eventId] = await Promise.all([
     sharedRead("alliance-page", [unionId, lookup], read),
     sharedEvents(),
     sharedRead("statement", [unionId, lookup], (db) => allianceStatement(db, unionId)).catch(
@@ -83,10 +89,12 @@ const load = cache(async (unionId: number) => {
     sharedRead("alliance-moves", [unionId, today, lookup], (db) =>
       allianceMoves(db, unionId, today),
     ),
+    sharedRead("alliance-event", [unionId], (db) => newestEventOf(db, unionId)),
   ]);
   if (!rows) return null;
   const homeId = homeEvent(events, now, env.SNAPSHOT_WINDOW_MIN)?.id ?? null;
-  return { ...rows, events, homeId, details, statement, moves: moves ?? NO_MOVES };
+  const newest = events.find((e) => e.id === eventId);
+  return { ...rows, events, homeId, newest, details, statement, moves: moves ?? NO_MOVES };
 });
 
 const unionIdOf = async (params: Params) => {
@@ -160,6 +168,22 @@ function Details({
   return view && <AllianceDetails unionId={unionId} view={view} />;
 }
 
+/** The head's controls: the link to the alliance's page for the newest event, then the exact-numbers toggle. */
+function HeadActions({
+  newest,
+  ...rest
+}: { newest: Parameters<typeof InEventLink>[0]["event"] } & Omit<
+  Parameters<typeof InEventLink>[0],
+  "event"
+>) {
+  return (
+    <>
+      <InEventLink event={newest} {...rest} />
+      <ExactToggle />
+    </>
+  );
+}
+
 export default async function AlliancePublicPage({
   params,
   searchParams,
@@ -177,7 +201,7 @@ export default async function AlliancePublicPage({
     searchParams,
   ]);
   if (!data) notFound();
-  const { page, board, events, homeId } = data;
+  const { page, board, events, homeId, newest } = data;
   const { label, badgeId } = labelOf(data, unionId);
   const growth = page?.growth ?? [];
   const [tab, range, filter] = [tabOf(sp.tab), rangeOf(sp.range), moveFilterOf(sp.show)];
@@ -195,7 +219,7 @@ export default async function AlliancePublicPage({
         <DossierHead
           picture={<AllianceBadge badgeId={badgeId} size="md" />}
           title={label}
-          actions={<ExactToggle />}
+          actions={<HeadActions {...{ newest, unionId, clock, copy }} />}
           facts={allianceFacts(page, board, clock, locale, copy)}
         />
         <Details details={data.details} unionId={unionId} clock={clock} copy={copy} />

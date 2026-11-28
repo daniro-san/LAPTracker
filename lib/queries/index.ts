@@ -57,6 +57,13 @@ export { allianceNames } from "./names";
 export { eventSamples, type EventReading, type SampleAlliance, type SampleMember } from "./samples";
 export { eventProgress, type EventProgress } from "./live";
 export {
+  playerEventReadings,
+  throughEvent,
+  type PlayerEventReading,
+  type ThroughLine,
+  type ThroughReading,
+} from "./player-event";
+export {
   eventPulses,
   getFightClock,
   isDone,
@@ -122,3 +129,16 @@ export {
   type MergeSide,
   type MergeTurnout,
 } from "./merge";
+export {
+  killsRange,
+  nearestUsable,
+  pickRange,
+  RANGE_PAGE,
+  rangePage,
+  rangeReads,
+  type KillsRange,
+  type RangeAlliance,
+  type RangedMember,
+  type RangeRead,
+} from "./kills-range";
+export { RANGE_PARAMS } from "./kills-range-params";

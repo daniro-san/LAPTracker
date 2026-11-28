@@ -102,7 +102,7 @@ function EventSelector({
                 className="tint-button flex min-h-11 flex-col justify-center px-3 py-1 text-sm aria-[current=page]:bg-plum/10 aria-[current=page]:font-semibold"
               >
                 <span className="break-words">
-                  <EventLabel event={e} clock={clock} />
+                  <EventLabel event={e} clock={clock} copy={copy} />
                 </span>
                 {(named || home) && (
                   <span className="flex gap-1.5 text-xs font-normal text-ink/70">

@@ -60,7 +60,7 @@ Words already used in `lib/i18n/fr.ts`. Reuse them so the pages stay consistent;
 | Live                          | En direct                             | `ledger.live` — the live section's label while an event runs                                                                                  |
 | War turnout                   | Participation                         | `ledger.fought` — the event page's section title: how many took part in the event                                                             |
 | gainers                       | gagnants                              | `ledger.topShareHelp`, `ledger.fewGainers` — a member whose Kills rose in the event; the short tag `few gainers` is `gagnants rares`          |
-| Support player                | joueur de soutien                     | `ledger.foughtHelp` — a player who gains no kills                                                                                             |
+| Support player                | joueur de soutien                     | `ledger.foughtHelp` — a player who supports or defends; kills count defending too                                                             |
 | Peak                          | pic                                   | `ledger.liveLast` — the highest reading in the last span                                                                                      |
 | cap                           | plafond                               | `merge.cap`, `merge.over`, `merge.withinCap` — an alliance's member limit, `plafond {cap}`                                                    |
 | Merge                         | fusion                                | `merge.title`, `merge.link` — two alliances as one, simulated only                                                                            |
@@ -87,6 +87,7 @@ Words already used in `lib/i18n/fr.ts`. Reuse them so the pages stay consistent;
 | loss (noun) | perte | `ledger.splitLossPart` — an alliance whose Kills fell in an interval, counted as 0; the verb in `ledger.splitLoss` is `perdu` |
 | Day by day | Jour par jour | `history.playerTitle` — the player page's history section title |
 | Joins & leaves | Arrivées et départs | `alliancePage.movesTab` — the alliance page's tab; the filters reuse `Arrivés` / `Partis` (`members.joined`, `members.left`) |
+| Alliance page | Page de l’alliance | `alliancePage.alliancePage` — the public alliance page's link; `alliancePage.inEvent` reads `Dans {event}` |
 | Pace | rythme | `race.*` — an alliance's middle weekly change in might, carried forward as a place at a week ahead; arithmetic only, never a forecast |
 
 - Might, Kills, Members and Level: the word in "Game terms (from the game)" below, also inside labels (`± Might`); English where that section has none. Never coin one (D52).
@@ -98,3 +99,11 @@ Words already used in `lib/i18n/fr.ts`. Reuse them so the pages stay consistent;
 The game's own word for each term, with the page that shows it in the game's text and the quote. A term not listed stays English. Add a row only with a source that carries the game's own text (datamined text or an in-game screenshot), never a guide's prose (D52).
 
 None sourced yet: Might, Kills, Members and Level stay English.
+
+## Kills by time (#917)
+
+| English              | fr                        | Key and use                                                                                                                             |
+| -------------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Event window         | fenêtre de l’événement    | `killsRange.windows`, `killsRange.gap` — one of an event's capture spans; the time between windows is not counted                       |
+| Quick ranges         | Plages rapides            | `killsRange.presets` — the shortcut group above the selects; its entries are `Dernière heure`, `2 dernières heures`, `Événement entier` |
+| Pre-KvK (from Start) | Pré-KvK (depuis le Début) | `killsRange.preKvk` — the quick range from Start to End, the leaders' fights before the KvK opens included; KvK stays English           |

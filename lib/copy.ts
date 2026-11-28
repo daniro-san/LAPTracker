@@ -42,6 +42,8 @@ export const en = {
     allEvents: "All events",
     latest: "latest",
     manualRound: "Manual round",
+    /** An event that keeps its generated name, by its date: `Event · Sat, Nov 21`. `{day}`: that date. */
+    unnamedEvent: "Event · {day}",
     breadcrumb: "Breadcrumb",
     home: "Ledger",
     /** The first Tab stop of every public page: jumps past the header to `main`. */
@@ -104,6 +106,63 @@ export const en = {
     ...liveCopy,
     ...warCopy,
     ...tapCopy,
+  },
+  /** Kills by time (2026-11-28): members ranked by kills gained between two of an event's readings. */
+  killsRange: {
+    /** The event page's section heading: every tracked alliance's members in one list. The alliance page
+     * shows the picker in its member list while it sorts by kills. */
+    serverTitle: "Server kills by time",
+    intro:
+      "Pick two readings of this event, taken every 15 minutes, to see the kills gained between them.",
+    from: "From",
+    to: "To",
+    action: "Show",
+    /** An option for a reading where the alliance (on the event page: every alliance) has no usable row. */
+    notRead: "{time} · not read",
+    /** The chosen range: `Start · 12:00 to 14:00 (server time)`. */
+    span: "{from} to {to} ({zone})",
+    total: "Kills gained",
+    counted: "Members counted",
+    alliancesCounted: "Alliances counted",
+    /** Members missing from one of the two readings: listed with no number. */
+    unpaired: "Not in both reads",
+    /** Under the totals when some members are not counted (left or joined between the two readings). */
+    notCounted: "{n} not counted: they left or joined between the two readings.",
+    /** Under the totals for a range other than Start to End. */
+    allFights:
+      "Kills gained count every fight in the chosen range, attacking or defending, including after the event's own time.",
+    /** The quick ranges above the selects, and their group's name. */
+    presets: "Quick ranges",
+    lastHour: "Last hour",
+    lastTwoHours: "Last 2 hours",
+    wholeEvent: "Whole event",
+    /** A KvK's quick range from its first sample at the KvK's own time to the End: `KvK (12:00 → End)`. */
+    kvk: "KvK",
+    /** A KvK's whole event, Start to End: the leaders' fights before the KvK opens included. */
+    preKvk: "Pre-KvK (from Start)",
+    /** The compact rows' head over each member's kills at the later reading: `Total at 14:00`. */
+    totalAt: "Total at {time}",
+    /** Under "Alliances not read at that time". */
+    unreadNote: "Their members are not in the totals or the ranking.",
+    /** One of those alliances: `[OGs] · Members: 30`. */
+    unreadMembers: "{tag} · Members: {n}",
+    /** The event page's count of them. */
+    /** The event page's alliances with no usable row at one of the two readings, left out of the totals. */
+    unread: "Alliances not read at that time",
+    /** The alliance has no usable row at a chosen reading. */
+    missing: "This alliance has no reading at {time}.",
+    /** A link to the same range with the nearest reading the alliance has instead. */
+    nearest: "Use {time}, the nearest reading",
+    /** A range across an event's windows (D160). */
+    windows: "This range covers {n} event windows; the time between them is not counted.",
+    /** A reading between the event's windows is missing for the alliance. */
+    gap: "A reading between this event's windows is missing for this alliance, so this range has no figures.",
+    search: "Search members",
+    searchAction: "Search",
+    noMatch: "No member matches this name.",
+    page: "Page {page} of {pages}",
+    previous: "Previous",
+    next: "Next",
   },
   /** Event vs event (D57, #177): two events' in-event changes side by side. */
   compare: {
@@ -183,6 +242,29 @@ export const en = {
     gap: "No reading since {date}. The player was in no alliance we read, or that day's read failed.",
     /** A line where the player is in another alliance than at the reading before: `Moved to [TmS] from [TRI]`. */
     moved: "Moved to {tag} from {from}",
+    /** The player page's readings through one event: Start, each 15-minute reading, End (D69). */
+    throughTitle: "Through the event",
+    /** Under its title. */
+    throughLead:
+      "This player's might and kills at the event's Start, at each 15-minute reading of their alliance and at its End, each with the change since the reading before.",
+    /** Under the list: neutral, no cause given for any change (D75). */
+    throughNote:
+      "Kills count every fight in that time, attacking or defending, including after the event's own end.",
+    /** The event picker's label and its button. */
+    throughPick: "Event",
+    throughShow: "Show",
+    /** A run of readings that changed neither figure: `10:15–14:00 · no change`. */
+    throughStill: "no change",
+    /** A reading where the alliance had no row or the player was not in it: `10:15 · no reading`. */
+    throughMissing: "no reading",
+    /** The list's time column on the server's clock ("ST": server time). */
+    throughTime: "Time (ST)",
+    /** Above the list: the reading with the biggest kills rise, `kills +38.8K and might −5.2M`. */
+    throughBiggest: "Biggest change: kills {kills} and might {might} between {from} and {to}.",
+    /** Under the note, when a reading is stale. */
+    throughStale: "Stale: the game's data was more than 20 minutes old.",
+    /** On each Across events card whose event has 15-minute readings: opens "Through the event". */
+    throughLink: "Minute by minute",
   },
   /** The header's settings menu (D38). */
   settings: {
