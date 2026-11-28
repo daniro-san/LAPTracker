@@ -400,7 +400,7 @@ export async function EventView({ events, homeId, drill, belowMovers, ...page }:
         <LivePage
           eventId={detail.id}
           progress={progress}
-          keys={[page.key]}
+          keys={[page.reading]}
           ends={[liveProps.endAt !== null]}
         />
         <TopStatus

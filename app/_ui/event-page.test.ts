@@ -1,6 +1,7 @@
 // The live section's shared cache (issue 327) and the event's shared reads (D143, issue 538) through the tick
 // on PGlite, with the in-memory caches of lib/app-context.test-helpers.ts in place of Next's (which needs a
 // Next request).
+import { createElement } from "react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { AppContext } from "@/lib/app-context";
@@ -45,6 +46,7 @@ vi.mock("@/lib/queries/live", async (original) => {
 const { loadAlliance } = await import("./alliance-page");
 const { loadEventPage, loadProgress } = await import("./event-page");
 const { LivePage } = await import("./LivePage");
+const { readingKey } = await import("@/lib/queries/live");
 
 // A Saturday with Before at 12:00 UTC and a sample every 15 minutes (as lib/samples.test.ts).
 const KVK = { ...TEST_ENV, SNAPSHOT_AFTER: "16:15", SAMPLE_EVERY_MIN: 15 };
@@ -129,6 +131,15 @@ describe("loadEventPage through the public cache (D143, issue 538)", () => {
     selects.mockRestore();
   });
 
+  it("gives EventView its newest reading as a prop: `key` in the spread data would be React's", async () => {
+    const { id } = await ticked(["12:00", "12:15"]);
+    const { page } = await loadEventPage(id);
+    // As `/` and `/events/[id]` do: a React key that changed with each reading replaced the whole page.
+    const element = createElement("main", { ...(page as object) });
+    expect(element.key).toBeNull();
+    expect(page?.reading).toBe(await readingKey(db, id));
+  });
+
   it("answers an id that is not a public event from the shared list, with no read of its own", async () => {
     const { id } = await ticked(["12:00"]);
     await loadEventPage(id);
@@ -163,8 +174,8 @@ describe("a reading stored between two reads of one page (PR 945 review)", () =>
     const one = await racing("12:30");
     const { page } = await loadEventPage(one.id);
     const progress = await loadProgress(await detailOf(one.id), one.t.clock.now);
-    expect([progress?.readings, progress?.key === page?.key]).toEqual([2, false]);
-    const keys = [page?.key ?? null];
+    expect([progress?.readings, progress?.key === page?.reading]).toEqual([2, false]);
+    const keys = [page?.reading ?? null];
     expect(LivePage({ eventId: one.id, progress, keys, ends: [false] })?.props.reading).toBeNull();
 
     await truncateAll(db);

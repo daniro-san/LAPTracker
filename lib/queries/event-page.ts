@@ -53,7 +53,8 @@ interface Sections {
  */
 async function eventReads(db: Db, id: number, sections: Sections) {
   // Before any figure: a reading stored while these are read then shows as a newer one to the page's poll.
-  const key = await readingKey(db, id);
+  // Not `key`: the pages spread this into EventView, where React would take it as its own.
+  const reading = await readingKey(db, id);
   const detail = await getEventDetail(db, id);
   if (!detail) return null;
   const before = detail.snapshots.find((s) => s.phase === "before");
@@ -77,7 +78,7 @@ async function eventReads(db: Db, id: number, sections: Sections) {
     sections.matchup ? eventMatchup(db, id) : null,
   ]);
   return {
-    key,
+    reading,
     expected,
     detail,
     names: [...names],
@@ -147,7 +148,7 @@ export async function getEventPage(
     eventReads(own, id, on),
   );
   if (!read) return { events, homeId, page: null };
-  const { key, detail, members, turnout, carried, matchup } = read;
+  const { reading, detail, members, turnout, carried, matchup } = read;
   const ranks = new Map(read.ranks);
   const before = detail.snapshots.find((s) => s.phase === "before");
   const after = detail.snapshots.find((s) => s.phase === "after");
@@ -165,7 +166,7 @@ export async function getEventPage(
     events,
     homeId,
     page: {
-      key,
+      reading,
       detail,
       names,
       ranks,
