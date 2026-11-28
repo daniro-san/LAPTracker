@@ -33,6 +33,8 @@ export const liveCopy = {
   soFarMissing: "No reading since Start: {list}",
   /** On one alliance's or player's view, when its figures are from an older reading. */
   soFarNotIn: "Not in the {time} reading.",
+  /** Over the page while it cannot ask for new readings; it goes away by itself. */
+  liveStale: "No connection. This page may be out of date.",
   /** Over the ledger. */
   soFarRanks: "Ranks stay the Start's until the End.",
   liveLast: "Last {min} min: {last} (peak {peak})",

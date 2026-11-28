@@ -1,11 +1,15 @@
 // When an open page of a running event asks for new readings and refreshes itself (issue 931). Plain logic
-// with no React, so its timing is tested with a fake clock; LiveRefresh wires it to the page. One timer and
-// one refresh on its way at a time, whatever asked for it.
+// with no React, so its timing is tested with a fake clock; LiveRefresh wires it to the page.
+// INVARIANT live.answer-before-refresh: a refresh starts only in the step that got an answer. When Next cannot
+// reach the server for a refresh it loads the whole page instead, which Chromium shows as its error page. So
+// the random wait is before the question, never between the answer and the refresh. A connection that drops
+// after the answer can still do it (Next has no stable option against that).
 
 /** How often a visible tab asks for the newest reading. With REFRESH_SPREAD_MS, a stored reading shows within
  * about a minute. */
 export const POLL_MS = 45_000;
-/** A refresh waits a random part of this, so the tabs that wait for one reading do not all ask at once. */
+/** A timed question waits a random part of this, so the tabs that wait for one reading do not all ask, and
+ * then refresh, at once. */
 export const REFRESH_SPREAD_MS = 10_000;
 /** The longest wait between polls after failures. */
 export const POLL_MAX_MS = 5 * 60_000;
@@ -25,10 +29,13 @@ export interface LivePollOptions {
   newest: () => Promise<string | null>;
   refresh: () => void;
   hidden: () => boolean;
+  /** The answers stopped (true: the page may be out of date), or came back. */
+  stale?: (stale: boolean) => void;
   random?: () => number;
 }
 
-/** Starts the page's polling. `shown`: the tab is visible again. `stop`: the page goes or renders again. */
+/** Starts the page's polling. `shown`: the tab is visible again. `online`: the connection may be back. `stop`:
+ * the page goes or renders again. */
 export function startLivePoll({
   reading,
   refreshInMs,
@@ -36,83 +43,64 @@ export function startLivePoll({
   newest,
   refresh,
   hidden,
+  stale = () => undefined,
   random = Math.random,
 }: LivePollOptions) {
   const started = Date.now();
-  const refreshAt = refreshInMs === null ? Infinity : started + refreshInMs;
-  let pollAt = started + pollInMs + POLL_MS;
+  const spread = () => random() * REFRESH_SPREAD_MS;
+  const polling = started + pollInMs;
+  let wordsAt = refreshInMs === null ? Infinity : started + refreshInMs;
+  let askAt = Math.min(polling + POLL_MS, wordsAt) + spread();
   let failures = 0;
   let stopped = false;
   let asking = false;
-  let worded = false;
-  let refreshedAt = -Infinity;
-  let owed = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
-  let pending: ReturnType<typeof setTimeout> | undefined;
 
-  /** One refresh after a random wait; another asked for in the meantime is the same one. */
-  const refreshSoon = () => {
-    if (stopped || pending !== undefined) return;
-    pollAt = Math.max(pollAt, Date.now() + POLL_MS);
-    pending = setTimeout(() => {
-      pending = undefined;
-      if (stopped) return;
-      // Hidden meanwhile: the refresh is still owed when the tab is shown again (`shown`).
-      if (hidden()) {
-        owed = true;
-        return;
-      }
-      refreshedAt = Date.now();
-      refresh();
-    }, random() * REFRESH_SPREAD_MS);
-  };
   const arm = () => {
     clearTimeout(timer);
-    if (stopped || hidden()) return;
-    const at = Math.min(pollAt, worded ? Infinity : refreshAt);
-    timer = setTimeout(() => void run(), Math.max(0, at - Date.now()));
+    if (stopped || asking || hidden()) return;
+    timer = setTimeout(() => void ask(), Math.max(0, askAt - Date.now()));
   };
   const ask = async () => {
-    if (asking) return;
     asking = true;
-    const askedAt = Date.now();
     const key = await newest();
     asking = false;
     if (stopped) return;
+    const now = Date.now();
+    if ((key === null) !== failures > 0) stale(key === null);
     failures = key === null ? failures + 1 : 0;
-    pollAt = Date.now() + pollWait(failures);
-    // A refresh since the question already shows what the answer names.
-    if (key !== null && key !== reading && refreshedAt < askedAt) refreshSoon();
+    const due = key !== null && (key !== reading || now >= wordsAt);
+    // Hidden meanwhile: what is due stays due, and the question `shown` asks finds it again.
+    if (due && !hidden()) {
+      wordsAt = Infinity;
+      refresh();
+    }
+    // The refreshed page starts again with its own times; this one goes on in case no new page comes.
+    const next = Math.max(now, polling) + pollWait(failures);
+    askAt = (key !== null && now < wordsAt ? Math.min(next, wordsAt) : next) + spread();
+    arm();
   };
-  const run = async () => {
-    if (Date.now() >= refreshAt && !worded) {
-      // The refreshed page starts again with its own times; this one does not ask twice.
-      worded = true;
-      refreshSoon();
-    } else if (Date.now() >= pollAt) await ask();
+  const askNow = () => {
+    askAt = Math.min(askAt, Date.now());
     arm();
   };
   arm();
 
   return {
-    /** Back on a visible tab: one refresh when its words are old, else one poll, unless it waits for the next
-     * window or for the end of a failure's wait. */
+    /** Back on a visible tab: one question at once, unless it waits for the next window or for the end of a
+     * failure's wait. */
     shown() {
-      if (hidden()) {
-        clearTimeout(timer);
-        return;
-      }
-      if (owed) {
-        owed = false;
-        refreshSoon();
-      } else if (Date.now() < refreshAt && failures === 0 && Date.now() >= started + pollInMs)
-        pollAt = Math.min(pollAt, Date.now());
-      arm();
+      const now = Date.now();
+      if (failures === 0 && (now >= polling || now >= wordsAt)) askNow();
+      else arm();
+    },
+    /** The browser says so; only an answer shows it. One question, when the last one had no answer. */
+    online() {
+      if (failures > 0) askNow();
     },
     stop() {
       stopped = true;
       clearTimeout(timer);
-      clearTimeout(pending);
     },
   };
 }

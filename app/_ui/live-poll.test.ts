@@ -34,13 +34,14 @@ describe("startLivePoll", () => {
   it("refreshes once, within about a minute, when the newest reading is another one", async () => {
     expect(POLL_MS + REFRESH_SPREAD_MS).toBeLessThanOrEqual(60_000);
     const p = page();
-    await p.wait(POLL_MS * 2);
+    const turn = POLL_MS + REFRESH_SPREAD_MS / 2;
+    await p.wait(turn * 2);
     expect([p.newest.mock.calls.length, p.refresh.mock.calls.length]).toEqual([2, 0]);
     p.state.answer = "b";
-    await p.wait(POLL_MS);
-    expect(p.refresh).not.toHaveBeenCalled(); // its random wait
-    await p.wait(REFRESH_SPREAD_MS / 2);
-    expect(p.refresh).toHaveBeenCalledTimes(1);
+    await p.wait(turn - 1);
+    expect(p.newest).toHaveBeenCalledTimes(2); // the random wait is before the question
+    await p.wait(1);
+    expect([p.newest.mock.calls.length, p.refresh.mock.calls.length]).toEqual([3, 1]);
   });
 
   it("spreads the tabs' refreshes over the random wait, those of a slot's time too", async () => {
@@ -60,7 +61,7 @@ describe("startLivePoll", () => {
 
   it("waits longer after each failed poll, up to a limit, and as usual after an answer", async () => {
     expect([0, 1, 2, 10].map(pollWait)).toEqual([POLL_MS, POLL_MS * 2, POLL_MS * 4, POLL_MAX_MS]);
-    const p = page();
+    const p = page({ random: () => 0 });
     p.state.answer = null;
     await p.wait(POLL_MS);
     await p.wait(POLL_MS * 2 - 1);
@@ -98,8 +99,12 @@ describe("startLivePoll", () => {
     expect(p.refresh).toHaveBeenCalledTimes(1);
   });
 
-  it("keeps a refresh that came due while the tab was hidden for when it is shown again", async () => {
-    const p = page({ refreshInMs: 1000 });
+  it("keeps a refresh whose answer came while the tab was hidden for when it is shown again", async () => {
+    const p = page({ refreshInMs: 1000, random: () => 0 });
+    p.newest.mockImplementationOnce(async () => {
+      p.state.hidden = true;
+      return "a";
+    });
     await p.wait(1000);
     p.state.hidden = true;
     p.poll.shown();
@@ -112,7 +117,7 @@ describe("startLivePoll", () => {
   });
 
   it("asks at once when shown again with nothing else due, but not inside a failure's wait", async () => {
-    const p = page();
+    const p = page({ random: () => 0 });
     p.state.hidden = true;
     p.poll.shown();
     await p.wait(1000);
@@ -134,16 +139,52 @@ describe("startLivePoll", () => {
     p.poll.shown();
     await p.wait(hours / 2);
     expect(p.newest).not.toHaveBeenCalled();
-    await p.wait(POLL_MS);
+    await p.wait(POLL_MS + REFRESH_SPREAD_MS);
     expect(p.newest).toHaveBeenCalledTimes(1);
   });
 
-  it("does nothing after stop, with a refresh and an answer on their way", async () => {
+  it("never refreshes without an answer: offline at a slot's time it keeps the page and waits longer", async () => {
     const p = page({ refreshInMs: 1000 });
+    p.state.answer = null;
+    await p.wait(1000 + REFRESH_SPREAD_MS);
+    expect([p.newest.mock.calls.length, p.refresh.mock.calls.length]).toEqual([1, 0]);
+    // No loop: an hour offline is a poll every 5 minutes, about.
+    await p.wait(60 * 60_000);
+    expect(p.newest.mock.calls.length).toBeLessThan(16);
+    expect(p.refresh).not.toHaveBeenCalled();
+  });
+
+  it("says when its answers stop and come back, and makes the refresh it owes when they do", async () => {
+    const stale = vi.fn();
+    const p = page({ refreshInMs: 1000, stale, random: () => 0 });
+    p.state.answer = null;
     await p.wait(1000);
-    p.poll.stop();
-    p.state.answer = "b";
+    expect(stale.mock.calls).toEqual([[true]]);
+    p.state.answer = "a";
+    p.poll.online();
+    await p.wait(REFRESH_SPREAD_MS);
+    expect(stale.mock.calls).toEqual([[true], [false]]);
+    expect(p.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks once when the connection is back, not once per event", async () => {
+    const p = page({ random: () => 0 });
+    p.state.answer = null;
+    await p.wait(POLL_MS);
+    p.poll.online();
+    p.poll.online();
+    p.poll.shown();
+    await p.wait(0);
+    expect(p.newest).toHaveBeenCalledTimes(2);
+  });
+
+  it("does nothing after stop, with an answer on its way", async () => {
+    const p = page({ refreshInMs: 1000, random: () => 0 });
+    p.newest.mockImplementationOnce(async () => {
+      p.poll.stop();
+      return "b";
+    });
     await p.wait(POLL_MS * 3);
-    expect([p.newest.mock.calls.length, p.refresh.mock.calls.length]).toEqual([0, 0]);
+    expect([p.newest.mock.calls.length, p.refresh.mock.calls.length]).toEqual([1, 0]);
   });
 });
