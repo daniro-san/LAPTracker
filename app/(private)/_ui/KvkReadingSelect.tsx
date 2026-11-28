@@ -12,15 +12,15 @@ export function KvkReadingSelect(props: {
 }) {
   const router = useRouter();
   return (
-    <label className="flex min-w-0 flex-1 flex-col text-body-sm">
-      {props.label}
+    <label className="flex min-w-0 flex-1 items-center gap-2 text-body-sm">
+      <span className="shrink-0">{props.label}</span>
       <select
         value={props.chosen}
         onChange={(e) => {
           const to = props.options[Number(e.target.value)];
           if (to) router.push(to.href, { scroll: false });
         }}
-        className="drawn-field mt-1 min-h-11 w-full px-3 tabular-nums"
+        className="drawn-field min-h-11 w-full min-w-0 px-2 tabular-nums"
       >
         {props.options.map((o, i) => (
           <option key={i} value={i}>

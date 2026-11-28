@@ -7,6 +7,8 @@
 import type { KillBand } from "@/lib/private/kvk-map";
 import type { ShieldSuggestion } from "@/lib/shield-check";
 
+import { CASTLE, EXTENT, RING, SELECTED, type Extent } from "./kvk-map-art-size";
+
 /** The plot's inner margin at the fit view, in plot units: room for a label beside an edge house. */
 const PAD = 12;
 /** The smallest span the fit and home views frame, in map squares. */
@@ -17,10 +19,6 @@ export const CLOSEST = 20;
 const FIND_SPAN = 40;
 /** The grid's first and last square, on both axes. */
 const GRID = [1, 1000] as const;
-/** Glyph sizes in plot units (of 100): a house, its shield ring, the castle. */
-export const HOUSE = 5.6;
-export const RING = 11.2;
-export const CASTLE = 24;
 /** A tap target, in plot units: 15.5 of 100 is 45 px on the 293 px plot at 360 px, more when wider. Two
  * marks are never nearer than this, so their targets never overlap. */
 export const HIT = 15.5;
@@ -349,53 +347,90 @@ const boxAt = ({ cx, cy }: Point, size: number): Box => ({
 /** The castle's drawing and 1 plot unit round it: a label goes there only when nowhere else is free. */
 export const keepOutOf = (castle: Point): Box => boxAt(castle, CASTLE + 2);
 
-/** The 8 spots a label may take round its house: under, above, right, left, then the corners. */
-function spotsOf({ cx, cy }: Point, w: number, h: number): Box[] {
-  const r = RING / 2;
-  return [
-    { x: cx - w / 2, y: cy + r, w, h },
-    { x: cx - w / 2, y: cy - r - h, w, h },
-    { x: cx + r, y: cy - h / 2, w, h },
-    { x: cx - r - w, y: cy - h / 2, w, h },
-    { x: cx + r * 0.7, y: cy + r * 0.7, w, h },
-    { x: cx - r * 0.7 - w, y: cy + r * 0.7, w, h },
-    { x: cx + r * 0.7, y: cy - r * 0.7 - h, w, h },
-    { x: cx - r * 0.7 - w, y: cy - r * 0.7 - h, w, h },
-  ];
+/** Something drawn on the plot that a label can stand by. */
+export interface Place extends Point, Extent {}
+
+/** A mark's size round its point: the selection's rings are part of the selected one. */
+export function placeOf(p: Point, kind: keyof typeof EXTENT, selected = false): Place {
+  const extent = EXTENT[kind];
+  const body = selected ? SELECTED.reach : extent.body;
+  return { cx: p.cx, cy: p.cy, body, reach: Math.max(body, extent.reach) };
 }
 
+/** Where a label's text goes: inside the box, held to the side (`ax`, `ay`: 0, 0.5 or 1 of the box) that
+ * faces its mark, so text narrower than the box is never further from the mark. */
+export interface LabelBox extends Box {
+  ax: number;
+  ay: number;
+}
+
+/** The space between label and mark, in plot units. */
+const SPACE = 0.2;
+/** How much nearer its own mark than any other a label must be, in plot units. */
+const NEARER = 0.5;
+
+/** The 8 spots a label may take by its mark: under, above, right, left, then the corners. */
+function spotsOf({ cx, cy, reach }: Place, w: number, h: number): LabelBox[] {
+  const far = reach + SPACE;
+  const near = far * 0.75;
+  return (
+    [
+      [cx, cy + far, 0.5, 0],
+      [cx, cy - far, 0.5, 1],
+      [cx + far, cy, 0, 0.5],
+      [cx - far, cy, 1, 0.5],
+      [cx + near, cy + near, 0, 0],
+      [cx - near, cy + near, 1, 0],
+      [cx + near, cy - near, 0, 1],
+      [cx - near, cy - near, 1, 1],
+    ] as const
+  ).map(([x, y, ax, ay]) => ({ x: x - ax * w, y: y - ay * h, w, h, ax, ay }));
+}
+
+/** From a box to a round mark's edge, in plot units; negative when they touch. */
+function gapTo(b: Box, p: Point, radius: number): number {
+  const dx = Math.max(b.x - p.cx, 0, p.cx - b.x - b.w);
+  const dy = Math.max(b.y - p.cy, 0, p.cy - b.y - b.h);
+  return Math.hypot(dx, dy) - radius;
+}
+
+const inPlot = (b: Box) => b.x >= 0 && b.y >= 0 && b.x + b.w <= 100 && b.y + b.h <= 100;
+
+/** Every line of the label is nearer its own mark than any other, so none reads as another mark's. */
+const byItsOwn = (b: Box, lines: number, own: Place, others: Place[]) =>
+  Array.from({ length: lines }, (_, n) => ({ ...b, y: b.y + n * LINE, h: LINE })).every((line) => {
+    const mine = gapTo(line, own, own.body);
+    return others.every((o) => gapTo(line, o, o.reach) >= mine + NEARER);
+  });
+
 /**
- * Where each mark's label goes, in plot units, or null for a mark with no lines or no free spot (zooming in
- * or tapping still names it): `first` is placed first, then the rest in their order. A label never covers
- * another label, another mark or the plot's edge, and covers the castle only when no other spot is free.
+ * Where each mark's label goes, in plot units, or null: for a mark with no lines, one that is not wholly
+ * inside the plot, or one with no free spot (a tap, a move, a closer zoom or Find still names it). `places`
+ * holds everything drawn, cut off or not. A label is never moved from its mark to fit: each spot is inside
+ * the plot, off every other mark and label, and nearer its own mark than any other. It covers the castle
+ * only when no other spot is free. `first` (the selected mark) is placed first, then the rest in order.
  */
 export function labelsOf(
   labels: string[][],
-  points: Point[],
+  places: Place[],
   castle: Point,
   first = -1,
-): (Box | null)[] {
+): (LabelBox | null)[] {
   const keep = keepOutOf(castle);
-  const marks = points.map((p) => boxAt(p, RING));
-  const boxes: (Box | null)[] = labels.map(() => null);
+  const boxes: (LabelBox | null)[] = labels.map(() => null);
   const order = labels.map((_, i) => i).sort((a, b) => Number(b === first) - Number(a === first));
   for (const i of order) {
     const lines = labels[i] ?? [];
-    if (lines.length === 0) continue;
+    const own = places[i] as Place;
+    if (lines.length === 0 || !inPlot(boxAt(own, 2 * own.reach))) continue;
+    const others = places.filter((_, j) => j !== i);
     const width = (s: string, n: number) =>
       n === 0 ? Math.min(NAME_MAX, s.length * LETTER + 2) : s.length * LETTER + 2;
-    const free = spotsOf(
-      points[i] as Point,
-      Math.max(...lines.map(width)),
-      lines.length * LINE,
-    ).filter(
+    const free = spotsOf(own, Math.max(...lines.map(width)), lines.length * LINE).filter(
       (b) =>
-        b.x >= 0 &&
-        b.y >= 0 &&
-        b.x + b.w <= 100 &&
-        b.y + b.h <= 100 &&
+        inPlot(b) &&
         !boxes.some((o) => o && overlaps(b, o)) &&
-        !marks.some((o, j) => j !== i && overlaps(b, o)),
+        byItsOwn(b, lines.length, own, others),
     );
     boxes[i] = free.find((b) => !overlaps(b, keep)) ?? free[0] ?? null;
   }

@@ -26,7 +26,9 @@ describe("the readout under a chart", () => {
     const items = (...ids: number[]) =>
       ids.map((id) => ({ id, label: `Invented ${id}`, line: "" }));
     expect(placeOf(items(5, 1, 2), { at: 0, id: 1 })).toBe(1);
-    expect(placeOf(items(5), { at: 2, id: 1 })).toBe(0);
+    // Gone: nobody, never whoever took the position.
+    expect(placeOf(items(5, 6, 7), { at: 2, id: 1 })).toBeNull();
+    expect(placeOf(items(5), { at: null, id: undefined })).toBeNull();
     expect(placeOf([{ label: "11:00", line: "" }], { at: 0, id: undefined })).toBe(0);
   });
 

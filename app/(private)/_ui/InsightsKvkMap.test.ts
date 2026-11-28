@@ -12,7 +12,7 @@ import { levelsOf } from "@/lib/private/insights-days-words";
 import { kvkMapOf, type KvkMapMore, type KvkMapView } from "@/lib/private/kvk-map";
 import { throughOf } from "@/lib/private/kvk-map-through";
 
-import { KvkMapCard } from "./InsightsKvkMap";
+import { itemsOf, KvkMapCard } from "./InsightsKvkMap";
 
 vi.mock("@/lib/env", () => ({ getEnv: () => ({ SERVER_TZ: "Etc/GMT+2" }) }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => undefined }) }));
@@ -72,6 +72,50 @@ function card(o: {
 }
 const SLOT = at("14:15").toISOString();
 
+describe("the readout's lines", () => {
+  const lines = (readings: EventReading[], key: string | null = null) => {
+    const through = throughOf(readings, key);
+    if (!through) throw new Error("no reading");
+    const map = kvkMapOf({ id: 354, at: WAR, live: false }, through, {
+      scans: key === "start" ? [{ uid: 1, shielding: 1, scanAt: at("09:40") }] : null,
+    });
+    const t = WORKSPACE_DICTIONARIES.en;
+    return itemsOf({ map, t, language: "en", zone: "Etc/GMT+2" }).map((i) => i.line);
+  };
+  const reading = (kind: "start" | "sample", time: string, kills: [number, number]) => ({
+    kind,
+    at: at(time),
+    members: [m(1, "Alder", 400, kills[0]), m(2, "Birch", null, kills[1])],
+  });
+  const start = reading("start", "12:00", [10, 10]);
+
+  it("say no kills once, and no zero beside it", () => {
+    const [none, some] = lines([
+      start,
+      reading("sample", "14:15", [10, 15]),
+      reading("sample", "14:30", [10, 25]),
+    ]);
+    expect(none).toBe("Last known place: X 400, Y 400 · No kills gained");
+    expect(some).toBe(
+      "no place stored at this reading · 1 to 15 kills gained · +15 kills since Start · +10 since the previous reading",
+    );
+  });
+
+  it("write nothing since a previous reading that is not there, nor any kills at Start", () => {
+    const joined = { ...reading("sample", "14:15", [15, 15]), members: [m(3, "Cedar", 500, 99)] };
+    const [, , cedar] = lines([
+      start,
+      { ...joined, members: [...reading("sample", "14:15", [15, 15]).members, ...joined.members] },
+    ]);
+    expect(lines([start, reading("sample", "14:15", [15, 10])])[0]).toContain("+5 kills since");
+    expect(cedar ?? "").not.toContain("+0");
+    expect(lines([start, reading("sample", "14:15", [15, 10])], "start")).toEqual([
+      "Last known place: X 400, Y 400 · shield seen, shield scan of Sat, Nov 21, 07:40 ST",
+      "no place stored at this reading",
+    ]);
+  });
+});
+
 describe("the KvK map card", () => {
   it("always shows the note, outside anything to open, and says when the tracker was read", () => {
     for (const language of ["en", "pt-BR", "fr"] as const) {
@@ -85,6 +129,19 @@ describe("the KvK map card", () => {
     expect(html).toContain("Tracker read at Sat, Nov 21, 14:00 ST. This is not the time of");
     expect(html).toContain("Kills are counted from the Start reading (10:00 ST).");
     expect(html).not.toMatch(/Where members were|Places as of|End reading\b|Near|Mid-way|distance/);
+  });
+
+  it("opens with nobody selected, with the rest under the map and the castle form closed", () => {
+    const html = card({ more: { clusters: [], clustersAt: null } });
+    expect(html).toMatch(/aria-live="polite"[^>]*>Tap a house or use Find<\/p>/);
+    expect(html).not.toMatch(/data-selected|stroke-seal/);
+    const plot = html.indexOf("data-level");
+    for (const above of ["Tracker read at", "data-note"])
+      expect(html.indexOf(above)).toBeLessThan(plot);
+    for (const below of ["Kills are counted from", "Shields are not shown", "Fit centres the map"])
+      expect(html.indexOf(below)).toBeGreaterThan(plot);
+    expect(html).toMatch(/<details class="[^"]*"><summary[^>]*>Castle point \(optional\)/);
+    expect(html).not.toMatch(/<details[^>]* open/);
   });
 
   it("puts the KvK and the reading in every link, with the other levels kept", () => {
@@ -115,9 +172,7 @@ describe("the KvK map card", () => {
       /<details class="group\/set ph-no-capture[^>]*><summary[^>]*>No place stored at this reading \(1\)/,
     );
     expect(html).toContain("Not read at this time (1)");
-    expect(html).toMatch(
-      /Alder<\/span> · Last known place: X 410, Y 410 · .*\+5 kills since Start/,
-    );
+    expect(html).toContain("1 member with a last known place.");
   });
 
   it("says when a KvK is running, has no usable End, or has no such reading", () => {
@@ -138,7 +193,7 @@ describe("the KvK map card", () => {
     const later = { ...SAMPLE, members: [m(1, "Alder", null, 25)] };
     const never = card({ readings: [none, later] });
     expect(never).toContain("No places were stored for this KvK.");
-    expect(never).toMatch(/no place stored at this reading · .*\+15 kills since Start/);
+    expect(never).toContain("1 member".replace("1 member", "0 members with a last known place."));
     expect(never).toContain("data-castle");
     expect(never).not.toMatch(/NaN|Infinity/);
     expect(card({ readings: [START, later] })).toContain("Places were not stored at this reading.");
@@ -152,7 +207,6 @@ describe("the KvK map card", () => {
     const scans = [{ uid: 1, shielding: 1, scanAt: at("09:40") }];
     const before = card({ key: "start", more: { scans } });
     expect(before).toContain("Shield seen (ring, with the scan’s time in ST)");
-    expect(before).toContain("shield seen, shield scan of Sat, Nov 21, 07:40 ST");
     expect(before).toContain("No reading");
     const after = card({ more: { scans: null } });
     expect(after).toContain("Shields are not shown after the war starts.");

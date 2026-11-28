@@ -8,17 +8,15 @@
 // the house it is on, else to the label it is on, else to the one mark within reach. The note that says what
 // a place is stays beside the plot. No path, arrow or ring joins or measures places. The plot is aria-hidden
 // (the readout, the lists and the sheet say the same) and, with the sheet, inside ph-no-capture.
+// The drawing is KvkMapArt.tsx; this file is what moves and is tapped.
 import { useEffect, useReducer, useRef, type PointerEvent, type RefObject } from "react";
 
 import { useReadoutAt } from "@/app/_ui/charts/Readout";
-import { CastleGlyph, HouseGlyph, ShieldBubble } from "@/lib/brand/components/MapGlyphs";
 import { fill } from "@/lib/words";
 
+import { HOUSE, RING } from "./kvk-map-art-size";
 import {
-  CASTLE,
   HIT,
-  HOUSE,
-  RING,
   START,
   alongAxis,
   axisOf,
@@ -27,133 +25,87 @@ import {
   labelsOf,
   linesOf,
   markersOf,
+  placeOf,
   project,
   sceneStep,
   type Axis,
-  type Box,
-  type Mark,
+  type LabelBox,
   type Marker,
-  type Point,
   type SceneAction,
   type SceneData,
   type SceneDot,
   type SceneState,
 } from "./kvk-map-view";
-import { Chips, Controls, ScenePick, type Props, type SceneWords } from "./KvkMapControls";
+import {
+  Castle,
+  Cluster,
+  CLUSTER_LABEL,
+  GROUND,
+  Group,
+  GroupCount,
+  House,
+  KillsMark,
+  LABEL,
+  Selected,
+} from "./KvkMapArt";
+import { Controls, Filters, ScenePick, type Props, type SceneWords } from "./KvkMapControls";
 
 export type { SceneWords };
 
 /** A drag starts past this many pixels; a shorter move is a tap. */
 const SLOP = 6;
-const HALO =
-  "[text-shadow:0_0_2px_var(--color-paper),0_0_2px_var(--color-paper),0_0_3px_var(--color-paper)]";
-
-/** The kills band's mark at a house's corner: plum and larger for more, hollow for none. */
-function BandMark({ band, cx, cy }: { band: Mark; cx: number; cy: number }) {
-  const [x, y] = [cx + HOUSE / 2, cy - HOUSE / 2];
-  if (band === "none")
-    return <circle cx={x} cy={y} r={1.3} className="fill-paper stroke-ink" strokeWidth={0.5} />;
-  if (band === "fewer") return <circle cx={x} cy={y} r={1.2} className="fill-ink/60" />;
-  if (band === "more") return <circle cx={x} cy={y} r={1.8} className="fill-plum" />;
-  return null;
-}
-
-/** A member's house on a paper disc, so it stays clear over the castle, with a ring for a shield seen. */
-export function Member({ shield, cx, cy }: { shield: boolean } & Point) {
-  return (
-    <>
-      <circle cx={cx} cy={cy} r={HOUSE * 0.75} className="fill-paper/85" />
-      {shield && <ShieldBubble cx={cx} cy={cy} size={RING} className="text-plum" />}
-      <HouseGlyph cx={cx} cy={cy} size={HOUSE} className="text-ink" />
-    </>
-  );
-}
-
-/** Several members too close together to tap apart: a house in a drawn disc; its count is HTML (D68). */
-export function Group({ cx, cy }: Point) {
-  return (
-    <>
-      <circle cx={cx} cy={cy} r={RING / 2} className="fill-paper stroke-ink" strokeWidth={0.6} />
-      <HouseGlyph cx={cx} cy={cy - 2} size={HOUSE * 0.8} className="text-ink" />
-    </>
-  );
-}
-
 /** What a tap on a mark does, read from the element: the readout's member, or a group to choose from. */
 const targetOf = (m: Marker) =>
   m.members.length === 1 ? { "data-at": m.members[0] } : { "data-group": m.members.join(",") };
 
-/** The other alliances' muted discs and "TAG · n", at the centre of their members' last known places. */
-function Clusters({ data, at }: { data: SceneData; at: (x: number, y: number) => Point }) {
-  return data.clusters.map((c, i) => {
-    const p = at(c.x, c.y);
-    return (
-      <span
-        key={i}
-        className={`pointer-events-none absolute -translate-x-1/2 text-xs whitespace-nowrap text-ink/70 ${HALO}`}
-        style={{
-          left: `${Math.min(92, Math.max(8, p.cx))}%`,
-          top: `${Math.min(95, Math.max(2, p.cy + 3.5))}%`,
-        }}
-      >
-        <bdi translate="no">{c.label}</bdi>
-      </span>
-    );
-  });
-}
+const seenShield = (d: SceneDot, data: SceneData, state: SceneState) =>
+  state.layers.shields && data.shields && d.shield === "on";
 
 /** One mark's drawing, inside its 45 px tap target. */
-function MarkGlyph({
-  mark,
-  data,
-  state,
-  chosen,
-}: {
-  mark: Marker;
-  data: SceneData;
-  state: SceneState;
-  chosen: boolean;
-}) {
+function MarkGlyph(props: { mark: Marker; data: SceneData; state: SceneState; chosen: boolean }) {
+  const { mark, data, state, chosen } = props;
   const p = { cx: mark.cx, cy: mark.cy };
   const d = data.dots[mark.members[0] as number] as SceneDot;
-  const single = mark.members.length === 1;
-  const shield = state.layers.shields && data.shields && d.shield === "on";
+  const shield = seenShield(d, data, state);
   return (
     <g {...targetOf(mark)} className="pointer-events-auto cursor-pointer">
-      {single ? (
+      {mark.members.length === 1 ? (
         <g data-glyph={shield ? "shield" : "house"}>
-          <Member shield={shield} {...p} />
-          {state.layers.kills && data.hasGains && <BandMark band={d.band} {...p} />}
+          <House shield={shield} {...p} />
+          {state.layers.kills && data.hasGains && <KillsMark band={d.band} {...p} />}
         </g>
       ) : (
         <Group {...p} />
       )}
       {chosen && (
-        <circle {...p} r={RING / 2 + 0.6} className="fill-none stroke-seal" strokeWidth={0.6} />
+        <g data-selected="">
+          <Selected {...p} />
+        </g>
       )}
       <circle {...p} r={HIT / 2} className="fill-transparent" />
     </g>
   );
 }
 
-/** A single member's label: the name, kills and shield time, one line each. */
-function Label({
-  box,
-  lines,
-  i,
-  chosen,
-}: {
-  box: Box;
-  lines: string[];
-  i: number;
-  chosen: boolean;
-}) {
+/** A label, its text held to the side of its box that faces its mark. A member's label is a tap target of
+ * its own (`at`); another alliance's is not. */
+function Label(props: { box: LabelBox; lines: string[]; at?: number; chosen?: boolean }) {
+  const { box, lines, at, chosen = false } = props;
+  const { x, y, w, h, ax, ay } = box;
+  const look =
+    at === undefined ? `pointer-events-none ${CLUSTER_LABEL}` : `cursor-pointer ${LABEL}`;
   return (
     <span
-      data-at={i}
+      data-at={at}
       data-label=""
-      className={`absolute cursor-pointer text-center text-xs leading-tight ${HALO} ${chosen ? "font-semibold" : ""}`}
-      style={{ left: `${box.x}%`, top: `${box.y}%`, width: `${box.w}%` }}
+      className={`absolute w-max ${look} ${chosen ? "font-semibold" : ""}`}
+      style={{
+        left: `${x + ax * w}%`,
+        top: `${y + ay * h}%`,
+        maxWidth: `${w}%`,
+        transform: `translate(${-ax * 100}%, ${-ay * 100}%)`,
+        textAlign: ax === 0 ? "left" : ax === 1 ? "right" : "center",
+      }}
     >
       {lines.map((line, n) => (
         <bdi key={n} translate="no" className="block truncate">
@@ -172,47 +124,46 @@ function Field({ data, state }: Pick<Props, "data" | "state">) {
   const to = project(f);
   const castle = to(data.castle.x, data.castle.y);
   const marks = markersOf(data, f, state.filters);
+  const clusters = data.clusters.map((c) => ({ ...to(c.x, c.y), label: c.label }));
   const isChosen = (m: Marker) => at !== null && m.members.includes(at);
-  const lines = marks.map((m) =>
-    m.members.length === 1
-      ? linesOf(data.dots[m.members[0] as number] as SceneDot, data, state.layers)
-      : [],
-  );
-  const boxes = labelsOf(lines, marks, castle, marks.findIndex(isChosen));
+  const firstOf = (m: Marker) => data.dots[m.members[0] as number] as SceneDot;
+  const kindOf = (m: Marker) =>
+    m.members.length > 1 ? "group" : seenShield(firstOf(m), data, state) ? "shield" : "house";
+  // One set of rules for every label: a member's and another alliance's.
+  const lines = [
+    ...marks.map((m) => (m.members.length > 1 ? [] : linesOf(firstOf(m), data, state.layers))),
+    ...clusters.map((c) => [c.label]),
+  ];
+  const places = [
+    ...marks.map((m) => placeOf(m, kindOf(m), isChosen(m))),
+    ...clusters.map((c) => placeOf(c, "cluster")),
+  ];
+  const boxes = labelsOf(lines, places, castle, marks.findIndex(isChosen));
   return (
     <>
       <svg viewBox="0 0 100 100" className="pointer-events-none absolute inset-0 size-full">
         <g data-castle="">
-          <CastleGlyph {...castle} size={CASTLE} className="text-ink/60" />
+          <Castle {...castle} />
         </g>
-        {data.clusters.map((c, i) => (
-          <circle
-            key={i}
-            {...to(c.x, c.y)}
-            r={3.2}
-            className="fill-ink/15 stroke-ink/40"
-            strokeWidth={0.4}
-          />
+        {clusters.map((c, i) => (
+          <g key={i} data-cluster="">
+            <Cluster cx={c.cx} cy={c.cy} />
+          </g>
         ))}
         {marks.map((m) => (
           <MarkGlyph key={m.members[0]} mark={m} chosen={isChosen(m)} {...{ data, state }} />
         ))}
       </svg>
-      <Clusters data={data} at={to} />
-      {marks.map((m, n) => {
-        const box = boxes[n];
-        const i = m.members[0] as number;
-        if (m.members.length > 1)
-          return (
-            <span
-              key={i}
-              className="pointer-events-none absolute -translate-x-1/2 text-xs leading-none font-semibold tabular-nums"
-              style={{ left: `${m.cx}%`, top: `${m.cy + 0.6}%` }}
-            >
-              {m.members.length}
-            </span>
-          );
-        return box && <Label key={i} box={box} lines={lines[n] ?? []} i={i} chosen={isChosen(m)} />;
+      {marks.map(
+        (m) =>
+          m.members.length > 1 && (
+            <GroupCount key={m.members[0]} cx={m.cx} cy={m.cy} n={m.members.length} />
+          ),
+      )}
+      {boxes.map((box, n) => {
+        const mark = marks[n];
+        const on = mark ? { at: mark.members[0] as number, chosen: isChosen(mark) } : {};
+        return box && <Label key={n} box={box} lines={lines[n] ?? []} {...on} />;
       })}
       {/* The drawn marks again as targets, above the labels: a tap on a house is always that house. */}
       <svg viewBox="0 0 100 100" className="pointer-events-none absolute inset-0 size-full">
@@ -314,7 +265,7 @@ function Plot({ data, state, dispatch }: Omit<Props, "words">) {
       ref={ref}
       aria-hidden="true"
       data-level={state.view.level}
-      className="relative mt-2 aspect-square w-full max-w-md touch-pan-y overflow-hidden border border-rule select-none"
+      className={`relative mt-1 aspect-square w-full max-w-md touch-pan-y overflow-hidden select-none ${GROUND}`}
       onPointerDown={down}
       onPointerMove={move}
       onPointerUp={up}
@@ -362,20 +313,23 @@ export function SceneView(props: Props) {
   const { data, words, state, dispatch } = props;
   return (
     <>
-      <Controls {...props} />
-      <Chips {...props} />
-      <NoMatch {...props} />
-      <div className="mt-2 gap-x-4 sm:flex sm:items-start">
-        <p data-note="" className="text-body-sm font-medium sm:order-last sm:mt-2 sm:flex-1">
+      <div className="gap-x-4 sm:flex sm:items-start">
+        <p
+          data-note=""
+          className="text-body-sm leading-snug font-medium sm:order-last sm:mt-2 sm:flex-1"
+        >
           {words.note}
         </p>
         <div className="w-full max-w-md">
+          <Controls {...props} />
+          <NoMatch {...props} />
           <Plot data={data} state={state} dispatch={dispatch} />
           <p className="mt-1 text-body-sm text-ink/80 tabular-nums">
             {fill(words.axes, edgesOf(frameIn(state.view, data)))}
           </p>
         </div>
       </div>
+      <Filters {...props} />
       <ScenePick {...props} />
     </>
   );

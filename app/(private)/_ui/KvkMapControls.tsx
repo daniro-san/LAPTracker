@@ -1,8 +1,8 @@
 "use client";
 
-// The KvK map scene's controls (issue 817; D163 amendment 2026-11-28f): Fit, +, −, Find (each 44 px), the
-// layers and filters the reading has, the list to choose from in a tapped group, and a member's sheet: their
-// facts, the note on what a place is, their timeline (read when the sheet opens, for that member only) and
+// The KvK map scene's controls (issue 817; D163 amendment 2026-11-28f): Fit, +, −, Find and
+// Names in one row (each 44 px) over the map, the other layers and the filters under it, the list to choose from in a tapped group, and a member's sheet: their
+// facts, their timeline (read when the sheet opens, for that member only) and
 // the member card's link. Find also moves the readout to its member, and says why one has no marker. Nothing
 // is hover-only; every word comes from the server.
 import { useEffect, useState, type Dispatch } from "react";
@@ -26,10 +26,10 @@ import {
 } from "./kvk-map-view";
 
 const BUTTON =
-  "tint-button inline-flex min-h-11 min-w-11 items-center justify-center px-3 font-semibold disabled:opacity-40";
+  "tint-button inline-flex min-h-11 min-w-11 items-center justify-center px-2 text-body-sm font-semibold disabled:opacity-40";
 
 export interface SceneWords {
-  /** What a last known place is and is not: always beside the plot, and in the sheet. */
+  /** What a last known place is and is not: always beside the plot. */
   note: string;
   fit: string;
   zoomIn: string;
@@ -113,12 +113,28 @@ function Find({ data, words, dispatch }: Pick<Props, "data" | "words" | "dispatc
   );
 }
 
-/** Fit, +, −, Find: 44 px each. */
+/** A layer's on/off chip. */
+function LayerChip(props: Pick<Props, "words" | "state" | "dispatch"> & { layer: keyof Layers }) {
+  const { words, state, dispatch, layer } = props;
+  return (
+    <button
+      type="button"
+      aria-pressed={state.layers[layer]}
+      data-layer={layer}
+      className={chip(state.layers[layer])}
+      onClick={() => dispatch({ type: "layer", key: layer })}
+    >
+      {words.layers[layer]}
+    </button>
+  );
+}
+
+/** Fit, +, −, Find and Names: 44 px each, in one row where they fit. */
 export function Controls({ data, words, state, dispatch }: Props) {
   const [finding, setFinding] = useState(false);
   return (
     <>
-      <div className="mt-2 flex flex-wrap items-center gap-1">
+      <div className="mt-1 flex flex-wrap items-center gap-1">
         <button
           type="button"
           className={BUTTON}
@@ -153,14 +169,16 @@ export function Controls({ data, words, state, dispatch }: Props) {
         >
           {words.find}
         </button>
+        <LayerChip layer="names" {...{ words, state, dispatch }} />
       </div>
       {finding && <Find data={data} words={words} dispatch={dispatch} />}
     </>
   );
 }
 
-/** The layers (names; kills once there are gains; shields before the war) and, behind Filters, theirs. */
-export function Chips({ data, words, state, dispatch }: Props) {
+/** Under the map, behind Filters: the layers and filters of kills (once there are gains) and of shields
+ * (before the war); nothing when the reading has neither. */
+export function Filters({ data, words, state, dispatch }: Props) {
   const group = <T extends string>(
     head: string,
     type: "band" | "shield",
@@ -187,39 +205,21 @@ export function Chips({ data, words, state, dispatch }: Props) {
       </div>
     </fieldset>
   );
-  const layers = [
-    ...(data.shields ? (["shields"] as const) : []),
-    ...(data.hasGains ? (["kills"] as const) : []),
-    "names" as const,
-  ];
+  if (!data.hasGains && !data.shields) return null;
   return (
-    <>
-      <div className="mt-2 flex flex-wrap gap-2">
-        {layers.map((key) => (
-          <button
-            key={key}
-            type="button"
-            aria-pressed={state.layers[key]}
-            data-layer={key}
-            className={chip(state.layers[key])}
-            onClick={() => dispatch({ type: "layer", key })}
-          >
-            {words.layers[key]}
-          </button>
-        ))}
+    <details className="mt-1">
+      <summary className="tint-button flex min-h-11 cursor-pointer items-center font-semibold text-plum">
+        {words.filters}
+      </summary>
+      <div className="flex flex-wrap gap-2">
+        {data.shields && <LayerChip layer="shields" {...{ words, state, dispatch }} />}
+        {data.hasGains && <LayerChip layer="kills" {...{ words, state, dispatch }} />}
       </div>
-      {(data.hasGains || data.shields) && (
-        <details className="mt-2">
-          <summary className="tint-button flex min-h-11 cursor-pointer items-center font-semibold text-plum">
-            {words.filters}
-          </summary>
-          {data.hasGains &&
-            group(words.bandHead, "band", ["more", "fewer", "none", "unknown"], words.bands)}
-          {data.shields &&
-            group(words.shieldHead, "shield", ["on", "not_seen", "unknown"], words.shields)}
-        </details>
-      )}
-    </>
+      {data.hasGains &&
+        group(words.bandHead, "band", ["more", "fewer", "none", "unknown"], words.bands)}
+      {data.shields &&
+        group(words.shieldHead, "shield", ["on", "not_seen", "unknown"], words.shields)}
+    </details>
   );
 }
 
@@ -354,7 +354,6 @@ export function ScenePick({ data, words, state, dispatch }: Props) {
                 </div>
               ))}
             </dl>
-            <p className="text-body-sm">{words.note}</p>
             <h3 className="mt-3 font-semibold">{words.timeline.head}</h3>
             <MemberTimeline key={d.uid} data={data} words={words} uid={d.uid} />
             <a

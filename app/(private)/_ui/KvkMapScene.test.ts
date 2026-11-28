@@ -21,15 +21,12 @@ import {
   fitOf,
   frameIn,
   HIT,
-  keepOutOf,
-  labelsOf,
   markersOf,
   panned,
   project,
   sceneStep,
   START,
   zoomed,
-  type Box,
   type SceneData,
   type SceneState,
 } from "./kvk-map-view";
@@ -93,9 +90,6 @@ const step = (s: SceneState, ...actions: Parameters<typeof sceneStep>[2][]) =>
 /** The plot's own markup: from its level to the axes line under it. */
 const plotOf = (html: string) =>
   html.slice(html.indexOf("data-level="), html.indexOf("Map squares:"));
-const overlaps = (a: Box, b: Box) =>
-  a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
-
 describe("the castle and the fit view", () => {
   it("centres on the castle with everyone in view, also with nobody placed", () => {
     const f = fitOf(data);
@@ -122,9 +116,15 @@ describe("the castle and the fit view", () => {
     expect(plot).toContain("RIV · 94");
   });
 
-  it("has the note beside the plot and in the sheet, and nothing about distance", () => {
+  it("has the note once, beside the plot and outside anything to open, and nothing about distance", () => {
     const html = render(step(START, { type: "pick", i: 1 }));
-    expect(html.split(t["insights.map.note"].slice(0, 60))).toHaveLength(3);
+    expect(html.split(t["insights.map.note"].slice(0, 60))).toHaveLength(2);
+    expect(html.indexOf("data-note")).toBeLessThan(html.indexOf("data-level"));
+    // Fit, +, −, Find and Names are over the plot; the filters are under it, closed.
+    expect(html.indexOf('data-layer="names"')).toBeLessThan(html.indexOf("data-level"));
+    expect(html.indexOf('<details class="mt-1"><summary')).toBeGreaterThan(
+      html.indexOf("Map squares:"),
+    );
     expect(html).not.toMatch(/distance|Near|Mid-way|Far\b/);
   });
 });
@@ -175,23 +175,11 @@ describe("the groups", () => {
     });
   });
 
-  it("take no label over another label or another mark", () => {
-    const d = crowd(7);
-    const marks = markersOf(d, { cx: 500, cy: 500, span: 400 }, START.filters);
-    const boxes = labelsOf(
-      marks.map((g) => (g.members.length === 1 ? ["Invented name", "+1.2K"] : [])),
-      marks,
-      { cx: 50, cy: 50 },
-    );
-    const drawn = boxes.filter((b) => b !== null);
-    expect(drawn.length).toBeGreaterThan(0);
-    drawn.forEach((a, i) => drawn.slice(i + 1).forEach((b) => expect(overlaps(a, b)).toBe(false)));
-  });
-
-  it("keep a label off the castle while another spot is free", () => {
-    const castle = { cx: 50, cy: 50 };
-    const [box] = labelsOf([["Ash"]], [{ cx: 68, cy: 50 }], castle);
-    expect(box && overlaps(box, keepOutOf(castle))).toBe(false);
+  it("draws a cluster's label only with its whole disc in the plot", () => {
+    const at = (x: number) =>
+      plotOf(render(START, { ...data, clusters: [{ label: "MSH · 8", x, y: 620 }] }));
+    expect(at(600)).toContain("MSH · 8");
+    expect(at(90_000)).not.toContain("MSH · 8");
   });
 });
 
@@ -286,21 +274,27 @@ describe("moving the map", () => {
     expect(cedar.filters.band).toEqual(["more"]);
   });
 
-  it("marks the readout's member, alone or in a group", () => {
-    const inReadout = (state: SceneState) =>
-      plotOf(
-        renderToStaticMarkup(
-          createElement(Readout, {
-            id: "kvk-map",
-            items: data.dots.map((d) => ({ id: d.uid, label: d.name, line: "" })),
-            initial: 2,
-            words: { earlier: "‹", later: "›" },
-            children: createElement(SceneView, { data, words, state, dispatch: () => undefined }),
-          }),
-        ),
+  it("opens with nobody selected, and marks whoever is, alone or in a group, with two rings and no red", () => {
+    const inReadout = (state: SceneState, initial: number | null) =>
+      renderToStaticMarkup(
+        createElement(Readout, {
+          id: "kvk-map",
+          items: data.dots.map((d) => ({ id: d.uid, label: d.name, line: "" })),
+          initial,
+          prompt: t["insights.map.prompt"],
+          words: { earlier: "‹", later: "›" },
+          children: createElement(SceneView, { data, words, state, dispatch: () => undefined }),
+        }),
       );
-    for (const state of [START, step(START, { type: "in" })])
-      expect(inReadout(state).match(/stroke-seal/g)).toHaveLength(1);
+    for (const state of [START, step(START, { type: "in" })]) {
+      const none = inReadout(state, null);
+      expect(none).not.toContain("data-selected");
+      expect(none).toContain("Tap a house or use Find");
+      const one = inReadout(state, 2);
+      expect(one.match(/data-selected/g)).toHaveLength(1);
+      expect(one).toMatch(/data-selected=""><circle[^>]*stroke-plum[^>]*><\/circle><circle/);
+      expect(one).not.toContain("stroke-seal");
+    }
   });
 
   it("zooms round the fingers, back out to Fit, and stays on the grid", () => {

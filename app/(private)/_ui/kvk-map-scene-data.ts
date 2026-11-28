@@ -70,6 +70,10 @@ function shieldText(d: KvkMapDot, { map, t, language, zone }: Ctx): string | nul
   });
 }
 
+/** Kills since the previous reading, when that says something: not without one, nor a second zero. */
+export const sincePrevOf = (m: Member): number | null =>
+  m.sincePrev !== null && (m.sincePrev > 0 || (m.gain ?? 0) > 0) ? m.sincePrev : null;
+
 /** A member's sheet rows. */
 function factsOf(m: Member, ctx: Ctx): [string, string][] {
   const { map, t, language, zone } = ctx;
@@ -83,7 +87,7 @@ function factsOf(m: Member, ctx: Ctx): [string, string][] {
     [t["insights.map.sheet.read"], when(shownOf(map).at)],
     [t["insights.map.sheet.might"], m.might === null ? none : compact(m.might, language)],
     [t["insights.map.sheet.gained"], shownOf(map).kind === "start" ? null : known(m.gain)],
-    [t["insights.map.sheet.sincePrev"], map.chosen === 0 ? null : known(m.sincePrev)],
+    [t["insights.map.sheet.sincePrev"], sincePrevOf(m) === null ? null : known(m.sincePrev)],
     [t["insights.map.sheet.shield"], shield],
     [t["insights.map.sheet.seen"], m.lastSeen ? when(m.lastSeen) : none],
   ];

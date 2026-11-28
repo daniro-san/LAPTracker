@@ -7,7 +7,7 @@ export const insightsMapEn = {
   "insights.map.head": "KvK map: last known places",
   "insights.map.none": "No KvK readings are stored for this alliance yet.",
   "insights.map.note":
-    "Last known places, not live positions. Each is the last place the tracker returned. It may come from an older map scan, can be hours old and can repeat from one reading to the next. It may be on another server. It does not show where the member was at that time, where a kill happened or whether the member fought.",
+    "Last known places: each is the last one the tracker returned. It may come from an older map scan, can be hours old, can repeat from one reading to the next and may be on another server. It does not show where the member was at that time, where a kill happened or whether the member fought.",
   "insights.map.read": "Tracker read at {date}, {time} ST. This is not the time of the places.",
   "insights.map.event.label": "KvK",
   "insights.map.event.running": "{date} (running)",
@@ -16,15 +16,15 @@ export const insightsMapEn = {
   "insights.map.event.empty": "No readings of this KvK are stored.",
   "insights.map.readingMissing": "This KvK has no such reading. Its newest reading is shown.",
   "insights.map.noEnd": "This KvK has no usable End reading. Its newest reading is from {time} ST.",
-  "insights.map.live": "The KvK is still running. Kills so far, as of {time} server time (ST).",
+  "insights.map.live": "Kills so far, as of {time} server time (ST).",
   "insights.map.baseline": "Kills are counted from the Start reading ({time} ST).",
   "insights.map.noBaseline":
     "This alliance’s Start was not read, so kills since Start are not known.",
   "insights.map.noPlaces.event": "No places were stored for this KvK.",
   "insights.map.noPlaces.reading": "Places were not stored at this reading.",
   "insights.map.noPlaces.notRead": "The alliance was not read at this time.",
-  "insights.map.based.one": "KvK {date}: {n} member with a last known place.",
-  "insights.map.based.other": "KvK {date}: {n} members with a last known place.",
+  "insights.map.based.one": "{n} member with a last known place.",
+  "insights.map.based.other": "{n} members with a last known place.",
   "insights.map.axes": "Map squares: X {x1} to {x2}, Y {y1} to {y2}.",
   "insights.map.tap":
     "Fit centres the map on the castle. Tap a house to see whose it is, or a number to choose from the members there. Use +, two fingers or Find to go close up.",
@@ -53,6 +53,7 @@ export const insightsMapEn = {
   "insights.map.why.notRead": "not read at this time",
   "insights.map.list.noPlace": "No place stored at this reading ({n})",
   "insights.map.list.notRead": "Not read at this time ({n})",
+  "insights.map.prompt": "Tap a house or use Find",
   "insights.map.prev": "Previous member by name",
   "insights.map.next": "Next member by name",
   "insights.map.castle.head": "Castle point (optional)",
@@ -116,8 +117,8 @@ export const insightsMapPt: MapWords = {
   "insights.map.head": "Mapa da KvK: últimos lugares conhecidos",
   "insights.map.none": "Ainda não há leituras de KvK guardadas para esta aliança.",
   "insights.map.note":
-    "Últimos lugares conhecidos, não posições ao vivo. Cada um é o último lugar que o rastreador devolveu. Pode vir de uma varredura mais antiga do mapa, ter horas e se repetir de uma leitura para outra. Pode ser em outro servidor. Não mostra onde o membro estava naquela hora, onde um abate aconteceu nem se o membro lutou.",
-  "insights.map.read": "Rastreador lido em {date}, {time} ST. Essa não é a hora dos lugares.",
+    "Últimos lugares conhecidos: cada um é o último que o rastreador devolveu. Pode vir de uma varredura mais antiga do mapa, ter horas, repetir-se de uma leitura para outra e ser em outro servidor. Não mostra onde o membro estava naquela hora, onde houve um abate nem se o membro lutou.",
+  "insights.map.read": "Rastreador lido em {date}, {time} ST. Não é a hora dos lugares.",
   "insights.map.event.label": "KvK",
   "insights.map.event.running": "{date} (em andamento)",
   "insights.map.event.missing": "Essa KvK não está disponível aqui, então nenhum mapa é mostrado.",
@@ -126,16 +127,15 @@ export const insightsMapPt: MapWords = {
   "insights.map.readingMissing": "Esta KvK não tem essa leitura. A mais recente é mostrada.",
   "insights.map.noEnd":
     "Esta KvK não tem leitura do Fim utilizável. A mais recente é das {time} ST.",
-  "insights.map.live":
-    "A KvK ainda está em andamento. Abates até agora, às {time} no horário do servidor (ST).",
+  "insights.map.live": "Abates até agora, às {time} no horário do servidor (ST).",
   "insights.map.baseline": "Os abates contam a partir da leitura do Início ({time} ST).",
   "insights.map.noBaseline":
     "O Início desta aliança não foi lido, então os abates desde o Início são desconhecidos.",
   "insights.map.noPlaces.event": "Nenhum lugar foi guardado para esta KvK.",
   "insights.map.noPlaces.reading": "Os lugares não foram guardados nesta leitura.",
   "insights.map.noPlaces.notRead": "A aliança não foi lida neste horário.",
-  "insights.map.based.one": "KvK de {date}: {n} membro com último lugar conhecido.",
-  "insights.map.based.other": "KvK de {date}: {n} membros com último lugar conhecido.",
+  "insights.map.based.one": "{n} membro com último lugar conhecido.",
+  "insights.map.based.other": "{n} membros com último lugar conhecido.",
   "insights.map.axes": "Quadrados do mapa: X de {x1} a {x2}, Y de {y1} a {y2}.",
   "insights.map.tap":
     "Ver tudo centraliza o mapa no castelo. Toque numa casa para ver de quem é, ou num número para escolher entre os membros ali. Use +, dois dedos ou Buscar para chegar perto.",
@@ -164,6 +164,7 @@ export const insightsMapPt: MapWords = {
   "insights.map.why.notRead": "não lido neste horário",
   "insights.map.list.noPlace": "Sem lugar guardado nesta leitura ({n})",
   "insights.map.list.notRead": "Não lidos neste horário ({n})",
+  "insights.map.prompt": "Toque numa casa ou use Buscar",
   "insights.map.prev": "Membro anterior pelo nome",
   "insights.map.next": "Próximo membro pelo nome",
   "insights.map.castle.head": "Ponto do castelo (opcional)",
@@ -225,7 +226,7 @@ export const insightsMapFr: MapWords = {
   "insights.map.head": "Carte de la KvK : derniers lieux connus",
   "insights.map.none": "Aucun relevé de KvK n’est encore enregistré pour cette alliance.",
   "insights.map.note":
-    "Derniers lieux connus, pas des positions en direct. Chacun est le dernier lieu renvoyé par le tracker. Il peut venir d’un scan plus ancien de la carte, dater de plusieurs heures et se répéter d’un relevé à l’autre. Il peut être sur un autre serveur. Il ne montre pas où était le membre à ce moment, où une élimination a eu lieu ni si le membre a combattu.",
+    "Derniers lieux connus : chacun est le dernier renvoyé par le tracker. Il peut venir d’un scan plus ancien de la carte, dater de plusieurs heures, se répéter d’un relevé à l’autre et être sur un autre serveur. Il ne montre ni où était le membre à ce moment, ni où une élimination a eu lieu, ni si le membre a combattu.",
   "insights.map.read": "Tracker consulté le {date}, {time} ST. Ce n’est pas l’heure des lieux.",
   "insights.map.event.label": "KvK",
   "insights.map.event.running": "{date} (en cours)",
@@ -236,16 +237,15 @@ export const insightsMapFr: MapWords = {
   "insights.map.readingMissing": "Cette KvK n’a pas ce relevé. Le plus récent est affiché.",
   "insights.map.noEnd":
     "Cette KvK n’a aucun relevé de fin utilisable. Le plus récent date de {time} ST.",
-  "insights.map.live":
-    "La KvK est encore en cours. Éliminations jusqu’ici, à {time}, heure du serveur (ST).",
+  "insights.map.live": "Éliminations jusqu’ici, à {time}, heure du serveur (ST).",
   "insights.map.baseline": "Les éliminations sont comptées depuis le relevé de début ({time} ST).",
   "insights.map.noBaseline":
     "Le début n’a pas été relevé pour cette alliance : les éliminations depuis le début sont inconnues.",
   "insights.map.noPlaces.event": "Aucun lieu n’a été enregistré pour cette KvK.",
   "insights.map.noPlaces.reading": "Les lieux n’ont pas été enregistrés à ce relevé.",
   "insights.map.noPlaces.notRead": "L’alliance n’a pas été relevée à ce moment.",
-  "insights.map.based.one": "KvK du {date} : {n} membre avec un dernier lieu connu.",
-  "insights.map.based.other": "KvK du {date} : {n} membres avec un dernier lieu connu.",
+  "insights.map.based.one": "{n} membre avec un dernier lieu connu.",
+  "insights.map.based.other": "{n} membres avec un dernier lieu connu.",
   "insights.map.axes": "Cases de la carte : X de {x1} à {x2}, Y de {y1} à {y2}.",
   "insights.map.tap":
     "Tout voir centre la carte sur le château. Touchez une maison pour voir à qui elle est, ou un nombre pour choisir parmi les membres. Utilisez +, deux doigts ou Chercher pour vous approcher.",
@@ -274,6 +274,7 @@ export const insightsMapFr: MapWords = {
   "insights.map.why.notRead": "pas relevé à ce moment",
   "insights.map.list.noPlace": "Aucun lieu enregistré à ce relevé ({n})",
   "insights.map.list.notRead": "Pas relevés à ce moment ({n})",
+  "insights.map.prompt": "Touchez une maison ou utilisez Chercher",
   "insights.map.prev": "Membre précédent par nom",
   "insights.map.next": "Membre suivant par nom",
   "insights.map.castle.head": "Point du château (facultatif)",
