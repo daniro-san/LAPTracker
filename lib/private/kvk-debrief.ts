@@ -14,7 +14,7 @@ import { recordFailure } from "../repo/auth-attempts";
 import { callsOfWeeks, newestMarks, type MarkRow } from "../repo/roll-call";
 import {
   endOfDayReads,
-  eventEndPlaces,
+  newestEndedEvent,
   recapKills,
   scheduledEventMight,
   type RecapMember,
@@ -146,17 +146,17 @@ export async function kvkDebriefView(
   { cfg, matchup }: { cfg: ScheduleConfig; matchup: boolean },
 ): Promise<KvkDebrief | null> {
   const zone = cfg.SERVER_TZ;
-  const end = await eventEndPlaces(db, access.unionId, new Date(now.getTime() - SINCE_MS));
-  if (!end) return null;
-  const day = dayIn(zone, end.at.getTime());
+  const at = await newestEndedEvent(db, access.unionId, new Date(now.getTime() - SINCE_MS));
+  if (!at) return null;
+  const day = dayIn(zone, at.getTime());
   if (!isKvkDay(day)) return null;
   const [recap, events, reads, prep] = await Promise.all([
-    recapKills(db, access.unionId, end.at, new Date(end.at.getTime() + 1)),
-    scheduledEventMight(db, access.unionId, end.at),
+    recapKills(db, access.unionId, at, new Date(at.getTime() + 1)),
+    scheduledEventMight(db, access.unionId, at),
     endOfDayReads(db, access.unionId, READS),
     prepOf(db, access, day, zone),
   ]);
-  const event = events.find((e) => e.at.getTime() === end.at.getTime());
+  const event = events.find((e) => e.at.getTime() === at.getTime());
   const opponent = opponentOf(matchup && event ? await eventMatchup(db, event.id) : null);
   const raid = opponent ? null : raidResultOf(await raidOpponentView(db, access, day, cfg, now));
   const names = namesOf(reads, recap);

@@ -5,7 +5,7 @@ import { clockIn, dayIn } from "./calendar-time";
 import { calendarDates } from "./calendar-words";
 import type { WorkspaceDictionary, WorkspaceLanguage } from "./dictionary";
 import { compact } from "./insights-format";
-import type { KvkStep, LastKnownPlace } from "./kvk-map-through";
+import type { KvkStep, LastKnownPlace, ReadingTime } from "./kvk-map-through";
 
 /** Reading, last known place (or why there is none), kills gained, might change. */
 export type TimelineRow = [string, string, string, string];
@@ -16,14 +16,12 @@ export function whenIn(zone: string, language: WorkspaceLanguage, at: Date) {
   return { date: calendarDates(language).short(on), time: clockIn(at.getTime(), zone, on).time };
 }
 
-/** A reading's short name in ST: "Start 14:00", "14:15", "End 16:02". */
-export function readingLabel(
-  r: Pick<KvkStep, "kind" | "at">,
-  t: WorkspaceDictionary,
-  zone: string,
-): string {
-  const time = clockIn(r.at.getTime(), zone, dayIn(zone, r.at.getTime())).time;
-  return fill(t[`insights.map.pick.${r.kind}`], { time });
+/** A reading's short name in ST: "Start 14:00", "14:15", "End 16:02" by the tracker's own time, or "Due
+ * 14:15" when it has none (no usable row, or no time sent). */
+export function readingLabel(r: ReadingTime, t: WorkspaceDictionary, zone: string): string {
+  const at = r.readAt ?? r.dueAt;
+  const time = clockIn(at.getTime(), zone, dayIn(zone, at.getTime())).time;
+  return fill(t[`insights.map.${r.readAt ? "pick" : "due"}.${r.kind}`], { time });
 }
 
 export const placeWords = (place: LastKnownPlace, t: WorkspaceDictionary): string =>

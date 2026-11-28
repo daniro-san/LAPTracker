@@ -5,18 +5,28 @@
 // where a kill happened or who fought, and nothing counts, filters, ranks or labels by distance (D163
 // amendment 2026-11-28f). Places come from the event's own rows only, never a daily read. Every member's
 // place is sent, and one member's timeline only when asked (`kvkTimeline`). Kills bands use one median for
-// every reading of the event, and there are none at Start. Before the war starts (`raidOf`), a shield is the
-// stored read with the newest map scan at or before the reading, with that scan's time; from the war's start
+// every reading of the event, and there are none at Start. A reading's time is the tracker's
+// own for this alliance (`readAt`), never our call's and never a place's. Surely before the war's start
+// (`raidOf`, `shieldNoteOf`), a shield is the stored read with the newest map scan at or before it, with
+// that scan's time; from the war's start
 // on there are none at all (D137). No reading is never "unshielded" (D75). Might and last seen come from the newest daily update, the other tracked alliances
 // (tag, members, centre only) from the daily rosters of that KvK's day, at the newest reading only. Places
 // and names never go to logs, analytics or AI.
 import { z } from "zod";
 
 import { dayIn } from "../calendar-time";
+import { FRESH_MAX_AGE_MS } from "../collector-rows";
 import type { Db } from "../db";
 import { nextReading } from "../live";
 import { recordFailure } from "../repo/auth-attempts";
-import { allianceEvents, eventReadings, type AllianceEvent } from "../repo/event-readings";
+import {
+  allianceEvents,
+  eventReadings,
+  memberReadings,
+  readingTimes,
+  type AllianceEvent,
+  type ReadingTime,
+} from "../repo/event-readings";
 import { mapClusters, type MapCluster } from "../repo/map-clusters";
 import { shieldScans, shieldSettingsOf, type ShieldScan } from "../repo/shield-checks";
 import { endOfDayReads, type RosterMember } from "../repo/workspace-rosters";
@@ -25,8 +35,10 @@ import { isKvkDay } from "../schedule";
 import { passWindows, raidOf, timesOf, type ShieldSuggestion } from "../shield-check";
 import type { WorkspaceAccess } from "./access";
 import {
+  readingsOf,
   stepsOf,
   throughOf,
+  type KvkReadings,
   type KvkStep,
   type KvkThrough,
   type ThroughMember,
@@ -36,6 +48,9 @@ import {
 /** The map's grid, and the castle's point on it when the workspace saved none (D163 amendment 2026-11-28f). */
 const GRID = { min: 1, max: 1000 } as const;
 const CASTLE_DEFAULT: CastlePoint = { x: 500, y: 500 };
+
+/** The window both limits below count in. */
+const WINDOW_MS = 15 * 60_000;
 
 /** One tick: a late End may still come this long after its window, and is looked for this often. */
 const TICK_EVERY_MS = 15 * 60_000;
@@ -76,8 +91,10 @@ export interface KvkMap extends Omit<KvkThrough, "members"> {
   /** The members with a place at this reading, then those without, each in name order. */
   dots: KvkMapDot[];
   absent: KvkMapAbsent[];
-  /** The reading is from before the war's start: shields are shown. After it, nothing about them is. */
+  /** The reading is surely from before the war's start: shields are shown. Else nothing about them is. */
   shields: boolean;
+  /** Why shields are not shown; null when they are, or when the reading has no usable row. */
+  shieldNote: ShieldNote | null;
   /** Not at Start, and someone gained kills by this reading: bands and kills are drawn. */
   hasGains: boolean;
   /** A finished KvK with no End reading of this alliance. */
@@ -89,6 +106,14 @@ export interface KvkMap extends Omit<KvkThrough, "members"> {
   clustersAt: Date | null;
   /** While the KvK runs: when the page looks for a new reading, from when it was rendered. */
   refresh: { at: Date; renderedAt: Date } | null;
+}
+
+/** "after": the war has started. "unsure": it may have, since the reading's time is not exact or not known. */
+export type ShieldNote = "after" | "unsure";
+
+/** What changes when a reading is stored, with no member: for the open map's own check. */
+export interface KvkMapList extends KvkReadings, Pick<KvkMap, "event" | "refresh"> {
+  events: ShownKvk[];
 }
 
 /** The KvKs the map can open, newest first, and the one it shows. */
@@ -104,6 +129,7 @@ export interface KvkMapMore {
   castle?: CastlePoint | null;
   /** The scans at this reading; null from the war's start on. */
   scans?: ShieldScan[] | null;
+  shieldNote?: ShieldNote | null;
   roster?: Pick<RosterMember, "uid" | "power" | "lastOnlineAt">[];
   clusters?: MapCluster[];
   clustersAt?: Date | null;
@@ -113,6 +139,23 @@ function bandOf(gain: number | null, median: number | null): KillBand | null {
   if (gain === null) return null;
   if (gain === 0) return "none";
   return median !== null && gain > median ? "more" : "fewer";
+}
+
+/**
+ * Whether a reading's shields may show (D163 amendment 2026-11-28f: before the war only). The tracker's time
+ * is up to 20 minutes before our call, which is made by the end of the run: both must be before the war.
+ */
+export function shieldNoteOf(r: ReadingTime, war: Date): ShieldNote | "shown" | null {
+  const start = war.getTime();
+  const read = r.readAt?.getTime() ?? null;
+  // A sample is never called before its slot. A Start or an End can be run early by hand (D163 28e).
+  const from = Math.max(r.kind === "sample" ? r.dueAt.getTime() : 0, read ?? 0);
+  if (from >= start) return "after";
+  if (!r.usable) return null;
+  if (read === null) return "unsure";
+  const ended = r.runEndedAt?.getTime() ?? Infinity;
+  const calledBy = Math.max(read, Math.min(ended, read + FRESH_MAX_AGE_MS));
+  return calledBy < start ? "shown" : "unsure";
 }
 
 /** Adds a member's band, shield scan and daily update figures. */
@@ -153,6 +196,7 @@ export function kvkMapOf(
       typeof m.place === "string" ? [{ ...memberOf(m), why: m.place }] : [],
     ),
     shields: Array.isArray(more.scans),
+    shieldNote: more.shieldNote ?? null,
     hasGains:
       readings[chosen]?.kind !== "start" && members.some((m) => m.gain !== null && m.gain > 0),
     noEnd: !event.live && readings.at(-1)?.kind !== "end",
@@ -211,50 +255,114 @@ async function mapOfKvk(
   if (!through || !shown) return null;
   const day = dayIn(zone, at.getTime());
   const { friday, kvk: war } = raidOf(day, { SERVER_TZ: zone });
-  const scansAt = async () => {
+  const note = shieldNoteOf(shown, war);
+  const scansAt = async (readAt: Date) => {
     const times = timesOf(await shieldSettingsOf(db, access.workspaceId));
     const { from } = passWindows(friday, { SERVER_TZ: zone }, times).night;
-    return shieldScans(db, access.unionId, { from, to: war }, shown.at);
+    return shieldScans(db, access.unionId, { from, to: war }, readAt);
   };
   const [castle, scans, [newest], others] = await Promise.all([
     castleOf(db, access.workspaceId),
-    shown.at < war ? scansAt() : null,
+    note === "shown" && shown.readAt ? scansAt(shown.readAt) : null,
     endOfDayReads(db, access.unionId, 1),
     mapClusters(db, access.unionId, day),
   ]);
   return kvkMapOf({ id, at, live }, through, {
     castle,
     scans,
+    shieldNote: note === "shown" ? null : note,
     roster: newest?.members ?? [],
     clusters: others.clusters,
     clustersAt: others.at,
   });
 }
 
+/** What the address asks for; a reading with no KvK beside it is not used: it could be another KvK's. */
+export interface KvkAsked {
+  event: number | null;
+  reading: string | null;
+}
+
+/** The address's KvK and reading, as `levelsOf` reads them. */
+export const askedOf = (levels: { mapEvent: string | null; reading: string | null }): KvkAsked => ({
+  event: levels.mapEvent === null ? null : Number(levels.mapEvent),
+  reading: levels.reading,
+});
+
+const keyOf = (asked: KvkAsked) => (asked.event === null ? null : asked.reading);
+
+/** While the KvK runs: when the next reading is due (by its slot), or the next tick. */
+function refreshOf(
+  { live, afterAt }: Kvk,
+  { readings }: KvkReadings,
+  now: Date,
+  everyMin: number,
+): KvkMap["refresh"] {
+  const last = readings.at(-1);
+  if (!live || !last) return null;
+  const next = nextReading(now, everyMin, afterAt, last.dueAt);
+  const at = next?.refreshAt ?? new Date(now.getTime() + TICK_EVERY_MS);
+  return { at, renderedAt: now };
+}
+
+/** The KvKs, and the one asked for: an id the list does not hold is none, never another one. */
+async function askedKvk(
+  db: Db,
+  access: WorkspaceAccess,
+  now: Date,
+  cfg: KvkMapConfig,
+  asked: KvkAsked,
+) {
+  const kvks = await kvksOf(db, access, now, cfg);
+  const events = kvks.map(({ id, at, live }) => ({ id, at, live }));
+  return { events, kvk: asked.event === null ? kvks[0] : kvks.find((e) => e.id === asked.event) };
+}
+
 /**
  * The own alliance's map as of `now`: the KvK `asked.event` names (an id the list does not hold shows
  * nothing), else the newest, at the reading `asked.reading` names, else its newest (its End once stored).
- * A reading with no KvK in the address is not used: it could be another KvK's. While the KvK runs, the page
- * looks again when the next reading is due, or at the next tick.
  */
 export async function kvkMapView(
   db: Db,
   access: WorkspaceAccess,
   now: Date,
   cfg: KvkMapConfig,
-  asked: { event: number | null; reading: string | null } = { event: null, reading: null },
+  asked: KvkAsked = { event: null, reading: null },
 ): Promise<KvkMapView> {
-  const kvks = await kvksOf(db, access, now, cfg);
-  const events = kvks.map(({ id, at, live }) => ({ id, at, live }));
-  const kvk = asked.event === null ? kvks[0] : kvks.find((e) => e.id === asked.event);
+  const { events, kvk } = await askedKvk(db, access, now, cfg, asked);
   if (!kvk) return { events, found: asked.event === null, map: null };
-  const key = asked.event === null ? null : asked.reading;
-  const map = await mapOfKvk(db, access, kvk, key, cfg.zone);
-  const last = map?.readings.at(-1);
-  if (!map || !last || !kvk.live) return { events, found: true, map };
-  const next = nextReading(now, cfg.everyMin, kvk.afterAt, last.at);
-  const at = next?.refreshAt ?? new Date(now.getTime() + TICK_EVERY_MS);
-  return { events, found: true, map: { ...map, refresh: { at, renderedAt: now } } };
+  const map = await mapOfKvk(db, access, kvk, keyOf(asked), cfg.zone);
+  const refresh = map && refreshOf(kvk, map, now, cfg.everyMin);
+  return { events, found: true, map: map && { ...map, refresh } };
+}
+
+/** The same KvK and readings with no member (two small statements); null when there is nothing to show. */
+export async function kvkMapList(
+  db: Db,
+  access: WorkspaceAccess,
+  now: Date,
+  cfg: KvkMapConfig,
+  asked: KvkAsked,
+): Promise<KvkMapList | null> {
+  const { events, kvk } = await askedKvk(db, access, now, cfg, asked);
+  if (!kvk) return null;
+  const shown = readingsOf(await readingTimes(db, access.unionId, kvk.id), keyOf(asked));
+  if (!shown) return null;
+  const event = { id: kvk.id, at: kvk.at, live: kvk.live };
+  return { events, event, ...shown, refresh: refreshOf(kvk, shown, now, cfg.everyMin) };
+}
+
+/** At most this many timelines per workspace per 15 minutes: far above officers tapping through a map. */
+const TIMELINES = 600;
+
+/** Counts one timeline of the workspace; false once it is past TIMELINES in 15 minutes. */
+export async function timelineAllowed(
+  db: Db,
+  access: WorkspaceAccess,
+  now: Date,
+): Promise<boolean> {
+  const key = `kvk-timeline:ws:${access.workspaceId}`;
+  return (await recordFailure(db, key, WINDOW_MS, now)) <= TIMELINES;
 }
 
 /** What the timeline route takes: one of the map's KvKs and one member. */
@@ -272,7 +380,7 @@ export async function kvkTimeline(
 ): Promise<KvkStep[] | null> {
   const kvks = await kvksOf(db, access, now, cfg);
   if (!kvks.some((e) => e.id === event)) return null;
-  return stepsOf(await eventReadings(db, access.unionId, event), uid);
+  return stepsOf(await memberReadings(db, access.unionId, event, uid), uid);
 }
 
 const square = z.number().int().min(GRID.min).max(GRID.max);
@@ -286,7 +394,6 @@ export type CastleInput = z.infer<typeof castleInput>;
 
 /** At most this many saves per 15 minutes per workspace: far above a person typing a point. */
 const SAVES = 30;
-const WINDOW_MS = 15 * 60_000;
 
 export async function saveCastlePoint(
   db: Db,

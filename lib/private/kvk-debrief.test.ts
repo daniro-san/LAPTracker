@@ -1,12 +1,14 @@
 // Insights → KvK → Debrief (issue 872): each section from seeded data, no member who gained nothing named,
 // no debrief in an Origin of Chaos week, a card with no blocked roster key, and the own alliance only.
 // Against a real Postgres (PGlite). Invented names and places only.
+import { and, eq, inArray } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { TEST_ENV } from "../app-context.test-helpers";
 import type { Db } from "../db";
 import { openTestDb, truncateAll } from "../db.test-helpers";
 import { findBlockedKeys } from "../queries/blocked-keys";
+import { newestEndedEvent } from "../repo/workspace-rosters";
 import {
   allianceSnapshots,
   dailyRosters,
@@ -286,6 +288,42 @@ describe("kvkDebriefView", () => {
         matchup: true,
       }),
     ).toBeNull();
+  });
+
+  it("keeps the KvK of its rules: a newer event that breaks one never takes its place", async () => {
+    const newer = new Date(AT.getTime() + 24 * 3_600_000);
+    const latest = async () => {
+      const rows = await db.select({ id: events.id, at: events.eventAtUtc }).from(events);
+      return rows.find((r) => r.at.getTime() === newer.getTime())?.id ?? 0;
+    };
+    const chosen = () => newestEndedEvent(db, OURS, new Date(AT.getTime() - 3_600_000));
+    expect(await chosen()).toEqual(AT);
+    await event(newer);
+    expect(await chosen()).toEqual(newer);
+    const id = await latest();
+    for (const broken of [{ manual: true }, { isTest: true }, { visibility: "admin" as const }]) {
+      await db.update(events).set(broken).where(eq(events.id, id));
+      expect(await chosen(), JSON.stringify(broken)).toEqual(AT);
+      await db
+        .update(events)
+        .set({ manual: false, isTest: false, visibility: "history" })
+        .where(eq(events.id, id));
+    }
+    const ends = db
+      .select({ id: snapshots.id })
+      .from(snapshots)
+      .where(and(eq(snapshots.eventId, id), eq(snapshots.phase, "after")));
+    for (const broken of [{ isFresh: false }, { error: "upstream 500" }]) {
+      const end = inArray(allianceSnapshots.snapshotId, ends);
+      await db.update(allianceSnapshots).set(broken).where(end);
+      expect(await chosen(), JSON.stringify(broken)).toEqual(AT);
+      await db.update(allianceSnapshots).set({ isFresh: true, error: null }).where(end);
+    }
+    expect(await chosen()).toEqual(newer);
+    // Its End is one between windows (D160), then it has none; and nothing is older than `since`.
+    await db.update(snapshots).set({ betweenWindows: true }).where(inArray(snapshots.id, ends));
+    expect(await chosen()).toEqual(AT);
+    expect(await newestEndedEvent(db, OURS, new Date(AT.getTime() + 1))).toBeNull();
   });
 
   it("reads only the own alliance: its members and its Raid prep marks", async () => {

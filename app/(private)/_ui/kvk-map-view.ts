@@ -67,6 +67,8 @@ export interface SceneData {
   hasGains: boolean;
   /** Shields are drawn: before the war's start only. */
   shields: boolean;
+  /** The KvK and reading shown: a group's list closes when it changes. */
+  reading: string;
   /** The route and the KvK a member's timeline is read from; `newest` changes with a new reading. */
   timeline: { url: string; event: number; newest: string };
 }
@@ -93,8 +95,8 @@ export interface SceneState {
   filters: Filters;
   /** The member whose sheet is open, by uid, so it stays theirs when the reading changes. */
   selected: number | null;
-  /** The tapped group's members, by uid, while one is being chosen. */
-  group: number[] | null;
+  /** The tapped group's members, by uid, and the reading it was tapped at (see `groupOf`). */
+  group: { members: number[]; reading: string } | null;
 }
 
 const NO_FILTERS: Filters = { band: [], shield: [] };
@@ -259,6 +261,17 @@ export function markersOf(data: SceneData, f: Frame, filters: Filters): Marker[]
   return marks.filter((p) => p.cx >= -m && p.cx <= 100 + m && p.cy >= -m && p.cy <= 100 + m);
 }
 
+/** The tapped group's members (indexes in `dots`) while its list may show: at its own reading, and only
+ * while one mark still holds all of them; else null, so it never says members are together who are not. */
+export function groupOf(data: SceneData, s: SceneState): number[] | null {
+  if (!s.group || s.group.reading !== data.reading) return null;
+  const members = s.group.members.map((uid) => data.dots.findIndex((d) => d.uid === uid));
+  const mark = markersOf(data, frameIn(s.view, data), s.filters).find((m) =>
+    members.every((i) => m.members.includes(i)),
+  );
+  return mark ? members : null;
+}
+
 const toggled = <T>(list: T[], v: T) =>
   list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
 
@@ -309,7 +322,13 @@ export function sceneStep(data: SceneData, s: SceneState, a: SceneAction): Scene
     case "find":
       return found(data, s, a.i);
     case "group":
-      return { ...s, group: a.members.flatMap((i) => data.dots[i]?.uid ?? []) };
+      return {
+        ...s,
+        group: {
+          members: a.members.flatMap((i) => data.dots[i]?.uid ?? []),
+          reading: data.reading,
+        },
+      };
     case "close":
       return { ...s, selected: null, group: null };
     case "clear":

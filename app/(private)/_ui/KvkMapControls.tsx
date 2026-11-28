@@ -13,10 +13,12 @@ import { Sheet, type SheetWords } from "@/lib/brand/components/Sheet";
 import type { TimelineRow } from "@/lib/private/kvk-map-words";
 import { fill } from "@/lib/words";
 
+import { askTimeline } from "./kvk-map-live";
 import {
   canZoomIn,
   everyone,
   findOf,
+  groupOf,
   type Layers,
   type Mark,
   type SceneAction,
@@ -231,24 +233,10 @@ function MemberTimeline({ data, words, uid }: Pick<Props, "data" | "words"> & { 
   const [tries, setTries] = useState(0);
   const [got, setGot] = useState<Timeline | null>(null);
   const key = [event, uid, newest, tries].join("|");
-  useEffect(() => {
-    const stop = new AbortController();
-    const ask = async () => {
-      const res = await fetch(url, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ event, uid }),
-        signal: stop.signal,
-      });
-      return res.ok ? ((await res.json()) as { rows: TimelineRow[] }).rows : null;
-    };
-    void ask()
-      .catch(() => null)
-      .then((rows) => {
-        if (!stop.signal.aborted) setGot({ key, rows });
-      });
-    return () => stop.abort();
-  }, [url, event, uid, key]);
+  useEffect(
+    () => askTimeline({ url, event, uid }, (rows) => setGot({ key, rows })),
+    [url, event, uid, key],
+  );
   const w = words.timeline;
   if (got?.key !== key) return <p className="mt-1 text-body-sm">{w.loading}</p>;
   if (!got.rows)
@@ -300,13 +288,15 @@ function MemberTimeline({ data, words, uid }: Pick<Props, "data" | "words"> & { 
 }
 
 /** A tapped group's members, in name order, each a 44 px button that opens their sheet. */
-function GroupList({ data, state, dispatch }: Omit<Props, "words">) {
+function GroupList(props: Pick<Props, "data" | "dispatch"> & { members: number[] }) {
+  const { data, dispatch, members } = props;
   const go = useReadoutGo();
   return (
     <ul className="text-body-sm">
-      {everyone(data).map(
-        (m, i) =>
-          state.group?.includes(m.uid) && (
+      {members.map((i) => {
+        const m = data.dots[i];
+        return (
+          m && (
             <li key={m.uid} className="border-t border-rule first:border-t-0">
               <button
                 type="button"
@@ -320,8 +310,9 @@ function GroupList({ data, state, dispatch }: Omit<Props, "words">) {
                 <span className="tabular-nums">{m.kills}</span>
               </button>
             </li>
-          ),
-      )}
+          )
+        );
+      })}
     </ul>
   );
 }
@@ -330,13 +321,12 @@ function GroupList({ data, state, dispatch }: Omit<Props, "words">) {
  * member changes its content and leaves one step back to the map. */
 export function ScenePick({ data, words, state, dispatch }: Props) {
   const d = everyone(data).find((m) => m.uid === state.selected);
-  if (!d && !state.group) return null;
+  const group = d ? null : groupOf(data, state);
+  if (!d && !group) return null;
   return (
     <Sheet
       labelledBy="kvk-map-sheet"
-      title={
-        d ? <bdi translate="no">{d.name}</bdi> : fill(words.group, { n: state.group?.length ?? 0 })
-      }
+      title={d ? <bdi translate="no">{d.name}</bdi> : fill(words.group, { n: group?.length ?? 0 })}
       words={words.sheet}
       onCancel={() => dispatch({ type: "close" })}
     >
@@ -364,7 +354,7 @@ export function ScenePick({ data, words, state, dispatch }: Props) {
             </a>
           </>
         ) : (
-          <GroupList {...{ data, state, dispatch }} />
+          <GroupList {...{ data, dispatch }} members={group ?? []} />
         )}
       </div>
     </Sheet>

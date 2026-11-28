@@ -28,7 +28,7 @@ import {
   squadsWords,
 } from "@/lib/private/insights-more-words";
 import { insightsWords } from "@/lib/private/insights-words";
-import { kvkMapView } from "@/lib/private/kvk-map";
+import { askedOf, kvkMapView } from "@/lib/private/kvk-map";
 
 import { SignedInFrame } from "../../../_ui/Frame";
 import { EffortCard } from "../../../_ui/InsightsEffort";
@@ -78,10 +78,7 @@ const openInsights = (params: Promise<{ slug: string }>, levels: InsightsLevels)
           access,
           now,
           { zone, windowMin: env.SNAPSHOT_WINDOW_MIN, everyMin: env.SAMPLE_EVERY_MIN },
-          {
-            event: levels.mapEvent === null ? null : Number(levels.mapEvent),
-            reading: levels.reading,
-          },
+          askedOf(levels),
         ),
       ]);
       return { view, channel: channels.members, now, map };
@@ -143,7 +140,7 @@ export default async function InsightsPage({
         followUp={data.view.kvkFollowUp}
         {...{ slug, t, noData, nav }}
       />
-      <KvkMapCard view={data.map} nav={nav} {...{ slug, t, language }} />
+      <KvkMapCard view={data.map} levels={levels} {...{ slug, t, language }} />
       {data.view.squads && (
         <SquadsCard squads={squadsWords(data.view.squads, { t, language })} t={t} noData={noData} />
       )}

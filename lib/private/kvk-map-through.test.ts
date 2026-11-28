@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import type { EventReading } from "../repo/event-readings";
 import { stepsOf, throughOf } from "./kvk-map-through";
+import { readingOf } from "./kvk-reading.test-helpers";
 
 const at = (time: string) => new Date(`2026-11-21T${time}:00.000Z`);
 const m = (uid: number, kills: number | null, power: number, x: number | null = 1) => ({
@@ -16,10 +17,10 @@ const m = (uid: number, kills: number | null, power: number, x: number | null = 
   power,
 });
 const readings: EventReading[] = [
-  { kind: "start", at: at("12:00"), members: [m(1, 100, 1_000), m(2, 50, 500)] },
-  { kind: "sample", at: at("12:15"), members: [m(1, 120, 1_100), m(2, 60, 500, null)] },
-  { kind: "sample", at: at("12:30"), members: null },
-  { kind: "end", at: at("16:00"), members: [m(1, 150, 900), m(2, 80, 520), m(3, 9, 9)] },
+  readingOf("start", at("12:00"), [m(1, 100, 1_000), m(2, 50, 500)]),
+  readingOf("sample", at("12:15"), [m(1, 120, 1_100), m(2, 60, 500, null)]),
+  readingOf("sample", at("12:30"), null),
+  readingOf("end", at("16:00"), [m(1, 150, 900), m(2, 80, 520), m(3, 9, 9)]),
 ];
 
 describe("the KvK map through one event", () => {

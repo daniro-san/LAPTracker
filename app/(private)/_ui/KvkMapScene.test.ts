@@ -11,6 +11,7 @@ import { Readout } from "@/app/_ui/charts/Readout";
 import { WORKSPACE_DICTIONARIES } from "@/lib/private/dictionary";
 import { kvkMapOf } from "@/lib/private/kvk-map";
 import { throughOf } from "@/lib/private/kvk-map-through";
+import { readingOf } from "@/lib/private/kvk-reading.test-helpers";
 
 import { sceneOf, sceneWordsOf } from "./kvk-map-scene-data";
 import {
@@ -68,7 +69,10 @@ const readings = [
 ];
 /** The scene at a reading, with Birch's shield scan unless `scans` is null (the war has started). */
 function at(key: string | null, scans: "yes" | null = "yes") {
-  const through = throughOf(readings, key);
+  const through = throughOf(
+    readings.map((r) => readingOf(r.kind, r.at, r.members)),
+    key,
+  );
   if (!through) throw new Error("no reading");
   const map = kvkMapOf({ id: 354, at: WAR, live: true }, through, {
     castle: { x: 440, y: 620 },
@@ -173,6 +177,26 @@ describe("the groups", () => {
       selected: 3,
       group: null,
     });
+  });
+
+  it("close their list once its members no longer share one mark: changed data, a zoom, a filter", () => {
+    const one = { ...data, dots: data.dots.map((d) => ({ ...d, x: 500, y: 500 })) };
+    const listed = sceneStep(one, START, { type: "group", members: [0, 1, 2, 3] });
+    const said = /close together on the map/;
+    expect(render(listed, one)).toMatch(said);
+    // The same members, now apart: nothing may still say they are together.
+    const apart = one.dots.map((d, i) => ({ ...d, x: 100 + i * 250 }));
+    expect(render(listed, { ...one, dots: apart })).not.toMatch(said);
+    // One of them is no longer placed.
+    expect(render(listed, { ...one, dots: one.dots.slice(1) })).not.toMatch(said);
+    // A zoom that parts them, and a filter that hides one.
+    const near = { ...one, dots: one.dots.map((d, i) => ({ ...d, x: 500 + i * 3 })) };
+    const wide = sceneStep(near, START, { type: "group", members: [0, 1, 2, 3] });
+    const close = { level: "city" as const, cx: 504, cy: 500, span: 20 };
+    expect(render({ ...wide, view: close }, near)).not.toMatch(said);
+    // Another reading, also when its places are the same.
+    expect(render(listed, { ...one, reading: "910 end" })).not.toMatch(said);
+    expect(render(sceneStep(one, listed, { type: "band", value: "more" }), one)).not.toMatch(said);
   });
 
   it("draws a cluster's label only with its whole disc in the plot", () => {

@@ -1,141 +1,37 @@
 // Insights → KvK's map (D163 amendment 2026-11-28f): which KvKs it can open (running, past, with no usable
 // End) and which it never does, also by an id in the address; places from the chosen reading's own row, by
-// uid, for the own alliance only and never from a daily read; the shield scans before the war only; the
+// uid, for the own alliance only and never from a daily read; the
 // workspace's own castle point or the default; and one own member's timeline. Against a real Postgres
 // (PGlite). Invented names and places only.
 import { eq } from "drizzle-orm";
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
-import type { Db } from "../db";
-import { openTestDb, truncateAll } from "../db.test-helpers";
 import { mapClusters } from "../repo/map-clusters";
 import { saveCastle } from "../repo/workspaces";
+import { dailyRosters, snapshots } from "../schema";
+import { kvkMapList, kvkTimeline } from "./kvk-map";
 import {
-  allianceSnapshots,
-  dailyRosters,
-  events,
-  memberSnapshots,
-  snapshots,
-  workspaces,
-} from "../schema";
-import { playerReads } from "../schema-squads";
-import type { WorkspaceAccess } from "./access";
-import { kvkMapView, kvkTimeline } from "./kvk-map";
+  access,
+  at,
+  CFG,
+  db,
+  event,
+  ids,
+  LATER,
+  OURS,
+  phase,
+  sample,
+  slot,
+  started,
+  THEIRS,
+  useKvkDb,
+  view,
+} from "./kvk-map.test-helpers";
 
-const OURS = 900_001;
-const THEIRS = 900_002;
-/** KvK on Saturday 2026-11-21: Start 10:00, the war 12:00, End 14:00 (ST is UTC here). */
+/** KvK on Saturday 2026-11-21. */
 const DAY = "2026-11-21";
-const at = (time: string, day = DAY) => new Date(`${day}T${time}:00.000Z`);
-const slot = (time: string) => at(time).toISOString();
-const CFG = { zone: "UTC", windowMin: 45, everyMin: 15 };
 
-let db: Db;
-const ids = { ours: 0, theirs: 0 };
-const access = () => ({ workspaceId: ids.ours, unionId: OURS }) as WorkspaceAccess;
-
-beforeAll(async () => {
-  db = await openTestDb();
-});
-beforeEach(async () => {
-  await truncateAll(db);
-  const rows = await db
-    .insert(workspaces)
-    .values([
-      { unionId: OURS, slug: "alpha", discordGuildId: "1", leaderRoleIds: ["2"] },
-      { unionId: THEIRS, slug: "bravo", discordGuildId: "3", leaderRoleIds: ["4"] },
-    ])
-    .returning({ id: workspaces.id });
-  ids.ours = rows[0]?.id ?? 0;
-  ids.theirs = rows[1]?.id ?? 0;
-});
-
-type Row = Partial<typeof allianceSnapshots.$inferInsert>;
-
-/** A scheduled event on `day` with no reading yet; `o` varies it. */
-async function event(day = DAY, o: Partial<typeof events.$inferInsert> = {}) {
-  const [row] = await db
-    .insert(events)
-    .values({
-      name: `Saturday Event ${day}`,
-      eventAtUtc: at("12:00", day),
-      allianceIds: [OURS, THEIRS],
-      beforeAt: at("10:00", day),
-      afterAt: at("14:00", day),
-      ...o,
-    })
-    .returning({ id: events.id });
-  return row?.id ?? 0;
-}
-
-/** A Start or End of `eventId`: our members 1 and 2 at (400, 600) plus their uid. */
-async function phase(
-  eventId: number,
-  kind: "before" | "after",
-  startedAt: Date,
-  o: { status?: "complete" | "failed" | "running"; row?: Row } = {},
-) {
-  const [snap] = await db
-    .insert(snapshots)
-    .values({ eventId, phase: kind, startedAt, status: o.status ?? "complete" })
-    .returning({ id: snapshots.id });
-  const [row] = await db
-    .insert(allianceSnapshots)
-    .values({
-      snapshotId: snap?.id ?? 0,
-      unionId: OURS,
-      source: "v1",
-      isFresh: true,
-      rawJson: { members: [1, 2].map((uid) => ({ uid, x: 400 + uid, y: 600 + uid, online: 1 })) },
-      ...o.row,
-    })
-    .returning({ id: allianceSnapshots.id });
-  await db.insert(memberSnapshots).values(
-    [1, 2].map((uid) => ({
-      allianceSnapshotId: row?.id ?? 0,
-      uid,
-      name: `Invented ${uid}`,
-      kills: kind === "before" ? 100 : 200,
-    })),
-  );
-}
-
-/** A sample with one row per alliance, its members in the order given; `row` varies them. */
-async function sample(eventId: number, time: string, rows: [number, number[]][], row: Row = {}) {
-  const [snap] = await db
-    .insert(snapshots)
-    .values({
-      eventId,
-      phase: "sample",
-      slotAt: at(time),
-      startedAt: at(time),
-      status: "complete",
-    })
-    .returning({ id: snapshots.id });
-  for (const [unionId, uids] of rows)
-    await db.insert(allianceSnapshots).values({
-      snapshotId: snap?.id ?? 0,
-      unionId,
-      source: "v1",
-      isFresh: true,
-      memberUids: uids,
-      memberNames: uids.map((uid) => `Invented ${uid}`),
-      memberPower: uids.map(() => 1),
-      memberKills: uids.map((uid) => 100 + uid * 10),
-      memberX: uids.map((uid) => 500 + uid),
-      memberY: uids.map((uid) => 700 + uid),
-      ...row,
-    });
-}
-
-const started = async (day = DAY, o: Partial<typeof events.$inferInsert> = {}) => {
-  const id = await event(day, o);
-  await phase(id, "before", at("10:00", day));
-  return id;
-};
-const view = (now: Date, asked?: { event: number | null; reading: string | null }) =>
-  kvkMapView(db, access(), now, CFG, asked);
-const LATER = at("12:00", "2026-11-30");
+useKvkDb();
 
 describe("the KvKs the map can open", () => {
   it("shows a running KvK with only its Start, and looks again when a reading is due or at a tick", async () => {
@@ -303,68 +199,6 @@ describe("a reading's last known places", () => {
   });
 });
 
-describe("the shields before the war", () => {
-  const read = (
-    uid: number,
-    readAt: string,
-    mapAt: string | null,
-    o: { shielding?: number | null; unionId?: number; day?: string } = {},
-  ) => ({
-    unionId: o.unionId ?? OURS,
-    uid,
-    readAt: at(readAt, o.day ?? DAY),
-    shielding: o.shielding === undefined ? 1 : o.shielding,
-    shieldType: 0,
-    mapUpdatedAt: mapAt === null ? null : at(mapAt),
-  });
-  const shieldsAt = async (id: number, reading: string) => {
-    const { map } = await view(LATER, { event: id, reading });
-    return [map?.shields, ...(map?.dots ?? []).map((d) => [d.shield, d.scanAt])];
-  };
-
-  it("use the newest map scan at or before the reading, not the newest read", async () => {
-    const id = await started();
-    await sample(id, "11:00", [[OURS, [1, 2]]]);
-    await db.insert(playerReads).values([
-      read(1, "10:10", "10:05", { shielding: 0 }),
-      // Read later but scanned earlier: its scan is the older one.
-      read(1, "10:40", "09:00"),
-      // Scanned after 11:00: not for that reading.
-      read(1, "11:30", "11:20"),
-      read(2, "10:30", "09:30"),
-    ]);
-    expect(await shieldsAt(id, "start")).toEqual([true, ["on", at("09:00")], ["on", at("09:30")]]);
-    expect(await shieldsAt(id, slot("11:00"))).toEqual([
-      true,
-      ["not_seen", at("10:05")],
-      ["on", at("09:30")],
-    ]);
-  });
-
-  it("say no reading without a value, a scan time, the window or the own alliance", async () => {
-    const id = await started();
-    await db.insert(playerReads).values([
-      read(1, "09:10", null),
-      read(1, "09:20", "09:15", { shielding: null }),
-      // Read before Friday's night window.
-      read(1, "12:00", "09:00", { day: "2026-11-20" }),
-      // Read once the war had started.
-      read(2, "12:00", "09:00"),
-      read(2, "09:30", "09:25", { unionId: THEIRS }),
-    ]);
-    expect(await shieldsAt(id, "start")).toEqual([true, ["unknown", null], ["unknown", null]]);
-  });
-
-  it("are gone from the war's start on", async () => {
-    const id = await started();
-    await db.insert(playerReads).values(read(1, "10:30", "09:30"));
-    await sample(id, "11:45", [[OURS, [1]]]);
-    await sample(id, "12:00", [[OURS, [1]]]);
-    expect(await shieldsAt(id, slot("11:45"))).toEqual([true, ["on", at("09:30")]]);
-    expect(await shieldsAt(id, slot("12:00"))).toEqual([false, ["unknown", null]]);
-  });
-});
-
 describe("the other alliances' clusters", () => {
   /** A fresh daily roster of `unionId` on the KvK's day; uid 99 sent a place but is not listed. */
   const roster = (unionId: number, tag: string, members: Record<string, unknown>[]) => ({
@@ -421,5 +255,27 @@ describe("the other alliances' clusters", () => {
     expect((await mapClusters(db, OURS, DAY)).clusters).toEqual([
       { tag: "TRI", members: 3, x: 300, y: 400 },
     ]);
+  });
+});
+
+describe("the list an open map checks", () => {
+  it("has the same KvK, readings and next check as the map, and no member", async () => {
+    const id = await started();
+    await sample(id, "12:15", [[OURS, [1, 2]]]);
+    await sample(id, "12:30", [[THEIRS, [7]]]);
+    for (const asked of [
+      { event: null, reading: null },
+      { event: id, reading: "start" },
+      { event: id, reading: slot("09:00") },
+    ]) {
+      const now = at("12:35");
+      const list = await kvkMapList(db, access(), now, CFG, asked);
+      const { events, map } = await view(now, asked);
+      const { event: kvk, readings, chosen, found, refresh } = map ?? {};
+      expect(list).toEqual({ events, event: kvk, readings, chosen, found, refresh });
+      expect(JSON.stringify(list)).not.toMatch(/Invented|50[12]/);
+    }
+    const none = { event: 999_999, reading: null };
+    expect(await kvkMapList(db, access(), at("12:35"), CFG, none)).toBeNull();
   });
 });

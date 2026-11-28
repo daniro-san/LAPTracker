@@ -22,6 +22,7 @@ import {
   axisOf,
   edgesOf,
   frameIn,
+  groupOf,
   labelsOf,
   linesOf,
   markersOf,
@@ -340,5 +341,7 @@ export function KvkMapScene({ data, words }: { data: SceneData; words: SceneWord
     (s: SceneState, a: SceneAction) => sceneStep(data, s, a),
     START,
   );
+  // A group that no longer holds is forgotten, so its list never opens again by itself.
+  if (state.group && !groupOf(data, state)) dispatch({ type: "close" });
   return <SceneView data={data} words={words} state={state} dispatch={dispatch} />;
 }

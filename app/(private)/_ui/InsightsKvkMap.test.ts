@@ -11,8 +11,10 @@ import { WORKSPACE_DICTIONARIES, type WorkspaceLanguage } from "@/lib/private/di
 import { levelsOf } from "@/lib/private/insights-days-words";
 import { kvkMapOf, type KvkMapMore, type KvkMapView } from "@/lib/private/kvk-map";
 import { throughOf } from "@/lib/private/kvk-map-through";
+import { readingOf } from "@/lib/private/kvk-reading.test-helpers";
 
-import { itemsOf, KvkMapCard } from "./InsightsKvkMap";
+import { KvkMapCard } from "./InsightsKvkMap";
+import { itemsOf } from "./kvk-map-card-data";
 
 vi.mock("@/lib/env", () => ({ getEnv: () => ({ SERVER_TZ: "Etc/GMT+2" }) }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => undefined }) }));
@@ -30,17 +32,9 @@ const m = (uid: number, name: string, x: number | null, kills: number) => ({
   kills,
   power: 1_000,
 });
-const START: EventReading = {
-  kind: "start",
-  at: at("12:00"),
-  members: [m(1, "Alder", 400, 10), m(3, "Cedar", 500, 10)],
-};
-const SAMPLE: EventReading = {
-  kind: "sample",
-  at: at("14:15"),
-  members: [m(1, "Alder", 410, 15), m(2, "Birch", null, 5)],
-};
-const END: EventReading = { kind: "end", at: at("16:00"), members: [m(1, "Alder", 420, 30)] };
+const START = readingOf("start", at("12:00"), [m(1, "Alder", 400, 10), m(3, "Cedar", 500, 10)]);
+const SAMPLE = readingOf("sample", at("14:15"), [m(1, "Alder", 410, 15), m(2, "Birch", null, 5)]);
+const END = readingOf("end", at("16:00"), [m(1, "Alder", 420, 30)]);
 const EVENTS = [
   { id: 354, at: WAR, live: false },
   { id: 129, at: new Date("2026-11-14T14:00:00Z"), live: false },
@@ -63,7 +57,7 @@ function card(o: {
   return renderToStaticMarkup(
     createElement(KvkMapCard, {
       view,
-      nav: { base: "/w/alpha/insights", levels },
+      levels,
       slug: "alpha",
       t: WORKSPACE_DICTIONARIES[language],
       language,
@@ -82,11 +76,8 @@ describe("the readout's lines", () => {
     const t = WORKSPACE_DICTIONARIES.en;
     return itemsOf({ map, t, language: "en", zone: "Etc/GMT+2" }).map((i) => i.line);
   };
-  const reading = (kind: "start" | "sample", time: string, kills: [number, number]) => ({
-    kind,
-    at: at(time),
-    members: [m(1, "Alder", 400, kills[0]), m(2, "Birch", null, kills[1])],
-  });
+  const reading = (kind: "start" | "sample", time: string, kills: [number, number]) =>
+    readingOf(kind, at(time), [m(1, "Alder", 400, kills[0]), m(2, "Birch", null, kills[1])]);
   const start = reading("start", "12:00", [10, 10]);
 
   it("say no kills once, and no zero beside it", () => {
@@ -105,7 +96,10 @@ describe("the readout's lines", () => {
     const joined = { ...reading("sample", "14:15", [15, 15]), members: [m(3, "Cedar", 500, 99)] };
     const [, , cedar] = lines([
       start,
-      { ...joined, members: [...reading("sample", "14:15", [15, 15]).members, ...joined.members] },
+      {
+        ...joined,
+        members: [...(reading("sample", "14:15", [15, 15]).members ?? []), ...joined.members],
+      },
     ]);
     expect(lines([start, reading("sample", "14:15", [15, 10])])[0]).toContain("+5 kills since");
     expect(cedar ?? "").not.toContain("+0");
@@ -126,13 +120,15 @@ describe("the KvK map card", () => {
       expect(before.split("<details").length).toBe(before.split("</details>").length);
     }
     const html = card({});
-    expect(html).toContain("Tracker read at Sat, Nov 21, 14:00 ST. This is not the time of");
+    expect(html).toContain(
+      "Tracker read at Sat, Nov 21, 14:00 ST: when the tracker last updated this alliance’s data. It is not the time of the places.",
+    );
     expect(html).toContain("Kills are counted from the Start reading (10:00 ST).");
     expect(html).not.toMatch(/Where members were|Places as of|End reading\b|Near|Mid-way|distance/);
   });
 
   it("opens with nobody selected, with the rest under the map and the castle form closed", () => {
-    const html = card({ more: { clusters: [], clustersAt: null } });
+    const html = card({ more: { shieldNote: "after" } });
     expect(html).toMatch(/aria-live="polite"[^>]*>Tap a house or use Find<\/p>/);
     expect(html).not.toMatch(/data-selected|stroke-seal/);
     const plot = html.indexOf("data-level");
@@ -182,9 +178,7 @@ describe("the KvK map card", () => {
     expect(card({ readings: [START, SAMPLE], live: true, key: "start" })).toContain(
       "Latest reading",
     );
-    expect(card({ readings: [START, SAMPLE] })).toContain(
-      "This KvK has no usable End reading. Its newest reading is from 12:15 ST.",
-    );
+    expect(card({ readings: [START, SAMPLE] })).toContain("This KvK has no usable End reading.");
     expect(card({ key: at("09:00").toISOString() })).toContain("This KvK has no such reading.");
   });
 
@@ -197,10 +191,12 @@ describe("the KvK map card", () => {
     expect(never).toContain("data-castle");
     expect(never).not.toMatch(/NaN|Infinity/);
     expect(card({ readings: [START, later] })).toContain("Places were not stored at this reading.");
-    const missed = { ...SAMPLE, members: null };
-    expect(card({ readings: [START, missed] })).toContain(
-      "The alliance was not read at this time.",
-    );
+    const missed = readingOf("sample", at("14:15"), null);
+    // No usable row: it never says the alliance was read, and the reading has only its planned time.
+    const html = card({ readings: [START, missed], live: true });
+    expect(html).toContain("This alliance has no usable reading here. It was due at 12:15 ST.");
+    expect(html).toMatch(/<option value="1"[^>]*>Due 12:15<\/option>/);
+    expect(html).not.toMatch(/Tracker read at|Kills so far/);
   });
 
   it("counts shields before the war, and only says they are not shown after it starts", () => {
@@ -208,9 +204,28 @@ describe("the KvK map card", () => {
     const before = card({ key: "start", more: { scans } });
     expect(before).toContain("Shield seen (ring, with the scan’s time in ST)");
     expect(before).toContain("No reading");
-    const after = card({ more: { scans: null } });
+    const unsure = card({ more: { scans: null, shieldNote: "unsure" } });
+    expect(unsure).toContain("this reading may be from after the war started");
+    expect(unsure).not.toContain("Shields are not shown after the war starts.");
+    const after = card({ more: { scans: null, shieldNote: "after" } });
     expect(after).toContain("Shields are not shown after the war starts.");
     expect(after.replace("Shields are not shown after the war starts.", "")).not.toMatch(/shield/i);
+  });
+
+  it("shows the tracker's own time, not the slot, in the picker, the line, the baseline and the sheet", () => {
+    const late = (r: EventReading, time: string) => ({ ...r, readAt: at(time) });
+    const html = card({ readings: [late(START, "11:50"), late(SAMPLE, "14:01")], live: true });
+    expect(html).toMatch(/<option value="0"[^>]*>Start 09:50<\/option>/);
+    expect(html).toMatch(/<option value="1"[^>]*>12:01<\/option>/);
+    expect(html).toContain("Tracker read at Sat, Nov 21, 12:01 ST");
+    expect(html).toContain("Kills so far, as of 12:01 server time");
+    expect(html).toContain("counted from the Start reading (09:50 ST)");
+    // The address keeps the slot.
+    const start = card({ readings: [START, late(SAMPLE, "14:01")], key: "start" });
+    expect(start).toContain("reading=2026-11-21T14%3A15%3A00.000Z");
+    const untimed = card({ readings: [START, { ...SAMPLE, readAt: null }], live: true });
+    expect(untimed).toContain("The tracker sent no update time for this reading.");
+    expect(untimed).not.toMatch(/Tracker read at|Kills so far/);
   });
 
   it("labels the clusters with their own daily tracker read", () => {

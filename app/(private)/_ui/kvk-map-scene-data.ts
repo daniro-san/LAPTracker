@@ -82,9 +82,10 @@ function factsOf(m: Member, ctx: Ctx): [string, string][] {
   const known = (n: number | null) =>
     n === null ? t["insights.map.sheet.notKnown"] : whole(n, language);
   const shield = shieldLine(m, ctx);
+  const { readAt } = shownOf(map);
   const rows: [string, string | null][] = [
     [t["insights.map.sheet.place"], placeWords("why" in m ? m.why : { x: m.x, y: m.y }, t)],
-    [t["insights.map.sheet.read"], when(shownOf(map).at)],
+    [t["insights.map.sheet.read"], readAt && when(readAt)],
     [t["insights.map.sheet.might"], m.might === null ? none : compact(m.might, language)],
     [t["insights.map.sheet.gained"], shownOf(map).kind === "start" ? null : known(m.gain)],
     [t["insights.map.sheet.sincePrev"], sincePrevOf(m) === null ? null : known(m.sincePrev)],
@@ -122,6 +123,7 @@ export function sceneOf(ctx: Ctx, slug: string): SceneData {
     })),
     hasGains: map.hasGains,
     shields: map.shields,
+    reading: `${map.event.id} ${shownOf(map).key}`,
     timeline: {
       url: `/api/w/${slug}/insights/kvk-map`,
       event: map.event.id,
