@@ -402,6 +402,19 @@ export const es = {
     playerLead: "Cada línea compara una lectura de este jugador con la anterior.",
     gap: "Sin lectura desde {date}. El jugador no estaba en ninguna alianza que leamos, o la lectura de ese día falló.",
     moved: "Pasó a {tag} desde {from}",
+    throughTitle: "Durante el evento",
+    throughLead:
+      "Might y Kills de este jugador al Inicio del evento, en cada lectura de su alianza cada 15 minutos y en el Fin, cada uno con el cambio desde la lectura anterior.",
+    throughNote:
+      "Los Kills cuentan cada combate de ese periodo, atacando o defendiendo, incluso después del fin del evento.",
+    throughPick: "Evento",
+    throughShow: "Mostrar",
+    throughStill: "sin cambio",
+    throughMissing: "sin lectura",
+    throughTime: "Hora (HS)",
+    throughBiggest: "Mayor cambio: Kills {kills} y Might {might} entre {from} y {to}.",
+    throughStale: "Desactualizado: los datos del juego tenían más de 20 minutos.",
+    throughLink: "Minuto a minuto",
   },
   settings: {
     language: "Idioma",

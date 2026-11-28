@@ -342,6 +342,19 @@ export const sv = {
     playerLead: "Varje rad jämför en avläsning av spelaren med avläsningen innan.",
     gap: "Ingen avläsning sedan {date}. Spelaren var i ingen allians vi läser, eller så misslyckades den dagens avläsning.",
     moved: "Flyttade till {tag} från {from}",
+    throughTitle: "Genom eventet",
+    throughLead:
+      "Spelarens Might och Kills vid eventets Början, vid varje avläsning av alliansen var 15:e minut och vid Slut, var och en med förändringen sedan avläsningen innan.",
+    throughNote:
+      "Kills räknas för varje strid under den tiden, oavsett om man anfaller eller försvarar, även efter eventets eget slut.",
+    throughPick: "Event",
+    throughShow: "Visa",
+    throughStill: "ingen förändring",
+    throughMissing: "ingen avläsning",
+    throughTime: "Tid (ST)",
+    throughBiggest: "Största förändringen: Kills {kills} och Might {might} mellan {from} och {to}.",
+    throughStale: "Inaktuell: spelets data var mer än 20 minuter gammal.",
+    throughLink: "Minut för minut",
   },
   settings: {
     language: "Språk",

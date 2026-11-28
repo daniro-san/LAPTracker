@@ -401,6 +401,19 @@ export const tr = {
     playerLead: "Her satır, oyuncunun bir okumasını bir önceki okumayla karşılaştırır.",
     gap: "{date} tarihinden beri okuma yok. Oyuncu okuduğumuz hiçbir ittifakta değildi ya da o günkü okuma başarısız oldu.",
     moved: "Geçiş: {from} → {tag}",
+    throughTitle: "Etkinlik boyunca",
+    throughLead:
+      "Bu oyuncunun Might ve Kills’i: etkinliğin Başlangıç’ında, ittifakının her 15 dakikalık okumasında ve Bitiş’inde. Her biri bir önceki okumadan bu yana değişimiyle.",
+    throughNote:
+      "Bu süredeki her savaş Kills sayılır, saldıran da savunan da; etkinliğin kendi bitişinden sonrakiler de dahil.",
+    throughPick: "Etkinlik",
+    throughShow: "Göster",
+    throughStill: "değişim yok",
+    throughMissing: "okuma yok",
+    throughTime: "Saat (SS)",
+    throughBiggest: "En büyük değişim: Kills {kills} ve Might {might}, {from} ile {to} arasında.",
+    throughStale: "Eskimiş: oyunun verisi 20 dakikadan daha eskiydi.",
+    throughLink: "Dakika dakika",
   },
   settings: {
     language: "Dil",

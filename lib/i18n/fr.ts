@@ -406,6 +406,19 @@ export const fr = {
     playerLead: "Chaque ligne compare un relevé de ce joueur à celui juste avant.",
     gap: "Aucun relevé depuis {date}. Le joueur était hors des alliances suivies, ou le relevé de ce jour a échoué.",
     moved: "Passé de {from} à {tag}",
+    throughTitle: "Pendant l’événement",
+    throughLead:
+      "Le might et les kills de ce joueur au Début de l’événement, à chaque relevé de 15 minutes de son alliance et à la Fin, chacun avec le changement depuis le relevé précédent.",
+    throughNote:
+      "Les Kills comptent chaque combat de cette période, en attaque comme en défense, y compris après la fin de l’événement.",
+    throughPick: "Événement",
+    throughShow: "Afficher",
+    throughStill: "aucun changement",
+    throughMissing: "aucun relevé",
+    throughTime: "Heure srv.",
+    throughBiggest: "Plus forte évolution : Kills {kills} et Might {might} entre {from} et {to}.",
+    throughStale: "Périmé : les données du jeu dataient de plus de 20 minutes.",
+    throughLink: "Minute par minute",
   },
   settings: {
     language: "Langue",

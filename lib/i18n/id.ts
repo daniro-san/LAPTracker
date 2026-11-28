@@ -404,6 +404,19 @@ export const idID = {
     playerLead: "Tiap baris membandingkan satu pembacaan pemain ini dengan pembacaan sebelumnya.",
     gap: "Tidak ada pembacaan sejak {date}. Pemain tidak ada di aliansi yang dilacak, atau pembacaan hari itu gagal.",
     moved: "Pindah ke {tag} dari {from}",
+    throughTitle: "Sepanjang event",
+    throughLead:
+      "Might dan Kills pemain ini pada Awal event, pada tiap pembacaan 15 menit aliansinya, dan pada Akhir, masing-masing dengan perubahan sejak pembacaan sebelumnya.",
+    throughNote:
+      "Kills menghitung setiap pertempuran selama waktu itu, menyerang maupun bertahan, termasuk setelah akhir event itu sendiri.",
+    throughPick: "Event",
+    throughShow: "Tampilkan",
+    throughStill: "tidak ada perubahan",
+    throughMissing: "tidak dibaca",
+    throughTime: "Waktu (WS)",
+    throughBiggest: "Perubahan terbesar: Kills {kills} dan Might {might} antara {from} dan {to}.",
+    throughStale: "Usang: data game sudah lebih dari 20 menit.",
+    throughLink: "Menit demi menit",
   },
   settings: {
     language: "Bahasa",
