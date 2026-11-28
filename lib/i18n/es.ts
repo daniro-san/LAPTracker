@@ -114,9 +114,9 @@ export const es = {
     fought: "Participación bélica",
     foughtSoFar: "Participación bélica hasta ahora",
     foughtHelp:
-      "Members que estaban en la alianza al Inicio y al Fin. Los jugadores de apoyo no suman Kills.",
+      "Members que estaban en la alianza al Inicio y al Fin. Los Kills cuentan al atacar, al defender y al reforzar, así que un miembro atacado puede sumar Kills aunque esté desconectado.",
     foughtSoFarHelp:
-      "Members que estaban en la alianza al Inicio y en su última lectura. Los jugadores de apoyo no suman Kills.",
+      "Members que estaban en la alianza al Inicio y en su última lectura. Los Kills cuentan al atacar, al defender y al reforzar, así que un miembro atacado puede sumar Kills aunque esté desconectado.",
     withKills: "Members que sumaron Kills",
     topShare: "Kills de los 5 mejores Members",
     topShareHelp:
@@ -125,7 +125,7 @@ export const es = {
     fewGainers: "pocos subieron",
     carried: "Parte de Kills frente a parte de Might",
     carriedHelp:
-      "Parte de los Kills de cada alianza, junto a su parte del Might. Kills que ganaron de Inicio a Fin sus miembros presentes en las dos listas; Might al Inicio. Los defensores y los jugadores de apoyo no ganan Kills.",
+      "Parte de los Kills de cada alianza, junto a su parte del Might. Kills que ganaron de Inicio a Fin sus miembros presentes en las dos listas; Might al Inicio. Los Kills cuentan al atacar, al defender y al reforzar.",
     carriedTotal: "Todas las {n} alianzas: {kills} Kills ganados, {might} de Might al Inicio",
     carriedGapKey:
       "Barra: parte de Kills menos parte de Might, en puntos porcentuales. A la derecha de 0: la parte de Kills es mayor.",
