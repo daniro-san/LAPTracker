@@ -9,8 +9,8 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import type { Db } from "../db";
 import { openTestDb, truncateAll } from "../db.test-helpers";
+import { eventEndPlaces } from "../repo/event-readings";
 import { mapClusters } from "../repo/map-clusters";
-import { eventEndPlaces } from "../repo/workspace-rosters";
 import { saveCastle } from "../repo/workspaces";
 import {
   allianceSnapshots,

@@ -12,10 +12,10 @@ import type { KvkLine } from "../event-image-kvk";
 import type { MemberChange } from "../kvk";
 import { eventMatchup, type EventMatchup } from "../queries/kvk";
 import { recordFailure } from "../repo/auth-attempts";
+import { eventEndPlaces } from "../repo/event-readings";
 import { callsOfWeeks, newestMarks, type MarkRow } from "../repo/roll-call";
 import {
   endOfDayReads,
-  eventEndPlaces,
   recapKills,
   scheduledEventMight,
   type RecapMember,

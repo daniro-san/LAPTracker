@@ -38,6 +38,8 @@ export interface InsightsLevels {
   flowDay: string | null;
   kvk: string | null;
   kvkDay: string | null;
+  /** The KvK map's reading: "start", "end" or a sample's slot (ISO); null for End. */
+  reading: string | null;
 }
 
 export interface PulseDaysWords {
@@ -272,6 +274,7 @@ export function flowDayWords(v: InsightsView, f: Formats): FlowDayWords | null {
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const one = (x: string | string[] | undefined) => (typeof x === "string" && DAY.test(x) ? x : null);
+const READING = /^(?:start|end|\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z)$/;
 
 type LevelQuery = Partial<Record<keyof InsightsLevels, string | string[]>>;
 
@@ -283,6 +286,7 @@ export const levelsOf = (q: LevelQuery): InsightsLevels => ({
   flowDay: one(q.flowDay),
   kvk: one(q.kvk),
   kvkDay: one(q.kvkDay),
+  reading: typeof q.reading === "string" && READING.test(q.reading) ? q.reading : null,
 });
 
 /** The Insights address with one chart's level changed and the others kept, landing on that chart's card. */

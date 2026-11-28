@@ -8,7 +8,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 import { WORKSPACE_DICTIONARIES } from "@/lib/private/dictionary";
-import { kvkMapOf } from "@/lib/private/kvk-map";
+import { levelsOf } from "@/lib/private/insights-days-words";
+import { kvkMapOf, kvkMapThrough } from "@/lib/private/kvk-map";
 
 import { KvkMapCard } from "./InsightsKvkMap";
 import { keepOutOf, labelsOf, type Box } from "./kvk-map-view";
@@ -17,6 +18,7 @@ vi.mock("@/lib/env", () => ({ getEnv: () => ({ SERVER_TZ: "Etc/GMT+2" }) }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => undefined }) }));
 
 const AT0 = new Date("2026-11-21T09:45:00Z");
+const nav = { base: "/w/alpha/insights", levels: levelsOf({}) };
 const map = kvkMapOf(
   {
     at: new Date("2026-11-21T14:00:00Z"),
@@ -41,6 +43,7 @@ describe("the KvK map card (issue 791, D163)", () => {
     const html = renderToStaticMarkup(
       createElement(KvkMapCard, {
         map,
+        nav,
         slug: "alpha",
         t: WORKSPACE_DICTIONARIES.en,
         language: "en",
@@ -68,6 +71,54 @@ describe("the KvK map card (issue 791, D163)", () => {
       "Cedar",
     ]);
     expect(table).toContain("Who (1)");
+  });
+
+  it("picks a reading with ‹ › links and a select, and names who was not read then", () => {
+    const at = (iso: string) => new Date(iso);
+    const member = (uid: number, name: string, x: number | null, kills: number) => ({
+      uid,
+      name,
+      x,
+      y: x,
+      kills,
+      power: 1_000,
+    });
+    const through = kvkMapThrough(
+      {
+        at: at("2026-11-21T14:00:00Z"),
+        endAt: at("2026-11-21T16:00:00Z"),
+        readings: [
+          { kind: "start", at: at("2026-11-21T14:00:00Z"), members: [member(1, "Alder", 400, 10)] },
+          {
+            kind: "sample",
+            at: at("2026-11-21T14:15:00Z"),
+            members: [member(1, "Alder", 410, 15), member(2, "Birch", null, 5)],
+          },
+          { kind: "end", at: at("2026-11-21T16:00:00Z"), members: [member(1, "Alder", 420, 30)] },
+        ],
+      },
+      "2026-11-21T14:15:00.000Z",
+      null,
+    );
+    const html = renderToStaticMarkup(
+      createElement(KvkMapCard, {
+        map: through,
+        nav,
+        slug: "alpha",
+        t: WORKSPACE_DICTIONARIES.en,
+        language: "en",
+      }),
+    );
+    // ST is UTC-2 here: the sample of 14:15 UTC is 12:15 ST.
+    expect(html).toContain('href="/w/alpha/insights?reading=start#insights-kvk-map"');
+    expect(html).toContain('href="/w/alpha/insights#insights-kvk-map"');
+    expect(html).toMatch(/<option value="1"[^>]*>12:15<\/option>/);
+    expect(html).toContain("Where members were at the sample reading (12:15 ST)");
+    expect(html).toMatch(
+      /Alder<\/span> · X 410, Y 410 · .* · \+5 kills since Start · \+5 since the previous reading/,
+    );
+    expect(html).toContain("Not read at this time (1)");
+    expect(html).toMatch(/<details class="group\/set ph-no-capture/);
   });
 });
 

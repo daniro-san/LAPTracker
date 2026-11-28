@@ -10,7 +10,11 @@
 // names the tapped member, with 44 px ‹ › steps in name order (D158 rule 7 (a)); the plot is aria-hidden (the
 // readout, the "Who" lists and the sheet say the same) and the figure is ph-no-capture. The near/mid/far
 // table shows only once officers typed a castle point, each row with its members' names behind a tap.
-// Nothing here says why a member gained kills.
+// Nothing here says why a member gained kills. Through the KvK (owner, 2026-11-28): a reading picker (‹ › links
+// of 44 px and a select, the choice in the address as `?reading=`, End by default) redraws the houses at that
+// reading's places; each readout line carries kills gained since Start and since the previous reading, the
+// sheet a member's timeline, and members with no place then are listed as "not read at this time".
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { Readout } from "@/app/_ui/charts/Readout";
@@ -19,16 +23,26 @@ import { getEnv } from "@/lib/env";
 import { clockIn, dayIn } from "@/lib/private/calendar-time";
 import { calendarDates } from "@/lib/private/calendar-words";
 import type { WorkspaceDictionary, WorkspaceLanguage } from "@/lib/private/dictionary";
+import { levelHref, type InsightsLevels } from "@/lib/private/insights-days-words";
 import { compact, whole } from "@/lib/private/insights-format";
 import type { KvkMap } from "@/lib/private/kvk-map";
+import type { KvkThrough } from "@/lib/private/kvk-map-through";
 import { fill, plural } from "@/lib/words";
 
 import { Card } from "./InsightsBars";
 import { Caret } from "./InsightsSets";
-import { markWords, sceneOf, sceneWordsOf, shieldWordsOf, whenIn } from "./kvk-map-scene-data";
+import {
+  markWords,
+  readingLabel,
+  sceneOf,
+  sceneWordsOf,
+  shieldWordsOf,
+  whenIn,
+} from "./kvk-map-scene-data";
 import type { Mark, Shield } from "./kvk-map-view";
 import { KvkCastleForm } from "./KvkCastleForm";
 import { KvkMapScene, Member } from "./KvkMapScene";
+import { KvkReadingSelect } from "./KvkReadingSelect";
 
 const MAP_CARD = "insights-kvk-map";
 
@@ -156,14 +170,93 @@ function Bands({ map, t, language }: { map: KvkMap; t: WorkspaceDictionary; lang
 function itemsOf(map: KvkMap, t: WorkspaceDictionary, language: string) {
   const words = markWords(map, t, language);
   const shieldWords = shieldWordsOf(t);
+  const through = map.through;
+  const kills = (n: number | null | undefined, key: "sinceStart" | "sincePrev") =>
+    n == null ? [] : [fill(t[`insights.map.${key}`], { n: compact(n, language) })];
   return map.dots.map((d) => ({
     label: d.name,
     line: [
       fill(t["insights.map.place"], { x: d.x, y: d.y }),
       words[d.band ?? "unknown"],
+      ...(through
+        ? [...kills(d.gain, "sinceStart"), ...kills(through.sincePrev.get(d.uid), "sincePrev")]
+        : []),
       shieldWords[d.shield],
     ].join(" · "),
   }));
+}
+
+/** The reading shown: the chosen one, or the End on a map of the End read alone. */
+const shownOf = (map: KvkMap) =>
+  map.through?.readings[map.through.chosen] ?? { kind: "end" as const, at: map.endAt, key: "end" };
+
+const STEP =
+  "tint-button flex min-h-11 min-w-11 shrink-0 items-center justify-center text-lg font-semibold";
+
+/** ‹ the select ›: the readings in time order; the End is the address without `reading`. */
+function ReadingPicker(props: {
+  through: KvkThrough;
+  nav: { base: string; levels: InsightsLevels };
+  t: WorkspaceDictionary;
+  zone: string;
+}) {
+  const { through, nav, t, zone } = props;
+  const last = through.readings.length - 1;
+  const href = (i: number) =>
+    levelHref(
+      nav.base,
+      nav.levels,
+      { reading: i === last ? null : (through.readings[i]?.key ?? null) },
+      MAP_CARD,
+    );
+  const step = (i: number, label: string, glyph: string) =>
+    i < 0 || i > last ? (
+      <span aria-hidden="true" className={`${STEP} opacity-40`}>
+        {glyph}
+      </span>
+    ) : (
+      <Link href={href(i)} scroll={false} prefetch={false} aria-label={label} className={STEP}>
+        <span aria-hidden="true">{glyph}</span>
+      </Link>
+    );
+  return (
+    <div className="mt-2 flex items-end gap-1">
+      {step(through.chosen - 1, t["insights.map.pick.prev"], "‹")}
+      <KvkReadingSelect
+        label={t["insights.map.pick.label"]}
+        chosen={through.chosen}
+        options={through.readings.map((r, i) => ({
+          href: href(i),
+          label: readingLabel(r, t, zone),
+        }))}
+      />
+      {step(through.chosen + 1, t["insights.map.pick.next"], "›")}
+    </div>
+  );
+}
+
+/** The event's members with no place at the chosen reading, by name behind a tap. */
+function NotRead(props: { names: string[]; t: WorkspaceDictionary; language: string }) {
+  const { names, t, language } = props;
+  if (names.length === 0) return null;
+  return (
+    <details className="group/set ph-no-capture mt-2">
+      <summary className="tint-button flex min-h-11 cursor-pointer list-none items-center font-semibold text-plum [&::-webkit-details-marker]:hidden">
+        {fill(t["insights.map.notRead.who"], { n: whole(names.length, language) })}
+        <Caret />
+      </summary>
+      <ul className="ms-1 mb-2 grid grid-cols-2 gap-x-4 border-s-2 border-plum/30 ps-3 sm:grid-cols-3">
+        {names.map((name, i) => (
+          <li key={i} className="flex min-h-11 min-w-0 flex-col justify-center">
+            <bdi translate="no" className="name-fit min-w-0">
+              {name}
+            </bdi>
+            <span className="text-body-sm text-ink/80">{t["insights.map.notRead"]}</span>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
 }
 
 /** The "as of" lines: places at the End reading, shields at the newest map scan (or none), and the other
@@ -179,12 +272,19 @@ function AsOf(props: {
   return (
     <>
       <p className="text-body-sm tabular-nums">
-        {fill(t["insights.map.asof.places"], when(map.endAt))}
+        {fill(t["insights.map.asof.places"], {
+          ...when(shownOf(map).at),
+          reading: t[`insights.map.reading.${shownOf(map).kind}`],
+        })}
       </p>
       <p className="text-body-sm tabular-nums">
         {map.shieldAt
           ? fill(t["insights.map.asof.shields"], when(map.shieldAt))
-          : t["insights.map.asof.noShields"]}
+          : t[
+              shownOf(map).kind === "end"
+                ? "insights.map.asof.noShields"
+                : "insights.map.asof.shieldsNotStored"
+            ]}
       </p>
       {map.clusters.length > 0 && map.clustersAt && (
         <p className="text-body-sm tabular-nums">
@@ -197,13 +297,14 @@ function AsOf(props: {
 
 export function KvkMapCard(props: {
   map: KvkMap | null;
+  nav: { base: string; levels: InsightsLevels };
   slug: string;
   t: WorkspaceDictionary;
   language: WorkspaceLanguage;
 }) {
-  const { map, slug, t, language } = props;
+  const { map, nav, slug, t, language } = props;
   const zone = getEnv().SERVER_TZ;
-  if (!map || map.dots.length === 0)
+  if (!map || (map.dots.length === 0 && !map.through))
     return <Card id={MAP_CARD} title={t["insights.map.head"]} based={[t["insights.map.none"]]} />;
   const day = dayIn(zone, map.at.getTime());
   const n = map.dots.length;
@@ -232,26 +333,37 @@ export function KvkMapCard(props: {
         ]
       : []),
   ];
-  const time = clockIn(map.endAt.getTime(), zone, day).time;
+  const shown = shownOf(map);
+  const time = clockIn(shown.at.getTime(), zone, dayIn(zone, shown.at.getTime())).time;
   return (
     <Card id={MAP_CARD} title={t["insights.map.head"]} based={based}>
-      <p className="mt-1 text-body-sm text-ink/80">{t["insights.map.tap"]}</p>
-      <figure className="ph-no-capture mt-1">
-        <Readout
-          id="kvk-map"
-          items={itemsOf(map, t, language)}
-          initial={0}
-          words={{ earlier: t["insights.map.prev"], later: t["insights.map.next"] }}
-        >
-          <KvkMapScene
-            data={sceneOf({ map, t, language, zone }, slug)}
-            words={sceneWordsOf(map, t, language)}
-          />
-        </Readout>
-        <figcaption className="mt-1 text-body-sm font-medium">
-          {fill(t["insights.map.caption"], { time })}
-        </figcaption>
-      </figure>
+      {map.through && <ReadingPicker through={map.through} nav={nav} t={t} zone={zone} />}
+      {n > 0 && (
+        <>
+          <p className="mt-1 text-body-sm text-ink/80">{t["insights.map.tap"]}</p>
+          <figure className="ph-no-capture mt-1">
+            <Readout
+              key={shown.key}
+              id="kvk-map"
+              items={itemsOf(map, t, language)}
+              initial={0}
+              words={{ earlier: t["insights.map.prev"], later: t["insights.map.next"] }}
+            >
+              <KvkMapScene
+                data={sceneOf({ map, t, language, zone }, slug)}
+                words={sceneWordsOf(map, t, language)}
+              />
+            </Readout>
+            <figcaption className="mt-1 text-body-sm font-medium">
+              {fill(t["insights.map.caption"], {
+                time,
+                reading: t[`insights.map.reading.${shown.kind}`],
+              })}
+            </figcaption>
+          </figure>
+        </>
+      )}
+      {map.through && <NotRead names={map.through.notRead} t={t} language={language} />}
       <AsOf map={map} t={t} language={language} zone={zone} />
       <Legend map={map} t={t} language={language} />
       <Bands map={map} t={t} language={language} />

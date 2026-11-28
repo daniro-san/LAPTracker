@@ -44,6 +44,14 @@ export interface SceneWords {
   shields: Record<Shield, string>;
   rings: Record<Ring, string>;
   card: string;
+  timeline: {
+    head: string;
+    reading: string;
+    place: string;
+    kills: string;
+    might: string;
+    note: string;
+  };
   sheet: SheetWords;
 }
 
@@ -221,6 +229,42 @@ export function MemberSheet({ data, words, state, dispatch }: Props) {
             </div>
           ))}
         </dl>
+        {d.timeline.length > 0 && (
+          <>
+            <h3 className="mt-3 font-semibold">{words.timeline.head}</h3>
+            <table className="mt-1 w-full text-body-sm tabular-nums">
+              <thead>
+                <tr className="text-left">
+                  <th scope="col" className="py-1 font-medium">
+                    {words.timeline.reading}
+                  </th>
+                  <th scope="col" className="py-1 font-medium">
+                    {words.timeline.place}
+                  </th>
+                  <th scope="col" className="py-1 text-right font-medium">
+                    {words.timeline.kills}
+                  </th>
+                  <th scope="col" className="py-1 text-right font-medium">
+                    {words.timeline.might}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {d.timeline.map(([reading, place, kills, might]) => (
+                  <tr key={reading} className="border-t border-rule">
+                    <th scope="row" className="py-1 pe-2 text-left font-normal">
+                      {reading}
+                    </th>
+                    <td className="py-1 pe-2">{place}</td>
+                    <td className="py-1 text-right">{kills}</td>
+                    <td className="py-1 text-right">{might}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="mt-1 text-body-sm text-ink/80">{words.timeline.note}</p>
+          </>
+        )}
         <a
           href={d.href}
           className="mt-2 inline-flex min-h-11 items-center font-semibold text-plum underline underline-offset-4"

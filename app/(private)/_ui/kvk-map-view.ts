@@ -35,6 +35,8 @@ export interface SceneDot {
   ring: Ring | null;
   /** The detail sheet's rows, label then value, in words. */
   facts: [string, string][];
+  /** Through the KvK, one row per reading: reading, place or "not read", kills gained, might change. */
+  timeline: [string, string, string, string][];
   /** The member card. */
   href: string;
 }

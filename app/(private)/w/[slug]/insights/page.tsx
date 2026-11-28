@@ -1,6 +1,6 @@
 // /w/[slug]/insights (issue 489): the officers' analysis of their own alliance, a view of Members. The
 // week's pulse, effort at every might level with "Quiet contributors", the membership flow, KvK cost and
-// recovery, the KvK map at the End reading (issue 791), squads seen, the Raid Shield history and the
+// recovery, the KvK map at any reading of the event, End by default (issue 791), squads seen, the Raid Shield history and the
 // members' time zones, all from data already stored (0 upstream calls). The access check runs before anything is read (D71); a page turned
 // off for the alliance goes to Home (D126).
 // Nobody is ranked: names show in a thanks list, a help list, and behind a tap on a count, the members it
@@ -72,7 +72,7 @@ const openInsights = (params: Promise<{ slug: string }>, levels: InsightsLevels)
           flowDay: levels.flowDay,
         }),
         channelNames(db, access, getEnv()),
-        kvkMapView(db, access, now, zone),
+        kvkMapView(db, access, now, zone, levels.reading),
       ]);
       return { view, channel: channels.members, now, map };
     },
@@ -133,7 +133,7 @@ export default async function InsightsPage({
         followUp={data.view.kvkFollowUp}
         {...{ slug, t, noData, nav }}
       />
-      <KvkMapCard map={data.map} {...{ slug, t, language }} />
+      <KvkMapCard map={data.map} nav={nav} {...{ slug, t, language }} />
       {data.view.squads && (
         <SquadsCard squads={squadsWords(data.view.squads, { t, language })} t={t} noData={noData} />
       )}

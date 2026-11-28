@@ -9,19 +9,18 @@
 // For the zoom levels and the detail sheet (issue 817 part 2): each member's uid (the member card's link),
 // kills gained, ring and might and last seen from the newest daily update; the other tracked alliances as
 // clusters (tag, members, centre only) from the daily rosters of that KvK's day (D163 amendment 2026-11-28).
+// Through the KvK (owner, 2026-11-28): any of the event's readings (Start, a 15-minute sample, End; End by
+// default) redraws the dots at that reading's places, with kills gained since Start and since the member's
+// previous reading, and each member's timeline. Places come from the event's own rows only, never a daily read.
 import { z } from "zod";
 
 import { dayIn } from "../calendar-time";
 import type { Db } from "../db";
 import { recordFailure } from "../repo/auth-attempts";
+import { eventReadings, type EventEndPlaces, type EventReadings } from "../repo/event-readings";
 import { mapClusters, type MapCluster } from "../repo/map-clusters";
 import { shieldReadings, shieldSettingsOf } from "../repo/shield-checks";
-import {
-  endOfDayReads,
-  eventEndPlaces,
-  type EventEndPlaces,
-  type RosterMember,
-} from "../repo/workspace-rosters";
+import { endOfDayReads, type RosterMember } from "../repo/workspace-rosters";
 import { castleOf, saveCastle, type CastlePoint } from "../repo/workspaces";
 import { isKvkDay } from "../schedule";
 import {
@@ -34,6 +33,7 @@ import {
 } from "../shield-check";
 import type { WorkspaceAccess } from "./access";
 import { KVK_EVENTS } from "./insights-kvk";
+import { throughOf, type KvkThrough } from "./kvk-map-through";
 
 /** The highest map square a castle point may name; the reads hold places from 0 to 999. */
 export const MAP_MAX = 999;
@@ -95,6 +95,8 @@ export interface KvkMap {
   /** The other tracked alliances (tag, members, centre), and their rosters' newest time. */
   clusters: MapCluster[];
   clustersAt: Date | null;
+  /** The event's readings and the chosen one; null on a map of the End read alone. */
+  through: KvkThrough | null;
 }
 
 const byName = (a: string, b: string) => a.localeCompare(b);
@@ -195,22 +197,42 @@ export function kvkMapOf(
     shieldAt: scans.length > 0 ? new Date(Math.max(...scans)) : null,
     clusters: more.clusters ?? [],
     clustersAt: more.clustersAt ?? null,
+    through: null,
   };
 }
 
 /**
- * The workspace's own alliance's map as of `now`; null with no KvK End read in the last month. The shields
- * are each member's newest reading from that KvK's raid: Friday's night read to KvK's start (`zone` is ST).
+ * The map at the reading `key` names (End when it names none): the dots at that reading's places, with
+ * kills gained since Start. No event reading stores a shield: only the End keeps the newest scan before
+ * that KvK, shown with its own "as of".
+ */
+export function kvkMapThrough(
+  ev: EventReadings,
+  key: string | null,
+  castle: CastlePoint | null,
+  readings: (ShieldReading & { uid: number })[] = [],
+  more: KvkMapMore = {},
+): KvkMap {
+  const { places, through } = throughOf(ev, key);
+  const atEnd = through.readings[through.chosen]?.kind === "end";
+  return { ...kvkMapOf(places, castle, atEnd ? readings : [], more), through };
+}
+
+/**
+ * The workspace's own alliance's map as of `now` at the reading `reading` names (End by default); null with
+ * no KvK End read in the last month. The shields are each member's newest reading from that KvK's raid:
+ * Friday's night read to KvK's start (`zone` is ST); there is no shield reading per event reading.
  */
 export async function kvkMapView(
   db: Db,
   access: WorkspaceAccess,
   now: Date,
   zone: string,
+  reading: string | null = null,
 ): Promise<KvkMap | null> {
   const [end, castle, settings] = await Promise.all([
     // KvKs only: never an Origin of Chaos (#877, as #806).
-    eventEndPlaces(db, access.unionId, new Date(now.getTime() - SINCE_MS), (at) =>
+    eventReadings(db, access.unionId, new Date(now.getTime() - SINCE_MS), (at) =>
       isKvkDay(dayIn(zone, at.getTime())),
     ),
     castleOf(db, access.workspaceId),
@@ -225,7 +247,7 @@ export async function kvkMapView(
     endOfDayReads(db, access.unionId, 1),
     mapClusters(db, access.unionId, day),
   ]);
-  return kvkMapOf(end, castle, readings, {
+  return kvkMapThrough(end, reading, castle, readings, {
     roster: newest?.members ?? [],
     clusters: others.clusters,
     clustersAt: others.at,

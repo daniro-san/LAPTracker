@@ -7,9 +7,10 @@ import { calendarDates } from "@/lib/private/calendar-words";
 import type { WorkspaceDictionary, WorkspaceLanguage } from "@/lib/private/dictionary";
 import { compact, whole } from "@/lib/private/insights-format";
 import type { KvkMap, KvkMapDot } from "@/lib/private/kvk-map";
+import type { KvkStep } from "@/lib/private/kvk-map-through";
 import { fill, plural } from "@/lib/words";
 
-import type { Mark, SceneData, Shield } from "./kvk-map-view";
+import type { Mark, SceneData, SceneDot, Shield } from "./kvk-map-view";
 import type { SceneWords } from "./KvkMapScene";
 import { sheetWords } from "./sheet-words";
 
@@ -47,13 +48,20 @@ function factsOf(d: KvkMapDot, { map, t, language, zone }: Ctx): [string, string
   const shield = shieldWordsOf(t)[d.shield];
   const none = t["members.don.none"];
   const far = map.castle && Math.round(Math.hypot(d.x - map.castle.x, d.y - map.castle.y));
+  const known = (n: number | null | undefined) =>
+    n == null ? t["insights.map.sheet.notKnown"] : whole(n, language);
   return [
     [t["insights.map.sheet.place"], fill(t["insights.map.place"], { x: d.x, y: d.y })],
     [t["insights.map.sheet.might"], d.might === null ? none : compact(d.might, language)],
-    [
-      t["insights.map.sheet.gained"],
-      d.gain === null ? t["insights.map.sheet.notKnown"] : whole(d.gain, language),
-    ],
+    [t["insights.map.sheet.gained"], known(d.gain)],
+    ...(map.through
+      ? [
+          [t["insights.map.sheet.sincePrev"], known(map.through.sincePrev.get(d.uid))] as [
+            string,
+            string,
+          ],
+        ]
+      : []),
     [
       t["insights.map.sheet.shield"],
       d.shieldAt
@@ -73,6 +81,33 @@ function factsOf(d: KvkMapDot, { map, t, language, zone }: Ctx): [string, string
   ];
 }
 
+/** A reading's short name in ST: "Start 14:00", "14:15", "End 16:02". */
+export function readingLabel(
+  r: Pick<KvkStep, "kind" | "at">,
+  t: WorkspaceDictionary,
+  zone: string,
+) {
+  const time = clockIn(r.at.getTime(), zone, dayIn(zone, r.at.getTime())).time;
+  return fill(t[`insights.map.pick.${r.kind}`], { time });
+}
+
+/** A signed change: "+1.2K", "−300", "0". */
+const signed = (n: number, language: string) =>
+  `${n > 0 ? "+" : n < 0 ? "−" : ""}${compact(Math.abs(n), language)}`;
+
+/** A member's timeline rows: reading, place (or "not read at this time"), kills gained, might change. */
+function timelineOf(d: KvkMapDot, { map, t, language, zone }: Ctx): SceneDot["timeline"] {
+  const dash = "—";
+  return (map.through?.steps.get(d.uid) ?? []).map((s) => [
+    readingLabel(s, t, zone),
+    s.x === null || s.y === null
+      ? t["insights.map.notRead"]
+      : fill(t["insights.map.place"], { x: s.x, y: s.y }),
+    s.gain === null ? dash : `+${compact(s.gain, language)}`,
+    s.might === null ? dash : signed(s.might, language),
+  ]);
+}
+
 /** The scene's data: every own member with its marks and facts, the rings' counts, the other alliances. */
 export function sceneOf(ctx: Ctx, slug: string): SceneData {
   const { map, t, language } = ctx;
@@ -86,6 +121,7 @@ export function sceneOf(ctx: Ctx, slug: string): SceneData {
       shield: d.shield,
       ring: d.ring,
       facts: factsOf(d, ctx),
+      timeline: timelineOf(d, ctx),
       href: `/w/${slug}/members?m=${d.uid}`,
     })),
     castle: map.castle,
@@ -136,6 +172,14 @@ export function sceneWordsOf(map: KvkMap, t: WorkspaceDictionary, language: stri
       far: t["insights.map.bands.far"],
     },
     card: t["insights.map.sheet.card"],
+    timeline: {
+      head: t["insights.map.timeline.head"],
+      reading: t["insights.map.timeline.reading"],
+      place: t["insights.map.timeline.place"],
+      kills: t["insights.map.timeline.kills"],
+      might: t["insights.map.timeline.might"],
+      note: t["insights.map.timeline.note"],
+    },
     sheet: sheetWords(t),
   };
 }
