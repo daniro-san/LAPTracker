@@ -5,6 +5,8 @@ import {
   commandsFor,
   IMPORT_COMMAND,
   JOIN_COMMAND,
+  KILLS_COMMAND,
+  PLAYER_COMMAND,
   registerAppCommands,
 } from "./app-commands";
 
@@ -18,7 +20,7 @@ const OTHER = "1544808864262914061";
 const all = (guildId: string) => ({ guildId, commands: APP_COMMANDS });
 
 describe("registerAppCommands (D96, D101)", () => {
-  it("takes a client-credentials token, then PUTs the three commands in each guild and returns each status", async () => {
+  it("takes a client-credentials token, then PUTs every command in each guild and returns each status", async () => {
     const calls: { url: string; init: RequestInit }[] = [];
     const fetcher = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
       calls.push({ url: String(url), init: init ?? {} });
@@ -64,12 +66,14 @@ describe("registerAppCommands (D96, D101)", () => {
     ]);
     for (const put of puts) {
       expect(new Headers(put.init.headers).get("authorization")).toBe("Bearer bearer-for-tests");
-      // One PUT replaces the guild's whole set, so all of them go together (D101), `/join` too (issue 868).
+      // One PUT replaces the guild's whole set, so all of them go together (D101), the slash commands too (issues 868 and 922).
       expect(JSON.parse(String(put.init.body))).toEqual([
         { name: "Send to LAPTracker", type: 3 },
         { name: "Translate for me", type: 3 },
         { name: "Translate for everyone", type: 3 },
         JOIN_COMMAND,
+        KILLS_COMMAND,
+        PLAYER_COMMAND,
       ]);
     }
   });

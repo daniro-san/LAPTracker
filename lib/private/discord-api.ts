@@ -1,15 +1,18 @@
-// Discord's interaction numbers, the permission bits read here, and the one call that edits an
-// interaction's own message: shared by the screenshot import (D96) and the Translate commands (D101).
+// Discord's interaction numbers, the permission bits read here, and the calls that edit an interaction's own
+// message and post one after it: shared by the screenshot import (D96), the Translate commands (D101) and
+// `/kills` and `/player` (D169).
 
 /** Interaction types. */
 export const PING = 1;
 export const APPLICATION_COMMAND = 2;
 export const MESSAGE_COMPONENT = 3;
+export const AUTOCOMPLETE = 4;
 /** Response types. */
 export const PONG = 1;
 export const REPLY = 4;
 export const DEFERRED_REPLY = 5;
 export const UPDATE = 7;
+export const CHOICES = 8;
 /** A message only the person who used the command sees. */
 export const EPHEMERAL = 64;
 
@@ -37,6 +40,21 @@ export function editOriginal(
   const url = `${discordBase.replace(/\/$/, "")}/webhooks/${applicationId}/${token}/messages/@original`;
   return fetcher(url, {
     method: "PATCH",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ ...message, allowed_mentions: { parse: [] } }),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  }).catch(() => null);
+}
+
+/** Posts a message everyone in the channel sees, mentions off; null on a network error or timeout. */
+export function followUp(
+  fetcher: typeof fetch,
+  discordBase: string,
+  { applicationId, token }: Webhook,
+  message: object,
+): Promise<Response | null> {
+  return fetcher(`${discordBase.replace(/\/$/, "")}/webhooks/${applicationId}/${token}`, {
+    method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ ...message, allowed_mentions: { parse: [] } }),
     signal: AbortSignal.timeout(TIMEOUT_MS),

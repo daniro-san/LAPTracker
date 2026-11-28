@@ -26,6 +26,8 @@ export const FEATURE_GROUPS = {
     "discord_translate_me",
     "discord_translate_everyone",
     "discord_join",
+    "discord_kills",
+    "discord_player",
     "post_callouts",
     "post_week",
     "post_shield_up",

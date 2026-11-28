@@ -1,13 +1,16 @@
 // POST /api/discord/interactions — the Discord app's Interactions Endpoint URL (D96): the "Apps → Send to
-// LAPTracker" message command, the two Translate commands and their picker (D101), `/join` (issue 868), and
-// Discord's PING. Public, outside /w: Discord signs each request with
+// LAPTracker" message command, the two Translate commands and their picker (D101), `/join` (issue 868),
+// `/kills` and `/player` with their completion (issue 922), and Discord's PING. Public, outside /w: Discord signs each request with
 // Ed25519 and the handler refuses any other. It answers within Discord's 3 s with a reply only the sender
 // sees, then reads the pictures after the response (`after`) and edits that reply.
 import { after } from "next/server";
 
 import { captureServer, eventWorkspace, type ServerEvent } from "@/lib/analytics/server";
+import type { AppContext } from "@/lib/app-context";
+import { CHOICES } from "@/lib/private/discord-api";
 import { handleInteraction, type Handled } from "@/lib/private/discord-interaction";
 import { joinNoteMessage } from "@/lib/private/discord-join";
+import { completeLookup, runLookup } from "@/lib/private/discord-lookup-run";
 import { runTranslation } from "@/lib/private/discord-translate-run";
 import { noticeChannels } from "@/lib/private/discord-webhooks";
 import { NO_STORE, privateError } from "@/lib/private/http";
@@ -16,6 +19,8 @@ import { openOcr } from "@/lib/private/import-read";
 import { privateLog } from "@/lib/private/log";
 import { postMessages } from "@/lib/private/notice-publish";
 import { withContext } from "@/lib/route";
+
+import { lookupReads } from "./lookup-reads";
 
 /**
  * The work after the response: the reading (fetch, OCR, drafts, the reply's edit; it stops at 45 s), or a
@@ -36,6 +41,10 @@ function commandUsed(handled: Handled): ServerEvent | null {
     const where = eventWorkspace(handled.job.access);
     return { event, properties: { command: "send_to_laptracker" }, where };
   }
+  const lookup = handled.lookup;
+  // "Post to channel" shares an answer already counted.
+  if (lookup && !lookup.post)
+    return { event, properties: { command: lookup.ask.kind }, where: lookup.workspace };
   const translation = handled.translation;
   if (!translation) return null;
   const where = translation.workspace;
@@ -44,6 +53,26 @@ function commandUsed(handled: Handled): ServerEvent | null {
     properties: { command: `translate_for_${translation.mode}` },
     ...(where && { where }),
   };
+}
+
+/**
+ * `/kills` and `/player` (issue 922): the reading after the response is set up, and a completion's choices
+ * are the response itself; null when the response is `handled.body`.
+ */
+async function lookupBody(ctx: AppContext, handled: Handled, origin: string) {
+  if (handled.status !== 200) return null;
+  const { lookup, completion } = handled;
+  const deps = {
+    source: lookupReads,
+    fetch: ctx.fetch,
+    discordBase: ctx.env.DISCORD_API_BASE_URL,
+    origin,
+    serverTz: ctx.env.SERVER_TZ,
+    now: ctx.now,
+  };
+  if (lookup) after(() => runLookup(deps, lookup));
+  if (!completion) return null;
+  return { type: CHOICES, data: { choices: await completeLookup(deps, completion) } };
 }
 
 export async function POST(request: Request): Promise<Response> {
@@ -108,6 +137,7 @@ export async function POST(request: Request): Promise<Response> {
         });
       }
     }
-    return Response.json(handled.body, { status: handled.status, headers: NO_STORE });
+    const answer = (await lookupBody(ctx, handled, origin)) ?? handled.body;
+    return Response.json(answer, { status: handled.status, headers: NO_STORE });
   });
 }

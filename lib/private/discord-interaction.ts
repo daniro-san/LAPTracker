@@ -1,6 +1,7 @@
 // The app's Discord interactions on one public route: "Apps → Send to LAPTracker" (issue 299, D96), the
-// two Translate commands with their picker (D101, discord-translate.ts), and `/join` (issue 868,
-// discord-join.ts). The Ed25519 signature is checked
+// two Translate commands with their picker (D101, discord-translate.ts), `/join` (issue 868,
+// discord-join.ts), and `/kills` and `/player` with their completion and "Post to channel" (issue 922,
+// discord-lookup.ts). The Ed25519 signature is checked
 // with the app's Public Key and a PING is answered. For "Send to LAPTracker" only, the person must pass the
 // workspace's own rule (its server's leadership roles, or the allowlist), the same as the sign-in (D71).
 // Discord wants an answer within 3 s: the route answers "thinking…" visible only to the sender, and the
@@ -13,6 +14,7 @@ import {
   IMPORT_COMMAND,
   JOIN_COMMAND,
   JOIN_OPTION,
+  KILLS_COMMAND,
   TRANSLATE_FOR_EVERYONE,
   TRANSLATE_FOR_ME,
 } from "../app-commands";
@@ -29,6 +31,8 @@ import {
 } from "./dictionary";
 import {
   APPLICATION_COMMAND,
+  AUTOCOMPLETE,
+  CHOICES,
   DEFERRED_REPLY,
   EPHEMERAL,
   MESSAGE_COMPONENT,
@@ -37,6 +41,13 @@ import {
   REPLY,
 } from "./discord-api";
 import { joinCommand, type JoinNote } from "./discord-join";
+import {
+  lookupCommand,
+  lookupCompletion,
+  lookupKind,
+  lookupPress,
+  type LookupJob,
+} from "./discord-lookup";
 import { translateCommand, translateComponent, type TranslationJob } from "./discord-translate";
 import { featureOn, featuresById } from "./features";
 import { privately } from "./http";
@@ -100,13 +111,14 @@ const interactionSchema = z.object({
       type: z.number().optional(),
       custom_id: z.string().optional(),
       values: z.array(z.string()).optional(),
-      /** A slash command's options (`/join`'s one text option). */
+      /** A slash command's options (text); `focused`: the one being typed, in a completion. */
       options: z
         .array(
           z.object({
             name: z.string(),
             type: z.number(),
             value: z.union([z.string(), z.number(), z.boolean()]).optional(),
+            focused: z.boolean().optional(),
           }),
         )
         .optional(),
@@ -154,7 +166,16 @@ export interface Job {
 }
 
 export type Handled =
-  | { status: 200; body: unknown; job?: Job; translation?: TranslationJob; joinNote?: JoinNote }
+  | {
+      status: 200;
+      body: unknown;
+      job?: Job;
+      translation?: TranslationJob;
+      joinNote?: JoinNote;
+      lookup?: LookupJob;
+      /** `body` offers nothing; the route answers with this completion's choices instead. */
+      completion?: NonNullable<Awaited<ReturnType<typeof lookupCompletion>>>;
+    }
   | { status: 400 | 401; body: { code: string } };
 
 const reply = (content: string) => ({
@@ -231,10 +252,25 @@ async function join(db: Db, i: Interaction, now: Date): Promise<Handled> {
   return { status: 200, body: answer.body, ...(answer.note && { joinNote: answer.note }) };
 }
 
-/** A press in the Translate picker, or `/join`: the two interactions not used on a message; else null. */
-function pressOrJoin(db: Db, i: Interaction, now: Date, bot: boolean): Promise<Handled> | null {
-  if (i.type === MESSAGE_COMPONENT) return translatePress(db, i, now, bot);
-  return isJoin(i) ? join(db, i, now) : null;
+/** `/kills` or `/player` (issue 922), slash commands, or the completion of one; else null. */
+function lookup(db: Db, i: Interaction, now: Date): Promise<Handled> | null {
+  const kind = i.data?.type === KILLS_COMMAND.type ? lookupKind(i.data.name) : null;
+  if (!kind) return null;
+  const [input, options] = [translateInput(i, false), i.data?.options ?? []];
+  if (i.type === APPLICATION_COMMAND)
+    return lookupCommand(db, kind, input, options, now).then((r) => ({ status: 200, ...r }));
+  if (i.type !== AUTOCOMPLETE) return null;
+  return lookupCompletion(db, kind, input, options, now).then((completion) => ({
+    status: 200,
+    body: { type: CHOICES, data: { choices: [] } },
+    ...(completion && { completion }),
+  }));
+}
+
+/** A press on one of our messages, `/join`, `/kills` or `/player`: not used on a message; else null. */
+function notOnMessage(db: Db, i: Interaction, now: Date, bot: boolean): Promise<Handled> | null {
+  if (i.type === MESSAGE_COMPONENT) return press(db, i, now, bot);
+  return isJoin(i) ? join(db, i, now) : lookup(db, i, now);
 }
 
 /** The message the command was used on, as Discord sends it resolved. */
@@ -262,8 +298,8 @@ async function alreadySent(
 /**
  * One request to the interactions route. The body is the raw text Discord signed. A command from an
  * officer with pictures not sent before gets the deferred reply and a `job` for after the response; a
- * Translate command or Post gets a `translation`. `origin` is the app's, for the review links; `bot`
- * says whether the bot token is set (D101).
+ * Translate command or Post gets a `translation`; `/kills`, `/player` or their Post a `lookup`.
+ * `origin` is the app's, for the review links; `bot` says whether the bot token is set (D101).
  */
 export async function handleInteraction(
   db: Db,
@@ -283,8 +319,8 @@ export async function handleInteraction(
   const interaction = parse(request.body);
   if (!interaction) return { status: 400, body: { code: "bad_request" } };
   if (interaction.type === PING) return { status: 200, body: { type: PONG } };
-  const notOnAMessage = pressOrJoin(db, interaction, now, bot);
-  if (notOnAMessage) return notOnAMessage;
+  const other = notOnMessage(db, interaction, now, bot);
+  if (other) return other;
   const which = commandOf(interaction);
   if (which === "import") return command(db, interaction, now, origin);
   if (!which) return { status: 400, body: { code: "unknown_command" } };
@@ -296,7 +332,7 @@ export async function handleInteraction(
   return { status: 200, ...(await translateCommand(db, which, input, target, now)) };
 }
 
-/** What the Translate steps read from an interaction. */
+/** What the Translate steps, `/kills` and `/player` read from an interaction. */
 const translateInput = (i: Interaction, bot: boolean) => ({
   guildId: i.guild_id,
   channelId: i.channel_id,
@@ -314,15 +350,18 @@ function pickerOwner(i: Interaction): string | undefined {
   return shown.interaction_metadata?.user.id ?? shown.interaction?.user.id;
 }
 
-/** A press in the "Translate for everyone" picker; the text is the one the picker shows. */
-async function translatePress(db: Db, i: Interaction, now: Date, bot: boolean): Promise<Handled> {
-  const press = {
+/** A press on "Post to channel" (issue 922), or in a Translate message, whose text is the one it shows. */
+async function press(db: Db, i: Interaction, now: Date, bot: boolean): Promise<Handled> {
+  const pressed = {
     customId: i.data?.custom_id ?? "",
     values: i.data?.values,
     shownText: i.message?.embeds?.[0]?.description,
     owner: pickerOwner(i),
   };
-  const answer = await translateComponent(db, translateInput(i, bot), press, now);
+  const input = translateInput(i, bot);
+  const answer =
+    (await lookupPress(db, input, pressed, now)) ??
+    (await translateComponent(db, input, pressed, now));
   return answer ? { status: 200, ...answer } : { status: 400, body: { code: "unknown_command" } };
 }
 
