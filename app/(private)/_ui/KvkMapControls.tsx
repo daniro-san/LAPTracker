@@ -270,8 +270,8 @@ function MemberTimeline({ data, words, uid }: Pick<Props, "data" | "words"> & { 
           </tr>
         </thead>
         <tbody>
-          {got.rows.map(([reading, place, kills, might]) => (
-            <tr key={reading} className="border-t border-rule align-top">
+          {got.rows.map(([reading, place, kills, might], i) => (
+            <tr key={i} className="border-t border-rule align-top">
               <th scope="row" className="py-1 pe-2 text-left font-normal whitespace-nowrap">
                 {reading}
               </th>
