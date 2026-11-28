@@ -1,6 +1,6 @@
 // The tick's daily jobs after the day's first read (lib/tick.ts): D115's app_errors past 30 days are
-// deleted, D132's player reads keep their columns but lose raw bodies past 90 days, and D157's feedback past
-// 180 days is deleted. A failed job is a
+// deleted, D132's player reads keep their columns but lose raw bodies past 90 days, D157's feedback past
+// 180 days is deleted, and so are posted Discord answers' claims past 2 days (issue 922). A failed job is a
 // "Needs you" row on /admin until a later night's job succeeds (issue 507).
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -15,8 +15,10 @@ import { openTestDb, truncateAll } from "@/lib/db.test-helpers";
 import { failedCleanups } from "@/lib/queries/admin-page";
 import { purgeOldFeedback } from "@/lib/repo/feedback";
 import { clearOldPlayerRaw } from "@/lib/repo/player-reads";
-import { appErrors } from "@/lib/schema";
+import { saveWorkspace } from "@/lib/repo/workspaces";
+import { appErrors, workspaces } from "@/lib/schema";
 import { feedback } from "@/lib/schema-feedback";
+import { pushMarks } from "@/lib/schema-push";
 import { playerReads } from "@/lib/schema-squads";
 
 const holder = vi.hoisted(() => ({ ctx: null as AppContext | null }));
@@ -112,6 +114,32 @@ describe("the tick's daily jobs after the day's first read", () => {
     expect(await db.select({ text: feedback.text }).from(feedback)).toEqual([
       { text: "sent 179 days ago" },
     ]);
+  });
+
+  it("deletes the claims of posted Discord answers after 2 days, and no other mark (issue 922)", async () => {
+    await saveWorkspace(db, {
+      unionId: OWN_ALLIANCE_ID,
+      slug: "ogs",
+      discordGuildId: "1",
+      leaderRoleIds: [],
+    });
+    const [ws] = await db.select().from(workspaces);
+    const mark = (key: string, days: number) => ({
+      workspaceId: ws?.id ?? 0,
+      key,
+      value: "claimed",
+      sentAt: daysAgo(days),
+    });
+    await db
+      .insert(pushMarks)
+      .values([mark("lookup-post:old", 2), mark("lookup-post:new", 1), mark("night:old", 90)]);
+
+    expect(await nightRead()).toBe("2026-11-08 complete");
+    const kept = await db.select({ key: pushMarks.key }).from(pushMarks);
+    expect(kept.map((r) => r.key)).toEqual(
+      expect.arrayContaining(["lookup-post:new", "night:old"]),
+    );
+    expect(kept.map((r) => r.key)).not.toContain("lookup-post:old");
   });
 });
 

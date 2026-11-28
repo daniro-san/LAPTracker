@@ -1,178 +1,226 @@
 # feat/922-discord-lookups
 
-Issue #922, phase 0 of D169: the Discord commands `/kills` and `/player`. No model, no text sent to any AI, no upstream call, no new dependency, no migration.
+Issue #922, phase 0 of D169 (PR #949): the Discord commands `/kills` and `/player`. No model, no text sent to any AI, no upstream call, no new dependency, no migration.
+
+**The commands are off.** No path registers them, and the route refuses them. The kills rule (D173, #929) is final but is not built here. The order is PR C (shared code), PR D (#945, the site), PR E (this work, commands still off) and PR F (turns them on). This branch still uses the old kills rules: see "What PR E must change".
 
 ## Built
 
-- **`/kills event from to [alliance]`** (`lib/private/lookup-kills.ts`): the 10 biggest kill gains between two readings of a public event. It names both readings with their times in ST, how many members were compared, and how many were not because they had no kills figure in both readings. Only gains above 0 are listed.
-- **`/player name [event]`** (`lib/private/lookup-player.ts`): the player's kills and might at each reading, each change with the reading it is counted from, and the biggest kills rise (the player page's own rule). Without `event`, it uses the newest event with 15-minute readings that the player was in, as the page does. At most 20 lines: the Start and the newest ones. The answer says how many lines are left out.
-- **Missing readings.** When an alliance was not read at a chosen time, the answer says so and names the nearest usable reading it used instead. A time typed by hand (`12:10`) that has no reading is handled the same way. A time outside the event's readings is refused, and the reply gives their range. For the whole server, alliances not read at one of the two times are named and left out. A missing figure is "not read" or "—", never 0. Until the End is read, the event says "so far".
-- **Links.** Every answer with figures links to the page with the same event and readings. The figures come from the pages' own shared cache entries (`app/_ui/public-reads.ts`), passed in by `app/(private)/api/discord/interactions/lookup-reads.ts`. `lib/queries/kills-range.ts` and `app/_ui/` are not changed.
-- **Completion** for every option (`lib/private/lookup-choices.ts`): at most 25 choices of at most 100 characters, matched in memory. Player names come from one new cached read, `playerNames` (`lib/queries/player-names.ts`: uid, newest name and tag; at most 10,000 players). What a person types is never an SQL parameter or a cache key. Each player choice shows the player's ID, because two players can have the same name.
-- **Who sees an answer, and limits** (`lib/private/discord-lookup.ts`, `discord-lookup-run.ts`): only the asker sees the answer. "Post to channel" appears only when the asker may write in that channel. The press must come from the asker's own private message. It checks the permission, server, switch and limit again, and runs the whole lookup again. An event hidden in the meantime is not posted, and its figures are removed from the private message. The button is removed at the first press. The public post says who asked.
-- 10 lookups a minute per person, Post presses included, counted in `auth_attempts` under a hash of the Discord id. Every message sends `allowed_mentions: { parse: [] }`. Names and tags are cut, then escaped with `discordCallout`.
-- Logs hold codes and milliseconds only. A failed check is replaced by a fixed code, and a failed read logs a code only, so an error that quotes a parameter never reaches `app_errors`.
-- **Switches** (D126): `discord_kills` and `discord_player`. Both are free, so they are on by default, like `/join`. Labels added on /admin and in Alliance settings (EN, PT-BR, FR).
-- **Analytics:** `discord_command_used` gets `command: kills` and `command: player`. A Post press is not counted. The tracking plan is updated.
-- **Copy:** `lib/private/dictionary.lookup.ts` in EN, PT-BR and FR, in the asker's Discord language (the D101 mapping; any other language reads English). The /admin help for registering the commands now names the slash commands.
+- **Not live.** `/kills` and `/player` are not in `APP_COMMANDS` or `COMMAND_FEATURE`, so `commandsFor`, `syncCommands` and `pnpm discord:register` leave them out. While `lookupsEnabled()` (`lib/private/lookup-enabled.ts`) is false, the route refuses a command, a completion and an old Post button before it reads or counts anything. It is a value in the code: no environment variable, switch or database row can change it. The two switches (D126) stay in the catalog, so /admin still lists them; they are not on the officers' card. Tests replace that one module. `lookup-off.test.ts` uses the real value.
+- **`/kills event from to [alliance]`** (`lib/private/lookup-kills.ts`): the 10 biggest kill gains between two readings of a public event. **`/player name [event]`** (`lib/private/lookup-player.ts`): a player's kills and might at each reading. Figures come from the pages' shared cache entries. `lib/queries/kills-range.ts` and `app/_ui/` are not changed.
+- **Who the answer is about.**
+  - `/player` always shows the ID.
+  - `/kills` shows the ID when another member of the answer, or another player's newest name, reads the same, and when the player has a newer name since ("now Anna").
+  - A typed name that belongs, or ever belonged, to more than one player gets a question with each player's newest name, alliance and ID. So does a number that is one player's ID and another's name. "ID 10" always means the ID.
+  - When the name list had to leave players out (more than 10,000), a typed name is always asked about.
+  - `/player` shows the name and alliance as they were at that event, and the newest name when it is different.
+- **Player names** (`lib/queries/player-names.ts`): each player's newest and earlier names, matched in memory. The list is kept under a key made from the public events and their Starts and Ends. After a sample, only that key is read again. `PublicCache.read` has a new `versioned` option for it. Name completion needs two characters; a whole one-character name, or an ID, is found at once.
+- **One post for each answer** (`lib/private/lookup-post.ts`, `lib/repo/post-claims.ts`, `discord-lookup-run.ts`).
+  - Right before posting, the run claims the private message in `push_marks` with its atomic upsert (`claimPushMark`, D148). The key is an HMAC of the message id under `CRON_SECRET`.
+  - A second press, or the same request again, posts nothing and tells the person to check the channel.
+  - The claim is given back only after a 4xx other than 408. After a timeout, a 408 or a 5xx, the answer says to check the channel and has no button.
+  - The daily tick deletes claims after 2 days. An answer older than 1 day, by its Discord id, is refused, so a deleted claim never allows a second post.
+  - The press is answered with a deferred update (type 6), so a late reply cannot overwrite the result.
+- **Where people may post.** Text and announcement channels need Send Messages. Public threads (forum posts included), announcement threads and private threads need Send Messages in Threads. A locked thread also needs Manage Threads, as does a thread that Discord does not say is unlocked. Any other place, or one the app cannot identify, is refused.
+- **Days and times.** The day is shown when a reading is not on the heading's day. A typed time is accepted when only one day between the first and last reading has it. Otherwise the answer asks for the day and accepts `2026-11-15 12:00`.
+- **Why a reading is missing.** "Not read" is used only when the alliance has no row or its read failed. When it was read but the game's data was too old, the answer says so (`lib/queries/stale-readings.ts`, snapshot ids only). A time with no reading says there is none. In `/player` the words are "no reading", as on the page. Members left out: "missing from a reading, or kills unknown in at least one".
+- **Direction.** Names and tags are isolated (FSI … PDI), and each line starts with a left-to-right mark. The cleaner removes these marks from names first.
+- **The End.** A failed End is not an End: the event says "so far", and the End is not offered. While the End is being read, a press says so, posts nothing and keeps the private answer and its button. Asking for the End then says the same. When the figures cannot be read on a press, the answer and the button also stay.
+- **Copy:** `lib/private/dictionary.lookup.ts` in EN, PT-BR and FR. The words the kills rule may change are the first block of each language. `swapLine` in `lib/private/lookup-words.ts` picks the lines that explain a replaced reading.
+- **Limits and logs:** 10 lookups a minute per person, presses included. Logs hold codes and numbers only.
 
 ## Decisions
 
-- **Who may ask: anyone in a server with a workspace.** D169's phase 0 says "Players can run" the commands. I read its "Who may ask … only officers" paragraph as about phase 1's `/ask`, because it says that at a limit "the answer points to the phase 0 commands". Please confirm. Limiting them to officers would be one check in `admit`, plus one for completion.
-- **The page for one alliance from the first reading to the last** is the event page, not the alliance page. For that range the alliance page shows its ordinary Start-to-End list, which counts an unknown kills figure as 0 and, with no End, has no change. The answer uses the event page's own data, filtered to the alliance; a member who switched alliances counts in the later one. Places are counted within the alliance. For any other range, the alliance page shows the same figures as the answer. Its link sorts by `± Kills` when the Start and End are both usable, else by Kills.
-- **Links and Post buttons use explicit reading keys** (`start`, a slot, or `end` once the End is read). On `feat/931-live-event-pages`, `end` follows the newest reading while the event runs. "So far" uses that branch's rule: no finished End.
-- `/player` offers only events with 15-minute readings that the player was in, as the page's picker does.
-- **Numbers are the pages' compact ones** (`+38.8K`), which the page shows first. "Exact numbers" on the page shows the full ones.
-- **Deferred reply.** Before replying, the route checks the server, the switch and the limit. The figures are read after the reply, through `after`. Completion cannot be deferred. Its check of the server and switch is kept for 60 seconds in this server instance's memory, never in a shared cache: a guild id and a command name, only when the command is on. A command turned off may still complete public names for up to 60 seconds, but its answer is refused at once.
-- A public post is in the asker's language, the same as the answer they chose to post, as with "Translate for everyone".
+- **No migration.** `push_marks` already makes sure something is sent once. Its rows belong to a workspace and are deleted with it. `auth_attempts` was not used because its counts restart. Only rows that start with `lookup-post:` are released or purged.
+- **IDs are already public, in links.** Public lists, Kills by time included, link to `/players/<id>`. The pages do not show the ID as visible text; these answers do.
+- **Who may ask:** anyone in a server with a workspace (D169, "Players can run"). The owner has not confirmed this reading yet.
+- An explicit ID wins over a player whose name reads "ID 10". Completion sends that form, so it has to be exact.
+- "Newest" names come from Starts and Ends. A sample can already show a newer name, so "now" appears only when the list's name is from after the later reading.
+- Voice, stage and unknown channel types are refused: I could not confirm which permissions posting there needs.
 
 ## Deviations
 
-- None from the task. `app-commands.test.ts` and three route tests that list the exact registered commands now include the two new ones. They still check that a turned-off command is left out.
+- The claim is taken after the figures are read and right before the post, not when the press arrives. A failed read then never leaves a claim, so a claim is given back only when Discord clearly refuses the post.
 
 ## Verified
 
-- `pnpm vitest related --run` on the changed files (before the fixes below): 292 of 296 files passed, with 5 failures. None was a timeout. Four tests listed the exact registered commands. The fifth was the dictionary's wording rule ("sem leitura em"), so I changed the Portuguese text. The six affected files then passed (67 tests). I did not run the full related set again after that; the full suite in `pnpm check` covers it.
-- `pnpm check`: the first run failed at ESLint, with 5 errors in the new test file. This was fix round 1 of 2: the file is now three test files and two shared helpers. The second run passed: 453 test files passed and 2 skipped, 2,505 tests passed and 4 skipped, with drift and i18n clean. After that I changed only two comments and this file. The results of the final run on the commit are in the agent's report.
-- `next build` compiled with invented values.
-- **Tests:** 28, in `lookup-kills`, `lookup-player` and `lookup-access` (`app/(private)/api/discord/interactions/`). They send signed requests to the real route on PGlite. The parity tests follow the answer's own link. For the server, and for an alliance from Start to End, they render `ServerKillsByTime`. For part of an event, they compare with `memberRange`. They also cover every edge case and privacy check in the task.
-- **Queries per request** (SQL statements on PGlite, invented data; one test run, so the times are only a rough guide):
+- **Failing tests first.** Registration: 10 tests failed, one or more on each path: all features on, the script, /admin's button, a default, a workspace switch, an officer's switch, Check, an invite, and one test for a copy, a pause, a resume and the commands' own switches. The route's refusal failed too. For items 2 to 6, 44 tests failed before the fixes, some only because the wording or the ID changed on purpose. All of these pass now, after I fixed mistakes in the tests' own setup and updated the texts that changed on purpose.
+- **The review's 12 broken rules, repeated on today's code.** Each change was made alone, the lookup tests were run, and the file was restored. Git showed no difference after the full run.
 
-| Request | Before the reply | After the reply, warm cache | After the reply, cold cache |
+| Change | Result |
+| --- | --- |
+| M1: the press ignores the switch and the limit | caught |
+| M2: the completion's check never expires | caught |
+| M3: no windows note in `/kills` | caught |
+| M4: no stale note in `/player` | caught |
+| M5: no line on where kills come from in `/player` | caught |
+| M6: no "not compared" count for the server | caught |
+| M9: the day is never shown | caught |
+| M12: the oldest name wins (run again after the query changed) | caught |
+| M8, M10 (kills rules) | caught |
+| **M7** (a missing reading between windows) and **M11** (places in an alliance), kills rules | **not caught: they wait for PR E** |
+
+- **13 more changes to this round's rules were all caught:** no claim; a claim given back after a timeout; a claim kept after a refusal; an answer of any age; a hash with no key; Send Messages enough in a thread; the commands on; stale called "not read"; only newest names can clash; the list dropped with every invalidation (run again after the query changed); a failed End; no isolation; an explicit ID not taken as one. Separately, removing the purge from the tick made its test fail.
+- **The name query** (PGlite, one run each: 10,000 players, 200,000 member rows, 1,000 players with an earlier name): the first version (`distinct on`) took 1.3 to 5.3 s, too close to Discord's 3 s. Grouping took 188 to 207 ms. The machine was less busy the second time, so the exact ratio is not certain. The key took 0 to 3 ms. Matching in memory took 0 to 3 ms. The list is 1.13 MB as stored, and the cache holds 2 MB.
+- **Queries per request** (SQL statements on PGlite, in-memory test cache):
+
+| Request | Before the reply | After, warm | After, cold |
 | --- | --- | --- | --- |
-| Completion, any option, warm cache | 0 | none | none |
-| Completion, cold cache (also the first check of a server and command, 3 statements) | name 4, event 6, from 5, alliance 5 | none | none |
-| `/kills`, whole server | 5 | 0 | 6 |
-| `/kills`, one alliance | 5 | 0 | 8 |
+| Name completion | 0 warm; 1 after a sample | none | none |
+| "from" completion with an unusable reading | 0 warm; 8 cold | none | none |
+| `/kills`, server | 5 | 0 | 9 |
+| `/kills`, one alliance, a reading replaced | 5 | 0 | 12 |
 | `/player` | 5 | 0 | 12 |
-| Post to channel | 5 | 0 | not measured |
+| Post | 5 | 1 (the claim) | not measured |
 
-  The 5 statements before the reply: find the workspace, read its features (2), and count the lookup (2). Replies took 5 to 11 ms, and cold completions 11 to 88 ms. Completion after the 60-second check expires, with the figures still cached, takes 3 statements. I worked that out from the code and did not measure it.
+  In these runs the name list itself was already cached, so "cold" adds only its key. The first load adds the list query. Once a minute, completion also checks the server and switch again (3 statements, worked out from the code and not measured).
+- **`pnpm vitest related --run` on all 43 changed files:** 304 of 305 files passed. The one failure was real: the dictionary test refuses a Portuguese phrase ("leitura da lista"). I reworded it, then ran only the tests related to the dictionary: 132 files, 807 tests, all passed. The whole related set was not run again.
+- **`pnpm check` did not pass.** It was run in full twice on a very busy computer (load 30 to 43), and not again. No timeout was raised and no test was skipped.
+  - **Run 1:** exit 1. 2,560 tests passed and 7 timed out at 10 seconds, in 6 files. No assertion failed. Those 6 files, run one after another in one Vitest command, all passed (71 tests). After this run, only two code comments and the handoff changed.
+  - **Run 2, on the final code:** exit 1. Formatting, ESLint and typecheck passed. 2,556 tests passed and 11 timed out at 10 seconds, in 11 files. No assertion failed. No lookup or daily-job test failed. Each of the 11 files was then run in its own command, one at a time, and passed, 88 tests in all: `admin/gate`, `drilldown-sets`, `cross-workspace`, `data-export/route`, `notices/reviews/route`, `manual-event/public-reads`, `manual-event/route`, `img/desk/route`, `insights-sets`, `usual-hours`, `shield-read`.
+  - Four files timed out in both runs: `cross-workspace`, `manual-event/route`, `insights-sets` and `shield-read`.
+  - Both runs stopped at the tests, before drift and i18n. Run on their own on the final code, both passed.
+  - After run 2, only this handoff changed. Its formatting was checked again. **One full passing run, in CI or on a quieter computer, is still needed before the merge.**
 
 ## Sample answers (invented data)
 
-English, `/kills`, whole server:
+English, `/kills`: the data at 13:00 was too old, and a player was renamed since:
 
 ```
 **Kills gained** · Event · November 14, 2026
-From 12:00 ST to 13:00 ST · every alliance read at both times
-
-`1` Ann \[OWL\] **+38.8K**
-`2` Cy \[FOX\] **+12.0K**
-`3` Bo \[OWL\] **+100**
-
-Compared: 3 members in both readings.
-Kills can come from attacking, defending or reinforcing. Times are ST.
-[See these figures on the page](https://laptracker.test/events/1?kills_from=2026-11-14T14%3A00Z&kills_to=2026-11-14T15%3A00Z#kills-by-time)
-```
-
-English, `/kills` for one alliance that missed the 13:00 reading:
-
-```
-**Kills gained** · Practice round · November 14, 2026
 From 12:00 ST to End (14:00 ST) · \[OWL\] Night Owls
-\[OWL\] Night Owls wasn’t read at 13:00 ST. Used instead: End (14:00 ST), the nearest reading.
+\[OWL\] Night Owls was read at 13:00 ST, but the game’s data was more than 20 minutes old. Used instead: End (14:00 ST), the nearest usable reading.
 
-`1` Ann **+39.3K**
+`1` Ann · ID 10 · now Anna **+39.3K**
 `2` Bo **+150**
 
 Compared: 2 members in both readings.
 Kills can come from attacking, defending or reinforcing. Times are ST.
-[See these figures on the page](https://laptracker.test/events/2/alliances/1?kills_from=2026-11-14T14%3A00Z&kills_to=end&sort=killsDelta#members)
+[See these figures on the page](https://laptracker.test/events/1/alliances/1?kills_from=2026-11-14T14%3A00Z&kills_to=end&sort=killsDelta#members)
 ```
 
-English, `/player`:
+Português, `/kills`, the same question (the line about 13:00 was reworded after the samples were made, so it is written here from the dictionary):
 
 ```
-**Ann \[OWL\]** · Event · November 14, 2026
-**Biggest change: kills +38.8K and might −1.90M between 12:00 ST and 13:00 ST.**
+**Kills ganhos** · Evento · 14 de novembro de 2026
+De 12:00 ST até Fim (14:00 ST) · \[OWL\] Night Owls
+\[OWL\] Night Owls foi lida, mas com dados do jogo de mais de 20 minutos, neste horário: 13:00 ST. No lugar, foi usada a leitura utilizável mais próxima: Fim (14:00 ST).
 
-**Start (10:00 ST)** · Kills 1.00K · Might 5.00M
-**12:00 ST** · Kills 1.50K (+500) · Might 4.90M (−100K) · since 10:00 ST
-**13:00 ST** · Kills 40.3K (+38.8K) · Might 3.00M (−1.90M) · since 12:00 ST
-**End (14:00 ST)** · Kills 40.8K (+500) · Might 3.00M (0) · since 13:00 ST
-
-Kills can come from attacking, defending or reinforcing. Times are ST.
-[See these figures on the page](https://laptracker.test/players/10?through=1#through)
-```
-
-Português, `/kills` in a running event:
-
-```
-**Kills ganhos** · Live round · 14 de novembro de 2026 · **até agora**
-De 12:00 ST até 13:00 ST · \[OWL\] Night Owls
-
-`1` Ann **+38,8K**
-`2` Bo **+100**
+`1` Ann · ID 10 · agora Anna **+39,3K**
+`2` Bo **+150**
 
 Comparados: 2 membros presentes nas duas leituras.
 Os kills podem vir de ataque, defesa ou reforço. Os horários estão em ST.
-[Ver estes números na página](https://laptracker.test/events/3/alliances/1?kills_from=2026-11-14T14%3A00Z&kills_to=2026-11-14T15%3A00Z&sort=kills#members)
+[Ver estes números na página](https://laptracker.test/events/1/alliances/1?kills_from=2026-11-14T14%3A00Z&kills_to=end&sort=killsDelta#members)
 ```
 
-Português, `/player`:
+Français, `/player` at an older event:
 
 ```
-**Ann \[OWL\]** · Evento · 14 de novembro de 2026
-**Maior mudança: kills +38,8K e might −1,90M entre 12:00 ST e 13:00 ST.**
-
-**Início (10:00 ST)** · Kills 1,00K · Might 5,00M
-**12:00 ST** · Kills 1,50K (+500) · Might 4,90M (−100K) · desde 10:00 ST
-**13:00 ST** · Kills 40,3K (+38,8K) · Might 3,00M (−1,90M) · desde 12:00 ST
-**Fim (14:00 ST)** · Kills 40,8K (+500) · Might 3,00M (0) · desde 13:00 ST
-
-Os kills podem vir de ataque, defesa ou reforço. Os horários estão em ST.
-[Ver estes números na página](https://laptracker.test/players/10?through=1#through)
-```
-
-Français, `/kills` with a missed reading:
-
-```
-**Kills gagnés** · Practice round · 14 novembre 2026
-De 12:00 ST à Fin (14:00 ST) · \[OWL\] Night Owls
-\[OWL\] Night Owls : alliance non relevée à 13:00 ST. Relevé le plus proche, utilisé à la place : Fin (14:00 ST).
-
-`1` Ann **+39,3K**
-`2` Bo **+150**
-
-Comparés : 2 membres présents dans les deux relevés.
-Les Kills peuvent venir d’une attaque, d’une défense ou d’un renfort. Les heures sont en ST.
-[Voir ces chiffres sur la page](https://laptracker.test/events/2/alliances/1?kills_from=2026-11-14T14%3A00Z&kills_to=end&sort=killsDelta#members)
-```
-
-Français, `/player`:
-
-```
-**Ann \[OWL\]** · Événement · 14 novembre 2026
-**Plus forte évolution : Kills +38,8K et Might −1,90M entre 12:00 ST et 13:00 ST.**
+**Ann \[OWL\]** · ID 10 · Événement · 14 novembre 2026
+Dernier nom : Anna.
+**Plus forte évolution : Kills +39,3K et Might −1,90M entre 12:00 ST et 14:00 ST.**
 
 **Début (10:00 ST)** · Kills 1,00K · Might 5,00M
 **12:00 ST** · Kills 1,50K (+500) · Might 4,90M (−100K) · depuis 10:00 ST
-**13:00 ST** · Kills 40,3K (+38,8K) · Might 3,00M (−1,90M) · depuis 12:00 ST
-**Fin (14:00 ST)** · Kills 40,8K (+500) · Might 3,00M (0) · depuis 13:00 ST
+**13:00 ST** · Kills 40,3K · Might 3,00M · périmé
+**Fin (14:00 ST)** · Kills 40,8K (+39,3K) · Might 3,00M (−1,90M) · depuis 12:00 ST
 
+Périmé : les données du jeu dataient de plus de 20 minutes, donc l’évolution n’est pas calculée.
 Les Kills peuvent venir d’une attaque, d’une défense ou d’un renfort. Les heures sont en ST.
 [Voir ces chiffres sur la page](https://laptracker.test/players/10?through=1#through)
 ```
 
+Which player, in the three languages:
+
+```
+More than one player has had this name. Run /player again and pick one from the list, or type the ID, like “ID 123”:
+Anna \[FOX\] · ID 10 · was Ann
+Ann \[OWL\] · ID 99
+
+Mais de um jogador já teve esse nome. Use /player de novo e escolha um da lista, ou digite o ID, como “ID 123”:
+Anna \[FOX\] · ID 10 · antes Ann
+Ann \[OWL\] · ID 99
+
+Plusieurs joueurs ont porté ce nom. Relancez /player et choisissez-en un dans la liste, ou tapez l’ID, comme « ID 123 » :
+Anna \[FOX\] · ID 10 · avant Ann
+Ann \[OWL\] · ID 99
+```
+
+## What PR E must change
+
+I compared this branch with section 5.2 of the final kills spec, and with the result, link and test rules in sections 2, 3 and 6. None of these changes is made here. The spec compared itself with `0243edcf`, so it doesn't mention this round's work (claims, channels, IDs, text direction). PR E can keep that work wherever it follows the spec.
+
+**Data**
+
+1. Read through `killsReadings`, `eventKills` and `playerEventKills`, through D's cached reads. Replace `rangeReads`, `killsRange` and `playerEvent` in `lookup-reads.ts` (both files). Always use the server result. For one alliance, use its row and `ownMembers`, with no read or cache entry of its own.
+2. Calculate nothing here. Remove `membersOf` and its `rankBy`, the `m.kills > 0` filter with `slice(0, TOP)` (it can cut a tied group; use `topOf(…, 10)`), and `biggestLine`. Keep the result's order.
+3. **Never replace a reading.** Remove `usedRange` and its `swaps`, `readAt`'s made-up reading (`id` 0), `swapLines`, `swapLine`, `whyUnusable`, `lookup.swap.*`, and `lib/queries/stale-readings.ts` with its cached read and `LookupReads.staleReadings`. A typed time must match a real reading, in the same window as the other one. Otherwise the answer is the spec's `badTime`. Keep the question about the day only for real readings.
+4. **The End.** `hasEnd` checks the run's status. The spec needs a finished After with a usable row. A failed End must show `endFailed` and the newest sample with its time; now it is hidden and the answer says only "so far". Use the spec's `end`, with its rules between windows. Accept `w1-end`, `w2-start` and so on. While an End is read again, readers keep the old one (#951), so `endBeingRead` and its message must not stop a Post then.
+
+**`/kills`**
+
+5. Server, comparable: show the sum, then `topOf(members, 10)`. Now there is no sum.
+6. Server, not comparable: show the known sum and its alliance count, the missing alliances and `compareAll`, with **no member names**. Now it lists members, and the missing alliances come after them and come only from rows that were found. Expected alliances are `events.alliance_ids`.
+7. Alliance: show its figure and the top of `ownMembers`. With no figure, show its nearby real readings with their own times. Show counted, unresolved and never-sent members. Replace "Compared" and "Not compared".
+8. Show place ranges, the switch mark and the switcher note, and no switcher in any total. Now each row has one place, and switchers have no mark.
+9. Windows: name the window, and show no kills total across windows. Now the answer adds the windows (M7's refusal and the `lookup.kills.windows` line are part of that). When the two readings are in different windows, show each whole window and `noWindowTotal`.
+
+**`/player`**
+
+10. Show the known gain or its reason, then D's timeline (`playerSteps`): from known kills to the next known, clean and newer kills, with both times, the minutes and any switch. Now it uses `throughEvent`, shows kills beside might, and has no gain or reason for the range.
+11. "Biggest change" becomes `largest`: above 0, unique, with its minutes and no might beside it. If there are too many lines, keep only the newest. Now the Start's line is kept too.
+12. Find the player in all expected alliances. Check `eventsOf`, which lists only events from the player's history that have samples, and the row that gives the name and tag. Keep "ask which player", the ID and the newest name.
+
+**The whole answer**
+
+13. Put these before the first row: title and date, window, state (`final`, `live`, `part` or `endFailed`), the exact readings, the tracker times, missing alliances, counts, and the switcher note. Now the counts and left-out alliances come after the rows, and there are no tracker times. A figure's time is the tracker's, and a sample also keeps its slot's name.
+14. Always include `cause` (without "Times are ST."), `time` and the link. If the required text doesn't fit in 4,096 UTF-16 units, send only `tooLong` and the link, with no figures and no button. Now short names keep the answer within the limit, but nothing checks the final length. Count the direction marks too.
+15. Replace the text with section 5.2's table and reasons in the three languages. That replaces the rule-words block, `so far`, `compared`, `unpaired`, `unread`, `windows`, `gap`, `noPair`, `few`, `order`, `badTime`, `biggest`, `causes`, `page` and the stale words. Keep the Post, name, day and access text, if it still fits.
+16. Autocomplete shows the number of usable alliances out of those expected, and never replaces a reading. Now it says "not read" or "stale".
+
+**Links**
+
+17. An alliance always links to its own page with `sort=killsDelta`, Start to End included. Remove `pageOf`'s two exceptions (Start to End on the event page, and `sort=kills`).
+18. The player link adds `kills_from` and `kills_to`, which also set the player's range. Links hold stored keys. `end` is used only when it is stored.
+
+**Post and pause**
+
+19. On a press, compare the resolved keys, the ids and a hash of the whole answer with the answer shown. If anything changed, post nothing and show the new private answer with `changed`. Now a press posts the new answer. The button's id needs the hash: with a 10-digit event id and 15-digit alliance id, it already uses 75 of its 100 characters. Keep the claim as it is, taken after this check.
+20. Check `killsPaused()` for every answer, and again just before a post. Nothing is posted with paused gains, and the pause state is never cached.
+
+**Tests**
+
+21. Replace the tests for replaced readings, totals across windows (`lookup-text.test.ts` expects +500) and partial parity. Follow each link to the full page and compare the gain, unresolved count, place or range, order, times and reason. Cover Start to End, a later sample, old keys, two windows, no names in an incomplete answer, the warning before any figure, `tooLong`, the pause (on, off, flag unavailable, set in code), and a changed answer on Post. Add M7's and M11's replacements, so both wrong results fail a test. Keep the registration and refusal tests.
+
+**Questions for the spec's author**
+
+- PT-BR `missing` says "às {time}". That works for "13:00", but not for "Início" or "Fim": this round had to reword the same phrase. Is `{time}` always an hour and minute? If not, the text needs another form.
+- The spec doesn't mention the name list, the "now {name}" text or IDs. I assume they stay, and that a new name between the answer and the press counts as a changed answer.
+
 ## Open issues
 
-- **Not tested: Next's real data cache inside `after`, real response times, and Discord itself.** I built the app and started an empty local Postgres, but permission was denied for the command that loads invented data, links an invented server to a workspace and turns on statement logging. I did not look for another way to do those writes. No signed request reached a running build. Discord's 3-second limit, the cache in `after`, and how Discord shows the embed, its links and the Post button still need one check on a real server. The statement counts above are from PGlite with the in-memory test cache.
-- Not tested: `playerNames` at production size. It reads every Start and End member row of the public history, once after each write that clears the shared cache, when someone next uses `/player` or completes a name.
-- Completion has no limit per person, because counting each key press would need a database write. A warm key press reads nothing from the database. Discord signs every request, and its signature is checked.
-- I could not check what Discord does after a press on a Post button whose private message has expired.
-- The local cluster is stopped. Its folder `.pglocal/` (gitignored) is still in the worktree because `rm -rf` is refused. It holds only an empty, migrated database.
+- **Not tested:** a running server, Next's real data cache (the new `versioned` entries included), and Discord itself: the deferred update (type 6), posts after it, whether `channel` and `thread_metadata.locked` are sent, how the direction marks and the embed look, and the 3-second limit. The denied command was not run again. If Discord does not send `thread_metadata.locked`, only people with Manage Threads can post in a thread.
+- The name query was measured on PGlite, not on Neon. A list over 2 MB is too large for Next's cache, so each completion would read it again. Long names in scripts that use 3 bytes a character could take it there.
+- A name seen only in a sample is not in the name list until the next Start or End. A player seen only in rounds that are not in the history has no player page, so is not in the list either.
+- If the server stops after the claim and before the post, nothing is posted, and the person is told to check the channel. Changing `CRON_SECRET` allows one more post of an answer less than a day old.
+- The daily purge logs its failures. Like the join requests' purge, it is not among the clean-ups listed under /admin's "Needs you".
+- The empty local database from the first round is still in `.pglocal/` (gitignored, stopped).
 
 ## Next
 
-- **Owner, after the release: register the commands.** On /admin, go to Workspaces → Discord and press **Register the Discord command**. It registers each workspace's turned-on commands in its Discord server, `/kills` and `/player` included. Each server should then say "registered". Officers can do it for their own server instead: Alliance settings → Discord → **Check**. Do not use `pnpm discord:register`, which registers every command, even those turned off. The bot needs no new permission.
-- Then run each command once in a real server and press "Post to channel" once. Check that the first reply comes within 3 seconds.
-- When `feat/931-live-event-pages` and `feat/939-event-results-nav` merge, run the parity tests (`lookup-kills.test.ts`) again. They call `ServerKillsByTime` and `memberRange` directly. If #939 moves the Kills by time section to another address, update `pageOf` in `lib/private/lookup-kills.ts`: the tests check the anchor but do not load the address.
-- **Follow-up, existing bug:** the event page says members not counted "left or joined between the two readings". It also counts members whose kills are unknown in one of the readings. The Discord answer says only that they have no figure in both readings.
-- **Follow-up, existing bug:** before #931, "Through the event" on the player page counts what changed between an event's windows (D160) as a change. `/player` uses the same lines, so it does too until #931 merges.
+- **PR E**, after D: the list above, on the branch the orchestrator names. The commands stay off. `dev` and #931 are not merged into this branch.
+- **PR F**, after E is released and D is checked in production:
+  1. **First, make both switches off by default in every workspace, OGs included.** `ownerDefaults` (`lib/workspace-features.ts`) turns on everything for OGs, and a new free feature is on by default everywhere else (`CODE_DEFAULTS`). So today, registering the commands would turn them on in every workspace. Test OGs and another workspace, and check that no stored switch or "Copy settings from" has turned either on.
+  2. Make `lookupsEnabled()` return true, and replace `lookup-off.test.ts`. Add both commands to `APP_COMMANDS` and `COMMAND_FEATURE` (`lib/app-commands.ts`). Their switches then appear on the officers' card.
+  3. Update the tests that keep them out: `lib/app-commands.test.ts`, `lib/private/invite.test.ts`, `app/api/admin/discord-command/route.test.ts`, `app/api/admin/workspaces/features/route.test.ts`, and the `discord` and `features` route tests under `app/(private)/api/w/[slug]`. Test that a workspace with both switches off gets neither command.
+  4. Update the /admin help for registering commands (`lib/copy-admin-workspaces.ts`), the patch notes and the guide screenshot of Alliance settings → Features.
+  5. Turn both switches on in one approved test server only, for the spec's V6 check. Then turn them off, and check that answers, autocomplete and old Post buttons are refused. Other servers come after that.
+  6. **Never run `pnpm discord:register`.** It ignores the switches, so from PR F on it would register both commands. This handoff has no other registration step.
+- **Follow-up:** "Translate for everyone" (`placesFor`) checks only Send Messages to post in the channel, in threads too.
+- **Follow-up:** the event page says that members not counted "left or joined between the two readings". Some of them have unknown kills instead.
 - **Follow-up:** the comment in `scripts/discord-register-command.ts` still says the app has three commands.
-- This adds an entry for the patch notes. The new-alliance guide needs a new screenshot of Alliance settings → Features, which has two new switches.
 
-What was missing from the task prompt? Whether phase 0 is for everyone in the server or officers only, because D169 can be read either way; and that the alliance page's Start-to-End list counts unknown kills as 0, so it can't show the same figures as the answer for that range.
+What was missing from the task prompt? Whether phase 0 is for everyone in the server or for officers only (D169 can be read either way). For the second round, the full text of the review: I had its tests and the list of fixes, but not its findings.
 
-PR: (added by the orchestrator)
+PR: https://github.com/daniro-san/LAPTracker/pull/949

@@ -148,8 +148,8 @@ async function invalidateOnThrow<T>(ctx: AppContext, write: () => Promise<T>): P
 }
 
 /**
- * The daily jobs of D125, D132 (raw bodies past 90 days), D115 (app_errors past 30 days) and D157 (feedback
- * past 180 days): counts only in
+ * The daily jobs of D125, D132 (raw bodies past 90 days), D115 (app_errors past 30 days), D157 (feedback
+ * past 180 days) and issue 922 (posted Discord answers' claims past 2 days): counts only in
  * the log, and a failure never fails the day's read. A job that throws is one code-only line and a handled
  * PostHog exception (D115's 2026-11-21 amendment). Each outcome is also a line in the run log of the day's
  * read (`day`), so /admin's "Needs you" shows a job whose newest outcome failed until a later one succeeds

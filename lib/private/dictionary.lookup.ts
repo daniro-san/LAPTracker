@@ -77,14 +77,14 @@ export const lookupEn = {
 };
 
 export const lookupPt: typeof lookupEn = {
-  // As palavras da regra de kills (veja o inglês).
-  "lookup.swap.none": "Não há leitura às {time}.",
-  "lookup.swap.notRead": "{who} não foi lida às {time}.",
-  "lookup.swap.notReadAll": "Nenhuma aliança foi lida às {time}.",
+  // The kills rule's words: see the English block.
+  "lookup.swap.none": "Não há leitura neste horário: {time}.",
+  "lookup.swap.notRead": "{who} não foi lida neste horário: {time}.",
+  "lookup.swap.notReadAll": "Nenhuma aliança foi lida neste horário: {time}.",
   "lookup.swap.stale":
-    "{who} foi lida às {time}, mas os dados do jogo estavam com mais de 20 minutos.",
+    "{who} foi lida, mas com dados do jogo de mais de 20 minutos, neste horário: {time}.",
   "lookup.swap.staleAll":
-    "Às {time}, os dados do jogo estavam com mais de 20 minutos em todas as alianças lidas.",
+    "Todas as alianças lidas tinham dados do jogo de mais de 20 minutos neste horário: {time}.",
   "lookup.swap.used": "No lugar, foi usada a leitura utilizável mais próxima: {time}.",
   "lookup.kills.unpaired":
     "Não comparados: {n} (fora de uma das leituras, ou com kills desconhecidos em pelo menos uma).",
@@ -95,7 +95,7 @@ export const lookupPt: typeof lookupEn = {
   "lookup.choice.stale": "{time} · desatualizada",
   "lookup.kills.now": "agora {name}",
   "lookup.kills.whichDay":
-    "{time} aparece em mais de um dia deste evento. Escolha uma leitura da lista ou digite também o dia, como “{example}”.",
+    "{time} aparece em mais de um dia deste evento. Escolha na lista uma leitura ou digite também o dia, como “{example}”.",
   "lookup.player.was": "antes {name}",
   "lookup.player.newest": "Nome mais recente: {name}.",
   "lookup.endBeingRead": "O Fim está sendo lido agora. Tente de novo em alguns minutos.",
@@ -151,7 +151,7 @@ export const lookupPt: typeof lookupEn = {
 };
 
 export const lookupFr: typeof lookupEn = {
-  // Les mots de la règle des Kills (voir l’anglais).
+  // The kills rule's words: see the English block.
   "lookup.swap.none": "Il n’y a aucun relevé à {time}.",
   "lookup.swap.notRead": "{who} : alliance non relevée à {time}.",
   "lookup.swap.notReadAll": "Aucune alliance n’a été relevée à {time}.",
