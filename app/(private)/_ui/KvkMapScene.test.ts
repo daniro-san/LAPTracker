@@ -268,7 +268,7 @@ describe("kills, shields, filters and Find", () => {
   it("lists a member's facts, with the tracker's read time apart from the place", () => {
     expect(data.dots[1]?.facts).toEqual([
       ["Last known place", "X 437, Y 617"],
-      ["Tracker read at", "Sat, Nov 21, 10:15 ST"],
+      ["Tracker data from", "Sat, Nov 21, 10:15 ST"],
       ["Might", "12.4M"],
       ["Kills gained since Start", "11"],
       ["Since the previous reading", "11"],

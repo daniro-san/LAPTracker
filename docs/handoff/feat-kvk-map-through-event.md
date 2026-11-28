@@ -1,6 +1,6 @@
 # feat/kvk-map-through-event — the desk KvK map shows last known places, for running and past KvKs
 
-PR #936, issue #928, under D163 amendment 2026-11-28f (PR #938, merged into this branch). Desk only, for the workspace's own alliance. The public map is a separate PR. Another agent is designing a new drawing; see "The drawing".
+PR #936, issue #928, under D163 amendments 2026-11-28f (PR #938, merged into this branch) and 2026-11-28g (read on `origin/docs/map-data-time` at 1221ec03, not merged yet; it replaces 28f's Time rule). Desk only, for the workspace's own alliance. The public map is a separate PR. Another agent is designing a new drawing; see "The drawing".
 
 ## Built
 
@@ -11,7 +11,7 @@ PR #936, issue #928, under D163 amendment 2026-11-28f (PR #938, merged into this
   - `readAt` is this alliance's own `source_updated_at`. Every time shown uses it: the picker, the line over the map, "Kills so far", the kills baseline, the sheet, the timeline and the shield scan cutoff. With no usable row, or no time sent, the picker and the timeline show a planned time ("Due 13:15"). The line over the map says the same, and never that the alliance was read.
 - **Shields**: shown only when the whole call was surely before the war (`shieldNoteOf`). The tracker's time must be before it, and so must the latest time our call can have been made: the end of the run or 20 minutes after the tracker's time, whichever is first. If that is not sure, no shield shows, and a line says the reading may be from after the war started. A sample due at or after the war's start is always after it. The scan is the stored read with the newest `map_updated_at` at or before `readAt`, in the raid's window.
 - **Places**: every member with a stored place at the chosen reading is on the map. The others are listed as "no place stored at this reading" or "not read at this time".
-- **Note and wording**: "Last known place", "Tracker read at …" and the 28f note beside the map, once. There are no paths, arrows or distances.
+- **Note and wording**: "Last known place", "Tracker data from …" (28g) and the 28f note beside the map, once. No text says that the tracker was read at the time of its data. There are no paths, arrows or distances.
 - **Group list** (review M2): it shows only at its own reading, and only while one mark still holds all its members (`groupOf`). Otherwise it closes, and does not open again by itself.
 - **Labels**: a label is drawn only when its whole mark is inside the plot and every line of the label is nearer its own mark than any other house, group or alliance centre, also one that is cut off. The text is held to the side that faces its mark. If there is no such spot, the label is hidden. The other alliances' labels follow the same rule.
 - **Nobody selected**: the map opens with no ring and "Tap a house or use Find". Both steps start with the first member by name. The selected mark has two plum rings. "No kills gained" is said once. In `Readout`, items with an id never use the address fragment, and an item that is gone selects nobody.
@@ -47,11 +47,9 @@ PR #936, issue #928, under D163 amendment 2026-11-28f (PR #938, merged into this
 
 ## Decisions
 
-- **The exact time wording needs the orchestrator's confirmation.** 28f's label is "Tracker read at {time}", and `source_updated_at` is when the tracker last updated the alliance's data, not when we called it. The label stays, and the line says what the time is:
-  - EN: "Tracker read at {date}, {time} ST: when the tracker last updated this alliance’s data. It is not the time of the places."
-  - PT-BR: "Leitura do rastreador em {date}, {time} ST: quando ele atualizou os dados desta aliança pela última vez. Não é a hora dos lugares."
-  - FR: "Relevé du tracker le {date}, {time} ST : sa dernière mise à jour des données de cette alliance. Ce n’est pas l’heure des lieux."
-  - The earlier PT-BR and FR text said that we read the tracker at that time, which is not true of this time. The clusters' line had the same problem and was changed in both languages.
+- **Time text (28g)**, as the orchestrator gave it, in EN, PT-BR and FR. The line over the map, the sheet's label ("Tracker data from"), the kills baseline ("… the Start reading (tracker data from {time} ST)") and the other alliances' line changed. The baseline made the same claim, so it was changed too. With no time, the line says "The time of the tracker’s data is not known.", and no other time takes its place. The picker and the timeline keep the planned time ("Due 13:15"), which 28g allows as a reading's name.
+- The other alliances' time was already the newest update among those shown. A cluster needs a fresh roster, and a roster with no time is never fresh, so this line has no missing-time text.
+- The shield rule already followed 28g and did not change: shields show only when the latest time our call can have been made is before the war. If not, they are hidden, with the reason.
 - The tracker's time can repeat, so two readings can have the same time in the picker. Their addresses stay different.
 - With no usable End, the newest KvK still opens by default. An older one never takes its place.
 - One kills median is used for every reading of a KvK. While a KvK runs, a new reading can change it for all of them.
@@ -61,12 +59,13 @@ PR #936, issue #928, under D163 amendment 2026-11-28f (PR #938, merged into this
 
 ## Deviations
 
-- **`.claude/rules/private.md` is not edited.** The orchestrator allowed one line. It is an instruction file, and a message from an agent cannot authorise a change to one. See Open issues.
+- **`.claude/rules/private.md` is not edited.** The orchestrator allowed one line. It is an instruction file, and a message from an agent cannot authorise a change to one. The orchestrator made the change in a docs PR.
 - At 360 px in French, the controls take two rows, because the words are longer. The map still fits.
 
 ## Verified
 
-- On the final code: `pnpm vitest related --run` on the changed source files (240 files, 1,440 tests) and `pnpm check` (2,572 tests passed, 4 skipped) both passed the first time. No fix round was needed, and no test timed out. Merged origin/dev: up to 67a8ea1c (#938). It was not merged again after that.
+- After the 28g text change: `pnpm vitest related --run` on its changed files (128 files, 781 tests) and `pnpm check` (2,572 tests passed, 4 skipped) both passed the first time. `kvk-map-text.test.ts` now looks for the old time claims too. It failed first, on 12 texts.
+- Before that, at d7c95254: the related tests for the whole change (240 files, 1,440 tests) and `pnpm check` both passed the first time. No fix round was needed, and no test timed out. Merged origin/dev: up to 67a8ea1c (#938). It was not merged again after that.
 - **Red first**: before the fixes, the new tests for a late sample, a resumed Start (baseline 13:20 instead of 10:00), the group list, the six old What's new texts and unknown kills all failed.
 - **Each rule was broken in turn and its test failed (23 of 23)**, then the file was put back:
   - Timeline route: the Insights switch, same origin, `no-store` on the timeline, `no-store` on the list and card, and the limit. Malformed input has its own cases.
@@ -98,6 +97,7 @@ PR #936, issue #928, under D163 amendment 2026-11-28f (PR #938, merged into this
 | FR Start | 763 → 478 | 803 → 595 |
 | FR past | 804 → 478 | 843 → 595 |
 
+  - With the 28g text, all nine states measure the same as in the table. With long dates (Wed, Nov 25 and Wed, Sep 30, at 22:48), the running state still ends at 566 (EN), 585 (PT-BR) and 633 px (FR). With no time it ends at 508, 508 and 556 px. No text had to be shortened, and nothing was too wide.
   - Below the choices, the whole map fits in all three languages. From the card's top, title and choices included, the plot ends at 700 to 810 px, so that does not fit. The note takes 135 px (it was 142 in EN and 162 in PT-BR and FR) and keeps all its points.
 - **Labels**: the unit test does its own measuring, and fails on the review's two wrong labels. It covers every side and corner (whole, cut off and outside), a group close by, long names, all three languages, and crowded maps at many zooms and positions, with any mark selected. More than half of the labels that could show do. In Chrome, with the real text: 707 views, 666 labels, none wrong. The closest was 1.38 units nearer its own mark than any other. At each of the four edges, the label shows by a whole house and goes when the house is cut off.
 - **Chrome at 360 px with touch**: 60 of 60 taps opened the right member or group, 10 of 10 members chosen from lists were right, and no target was under 44 px. Pinch, Find, stepping (the zoom, member and filter stay) and Clear filters worked. The page held no timeline, and the uid was never in the address.
@@ -106,7 +106,8 @@ PR #936, issue #928, under D163 amendment 2026-11-28f (PR #938, merged into this
   - `screen-opening-`, `screen-selected-` and `card-opening-`, each for `en-360-light`, `en-360-dark`, `pt-BR-360-light`, `fr-360-light`, `en-1280-light` and `en-1280-dark` (18 files).
   - `edge-{left,right,top,bottom}-{whole,cut}-360-light` (8 files). The right edge uses the "No kills gained" filter, because neighbours rightly hid the labels there.
   - `debrief-card`, which has no Map section and no gap.
-  - The older `f28-*` files show the state before these fixes.
+  - After the 28g text, 12 `f28g-*` files, all looked at: `long-date-`, `no-time-`, `below-` and `sheet-`, each for `en-360-light`, `pt-BR-360-light` and `fr-360-light`. Every reading has the same time in the `long-date-`, `below-` and `sheet-` files because the check set them all to one long date.
+  - The `f28b-*` files show the time text before 28g. The older `f28-*` files show the state before the layout and review fixes.
 - Only invented data was used. No upstream call was made, and the no-network preload logged no refused call.
 
 ## Not tested
@@ -121,7 +122,7 @@ PR #936, issue #928, under D163 amendment 2026-11-28f (PR #938, merged into this
 
 ## Open issues
 
-- **For `.claude/rules/private.md`** (the owner or the orchestrator's docs PR): add `- "lib/repo/event-readings.ts"` to `paths`. The file reads `x` and `y` and is not covered today.
+- `.claude/rules/private.md`: the orchestrator added `lib/repo/event-readings.ts` to `paths` in a docs PR. This branch does not change that file.
 - Samples stored before D163's place columns have no places, and nothing can be backfilled (issue #928).
 - The label rule uses an estimated text width, which is wider than most text. Some labels that would fit are hidden, more of them at 1280 px. Measuring the text would show more.
 - The Filters panel closes after a reading where it is not shown. The chosen filters stay.
@@ -129,11 +130,11 @@ PR #936, issue #928, under D163 amendment 2026-11-28f (PR #938, merged into this
 
 ## Next
 
-- The orchestrator: confirm the time wording above, and add the path to `.claude/rules/private.md`.
+- The orchestrator: merge the docs PR with 28g before this PR, and check the text here against its merged version.
 - The new drawing replaces `KvkMapArt.tsx` and its sizes. Then the full UX review, on a real phone and in Safari too.
 - Issue #928: a test that a collected sample stores each place under its own uid, and a count-only production check after the samples of 2026-12-05.
 - The public map, in its own PR, under 28d, 28e and 28f.
 
-What was missing from the task prompt? The exact wording for a time that is the tracker's update and not our call, and whether "fit one screen" includes the card's title and choices. It was read as below the choices, as the prompt says, and both are measured.
+What was missing from the task prompt? The exact wording for a time that is the tracker's update and not our call (28g now has it), and whether "fit one screen" includes the card's title and choices. It was read as below the choices, as the prompt says, and both are measured.
 
 PR: (added by the orchestrator)

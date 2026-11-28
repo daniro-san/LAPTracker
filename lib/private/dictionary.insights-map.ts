@@ -1,7 +1,7 @@
 // Insights → KvK's map (issues 791, 817) in English, Brazilian Portuguese and French; dictionary.insights.ts
 // spreads them. A place is a member's "last known place": the words never say where a member was at a
-// reading, where they fought or why they gained kills, and a reading's time is when the tracker was read
-// (D163 amendment 2026-11-28f). "Map squares" is the game's grid. Times end in ST. French puts a space
+// reading, where they fought or why they gained kills, and a reading's time is the tracker's last update
+// for the alliance, never when it was read (D163 amendments 2026-11-28f and 2026-11-28g). "Map squares" is the game's grid. Times end in ST. French puts a space
 // before : ; ? !.
 export const insightsMapEn = {
   "insights.map.head": "KvK map: last known places",
@@ -9,7 +9,7 @@ export const insightsMapEn = {
   "insights.map.note":
     "Last known places: each is the last one the tracker returned. It may come from an older map scan, can be hours old, can repeat from one reading to the next and may be on another server. It does not show where the member was at that time, where a kill happened or whether the member fought.",
   "insights.map.read":
-    "Tracker read at {date}, {time} ST: when the tracker last updated this alliance’s data. It is not the time of the places.",
+    "Tracker data from {date}, {time} ST: its last update for this alliance. This is not the time of the places.",
   "insights.map.event.label": "KvK",
   "insights.map.event.running": "{date} (running)",
   "insights.map.event.missing": "That KvK is not available here, so no map is shown.",
@@ -18,12 +18,13 @@ export const insightsMapEn = {
   "insights.map.readingMissing": "This KvK has no such reading. Its newest reading is shown.",
   "insights.map.noEnd": "This KvK has no usable End reading.",
   "insights.map.live": "Kills so far, as of {time} server time (ST).",
-  "insights.map.baseline": "Kills are counted from the Start reading ({time} ST).",
+  "insights.map.baseline":
+    "Kills are counted from the Start reading (tracker data from {time} ST).",
   "insights.map.noBaseline":
     "This alliance’s Start was not read, so kills since Start are not known.",
   "insights.map.baselineNoTime": "Kills are counted from the Start reading.",
   "insights.map.noRow": "This alliance has no usable reading here. It was due at {time} ST.",
-  "insights.map.noTime": "The tracker sent no update time for this reading.",
+  "insights.map.noTime": "The time of the tracker’s data is not known.",
   "insights.map.noPlaces.event": "No places were stored for this KvK.",
   "insights.map.noPlaces.reading": "Places were not stored at this reading.",
   "insights.map.based.one": "{n} member with a last known place.",
@@ -50,7 +51,7 @@ export const insightsMapEn = {
   "insights.map.shield.unsure":
     "Shields are not shown: this reading may be from after the war started.",
   "insights.map.clusters":
-    "Other alliances: Daily tracker read at {date}, {time} ST; centre of the members’ last known places. The note beside the map applies to them too.",
+    "Other alliances: newest tracker update {date}, {time} ST; some may be older. Centre of the members’ last known places. The note beside the map applies to them too.",
   "insights.map.cluster": "{tag} · {n}",
   "insights.map.place": "X {x}, Y {y}",
   "insights.map.lastPlace": "Last known place: X {x}, Y {y}",
@@ -90,7 +91,7 @@ export const insightsMapEn = {
   "insights.map.sheet.notKnown": "not known",
   "insights.map.sheet.shield": "Shield",
   "insights.map.sheet.place": "Last known place",
-  "insights.map.sheet.read": "Tracker read at",
+  "insights.map.sheet.read": "Tracker data from",
   "insights.map.sheet.seen": "Last seen in game",
   "insights.map.sheet.seenAt": "{date}, {time} ST",
   "insights.map.sheet.card": "Open the member card",
@@ -127,7 +128,7 @@ export const insightsMapPt: MapWords = {
   "insights.map.note":
     "Últimos lugares conhecidos: cada um é o último que o rastreador devolveu. Pode vir de uma varredura mais antiga do mapa, ter horas, repetir-se de uma leitura para outra e ser em outro servidor. Não mostra onde o membro estava naquela hora, onde houve um abate nem se o membro lutou.",
   "insights.map.read":
-    "Leitura do rastreador em {date}, {time} ST: quando ele atualizou os dados desta aliança pela última vez. Não é a hora dos lugares.",
+    "Dados do rastreador de {date}, {time} ST: a última atualização desta aliança. Não é a hora dos lugares.",
   "insights.map.event.label": "KvK",
   "insights.map.event.running": "{date} (em andamento)",
   "insights.map.event.missing": "Essa KvK não está disponível aqui, então nenhum mapa é mostrado.",
@@ -136,13 +137,14 @@ export const insightsMapPt: MapWords = {
   "insights.map.readingMissing": "Esta KvK não tem essa leitura. A mais recente é mostrada.",
   "insights.map.noEnd": "Esta KvK não tem leitura do Fim utilizável.",
   "insights.map.live": "Abates até agora, às {time} no horário do servidor (ST).",
-  "insights.map.baseline": "Os abates contam a partir da leitura do Início ({time} ST).",
+  "insights.map.baseline":
+    "Os abates contam a partir da leitura do Início (dados do rastreador de {time} ST).",
   "insights.map.noBaseline":
     "O Início desta aliança não foi lido, então os abates desde o Início são desconhecidos.",
   "insights.map.baselineNoTime": "Os abates contam a partir da leitura do Início.",
   "insights.map.noRow":
     "Esta aliança não tem leitura utilizável aqui. Era prevista para as {time} ST.",
-  "insights.map.noTime": "O rastreador não enviou a hora de atualização desta leitura.",
+  "insights.map.noTime": "A hora dos dados do rastreador não é conhecida.",
   "insights.map.noPlaces.event": "Nenhum lugar foi guardado para esta KvK.",
   "insights.map.noPlaces.reading": "Os lugares não foram guardados nesta leitura.",
   "insights.map.based.one": "{n} membro com último lugar conhecido.",
@@ -169,7 +171,7 @@ export const insightsMapPt: MapWords = {
   "insights.map.shield.unsure":
     "Os escudos não são mostrados: esta leitura pode ser de depois do início da guerra.",
   "insights.map.clusters":
-    "Outras alianças: rastreador, leitura do dia em {date}, {time} ST; centro dos últimos lugares conhecidos dos membros. A nota ao lado do mapa também vale para elas.",
+    "Outras alianças: atualização mais recente do rastreador em {date}, {time} ST; algumas podem ser mais antigas. Centro dos últimos lugares conhecidos dos membros. A nota ao lado do mapa também vale para elas.",
   "insights.map.cluster": "{tag} · {n}",
   "insights.map.place": "X {x}, Y {y}",
   "insights.map.lastPlace": "Último lugar conhecido: X {x}, Y {y}",
@@ -209,7 +211,7 @@ export const insightsMapPt: MapWords = {
   "insights.map.sheet.notKnown": "desconhecido",
   "insights.map.sheet.shield": "Escudo",
   "insights.map.sheet.place": "Último lugar conhecido",
-  "insights.map.sheet.read": "Leitura do rastreador",
+  "insights.map.sheet.read": "Dados do rastreador de",
   "insights.map.sheet.seen": "Visto no jogo pela última vez",
   "insights.map.sheet.seenAt": "{date}, {time} ST",
   "insights.map.sheet.card": "Abrir o cartão do membro",
@@ -244,7 +246,7 @@ export const insightsMapFr: MapWords = {
   "insights.map.note":
     "Derniers lieux connus : chacun est le dernier renvoyé par le tracker. Il peut venir d’un scan plus ancien de la carte, dater de plusieurs heures, se répéter d’un relevé à l’autre et être sur un autre serveur. Il ne montre ni où était le membre à ce moment, ni où une élimination a eu lieu, ni si le membre a combattu.",
   "insights.map.read":
-    "Relevé du tracker le {date}, {time} ST : sa dernière mise à jour des données de cette alliance. Ce n’est pas l’heure des lieux.",
+    "Données du tracker du {date} à {time} ST : sa dernière mise à jour pour cette alliance. Ce n’est pas l’heure des lieux.",
   "insights.map.event.label": "KvK",
   "insights.map.event.running": "{date} (en cours)",
   "insights.map.event.missing":
@@ -254,13 +256,14 @@ export const insightsMapFr: MapWords = {
   "insights.map.readingMissing": "Cette KvK n’a pas ce relevé. Le plus récent est affiché.",
   "insights.map.noEnd": "Cette KvK n’a aucun relevé de fin utilisable.",
   "insights.map.live": "Éliminations jusqu’ici, à {time}, heure du serveur (ST).",
-  "insights.map.baseline": "Les éliminations sont comptées depuis le relevé de début ({time} ST).",
+  "insights.map.baseline":
+    "Les éliminations sont comptées depuis le relevé de début (données du tracker de {time} ST).",
   "insights.map.noBaseline":
     "Le début n’a pas été relevé pour cette alliance : les éliminations depuis le début sont inconnues.",
   "insights.map.baselineNoTime": "Les éliminations sont comptées depuis le relevé de début.",
   "insights.map.noRow":
     "Cette alliance n’a aucun relevé utilisable ici. Il était prévu à {time} ST.",
-  "insights.map.noTime": "Le tracker n’a pas envoyé l’heure de mise à jour de ce relevé.",
+  "insights.map.noTime": "L’heure des données du tracker n’est pas connue.",
   "insights.map.noPlaces.event": "Aucun lieu n’a été enregistré pour cette KvK.",
   "insights.map.noPlaces.reading": "Les lieux n’ont pas été enregistrés à ce relevé.",
   "insights.map.based.one": "{n} membre avec un dernier lieu connu.",
@@ -287,7 +290,7 @@ export const insightsMapFr: MapWords = {
   "insights.map.shield.unsure":
     "Les boucliers ne sont pas affichés : ce relevé peut dater d’après le début de la guerre.",
   "insights.map.clusters":
-    "Autres alliances : tracker, relevé du jour le {date}, {time} ST ; centre des derniers lieux connus des membres. La note à côté de la carte s’applique aussi à elles.",
+    "Autres alliances : mise à jour la plus récente du tracker le {date}, {time} ST ; certaines peuvent être plus anciennes. Centre des derniers lieux connus des membres. La note à côté de la carte s’applique aussi à elles.",
   "insights.map.cluster": "{tag} · {n}",
   "insights.map.place": "X {x}, Y {y}",
   "insights.map.lastPlace": "Dernier lieu connu : X {x}, Y {y}",
@@ -328,7 +331,7 @@ export const insightsMapFr: MapWords = {
   "insights.map.sheet.notKnown": "inconnu",
   "insights.map.sheet.shield": "Bouclier",
   "insights.map.sheet.place": "Dernier lieu connu",
-  "insights.map.sheet.read": "Relevé du tracker",
+  "insights.map.sheet.read": "Données du tracker du",
   "insights.map.sheet.seen": "Dernière fois vu en jeu",
   "insights.map.sheet.seenAt": "{date}, {time} ST",
   "insights.map.sheet.card": "Ouvrir la fiche du membre",

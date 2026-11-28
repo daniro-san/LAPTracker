@@ -1,4 +1,4 @@
-// Insights → KvK's map card (D163 amendment 2026-11-28f): the note always on screen, "Tracker read at" and
+// Insights → KvK's map card (D163 amendments 2026-11-28f and g): the note always on screen, "Tracker data from" and
 // no wording that says where members were, the KvK and the reading in every link, a KvK that cannot be
 // opened, the running, no-End and no-places states, the members with no marker and why, and shields gone
 // after the war starts; the plot, the readout and the lists inside ph-no-capture, posthog-js's block class
@@ -111,7 +111,7 @@ describe("the readout's lines", () => {
 });
 
 describe("the KvK map card", () => {
-  it("always shows the note, outside anything to open, and says when the tracker was read", () => {
+  it("always shows the note, outside anything to open, and says what the time is", () => {
     for (const language of ["en", "pt-BR", "fr"] as const) {
       const html = card({ language });
       const note = WORKSPACE_DICTIONARIES[language]["insights.map.note"];
@@ -121,9 +121,11 @@ describe("the KvK map card", () => {
     }
     const html = card({});
     expect(html).toContain(
-      "Tracker read at Sat, Nov 21, 14:00 ST: when the tracker last updated this alliance’s data. It is not the time of the places.",
+      "Tracker data from Sat, Nov 21, 14:00 ST: its last update for this alliance. This is not the time of the places.",
     );
-    expect(html).toContain("Kills are counted from the Start reading (10:00 ST).");
+    expect(html).toContain(
+      "Kills are counted from the Start reading (tracker data from 10:00 ST).",
+    );
     expect(html).not.toMatch(/Where members were|Places as of|End reading\b|Near|Mid-way|distance/);
   });
 
@@ -132,7 +134,7 @@ describe("the KvK map card", () => {
     expect(html).toMatch(/aria-live="polite"[^>]*>Tap a house or use Find<\/p>/);
     expect(html).not.toMatch(/data-selected|stroke-seal/);
     const plot = html.indexOf("data-level");
-    for (const above of ["Tracker read at", "data-note"])
+    for (const above of ["Tracker data from", "data-note"])
       expect(html.indexOf(above)).toBeLessThan(plot);
     for (const below of ["Kills are counted from", "Shields are not shown", "Fit centres the map"])
       expect(html.indexOf(below)).toBeGreaterThan(plot);
@@ -196,7 +198,7 @@ describe("the KvK map card", () => {
     const html = card({ readings: [START, missed], live: true });
     expect(html).toContain("This alliance has no usable reading here. It was due at 12:15 ST.");
     expect(html).toMatch(/<option value="1"[^>]*>Due 12:15<\/option>/);
-    expect(html).not.toMatch(/Tracker read at|Kills so far/);
+    expect(html).not.toMatch(/Tracker data from Sat|Kills so far/);
   });
 
   it("counts shields before the war, and only says they are not shown after it starts", () => {
@@ -217,21 +219,21 @@ describe("the KvK map card", () => {
     const html = card({ readings: [late(START, "11:50"), late(SAMPLE, "14:01")], live: true });
     expect(html).toMatch(/<option value="0"[^>]*>Start 09:50<\/option>/);
     expect(html).toMatch(/<option value="1"[^>]*>12:01<\/option>/);
-    expect(html).toContain("Tracker read at Sat, Nov 21, 12:01 ST");
+    expect(html).toContain("Tracker data from Sat, Nov 21, 12:01 ST");
     expect(html).toContain("Kills so far, as of 12:01 server time");
-    expect(html).toContain("counted from the Start reading (09:50 ST)");
+    expect(html).toContain("counted from the Start reading (tracker data from 09:50 ST)");
     // The address keeps the slot.
     const start = card({ readings: [START, late(SAMPLE, "14:01")], key: "start" });
     expect(start).toContain("reading=2026-11-21T14%3A15%3A00.000Z");
     const untimed = card({ readings: [START, { ...SAMPLE, readAt: null }], live: true });
-    expect(untimed).toContain("The tracker sent no update time for this reading.");
-    expect(untimed).not.toMatch(/Tracker read at|Kills so far/);
+    expect(untimed).toContain("The time of the tracker’s data is not known.");
+    expect(untimed).not.toMatch(/Tracker data from Sat|Kills so far/);
   });
 
-  it("labels the clusters with their own daily tracker read", () => {
+  it("labels the clusters with the newest update among them, and says some may be older", () => {
     const clusters = [{ tag: "RIV", members: 94, x: 600, y: 300 }];
     expect(card({ more: { clusters, clustersAt: at("23:00") } })).toContain(
-      "Daily tracker read at Sat, Nov 21, 21:00 ST; centre of the members’ last known places",
+      "Other alliances: newest tracker update Sat, Nov 21, 21:00 ST; some may be older. Centre of the members’ last known places. The note beside the map applies",
     );
   });
 });

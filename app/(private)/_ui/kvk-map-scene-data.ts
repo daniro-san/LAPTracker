@@ -1,6 +1,6 @@
 // The KvK map's scene in words (issue 817; D163 amendment 2026-11-28f), made on the server so the client
-// scene formats nothing: each own member's marks, label texts and sheet facts (last known place and when the
-// tracker was read, might, kills, the shield scan before the war, last seen in game) and card link, the
+// scene formats nothing: each own member's marks, label texts and sheet facts (last known place, the
+// tracker's data time, might, kills, the shield scan before the war, last seen in game) and card link, the
 // other alliances' "TAG · n" labels, and the scene's own words. Other alliances carry their tag, member count
 // and centre only. A member's timeline is not here: the sheet asks for it.
 import type { WorkspaceDictionary, WorkspaceLanguage } from "@/lib/private/dictionary";
