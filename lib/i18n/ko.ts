@@ -89,10 +89,11 @@ export const ko = {
     liveDone: "{time} 읽기 기준 시작 이후 변화입니다. 위 표는 {end} 종료 값을 씁니다.",
     fightClock: "서버 전투 시계",
     fightClockLead:
-      "추적 중인 연맹의 처치를 {min}분씩, 이벤트마다 보여 줍니다. 칸의 높이는 그 이벤트에 대해 그린 처치 중 시작부터 마지막 기록까지에서 차지하는 몫입니다.",
+      "추적 중인 연맹의 처치를 이벤트마다 {min}분씩, 시작부터 마지막 기록까지 보여 줘요. 각 이벤트의 칸은 그 이벤트에서 가장 바빴던 {min}분에 맞춰 그리고, 그 구간의 처치는 맨 위에 적어요.",
+    fightClockHeadline:
+      "가장 치열했던 시간: {from}–{to} · 처치 {kills}, 이벤트 전체 처치의 {share}.",
     fightClockLink: "서버 전투 시계에서 다른 이벤트와 비교",
-    fightClockShare: "처치 몫",
-    fightClockOutline: "테두리: 이벤트마다 가장 바빴던 {span}분",
+    fightClockBusiestKey: "가장 바쁜 {span}분",
     fightClockNoBusiest: "가장 바빴던 {span}분을 가리기엔 기록이 너무 적어요.",
     fightClockOffSince: "이 이벤트에는 {min}분 기록이 없어요 ({date} 이벤트부터 있어요)",
     fightClockOffNext: "이 이벤트에는 {min}분 기록이 없어요 (다음 이벤트부터 있어요)",
@@ -100,7 +101,7 @@ export const ko = {
     fightClockOffWaiting: "{min}분 기록은 이 이벤트가 진행되는 동안 들어와요.",
     fightClockNone: "이벤트마다 {min}분 기록이 여기에 그려져요. 다음 이벤트부터 시작해요.",
     comparePulseHelp:
-      "서버 시계에 맞춰, 이벤트마다 {min}분 구간에서 얻은 처치 몫이에요. 가장 바빴던 {span}분은 테두리로 표시돼요.",
+      "서버 시계에 맞춰, 이벤트마다 {min}분 구간에서 얻은 처치 수예요. 두 이벤트는 같은 눈금으로 그려지고, 위쪽 선은 두 이벤트 중 어느 쪽이든 {min}분 동안 얻은 처치가 가장 많은 값이에요. 가장 바빴던 {span}분은 진한 칸으로 표시돼요.",
     comparePulseOffA:
       "첫 번째 이벤트 ({when})에는 {min}분 기록이 없어서 두 이벤트의 흐름을 비교할 수 없어요.",
     comparePulseOffB:
@@ -136,13 +137,16 @@ export const ko = {
     readoutEarlier: "이전",
     readoutLater: "다음",
     readoutPulse: "{kills} 획득 처치 · 연맹 {n}곳 읽음",
-    readoutShare: "{share} ({kills} 처치)",
+    readoutKills: "{kills} 처치",
     readoutEventRead: "이벤트 읽기",
     splitLink: "{span} 연맹별 ›",
     drillPath: "이 차트에서 현재 위치",
     splitBack: "모든 간격",
-    splitSum: "{from} 및 {to}에 읽은 연맹 {n}개가 {span} 동안 획득한 처치 {kills}.",
-    splitLeftOut: "두 시점 중 한 번을 읽지 못해 집계 제외: {names}.",
+    splitSum: "{span} 동안 얻은 처치 {kills}",
+    splitBiggest: "가장 많이 얻음: {name}, 처치 {kills} ({share})",
+    splitCounted: "연맹 {total}개 중 {n}개 집계",
+    splitLeftOut: "두 시점 모두 읽은 값이 없어요: {names}.",
+    splitClose: "닫기",
     splitLoss: "이 구간에서는 모두 더하면 처치가 줄었어요. 서버 전투 시계는 그것을 0으로 집계해요.",
     splitLossPart: "막대와 몫에서는 처치가 줄어든 연맹을 0으로 집계해요: {names}.",
     splitKey: "각 막대: 이 {kills} 처치 중 연맹의 몫.",

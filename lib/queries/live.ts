@@ -12,6 +12,7 @@ import type { Db } from "../db";
 import {
   BUSIEST_MIN_INTERVALS,
   busiestSpan,
+  killsSinceStart,
   nextReading,
   overdueSlot,
   serverPulse,
@@ -280,7 +281,7 @@ function progressOf(
   const latest = samples.at(-1);
   const pulse = serverPulse([start, ...samples], everyMin * 60_000);
   const rank = latest ? standings(start, samples) : [];
-  const killsTotal = rank.reduce((sum, s) => sum + (s.change?.kills ?? 0), 0);
+  const killsTotal = killsSinceStart(rank);
   const compared = pulse.filter((s) => s.kills !== null).length;
   return {
     live: next !== null,

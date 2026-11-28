@@ -13,7 +13,7 @@ import { and, eq, exists, inArray, isNull, ne } from "drizzle-orm";
 
 import type { Db } from "../db";
 import { eventClock, offReason, type EventClock, type OffReason } from "../fight-clock";
-import { serverPulse } from "../live";
+import { killsSinceStart, serverPulse, standings } from "../live";
 import { serverMinuteOfDay } from "../schedule";
 import { allianceSnapshots, events, snapshots } from "../schema";
 import { listEvents, type EventSummary } from "./events";
@@ -92,10 +92,17 @@ export async function eventPulses(
     }
     const { start, samples } = readingsOf(await rowsOf(id, done));
     const pulse = start ? serverPulse([start, ...samples], everyMin * 60_000) : [];
+    // The event page's denominator (issue 902): the same share of the kills on both views.
+    const total = start ? killsSinceStart(standings(start, samples)) : 0;
     out.push({
       id,
       sampled: true,
-      clock: eventClock(pulse, everyMin, (at) => serverMinuteOfDay(at, { SERVER_TZ: serverTz })),
+      clock: eventClock(
+        pulse,
+        everyMin,
+        (at) => serverMinuteOfDay(at, { SERVER_TZ: serverTz }),
+        total,
+      ),
       allianceIds: [...(start?.alliances.keys() ?? [])],
     });
   }

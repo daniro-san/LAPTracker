@@ -160,6 +160,15 @@ export function serverPulse(readings: readonly Slice[], everyMs: number): PulseS
   return slots;
 }
 
+/**
+ * The event's kills since Start: each alliance's change at its latest usable reading (`standings`), added up.
+ * ONE DEFINITION (issue 902): every share of an event's kills divides by this, on the event page (the busiest
+ * span) and on the fight clock (each slot and the busiest span). Not the sum of the compared intervals: a
+ * missed reading would drop its kills from the whole and inflate every share.
+ */
+export const killsSinceStart = (rank: readonly Standing[]) =>
+  rank.reduce((sum, s) => sum + (s.change?.kills ?? 0), 0);
+
 export interface Busiest {
   from: Date;
   to: Date;
@@ -173,15 +182,16 @@ export interface Busiest {
 /**
  * The two consecutive intervals with the most kills: a rolling `2 × SAMPLE_EVERY_MIN` minutes (30 at the
  * default 15-minute cadence), which holds about the same number of game updates whatever the phase. Needs
- * both intervals compared and a gain; null otherwise. The first such span wins a tie. `total` is all the kills gained since Start (the
- * standings' sum), not the sum of the compared intervals: a missed reading must not inflate the share.
+ * both intervals compared and a gain; null otherwise. The first such span wins a tie. `total` is
+ * `killsSinceStart`, the one denominator of the event page and the fight clock. An interval whose
+ * alliances lost kills on balance counts as 0 (a loss is no gain), as its column draws it on both views.
  */
 export function busiestSpan(slots: readonly PulseSlot[], total: number): Busiest | null {
   let best: Busiest | null = null;
   for (let i = 0; i + 1 < slots.length; i++) {
     const [a, b] = [slots[i] as PulseSlot, slots[i + 1] as PulseSlot];
     if (a.kills === null || b.kills === null) continue;
-    const kills = a.kills + b.kills;
+    const kills = Math.max(0, a.kills) + Math.max(0, b.kills);
     if (kills > 0 && total > 0 && (!best || kills > best.kills))
       best = { from: a.from, to: b.to, kills, share: Math.min(1, kills / total), index: i };
   }

@@ -90,10 +90,11 @@ export const tr = {
       "{time} okumasına göre Başlangıç’tan beri değişim. Yukarıdaki tablo {end} itibarıyla Bitiş’i kullanır.",
     fightClock: "Sunucu savaş saati",
     fightClockLead:
-      "Takip edilen ittifakların Kills’i, {min} dakikalık dilimlerle, etkinlik etkinlik. Bir kutunun yüksekliği, o etkinlik için çizilen Kills içindeki payıdır; Başlangıç’tan son okumaya kadar.",
+      "Takip edilen ittifakların Kills’i, {min} dakikalık dilimlerle, etkinlik etkinlik; Başlangıç’tan son güncellemeye kadar. Her etkinliğin sütunları, kendi en yoğun {min} dakikasına göre çizilir; onların Kills’i en üstte yazılır.",
+    fightClockHeadline:
+      "En yoğun savaş: {from}–{to} · {kills} Kills, etkinlik toplamının {share} payı.",
     fightClockLink: "Diğer etkinliklerle sunucu savaş saatinde karşılaştır",
-    fightClockShare: "Kills payı",
-    fightClockOutline: "Çerçeveli: her etkinliğin en yoğun {span} dakikası",
+    fightClockBusiestKey: "En yoğun {span} dakika",
     fightClockNoBusiest: "En yoğun {span} dakikayı belirlemek için okuma çok az",
     fightClockOffSince:
       "Bu etkinlik için {min} dakikalık okuma yok ({date} tarihli etkinlikle başlarlar)",
@@ -104,7 +105,7 @@ export const tr = {
     fightClockNone:
       "Her etkinliğin {min} dakikalık okumaları, bir sonraki etkinlikle başlayarak burada çizilir.",
     comparePulseHelp:
-      "Her etkinlikte her {min} dakikada kazanılan Kills’in payı, sunucu saatine göre hizalı. En yoğun {span} dakika çerçevelidir.",
+      "Her {min} dakikada kazanılan Kills, sunucu saatine göre hizalı. İki etkinlik tek ölçekte çizilir: üst çizgi, iki etkinliğin birinde {min} dakikada kazanılan en yüksek Kills’tir. En yoğun {span} dakika koyu sütunlardır.",
     comparePulseOffA:
       "A etkinliğinde ({when}) {min} dakikalık okuma yok, bu yüzden iki etkinliğin nabızları karşılaştırılamaz",
     comparePulseOffB:
@@ -143,14 +144,16 @@ export const tr = {
     readoutEarlier: "Önceki",
     readoutLater: "Sonraki",
     readoutPulse: "{kills} Kills kazanıldı · {n} ittifak okundu",
-    readoutShare: "{share} ({kills} Kills)",
+    readoutKills: "{kills} Kills",
     readoutEventRead: "etkinlik okuması",
     splitLink: "{span} ittifaklara göre ›",
     drillPath: "Bu grafikte bulunduğun yer",
     splitBack: "Tüm aralıklar",
-    splitSum:
-      "{from} ve {to} itibarıyla okunan {n} ittifakın {span} içinde kazandığı {kills} Kills.",
-    splitLeftOut: "İki okumadan biri eksik, bu yüzden dışarıda bırakıldı: {names}.",
+    splitSum: "{span} içinde kazanılan {kills} Kills",
+    splitBiggest: "En büyük: {name}, {kills} Kills ({share})",
+    splitCounted: "{total} ittifaktan {n} tanesi sayıldı",
+    splitLeftOut: "İki zamanda da güncelleme yok: {names}.",
+    splitClose: "Kapat",
     splitLoss: "Bu aralıkta ittifaklar birlikte Kills kaybetti; Sunucu savaş saati bunu 0 sayar.",
     splitLossPart: "Çubuklarda ve paylarda kayıp 0 sayılır: {names}.",
     splitKey: "Her çubuk: ittifakın bu {kills} Kills içindeki payı.",
