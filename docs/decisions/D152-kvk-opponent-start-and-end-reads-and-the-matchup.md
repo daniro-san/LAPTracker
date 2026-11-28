@@ -40,3 +40,5 @@ Why: the tracker measured only our own server in a KvK. The owner (issue 306, 20
 **Amendment 2026-11-22 (orchestrator, issue 306, D155):** "Discovering the opponent's tags from its server's ranks board" under **Not built** is built in [D155](D155-opponent-tags-from-its-servers-ranks-board.md): one read of that server's board per (KvK, server), from /admin only, suggests the 15 alliances with the most might for the owner to confirm. The opponent's Start and End reads stay on `/v1`, and "No use of `lib/sources/internal.ts`" still holds for them.
 
 **Amendment 2026-11-28 (orchestrator, issue 806): the form offers KvKs only.** The card and `POST /api/admin/kvk-opponent` offer the next KvK (`nextKvk`: an Origin of Chaos week is passed over) and the KvKs among the 4 scheduled events before it (`kvkTimes`, `lib/queries/admin-kvk.ts`). An Origin of Chaos is neither shown nor accepted (404 `not_a_kvk`).
+
+- **Amendment 2026-11-28 ([D170](D170-store-the-full-upstream-answer.md)), storage only:** accepted upstream answers are stored complete, as D170 says. It replaces the limits here on what is stored. Limits on requests, use, display and logs stay.

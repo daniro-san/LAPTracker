@@ -2,7 +2,6 @@ import { beforeAll, describe, expect, it } from "vitest";
 
 import type { Db } from "../db";
 import { openTestDb } from "../db.test-helpers";
-import { trimRaw } from "../raw-json";
 import { dailyRosters } from "../schema";
 import { alliancePage, playerInAlliance } from "./alliance-page";
 import { BLOCKED_ROSTER_KEYS, findBlockedKeys } from "./blocked-keys";
@@ -45,7 +44,7 @@ async function daily(db: Db, day: string, members: ReturnType<typeof member>[], 
     memberNames: members.map((m) => m.nick_name),
     memberPower: members.map((m) => m.power),
     memberKills: members.map(() => 0),
-    rawJson: trimRaw({ sid: 325, capacity: members.length, leader_id: 3, members }),
+    rawJson: { sid: 325, capacity: members.length, leader_id: 3, members },
   });
 }
 

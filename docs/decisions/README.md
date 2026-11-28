@@ -176,3 +176,4 @@ The header text above is the old file's, kept as it was. The split it describes 
 - [D167 — Workspace branding: the tab title, one of three icons and one of six colours, and the same name and icon on webhook posts (2026-11-28, owner scope 2026-11-19 and 2026-11-20, issue 462; amends D22, D110)](D167-workspace-branding-tab-title-icon-and-accent.md)
 - [D168 — A default desk language per workspace (2026-11-28, issue 438)](D168-workspace-default-desk-language.md)
 - [D169 — Conversational answers: lookup commands first, then a model that only picks a read-only tool (2026-11-28, owner; issue 922)](D169-conversational-answers-tools-not-text.md)
+- [D170 — Store the full answer of every upstream read we make (2026-11-28, owner direction, implementation rules by the orchestrator; amends D5, D22, D65, D69, D72, D132, D133, D152, D155 and D165 for storage only)](D170-store-the-full-upstream-answer.md)

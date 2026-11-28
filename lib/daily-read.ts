@@ -1,6 +1,6 @@
 // The daily roster read (D60, issue 197): once a day, at the end of the server day (D72), the tick reads
 // the day's tracked set and every workspace's alliance (D133; `dailyTargets`) through /v1 and stores each
-// roster as uid/name/power/kills arrays, for the member history page, plus the trimmed response in raw_json,
+// roster as uid/name/power/kills arrays, for the member history page, plus the full answer in raw_json (D170),
 // of which a read model selects only the statement and joining fields (D128). It is not an event: no events
 // row, no snapshot, no Discord message beyond one admin line when it falls short. No internal fallback
 // (D5 covers event snapshots only): a missed alliance is a gap in the history. It writes run_logs lines

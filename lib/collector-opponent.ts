@@ -8,7 +8,8 @@ import { logV1Fetch } from "./collector-log";
 import { FRESH_MAX_AGE_MS, MAX_UPSTREAM_CALLS } from "./collector-rows";
 import { isFresh } from "./compute";
 import { opponentDue } from "./kvk";
-import type { OpponentInfo, OpponentRead, Phase, SnapshotPhase } from "./repo";
+import { withoutQuota } from "./raw-json";
+import type { OpponentInfo, OpponentRead, OpponentWrite, Phase, SnapshotPhase } from "./repo";
 import {
   type AllianceSnapshotInput,
   NotFoundError,
@@ -85,8 +86,9 @@ const emptyRow = (
   readAt: at,
 });
 
-/** The members as arrays only: no name, no photo, no raw body (INVARIANT kvk.no-member-names). */
-function dataRow(base: OpponentRead, a: AllianceSnapshotInput): OpponentRead {
+/** The members as arrays, with no name or photo. The full answer (D170) is stored and never selected, so
+ * no read returns a member's name (INVARIANT kvk.no-member-names). */
+function dataRow(base: OpponentRead, a: AllianceSnapshotInput): OpponentWrite {
   return {
     ...base,
     unionId: a.unionId,
@@ -101,6 +103,7 @@ function dataRow(base: OpponentRead, a: AllianceSnapshotInput): OpponentRead {
     sourceUpdatedAt: a.sourceUpdatedAt,
     cached: a.cached,
     isFresh: isFresh(base.readAt, a.sourceUpdatedAt, FRESH_MAX_AGE_MS),
+    rawJson: withoutQuota(a.raw),
   };
 }
 
@@ -126,7 +129,7 @@ function mayCall(p: Pass): boolean {
 }
 
 /** One opponent call, one attempt, and the row it leaves, data or error. */
-async function callOne(p: Pass, due: Due, sent: OpponentRead): Promise<OpponentRead> {
+async function callOne(p: Pass, due: Due, sent: OpponentRead): Promise<OpponentWrite> {
   const { run, o } = p;
   const { deps } = run;
   const options = {

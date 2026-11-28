@@ -21,12 +21,18 @@ const DOWN_SYSCALL =
 const DOWN_MESSAGE =
   /timeout exceeded when trying to connect|Connection terminated|Couldn't connect to compute/i;
 
+/** What `codeOnly` (lib/repo/write-failed.ts) keeps of an error it drops: only whether `databaseDown` held. */
+export interface DownFlag {
+  databaseDown: boolean;
+}
+
 /** True when `error`, or an error it wraps (Drizzle wraps the driver's), says the database cannot be reached. */
 export function databaseDown(error: unknown): boolean {
   for (let e = error, depth = 0; depth < 5; depth++) {
     // The Neon driver's WebSocket did not open: it rejects with the socket's error event itself.
     if (e instanceof Event) return e.type === "error";
     if (!(e instanceof Error)) return false;
+    if ((e as Partial<DownFlag>).databaseDown === true) return true;
     const { code } = e as { code?: unknown };
     if (typeof code === "string" && (DOWN_CODE.test(code) || DOWN_SYSCALL.test(code))) return true;
     if (DOWN_MESSAGE.test(e.message)) return true;

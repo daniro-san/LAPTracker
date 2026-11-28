@@ -1,5 +1,6 @@
 // Domain: runSnapshot, freshness check, per-alliance fallback, resume logic (plan Phase 3).
 // Everything it touches comes in through Deps (plan §11.1); time comes from deps.now.
+import type { KeepBoard } from "./board-later";
 import { laterWindowReads, requiredQuota, sampleQuota } from "./budget";
 import { claim, RunRefusedError } from "./collector-claim";
 import { checkIdentity } from "./collector-identity";
@@ -31,6 +32,8 @@ export interface Deps {
   repo: Repo;
   logger: Logger;
   now: () => Date;
+  /** Our server's ranks board in full (D170), stored after the response: never awaited. */
+  keepBoard: KeepBoard;
 }
 
 export interface RunSummary {

@@ -148,6 +148,13 @@ describe("a workspace's alliance on its own key (D124, D133)", () => {
   const [mine = 0, theirs = 0] = IDS;
   const API_KEY = "lap_test-workspace-placeholder";
 
+  /** An answer with a field no schema knows, and the calling key's usage, which only the top level holds. */
+  const RAW = {
+    future_field: 1,
+    quota: { remaining: 871, patron: true },
+    members: [{ uid: 1, quota: "kept" }],
+  };
+
   /** `theirs` saved a key; `mine` reads on LAP_API_KEY. Records the key each alliance's call carried. */
   async function keyed(theirsOutcome: () => Error | null) {
     const [ws] = await db
@@ -163,7 +170,7 @@ describe("a workspace's alliance on its own key (D124, D133)", () => {
     await db.insert(workspaceKeys).values({ workspaceId, nonce: "n1", status: "ok", statusAt: T0 });
     // Our quota holds dailyReadQuota(1, 20) = 12 + 50 = 62: enough only when theirs is not counted.
     const v1 = fakeV1(
-      (id) => (id === theirs && theirsOutcome()) || roster(id, ago(T0, minutes(1))),
+      (id) => (id === theirs && theirsOutcome()) || roster(id, ago(T0, minutes(1)), { raw: RAW }),
       62,
     );
     const used = new Map<number, string | undefined>();
@@ -191,6 +198,12 @@ describe("a workspace's alliance on its own key (D124, D133)", () => {
         [theirs, API_KEY],
       ]),
     );
+    // The shared row keeps unknown fields and nothing of the key that read it (D170).
+    const [row] = await db
+      .select({ raw: dailyRosters.rawJson })
+      .from(dailyRosters)
+      .where(eq(dailyRosters.unionId, theirs));
+    expect(row?.raw).toEqual({ future_field: 1, members: [{ uid: 1, quota: "kept" }] });
   });
 
   it("marks the key out of quota on its 429 and fails only that alliance; the read goes on", async () => {
