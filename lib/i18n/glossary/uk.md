@@ -95,3 +95,11 @@ Words already used in `lib/i18n/uk.ts`. Reuse them so the pages stay consistent;
 The game's own word for each term, with the page that shows it in the game's text and the quote. A term not listed stays English. Add a row only with a source that carries the game's own text (datamined text or an in-game screenshot), never a guide's prose (D52).
 
 None sourced yet: Might, Kills, Members and Level stay English.
+
+## Kills by time (#917)
+
+| English                    | uk                           | Key and use                                                                                                                            |
+| -------------------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| event window               | вікно події                  | `killsRange.windows`, `killsRange.gap` — one of an event's time windows; the time between windows is not counted                       |
+| Pre-KvK                    | Перед KvK                    | `killsRange.preKvk` — the range from Start to the KvK's own time                                                                       |
+| Quick ranges / Whole event | Швидкі діапазони / Уся подія | `killsRange.presets`, `killsRange.lastHour`, `killsRange.lastTwoHours`, `killsRange.wholeEvent` — preset time ranges for kills by time |

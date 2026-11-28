@@ -1,5 +1,5 @@
 // Issue 789's one-off /v1 discovery against PGlite with a stubbed `probePath`: it reads the 12 paths once,
-// only inside 02:30–02:45 ST on Sun 2026-11-29 (outside every event and Raid Shield window), at most once
+// only inside 18:45–21:45 ST on Sat 2026-11-28 (outside every event and Raid Shield window), at most once
 // even when two ticks overlap; it stores each answer's structure and no value, cut per path; it never sends
 // more than 12 attempts, stops on a 429, keeps the squads read's reserve and gives way to a running squads
 // read. Removed with lib/api-probe.ts by the follow-up PR.
@@ -18,7 +18,7 @@ import { TEST_ENV, testContext } from "./app-context.test-helpers";
 import type { Db } from "./db";
 import { openTestDb, truncateAll } from "./db.test-helpers";
 import { saveWorkspace } from "./repo/workspaces";
-import { eventsToCreate, serverInstant } from "./schedule";
+import { eventsAround, serverInstant } from "./schedule";
 import { appAlerts, dailyReads, runLogs } from "./schema";
 import { squadReads } from "./schema-squads";
 import { passWindows } from "./shield-check";
@@ -27,9 +27,9 @@ import { squadsReserve } from "./squads";
 import { AFTER_BUDGET_MS, squadsBatch } from "./squads-tick";
 import { squadsMayRun, tickMayBeDue } from "./tick-gate";
 
-/** Sun 2026-11-29 02:30 ST (UTC−2): the probe's tick. Its quota day is Saturday's daily read. */
-const AT = new Date("2026-11-29T04:30:00Z");
-const DAY = "2026-11-28";
+/** Sat 2026-11-28 18:45 ST (UTC−2): the window opens. Its quota day is Friday night's daily read. */
+const AT = new Date("2026-11-28T20:45:00Z");
+const DAY = "2026-11-27";
 /** A value that must never be stored: a string and a number from the answer. */
 const SENTINEL = "Sentinel-Wren-7731";
 const SENTINEL_NUMBER = 987_654_321;
@@ -94,13 +94,13 @@ const lines = async () => (await db.select().from(runLogs)).toSorted((a, b) => a
 const summary = async () =>
   (await lines()).filter((l) => l.code === "api.probe").map((l) => l.data);
 
-describe("the /v1 discovery of 2026-11-29 (issue 789)", () => {
-  it("opens on 2026-11-29 02:30–02:45 ST only, outside every event and Raid Shield window", async () => {
+describe("the /v1 discovery of 2026-11-28 (issue 789)", () => {
+  it("opens on 2026-11-28 18:45–21:45 ST only, outside every event and Raid Shield window", async () => {
     for (const at of [
-      "2026-11-29T04:29:59Z",
-      "2026-11-29T04:45:00Z",
-      "2026-11-28T04:30:00Z",
-      "2026-12-06T04:30:00Z",
+      "2026-11-28T20:44:59Z",
+      "2026-11-28T23:45:00Z",
+      "2026-11-27T20:45:00Z",
+      "2026-12-05T20:45:00Z",
     ]) {
       const outside = deps(new Date(at));
       await probe(outside);
@@ -112,7 +112,7 @@ describe("the /v1 discovery of 2026-11-29 (issue 789)", () => {
       serverInstant(API_PROBE_WINDOW.day, API_PROBE_WINDOW.to, TEST_ENV).getTime() +
       AFTER_BUDGET_MS;
     const windows = [
-      ...eventsToCreate(AT, TEST_ENV).flatMap((e) => e.windows),
+      ...eventsAround(AT, TEST_ENV).flatMap((e) => e.windows),
       ...["2026-11-27", "2026-12-04"].flatMap((f) => {
         const w = passWindows(f, TEST_ENV);
         return [w.night, w.morning].map((p) => ({ beforeAt: p.from, afterAt: p.to }));
@@ -135,7 +135,7 @@ describe("the /v1 discovery of 2026-11-29 (issue 789)", () => {
     const b = deps(new Date(AT.getTime() + 1000));
     await Promise.all([probe(a), probe(b)]);
     expect([...a.paths, ...b.paths]).toEqual(PROBE_PATHS);
-    const later = deps(new Date("2026-11-29T04:40:00Z"));
+    const later = deps(new Date("2026-11-28T20:55:00Z"));
     await probe(later);
     expect(later.paths).toEqual([]);
     expect(await summary()).toEqual([expect.objectContaining({ calls: 12, paths_stored: 12 })]);
@@ -267,7 +267,7 @@ describe("the /v1 discovery of 2026-11-29 (issue 789)", () => {
       day: DAY,
       unionId: OWN_ALLIANCE_ID,
       status: "running",
-      startedAt: new Date("2026-11-29T01:31:00Z"),
+      startedAt: new Date("2026-11-28T01:31:00Z"),
       members: 12,
       quotaRemaining: 700,
     });
@@ -277,17 +277,17 @@ describe("the /v1 discovery of 2026-11-29 (issue 789)", () => {
     expect(await summary()).toEqual([expect.objectContaining({ calls: 0, reason: "squads_busy" })]);
   });
 
-  it("opens the tick's gate at 04:31Z with the squads queue settled, and the tick's batch runs the probe", async () => {
+  it("opens the tick's gate at 20:46Z with the squads queue settled, and the tick's batch runs the probe", async () => {
     await db.insert(squadReads).values({
       day: DAY,
       unionId: OWN_ALLIANCE_ID,
       status: "done",
-      startedAt: new Date("2026-11-29T01:31:00Z"),
+      startedAt: new Date("2026-11-28T01:31:00Z"),
       members: 12,
       quotaRemaining: 700,
     });
     const { ctx, clock } = testContext(db);
-    clock.now = new Date("2026-11-29T04:31:00Z");
+    clock.now = new Date("2026-11-28T20:46:00Z");
     const stub = deps(clock.now);
     ctx.v1 = { ...ctx.v1, probePath: stub.v1.probePath };
     expect(await squadsMayRun(ctx, db)).toBe(false);

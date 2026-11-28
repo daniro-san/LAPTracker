@@ -17,13 +17,25 @@ function betweenWindowIds(
   rows: readonly { id: number; phase: string; window: number; between: boolean }[],
 ): (number | null)[] {
   const end = rows.find((r) => r.phase === "after" && !r.between);
-  if (!end || end.window === 1) return [];
+  return end ? betweenPairs(rows, 1, end.window).flat() : [];
+}
+
+/**
+ * The one D160 pairing: for each window k from `from` to `to` − 1, window k's After and window k+1's Before
+ * (the rows between windows), as `[after, before]` ids; null where a row is missing. Empty when `from` and
+ * `to` are one window.
+ */
+export function betweenPairs(
+  rows: readonly { id: number; phase: string; window: number; between: boolean }[],
+  from: number,
+  to: number,
+): [number | null, number | null][] {
   const id = (window: number, phase: string) =>
     rows.find((r) => r.between && r.window === window && r.phase === phase)?.id ?? null;
-  return Array.from({ length: end.window - 1 }, (_, i) => [
-    id(i + 1, "after"),
-    id(i + 2, "before"),
-  ]).flat();
+  return Array.from({ length: Math.max(0, to - from) }, (_, i) => [
+    id(from + i, "after"),
+    id(from + i + 1, "before"),
+  ]);
 }
 
 /** The event's rows between windows as `getEventDetail`'s `between` gives their ids (D160), for a reader

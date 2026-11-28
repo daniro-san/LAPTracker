@@ -306,6 +306,9 @@ Words already used in `lib/i18n/tr.ts`. Reuse them so the pages stay consistent;
 | help coins                             | Yardım jetonu                   | `alliancePage.coins` — the Alliance Help coins a member has                                                                              |
 | joins & leaves (alliance page section) | Katılan & ayrılan               | `alliancePage.movesTab` — members who joined or left between daily updates; the filters reuse `alliancePage.joinedFilter` / `leftFilter` |
 | pace                                   | tempo                           | `race.*` — the weekly change the race to #1 projects forward                                                                             |
+| range (two readings picked)            | aralık                          | `killsRange.*` — the span between two readings of an event; the chosen span names both ends                                              |
+| event window                           | pencere                         | `killsRange.windows`, `killsRange.gap` — one of an event's separate time blocks, with the time between them not counted                  |
+| Pre-KvK (the whole event from Start)   | KvK öncesi                      | `killsRange.preKvk` — the quick range from Start to the End, the leaders' fights before the KvK opens included                           |
 | no reading (a reading missing)         | okuma yok                       | `history.throughMissing` — a reading where the alliance had no row or the player was not in it                                           |
 | ST (server time)                       | SS (sunucu saati)               | `history.throughTime` — the column head for the server clock; "Saat (SS)"                                                                |
 

@@ -102,3 +102,5 @@ A normal day before: about 21 for the daily read plus about 100 for OGs' squads.
 **Amendment 2026-11-22 (orchestrator, issue 509):** `isSameOriginJson` now lives in `lib/same-origin.ts` (no imports), not `lib/route.ts`; the public lookup route imports it from there and `lib/private/http.ts` re-exports it (#631).
 
 **Amendment 2026-11-22 (orchestrator, issue 306, D155):** `fetchRanks` may also read the KvK opponent's server, once per (KvK, server), only from `POST /api/admin/kvk-opponent` (a save of the server or the "Suggest tags" press), and it now returns the answer's `sid` as `RanksBoard.server`. Only alliance tags, names and might are kept, for /admin only. Every other use above is unchanged. See [D155](D155-opponent-tags-from-its-servers-ranks-board.md).
+
+- **Amendment 2026-11-28 ([D170](D170-store-the-full-upstream-answer.md)), storage only:** accepted upstream answers are stored complete, as D170 says. It replaces the limits here on what is stored. Limits on requests, use, display and logs stay.

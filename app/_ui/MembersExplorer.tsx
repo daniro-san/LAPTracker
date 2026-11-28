@@ -5,7 +5,9 @@
 // roster's own steps, a name search, Joined / Left chips — and chips that show each active filter and clear
 // it. The page's URL sets the first filter (`show=`, `sort=`), and the chips keep it in step, so the address
 // is the link to share. The first TOP members show; "Show all" opens the rest. All data is already in the
-// page; nothing is fetched.
+// page; nothing is fetched. While it sorts by Kills or ± Kills, a From / To picker over the event's readings
+// sits above it (Kills by time, 2026-11-28); a range other than Start to End shows compact rows of that
+// range's kills (RangeMembers).
 import { useMemo, useState, type ReactNode } from "react";
 
 import { ROLE_TONE, RoleMark } from "@/lib/brand/components/RoleMark";
@@ -13,6 +15,7 @@ import { rankDelta } from "@/lib/compute";
 import { type Dictionary } from "@/lib/copy";
 import { fill } from "@/lib/words";
 
+import type { MemberRange } from "./KillsByTime";
 import { useCopy } from "./LocaleProvider";
 import {
   CHANGE_SORTS,
@@ -29,6 +32,8 @@ import { CHIP, keepInUrl, ShowChips, ShowReads, STATUS, useShowFromUrl } from ".
 import { MightRange } from "./MightRange";
 import { Num } from "./Num";
 import { PlayerAvatar } from "./Pictures";
+import { RangeForm } from "./RangeForm";
+import { RangeMembers } from "./RangeMembers";
 import { ShowAllButton } from "./ShowFirst";
 import { LABEL, StatTable, type StatMetric, type StatRow } from "./StatTable";
 
@@ -223,6 +228,95 @@ export function MemberCount({
 const whileArrived = (f: MemberFilter, arrival: ReactNode) =>
   f.sort === "killsDelta" && f.desc ? arrival : null;
 
+/** The member table, with "Show all" while `more` members are hidden. */
+function FullList({
+  rows,
+  more,
+  showAll,
+  copy,
+}: {
+  rows: StatRow[];
+  more: number;
+  showAll: () => void;
+  copy: Dictionary;
+}) {
+  return (
+    <>
+      <StatTable
+        leadLabel={copy.ledger.member}
+        columns={[copy.ledger.might, copy.ledger.kills, copy.ledger.level]}
+        rows={rows}
+        empty={copy.empty.noMembers}
+        copy={copy}
+      />
+      {more > 0 && <ShowAllButton n={rows.length + more} onClick={showAll} />}
+    </>
+  );
+}
+
+/** While the list sorts by Kills or ± Kills: the range picker, then, for a range other than Start to End,
+ * that range's rows in place of the list (`children`). */
+function KillsRange({
+  range,
+  f,
+  copy,
+  children,
+}: {
+  /** Kills by time's range and, for one other than Start to End, its figures (`memberRange`). */
+  range: MemberRange | null;
+  f: MemberFilter;
+  copy: Dictionary;
+  children: ReactNode;
+}) {
+  const sort = killsSort(f);
+  if (!range || !sort || range.isDefault) return children;
+  // Another range with no figures (a reading missing): the picker's note says why, and no Start-to-End
+  // card shows under its label.
+  if (!range.data) return null;
+  return (
+    <RangeMembers
+      data={range.data}
+      toLabel={range.choice.toLabel}
+      sort={sort}
+      desc={f.desc}
+      name={f.name}
+      copy={copy}
+    />
+  );
+}
+
+const killsSort = (f: MemberFilter) =>
+  f.sort === "kills" || f.sort === "killsDelta" ? f.sort : null;
+
+/** The sort chips, then Kills by time's picker under them while the list sorts by Kills or ± Kills. */
+function SortAndRange({
+  range,
+  f,
+  set,
+  compared,
+  copy,
+}: {
+  range: MemberRange | null;
+  f: MemberFilter;
+  set: (p: Partial<MemberFilter>) => void;
+  compared: boolean;
+  copy: Dictionary;
+}) {
+  const sort = killsSort(f);
+  return (
+    <>
+      <div className="min-w-0 sm:order-last sm:col-span-2">
+        <SortChips f={f} set={set} compared={compared} />
+      </div>
+      {range && sort && (
+        <div className="min-w-0 sm:order-last sm:col-span-2">
+          <RangeForm choice={range.choice} action={range.action} keep={{ sort }} copy={copy} />
+        </div>
+      )}
+    </>
+  );
+}
+
 export function MembersExplorer({
   members,
   canDelta,
@@ -230,12 +324,12 @@ export function MembersExplorer({
   capacity,
   initial,
   reads,
+  range,
   arrival = null,
 }: {
-  /**
-   * The line saying which chart opened the list sorted by ± Kills (D158 rule 7 (d)); shown only while the
-   * list keeps that sort, most first.
-   */
+  range: MemberRange | null;
+  /** The line saying which chart opened the list sorted by ± Kills (D158 rule 7 (d)); shown only while
+   * the list keeps that sort, most first. */
   arrival?: ReactNode;
   members: MemberView[];
   canDelta: boolean;
@@ -280,9 +374,7 @@ export function MembersExplorer({
           value={f.name}
           onChange={(e) => set({ name: e.target.value })}
         />
-        <div className="min-w-0 sm:order-last sm:col-span-2">
-          <SortChips f={f} set={set} compared={compared} />
-        </div>
+        <SortAndRange range={range} f={f} set={set} compared={compared} copy={copy} />
         <MightRange f={f} steps={steps} set={set} />
         {shows && (
           <div className="sm:col-span-2">
@@ -299,14 +391,14 @@ export function MembersExplorer({
         <ActiveChips f={f} steps={steps} reset={() => set(plain)} set={set} />
       </div>
       <ShowReads show={f.show} reads={reads} />
-      <StatTable
-        leadLabel={copy.ledger.member}
-        columns={[copy.ledger.might, copy.ledger.kills, copy.ledger.level]}
-        rows={shown.map((m) => toRow(m, mode, copy))}
-        empty={copy.empty.noMembers}
-        copy={copy}
-      />
-      {shown.length < kept.length && <ShowAllButton n={kept.length} onClick={() => setAll(true)} />}
+      <KillsRange range={range} f={f} copy={copy}>
+        <FullList
+          rows={shown.map((m) => toRow(m, mode, copy))}
+          more={kept.length - shown.length}
+          showAll={() => setAll(true)}
+          copy={copy}
+        />
+      </KillsRange>
     </div>
   );
 }

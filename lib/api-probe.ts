@@ -1,5 +1,5 @@
 // Issue 789: a one-off discovery read of the tracker's /v1 API (owner, 2026-11-28; D5, amendment 2026-11-28).
-// On the tick that falls in 02:30–02:45 ST on Sun 2026-11-29, each of the 12 paths of PROBE_PATHS is read
+// On the first tick in 18:45–21:45 ST on Sat 2026-11-28 (moved up by the owner the same day), each of the 12 paths of PROBE_PATHS is read
 // once, in order, on LAP_API_KEY, paced like the squads read: at most 12 calls, and none after a 401, 403 or
 // 429. For each path one `api.probe.path` run-log line keeps its status and its JSON structure only: key
 // paths, types and array lengths, never a value. One `api.probe` line ends the run with counts and a reason.
@@ -24,7 +24,7 @@ import { squadsReserve } from "./squads";
 import { PACE_MS, type SquadsDeps } from "./squads-read";
 
 /** The probe's one window, in server time (issue 789, owner 2026-11-28). Removed by the follow-up PR. */
-export const API_PROBE_WINDOW = { day: "2026-11-29", from: "02:30", to: "02:45" } as const;
+export const API_PROBE_WINDOW = { day: "2026-11-28", from: "18:45", to: "21:45" } as const;
 
 /**
  * The probe's claim row in `app_alerts` (1: retired, 2: the tick-silence alert, 3 and 4: issue 726's probe

@@ -248,6 +248,21 @@ export const ownerTodo: OwnerTodo[] = [
 
 export const patchNotes: PatchNote[] = [
   {
+    version: "v5.72.0",
+    date: "2026-11-28",
+    title: "Kills for any part of an event, and a player's event minute by minute",
+    changes: [
+      "Event pages: pick From and To to see members' kills between any two readings, for the whole server or one alliance. KvK shortcuts cover 12:00 to the End, 10:45 to 14:00 and everything from the Start. The link keeps the times you picked.",
+      "Player page: Through the event shows might and kills at the Start, at every 15-minute reading and at the End, and names the biggest change.",
+      "Fight clock: each event opens with one sentence on its busiest 30 minutes, columns show kills, and opening a time keeps the chart on screen. The event page and the fight clock now show the same share for the busiest 30 minutes.",
+      "Kills help text, the KvK debrief and the KvK recap post now say that kills count attacking, defending and reinforcing, so a member who is hit can gain kills while offline.",
+      "An alliance's page and its page in the latest event now link to each other, every row on /alliances opens the alliance page, and an event with no name shows its date.",
+      "Desk on phones: every Members view is visible without scrolling sideways, the Members tab shows how many /join requests are waiting, and a wrong desk link opens a page that leads back to Home.",
+      "The one-off test read of the tracker's API (at most 12 calls) moved from Sunday to Saturday 28, between 18:45 and 21:45 ST. It stores only the shape of each answer, never its values.",
+    ],
+    prs: [917, 918, 921, 923, 925, 926, 927, 932, 933],
+  },
+  {
     version: "v5.71.1",
     date: "2026-11-28",
     title: "A one-off test read of the game language",

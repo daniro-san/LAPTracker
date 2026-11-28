@@ -99,3 +99,11 @@ Words already used in `lib/i18n/fr.ts`. Reuse them so the pages stay consistent;
 The game's own word for each term, with the page that shows it in the game's text and the quote. A term not listed stays English. Add a row only with a source that carries the game's own text (datamined text or an in-game screenshot), never a guide's prose (D52).
 
 None sourced yet: Might, Kills, Members and Level stay English.
+
+## Kills by time (#917)
+
+| English              | fr                        | Key and use                                                                                                                             |
+| -------------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Event window         | fenêtre de l’événement    | `killsRange.windows`, `killsRange.gap` — one of an event's capture spans; the time between windows is not counted                       |
+| Quick ranges         | Plages rapides            | `killsRange.presets` — the shortcut group above the selects; its entries are `Dernière heure`, `2 dernières heures`, `Événement entier` |
+| Pre-KvK (from Start) | Pré-KvK (depuis le Début) | `killsRange.preKvk` — the quick range from Start to End, the leaders' fights before the KvK opens included; KvK stays English           |
