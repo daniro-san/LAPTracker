@@ -3,11 +3,12 @@
 ## Built
 
 - D172, its row in the decisions index, and amendments to D7, D68 and D158.
-- Matching rules in `CLAUDE.md` (dependencies and charts), `CONTRIBUTING.md` (one-way doors), `REVIEW.md` (a dependency check) and `docs/DESIGN.md` (its old chart ban and HTML-only labels). Charts must also match the app's look. No code changes.
+- Matching rules in `CLAUDE.md` (dependencies and charts), `CONTRIBUTING.md` (one-way doors), `REVIEW.md` (a dependency check) and `docs/DESIGN.md` (its old chart ban and HTML-only labels). Library charts share one theme and follow DESIGN.md. No code changes.
 
 ## Decisions
 
 - **Owner, 2026-11-28:** every piece of research can consider any library, canvas and chart libraries included. Use a maintained library when it makes the work easier, the code simpler or faster, and the project easier for agents to maintain. The whole app may be checked for code to replace. The quotes are in D172.
+- **Owner, 2026-11-28:** charts don't always need to be made by hand, and the owner would like them customised to match the app. The orchestrator added the rules on documented options and a shared theme for library charts (D172 point 5).
 - **Orchestrator:** the checks before adopting a library, the comparison with the current code, the chart rules that stay, no mass rewrite, and the limits of the standing approval.
 
 ## Deviations
