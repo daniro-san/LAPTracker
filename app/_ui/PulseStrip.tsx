@@ -1,8 +1,10 @@
 // One event's server pulse as a strip of boxes on the server clock (issue 284, D86): a column per
 // 15-minute slot, shared by every strip on the page so noon is noon in each; a bar as high as the slot's
-// share of the event's kills; a hollow stub where the game sent no update; a hairline where nothing could
-// be read; the busiest 30 minutes outlined; the hours in HTML under it; every figure in `PulseDetails`,
-// which the pages show while the `chart-details` flag is on (D91).
+// kills against `peak`, the kills its dashed top line stands for, written above it in HTML (D158 rule 2: a
+// taller column always holds more kills); a hollow stub where the game sent no update; a hairline where
+// nothing could be read; the busiest 30 minutes in the darker colour, the chosen column underlined (one
+// style each, issue 903); the top line's kills and the hours in HTML; every figure in `PulseDetails`, which
+// the pages show while the `chart-details` flag is on (D91).
 // A chart under D68 (hand-built, no library, HTML boxes by its amendment of PR 319, labels in HTML, numbers
 // beside it). Nothing is hover-only and nothing scrolls sideways: the columns share the width.
 import type { CSSProperties } from "react";
@@ -27,9 +29,29 @@ const grid = (n: number): CSSProperties => ({
   gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))`,
 });
 
-/** The tallest share among the strips drawn together, so their bars can be read against each other. */
-export const mostShare = (clocks: readonly EventClock[]) =>
-  Math.max(0.01, ...clocks.flatMap((c) => c.slots.map((s) => s.share ?? 0)));
+/** The most kills any slot of these strips gained: the top line of strips drawn on one scale. */
+export const peakKills = (clocks: readonly EventClock[]) =>
+  Math.max(0, ...clocks.flatMap((c) => c.slots.map((s) => s.kills ?? 0)));
+
+/** The fight clock's sentence for one event (issue 903): its busiest 30 minutes, their kills and their share
+ * of the event's kills since Start, or that there are too few readings to name them. */
+export function clockHeadline(
+  clock: EventClock,
+  everyMin: number,
+  zone: Clock,
+  copy: Dictionary,
+  locale: string,
+): string {
+  const b = clock.busiest;
+  return b
+    ? fill(copy.ledger.fightClockHeadline, {
+        from: zone.hhmm(b.from),
+        to: zone.time(b.to),
+        kills: compact(b.kills, locale),
+        share: shareText(b.share, locale),
+      })
+    : fill(copy.ledger.fightClockNoBusiest, { span: 2 * everyMin });
+}
 
 /** The event's busiest 30 minutes in a sentence, or that there are too few readings to name them. */
 export function busiestText(
@@ -50,51 +72,60 @@ export function busiestText(
     : fill(copy.ledger.fightClockNoBusiest, { span });
 }
 
-/** A column's box: the outline of the busiest span is drawn on its sides, so the pair reads as one box. */
-function outline(i: number, busiest: EventClock["busiest"]) {
-  if (!busiest || (i !== busiest.index && i !== busiest.index + 1)) return "border-transparent";
-  return `border-plum ${i === busiest.index ? "border-r-0" : "border-l-0"}`;
+/** The kills the strip's top line stands for, in HTML above it. */
+function TopLine({ peak, copy, locale }: { peak: number; copy: Dictionary; locale: string }) {
+  return (
+    <p className="text-xs tabular-nums text-ink/70">
+      {fill(copy.ledger.readoutKills, { kills: compact(peak, locale) })}
+    </p>
+  );
 }
 
 export function PulseStrip({
   columns,
   clock,
-  most,
   everyMin,
   zone,
   copy,
   locale,
+  peak,
 }: {
   columns: Column[];
   clock: EventClock;
-  /** `mostShare` of the strips on the page. */
-  most: number;
+  /** The kills the top line stands for (`peakKills` of the strips drawn on one scale), written above it. */
+  peak: number;
   everyMin: number;
   zone: Clock;
   copy: Dictionary;
   locale: string;
 }) {
   const slotOf = new Map(clock.slots.map((s, i) => [s.minute, { s, i }]));
+  const busiest = clock.busiest;
   return (
     <div>
-      <ul className="grid h-14 gap-0.5" style={grid(columns.length)}>
+      <TopLine peak={peak} copy={copy} locale={locale} />
+      <ul
+        className="grid h-14 gap-0.5 border-t border-dashed border-ink/40"
+        style={grid(columns.length)}
+      >
         {columns.map((c, at) => {
           const hit = slotOf.get(c.minute);
           if (!hit) return <li key={c.minute} data-at={at} aria-hidden="true" />;
           const { s, i } = hit;
           const span = `${zone.hhmm(s.at)}–${zone.hhmm(new Date(s.at.getTime() + everyMin * 60_000))}`;
-          const inBusiest = outline(i, clock.busiest) !== "border-transparent";
+          const inBusiest = busiest !== null && (i === busiest.index || i === busiest.index + 1);
           return (
             <li
               key={c.minute}
-              // The column's place on the shared clock: a tap picks it in the readout under the strips.
+              // The column's place on the shared clock: a tap picks it in the readout under the strips,
+              // which underlines it.
               data-at={at}
-              className={`flex min-w-0 cursor-pointer flex-col justify-end border-2 px-px pb-px aria-[current=true]:bg-plum/10 ${outline(i, clock.busiest)}`}
+              className="flex min-w-0 cursor-pointer flex-col justify-end border-b-2 border-transparent px-px pb-px aria-[current=true]:border-ink"
             >
               {s.state === "moved" ? (
                 <Bar
                   axis="column"
-                  share={(s.share ?? 0) / most}
+                  share={peak > 0 ? (s.kills ?? 0) / peak : 0}
                   tone={`rounded-t-sm ${inBusiest ? "bg-plum" : "bg-plum/60"}`}
                   className="h-full w-full"
                 />
@@ -106,7 +137,7 @@ export function PulseStrip({
               <span className="sr-only">
                 {span}:{" "}
                 {s.state === "moved"
-                  ? shareText(s.share ?? 0, locale)
+                  ? fill(copy.ledger.readoutKills, { kills: compact(s.kills ?? 0, locale) })
                   : s.state === "still"
                     ? copy.ledger.liveNoUpdate
                     : copy.ledger.liveNoReading}
@@ -135,8 +166,8 @@ export function PulseStrip({
 
 /**
  * One readout for every strip drawn together (D158 rule 7 (a)): for each column of the shared clock, its
- * interval and each event's share of its kills there ("A 12% (3.1K kills) · B No update"). It starts on the
- * first event's busiest slot, else the last column.
+ * interval and each event's kills there ("A 3.1K kills · B No update"). It starts on the first event's
+ * busiest slot, else the last column.
  */
 export function stripsReadout(
   columns: Column[],
@@ -154,10 +185,7 @@ export function stripsReadout(
         const figure = !s
           ? "—"
           : s.state === "moved"
-            ? fill(copy.ledger.readoutShare, {
-                share: shareText(s.share ?? 0, locale),
-                kills: compact(s.kills ?? 0, locale),
-              })
+            ? fill(copy.ledger.readoutKills, { kills: compact(s.kills ?? 0, locale) })
             : s.state === "still"
               ? copy.ledger.liveNoUpdate
               : copy.ledger.liveNoReading;
@@ -171,8 +199,8 @@ export function stripsReadout(
   return { items, initial: at >= 0 ? at : columns.length - 1 };
 }
 
-/** The figures of one or more strips, one row per slot, under Details: the share (and the kills gained)
- * of each event, or the words for a slot with no figure. */
+/** The figures of one or more strips, one row per slot, under Details: the kills gained by each event, or
+ * the words for a slot with no figure. */
 export function PulseDetails({
   columns,
   events,
@@ -207,7 +235,7 @@ export function PulseDetails({
                 </th>
                 {events.map((e) => (
                   <th key={e.key} scope="col" className={`${cell} ${LABEL}`}>
-                    {e.label} · {copy.ledger.fightClockShare}
+                    {e.label} · {copy.ledger.kills}
                   </th>
                 ))}
               </tr>
@@ -225,12 +253,7 @@ export function PulseDetails({
                         {!s ? (
                           <span className="text-ink/70">—</span>
                         ) : s.state === "moved" ? (
-                          <>
-                            <span className="font-medium">{shareText(s.share ?? 0, locale)}</span>
-                            <span className="block text-ink/70">
-                              {compact(s.kills ?? 0, locale)} {copy.ledger.kills}
-                            </span>
-                          </>
+                          <span className="font-medium">{compact(s.kills ?? 0, locale)}</span>
                         ) : (
                           <span className="text-ink/70">
                             {s.state === "still"

@@ -101,10 +101,11 @@ export const nl = {
     fewGainers: "weinig stijgers",
     fightClock: "Strijdklok server",
     fightClockLead:
-      "De Kills van de gevolgde allianties, {min} minuten per keer, event per event. De hoogte van een vakje is zijn aandeel in de voor dat event getekende Kills, van Begin tot de laatste meting.",
+      "De Kills van de gevolgde allianties per {min} minuten, event per event, van Begin tot de laatste meting. De kolommen van elk event zijn getekend tegen de drukste {min} minuten van dat event; de Kills daarvan staan bovenaan.",
+    fightClockHeadline:
+      "Meeste strijd: {from}–{to} · {kills} Kills, {share} van het totaal van het event.",
     fightClockLink: "Vergelijk met andere events op de strijdklok",
-    fightClockShare: "Aandeel Kills",
-    fightClockOutline: "Omlijnd: de drukste {span} minuten van elk event",
+    fightClockBusiestKey: "Drukste {span} minuten",
     fightClockNoBusiest: "Te weinig metingen om de drukste {span} minuten aan te wijzen",
     fightClockOffSince:
       "Geen metingen van {min} minuten voor dit event (die beginnen bij het event van {date})",
@@ -116,7 +117,7 @@ export const nl = {
     fightClockNone:
       "De metingen van {min} minuten van elk event komen hier, te beginnen bij het volgende event.",
     comparePulseHelp:
-      "Aandeel van de gewonnen Kills van elk event per {min} minuten, gelijk met de servertijd. De drukste {span} minuten zijn omlijnd.",
+      "Kills gewonnen in elke {min} minuten, op de servertijd uitgelijnd. Beide events staan op één schaal: de bovenste lijn is het meeste dat een van de twee in {min} minuten aan Kills won. De drukste {span} minuten zijn de donkere kolommen.",
     comparePulseOffA:
       "Event A ({when}) heeft geen metingen van {min} minuten, dus de pulsen van de twee events kunnen niet vergeleken worden",
     comparePulseOffB:
@@ -142,14 +143,16 @@ export const nl = {
     readoutEarlier: "Eerder",
     readoutLater: "Later",
     readoutPulse: "{kills} Kills gewonnen · {n} allianties gemeten",
-    readoutShare: "{share} ({kills} Kills)",
+    readoutKills: "{kills} Kills",
     readoutEventRead: "eventmeting",
     splitLink: "{span} per alliantie ›",
     drillPath: "Waar je in deze grafiek bent",
     splitBack: "Alle intervallen",
-    splitSum:
-      "{kills} Kills gewonnen in {span} door de {n} allianties gemeten om {from} en om {to}.",
+    splitSum: "{kills} Kills gewonnen in {span}",
+    splitBiggest: "Grootste: {name}, {kills} Kills ({share})",
+    splitCounted: "{n} van {total} allianties meegeteld",
     splitLeftOut: "Niet op beide momenten gemeten, dus weggelaten: {names}.",
+    splitClose: "Sluiten",
     splitLoss: "Samen verloren ze hier Kills; de strijdklok telt dat als 0.",
     splitLossPart: "Een verlies telt als 0 in de balken en aandelen: {names}.",
     splitKey: "Elke balk: het aandeel van de alliantie in deze {kills} Kills.",

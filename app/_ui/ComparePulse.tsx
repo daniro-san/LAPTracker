@@ -12,7 +12,7 @@ import { Readout } from "./charts/Readout";
 import { eventHead } from "./EventCompare";
 import type { Clock } from "./format";
 import { PulseLegend } from "./LivePulse";
-import { busiestText, mostShare, PulseDetails, PulseStrip, stripsReadout } from "./PulseStrip";
+import { busiestText, peakKills, PulseDetails, PulseStrip, stripsReadout } from "./PulseStrip";
 import { LABEL } from "./StatTable";
 
 type Side = "a" | "b";
@@ -38,7 +38,8 @@ const Off = ({ title, reason }: { title: string; reason: string }) => (
 function Strips(props: {
   own: Record<Side, EventClock>;
   columns: ReturnType<typeof clockColumns>;
-  most: number;
+  /** One scale for both: the most kills either event gained in a slot. */
+  peak: number;
   everyMin: number;
   clock: Clock;
   copy: Dictionary;
@@ -70,7 +71,7 @@ function Strips(props: {
             <PulseStrip
               columns={columns}
               clock={own[k]}
-              most={props.most}
+              peak={props.peak}
               everyMin={everyMin}
               zone={clock}
               copy={copy}
@@ -114,7 +115,7 @@ export function ComparePulse({
   const own = { a, b };
   const all = [own.a, own.b];
   const columns = clockColumns(all);
-  const most = mostShare(all);
+  const peak = peakKills(all);
   const sides: Side[] = ["a", "b"];
   const label = (k: Side) =>
     `${LETTER[k]} · ${eventHead(data[k], data[k === "a" ? "b" : "a"], clock)}`;
@@ -125,7 +126,7 @@ export function ComparePulse({
         {fill(l.comparePulseHelp, { min: everyMin, span })}
       </p>
       <p className={`mt-1 ${LABEL}`}>{clock.zone}</p>
-      <Strips {...{ own, columns, most, everyMin, clock, copy, locale, label }} />
+      <Strips {...{ own, columns, peak, everyMin, clock, copy, locale, label }} />
       <div className="mt-2 text-body-sm text-ink/70">
         <PulseLegend pulse={all.flatMap((c) => c.slots)} copy={copy} />
       </div>

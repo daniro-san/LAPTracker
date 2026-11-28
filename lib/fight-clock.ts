@@ -21,7 +21,7 @@ export interface ClockSlot {
   minute: number;
   /** Kills the alliances gained in the slot (a loss counts 0); null unless `moved`. */
   kills: number | null;
-  /** The slot's kills over all the kills the event gained in its slots, 0..1; null unless `moved`. */
+  /** The slot's kills over the event's kills since Start (`EventClock.kills`), 0..1; null unless `moved`. */
   share: number | null;
   /** `moved`, `still` (no update from the game) or `missing` (no reading), as on the event page. */
   state: PulseState;
@@ -52,7 +52,8 @@ export interface ClockBusiest {
 export interface EventClock {
   /** Consecutive slots, the last one the last reading's. Empty when no interval could be read. */
   slots: ClockSlot[];
-  /** Kills gained over the slots: the denominator of every share. */
+  /** The event's kills since Start (`killsSinceStart`, lib/live.ts): the denominator of every share here,
+   * the same one the event page's busiest span divides by (issue 902). */
   kills: number;
   /** Null before 4 slots are compared, as on the event page. */
   busiest: ClockBusiest | null;
@@ -62,40 +63,36 @@ export interface EventClock {
  * An event's slots from its `serverPulse` intervals (the Start, then each sample). The intervals are
  * consecutive, each one cadence long, so the last ends on the last sample's slot and each earlier one is
  * one cadence before the next: the first interval, from the off-grid Start, is the slot that holds it.
- * INVARIANT: the shares of the `moved` slots sum to 1 when the event gained kills (0 when it did not).
+ * `total` is `killsSinceStart` of the event's readings: every share divides by it (issue 902), so a missed
+ * reading leaves the shares below 1 in sum rather than inflating them. Each share is clamped to 0..1.
  */
 export function eventClock(
   pulse: readonly PulseSlot[],
   everyMin: number,
   minuteOf: (at: Date) => number,
+  total: number,
 ): EventClock {
   const last = pulse.at(-1);
   if (!last || everyMin <= 0) return { slots: [], kills: 0, busiest: null };
   const every = everyMin * 60_000;
   const firstAt = last.to.getTime() - pulse.length * every;
-  // A loss of kills (a member left) is no gain; it must not shrink the total the shares divide by.
+  // A loss of kills (a member left) is no gain: it draws as 0.
   const gained = pulse.map((s) => (s.state === "moved" ? Math.max(0, s.kills ?? 0) : null));
-  const kills = gained.reduce<number>((sum, k) => sum + (k ?? 0), 0);
+  const kills = Math.max(0, total);
   const startMinute = minuteOf(new Date(firstAt));
   const slots = pulse.map((s, i): ClockSlot => ({
     at: new Date(firstAt + i * every),
     minute: startMinute + i * everyMin,
     kills: gained[i] ?? null,
-    share: gained[i] === null ? null : kills > 0 ? (gained[i] as number) / kills : 0,
+    share: gained[i] === null ? null : kills > 0 ? Math.min(1, (gained[i] as number) / kills) : 0,
     state: s.state,
     alliances: s.alliances,
     parts: s.parts,
     read: { from: s.from, to: s.to },
   }));
   const compared = pulse.filter((s) => s.kills !== null).length;
-  const found =
-    compared >= BUSIEST_MIN_INTERVALS
-      ? busiestSpan(
-          // A `still` slot gained 0 (it can sit beside a busy one); only a `missing` slot has no figure.
-          pulse.map((s, i) => ({ ...s, kills: s.kills === null ? null : (gained[i] ?? 0) })),
-          kills,
-        )
-      : null;
+  // The event page's call, on the same pulse and total (issue 902): `busiestSpan` counts a loss as 0 itself.
+  const found = compared >= BUSIEST_MIN_INTERVALS ? busiestSpan(pulse, kills) : null;
   const [first, second] = [slots[found?.index ?? -1], slots[(found?.index ?? -1) + 1]];
   const busiest =
     found && first && second

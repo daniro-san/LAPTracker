@@ -89,10 +89,11 @@ export const fr = {
       "Évolution depuis Début, au relevé de {time}. Le tableau ci-dessus utilise la Fin à {end}.",
     fightClock: "Horloge des combats du serveur",
     fightClockLead:
-      "Les Kills des alliances suivies, par tranches de {min} minutes, événement par événement. La hauteur d’une case est sa part des Kills tracés pour cet événement, du Début à son dernier relevé.",
+      "Les Kills des alliances suivies, par tranches de {min} minutes, événement par événement, du Début au dernier relevé. Les colonnes de chaque événement sont rapportées à ses propres {min} minutes les plus actives, dont les Kills sont écrits en haut.",
+    fightClockHeadline:
+      "Le plus de combats : {from}–{to} · {kills} Kills, {share} du total de l’événement.",
     fightClockLink: "Comparer avec les autres événements sur l’horloge des combats du serveur",
-    fightClockShare: "Part des Kills",
-    fightClockOutline: "En contour : les {span} minutes les plus actives de chaque événement",
+    fightClockBusiestKey: "{span} minutes les plus actives",
     fightClockNoBusiest: "Trop peu de relevés pour nommer les {span} minutes les plus actives",
     fightClockOffSince:
       "Pas de relevés de {min} minutes pour cet événement (ils commencent avec l’événement du {date})",
@@ -105,7 +106,7 @@ export const fr = {
     fightClockNone:
       "Les relevés de {min} minutes de chaque événement seront tracés ici, à partir du prochain événement.",
     comparePulseHelp:
-      "Part des Kills gagnés par chaque événement dans chaque tranche de {min} minutes, alignée sur l’heure serveur. Les {span} minutes les plus actives sont en contour.",
+      "Kills gagnés par tranches de {min} minutes, alignés sur l’heure serveur. Les deux événements sont tracés sur une même échelle. La ligne du haut marque le plus de Kills gagnés en {min} minutes par l’un des deux. Les {span} minutes les plus actives sont les colonnes les plus foncées.",
     comparePulseOffA:
       "Le premier événement ({when}) n’a pas de relevés de {min} minutes, les rythmes des deux événements ne peuvent donc pas être comparés",
     comparePulseOffB:
@@ -144,13 +145,16 @@ export const fr = {
     readoutEarlier: "Plus tôt",
     readoutLater: "Plus tard",
     readoutPulse: "{kills} Kills gagnés · {n} alliances relevées",
-    readoutShare: "{share} ({kills} Kills)",
+    readoutKills: "{kills} Kills",
     readoutEventRead: "relevé d’événement",
     splitLink: "{span} par alliance ›",
     drillPath: "Où vous êtes dans ce graphique",
     splitBack: "Tous intervalles",
-    splitSum: "{kills} Kills gagnés en {span} par les {n} alliances relevées à {from} et à {to}.",
-    splitLeftOut: "Non relevées aux deux moments, donc laissées de côté : {names}.",
+    splitSum: "{kills} Kills gagnés en {span}",
+    splitBiggest: "Plus gros : {name}, {kills} Kills ({share})",
+    splitCounted: "{n} alliances sur {total} comptées",
+    splitLeftOut: "Pas de relevé aux deux moments pour : {names}.",
+    splitClose: "Fermer",
     splitLoss:
       "Ensemble, elles ont perdu des Kills ici ; l’horloge des combats compte cela comme 0.",
     splitLossPart: "Une perte compte pour 0 dans les barres et les parts : {names}.",

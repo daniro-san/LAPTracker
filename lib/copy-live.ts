@@ -31,11 +31,13 @@ export const liveCopy = {
   /** The server fight clock (issue 284, D86): events side by side on their samples, one row each. `{min}` is the cadence. */
   fightClock: "Server fight clock",
   fightClockLead:
-    "The tracked alliances' kills, {min} minutes at a time, event by event. A box's height is its share of the kills drawn for that event, from the Start to its last reading.",
+    "The tracked alliances' kills in each {min} minutes, event by event, from the Start to the last update. Each event's columns are drawn against its own busiest {min} minutes, whose kills are written at the top.",
+  /** One sentence per event: its busiest `{span}`, the kills in it and their share of the event's kills since Start. `{to}` ends with the time zone. */
+  fightClockHeadline: "Most fighting: {from}–{to} · {kills} kills, {share} of the event's total.",
   /** The link from an event's "During the event" section. */
   fightClockLink: "Compare with other events on the server fight clock",
-  fightClockShare: "Share of the kills",
-  fightClockOutline: "Outlined: the busiest {span} minutes of each event",
+  /** The legend chip of the darker columns. */
+  fightClockBusiestKey: "Busiest {span} minutes",
   fightClockNoBusiest: "Too few readings to name the busiest {span} minutes",
   /** A disabled row: an event with no readings, and why. `{date}` is the first event that has them. */
   fightClockOffSince:
@@ -48,7 +50,7 @@ export const liveCopy = {
     "Each event's {min}-minute readings will be drawn here, starting with the next event.",
   /** The compare page's server pulse (D57, D86): the section's help, and why it is off. */
   comparePulseHelp:
-    "Share of each event's kills gained in each {min} minutes, lined up on the server clock. The busiest {span} minutes are outlined.",
+    "Kills gained in each {min} minutes, lined up on the server clock. Both events are drawn on one scale: the top line is the most kills either gained in {min} minutes. The busiest {span} minutes are the darker columns.",
   comparePulseOffA:
     "Event A ({when}) has no {min}-minute readings, so the two events' pulses cannot be compared",
   comparePulseOffB:
