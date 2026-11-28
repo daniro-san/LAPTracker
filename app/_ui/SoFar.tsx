@@ -14,10 +14,12 @@ const dueOf = ({ next, overdue, asOf }: EventProgress) =>
   overdue ?? (next && next.at <= asOf ? next.at : null);
 
 /** What the event waits for, in the same words on every page: "next reading 13:30", "reading due 16:15"
- * once that time has passed, "Updating now" while the End is read; null when no reading is promised. */
+ * once that time has passed, "Updating now" while the End is read, "the End has not been read" when it is
+ * missing (and to reload, once the page asks no more); null when no reading is promised. */
 export function waitText(progress: EventProgress, clock: Clock, copy: Dictionary): string | null {
   const l = copy.ledger;
-  if (progress.endRun) return progress.endRun === "running" ? copy.status.running : null;
+  if (progress.endRun === "running") return copy.status.running;
+  if (progress.endMissing) return progress.poll ? l.endNotRead : `${l.endNotRead} · ${l.endReload}`;
   const due = dueOf(progress);
   if (due) return fill(l.soFarDue, { time: clock.hhmm(due) });
   return progress.next ? fill(l.soFarNext, { time: clock.hhmm(progress.next.at) }) : null;

@@ -114,7 +114,7 @@ describe("eventProgress", () => {
     const id = await seedEvent([["12:15", 130]], false);
     await db.update(events).set({ manual: true });
     const p = await eventProgress(db, id, { now: at("12:20"), ...EVERY });
-    expect(p).toMatchObject({ live: false, polls: false, next: null, overdue: null, ended: false });
+    expect(p).toMatchObject({ live: false, poll: null, next: null, overdue: null, ended: false });
     expect(p?.standings[0]?.change?.kills).toBe(30);
   });
 

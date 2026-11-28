@@ -60,7 +60,12 @@ describe("startLivePoll", () => {
   });
 
   it("waits longer after each failed poll, up to a limit, and as usual after an answer", async () => {
-    expect([0, 1, 2, 10].map(pollWait)).toEqual([POLL_MS, POLL_MS * 2, POLL_MS * 4, POLL_MAX_MS]);
+    expect([0, 1, 2, 10].map((n) => pollWait(n))).toEqual([
+      POLL_MS,
+      POLL_MS * 2,
+      POLL_MS * 4,
+      POLL_MAX_MS,
+    ]);
     const p = page({ random: () => 0 });
     p.state.answer = null;
     await p.wait(POLL_MS);
@@ -176,6 +181,23 @@ describe("startLivePoll", () => {
     p.poll.shown();
     await p.wait(0);
     expect(p.newest).toHaveBeenCalledTimes(2);
+  });
+
+  it("asks as often as it is told, and not past the time it is given, though no answer comes", async () => {
+    const [every, stop] = [5 * 60_000, 60 * 60_000];
+    const p = page({ everyMs: every, refreshInMs: stop, stopInMs: stop, random: () => 0 });
+    await p.wait(every * 3);
+    expect(p.newest).toHaveBeenCalledTimes(3);
+    p.state.answer = null;
+    await p.wait(stop);
+    const asked = p.newest.mock.calls.length;
+    await p.wait(24 * 60 * 60_000);
+    expect(p.newest).toHaveBeenCalledTimes(asked);
+    // Its words are old: a tab shown again, or a connection that is back, still asks once.
+    p.state.answer = "a";
+    p.poll.online();
+    await p.wait(0);
+    expect([p.newest.mock.calls.length, p.refresh.mock.calls.length]).toEqual([asked + 1, 1]);
   });
 
   it("does nothing after stop, with an answer on its way", async () => {

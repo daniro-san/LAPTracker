@@ -271,6 +271,60 @@ export function overdueSlot(
 /** How long before the next window an open page starts to ask for readings again. */
 export const POLL_AHEAD_MS = 2 * MINUTE;
 
+/** How often an open page asks for a new reading; the poll adds a random wait (`app/_ui/live-poll.ts`). */
+export const POLL_EVERY_MS = 45_000;
+/** How often it asks once the wait for the End is over. */
+export const POLL_SLOW_MS = 5 * MINUTE;
+/** How long it asks that slowly: time for the End to be run by hand. Then it stops. */
+export const POLL_SLOW_FOR_MS = 60 * MINUTE;
+
+/** How an open page asks for new readings. `refreshAt`: when its words change though nothing is stored;
+ * `pollFrom`: when to start; `stopAt`: when to give up, whatever the answers. */
+export interface PollPlan {
+  everyMs: number;
+  refreshAt: Date;
+  pollFrom?: Date;
+  stopAt: Date;
+}
+
+/**
+ * The plan of an event with no End, or null when its page does not ask. `next`: the reading due. `runOverAt`:
+ * when the End's first run, going now, counts as killed; else null. `endMissing`: the End should be there and
+ * is not. `closesAt`: the wait for the End is over (the same time `homeEvent` waits).
+ */
+export function pollPlan(
+  now: Date,
+  closesAt: Date,
+  {
+    next,
+    runOverAt,
+    endMissing,
+  }: {
+    next: { refreshAt: Date; pollFrom?: Date } | null;
+    runOverAt: Date | null;
+    endMissing: boolean;
+  },
+): PollPlan | null {
+  const end = new Date(closesAt.getTime() + POLL_SLOW_FOR_MS);
+  if (runOverAt)
+    return {
+      everyMs: POLL_EVERY_MS,
+      refreshAt: runOverAt,
+      stopAt: new Date(Math.max(end.getTime(), runOverAt.getTime())),
+    };
+  if (next)
+    return {
+      everyMs: POLL_EVERY_MS,
+      refreshAt: next.refreshAt,
+      ...(next.pollFrom && { pollFrom: next.pollFrom }),
+      stopAt: end,
+    };
+  if (!endMissing || now >= end) return null;
+  return now < closesAt
+    ? { everyMs: POLL_EVERY_MS, refreshAt: closesAt, stopAt: end }
+    : { everyMs: POLL_SLOW_MS, refreshAt: end, stopAt: end };
+}
+
 /** An event window (D160) with whether its Before has finished and its After has a row. */
 export interface WindowState {
   beforeAt: Date;

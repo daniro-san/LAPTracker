@@ -3,9 +3,10 @@
 import { and, eq, isNotNull } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
+import { RUN_STALE_AFTER_MS } from "../compute";
 import type { Db } from "../db";
 import { openTestDb, truncateAll } from "../db.test-helpers";
-import { allianceSnapshots, snapshots } from "../schema";
+import { allianceSnapshots, events, snapshots } from "../schema";
 import { eventSeed, START, type Rosters } from "../so-far.test-helpers";
 import { getAllianceDetail } from "./alliances";
 import { getEventPage } from "./event-page";
@@ -65,7 +66,8 @@ describe("an End that has not finished once", () => {
       await reading(id, "after", time, rosters, run);
 
       const progress = await eventProgress(db, id, { now: at(now), ...OPTIONS });
-      expect(progress).toMatchObject({ ended: false, endRun, polls: true, next: null });
+      expect(progress).toMatchObject({ ended: false, endRun, next: null });
+      expect(progress?.poll).not.toBeNull();
       expect(progress?.standings.map((s) => hhmm(s.at))).toEqual(["12:30", "12:15"]);
       const { members, turnout } = await moversPage(id);
       expect([members.killsGains[0]?.delta, turnout.soFar]).toEqual([40, true]);
@@ -84,6 +86,53 @@ describe("an End that has not finished once", () => {
   }
 });
 
+describe("an End that never finishes", () => {
+  const poll = async (id: number, time: string) => {
+    const p = await eventProgress(db, id, { now: at(time), ...OPTIONS });
+    const everyS = p?.poll ? p.poll.everyMs / 1000 : null;
+    return [time, p?.endMissing, everyS, hhmm(p?.poll?.refreshAt), p?.standings[0]?.change?.kills];
+  };
+
+  it("is asked for until the wait is over, then less often, then not at all; the figures stay", async () => {
+    for (const row of [false, true]) {
+      await truncateAll(db);
+      const { id } = await partial();
+      if (row) await reading(id, "after", "16:02", {}, { status: "failed", callsUsed: 0 });
+      // Due 16:00; the tick can start it until 16:45, and one more tick passes by 17:00.
+      expect(await poll(id, "16:50")).toEqual(["16:50", true, 45, "17:00", 40]);
+      expect(await poll(id, "17:00")).toEqual(["17:00", true, 300, "18:00", 40]);
+      expect(await poll(id, "17:59")).toEqual(["17:59", true, 300, "18:00", 40]);
+      expect(await poll(id, "18:00")).toEqual(["18:00", true, null, null, 40]);
+
+      // A late End, run by hand, shows on the next load.
+      if (row) await db.delete(snapshots).where(eq(snapshots.phase, "after"));
+      await reading(id, "after", "19:00", { 1: [[11, 160]] });
+      const done = await eventProgress(db, id, { now: at("19:01"), ...OPTIONS });
+      expect(done).toMatchObject({ ended: true, endMissing: false, poll: null });
+    }
+  });
+
+  it("does not stay at Updating now when its run is killed: the page changes when the run counts as over", async () => {
+    const { id } = await partial();
+    await reading(id, "after", "16:02", {}, { status: "running", callsUsed: 0 });
+    const p = await eventProgress(db, id, { now: at("16:03"), ...OPTIONS });
+    expect([p?.endRun, p?.endMissing, p?.poll?.refreshAt]).toEqual([
+      "running",
+      false,
+      new Date(at("16:02").getTime() + RUN_STALE_AFTER_MS),
+    ]);
+    const killed = await eventProgress(db, id, { now: p?.poll?.refreshAt as Date, ...OPTIONS });
+    expect([killed?.endRun, killed?.endMissing]).toEqual(["stopped", true]);
+  });
+
+  it("is not called missing while it is still ahead, or on a manual round nothing has run", async () => {
+    const { id } = await partial();
+    expect((await poll(id, "15:00"))[1]).toBe(false);
+    await db.update(events).set({ manual: true });
+    expect((await poll(id, "20:00")).slice(1, 3)).toEqual([false, null]);
+  });
+});
+
 describe("an End that has finished once", () => {
   const cases = [
     ["partial", { status: "partial" }],
@@ -97,7 +146,7 @@ describe("an End that has finished once", () => {
       const end = await reading(id, "after", "12:40", { 1: [[11, 160]], 2: [[21, 95]] }, run);
 
       const progress = await eventProgress(db, id, { now: at("12:41"), ...OPTIONS });
-      expect(progress).toMatchObject({ ended: true, endRun: null, polls: false });
+      expect(progress).toMatchObject({ ended: true, endRun: null, poll: null, endMissing: false });
       const { members, turnout } = await moversPage(id);
       expect([members.killsGains[0]?.delta, turnout.soFar]).toEqual([60, false]);
       expect((await detailOf(id, 1)).after?.totalKills).toBe(160);

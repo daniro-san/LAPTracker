@@ -28,6 +28,10 @@ export const liveCopy = {
   soFarNext: "next reading {time}",
   /** In place of `soFarNext` once the reading is more than 3 minutes late. */
   soFarDue: "reading due {time}",
+  /** In place of `soFarNext` when the End should be there and is not: its run failed or never came. */
+  endNotRead: "the End has not been read",
+  /** After `endNotRead`, once the open page no longer asks by itself. */
+  endReload: "reload the page to check again",
   /** Alliances whose figures are from an older reading: `OGs 13:00, NSE 12:45`. */
   soFarOlder: "Older readings: {list}",
   soFarMissing: "No reading since Start: {list}",

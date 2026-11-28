@@ -20,7 +20,18 @@ describe("what the event waits for, on every page", () => {
       null,
     ],
     ["the End's first run", { asOf: "16:01", next: null, endRun: "running" }, "Updating now", null],
-    ["an End run that stopped", { asOf: "16:09", next: null, endRun: "stopped" }, null, null],
+    [
+      "an End that was not read, while the page still asks",
+      { asOf: "16:09", next: null, endRun: "stopped", endMissing: true, poll: {} },
+      "the End has not been read",
+      null,
+    ],
+    [
+      "an End that was not read, once the page has stopped asking",
+      { asOf: "18:09", next: null, endMissing: true },
+      "the End has not been read · reload the page to check again",
+      null,
+    ],
     ["nothing due", { asOf: "18:00", next: null }, null, null],
   ] as const) {
     it(name, () => {
@@ -29,7 +40,9 @@ describe("what the event waits for, on every page", () => {
         next: progress.next && { at: at(progress.next), refreshAt: at(progress.next) },
         overdue: "overdue" in progress ? at(progress.overdue) : null,
         endRun: "endRun" in progress ? progress.endRun : null,
-      } as EventProgress;
+        endMissing: "endMissing" in progress,
+        poll: "poll" in progress ? progress.poll : null,
+      } as unknown as EventProgress;
       expect(waitText(p, clock, en)).toBe(text);
       expect(nextAhead(p)).toEqual(next && at(next));
     });

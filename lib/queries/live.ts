@@ -8,16 +8,18 @@
 // takes the Start's and End's times from the schedule. See the INVARIANT in lib/queries/visibility.ts.
 import { and, asc, desc, eq, isNull, ne, or, sql } from "drizzle-orm";
 
-import { runAbandoned } from "../compute";
+import { RUN_STALE_AFTER_MS, runAbandoned } from "../compute";
 import type { Db } from "../db";
 import {
   BUSIEST_MIN_INTERVALS,
   busiestSpan,
   dueReading,
   killsSinceStart,
+  pollPlan,
   serverPulse,
   standings,
   type Busiest,
+  type PollPlan,
   type PulseSlot,
   type Reading,
   type Slice,
@@ -25,7 +27,7 @@ import {
 } from "../live";
 import { getEventWindows, type EventWindow } from "../repo/events";
 import { allianceSnapshots, events, snapshots } from "../schema";
-import { betweenPairs } from "./events";
+import { betweenPairs, endWaitMs } from "./events";
 import { publicEvent, unfinishedEnd } from "./visibility";
 
 export interface EventProgress {
@@ -36,8 +38,10 @@ export interface EventProgress {
   /** The End's first run: going now, or over without an End (it failed or was killed). Null when not begun,
    * and once the End is there. */
   endRun: "running" | "stopped" | null;
-  /** An open page asks for new readings: one is due, or the End's first run has begun and has no End yet. */
-  polls: boolean;
+  /** The End's time is over, or its first run stopped, and there is no End. */
+  endMissing: boolean;
+  /** How an open page asks for new readings; null when it does not (`pollPlan`). */
+  poll: PollPlan | null;
   /** Samples taken so far. */
   readings: number;
   /** The newest finished reading of these rows (`keyOfRows`). */
@@ -48,8 +52,8 @@ export interface EventProgress {
   startAt: Date;
   /** The latest sample's time; null before the first reading. */
   latestAt: Date | null;
-  /** Live only: the next reading and when the page should look again. */
-  next: { at: Date; refreshAt: Date; pollFrom?: Date } | null;
+  /** Live only: the next reading. */
+  next: { at: Date } | null;
   /** Live only: the time of a reading more than 3 minutes late. */
   overdue: Date | null;
   standings: Standing[];
@@ -294,13 +298,56 @@ export function eventProgressOf(
     startDone && !ended && !manual
       ? dueReading(now, everyMin, states, sinceAt, windowMin * 60_000)
       : null;
-  const endRun = !end?.unfinished ? null : isRunningNow(end, now) ? "running" : "stopped";
-  // Nothing to show before the first reading unless the event is live (the strip says when it comes).
-  if (!latest && !next && !endRun) return null;
+  const waits = { next, ...endWait(end, { now, windowMin, windows, manual, next }) };
+  // Nothing to show before the first reading unless the event is live (the strip says when it comes) or its
+  // End is missing, which the page says.
+  if (!latest && !next && !waits.endRun && !waits.endMissing) return null;
   return {
     key: keyOfRows(rows),
-    ...progressOf(start, samples, next, { now, everyMin, ended, endRun }),
+    ...progressOf(start, samples, waits, { now, everyMin, ended }),
   };
+}
+
+/** The End's first run, whether the End is missing, and how an open page asks for it; `end`: the End's row,
+ * finished or not. A manual round has no time for its End (D28), so one that nothing has run is not missing,
+ * and its page asks only while its End is being read. */
+function endWait(
+  end: ProgressRow | undefined,
+  {
+    now,
+    windowMin,
+    windows,
+    manual,
+    next,
+  }: {
+    now: Date;
+    windowMin: number;
+    windows: readonly EventWindow[];
+    manual: boolean;
+    next: ReturnType<typeof dueReading>;
+  },
+): Pick<EventProgress, "endRun" | "endMissing" | "poll"> {
+  const dueAt = windows.at(-1)?.afterAt;
+  if (!dueAt || (end && !end.unfinished)) return { endRun: null, endMissing: false, poll: null };
+  const endRun = firstRunOf(end, now);
+  const over = !endRun && !manual && now.getTime() >= dueAt.getTime() + windowMin * 60_000;
+  const endMissing = over || endRun === "stopped";
+  const startedAt = endRun === "running" ? end?.startedAt : undefined;
+  return {
+    endRun,
+    endMissing,
+    poll: pollPlan(now, new Date(dueAt.getTime() + endWaitMs(windowMin)), {
+      next,
+      runOverAt: startedAt === undefined ? null : new Date(startedAt + RUN_STALE_AFTER_MS),
+      endMissing: endMissing && !manual,
+    }),
+  };
+}
+
+/** `EventProgress.endRun` of an End that has not finished once. */
+function firstRunOf(end: ProgressRow | undefined, now: Date): EventProgress["endRun"] {
+  if (!end) return null;
+  return isRunningNow(end, now) ? "running" : "stopped";
 }
 
 /** A run going now: one left running past RUN_STALE_AFTER_MS was killed (D43). */
@@ -390,13 +437,13 @@ export async function eventProgress(
 function progressOf(
   start: Slice,
   samples: Slice[],
-  next: ReturnType<typeof dueReading>,
   {
-    now,
-    everyMin,
-    ended,
-    endRun,
-  }: { now: Date; everyMin: number; ended: boolean; endRun: EventProgress["endRun"] },
+    next,
+    ...waits
+  }: Pick<EventProgress, "endRun" | "endMissing" | "poll"> & {
+    next: ReturnType<typeof dueReading>;
+  },
+  { now, everyMin, ended }: { now: Date; everyMin: number; ended: boolean },
 ): Omit<EventProgress, "key"> {
   const latest = samples.at(-1);
   const pulse = serverPulse([start, ...samples], everyMin * 60_000);
@@ -406,17 +453,12 @@ function progressOf(
   return {
     live: next !== null,
     ended,
-    endRun,
-    polls: next !== null || endRun !== null,
+    ...waits,
     readings: samples.length,
     asOf: now,
     startAt: start.at,
     latestAt: latest?.at ?? null,
-    next: next && {
-      at: next.at,
-      refreshAt: next.refreshAt,
-      ...(next.pollFrom && { pollFrom: next.pollFrom }),
-    },
+    next: next && { at: next.at },
     overdue: next?.overdue ?? null,
     standings: rank,
     killsTotal,

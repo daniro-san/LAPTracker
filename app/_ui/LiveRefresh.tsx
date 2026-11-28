@@ -33,6 +33,10 @@ export interface LiveRefreshProps {
   refreshAt: string | null;
   /** When to start to ask; null: now. */
   pollFrom: string | null;
+  /** How often to ask; null: the usual. */
+  everyMs: number | null;
+  /** When to stop; null: never. */
+  stopAt: string | null;
 }
 
 export function LiveRefresh({
@@ -41,6 +45,8 @@ export function LiveRefresh({
   renderedAt,
   refreshAt,
   pollFrom,
+  everyMs,
+  stopAt,
 }: LiveRefreshProps) {
   const router = useRouter();
   const copy = useCopy();
@@ -51,6 +57,8 @@ export function LiveRefresh({
       reading,
       refreshInMs: refreshAt === null ? null : Math.max(1000, until(refreshAt)),
       pollInMs: pollFrom === null ? 0 : until(pollFrom),
+      ...(everyMs !== null && { everyMs }),
+      stopInMs: stopAt === null ? null : until(stopAt),
       newest: () => newestReading(eventId),
       refresh: () => router.refresh(),
       hidden: () => document.hidden,
@@ -63,7 +71,7 @@ export function LiveRefresh({
       document.removeEventListener("visibilitychange", poll.shown);
       window.removeEventListener("online", poll.online);
     };
-  }, [eventId, reading, renderedAt, refreshAt, pollFrom, router]);
+  }, [eventId, reading, renderedAt, refreshAt, pollFrom, everyMs, stopAt, router]);
   // Always there, so a screen reader hears the words when they come.
   return (
     <div role="status" className="pointer-events-none fixed inset-x-0 bottom-0 z-20">

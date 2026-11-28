@@ -7,6 +7,14 @@ import { LiveRefresh } from "./LiveRefresh";
 
 const iso = (at: Date | undefined) => at?.toISOString() ?? null;
 
+/** The poll plan as props; null: ask now, as often as usual. */
+const timesOf = (poll: EventProgress["poll"]) => ({
+  refreshAt: iso(poll?.refreshAt),
+  pollFrom: iso(poll?.pollFrom),
+  everyMs: poll?.everyMs ?? null,
+  stopAt: iso(poll?.stopAt),
+});
+
 export function LivePage({
   eventId,
   progress,
@@ -21,15 +29,15 @@ export function LivePage({
   ends: boolean[];
 }) {
   if (!progress) return null;
+  const { poll, key } = progress;
   const agree = ends.every((end) => end === progress.ended);
-  if (!progress.polls && agree) return null;
+  if (!poll && agree) return null;
   return (
     <LiveRefresh
       eventId={eventId}
-      reading={agree && keys.every((k) => k === progress.key) ? progress.key : null}
+      reading={agree && keys.every((k) => k === key) ? key : null}
       renderedAt={progress.asOf.toISOString()}
-      refreshAt={iso(progress.next?.refreshAt)}
-      pollFrom={agree ? iso(progress.next?.pollFrom) : null}
+      {...timesOf(agree ? poll : null)}
     />
   );
 }

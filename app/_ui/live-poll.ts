@@ -5,17 +5,20 @@
 // the random wait is before the question, never between the answer and the refresh. A connection that drops
 // after the answer can still do it (Next has no stable option against that).
 
-/** How often a visible tab asks for the newest reading. With REFRESH_SPREAD_MS, a stored reading shows within
- * about a minute. */
-export const POLL_MS = 45_000;
+import { POLL_EVERY_MS } from "@/lib/live";
+
+/** How often a visible tab asks for the newest reading, unless the page says less often. With
+ * REFRESH_SPREAD_MS, a stored reading shows within about a minute. */
+export const POLL_MS = POLL_EVERY_MS;
 /** A timed question waits a random part of this, so the tabs that wait for one reading do not all ask, and
  * then refresh, at once. */
 export const REFRESH_SPREAD_MS = 10_000;
 /** The longest wait between polls after failures. */
 export const POLL_MAX_MS = 5 * 60_000;
 
-/** The wait after `failures` polls in a row with no answer: POLL_MS, doubled for each, up to POLL_MAX_MS. */
-export const pollWait = (failures: number) => Math.min(POLL_MS * 2 ** failures, POLL_MAX_MS);
+/** The wait after `failures` polls in a row with no answer: `everyMs`, doubled for each, up to POLL_MAX_MS. */
+export const pollWait = (failures: number, everyMs = POLL_MS) =>
+  Math.min(everyMs * 2 ** failures, POLL_MAX_MS);
 
 export interface LivePollOptions {
   /** The newest reading's key when the page was rendered; null when its figures came from different
@@ -25,6 +28,11 @@ export interface LivePollOptions {
   refreshInMs: number | null;
   /** In how long to start asking (between two event windows nothing can be stored); 0: now. */
   pollInMs: number;
+  /** How often to ask. */
+  everyMs?: number;
+  /** In how long to stop, whatever the answers; only a tab shown again or a connection that is back asks
+   * after it. Null: never. */
+  stopInMs?: number | null;
   /** The newest reading's key; null when no answer came. */
   newest: () => Promise<string | null>;
   refresh: () => void;
@@ -40,6 +48,8 @@ export function startLivePoll({
   reading,
   refreshInMs,
   pollInMs,
+  everyMs = POLL_MS,
+  stopInMs = null,
   newest,
   refresh,
   hidden,
@@ -49,8 +59,10 @@ export function startLivePoll({
   const started = Date.now();
   const spread = () => random() * REFRESH_SPREAD_MS;
   const polling = started + pollInMs;
+  // The refresh due at that time gets one retry's wait.
+  const lastAt = stopInMs === null ? Infinity : started + stopInMs + POLL_MAX_MS;
   let wordsAt = refreshInMs === null ? Infinity : started + refreshInMs;
-  let askAt = Math.min(polling + POLL_MS, wordsAt) + spread();
+  let askAt = Math.min(polling + everyMs, wordsAt) + spread();
   let failures = 0;
   let stopped = false;
   let asking = false;
@@ -58,7 +70,7 @@ export function startLivePoll({
 
   const arm = () => {
     clearTimeout(timer);
-    if (stopped || asking || hidden()) return;
+    if (stopped || asking || hidden() || askAt > lastAt) return;
     timer = setTimeout(() => void ask(), Math.max(0, askAt - Date.now()));
   };
   const ask = async () => {
@@ -76,13 +88,13 @@ export function startLivePoll({
       refresh();
     }
     // The refreshed page starts again with its own times; this one goes on in case no new page comes.
-    const next = Math.max(now, polling) + pollWait(failures);
+    const next = Math.max(now, polling) + pollWait(failures, everyMs);
     askAt = (key !== null && now < wordsAt ? Math.min(next, wordsAt) : next) + spread();
     arm();
   };
   const askNow = () => {
-    askAt = Math.min(askAt, Date.now());
-    arm();
+    clearTimeout(timer);
+    if (!stopped && !asking && !hidden()) void ask();
   };
   arm();
 
