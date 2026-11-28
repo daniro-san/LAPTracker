@@ -387,6 +387,15 @@ export const ja = {
     playerLead: "各行は、このプレイヤーの読み取り1回を、その前の読み取りと比べたものです。",
     gap: "{date} 以降、読み取りはありません。プレイヤーは追跡中のどの同盟にもいなかったか、その日の読み取りが失敗しました。",
     moved: "{from} から {tag} へ移動",
+    throughTitle: "イベントの経過",
+    throughLead:
+      "このプレイヤーの Might と Kills を、イベントの開始時、同盟の15分ごとの各読み取り時、終了時のそれぞれについて示します。それぞれに、直前の読み取りからの変化を添えています。",
+    throughNote:
+      "Kills は、攻撃・防御を問わず、その期間中のすべての戦闘を数えます。イベント自体の終了後の戦闘も含みます。",
+    throughPick: "イベント",
+    throughShow: "表示",
+    throughStill: "変化なし",
+    throughMissing: "読み取りなし",
   },
   settings: {
     language: "言語",

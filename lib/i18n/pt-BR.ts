@@ -395,6 +395,15 @@ export const ptBR = {
     playerLead: "Cada linha compara uma leitura deste jogador com a leitura anterior.",
     gap: "Sem leitura desde {date}. O jogador não estava em nenhuma aliança acompanhada, ou a leitura daquele dia falhou.",
     moved: "Mudou para {tag}, vindo de {from}",
+    throughTitle: "Durante o evento",
+    throughLead:
+      "Might e kills deste jogador no Início do evento, em cada leitura de 15 minutos da aliança dele e no Fim, cada uma com a mudança desde a leitura anterior.",
+    throughNote:
+      "Os kills contam cada luta nesse período, atacando ou defendendo, inclusive depois do fim do próprio evento.",
+    throughPick: "Evento",
+    throughShow: "Mostrar",
+    throughStill: "sem mudança",
+    throughMissing: "sem leitura",
   },
   settings: {
     language: "Idioma",

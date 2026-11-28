@@ -399,6 +399,15 @@ export const pl = {
     playerLead: "Każda linia porównuje jeden odczyt tego gracza z poprzednim odczytem.",
     gap: "Brak odczytu od {date}. Gracz nie był w żadnym sojuszu, który odczytujemy, albo tego dnia odczyt się nie udał.",
     moved: "Przejście do {tag} z {from}",
+    throughTitle: "Przez całe wydarzenie",
+    throughLead:
+      "Might i Kills tego gracza na Początku wydarzenia, przy każdym 15-minutowym odczycie jego sojuszu i na Końcu wydarzenia, każde ze zmianą od poprzedniego odczytu.",
+    throughNote:
+      "Kills liczą każdą walkę w tym czasie, zarówno w ataku, jak i w obronie, także po końcu samego wydarzenia.",
+    throughPick: "Wydarzenie",
+    throughShow: "Pokaż",
+    throughStill: "bez zmian",
+    throughMissing: "nie odczytano",
   },
   settings: {
     language: "Język",

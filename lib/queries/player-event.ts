@@ -1,0 +1,172 @@
+// One player through one public event (issue: "How can you see that?", 2026-11-28): the player's might and
+// kills at the event's Start, at each 15-minute sample (D69) and at its End, in time order. Only that
+// player's values leave the database: the Start's and End's member row by uid, and from each sample the one
+// element of the alliance row's arrays at the player's index (`array_position` on `member_uids`). Served
+// member fields: might and kills only. `throughEvent` turns the readings into the page's lines.
+import { and, asc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
+
+import type { Db } from "../db";
+import type { SnapshotPhase } from "../repo";
+import { allianceSnapshots, events, memberSnapshots, snapshots } from "../schema";
+import { phaseSnapshot, publicEvent } from "./visibility";
+
+export interface PlayerEventReading {
+  kind: SnapshotPhase;
+  /** A sample's slot; the event's before_at or after_at for its Start or End. */
+  at: Date;
+  /** False: the alliance had no usable row at this reading, or the player was not in it. */
+  read: boolean;
+  /** False: the game's data was older than 20 minutes when read; shown with no change (glossary). */
+  isFresh: boolean;
+  might: number | null;
+  kills: number | null;
+}
+
+const num = (v: string | null) => (v === null ? null : Number(v));
+
+/**
+ * The player's readings through the public event, Start, samples by slot, End; a sample still running is
+ * left out, the Befores and Afters between windows (D160) too. Null when the event is not public or the
+ * player is in neither its Start nor its End.
+ */
+export async function playerEventReadings(
+  db: Db,
+  eventId: number,
+  uid: number,
+): Promise<PlayerEventReading[] | null> {
+  const phases = await db
+    .select({
+      phase: snapshots.phase,
+      beforeAt: events.beforeAt,
+      afterAt: events.afterAt,
+      unionId: allianceSnapshots.unionId,
+      isFresh: allianceSnapshots.isFresh,
+      might: sql<string | null>`${memberSnapshots.power}::text`,
+      kills: sql<string | null>`${memberSnapshots.kills}::text`,
+    })
+    .from(memberSnapshots)
+    .innerJoin(allianceSnapshots, eq(allianceSnapshots.id, memberSnapshots.allianceSnapshotId))
+    .innerJoin(snapshots, eq(snapshots.id, allianceSnapshots.snapshotId))
+    .innerJoin(events, eq(events.id, snapshots.eventId))
+    .where(
+      and(
+        eq(events.id, eventId),
+        publicEvent,
+        phaseSnapshot,
+        ne(snapshots.status, "running"),
+        isNull(allianceSnapshots.error),
+        eq(memberSnapshots.uid, uid),
+      ),
+    )
+    .orderBy(asc(allianceSnapshots.id));
+  const first = phases[0];
+  if (!first) return null;
+  // The alliances the player was in at the Start or the End: a sample is read in those rows only.
+  const samples = await sampleRows(db, eventId, uid, [...new Set(phases.map((p) => p.unionId))]);
+  const phase = (kind: "before" | "after"): PlayerEventReading => {
+    const p = phases.find((r) => r.phase === kind);
+    return {
+      kind,
+      at: kind === "before" ? first.beforeAt : first.afterAt,
+      read: p !== undefined,
+      isFresh: p?.isFresh ?? false,
+      might: num(p?.might ?? null),
+      kills: num(p?.kills ?? null),
+    };
+  };
+  const slots = new Map<number, PlayerEventReading>();
+  for (const s of samples) {
+    const at = s.at as Date;
+    // Two rows of one slot (the player in both alliances' reads): the first, as the Start and End.
+    if (slots.get(at.getTime())?.read) continue;
+    slots.set(at.getTime(), {
+      kind: "sample",
+      at,
+      read: s.found,
+      isFresh: s.isFresh ?? false,
+      might: num(s.might),
+      kills: num(s.kills),
+    });
+  }
+  return [phase("before"), ...slots.values(), phase("after")];
+}
+
+/** Each finished sample of the event, with the player's element of these alliances' arrays (none: not read). */
+function sampleRows(db: Db, eventId: number, uid: number, unionIds: number[]) {
+  const i = sql`array_position(${allianceSnapshots.memberUids}, ${uid}::bigint)`;
+  return db
+    .select({
+      at: snapshots.slotAt,
+      // As text: Drizzle reads a null bigint element as 0, and a null stays null (D15).
+      might: sql<string | null>`((${allianceSnapshots.memberPower})[${i}])::text`,
+      kills: sql<string | null>`((${allianceSnapshots.memberKills})[${i}])::text`,
+      isFresh: allianceSnapshots.isFresh,
+      found: sql<boolean>`${allianceSnapshots.id} is not null`,
+    })
+    .from(snapshots)
+    .leftJoin(
+      allianceSnapshots,
+      and(
+        eq(allianceSnapshots.snapshotId, snapshots.id),
+        inArray(allianceSnapshots.unionId, unionIds),
+        isNull(allianceSnapshots.error),
+        sql`${i} is not null`,
+      ),
+    )
+    .where(
+      and(
+        eq(snapshots.eventId, eventId),
+        eq(snapshots.phase, "sample"),
+        ne(snapshots.status, "running"),
+      ),
+    )
+    .orderBy(asc(snapshots.slotAt), asc(allianceSnapshots.id));
+}
+
+/** A reading on the page, with its change from the previous fresh reading; null where either is missing. */
+export interface ThroughReading extends PlayerEventReading {
+  dMight: number | null;
+  dKills: number | null;
+}
+
+/** A line of "Through the event": a reading, or a run of readings with no change or not read. */
+export type ThroughLine =
+  | { kind: "reading"; reading: ThroughReading }
+  | { kind: "still" | "missing"; from: Date; to: Date; n: number };
+
+const diff = (a: number | null, b: number | null | undefined) =>
+  a === null || b === null || b === undefined ? null : a - b;
+
+/**
+ * The readings as lines: each change from the previous fresh reading, with every run of readings that
+ * changed nothing (both figures 0) and every run not read folded into one line. The Start and the End are
+ * always their own line, so the figures they anchor are always shown.
+ */
+export function throughEvent(readings: readonly PlayerEventReading[]): ThroughLine[] {
+  const lines: ThroughLine[] = [];
+  let prev: PlayerEventReading | null = null;
+  for (const r of readings) {
+    const usable = r.read && r.isFresh;
+    const reading: ThroughReading = {
+      ...r,
+      dMight: usable ? diff(r.might, prev?.might) : null,
+      dKills: usable ? diff(r.kills, prev?.kills) : null,
+    };
+    if (usable) prev = r;
+    const fold = foldOf(reading);
+    const last = lines.at(-1);
+    if (fold && last?.kind === fold) {
+      last.to = r.at;
+      last.n += 1;
+    } else if (fold) lines.push({ kind: fold, from: r.at, to: r.at, n: 1 });
+    else lines.push({ kind: "reading", reading });
+  }
+  return lines;
+}
+
+/** A sample not read, or one that changed neither figure, folds into its run; the Start and End never do. */
+function foldOf(r: ThroughReading): "still" | "missing" | null {
+  if (r.kind !== "sample") return null;
+  if (!r.read) return "missing";
+  return r.dMight === 0 && r.dKills === 0 ? "still" : null;
+}

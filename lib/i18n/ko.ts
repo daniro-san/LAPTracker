@@ -384,6 +384,15 @@ export const ko = {
     playerLead: "각 줄은 이 플레이어의 한 읽기를 그 전 읽기와 비교합니다.",
     gap: "{date} 이후 읽기가 없어요. 그 사이 플레이어가 추적 중인 연맹에 없었거나, 그날 읽기가 실패했어요.",
     moved: "{from}에서 {tag} 소속으로 옮김",
+    throughTitle: "이벤트 동안",
+    throughLead:
+      "이 플레이어의 전투력과 처치를 이벤트 시작 때, 소속 연맹을 15분마다 읽을 때마다, 그리고 종료 때 보여 줘요. 각 값에는 그 전 읽기 이후의 변화가 함께 나와요.",
+    throughNote:
+      "처치는 공격이든 방어든 그 시간 동안의 모든 전투를 세며, 이벤트가 끝난 뒤의 전투도 포함돼요.",
+    throughPick: "이벤트",
+    throughShow: "보기",
+    throughStill: "변화 없음",
+    throughMissing: "읽기 없음",
   },
   settings: {
     language: "언어",
