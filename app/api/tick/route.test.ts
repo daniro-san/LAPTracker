@@ -336,10 +336,11 @@ describe("POST /api/tick", () => {
 
     clock.now = new Date("2026-11-11T01:30:00Z"); // Tuesday 23:30 server time: the daily read answers
     expect((await tick()).status).toBe(200);
-    // The squads batch first, then the catalog posts due from the daily read (D159, the welcome).
-    expect(later).toHaveLength(2);
+    // The ranks board's write (D170), the squads batch, then the catalog posts due from the daily read (D159,
+    // the welcome). Next runs them side by side.
+    expect(later).toHaveLength(3);
     expect(players).toEqual([]); // nothing before the answer
-    await later[0]?.();
+    await later[1]?.();
     const own = (OWN_ALLIANCE_ID * 10 + 1) as number;
     expect(players).toEqual([own, own + 1, own + 2]);
     const [read] = await db.select().from(squadReads);

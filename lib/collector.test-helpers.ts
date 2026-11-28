@@ -3,6 +3,7 @@ import { TRACKED_COUNT } from "../config/alliances";
 import type { Deps } from "./collector";
 import { sumKills, sumPower } from "./compute";
 import type { Logger } from "./logger";
+import type { BoardAnswer } from "./repo/alliances";
 import { createMemoryRepo } from "./repo/memory";
 import {
   type AllianceSnapshotInput,
@@ -28,7 +29,7 @@ export const ROSTER_UIDS = new Map(IDS.map((id) => [id, [1, 2, 3].map((i) => id 
 export const minutes = (n: number) => n * 60_000;
 export const ago = (now: Date, ms: number) => new Date(now.getTime() - ms);
 
-/** A roster of 3 members whose totals are the member sums; raw carries the fields §6 trims. */
+/** A roster of 3 members whose totals are the member sums; raw carries fields no schema here knows. */
 export function roster(
   unionId: number,
   updatedAt: Date | null,
@@ -112,6 +113,7 @@ export function fakeInternal(alliance: (id: number) => Outcome = () => new NotLi
         labels: new Map(
           all.map((id) => [id, { tag: `T${id % 1000}`, name: `Alliance ${id}`, badgeId: 110 }]),
         ),
+        raw: { boards: [], unknown_board_field: "kept" },
       };
     },
     fetchAlliance: async (id: number) => {
@@ -138,8 +140,17 @@ export function makeDeps(
 ) {
   const clock = { now: T0 };
   const repo = createMemoryRepo([{ id: EVENT_ID, allianceIds }], IDS, LABELS, ROSTER_UIDS);
-  const deps: Deps = { v1, internal, repo, logger: silentLogger, now: () => clock.now };
-  return { deps, repo, clock };
+  /** The ranks boards' full answers (D170). */
+  const boards: BoardAnswer[] = [];
+  const deps: Deps = {
+    v1,
+    internal,
+    repo,
+    logger: silentLogger,
+    now: () => clock.now,
+    keepBoard: (answer) => void boards.push(answer),
+  };
+  return { deps, repo, clock, boards };
 }
 
 export const rowsOf = (repo: ReturnType<typeof createMemoryRepo>, snapshotId: number) =>

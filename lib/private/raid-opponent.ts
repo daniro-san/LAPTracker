@@ -20,6 +20,7 @@ import {
   type RaidSide,
   type RaidTimes,
 } from "../raid-opponent";
+import { withoutQuota } from "../raw-json";
 import { recordFailure } from "../repo/auth-attempts";
 import {
   clearOpponent,
@@ -333,6 +334,7 @@ export async function saveRaidOpponent(
     name: found.name,
     setBy: access.user.id,
     setAt: now,
+    rawJson: withoutQuota(found.raw),
   });
   privateLog("raid_opponent.set", { workspace: ws });
   return { ok: true, undo };

@@ -2,7 +2,6 @@ import { beforeAll, describe, expect, it } from "vitest";
 
 import type { Db } from "../db";
 import { openTestDb } from "../db.test-helpers";
-import { trimRaw } from "../raw-json";
 import { dailyRosters } from "../schema";
 import { allianceMoves } from "./alliance-moves";
 import { findBlockedKeys } from "./blocked-keys";
@@ -25,9 +24,9 @@ async function daily(db: Db, day: string, unionId: number, tag: string, uids: nu
     memberPower: uids.map(() => 1),
     memberKills: uids.map(() => 0),
     // As /v1 sends it, private fields included: none of them may leave the read.
-    rawJson: trimRaw({
+    rawJson: {
       members: uids.map((uid) => ({ uid, x: 11, y: 22, online: true, joined_at: 1793000000 })),
-    }),
+    },
   });
 }
 

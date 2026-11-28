@@ -5,6 +5,7 @@ import { SERVER, TRACKED_COUNT } from "../config/alliances";
 import type { Deps } from "./collector";
 import { RunRefusedError } from "./collector-claim";
 import { topByPower } from "./compute";
+import { withoutQuota } from "./raw-json";
 import type { SnapshotPhase } from "./repo";
 import type { RanksBoard } from "./sources/types";
 import { describe } from "./upstream-errors";
@@ -30,9 +31,12 @@ export async function allianceIds(
   return ids;
 }
 
+/** The board, or null. `keepBoard` gets the full answer (D170), stored after the response. */
 export async function fetchBoard(deps: Deps): Promise<RanksBoard | null> {
   try {
-    return await deps.internal.fetchRanks(SERVER);
+    const board = await deps.internal.fetchRanks(SERVER);
+    deps.keepBoard({ server: SERVER, readAt: deps.now(), rawJson: withoutQuota(board.raw) });
+    return board;
   } catch (e) {
     // The board is a cross-check only (§3.5): its failure never changes the status.
     await deps.logger.warn("board.failed", { error: describe(e) });

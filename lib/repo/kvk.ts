@@ -8,6 +8,7 @@ import { opponentCallsDue } from "../kvk";
 import { events, snapshots } from "../schema";
 import { kvkOpponents, kvkReads, kvkSuggestions, type SuggestedAlliance } from "../schema-kvk";
 import type { Phase } from "./index";
+import { codeOnly } from "./write-failed";
 
 /** A scheduled event's opponent as a run reads it. */
 export interface OpponentInfo {
@@ -39,6 +40,9 @@ export interface OpponentRead {
   error: string | null;
   readAt: Date;
 }
+
+/** A row as written: with the full answer (D170), which no read selects. */
+export type OpponentWrite = OpponentRead & { rawJson?: unknown };
 
 /**
  * The opponent of the run's event: only a scheduled event (not a rehearsal, not a manual round) whose war time
@@ -116,14 +120,16 @@ export async function insertOpponentRead(db: Db, row: OpponentRead): Promise<boo
 }
 
 /** The call's answer over its claim. */
-export async function updateOpponentRead(db: Db, row: OpponentRead): Promise<void> {
+export async function updateOpponentRead(db: Db, row: OpponentWrite): Promise<void> {
   const { opponentId, phase, tag, ...rest } = row;
-  await db
-    .update(kvkReads)
-    .set({ ...rest, ...arraysOf(row) })
-    .where(
-      and(eq(kvkReads.opponentId, opponentId), eq(kvkReads.phase, phase), eq(kvkReads.tag, tag)),
-    );
+  await codeOnly("kvk_reads", async () => {
+    await db
+      .update(kvkReads)
+      .set({ ...rest, ...arraysOf(row) })
+      .where(
+        and(eq(kvkReads.opponentId, opponentId), eq(kvkReads.phase, phase), eq(kvkReads.tag, tag)),
+      );
+  });
 }
 
 /** The opponent's calls still due for the war at `eventAt` (D152): 0 with no opponent saved. */
@@ -250,13 +256,15 @@ export async function claimSuggestion(
 export async function finishSuggestion(
   db: Db,
   key: { eventAt: Date; server: number },
-  read: { alliances: SuggestedAlliance[]; pulledAt: Date } | null,
+  read: { alliances: SuggestedAlliance[]; pulledAt: Date; rawJson: unknown } | null,
   now: Date,
 ): Promise<void> {
-  await db
-    .update(kvkSuggestions)
-    .set(read ? { status: "read", ...read, readAt: now } : { status: "failed" })
-    .where(and(eq(kvkSuggestions.eventAt, key.eventAt), eq(kvkSuggestions.server, key.server)));
+  await codeOnly("kvk_suggestions", async () => {
+    await db
+      .update(kvkSuggestions)
+      .set(read ? { status: "read", ...read, readAt: now } : { status: "failed" })
+      .where(and(eq(kvkSuggestions.eventAt, key.eventAt), eq(kvkSuggestions.server, key.server)));
+  });
 }
 
 /** The board reads of these war times, for /admin's card (D155). */

@@ -77,7 +77,7 @@ describe("v1.fetchPlayer (D117)", () => {
     });
   });
 
-  it("keeps the facts, the history rows and the body less alliance_members (D132)", async () => {
+  it("keeps the facts, the history rows and the full body (D132, D170)", async () => {
     mockFetch(
       body({
         shielding: 1,
@@ -113,14 +113,17 @@ describe("v1.fetchPlayer (D117)", () => {
       expect.objectContaining({ t: new Date(1_763_300_000_000), power: 80e6, unionAbbr: "INV" }),
     ]);
     expect(player.history[0]).not.toHaveProperty("x");
-    // The roster's uids only, for the queue; the body keeps everything but the roster.
+    // The roster's uids only, for the queue; the body keeps everything (D170).
     expect(player.roster).toEqual({
       unionId: 777,
       updatedAt: new Date(1_763_340_100_000),
       uids: [9],
     });
-    expect(player.raw).not.toHaveProperty("alliance_members");
-    expect(player.raw).toMatchObject({ nick: "Invented", shielding: 1 });
+    expect(player.raw).toMatchObject({
+      nick: "Invented",
+      shielding: 1,
+      alliance_members: [{ uid: 9, x: 1, y: 2, daily_tech: 3, active: 4 }],
+    });
   });
 
   it("answers no squads when the field is absent or null", async () => {

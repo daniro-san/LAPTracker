@@ -17,6 +17,7 @@ import {
   opponentReads,
   type OpponentInfo,
   type OpponentRead,
+  type OpponentWrite,
   updateOpponentRead,
 } from "./kvk";
 import { findSnapshot, finishSnapshot, startSample, startSnapshot } from "./snapshots";
@@ -122,7 +123,7 @@ export interface Repo {
   listAllianceRows(snapshotId: number): Promise<AllianceRowStatus[]>;
   /** The row and its members in one transaction. */
   insertAllianceRow(snapshotId: number, row: AllianceRow, members: MemberRow[]): Promise<void>;
-  /** A sample's row (D69): the members as arrays on the row, no member rows, no raw_json. */
+  /** A sample's row (D69): the members as arrays and the full answer (D170), no member rows. */
   insertSampleRow(snapshotId: number, row: AllianceRow, members: MemberRow[]): Promise<void>;
   finishSnapshot(snapshotId: number, result: SnapshotResult): Promise<void>;
   /** The alliances a Before copies onto its event: the newest tracked set (D133). */
@@ -138,10 +139,10 @@ export interface Repo {
   /** Claims the row before its call (INVARIANT kvk.one-call-per-row): false when another holds it. */
   insertOpponentRead(row: OpponentRead): Promise<boolean>;
   /** The call's answer over its claim. */
-  updateOpponentRead(row: OpponentRead): Promise<void>;
+  updateOpponentRead(row: OpponentWrite): Promise<void>;
 }
 
-export type { OpponentInfo, OpponentRead };
+export type { OpponentInfo, OpponentRead, OpponentWrite };
 
 export function createRepo(db: Db): Repo {
   return {

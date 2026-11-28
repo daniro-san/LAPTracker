@@ -5,8 +5,9 @@ import { and, desc, eq, inArray, lt, ne, sql } from "drizzle-orm";
 
 import type { Db } from "../db";
 import { dailyRosters, events } from "../schema";
-import { allianceBoard, alliances, trackedSets } from "../schema-alliances";
+import { allianceBoard, alliances, ranksBoardReads, trackedSets } from "../schema-alliances";
 import type { RanksBoard } from "../sources/types";
+import { codeOnly } from "./write-failed";
 
 /** A database or a transaction: the label reads run in either. */
 type Reader = Pick<Db, "select" | "selectDistinctOn">;
@@ -20,6 +21,18 @@ export interface AllianceLabel {
 /** Places on one board: 1 for the highest score; ties keep the board's order. */
 const places = (scores: Map<number, number>) =>
   new Map([...scores.entries()].sort((a, b) => b[1] - a[1]).map(([id], i) => [id, i + 1]));
+
+export interface BoardAnswer {
+  server: number;
+  readAt: Date;
+  rawJson: unknown;
+}
+
+/** One accepted answer of our server's board, in full (D170). */
+export const storeBoardAnswer = (db: Db, answer: BoardAnswer): Promise<void> =>
+  codeOnly("ranks_board_reads", async () => {
+    await db.insert(ranksBoardReads).values(answer);
+  });
 
 /** One server day's board: every alliance's row, and its label kept as the newest. A day stored once. */
 export async function storeBoard(db: Db, day: string, board: RanksBoard): Promise<void> {
