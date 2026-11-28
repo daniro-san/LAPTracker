@@ -103,9 +103,10 @@ export function createMemoryRepo(
   return {
     tables,
     getEvent: async (id) => tables.events.get(id) ?? null,
-    setEventAllianceIds: async (id, ids) => {
+    setFirstAllianceIds: async (id, ids) => {
       const event = tables.events.get(id);
-      if (event) event.allianceIds = [...ids];
+      if (event?.allianceIds.length === 0) event.allianceIds = [...ids];
+      return event?.allianceIds ?? [];
     },
     // The memory repo keeps no window rows: every event is one window (D160).
     eventWindows: async () => [],
