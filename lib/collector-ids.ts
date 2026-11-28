@@ -5,7 +5,8 @@ import { SERVER, TRACKED_COUNT } from "../config/alliances";
 import type { Deps } from "./collector";
 import { RunRefusedError } from "./collector-claim";
 import { topByPower } from "./compute";
-import type { BoardAnswer, SnapshotPhase } from "./repo";
+import { withoutQuota } from "./raw-json";
+import type { SnapshotPhase } from "./repo";
 import type { RanksBoard } from "./sources/types";
 import { describe } from "./upstream-errors";
 
@@ -13,7 +14,6 @@ export async function allianceIds(
   deps: Deps,
   eventId: number,
   phase: SnapshotPhase,
-  boards: BoardAnswer[],
   window = 1,
 ): Promise<number[]> {
   const event = await deps.repo.getEvent(eventId);
@@ -24,18 +24,18 @@ export async function allianceIds(
   // With no set and no earlier event yet (a new database), the board's top TRACKED_COUNT now.
   let ids = await deps.repo.trackedAllianceIds();
   if (ids.length === 0) {
-    const board = await fetchBoard(deps, boards);
+    const board = await fetchBoard(deps);
     ids = board ? topByPower(board.power, TRACKED_COUNT) : [];
   }
   await deps.repo.setEventAllianceIds(eventId, ids);
   return ids;
 }
 
-/** The board, or null. `boards` gets the full answer (D170), which the run stores after its outcome. */
-export async function fetchBoard(deps: Deps, boards: BoardAnswer[]): Promise<RanksBoard | null> {
+/** The board, or null. `keepBoard` gets the full answer (D170), stored after the response. */
+export async function fetchBoard(deps: Deps): Promise<RanksBoard | null> {
   try {
     const board = await deps.internal.fetchRanks(SERVER);
-    boards.push({ server: SERVER, readAt: deps.now(), rawJson: board.raw });
+    deps.keepBoard({ server: SERVER, readAt: deps.now(), rawJson: withoutQuota(board.raw) });
     return board;
   } catch (e) {
     // The board is a cross-check only (§3.5): its failure never changes the status.

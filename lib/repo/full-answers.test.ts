@@ -1,5 +1,6 @@
 // The full upstream answers (D170) on PGlite: a failed write carries no part of one, no read selects one, and
 // no download has one. Invented values.
+import { getTableConfig } from "drizzle-orm/pg-core";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { errorRow } from "../collector-rows";
@@ -21,7 +22,7 @@ import {
   saveRead,
   setOpponent,
 } from "./raid-opponents";
-import { workspaceDumps } from "./workspace-data";
+import { WORKSPACE_TABLES, workspaceDumps } from "./workspace-data";
 
 const NOW = new Date("2026-11-20T02:00:00Z");
 const SATURDAY = "2026-11-21";
@@ -108,6 +109,35 @@ describe("the full upstream answers (D170)", () => {
       expect(sent).toContain("union_id");
       expect(sent).not.toContain("raw_json");
     }
+  });
+
+  it("can be in no download under another name: every jsonb column of a downloaded table is approved here", () => {
+    // Add a column only when it holds no upstream answer. player_reads.raw_json is one, and is never downloaded.
+    const approved = [
+      // Written by officers or members, or read from their screenshots; a fact can be the tracker's one might number.
+      "calendar_entries.edits",
+      "calendar_occurrences.edits",
+      "garrison_plans.enemy_history",
+      "garrison_plans.pairs",
+      "kvk_plans.roles",
+      "member_facts.value",
+      "member_self_reports.value",
+      "screenshot_drafts.pages",
+      "screenshot_drafts.rows",
+      "start_here.edits",
+      "start_here.texts",
+      "thanks_shares.names",
+      "thanks_shares.texts",
+      // Chosen fields of a squad (D117, D132), never the answer.
+      "member_squads.heroes",
+      "member_squads.troops",
+    ];
+    const json = WORKSPACE_TABLES.filter((t) => t.file !== null).flatMap((t) =>
+      getTableConfig(t.table)
+        .columns.filter((c) => /^jsonb?(\[|$)/.test(c.getSQLType()))
+        .map((c) => `${getTableConfig(t.table).name}.${c.name}`),
+    );
+    expect(json.toSorted()).toEqual([...approved, "player_reads.raw_json"].toSorted());
   });
 
   it("are in no downloaded table", async () => {

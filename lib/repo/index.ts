@@ -8,12 +8,7 @@ import {
   insertSampleRow,
   listAllianceRows,
 } from "./alliance-snapshots";
-import {
-  allianceLabels,
-  type BoardAnswer,
-  storeBoardAnswer,
-  trackedAllianceIds,
-} from "./alliances";
+import { allianceLabels, trackedAllianceIds } from "./alliances";
 import { lastMemberUids } from "./daily-reads";
 import { getEvent, listEventWindows, setEventAllianceIds, type EventWindow } from "./events";
 import {
@@ -131,8 +126,6 @@ export interface Repo {
   /** A sample's row (D69): the members as arrays and the full answer (D170), no member rows. */
   insertSampleRow(snapshotId: number, row: AllianceRow, members: MemberRow[]): Promise<void>;
   finishSnapshot(snapshotId: number, result: SnapshotResult): Promise<void>;
-  /** One answer of our server's ranks board, in full (D170). */
-  storeBoardAnswer(answer: BoardAnswer): Promise<void>;
   /** The alliances a Before copies onto its event: the newest tracked set (D133). */
   trackedAllianceIds(): Promise<number[]>;
   /** The newest tag and name of each id that has one (D133). */
@@ -149,7 +142,7 @@ export interface Repo {
   updateOpponentRead(row: OpponentWrite): Promise<void>;
 }
 
-export type { BoardAnswer, OpponentInfo, OpponentRead, OpponentWrite };
+export type { OpponentInfo, OpponentRead, OpponentWrite };
 
 export function createRepo(db: Db): Repo {
   return {
@@ -167,7 +160,6 @@ export function createRepo(db: Db): Repo {
     insertAllianceRow: (id, row, members) => insertAllianceRow(db, id, row, members),
     insertSampleRow: (id, row, members) => insertSampleRow(db, id, row, members),
     finishSnapshot: (id, result) => finishSnapshot(db, id, result),
-    storeBoardAnswer: (answer) => storeBoardAnswer(db, answer),
     trackedAllianceIds: () => trackedAllianceIds(db),
     allianceLabels: (ids) => allianceLabels(db, ids),
     lastMemberUids: (ids) => lastMemberUids(db, ids),

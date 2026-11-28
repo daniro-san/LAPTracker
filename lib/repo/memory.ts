@@ -2,7 +2,6 @@
 // (snapshot, union_id), calls_used accumulates). Used by collector tests and `pnpm snapshot:dry`.
 import type {
   AllianceRow,
-  BoardAnswer,
   EventRow,
   MemberRow,
   OpponentInfo,
@@ -33,8 +32,6 @@ export interface MemoryTables {
   /** The KvK opponent per event id (D152), and its rows. */
   opponents: Map<number, OpponentInfo>;
   opponentReads: OpponentWrite[];
-  /** The ranks boards' full answers (D170). */
-  boardAnswers: BoardAnswer[];
 }
 
 function claim(
@@ -89,7 +86,6 @@ const newTables = (seedEvents: EventRow[]): MemoryTables => ({
   rows: new Map(),
   opponents: new Map(),
   opponentReads: [],
-  boardAnswers: [],
 });
 
 /** `tracked`: the tracked set a Before copies (D133); `labels`: the alliances' tags and names; `rosters`:
@@ -152,9 +148,6 @@ export function createMemoryRepo(
         throw new Error(`duplicate (snapshot_id, union_id) = (${id}, ${row.unionId})`);
       }
       tables.rows.set(id, [...rowsOf(id), { row, members }]);
-    },
-    storeBoardAnswer: async (answer) => {
-      tables.boardAnswers.push(answer);
     },
     finishSnapshot: async (id, result) => {
       const s = snapshot(id);

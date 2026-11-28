@@ -1,5 +1,6 @@
 // Domain: runSnapshot, freshness check, per-alliance fallback, resume logic (plan Phase 3).
 // Everything it touches comes in through Deps (plan §11.1); time comes from deps.now.
+import type { KeepBoard } from "./board-later";
 import { laterWindowReads, requiredQuota, sampleQuota } from "./budget";
 import { claim, RunRefusedError } from "./collector-claim";
 import { checkIdentity } from "./collector-identity";
@@ -10,15 +11,7 @@ import { dataRow, errorRow, failedList, MAX_UPSTREAM_CALLS } from "./collector-r
 import { callOptions, SAMPLE_DEADLINE_MS } from "./collector-sample";
 import { RUN_DEADLINE_MS } from "./compute";
 import type { Logger } from "./logger";
-import type {
-  AllianceRow,
-  BoardAnswer,
-  MemberRow,
-  Phase,
-  Repo,
-  SnapshotPhase,
-  SnapshotStatus,
-} from "./repo";
+import type { AllianceRow, MemberRow, Phase, Repo, SnapshotPhase, SnapshotStatus } from "./repo";
 import {
   type InternalSource,
   QuotaExhaustedError,
@@ -39,6 +32,8 @@ export interface Deps {
   repo: Repo;
   logger: Logger;
   now: () => Date;
+  /** Our server's ranks board in full (D170), stored after the response: never awaited. */
+  keepBoard: KeepBoard;
 }
 
 export interface RunSummary {
@@ -80,8 +75,6 @@ interface Run {
   /** The quota check's remaining: the run's starting point for the rehearsal's quota-drop check. */
   quotaBefore: number | null;
   board: RanksBoard | null;
-  /** The ranks boards' full answers (D170), stored after the run's outcome. */
-  boards: BoardAnswer[];
   /** The run's alliances' newest tags and names (D133), for the rows and the summary of those that failed. */
   labels: Map<number, { tag: string | null; name: string | null }>;
   /** The run's alliances' newest daily roster uids, for the identity check (D69 amendment, 2026-11-21). */
@@ -237,14 +230,6 @@ async function collectAll(run: Run, ids: number[]): Promise<void> {
     if (s.status === "rejected") throw s.reason;
 }
 
-/** D170: after the outcome is written, so a failed write changes neither a read nor the outcome. */
-async function storeBoards({ deps, boards }: Run) {
-  for (const answer of boards)
-    await deps.repo
-      .storeBoardAnswer(answer)
-      .catch((e: unknown) => deps.logger.warn("board.answer_not_stored", { error: describe(e) }));
-}
-
 async function finish(run: Run, ids: number[], phase: SnapshotPhase, error: string | null) {
   const rows = (await run.deps.repo.listAllianceRows(run.snapshotId)).filter((r) =>
     ids.includes(r.unionId),
@@ -271,7 +256,6 @@ async function finish(run: Run, ids: number[], phase: SnapshotPhase, error: stri
     durationMs,
   });
   await run.deps.logger.info("snapshot.finish", { status, calls_used: run.calls });
-  await storeBoards(run);
   return {
     snapshotId: run.snapshotId,
     phase,
@@ -305,7 +289,7 @@ export async function runSnapshot(
   const snapshotId = await claim(deps, eventId, phase, { force, stale, window });
   const run = newRun(deps, eventId, snapshotId, false);
   run.laterReads = await laterReadsOf(deps, eventId, window);
-  return collectRun(run, await allianceIds(deps, eventId, phase, run.boards, window), phase);
+  return collectRun(run, await allianceIds(deps, eventId, phase, window), phase);
 }
 
 /** The event's later windows' reads still due this UTC day (D160); 0 for a one-window event. */
@@ -328,7 +312,7 @@ export async function runSample(
   run.laterReads = await laterReadsOf(deps, eventId, window);
   // INVARIANT budget.samples-yield-to-after, with the opponent's End reads in the After's reserve (D152).
   run.opponentDue = await opponentEndsDue(deps, eventId);
-  return collectRun(run, await allianceIds(deps, eventId, "sample", run.boards), "sample");
+  return collectRun(run, await allianceIds(deps, eventId, "sample"), "sample");
 }
 
 function newRun(deps: Deps, eventId: number, snapshotId: number, sample: boolean): Run {
@@ -344,7 +328,6 @@ function newRun(deps: Deps, eventId: number, snapshotId: number, sample: boolean
     lowest: { remaining: null, calls: 0 },
     quotaBefore: null,
     board: null,
-    boards: [],
     labels: new Map(),
     rosters: new Map(),
     abort: null,
@@ -370,7 +353,7 @@ async function collectRun(run: Run, ids: number[], phase: SnapshotPhase): Promis
     const quotaError = await checkQuota(run, ids.length);
     if (quotaError) return quotaError;
     // The ranks board (internal API) cross-checks a Before and an After only, never a sample (D5, D69).
-    if (!run.sample) run.board = await fetchBoard(deps, run.boards);
+    if (!run.sample) run.board = await fetchBoard(deps);
     // INVARIANT run.resume-missing-only: a re-run fetches only alliances without a row; the failed
     // rows were dropped at the claim (D62), so that is every alliance not read yet.
     const have = new Set((await deps.repo.listAllianceRows(snapshotId)).map((r) => r.unionId));

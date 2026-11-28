@@ -5,6 +5,7 @@
 // The daily roster read (D60) comes last, when nothing else is due; after the day's first one, the workspaces
 // whose deletion grace ended are deleted (D125), and app_errors older than 30 days go (D115).
 import { secretsOf, type AppContext } from "./app-context";
+import { boardKeeper } from "./board-later";
 import { RUN_DEADLINE_MS } from "./compute";
 import { autoRetryDailyRead, runDailyRead, type DailyReadSummary } from "./daily-read";
 import { databaseDown } from "./data-unavailable";
@@ -97,7 +98,12 @@ async function dailyRead(
   const deps = { v1: ctx.v1, now: ctx.now, secrets: secretsOf(ctx.env), opponentCalls, eventReads };
   // D133: the day's ranks board and tracked set first (no quota), then the set and the
   // workspaces' alliances.
-  const keys = { internal: ctx.internal, now: ctx.now, secret: ctx.env.WORKSPACE_KEYS_SECRET };
+  const keys = {
+    internal: ctx.internal,
+    now: ctx.now,
+    secret: ctx.env.WORKSPACE_KEYS_SECRET,
+    keepBoard: boardKeeper(ctx),
+  };
   const { set, targets } = await invalidateOnThrow(ctx, () => dayTargets(keys, db, due.day));
   // INVARIANT cache.write-invalidates-reads (D143): the day's board and set, then the read and its retry,
   // are on the public pages at their first view after the write. In the tick's body, not in `after`.

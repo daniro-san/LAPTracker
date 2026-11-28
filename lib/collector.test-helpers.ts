@@ -3,6 +3,7 @@ import { TRACKED_COUNT } from "../config/alliances";
 import type { Deps } from "./collector";
 import { sumKills, sumPower } from "./compute";
 import type { Logger } from "./logger";
+import type { BoardAnswer } from "./repo/alliances";
 import { createMemoryRepo } from "./repo/memory";
 import {
   type AllianceSnapshotInput,
@@ -139,8 +140,17 @@ export function makeDeps(
 ) {
   const clock = { now: T0 };
   const repo = createMemoryRepo([{ id: EVENT_ID, allianceIds }], IDS, LABELS, ROSTER_UIDS);
-  const deps: Deps = { v1, internal, repo, logger: silentLogger, now: () => clock.now };
-  return { deps, repo, clock };
+  /** The ranks boards' full answers (D170). */
+  const boards: BoardAnswer[] = [];
+  const deps: Deps = {
+    v1,
+    internal,
+    repo,
+    logger: silentLogger,
+    now: () => clock.now,
+    keepBoard: (answer) => void boards.push(answer),
+  };
+  return { deps, repo, clock, boards };
 }
 
 export const rowsOf = (repo: ReturnType<typeof createMemoryRepo>, snapshotId: number) =>

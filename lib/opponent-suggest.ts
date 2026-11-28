@@ -6,6 +6,7 @@ import { MAX_OPPONENT_TAGS } from "./budget";
 import { topByPower } from "./compute";
 import type { Db } from "./db";
 import { opponentTag } from "./kvk";
+import { withoutQuota } from "./raw-json";
 import { claimSuggestion, finishSuggestion, opponentsAt, opponentWasRead } from "./repo/kvk";
 import type { SuggestedAlliance } from "./schema-kvk";
 import type { InternalSource, RanksBoard } from "./sources/types";
@@ -41,7 +42,7 @@ async function readBoard(
       return null;
     }
     const alliances = suggestionOf(board);
-    const read = { alliances, pulledAt: board.pulledAt, rawJson: board.raw };
+    const read = { alliances, pulledAt: board.pulledAt, rawJson: withoutQuota(board.raw) };
     return alliances.length > 0 ? read : null;
   } catch (e) {
     // The error's class only: no body or URL leaves here.

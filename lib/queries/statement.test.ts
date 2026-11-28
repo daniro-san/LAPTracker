@@ -7,7 +7,7 @@ import { allianceStatement } from "./statement";
 
 const TEXT = "Welcome, night owls!\nWar at 20:00 server time.\nRules: example.org/rules";
 
-/** An upstream /v1/alliances body as the daily read stores it: trimmed, members included. */
+/** An upstream /v1/alliances body as the daily read stores it: in full, less `quota` (D170). */
 const body = (extra: Record<string, unknown>) => ({
   union_id: 1,
   member_count: 100,

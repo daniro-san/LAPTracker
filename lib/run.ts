@@ -3,6 +3,7 @@
 // final and the logger's inserts settled before the response leaves, on every path.
 import { OWN_ALLIANCE_ID } from "../config/alliances";
 import { secretsOf, type AppContext } from "./app-context";
+import { boardKeeper } from "./board-later";
 import { RunRefusedError, runSample, runSnapshot, type Deps, type RunSummary } from "./collector";
 import type { Db } from "./db";
 import { createRunLogger } from "./logger";
@@ -179,7 +180,14 @@ async function collect(
     { insertRunLog: (line) => insertRunLog(db, line) },
     { snapshotId: () => claimedId, secrets: secretsOf(ctx.env), now: ctx.now },
   );
-  const deps = { v1: ctx.v1, internal: ctx.internal, repo: claiming, logger, now: ctx.now };
+  const deps = {
+    v1: ctx.v1,
+    internal: ctx.internal,
+    repo: claiming,
+    logger,
+    now: ctx.now,
+    keepBoard: boardKeeper(ctx),
+  };
   let summary: RunSummary | null = null;
   let refused: RunRefusedError | null = null;
   try {

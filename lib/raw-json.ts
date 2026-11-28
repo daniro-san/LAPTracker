@@ -1,4 +1,13 @@
-// What raw_json keeps of an upstream answer (D170): all of it, as parsed.
+// What raw_json keeps of an upstream answer (D170): all of it, as parsed, less the top-level `quota`.
+
+/** The answer without its top-level `quota`, which describes the key that made the call, not the game.
+ * `player_reads` keeps it (D170). */
+export function withoutQuota(raw: unknown): unknown {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return raw;
+  const { quota, ...rest } = raw as Record<string, unknown>;
+  void quota;
+  return rest;
+}
 
 /**
  * The answer as jsonb can hold it. Postgres refuses a NUL and half of a surrogate pair (an emoji cut in two)

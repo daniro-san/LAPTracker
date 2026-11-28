@@ -3,6 +3,7 @@
 // with the same dataRow.
 import { FRESH_MAX_AGE_MS } from "./collector-rows";
 import { isFresh } from "./compute";
+import { withoutQuota } from "./raw-json";
 import type { NewDailyRoster } from "./repo/daily-reads";
 import type { AllianceSnapshotInput } from "./sources/types";
 import { upstreamDetail } from "./upstream-errors";
@@ -32,7 +33,7 @@ export function dataRow(
     memberKills: a.members.map((m) => m.kills) as number[],
     // The full answer, as event snapshots keep it (D170). A read model selects only the statement and
     // joining fields (D128); no roster field (D72).
-    rawJson: a.raw,
+    rawJson: withoutQuota(a.raw),
   };
 }
 

@@ -175,12 +175,16 @@ describe("event samples through the tick (D69)", () => {
     const [first = 0, failed = 0] = IDS;
     const raw = {
       future_field: { nested: "future-marker" },
-      quota: { remaining: 900 },
       members: [{ uid: first * 10 + 1, x: 43121, y: 61222, frame_url: "frame-marker" }],
     };
     await tickAt(t, ["12:00"]);
     t.ctx.v1 = fakeV1((id) =>
-      id === failed ? new UpstreamError(503) : roster(id, ago(t.clock.now, minutes(1)), { raw }),
+      id === failed
+        ? new UpstreamError(503)
+        : roster(id, ago(t.clock.now, minutes(1)), {
+            raw: { ...raw, quota: { remaining: 871, patron: true } },
+            quota: { limit: 1000, used: 129, remaining: 871 },
+          }),
     );
     await tickAt(t, ["12:15"]);
 
@@ -208,6 +212,12 @@ describe("event samples through the tick (D69)", () => {
       },
       { unionId: failed, raw: null, error: "v1 http 503", uids: null, x: null },
     ]);
+    // The call's quota is left out of the answer (D170); the run still reads the parsed one.
+    const [run] = await db
+      .select({ remaining: snapshots.quotaRemainingAfter })
+      .from(snapshots)
+      .where(eq(snapshots.phase, "sample"));
+    expect(run?.remaining).toBe(871);
     const logs = JSON.stringify(await db.select().from(runLogs));
     expect(logs).toContain("v1.fetch");
     for (const marker of ["future", "frame-marker", "43121", "61222"])

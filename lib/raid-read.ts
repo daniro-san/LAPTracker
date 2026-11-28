@@ -24,6 +24,7 @@ import {
   type RaidPhase,
   type RaidSideName,
 } from "./raid-opponent";
+import { withoutQuota } from "./raw-json";
 import { getDailyRead } from "./repo/daily-reads";
 import {
   claimRead,
@@ -123,7 +124,7 @@ const dataOf = (a: AllianceSnapshotInput, readAt: Date) => ({
   isFresh: isFresh(readAt, a.sourceUpdatedAt, FRESH_MAX_AGE_MS),
   error: null,
   readAt,
-  rawJson: a.raw,
+  rawJson: withoutQuota(a.raw),
 });
 
 /** One workspace's reads and its log line. */

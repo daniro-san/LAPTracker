@@ -8,6 +8,7 @@ import { logV1Fetch } from "./collector-log";
 import { FRESH_MAX_AGE_MS, MAX_UPSTREAM_CALLS } from "./collector-rows";
 import { isFresh } from "./compute";
 import { opponentDue } from "./kvk";
+import { withoutQuota } from "./raw-json";
 import type { OpponentInfo, OpponentRead, OpponentWrite, Phase, SnapshotPhase } from "./repo";
 import {
   type AllianceSnapshotInput,
@@ -102,7 +103,7 @@ function dataRow(base: OpponentRead, a: AllianceSnapshotInput): OpponentWrite {
     sourceUpdatedAt: a.sourceUpdatedAt,
     cached: a.cached,
     isFresh: isFresh(base.readAt, a.sourceUpdatedAt, FRESH_MAX_AGE_MS),
-    rawJson: a.raw,
+    rawJson: withoutQuota(a.raw),
   };
 }
 

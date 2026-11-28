@@ -1,5 +1,6 @@
 // Domain: the rows the collector stores per alliance (data from a source, or an error placeholder).
 import { isFresh } from "./compute";
+import { withoutQuota } from "./raw-json";
 import type { AllianceRow, AllianceRowStatus } from "./repo";
 import type { AllianceSnapshotInput, RanksBoard } from "./sources/types";
 
@@ -33,7 +34,7 @@ export function dataRow(
     // INVARIANT freshness.20-min: judged against `now` (deps.now) at the time the row is stored.
     isFresh: isFresh(now, a.sourceUpdatedAt, FRESH_MAX_AGE_MS),
     error: null,
-    raw: a.raw,
+    raw: withoutQuota(a.raw),
   };
 }
 

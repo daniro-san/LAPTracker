@@ -3,17 +3,18 @@
 // day's set. The daily read reads the set plus every workspace's alliance (D124's key rule); an event copies
 // the newest set at its Before. A board that fails keeps the newest set; before any set, the newest event's list.
 import { SERVER, TRACKED_COUNT } from "../config/alliances";
+import type { KeepBoard } from "./board-later";
 import { topByPower } from "./compute";
 import { copy } from "./copy";
 import type { Db } from "./db";
 import { allianceLabel } from "./notify";
+import { withoutQuota } from "./raw-json";
 import {
   allianceLabels,
   claimTrackedSet,
   newestEventIds,
   recentTrackedSets,
   storeBoard,
-  storeBoardAnswer,
   trackedSetOf,
   type TrackedSet,
 } from "./repo/alliances";
@@ -35,7 +36,11 @@ export interface TrackedDay extends TrackedSet {
  * stored one. Null only when there is nothing to track yet: no board, no earlier set and no event list.
  */
 export async function trackedSetFor(
-  deps: { internal: Pick<InternalSource, "fetchRanks">; now: () => Date },
+  deps: {
+    internal: Pick<InternalSource, "fetchRanks">;
+    now: () => Date;
+    keepBoard: KeepBoard;
+  },
   db: Db,
   day: string,
 ): Promise<TrackedDay | null> {
@@ -45,11 +50,8 @@ export async function trackedSetFor(
   let set: TrackedSet;
   try {
     const board = await deps.internal.fetchRanks(SERVER);
-    // D170: a failed write of the full answer never changes the day's set.
-    const answer = { server: SERVER, readAt: deps.now(), rawJson: board.raw };
-    await storeBoardAnswer(db, answer).catch((e: unknown) =>
-      console.warn("tracked.answer_not_stored", { code: describe(e) }),
-    );
+    // D170: the full answer is stored after the response, even when a later step here throws.
+    deps.keepBoard({ server: SERVER, readAt: deps.now(), rawJson: withoutQuota(board.raw) });
     await storeBoard(db, day, board);
     set = { day, allianceIds: topByPower(board.power, TRACKED_COUNT), source: "board" };
   } catch (e) {
@@ -79,6 +81,7 @@ export async function dayTargets(
     internal: Pick<InternalSource, "fetchRanks">;
     now: () => Date;
     secret: string | undefined;
+    keepBoard: KeepBoard;
   },
   db: Db,
   day: string,

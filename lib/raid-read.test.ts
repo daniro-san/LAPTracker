@@ -15,6 +15,7 @@ import { setAllianceSwitch, setSwitch } from "./repo/workspace-features";
 import { storeKey } from "./repo/workspace-keys";
 import { findWorkspaceBySlug, saveWorkspace } from "./repo/workspaces";
 import { dailyReads } from "./schema";
+import { workspaceKeys } from "./schema-keys";
 import { raidReads, shieldSettings } from "./schema-shield";
 import { squadReads } from "./schema-squads";
 import type { AllianceSnapshotInput } from "./sources/types";
@@ -109,8 +110,8 @@ function answer(unionId: number, now: Date): AllianceSnapshotInput {
     sourceUpdatedAt: new Date(now.getTime() - 60_000),
     cached: false,
     sid: 328,
-    quota: { limit: 1000, used: 100, remaining: 900 },
-    raw: { union_id: unionId, future_field: 1 },
+    quota: { limit: 1000, used: 129, remaining: 871 },
+    raw: { union_id: unionId, future_field: 1, quota: { remaining: 871, patron: true } },
   };
 }
 
@@ -169,7 +170,9 @@ describe("the raid opponent's reads (issue 861)", () => {
       ["start", "them", null, true],
       ["start", "us", null, true],
     ]);
-    // Each call's full answer is stored (D170), and the read above leaves it in the database.
+    const [key] = await db.select({ left: workspaceKeys.quotaRemaining }).from(workspaceKeys);
+    expect(key?.left).toBe(871);
+    // Each call's full answer is stored less its `quota` (D170); the read above leaves it in the database.
     const stored = await db
       .select({ raw: raidReads.rawJson, id: raidReads.unionId })
       .from(raidReads);

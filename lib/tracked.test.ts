@@ -7,10 +7,9 @@ import { BOARD_EXTRA, fakeInternal, IDS, T0 } from "./collector.test-helpers";
 import type { Db } from "./db";
 import { openTestDb, truncateAll } from "./db.test-helpers";
 import { allianceList } from "./queries/alliance-list";
-import { claimTrackedSet } from "./repo/alliances";
+import { type BoardAnswer, claimTrackedSet } from "./repo/alliances";
 import { storeKey } from "./repo/workspace-keys";
 import { saveWorkspace } from "./repo/workspaces";
-import { ranksBoardReads } from "./schema-alliances";
 import { UpstreamError } from "./sources/types";
 import { dayTargets, trackedChangeMessage, trackedSetFor } from "./tracked";
 import { dailyIds, sealKey } from "./workspace-keys";
@@ -41,14 +40,16 @@ function board(fail = false) {
       return real.fetchRanks(server);
     },
   };
-  return { deps: { internal, now: () => T0 }, reads };
+  const kept: BoardAnswer[] = [];
+  const keepBoard = (answer: BoardAnswer) => void kept.push(answer);
+  return { deps: { internal, now: () => T0, keepBoard }, reads, kept };
 }
 
 describe("the day's tracked set (D133)", () => {
   it("reads the board once a day, takes its top 20 by might, and names who came in and who went out", async () => {
     const before = [...IDS.slice(0, 19), BOARD_EXTRA[0] ?? 0];
     await claimTrackedSet(db, { day: YESTERDAY, allianceIds: before, source: "board" }, T0);
-    const { deps, reads } = board();
+    const { deps, reads, kept } = board();
 
     const set = await trackedSetFor(deps, db, DAY);
     const again = await trackedSetFor(deps, db, DAY);
@@ -58,9 +59,7 @@ describe("the day's tracked set (D133)", () => {
     expect(again).toMatchObject({ allianceIds: IDS, created: false, entered: [], left: [] });
     expect(reads.n).toBe(1);
     // The board's full answer (D170).
-    expect(await db.select({ raw: ranksBoardReads.rawJson }).from(ranksBoardReads)).toEqual([
-      { raw: { boards: [], unknown_board_field: "kept" } },
-    ]);
+    expect(kept.map((k) => k.rawJson)).toEqual([{ boards: [], unknown_board_field: "kept" }]);
     const message = set && (await trackedChangeMessage(db, set, ORIGIN));
     expect(message?.split("\n")).toHaveLength(3);
     expect((await allianceList(db, 1)).total).toBe(IDS.length + BOARD_EXTRA.length);

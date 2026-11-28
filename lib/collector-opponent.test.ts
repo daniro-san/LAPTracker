@@ -36,7 +36,9 @@ describe("the KvK opponent's Start (D152)", () => {
     const [row] = rows("before");
     expect(row?.memberUids).toEqual([1, 2, 3].map((i) => enemyId("AAA") * 10 + i));
     expect(row?.memberKills).toEqual([100, 200, null]);
-    expect(row?.rawJson).toEqual(enemy("AAA").raw);
+    const { quota, ...answer } = enemy("AAA").raw as Record<string, unknown>;
+    expect(quota).toBeDefined();
+    expect(row?.rawJson).toEqual(answer);
     expect(JSON.stringify({ ...row, rawJson: null })).not.toContain('"m1"');
   });
 
