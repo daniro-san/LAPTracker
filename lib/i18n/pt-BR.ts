@@ -111,9 +111,9 @@ export const ptBR = {
     fought: "Participação",
     foughtSoFar: "Participação até agora",
     foughtHelp:
-      "Membros que estavam na aliança no Início e no Fim. Jogadores de suporte não ganham kills.",
+      "Membros que estavam na aliança no Início e no Fim. Kills contam em ataques e defesas, então um membro atacado pode ganhar Kills mesmo offline.",
     foughtSoFarHelp:
-      "Membros que estavam na aliança no Início e na sua leitura mais recente. Jogadores de suporte não ganham kills.",
+      "Membros que estavam na aliança no Início e na sua leitura mais recente. Kills contam em ataques e defesas, então um membro atacado pode ganhar Kills mesmo offline.",
     withKills: "Membros com kills ganhos",
     topShare: "Kills dos 5 maiores membros",
     topShareHelp:
@@ -122,7 +122,7 @@ export const ptBR = {
     fewGainers: "poucos ganhadores",
     carried: "Fatia de kills vs fatia de might",
     carriedHelp:
-      "A fatia de cada aliança nos kills, ao lado da fatia do Might. Kills que os membros presentes nas duas listas ganharam do Início ao Fim, Might no Início. Defensores e jogadores de suporte não ganham kills.",
+      "A fatia de cada aliança nos kills, ao lado da fatia do Might. Kills que os membros presentes nas duas listas ganharam do Início ao Fim, Might no Início. Kills contam em ataques, defesas e reforços.",
     carriedTotal: "Todas as {n} alianças: {kills} kills ganhos, {might} de might no Início",
     carriedGapKey:
       "Barra: fatia de Kills menos fatia de Might, em pontos percentuais. À direita de 0: a fatia de Kills é maior.",

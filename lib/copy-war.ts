@@ -7,10 +7,10 @@ export const warCopy = {
   foughtSoFar: "War turnout so far",
   /** Under the section's title: what the figures count. */
   foughtHelp:
-    "Members who were in the alliance at Start and at End. Support players gain no kills.",
+    "Members who were in the alliance at Start and at End. Kills count attacking and defending, so a member who is hit can gain kills while offline.",
   /** The help line while the title is `foughtSoFar`: there is no End yet. */
   foughtSoFarHelp:
-    "Members who were in the alliance at Start and at its latest reading. Support players gain no kills.",
+    "Members who were in the alliance at Start and at its latest reading. Kills count attacking and defending, so a member who is hit can gain kills while offline.",
   /** The first list: members with kills gained, as a share of the members in both reads. */
   withKills: "Members with kills gained",
   /** The second list: the alliance's five biggest kills gains, as a share of all its kills gained. */
@@ -24,9 +24,9 @@ export const warCopy = {
   fewGainers: "few gainers",
   /** The event page's section after the war turnout (#280, D83): kill share against might share. */
   carried: "Kill share vs might share",
-  /** Under the title: what the two shares are, and that defenders and support players gain no kills (D83). */
+  /** Under the title: what the two shares are, and that kills count defending and reinforcing too (D83). */
   carriedHelp:
-    "Each alliance's share of the kills, next to its share of the might. Kills its members in both lists gained from Start to End, might at Start. Defenders and support players gain no kills.",
+    "Each alliance's share of the kills, next to its share of the might. Kills its members in both lists gained from Start to End, might at Start. Kills count attacking, defending and reinforcing.",
   /** `{n}` alliances, their kills gained and their might at Start (all as compact numbers). */
   carriedTotal: "All {n} alliances: {kills} kills gained, {might} might at Start",
   /** The bar's key (D158): the one place "points" is spelled out; the axis under it reads -12 · 0 · +12. */

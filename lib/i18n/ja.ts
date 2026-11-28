@@ -112,9 +112,10 @@ export const ja = {
       "どちらのイベントにも{min}分の読み取りがないため、両者の動きは比べられません",
     fought: "参戦状況",
     foughtSoFar: "ここまでの参戦状況",
-    foughtHelp: "開始と終了の両方で同盟にいた Members。支援役のプレイヤーは Kills を得ません。",
+    foughtHelp:
+      "開始と終了の両方で同盟にいた Members。Kills は攻撃でも防衛でも数えるので、攻撃を受けたメンバーはオフラインでも Kills を得ることがあります。",
     foughtSoFarHelp:
-      "開始時と最新の読み取り時の両方で同盟にいた Members。支援役のプレイヤーは Kills を得ません。",
+      "開始時と最新の読み取り時の両方で同盟にいた Members。Kills は攻撃でも防衛でも数えるので、攻撃を受けたメンバーはオフラインでも Kills を得ることがあります。",
     withKills: "Kills を得た Members",
     topShare: "上位5人の Kills",
     topShareHelp:
@@ -123,7 +124,7 @@ export const ja = {
     fewGainers: "少人数",
     carried: "Kills の割合 対 Might の割合",
     carriedHelp:
-      "各同盟の Kills の割合を、Might の割合と並べて示します。Kills は両方の名簿にいるメンバーが開始から終了までに獲得したもの、Might は開始時のものです。守備役と支援役のプレイヤーは Kills を得ません。",
+      "各同盟の Kills の割合を、Might の割合と並べて示します。Kills は両方の名簿にいるメンバーが開始から終了までに獲得したもの、Might は開始時のものです。Kills は攻撃、防衛、増援のどれでも数えます。",
     carriedTotal: "全{n}同盟：獲得 Kills {kills}、開始時の Might {might}",
     carriedGapKey:
       "棒：Kills の割合から Might の割合を引いた差（パーセントポイント）。0より右は、Kills の割合が高いことを示します。",

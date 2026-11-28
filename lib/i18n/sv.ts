@@ -90,9 +90,9 @@ export const sv = {
     fought: "Krigsdeltagande",
     foughtSoFar: "Krigsdeltagande hittills",
     foughtHelp:
-      "Members som fanns i alliansen vid Början och vid Slut. Supportspelare får inga Kills.",
+      "Members som fanns i alliansen vid Början och vid Slut. Kills räknas vid anfall och försvar, så en medlem som blir träffad kan få Kills även när hen är offline.",
     foughtSoFarHelp:
-      "Members som fanns i alliansen vid Början och vid dess senaste avläsning. Supportspelare får inga Kills.",
+      "Members som fanns i alliansen vid Början och vid dess senaste avläsning. Kills räknas vid anfall och försvar, så en medlem som blir träffad kan få Kills även när hen är offline.",
     withKills: "Members som fick Kills",
     topShare: "Kills från topp 5-medlemmarna",
     topShareHelp:
@@ -123,7 +123,7 @@ export const sv = {
       "Inget av de två eventen har {min}-minuters avläsningar, så deras pulser kan inte jämföras",
     carried: "Kills-andel mot Might-andel",
     carriedHelp:
-      "Varje allians andel av Kills, bredvid dess andel av Might. Kills som medlemmarna i båda listorna fick från Början till Slut, Might vid Början. Försvarare och supportspelare får inga Kills.",
+      "Varje allians andel av Kills, bredvid dess andel av Might. Kills som medlemmarna i båda listorna fick från Början till Slut, Might vid Början. Kills räknas vid anfall, försvar och förstärkning.",
     carriedTotal: "Alla {n} allianser: {kills} Kills vunna, {might} Might vid Början",
     carriedGapKey:
       "Stapel: Kills-andel minus Might-andel, i %-enh. Till höger om 0: Kills-andelen är högre.",

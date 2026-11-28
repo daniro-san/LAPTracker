@@ -115,9 +115,9 @@ export const de = {
     fought: "Beteiligung am Krieg",
     foughtSoFar: "Beteiligung am Krieg bisher",
     foughtHelp:
-      "Members, die bei Beginn und bei Ende in der Allianz waren. Support-Spieler sammeln keine Kills.",
+      "Members, die bei Beginn und bei Ende in der Allianz waren. Kills zählen beim Angriff und bei der Verteidigung, daher kann ein getroffener Member auch offline Kills gewinnen.",
     foughtSoFarHelp:
-      "Members, die bei Beginn und bei ihrer letzten Messung in der Allianz waren. Support-Spieler sammeln keine Kills.",
+      "Members, die bei Beginn und bei ihrer letzten Messung in der Allianz waren. Kills zählen beim Angriff und bei der Verteidigung, daher kann ein getroffener Member auch offline Kills gewinnen.",
     withKills: "Members mit gewonnenen Kills",
     topShare: "Kills der Top 5 Members",
     topShareHelp:
@@ -126,7 +126,7 @@ export const de = {
     fewGainers: "wenige Zuwächser",
     carried: "Kills-Anteil gegen Might-Anteil",
     carriedHelp:
-      "Der Anteil jeder Allianz an den Kills, die ihre Mitglieder in beiden Listen von Beginn bis Ende gewonnen haben, neben ihrem Anteil am Might bei Beginn. Verteidiger und Support-Spieler sammeln keine Kills.",
+      "Der Anteil jeder Allianz an den Kills, die ihre Mitglieder in beiden Listen von Beginn bis Ende gewonnen haben, neben ihrem Anteil am Might bei Beginn. Kills zählen beim Angreifen, Verteidigen und Verstärken.",
     carriedTotal: "Alle {n} Allianzen: {kills} Kills gewonnen, {might} Might bei Beginn",
     carriedGapKey:
       "Balken: Kills-Anteil minus Might-Anteil, in Prozentpunkten. Rechts von 0 ist der Kills-Anteil höher.",

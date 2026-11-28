@@ -115,9 +115,9 @@ export const tr = {
     fought: "Savaşa katılım",
     foughtSoFar: "Şimdiye kadar savaşa katılım",
     foughtHelp:
-      "Başlangıç’ta ve Bitiş’te ittifakta olan Members. Destek oyuncuları Kills kazanmaz.",
+      "Başlangıç’ta ve Bitiş’te ittifakta olan Members. Kills saldırıda ve savunmada sayılır; vurulan bir üye çevrimdışıyken de Kills kazanabilir.",
     foughtSoFarHelp:
-      "Başlangıç’ta ve son okumasında ittifakta olan Members. Destek oyuncuları Kills kazanmaz.",
+      "Başlangıç’ta ve son okumasında ittifakta olan Members. Kills saldırıda ve savunmada sayılır; vurulan bir üye çevrimdışıyken de Kills kazanabilir.",
     withKills: "Kills kazanan Members",
     topShare: "İlk 5 Members’in Kills’i",
     topShareHelp:
@@ -126,7 +126,7 @@ export const tr = {
     fewGainers: "az kazanan",
     carried: "Kills payı ile Might payı",
     carriedHelp:
-      "Her ittifakın Kills payı, yanında Might payı. Kills, iki listede de olan üyelerin Başlangıç’tan Bitiş’e kazandığıdır; Might Başlangıç’ta ölçülür. Savunucular ve destek oyuncuları Kills kazanmaz.",
+      "Her ittifakın Kills payı, yanında Might payı. Kills, iki listede de olan üyelerin Başlangıç’tan Bitiş’e kazandığıdır; Might Başlangıç’ta ölçülür. Kills saldırıda, savunmada ve takviyede sayılır.",
     carriedTotal: "Tüm {n} ittifak: {kills} Kills kazanıldı, Başlangıç’ta {might} Might",
     carriedGapKey:
       "Çubuk: Kills payı eksi Might payı, yüzde puan cinsinden. 0’ın sağı: Kills payı daha yüksek.",

@@ -115,9 +115,9 @@ export const itIT = {
     fought: "Partecipazione",
     foughtSoFar: "Partecipazione finora",
     foughtHelp:
-      "I Members presenti nell’alleanza a Inizio e a Fine. I giocatori di supporto non guadagnano Kills.",
+      "I Members presenti nell’alleanza a Inizio e a Fine. Le Kills contano in attacco e in difesa, quindi un membro colpito può guadagnare Kills anche mentre è offline.",
     foughtSoFarHelp:
-      "I Members presenti nell’alleanza a Inizio e alla sua ultima lettura. I giocatori di supporto non guadagnano Kills.",
+      "I Members presenti nell’alleanza a Inizio e alla sua ultima lettura. Le Kills contano in attacco e in difesa, quindi un membro colpito può guadagnare Kills anche mentre è offline.",
     withKills: "Members con Kills guadagnate",
     topShare: "Kills dai primi 5 membri",
     topShareHelp:
@@ -126,7 +126,7 @@ export const itIT = {
     fewGainers: "pochi guadagni",
     carried: "Quota Kills vs quota Might",
     carriedHelp:
-      "Per ogni alleanza, la quota delle Kills guadagnate da Inizio a Fine dai membri presenti in entrambe le liste, accanto alla sua quota di Might a Inizio. I difensori e i giocatori di supporto non guadagnano Kills.",
+      "Per ogni alleanza, la quota delle Kills guadagnate da Inizio a Fine dai membri presenti in entrambe le liste, accanto alla sua quota di Might a Inizio. Le Kills contano in attacco, in difesa e nei rinforzi.",
     carriedTotal: "Tutte le {n} alleanze: {kills} Kills guadagnate, {might} di Might a Inizio",
     carriedGapKey:
       "Barra: quota Kills meno quota Might, in punti percentuali. A destra dello 0: la quota Kills è più alta.",

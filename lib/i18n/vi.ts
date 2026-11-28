@@ -111,9 +111,9 @@ export const vi = {
     fought: "Tham chiến",
     foughtSoFar: "Tham chiến đến nay",
     foughtHelp:
-      "Thành viên đã ở trong liên minh lúc Bắt đầu và lúc Kết thúc. Vai hỗ trợ không tăng tiêu diệt.",
+      "Thành viên đã ở trong liên minh lúc Bắt đầu và lúc Kết thúc. Tiêu diệt được tính khi tấn công và phòng thủ, nên thành viên bị đánh vẫn có thể tăng tiêu diệt khi offline.",
     foughtSoFarHelp:
-      "Thành viên đã ở trong liên minh lúc Bắt đầu và ở lần đọc gần nhất. Vai hỗ trợ không tăng tiêu diệt.",
+      "Thành viên đã ở trong liên minh lúc Bắt đầu và ở lần đọc gần nhất. Tiêu diệt được tính khi tấn công và phòng thủ, nên thành viên bị đánh vẫn có thể tăng tiêu diệt khi offline.",
     withKills: "Thành viên có tiêu diệt tăng",
     topShare: "Tiêu diệt của Top 5 thành viên",
     topShareHelp:
@@ -122,7 +122,7 @@ export const vi = {
     fewGainers: "ít tăng",
     carried: "Phần tiêu diệt so với Lực Chiến",
     carriedHelp:
-      "Phần tiêu diệt của mỗi liên minh, đặt cạnh phần Lực Chiến của liên minh đó. Tiêu diệt do thành viên có trong cả hai danh sách tăng từ Bắt đầu đến Kết thúc, Lực Chiến lúc Bắt đầu. Vai phòng thủ và hỗ trợ không tăng tiêu diệt.",
+      "Phần tiêu diệt của mỗi liên minh, đặt cạnh phần Lực Chiến của liên minh đó. Tiêu diệt do thành viên có trong cả hai danh sách tăng từ Bắt đầu đến Kết thúc, Lực Chiến lúc Bắt đầu. Tiêu diệt được tính khi tấn công, phòng thủ và tiếp viện.",
     carriedTotal: "Cả {n} liên minh: {kills} tiêu diệt tăng, {might} Lực Chiến lúc Bắt đầu",
     carriedGapKey:
       "Thanh: phần tiêu diệt trừ phần Lực Chiến, tính bằng điểm %. Bên phải 0: phần tiêu diệt cao hơn.",
