@@ -20,6 +20,7 @@ export const tr = {
     allEvents: "Tüm etkinlikler",
     latest: "en son",
     manualRound: "Elle tur",
+    unnamedEvent: "Etkinlik · {day}",
     breadcrumb: "Konum",
     home: "Defter",
     skip: "Deftere atla",
@@ -340,6 +341,8 @@ export const tr = {
     error: "Bir şey ters gitti. Biraz sonra tekrar dene.",
   },
   alliancePage: {
+    inEvent: "{event} içinde",
+    alliancePage: "İttifak sayfası",
     server: "Sunucu",
     serverRank: "Sunucu sıralaması",
     growth: "Büyüme",

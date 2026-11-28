@@ -11,7 +11,7 @@ import { EmptyState } from "@/app/_ui/EmptyState";
 import { ExactToggle } from "@/app/_ui/ExactToggle";
 import { dayDate } from "@/app/_ui/format";
 import { requestClock, requestCopy, requestLocale } from "@/app/_ui/locale";
-import { sharedAllianceList, sharedEventAllianceIds, sharedEvents } from "@/app/_ui/public-reads";
+import { sharedAllianceList, sharedEvents } from "@/app/_ui/public-reads";
 import { RacePace } from "@/app/_ui/RacePace";
 import { SiteFooter } from "@/app/_ui/SiteFooter";
 import { SiteHeader } from "@/app/_ui/SiteHeader";
@@ -69,8 +69,6 @@ export default async function AlliancesPage({ searchParams }: { searchParams: Se
   const [clock, copy, locale] = await Promise.all([requestClock(), requestCopy(), requestLocale()]);
   const [events, list] = await Promise.all([sharedEvents(), sharedAllianceList(asked)]);
   const homeId = homeEvent(events, new Date(), getEnv().SNAPSHOT_WINDOW_MIN)?.id ?? null;
-  const inHome = new Set(homeId === null ? [] : await sharedEventAllianceIds(homeId));
-  const href = (unionId: number) => allianceHref(unionId, inHome, homeId);
   const a = copy.alliances;
   return (
     <>
@@ -99,7 +97,7 @@ export default async function AlliancesPage({ searchParams }: { searchParams: Se
             {list.page === 1 && (
               <AlliancesRecruiting
                 today={serverDay(new Date(), getEnv())}
-                href={href}
+                href={allianceHref}
                 clock={clock}
                 locale={locale}
                 copy={copy}
@@ -112,7 +110,7 @@ export default async function AlliancesPage({ searchParams }: { searchParams: Se
                   {a.tracked}{" "}
                   <span className="text-ink/70 tabular-nums">({list.tracked.length})</span>
                 </h2>
-                <AllianceRows rows={list.tracked} href={href} copy={copy} />
+                <AllianceRows rows={list.tracked} href={allianceHref} copy={copy} />
               </section>
             )}
             {list.more.length > 0 && (
@@ -124,7 +122,7 @@ export default async function AlliancesPage({ searchParams }: { searchParams: Se
                   </span>
                 </h2>
                 <p className="mb-2 text-body-sm text-ink/70">{a.moreNote}</p>
-                <AllianceRows rows={list.more} href={href} copy={copy} />
+                <AllianceRows rows={list.more} href={allianceHref} copy={copy} />
                 <Pager page={list.page} pages={list.pages} copy={copy} />
               </section>
             )}

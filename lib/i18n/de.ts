@@ -20,6 +20,7 @@ export const de = {
     allEvents: "Alle Events",
     latest: "neuestes",
     manualRound: "Manuelle Runde",
+    unnamedEvent: "Event · {day}",
     breadcrumb: "Navigationspfad",
     home: "Chronik",
     skip: "Zur Chronik springen",
@@ -341,6 +342,8 @@ export const de = {
     next: "Nächste Allianz",
   },
   alliancePage: {
+    inEvent: "In {event}",
+    alliancePage: "Allianzseite",
     server: "Server",
     serverRank: "Serverrang",
     growth: "Entwicklung",

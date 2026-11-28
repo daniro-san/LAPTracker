@@ -20,6 +20,7 @@ export const itIT = {
     allEvents: "Tutti gli eventi",
     latest: "ultimo",
     manualRound: "Turno manuale",
+    unnamedEvent: "Evento · {day}",
     breadcrumb: "Percorso",
     home: "Registro",
     skip: "Vai al registro",
@@ -341,6 +342,8 @@ export const itIT = {
     next: "Alleanza successiva",
   },
   alliancePage: {
+    inEvent: "In {event}",
+    alliancePage: "Pagina alleanza",
     server: "Server",
     serverRank: "Posizione server",
     growth: "Crescita",

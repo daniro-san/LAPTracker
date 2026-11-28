@@ -20,6 +20,7 @@ export const pl = {
     allEvents: "Wszystkie wydarzenia",
     latest: "najnowsze",
     manualRound: "Runda ręczna",
+    unnamedEvent: "Wydarzenie · {day}",
     breadcrumb: "Ścieżka",
     home: "Księga",
     skip: "Przejdź do księgi",
@@ -341,6 +342,8 @@ export const pl = {
     next: "Następny sojusz",
   },
   alliancePage: {
+    inEvent: "Wydarzenie: {event}",
+    alliancePage: "Strona sojuszu",
     server: "Serwer",
     serverRank: "Ranking serwera",
     growth: "Wzrost",

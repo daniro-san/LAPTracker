@@ -42,6 +42,8 @@ export const en = {
     allEvents: "All events",
     latest: "latest",
     manualRound: "Manual round",
+    /** An event that keeps its generated name, by its date: `Event · Sat, Nov 21`. `{day}`: that date. */
+    unnamedEvent: "Event · {day}",
     breadcrumb: "Breadcrumb",
     home: "Ledger",
     /** The first Tab stop of every public page: jumps past the header to `main`. */

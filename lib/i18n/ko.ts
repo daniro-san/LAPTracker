@@ -20,6 +20,7 @@ export const ko = {
     allEvents: "모든 이벤트",
     latest: "최신",
     manualRound: "수동 라운드",
+    unnamedEvent: "이벤트 · {day}",
     breadcrumb: "경로",
     home: "장부",
     skip: "장부로 건너뛰기",
@@ -327,6 +328,8 @@ export const ko = {
     next: "다음 연맹",
   },
   alliancePage: {
+    inEvent: "{event}에서",
+    alliancePage: "연맹 페이지",
     server: "서버",
     serverRank: "서버 순위",
     growth: "성장",

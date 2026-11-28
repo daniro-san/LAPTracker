@@ -20,6 +20,7 @@ export const ja = {
     allEvents: "すべてのイベント",
     latest: "最新",
     manualRound: "手動ラウンド",
+    unnamedEvent: "イベント · {day}",
     breadcrumb: "パンくずリスト",
     home: "台帳",
     skip: "台帳へスキップ",
@@ -329,6 +330,8 @@ export const ja = {
     next: "次の同盟",
   },
   alliancePage: {
+    inEvent: "{event}中",
+    alliancePage: "同盟のページ",
     server: "サーバー",
     serverRank: "サーバー順位",
     growth: "成長",

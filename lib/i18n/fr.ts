@@ -20,6 +20,7 @@ export const fr = {
     allEvents: "Tous les événements",
     latest: "dernier",
     manualRound: "Manche manuelle",
+    unnamedEvent: "Événement · {day}",
     breadcrumb: "Fil d’Ariane",
     home: "Registre",
     skip: "Aller au registre",
@@ -344,6 +345,8 @@ export const fr = {
     minHq: "HQ min. {level}",
   },
   alliancePage: {
+    inEvent: "Dans {event}",
+    alliancePage: "Page de l’alliance",
     server: "Serveur",
     serverRank: "Classement serveur",
     growth: "Évolution",

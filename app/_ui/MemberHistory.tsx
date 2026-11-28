@@ -33,7 +33,7 @@ function CardHead({ entry, clock, copy }: { entry: HistoryEntry; clock: Clock; c
         <h2 className="font-subhead text-display-sm leading-tight">
           {entry.event ? (
             <>
-              <EventLabel event={entry.event} clock={clock} /> ·{" "}
+              <EventLabel event={entry.event} clock={clock} copy={copy} /> ·{" "}
               {entry.event.phase === "before" ? copy.status.start : copy.status.end}
             </>
           ) : (

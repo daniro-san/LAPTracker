@@ -20,6 +20,7 @@ export const zhCN = {
     allEvents: "全部活动",
     latest: "最新",
     manualRound: "手动轮次",
+    unnamedEvent: "活动 · {day}",
     breadcrumb: "导航路径",
     home: "账本",
     skip: "跳到账本",
@@ -304,6 +305,8 @@ export const zhCN = {
     error: "出了点问题。稍等片刻再试。",
   },
   alliancePage: {
+    inEvent: "在 {event}",
+    alliancePage: "联盟页面",
     server: "服务器",
     serverRank: "服务器排名",
     growth: "增长",

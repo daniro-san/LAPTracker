@@ -20,6 +20,7 @@ export const th = {
     allEvents: "กิจกรรมทั้งหมด",
     latest: "ล่าสุด",
     manualRound: "รอบแมนนวล",
+    unnamedEvent: "กิจกรรม · {day}",
     breadcrumb: "เส้นทาง",
     home: "สมุด",
     skip: "ข้ามไปยังสมุด",
@@ -322,6 +323,8 @@ export const th = {
     next: "พันธมิตรถัดไป",
   },
   alliancePage: {
+    inEvent: "ใน {event}",
+    alliancePage: "หน้าพันธมิตร",
     server: "เซิร์ฟเวอร์",
     serverRank: "อันดับเซิร์ฟเวอร์",
     growth: "การเติบโต",
