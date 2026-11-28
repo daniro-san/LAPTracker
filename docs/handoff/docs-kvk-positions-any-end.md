@@ -19,7 +19,7 @@
 
 ## Open issues
 
-- Running the End from /admin by mistake during a KvK would publish places up to that reading. The PR that adds the public map should say so next to the /admin End button.
+- Running the End from /admin by mistake during a KvK would publish places up to that reading, and they cannot be quickly unpublished (D143's cache). The PR that adds the public map should say so next to the /admin End button.
 
 ## Next
 
