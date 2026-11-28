@@ -1,7 +1,7 @@
 "use client";
 
-// The KvK map's reading select (owner, 2026-11-28): Start, each sample, End. Each option is a server-built
-// address on the Insights page (`?reading=`), so a choice is a navigation that keeps the scroll position;
+// The KvK map's two selects: the KvK, and its reading (Start, each sample, End). Each option is a server-built
+// address on the Insights page (`?mapEvent=&reading=`), so a choice is a navigation that keeps the scroll position;
 // the ‹ › links beside it work without JavaScript.
 import { useRouter } from "next/navigation";
 

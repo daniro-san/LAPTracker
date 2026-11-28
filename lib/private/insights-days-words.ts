@@ -38,6 +38,8 @@ export interface InsightsLevels {
   flowDay: string | null;
   kvk: string | null;
   kvkDay: string | null;
+  /** The KvK map's KvK, by event id; "0" (no event's id) for anything else, so the map says it is missing. */
+  mapEvent: string | null;
   /** The KvK map's reading: "start", "end" or a sample's slot (ISO); null for the newest. */
   reading: string | null;
 }
@@ -286,6 +288,12 @@ export const levelsOf = (q: LevelQuery): InsightsLevels => ({
   flowDay: one(q.flowDay),
   kvk: one(q.kvk),
   kvkDay: one(q.kvkDay),
+  mapEvent:
+    q.mapEvent === undefined
+      ? null
+      : typeof q.mapEvent === "string" && /^\d{1,9}$/.test(q.mapEvent)
+        ? q.mapEvent
+        : "0",
   reading: typeof q.reading === "string" && READING.test(q.reading) ? q.reading : null,
 });
 

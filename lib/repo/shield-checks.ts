@@ -2,7 +2,7 @@
 // D132's squad queue), the alliance's settings, and the tracker readings it shows. Plain reads and writes;
 // the rules are in lib/shield-check.ts and lib/shield-read.ts. Uids, counts and shield columns only: the
 // readings never select `raw_json` (D71).
-import { and, asc, desc, eq, gte, isNull, lt, lte, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, isNotNull, isNull, lt, lte, or, sql } from "drizzle-orm";
 
 import type { Db } from "../db";
 import { shieldChecks, shieldQueue, shieldSettings } from "../schema-shield";
@@ -203,6 +203,45 @@ export async function shieldReadings(
     .from(p)
     .where(and(eq(p.unionId, unionId), gte(p.readAt, from), lt(p.readAt, to)))
     .orderBy(p.uid, desc(p.readAt));
+}
+
+/** A stored shield reading with the time the tracker's map saw it. */
+export interface ShieldScan {
+  uid: number;
+  shielding: number;
+  scanAt: Date;
+}
+
+/**
+ * Each member's stored read of the alliance with the newest map scan at or before `at`, among the reads made
+ * in [from, to) that have both a shield value and a scan time (D163 amendment 2026-11-28f). `read_at` only
+ * bounds the window: it never stands in for the scan's time.
+ */
+export async function shieldScans(
+  db: Db,
+  unionId: number,
+  window: { from: Date; to: Date },
+  at: Date,
+): Promise<ShieldScan[]> {
+  const p = playerReads;
+  const rows = await db
+    .selectDistinctOn([p.uid], { uid: p.uid, shielding: p.shielding, scanAt: p.mapUpdatedAt })
+    .from(p)
+    .where(
+      and(
+        eq(p.unionId, unionId),
+        gte(p.readAt, window.from),
+        lt(p.readAt, window.to),
+        isNotNull(p.shielding),
+        lte(p.mapUpdatedAt, at),
+      ),
+    )
+    .orderBy(p.uid, desc(p.mapUpdatedAt), desc(p.readAt));
+  return rows.map((r) => ({
+    uid: r.uid,
+    shielding: r.shielding as number,
+    scanAt: r.scanAt as Date,
+  }));
 }
 
 /** One read of one week's check (Insights, D139): Friday's roster, its members read, and seen shielded. */

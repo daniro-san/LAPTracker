@@ -1,24 +1,26 @@
 "use client";
 
-// The KvK map scene's controls (issue 817 part 2): Fit, +, −, Find (each 44 px), the layer chips and the
-// filters behind Filters, and the tapped member's sheet with its facts and the member card's link. Find
-// also moves the readout around the scene to its member. Nothing is hover-only; every word comes from the
-// server.
-import { useState, type Dispatch } from "react";
+// The KvK map scene's controls (issue 817; D163 amendment 2026-11-28f): Fit, +, −, Find (each 44 px), the
+// layers and filters the reading has, the list to choose from in a tapped group, and a member's sheet: their
+// facts, the note on what a place is, their timeline (read when the sheet opens, for that member only) and
+// the member card's link. Find also moves the readout to its member, and says why one has no marker. Nothing
+// is hover-only; every word comes from the server.
+import { useEffect, useState, type Dispatch } from "react";
 
 import { useReadoutGo } from "@/app/_ui/charts/Readout";
 import { chip } from "@/lib/brand/components/controls";
 import { Sheet, type SheetWords } from "@/lib/brand/components/Sheet";
-import type { Ring } from "@/lib/private/kvk-map";
+import type { TimelineRow } from "@/lib/private/kvk-map-words";
+import { fill } from "@/lib/words";
 
 import {
   canZoomIn,
+  everyone,
   findOf,
   type Layers,
   type Mark,
   type SceneAction,
   type SceneData,
-  type SceneDot,
   type SceneState,
   type Shield,
 } from "./kvk-map-view";
@@ -27,6 +29,8 @@ const BUTTON =
   "tint-button inline-flex min-h-11 min-w-11 items-center justify-center px-3 font-semibold disabled:opacity-40";
 
 export interface SceneWords {
+  /** What a last known place is and is not: always beside the plot, and in the sheet. */
+  note: string;
   fit: string;
   zoomIn: string;
   zoomOut: string;
@@ -37,21 +41,19 @@ export interface SceneWords {
   axes: string;
   layers: Record<keyof Layers, string>;
   filters: string;
+  filterNone: string;
+  filterClear: string;
   bandHead: string;
   shieldHead: string;
-  ringHead: string;
   bands: Record<Mark, string>;
   shields: Record<Shield, string>;
-  rings: Record<Ring, string>;
+  /** "{n} members close together on the map" */
+  group: string;
   card: string;
-  timeline: {
-    head: string;
-    reading: string;
-    place: string;
-    kills: string;
-    might: string;
-    note: string;
-  };
+  timeline: Record<
+    "head" | "reading" | "place" | "kills" | "might" | "note" | "loading" | "failed" | "retry",
+    string
+  >;
   sheet: SheetWords;
 }
 
@@ -62,10 +64,12 @@ export type Props = {
   dispatch: Dispatch<SceneAction>;
 };
 
-/** Find: a field and the members whose name holds what was typed, each a 44 px button. */
+/** Find: a field and the members whose name holds what was typed, each a 44 px button; one with no marker
+ * says why. */
 function Find({ data, words, dispatch }: Pick<Props, "data" | "words" | "dispatch">) {
   const [query, setQuery] = useState("");
-  const found = findOf(data.dots, query);
+  const members = everyone(data);
+  const found = findOf(members, query);
   // The readout around the scene names the member Find picked, as a tap on its house does.
   const go = useReadoutGo();
   return (
@@ -85,19 +89,25 @@ function Find({ data, words, dispatch }: Pick<Props, "data" | "words" | "dispatc
         <p className="mt-1 text-body-sm">{words.findNone}</p>
       )}
       <div className="mt-1 flex flex-wrap gap-2">
-        {found.map((i) => (
-          <button
-            key={i}
-            type="button"
-            className={chip()}
-            onClick={() => {
-              dispatch({ type: "find", i });
-              go(i);
-            }}
-          >
-            <bdi translate="no">{(data.dots[i] as SceneDot).name}</bdi>
-          </button>
-        ))}
+        {found.map((i) => {
+          const m = members[i];
+          return (
+            m && (
+              <button
+                key={m.uid}
+                type="button"
+                className={chip()}
+                onClick={() => {
+                  dispatch({ type: "find", i });
+                  go(i);
+                }}
+              >
+                <bdi translate="no">{m.name}</bdi>
+                {"why" in m && ` · ${m.why}`}
+              </button>
+            )
+          );
+        })}
       </div>
     </div>
   );
@@ -149,11 +159,11 @@ export function Controls({ data, words, state, dispatch }: Props) {
   );
 }
 
-/** The layer chips (shields, kills bands, names) and, behind Filters, the band, shield and ring filters. */
+/** The layers (names; kills once there are gains; shields before the war) and, behind Filters, theirs. */
 export function Chips({ data, words, state, dispatch }: Props) {
   const group = <T extends string>(
     head: string,
-    type: "band" | "shield" | "ring",
+    type: "band" | "shield",
     values: T[],
     label: Record<T, string>,
   ) => (
@@ -177,10 +187,15 @@ export function Chips({ data, words, state, dispatch }: Props) {
       </div>
     </fieldset>
   );
+  const layers = [
+    ...(data.shields ? (["shields"] as const) : []),
+    ...(data.hasGains ? (["kills"] as const) : []),
+    "names" as const,
+  ];
   return (
     <>
       <div className="mt-2 flex flex-wrap gap-2">
-        {(["shields", "bands", "names"] as const).map((key) => (
+        {layers.map((key) => (
           <button
             key={key}
             type="button"
@@ -193,84 +208,165 @@ export function Chips({ data, words, state, dispatch }: Props) {
           </button>
         ))}
       </div>
-      <details className="mt-2">
-        <summary className="tint-button flex min-h-11 cursor-pointer items-center font-semibold text-plum">
-          {words.filters}
-        </summary>
-        {group(words.bandHead, "band", ["more", "fewer", "none", "unknown"], words.bands)}
-        {group(words.shieldHead, "shield", ["on", "not_seen", "unknown"], words.shields)}
-        {data.rings.length > 0 &&
-          group(words.ringHead, "ring", ["near", "mid", "far"], words.rings)}
-      </details>
+      {(data.hasGains || data.shields) && (
+        <details className="mt-2">
+          <summary className="tint-button flex min-h-11 cursor-pointer items-center font-semibold text-plum">
+            {words.filters}
+          </summary>
+          {data.hasGains &&
+            group(words.bandHead, "band", ["more", "fewer", "none", "unknown"], words.bands)}
+          {data.shields &&
+            group(words.shieldHead, "shield", ["on", "not_seen", "unknown"], words.shields)}
+        </details>
+      )}
     </>
   );
 }
 
-/** The tapped member's sheet: their facts in words from the server and the link to their card. */
-export function MemberSheet({ data, words, state, dispatch }: Props) {
-  const d = [...data.dots, ...data.absent].find((m) => m.uid === state.selected);
-  if (!d) return null;
+type Timeline = { key: string; rows: TimelineRow[] | null };
+
+/** The member's timeline: asked for when the sheet opens, and again when a new reading is stored. */
+function MemberTimeline({ data, words, uid }: Pick<Props, "data" | "words"> & { uid: number }) {
+  const { url, event, newest } = data.timeline;
+  const [tries, setTries] = useState(0);
+  const [got, setGot] = useState<Timeline | null>(null);
+  const key = [event, uid, newest, tries].join("|");
+  useEffect(() => {
+    const stop = new AbortController();
+    const ask = async () => {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ event, uid }),
+        signal: stop.signal,
+      });
+      return res.ok ? ((await res.json()) as { rows: TimelineRow[] }).rows : null;
+    };
+    void ask()
+      .catch(() => null)
+      .then((rows) => {
+        if (!stop.signal.aborted) setGot({ key, rows });
+      });
+    return () => stop.abort();
+  }, [url, event, uid, key]);
+  const w = words.timeline;
+  if (got?.key !== key) return <p className="mt-1 text-body-sm">{w.loading}</p>;
+  if (!got.rows)
+    return (
+      <p role="status" className="mt-1 text-body-sm">
+        {w.failed}{" "}
+        <button
+          type="button"
+          className="tint-button inline-flex min-h-11 items-center px-2 font-semibold underline"
+          onClick={() => setTries(tries + 1)}
+        >
+          {w.retry}
+        </button>
+      </p>
+    );
+  return (
+    <>
+      <table className="mt-1 w-full text-body-sm tabular-nums">
+        <thead>
+          <tr className="text-left align-bottom">
+            {[w.reading, w.place].map((head) => (
+              <th key={head} scope="col" className="py-1 pe-2 font-medium">
+                {head}
+              </th>
+            ))}
+            {[w.kills, w.might].map((head) => (
+              <th key={head} scope="col" className="py-1 ps-1 text-right font-medium">
+                {head}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {got.rows.map(([reading, place, kills, might]) => (
+            <tr key={reading} className="border-t border-rule align-top">
+              <th scope="row" className="py-1 pe-2 text-left font-normal whitespace-nowrap">
+                {reading}
+              </th>
+              <td className="py-1 pe-2">{place}</td>
+              <td className="py-1 ps-1 text-right whitespace-nowrap">{kills}</td>
+              <td className="py-1 ps-1 text-right whitespace-nowrap">{might}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="mt-1 text-body-sm text-ink/80">{w.note}</p>
+    </>
+  );
+}
+
+/** A tapped group's members, in name order, each a 44 px button that opens their sheet. */
+function GroupList({ data, state, dispatch }: Omit<Props, "words">) {
+  const go = useReadoutGo();
+  return (
+    <ul className="text-body-sm">
+      {everyone(data).map(
+        (m, i) =>
+          state.group?.includes(m.uid) && (
+            <li key={m.uid} className="border-t border-rule first:border-t-0">
+              <button
+                type="button"
+                className="tint-button flex min-h-11 w-full items-center justify-between gap-3 text-left font-semibold"
+                onClick={() => {
+                  dispatch({ type: "pick", i });
+                  go(i);
+                }}
+              >
+                <bdi translate="no">{m.name}</bdi>
+                <span className="tabular-nums">{m.kills}</span>
+              </button>
+            </li>
+          ),
+      )}
+    </ul>
+  );
+}
+
+/** The sheet a tap opens: a member, or a group to choose one from. One dialog for both, so choosing a
+ * member changes its content and leaves one step back to the map. */
+export function ScenePick({ data, words, state, dispatch }: Props) {
+  const d = everyone(data).find((m) => m.uid === state.selected);
+  if (!d && !state.group) return null;
   return (
     <Sheet
       labelledBy="kvk-map-sheet"
-      title={<bdi translate="no">{d.name}</bdi>}
+      title={
+        d ? <bdi translate="no">{d.name}</bdi> : fill(words.group, { n: state.group?.length ?? 0 })
+      }
       words={words.sheet}
       onCancel={() => dispatch({ type: "close" })}
     >
       <div className="ph-no-capture">
-        <dl className="text-body-sm">
-          {d.facts.map(([label, value]) => (
-            <div
-              key={label}
-              className="flex justify-between gap-3 border-t border-rule py-2 first:border-t-0"
-            >
-              <dt className="shrink-0 text-ink/80">{label}</dt>
-              <dd className="text-right font-semibold tabular-nums">{value}</dd>
-            </div>
-          ))}
-        </dl>
-        {d.timeline.length > 0 && (
+        {d ? (
           <>
+            <dl className="text-body-sm">
+              {d.facts.map(([label, value]) => (
+                <div
+                  key={label}
+                  className="flex justify-between gap-3 border-t border-rule py-2 first:border-t-0"
+                >
+                  <dt className="shrink-0 text-ink/80">{label}</dt>
+                  <dd className="text-right font-semibold tabular-nums">{value}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="text-body-sm">{words.note}</p>
             <h3 className="mt-3 font-semibold">{words.timeline.head}</h3>
-            <table className="mt-1 w-full text-body-sm tabular-nums">
-              <thead>
-                <tr className="text-left">
-                  <th scope="col" className="py-1 font-medium">
-                    {words.timeline.reading}
-                  </th>
-                  <th scope="col" className="py-1 font-medium">
-                    {words.timeline.place}
-                  </th>
-                  <th scope="col" className="py-1 text-right font-medium">
-                    {words.timeline.kills}
-                  </th>
-                  <th scope="col" className="py-1 text-right font-medium">
-                    {words.timeline.might}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {d.timeline.map(([reading, place, kills, might]) => (
-                  <tr key={reading} className="border-t border-rule">
-                    <th scope="row" className="py-1 pe-2 text-left font-normal">
-                      {reading}
-                    </th>
-                    <td className="py-1 pe-2">{place}</td>
-                    <td className="py-1 text-right">{kills}</td>
-                    <td className="py-1 text-right">{might}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <p className="mt-1 text-body-sm text-ink/80">{words.timeline.note}</p>
+            <MemberTimeline key={d.uid} data={data} words={words} uid={d.uid} />
+            <a
+              href={d.href}
+              className="mt-2 inline-flex min-h-11 items-center font-semibold text-plum underline underline-offset-4"
+            >
+              {words.card}
+            </a>
           </>
+        ) : (
+          <GroupList {...{ data, state, dispatch }} />
         )}
-        <a
-          href={d.href}
-          className="mt-2 inline-flex min-h-11 items-center font-semibold text-plum underline underline-offset-4"
-        >
-          {words.card}
-        </a>
       </div>
     </Sheet>
   );

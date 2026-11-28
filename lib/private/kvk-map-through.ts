@@ -1,103 +1,120 @@
-// The officers' KvK map through the event (owner, 2026-11-28): which reading the address asks for, its
-// members' places with their kills at Start and then, and each member's steps from reading to reading. Pure;
-// lib/private/kvk-map.ts draws the map from it. A place is where a member was at a reading, never where
-// they fought (D75).
-import type {
-  EventEndPlaces,
-  EventReading,
-  EventReadings,
-  ReadingMember,
-} from "../repo/event-readings";
+// The officers' KvK map through one event: which reading the address asks for, its members with their last
+// known places and kills, and one member's steps from reading to reading. Pure; lib/private/kvk-map.ts adds
+// the rest. A place is the tracker's last known place, which can be hours old: never where a member was at
+// the reading, where a kill happened or whether they fought (D163 amendment 2026-11-28f, D75).
+import type { EventReading, ReadingMember } from "../repo/event-readings";
 
-/** A member at one reading: the place (null: not read at this time) and the changes since their previous
- * reading that sent the figure; null at the first such reading or when this one sent none. */
+/** Why a member has no marker: the reading has them but stored no place, or did not read them. */
+export type Unplaced = "noPlace" | "notRead";
+
+export type LastKnownPlace = { x: number; y: number } | Unplaced;
+
+/** A member at the chosen reading. */
+export interface ThroughMember {
+  uid: number;
+  name: string;
+  place: LastKnownPlace;
+  /** Kills gained since Start, and since their previous reading with kills; null when not known. */
+  gain: number | null;
+  sincePrev: number | null;
+}
+
+/** One member at one reading: the changes are since their previous reading that sent the figure. */
 export interface KvkStep {
   kind: EventReading["kind"];
   at: Date;
-  x: number | null;
-  y: number | null;
+  place: LastKnownPlace;
   gain: number | null;
   might: number | null;
 }
 
 export interface KvkThrough {
-  /** The KvK is still running: the newest reading is the default, not an End. */
-  live: boolean;
-  /** The alliance's Start was read: the baseline of kills since Start. */
-  startRead: boolean;
   /** Start, the samples, End; `key` is the address's `reading`. */
   readings: { kind: EventReading["kind"]; at: Date; key: string }[];
   chosen: number;
-  /** The event's members with no place at the chosen reading, in name order. */
-  notRead: { uid: number; name: string }[];
-  /** Per uid: kills gained since their previous reading, at the chosen one. */
-  sincePrev: Map<number, number | null>;
-  /** Per uid: one step per reading. */
-  steps: Map<number, KvkStep[]>;
+  /** False when the address names a reading this event does not have. */
+  found: boolean;
+  /** The Start's read time when it read the alliance: the baseline of kills since Start. */
+  startAt: Date | null;
+  /** Everyone any reading of the event read, in name order. */
+  members: ThroughMember[];
+  /** The gainers' median at each member's newest known gain: one value for every reading. */
+  median: number | null;
+  /** Some reading of this event stored a place. */
+  anyPlace: boolean;
 }
 
 /** A reading's key in the address: "start", "end", or a sample's slot as an ISO time. */
 const readingKey = (r: EventReading) => (r.kind === "sample" ? r.at.toISOString() : r.kind);
 
-/** One member's steps; `at` holds their row at each reading. */
-function stepsOf(readings: EventReading[], at: (ReadingMember | undefined)[]): KvkStep[] {
-  const change = (key: "kills" | "power", i: number) => {
-    const now = at[i]?.[key] ?? null;
-    const before = at.slice(0, i).findLast((m) => (m?.[key] ?? null) !== null)?.[key] ?? null;
-    return now === null || before === null ? null : now - before;
-  };
-  return readings.map((r, i) => {
-    const gain = change("kills", i);
-    return {
-      kind: r.kind,
-      at: r.at,
-      x: at[i]?.x ?? null,
-      y: at[i]?.y ?? null,
-      gain: gain === null ? null : Math.max(0, gain),
-      might: change("power", i),
-    };
-  });
+const placeOf = (m: ReadingMember | undefined): LastKnownPlace =>
+  !m ? "notRead" : m.x === null || m.y === null ? "noPlace" : { x: m.x, y: m.y };
+
+const clamped = (n: number | null) => (n === null ? null : Math.max(0, n));
+
+/** The change of one figure at reading `i` since the newest earlier one that sent it. */
+function changeAt(at: (ReadingMember | undefined)[], key: "kills" | "power", i: number) {
+  const now = at[i]?.[key] ?? null;
+  const before = at.slice(0, i).findLast((m) => (m?.[key] ?? null) !== null)?.[key] ?? null;
+  return now === null || before === null ? null : now - before;
 }
 
-/** The reading `key` names (the newest when it names none: the End once it is stored): its places, as the map draws them, and the steps. */
-export function throughOf(
-  ev: EventReadings,
-  key: string | null,
-): { places: EventEndPlaces; through: KvkThrough } {
-  const { readings } = ev;
-  const found = readings.findIndex((r) => readingKey(r) === key);
-  const chosen = found < 0 ? readings.length - 1 : found;
+/** One member's timeline: a step per reading; null when no reading of the event has them. */
+export function stepsOf(readings: EventReading[], uid: number): KvkStep[] | null {
+  const at = readings.map((r) => r.members?.find((m) => m.uid === uid));
+  if (!at.some(Boolean)) return null;
+  return readings.map((r, i) => ({
+    kind: r.kind,
+    at: r.at,
+    place: placeOf(at[i]),
+    gain: clamped(changeAt(at, "kills", i)),
+    might: changeAt(at, "power", i),
+  }));
+}
+
+function medianOf(gains: (number | null)[]): number | null {
+  const up = gains.filter((g) => g !== null && g > 0) as number[];
+  up.sort((a, b) => a - b);
+  return up[Math.floor((up.length - 1) / 2)] ?? null;
+}
+
+/** The event at the reading `key` names, or at its newest one; null with no reading. */
+export function throughOf(readings: EventReading[], key: string | null): KvkThrough | null {
+  if (readings.length === 0) return null;
+  const asked = readings.findIndex((r) => readingKey(r) === key);
+  const chosen = asked < 0 ? readings.length - 1 : asked;
   const byUid = readings.map((r) => new Map((r.members ?? []).map((m) => [m.uid, m])));
-  const members = readings[chosen]?.members ?? [];
-  const places = members.flatMap(({ uid, name, x, y, kills }) =>
-    x === null || y === null
-      ? []
-      : [{ uid, name, x, y, before: byUid[0]?.get(uid)?.kills ?? null, after: kills }],
-  );
+  const start = readings[0]?.kind === "start" && readings[0].members ? readings[0] : null;
+  const gainAt = (uid: number, i: number) => {
+    const before = start ? (byUid[0]?.get(uid)?.kills ?? null) : null;
+    const now = byUid[i]?.get(uid)?.kills ?? null;
+    return clamped(now === null || before === null ? null : now - before);
+  };
   // Each member's newest name.
   const names = new Map(readings.flatMap((r) => (r.members ?? []).map((m) => [m.uid, m.name])));
-  const steps = new Map(
-    [...names.keys()].map((uid) => [
-      uid,
-      stepsOf(
-        readings,
-        byUid.map((m) => m.get(uid)),
-      ),
-    ]),
-  );
-  const placed = new Set(places.map((p) => p.uid));
+  const newestGain = (uid: number) =>
+    readings.reduce<number | null>((last, _, i) => gainAt(uid, i) ?? last, null);
   return {
-    places: { at: ev.at, endAt: ev.endAt, places, unplaced: members.length - places.length },
-    through: {
-      live: ev.live !== null,
-      startRead: (readings[0]?.members ?? null) !== null,
-      readings: readings.map((r) => ({ kind: r.kind, at: r.at, key: readingKey(r) })),
-      chosen,
-      notRead: [...names]
-        .flatMap(([uid, name]) => (placed.has(uid) ? [] : [{ uid, name }]))
-        .sort((a, b) => a.name.localeCompare(b.name)),
-      sincePrev: new Map([...steps].map(([uid, s]) => [uid, s[chosen]?.gain ?? null])),
-      steps,
-    },
+    readings: readings.map((r) => ({ kind: r.kind, at: r.at, key: readingKey(r) })),
+    chosen,
+    found: key === null || asked >= 0,
+    startAt: start?.at ?? null,
+    members: [...names]
+      .map(([uid, name]) => ({
+        uid,
+        name,
+        place: placeOf(byUid[chosen]?.get(uid)),
+        gain: gainAt(uid, chosen),
+        sincePrev: clamped(
+          changeAt(
+            byUid.map((m) => m.get(uid)),
+            "kills",
+            chosen,
+          ),
+        ),
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name)),
+    median: medianOf([...names.keys()].map(newestGain)),
+    anyPlace: readings.some((r) => r.members?.some((m) => m.x !== null && m.y !== null)),
   };
 }

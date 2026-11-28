@@ -7,7 +7,6 @@ import { TEST_ENV } from "../app-context.test-helpers";
 import type { Db } from "../db";
 import { openTestDb, truncateAll } from "../db.test-helpers";
 import { findBlockedKeys } from "../queries/blocked-keys";
-import { saveCastle } from "../repo/workspaces";
 import {
   allianceSnapshots,
   dailyRosters,
@@ -123,8 +122,6 @@ describe("kvkDebriefView", () => {
         })),
       );
     }
-    await saveCastle(db, ids.ours, { x: 100, y: 100 });
-    await saveCastle(db, ids.theirs, { x: 999, y: 999 });
   });
 
   /** A public scheduled event at `at` with a Start and an End for both alliances. */
@@ -175,7 +172,7 @@ describe("kvkDebriefView", () => {
     }
   }
 
-  it("builds Thanks, Roll call, Map and Recovery from the stored KvK; no opponent with none set", async () => {
+  it("builds Thanks, Roll call and Recovery from the stored KvK; no opponent with none set", async () => {
     const d = await kvkDebriefView(db, access(), NOW, { cfg: CFG, matchup: true });
     expect(d?.day).toBe("2026-11-21");
     expect(d?.thanks).toEqual([
@@ -184,11 +181,6 @@ describe("kvkDebriefView", () => {
     ]);
     expect([d?.counted, d?.gained]).toEqual([3, 40]);
     expect(d?.rollCall).toEqual({ shield: ["Invented 1"], wall: ["Invented 3"] });
-    expect(d?.bands).toEqual([
-      { band: "near", members: 1, kills: 30 },
-      { band: "mid", members: 1, kills: 0 },
-      { band: "far", members: 1, kills: 10 },
-    ]);
     expect(d?.recovery).toMatchObject({
       day: "2026-11-21",
       before: 3000,
@@ -276,7 +268,7 @@ describe("kvkDebriefView", () => {
       them: { kills: 20, might: -200, members: 1 },
     });
     const card = debriefCard(d, { t: WORKSPACE_DICTIONARIES.en, language: "en" });
-    expect(card.sections[4]).toEqual({
+    expect(card.sections[3]).toEqual({
       head: "Opponent",
       lines: ["Raid opponent RIV (S328), Start to End of the raid:"],
       rows: [
@@ -296,13 +288,11 @@ describe("kvkDebriefView", () => {
     ).toBeNull();
   });
 
-  it("reads only the own alliance: its members, its Raid prep marks and its castle point", async () => {
+  it("reads only the own alliance: its members and its Raid prep marks", async () => {
     const d = await kvkDebriefView(db, access(), NOW, { cfg: CFG, matchup: true });
     expect(JSON.stringify(d)).not.toContain("Theirs");
     // Bravo's ✓ marks for uid 2 are not ours; ours has a ✗ for it and no wall mark.
     expect(d?.rollCall?.wall).toEqual(["Invented 3"]);
     expect(d?.rollCall?.shield).toEqual(["Invented 1"]);
-    // Our castle point (100, 100), not Bravo's: the nearest member is the one at (101, 101).
-    expect(d?.bands?.[0]).toEqual({ band: "near", members: 1, kills: 30 });
   });
 });

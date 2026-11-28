@@ -2,7 +2,7 @@
 
 // Insights → KvK's map (issue 791): the optional castle point officers type in, two whole numbers on the
 // game map's grid, saved for the workspace; "Remove point" clears it. A save refreshes the page, so the map
-// and its near/mid/far rows come from the stored point. A refusal or no answer says so and keeps what was
+// draws the castle at the stored point; with none it draws the grid's default. A refusal or no answer says so and keeps what was
 // typed. The point is not sent anywhere else: no analytics event carries it.
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -13,7 +13,7 @@ import type { WorkspaceDictionary } from "@/lib/private/dictionary";
 
 import { RefusalLine, SIGNED_OUT } from "./SignedOut";
 
-const whole = (text: string) => (/^\d{1,3}$/.test(text.trim()) ? Number(text.trim()) : null);
+const whole = (text: string) => (/^\d{1,4}$/.test(text.trim()) ? Number(text.trim()) : null);
 
 export function KvkCastleForm(props: {
   slug: string;
@@ -69,7 +69,7 @@ export function KvkCastleForm(props: {
             <input
               inputMode="numeric"
               autoComplete="off"
-              maxLength={3}
+              maxLength={4}
               value={value}
               onChange={(e) => set(e.target.value)}
               className={`${FIELD} w-24 text-[16px] tabular-nums`}
