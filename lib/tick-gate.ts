@@ -194,7 +194,7 @@ export async function tickMayBeDue(ctx: AppContext, db: Db): Promise<boolean> {
   if (await resetMayBeDue(ctx, db, now)) return true;
   // Issue 861: the raid opponent's Start and End reads (Saturday and Sunday 00:00 ST by default).
   if (await raidMayBeDue(ctx, db, now)) return true;
-  // Issue 789: the one-off /v1 discovery's window (2026-11-29 02:30 ST); removed by a follow-up PR.
+  // Issue 789: the one-off /v1 discovery's window (2026-11-28 18:45–21:45 ST); removed by a follow-up PR.
   if (apiProbeDue(now, ctx.env)) return true;
   // Issue 857: the one-off language probe (2026-11-29 14:52–16:45 UTC); removed by a follow-up PR.
   if (languageProbeDue(now)) return true;

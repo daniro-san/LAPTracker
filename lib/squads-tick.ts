@@ -65,7 +65,7 @@ export async function squadsBatch(
       await shieldTick({ ...deps, origin }, db, startedAt + AFTER_BUDGET_MS);
       // Issue 827: the after-reset check, Saturdays 02:30 ST.
       await shieldReset(deps, db, startedAt + AFTER_BUDGET_MS);
-      // Issue 789: the one-off /v1 discovery of 2026-11-29 02:30 ST; removed by a follow-up PR.
+      // Issue 789: the one-off /v1 discovery of 2026-11-28, 18:45–21:45 ST; removed by a follow-up PR.
       await apiProbe({ ...deps, v1: ctx.v1 }, db, startedAt + AFTER_BUDGET_MS);
       // Issue 857: the one-off language probe, 2026-11-29 14:52–16:22 UTC; removed by a follow-up PR.
       await languageProbe(deps, db, startedAt + AFTER_BUDGET_MS);
