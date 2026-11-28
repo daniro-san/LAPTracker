@@ -19,7 +19,7 @@ Issue #908: every desk view reachable on a phone, and a desk 404.
 
 ## Deviations
 
-- DESIGN.md "Nothing short wraps" says chip rows scroll sideways. This issue asks for the view switch to wrap, so that rule does not hold for `ViewSwitch`. DESIGN.md is not edited here; the section that needs the change is "Layout" > "Nothing short wraps".
+- DESIGN.md "Nothing short wraps" says chip rows scroll sideways. This issue asks for the view switch to wrap, so that rule does not hold for `ViewSwitch`. DESIGN.md "Nothing short wraps" carries a dated note for it.
 
 ## Verified
 
@@ -29,12 +29,12 @@ Issue #908: every desk view reachable on a phone, and a desk 404.
 
 ## Open issues
 
-- Where Notices lives (today a Calendar tab) is the owner's decision; unchanged.
+- Where Notices lives: a persona panel decided it on #908 (2026-11-28 comment). Notices becomes the fifth tab and Follow-up moves into Members' view switch, in a separate PR after this one. This PR leaves Notices where it is (a Calendar tab).
 - The Requests chip inside the switch carries no count; only the Members tab does.
 
 ## Next
 
-- DESIGN.md "Nothing short wraps": note that the Members view switch wraps.
+- The separate PR that makes Notices the fifth tab and moves Follow-up into Members' view switch.
 - Screenshots at 360 px of Members (4 views) and a wrong desk link, for the guide.
 
 What was missing from the task prompt? Nothing blocking; the not-found slug source (no params) had to be worked out.
