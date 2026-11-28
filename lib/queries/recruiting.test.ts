@@ -2,20 +2,18 @@ import { beforeAll, describe, expect, it } from "vitest";
 
 import type { Db } from "../db";
 import { openTestDb } from "../db.test-helpers";
-import { trimRaw } from "../raw-json";
 import { dailyRosters } from "../schema";
 import { findBlockedKeys } from "./blocked-keys";
 import { recruitingAlliances } from "./recruiting";
 
 /** An upstream /v1/alliances body as the daily read stores it, members and their private fields included. */
-const body = (memberCount: number, join: Record<string, unknown>) =>
-  trimRaw({
-    member_count: memberCount,
-    capacity: 100,
-    leader_id: 999,
-    join,
-    members: [{ uid: 1, nick_name: "Pip", x: 1, y: 2, online: true, daily_tech: 5, active: 3 }],
-  });
+const body = (memberCount: number, join: Record<string, unknown>) => ({
+  member_count: memberCount,
+  capacity: 100,
+  leader_id: 999,
+  join,
+  members: [{ uid: 1, nick_name: "Pip", x: 1, y: 2, online: true, daily_tech: 5, active: 3 }],
+});
 
 async function daily(db: Db, day: string, unionId: number, raw: unknown) {
   await db.insert(dailyRosters).values({

@@ -6,7 +6,7 @@ import { T0 } from "./collector.test-helpers";
 import type { Db } from "./db";
 import { openTestDb, truncateAll } from "./db.test-helpers";
 import { suggestTags } from "./opponent-suggest";
-import { claimSuggestion, saveOpponent, SUGGEST_STALE_AFTER_MS } from "./repo/kvk";
+import { claimSuggestion, saveOpponent, SUGGEST_STALE_AFTER_MS, suggestionsAt } from "./repo/kvk";
 import { events, snapshots } from "./schema";
 import { kvkOpponents, kvkReads, kvkSuggestions } from "./schema-kvk";
 import { fetchRanks } from "./sources/internal";
@@ -25,6 +25,7 @@ const board = (over: Partial<RanksBoard> = {}): RanksBoard => ({
   power: new Map(IDS.map((id, i) => [id, 9_000_000_000 - i * 100_000_000])),
   kills: new Map(IDS.map((id) => [id, 50_000_000])),
   labels: new Map(IDS.map((id, i) => [id, { tag: `Z${i}`, name: `Zephyr ${i}`, badgeId: 105 }])),
+  raw: { unknown_board_field: "kept" },
   ...over,
 });
 
@@ -106,6 +107,7 @@ describe("suggestTags (D155)", () => {
     );
     const [row] = await rows(db);
     expect(row?.status).toBe("read");
+    expect(row?.rawJson).toEqual({ unknown_board_field: "kept" });
     // Z2..Z16: the two untaggable ones are skipped, the 17th–20th by might never appear.
     expect(row?.alliances?.map((a) => a.tag)).toEqual(
       Array.from({ length: 15 }, (_, i) => `Z${i + 2}`),
@@ -175,7 +177,7 @@ describe("suggestTags (D155)", () => {
     expect(await rows(db)).toEqual([]);
   });
 
-  it("stores only each alliance's tag, name and might, never a player's row of the board", async () => {
+  it("stores the full board (D170) but reads only each alliance's tag, name and might, never a player's row", async () => {
     stubSourceEnv();
     const body = readFixture("ranks-325-20261104T201831Z/ranks.json").replace(
       '"sid":325',
@@ -183,7 +185,11 @@ describe("suggestTags (D155)", () => {
     );
     mockFetch(respond(body));
     expect(await suggestTags({ internal: { fetchRanks } }, db, WAR, NOW, false)).toBe("read");
-    const [row] = await rows(db);
+    const [full] = await rows(db);
+    expect(full?.rawJson).toEqual(JSON.parse(body));
+    // What /admin's card reads.
+    const [row] = await suggestionsAt(db, [WAR]);
+    expect(row?.alliances?.length).toBeGreaterThan(0);
     for (const a of row?.alliances ?? [])
       expect(Object.keys(a).sort()).toEqual(["name", "power", "tag"]);
     const players = (

@@ -70,7 +70,7 @@ export async function fetchAlliance(id: UnionId): Promise<AllianceSnapshotInput>
 
 export async function fetchRanks(server: number): Promise<RanksBoard> {
   const response = await get(`/servers/catalog/${server}/ranks`);
-  const { data } = await readBody(response, ranksSchema, "internal.schema");
+  const { data, raw } = await readBody(response, ranksSchema, "internal.schema");
   const power = data.boards.find((b) => b.slug === "alliance_power");
   const kills = data.boards.find((b) => b.slug === "alliance_kills");
   if (!power || !kills)
@@ -90,5 +90,6 @@ export async function fetchRanks(server: number): Promise<RanksBoard> {
     power: toMap(power),
     kills: toMap(kills),
     labels,
+    raw,
   };
 }

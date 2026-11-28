@@ -27,7 +27,7 @@ describe("runSnapshot", () => {
         quota: { limit: 1000, used: 100 + (id % 7), remaining: 900 - (id % 7) },
       }),
     );
-    const { deps, repo } = makeDeps(v1, fakeInternal(), []);
+    const { deps, repo, boards } = makeDeps(v1, fakeInternal(), []);
 
     const summary = await runSnapshot(EVENT_ID, "before", deps);
 
@@ -48,12 +48,14 @@ describe("runSnapshot", () => {
     expect(first?.members).toHaveLength(3);
     expect(first?.row.raw).toEqual({
       union_id: FIRST,
-      // The alliance's statement stays (D128); server_badge_url, quota and frame_url go.
+      // The full answer (D170), less `quota`.
       bulletin: "free text",
       declaration: "free text",
       badge_url: "u",
-      members: [{ uid: 1, avatar_url: "u", x: 1 }],
+      server_badge_url: "u",
+      members: [{ uid: 1, avatar_url: "u", frame_url: "u", x: 1 }],
     });
+    expect(boards).toMatchObject([{ server: 325, rawJson: { unknown_board_field: "kept" } }]);
     expect(repo.tables.snapshots[0]?.result?.boardPulledAt).toEqual(ago(T0, minutes(240)));
     expect(repo.tables.snapshots[0]?.result?.quotaRemainingBefore).toBe(1000);
   });

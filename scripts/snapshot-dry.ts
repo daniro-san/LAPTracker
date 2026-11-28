@@ -62,6 +62,7 @@ const summary = await runSnapshot(1, phase, {
   repo,
   logger: consoleLogger,
   now: () => new Date(),
+  keepBoard: () => {},
 });
 
 console.log("\nsummary", summary);

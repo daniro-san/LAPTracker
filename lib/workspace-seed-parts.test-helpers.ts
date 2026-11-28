@@ -272,7 +272,7 @@ export async function seedKeyAndData(db: Db, ws: number, unionId: number, office
   await seedPush(db, ws, officer);
 }
 
-/** D165: a raid opponent and one of its reads. */
+/** D165: a raid opponent and one of its reads, with their full answers (D170). */
 export async function seedRaid(db: Db, ws: number, officer: number) {
   await db.insert(raidOpponents).values({
     workspaceId: ws,
@@ -282,6 +282,7 @@ export async function seedRaid(db: Db, ws: number, officer: number) {
     tag: "ZZZ",
     setBy: officer,
     setAt: SEED_AT,
+    rawJson: { members: [{ x: 98765, y: 54321 }] },
   });
   await db.insert(raidReads).values({
     workspaceId: ws,
@@ -292,6 +293,7 @@ export async function seedRaid(db: Db, ws: number, officer: number) {
     memberUids: [9],
     isFresh: true,
     readAt: SEED_AT,
+    rawJson: { members: [{ x: 98765, y: 54321 }] },
   });
 }
 

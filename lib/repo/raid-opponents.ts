@@ -1,15 +1,22 @@
 // The raid opponent's rows (issue 861, D165): each workspace's opponent of a raid, kept when changed or
 // cleared so Undo needs no call, and the raid's Start and End reads of both sides. Plain reads and writes;
-// the rules are in lib/raid-opponent.ts. Totals and uid, might and kills arrays only: no member name.
+// the rules are in lib/raid-opponent.ts. Reads return totals and uid, might and kills
+// arrays only, never a full answer (D170): no member name.
 import { and, desc, eq, getTableColumns, gte, inArray, isNull, lt, ne, sql } from "drizzle-orm";
 
 import type { Db } from "../db";
 import type { RaidPhase, RaidSideName } from "../raid-opponent";
 import { dailyRosters } from "../schema";
 import { raidOpponents, raidReads, shieldSettings } from "../schema-shield";
+import { codeOnly } from "./write-failed";
 
-export type RaidOpponentRow = typeof raidOpponents.$inferSelect;
-export type RaidReadRow = typeof raidReads.$inferSelect;
+export type RaidOpponentRow = Omit<typeof raidOpponents.$inferSelect, "rawJson">;
+export type RaidReadRow = Omit<typeof raidReads.$inferSelect, "rawJson">;
+
+/** Every column but the full answer (D170), which never leaves the database. */
+const { rawJson: opponentAnswer, ...opponentColumns } = getTableColumns(raidOpponents);
+const { rawJson: readAnswer, ...readColumns } = getTableColumns(raidReads);
+void [opponentAnswer, readAnswer];
 
 const current = (workspaceId: number, saturday: string) =>
   and(
@@ -24,14 +31,17 @@ export async function currentOpponent(
   workspaceId: number,
   saturday: string,
 ): Promise<RaidOpponentRow | null> {
-  const [row] = await db.select().from(raidOpponents).where(current(workspaceId, saturday));
+  const [row] = await db
+    .select(opponentColumns)
+    .from(raidOpponents)
+    .where(current(workspaceId, saturday));
   return row ?? null;
 }
 
 /** Every workspace's opponent of the raid of `saturday`, by workspace: the tick's targets. */
 export async function opponentsOn(db: Db, saturday: string): Promise<Map<number, RaidOpponentRow>> {
   const rows = await db
-    .select()
+    .select(opponentColumns)
     .from(raidOpponents)
     .where(and(eq(raidOpponents.saturday, saturday), isNull(raidOpponents.clearedAt)));
   return new Map(rows.map((r) => [r.workspaceId, r]));
@@ -58,7 +68,9 @@ export async function setOpponent(
   row: Omit<typeof raidOpponents.$inferInsert, "id" | "clearedAt">,
 ): Promise<number | null> {
   const previous = await clearOpponent(db, row.workspaceId, row.saturday, row.setAt);
-  await db.insert(raidOpponents).values(row);
+  await codeOnly("raid_opponents", async () => {
+    await db.insert(raidOpponents).values(row);
+  });
   return previous;
 }
 
@@ -98,7 +110,7 @@ export async function pastOpponents(
   limit: number,
 ): Promise<RaidOpponentRow[]> {
   return db
-    .select()
+    .select(opponentColumns)
     .from(raidOpponents)
     .where(
       and(
@@ -145,17 +157,19 @@ export async function saveRead(
     memberKills?: (number | null)[];
   },
 ): Promise<void> {
-  await db
-    .update(raidReads)
-    .set(patch as Partial<typeof raidReads.$inferInsert>)
-    .where(
-      and(
-        eq(raidReads.workspaceId, key.workspaceId),
-        eq(raidReads.saturday, key.saturday),
-        eq(raidReads.phase, key.phase),
-        eq(raidReads.side, key.side),
-      ),
-    );
+  await codeOnly("raid_reads", async () => {
+    await db
+      .update(raidReads)
+      .set(patch as Partial<typeof raidReads.$inferInsert>)
+      .where(
+        and(
+          eq(raidReads.workspaceId, key.workspaceId),
+          eq(raidReads.saturday, key.saturday),
+          eq(raidReads.phase, key.phase),
+          eq(raidReads.side, key.side),
+        ),
+      );
+  });
 }
 
 /** A stored read as the result reads it: might and kills keep a member's null (D15). */
@@ -177,7 +191,7 @@ export async function readsOf(
   if (saturdays.length === 0) return [];
   const rows = await db
     .select({
-      ...getTableColumns(raidReads),
+      ...readColumns,
       // As text: Drizzle reads a null bigint element as 0, and a null stays null (D15).
       memberPower: sql<(string | null)[] | null>`${raidReads.memberPower}::text[]`,
       memberKills: sql<(string | null)[] | null>`${raidReads.memberKills}::text[]`,

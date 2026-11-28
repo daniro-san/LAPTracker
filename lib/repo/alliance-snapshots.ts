@@ -5,6 +5,7 @@ import type { Db } from "../db";
 import { allianceSnapshots, memberSnapshots, playerFrames } from "../schema";
 import type { AllianceRow, AllianceRowStatus, MemberRow } from "./index";
 import { recordFrames } from "./player-frames";
+import { codeOnly } from "./write-failed";
 
 export async function listAllianceRows(db: Db, snapshotId: number): Promise<AllianceRowStatus[]> {
   return db
@@ -25,17 +26,19 @@ export async function insertAllianceRow(
   members: MemberRow[],
 ): Promise<void> {
   const { raw, ...fields } = row;
-  await db.transaction(async (tx) => {
-    const [inserted] = await tx
-      .insert(allianceSnapshots)
-      .values({ ...fields, snapshotId, rawJson: raw ?? null })
-      .returning({ id: allianceSnapshots.id });
-    if (!inserted || members.length === 0) return;
-    await tx
-      .insert(memberSnapshots)
-      .values(members.map((m) => ({ ...m, allianceSnapshotId: inserted.id })));
-    await recordFrames(tx, members, row.sourceUpdatedAt);
-  });
+  const write = () =>
+    db.transaction(async (tx) => {
+      const [inserted] = await tx
+        .insert(allianceSnapshots)
+        .values({ ...fields, snapshotId, rawJson: raw ?? null })
+        .returning({ id: allianceSnapshots.id });
+      if (!inserted || members.length === 0) return;
+      await tx
+        .insert(memberSnapshots)
+        .values(members.map((m) => ({ ...m, allianceSnapshotId: inserted.id })));
+      await recordFrames(tx, members, row.sourceUpdatedAt);
+    });
+  await codeOnly("alliance_snapshots", write);
 }
 
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
@@ -55,14 +58,16 @@ function placesOf(raw: unknown): Map<number, { x: number | null; y: number | nul
 }
 
 /** A sample's row (D69): the members as D60's parallel arrays (a null power or kills stays null, D15), with
- * their map places (D163), no member_snapshots rows and no raw_json. An error row has no arrays. */
+ * their map places (D163) and the full answer in raw_json (D170), no member_snapshots rows. An error row
+ * has no arrays and no answer. */
 export async function insertSampleRow(
   db: Db,
   snapshotId: number,
   row: AllianceRow,
   members: MemberRow[],
 ): Promise<void> {
-  const at = placesOf(row.raw);
+  const { raw, ...fields } = row;
+  const at = placesOf(raw);
   const arrays = row.error === null && {
     memberUids: members.map((m) => m.uid),
     memberNames: members.map((m) => m.name),
@@ -72,8 +77,10 @@ export async function insertSampleRow(
     memberX: members.map((m) => at.get(m.uid)?.x ?? null) as number[],
     memberY: members.map((m) => at.get(m.uid)?.y ?? null) as number[],
   };
-  // `row.raw` names no column, so the insert drops it; raw_json stays null.
-  await db.insert(allianceSnapshots).values({ ...row, snapshotId, rawJson: null, ...arrays });
+  const values = { ...fields, snapshotId, rawJson: raw ?? null, ...arrays };
+  await codeOnly("alliance_snapshots", async () => {
+    await db.insert(allianceSnapshots).values(values);
+  });
 }
 
 /** Used only by a forced re-run, which collects the whole snapshot again. */

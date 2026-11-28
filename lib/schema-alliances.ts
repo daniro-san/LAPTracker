@@ -7,6 +7,7 @@
 //   written once by the first tick of that day's read (the insert is the claim).
 // - `alliance_lookups`: "Get today's details" for an alliance outside the daily read, one row per alliance and
 //   server day (the insert is the claim), so the whole site makes at most one call per alliance a day.
+// - `ranks_board_reads`: each answer of our server's ranks board, in full (D170). No read selects it.
 import { sql } from "drizzle-orm";
 import {
   bigint,
@@ -14,8 +15,10 @@ import {
   date,
   index,
   integer,
+  jsonb,
   pgTable,
   primaryKey,
+  serial,
   text,
   timestamp,
 } from "drizzle-orm/pg-core";
@@ -53,6 +56,14 @@ export const allianceBoard = pgTable(
     index("alliance_board_union_idx").on(t.unionId),
   ],
 );
+
+/** One answer of our server's board: the day's read, or a Before's or After's cross-check. */
+export const ranksBoardReads = pgTable("ranks_board_reads", {
+  id: serial("id").primaryKey(),
+  server: integer("server").notNull(),
+  readAt: tstz("read_at").notNull(),
+  rawJson: jsonb("raw_json").notNull(),
+});
 
 export const trackedSets = pgTable(
   "tracked_sets",
