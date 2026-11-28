@@ -25,3 +25,7 @@ Why: the owner, in chat on 2026-11-28: "para com esse baguio de privacidade do m
 - **Release:** behind a flag (D91), off until the owner turns it on.
 
 Every other use of amendment 2026-11-28c stands.
+
+**Amendment 2026-11-28e (owner, in chat): any End ends the KvK.** The owner, 2026-11-28: "pode botar pra mostrar quando o end for adiantado tbm, qualquer sinal de end pode considerar como acabou, seja manual ou o scheduled". This replaces one condition of amendment 2026-11-28d: the read no longer waits for the stored `after_at`. Places show as soon as the event's End (the After of its last window, D160) has finished as `complete` or `partial`, whether the tick ran it on schedule or someone ran it early from /admin. Running the End early is therefore what publishes the places, so it is run only when the fight is over.
+
+Every other limit of 2026-11-28d stands. While an End is `running` (a re-run included), is `failed` or never ran, no place is shown. Places are never public before an End has finished. Until then they stay on the desk, live and for the own alliance only (owner, same day: "pode ficar pra depois do end. se na desk tiver como ter ao vivo seria legal").
