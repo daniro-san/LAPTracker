@@ -20,6 +20,7 @@ export const uk = {
     allEvents: "Усі події",
     latest: "остання",
     manualRound: "Ручний раунд",
+    unnamedEvent: "Подія · {day}",
     breadcrumb: "Навігація",
     home: "Журнал",
     skip: "Перейти до журналу",
@@ -336,6 +337,8 @@ export const uk = {
     next: "Наступний альянс",
   },
   alliancePage: {
+    inEvent: "Подія: {event}",
+    alliancePage: "Сторінка альянсу",
     server: "Сервер",
     serverRank: "Рейтинг сервера",
     growth: "Зростання",

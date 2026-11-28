@@ -15,6 +15,7 @@ import { fill } from "@/lib/words";
 
 import { DetailTable, rankCell, type RankPair } from "./DetailLines";
 import { EmptyState } from "./EmptyState";
+import { unnamedEvent } from "./EventLabel";
 import { allianceLabel, changeText, hhmmOn, onTwoDays, type Clock } from "./format";
 import { requestCopy } from "./locale";
 import { Delta, Num, Rank } from "./Num";
@@ -125,7 +126,7 @@ function RowLead({
           href={`/events/${r.eventId}/alliances/${r.unionId}`}
           className="min-w-0 break-words font-subhead text-display-sm leading-tight"
         >
-          {title ?? clock.weekday(r.eventAtUtc)}
+          {title ?? unnamedEvent(r.eventAtUtc, clock, copy)}
         </TextLink>
       </div>
       {title && <div className={`text-sm ${MUTED}`}>{clock.weekday(r.eventAtUtc)}</div>}

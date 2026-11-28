@@ -20,6 +20,7 @@ export const sv = {
     allEvents: "Alla event",
     latest: "senaste",
     manualRound: "Manuell omgång",
+    unnamedEvent: "Event · {day}",
     breadcrumb: "Sökväg",
     home: "Logg",
     skip: "Hoppa till loggen",
@@ -282,6 +283,8 @@ export const sv = {
     next: "Nästa allians",
   },
   alliancePage: {
+    inEvent: "I {event}",
+    alliancePage: "Allianssida",
     server: "Server",
     serverRank: "Serverrankning",
     growth: "Tillväxt",

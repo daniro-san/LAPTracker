@@ -2,6 +2,10 @@
 // facts, the growth card (shared with the player page, issue 824) and the member list. Public: translated like
 // the rest of the public pages (lib/i18n).
 export const alliancePageCopy = {
+  /** The head's link to this alliance's page for the newest event that read it. `{event}`: the event's label. */
+  inEvent: "In {event}",
+  /** The event's alliance page head's link to the alliance's own page. */
+  alliancePage: "Alliance page",
   /** A head fact: the game server's number (`325`). */
   server: "Server",
   /** A head fact: the alliance's place by might on the server's ranks board (`#2`). */

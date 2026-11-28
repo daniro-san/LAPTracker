@@ -20,6 +20,7 @@ export const idID = {
     allEvents: "Semua event",
     latest: "terbaru",
     manualRound: "Ronde manual",
+    unnamedEvent: "Event · {day}",
     breadcrumb: "Jejak",
     home: "Buku",
     skip: "Lewati ke buku",
@@ -343,6 +344,8 @@ export const idID = {
     next: "Aliansi berikutnya",
   },
   alliancePage: {
+    inEvent: "Di {event}",
+    alliancePage: "Halaman aliansi",
     server: "Server",
     serverRank: "Peringkat server",
     growth: "Pertumbuhan",

@@ -20,6 +20,7 @@ export const ru = {
     allEvents: "Все события",
     latest: "последнее",
     manualRound: "Ручной раунд",
+    unnamedEvent: "Событие · {day}",
     breadcrumb: "Навигация",
     home: "Журнал",
     skip: "Перейти к журналу",
@@ -336,6 +337,8 @@ export const ru = {
     next: "Следующий альянс",
   },
   alliancePage: {
+    inEvent: "В {event}",
+    alliancePage: "Страница альянса",
     server: "Сервер",
     serverRank: "Место сервера",
     growth: "Рост",

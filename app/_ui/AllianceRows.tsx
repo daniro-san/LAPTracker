@@ -14,15 +14,8 @@ import { AllianceBadge } from "./Pictures";
 
 const MUTED = "text-ink/70";
 
-/** Where a row goes: the alliance's page in the home event when it is there, else its own page. */
-export const allianceHref = (
-  unionId: number,
-  inHome: ReadonlySet<number>,
-  homeId: number | null,
-) =>
-  homeId !== null && inHome.has(unionId)
-    ? `/events/${homeId}/alliances/${unionId}`
-    : `/alliances/${unionId}`;
+/** Where a row goes: the alliance's page, for every row (issue 898); its head links on to the event. */
+export const allianceHref = (unionId: number) => `/alliances/${unionId}`;
 
 /** One group of the list: `#n`, the emblem and the name (a link), then might and kills. */
 export function AllianceRows({

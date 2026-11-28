@@ -20,6 +20,7 @@ export const vi = {
     allEvents: "Tất cả sự kiện",
     latest: "mới nhất",
     manualRound: "Vòng thủ công",
+    unnamedEvent: "Sự kiện · {day}",
     breadcrumb: "Đường dẫn",
     home: "Sổ",
     skip: "Đến phần sổ",
@@ -335,6 +336,8 @@ export const vi = {
     next: "Liên minh sau",
   },
   alliancePage: {
+    inEvent: "Trong {event}",
+    alliancePage: "Trang liên minh",
     server: "Máy chủ",
     serverRank: "Hạng máy chủ",
     growth: "Tăng trưởng",

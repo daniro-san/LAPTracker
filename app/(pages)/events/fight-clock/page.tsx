@@ -10,7 +10,7 @@ import Link from "next/link";
 import { DrillPath } from "@/app/_ui/charts/DrillPath";
 import { Readout, ReadoutLink } from "@/app/_ui/charts/Readout";
 import { loadFightClock } from "@/app/_ui/event-page";
-import { eventTitle, EventLabel } from "@/app/_ui/EventLabel";
+import { eventLabel, eventTitle, EventLabel } from "@/app/_ui/EventLabel";
 import { allianceLabel, type Clock } from "@/app/_ui/format";
 import { LIVE_DURING_ID } from "@/app/_ui/LiveProgress";
 import { PulseLegend } from "@/app/_ui/LivePulse";
@@ -55,12 +55,20 @@ function offText(off: OffReason, min: number, clock: Clock, copy: Dictionary): s
   }
 }
 
-function Heading({ event, clock }: { event: FightClockEvent; clock: Clock }) {
+function Heading({
+  event,
+  clock,
+  copy,
+}: {
+  event: FightClockEvent;
+  clock: Clock;
+  copy: Dictionary;
+}) {
   const title = eventTitle(event);
   return (
     <span className="flex flex-wrap items-baseline gap-x-2">
       <span className="font-medium">
-        <EventLabel event={event} clock={clock} />
+        <EventLabel event={event} clock={clock} copy={copy} />
       </span>
       {title && <span className="text-body-sm text-ink/70">{clock.weekday(event.eventAtUtc)}</span>}
     </span>
@@ -151,7 +159,7 @@ function SlotLinks({ event, columns, v }: { event: FightClockEvent; columns: Col
 function OffRow({ event, v }: { event: FightClockEvent; v: View }) {
   return (
     <li className="rounded-sm border border-dashed border-rule px-3 py-2 text-ink/70">
-      <Heading event={event} clock={v.clock} />
+      <Heading event={event} clock={v.clock} copy={v.copy} />
       <p className="text-body-sm">
         {event.off ? offText(event.off, v.everyMin, v.clock, v.copy) : null}
       </p>
@@ -175,14 +183,14 @@ function SampledRow({
   const { everyMin, details, clock, copy, locale } = v;
   const own = event.pulse.clock;
   if (!own) return null;
-  const label = eventTitle(event) ?? clock.weekday(event.eventAtUtc);
+  const label = eventLabel(event, clock, copy);
   return (
     <li id={rowId(event.id)} className="scroll-mt-20 border-b border-rule pb-1">
       <Link
         href={`/events/${event.id}#${LIVE_DURING_ID}`}
         className="tint-button block min-h-11 px-1 py-1"
       >
-        <Heading event={event} clock={clock} />
+        <Heading event={event} clock={clock} copy={copy} />
         <span className="mb-1 block text-body-sm text-ink/70">{copy.ledger.liveDuring} ›</span>
         <span className="mb-2 block text-body-sm tabular-nums">
           {busiestText(own, everyMin, clock, copy, locale)}
@@ -238,7 +246,7 @@ function Strips(props: { events: FightClockEvent[]; columns: Column[]; most: num
   );
   const sampled = events.flatMap((e) =>
     e.pulse.clock && e.pulse.clock.slots.length > 0
-      ? [{ short: eventTitle(e) ?? v.clock.weekday(e.eventAtUtc), clock: e.pulse.clock }]
+      ? [{ short: eventLabel(e, v.clock, v.copy), clock: e.pulse.clock }]
       : [],
   );
   if (sampled.length === 0 || columns.length === 0) return list;

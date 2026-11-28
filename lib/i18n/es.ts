@@ -20,6 +20,7 @@ export const es = {
     allEvents: "Todos los eventos",
     latest: "último",
     manualRound: "Ronda manual",
+    unnamedEvent: "Evento · {day}",
     breadcrumb: "Ruta",
     home: "Registro",
     skip: "Saltar al registro",
@@ -341,6 +342,8 @@ export const es = {
     next: "Alianza siguiente",
   },
   alliancePage: {
+    inEvent: "En {event}",
+    alliancePage: "Pág. alianza",
     server: "Servidor",
     serverRank: "Ranking servidor",
     growth: "Crecimiento",

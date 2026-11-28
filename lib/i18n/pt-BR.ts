@@ -20,6 +20,7 @@ export const ptBR = {
     allEvents: "Todos os eventos",
     latest: "último",
     manualRound: "Rodada manual",
+    unnamedEvent: "Evento · {day}",
     breadcrumb: "Navegação",
     home: "Registro",
     skip: "Pular para o registro",
@@ -337,6 +338,8 @@ export const ptBR = {
     next: "Próxima aliança",
   },
   alliancePage: {
+    inEvent: "Em {event}",
+    alliancePage: "Página da aliança",
     server: "Servidor",
     serverRank: "Ranking",
     growth: "Crescimento",

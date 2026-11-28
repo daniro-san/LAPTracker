@@ -83,7 +83,7 @@ export function Kind({ r, clock, copy }: { r: ProgressReading; clock: Clock; cop
   if (!r.event) return <>{copy.history.daily}</>;
   return (
     <>
-      <EventLabel event={r.event} clock={clock} /> ·{" "}
+      <EventLabel event={r.event} clock={clock} copy={copy} /> ·{" "}
       {r.event.phase === "before" ? copy.status.start : copy.status.end}
     </>
   );

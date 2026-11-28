@@ -20,6 +20,7 @@ export const nl = {
     allEvents: "Alle events",
     latest: "nieuwste",
     manualRound: "Handmatige ronde",
+    unnamedEvent: "Event · {day}",
     breadcrumb: "Kruimelpad",
     home: "Logboek",
     skip: "Naar het logboek",
@@ -340,6 +341,8 @@ export const nl = {
     next: "Volgende alliantie",
   },
   alliancePage: {
+    inEvent: "In {event}",
+    alliancePage: "Alliantiepagina",
     server: "Server",
     serverRank: "Serverrang",
     growth: "Groei",
