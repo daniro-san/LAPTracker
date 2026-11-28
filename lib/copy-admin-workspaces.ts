@@ -146,7 +146,7 @@ export const workspacesAdminCopy = {
   /** The Discord section: the app's three message commands, registered in each workspace's server (D96, D101). */
   command: {
     title: "Discord",
-    help: "Adds 'Send to LAPTracker', 'Translate for me' and 'Translate for everyone' to the Apps menu of each workspace's Discord server, and the commands /join, /kills and /player, only those turned on for that workspace. Officers can also do it from Alliance settings. Run it again after the commands change.",
+    help: "Adds 'Send to LAPTracker', 'Translate for me' and 'Translate for everyone' to the Apps menu of each workspace's Discord server, only those turned on for that workspace. Officers can also do it from Alliance settings. Run it again after the commands change.",
     register: "Register the Discord command",
     noCredentials: "The Discord app credentials are not set.",
     noGuild: "No workspace has a Discord server yet.",

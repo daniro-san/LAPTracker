@@ -5,10 +5,9 @@ import {
   commandsFor,
   IMPORT_COMMAND,
   JOIN_COMMAND,
-  KILLS_COMMAND,
-  PLAYER_COMMAND,
   registerAppCommands,
 } from "./app-commands";
+import { FEATURES } from "./workspace-features";
 
 const env = {
   DISCORD_CLIENT_ID: "900000000000000001",
@@ -20,7 +19,7 @@ const OTHER = "1544808864262914061";
 const all = (guildId: string) => ({ guildId, commands: APP_COMMANDS });
 
 describe("registerAppCommands (D96, D101)", () => {
-  it("takes a client-credentials token, then PUTs every command in each guild and returns each status", async () => {
+  it("takes a client-credentials token, then PUTs the three commands in each guild and returns each status", async () => {
     const calls: { url: string; init: RequestInit }[] = [];
     const fetcher = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
       calls.push({ url: String(url), init: init ?? {} });
@@ -66,14 +65,12 @@ describe("registerAppCommands (D96, D101)", () => {
     ]);
     for (const put of puts) {
       expect(new Headers(put.init.headers).get("authorization")).toBe("Bearer bearer-for-tests");
-      // One PUT replaces the guild's whole set, so all of them go together (D101), the slash commands too (issues 868 and 922).
+      // One PUT replaces the guild's whole set, so all of them go together (D101), `/join` too (issue 868).
       expect(JSON.parse(String(put.init.body))).toEqual([
         { name: "Send to LAPTracker", type: 3 },
         { name: "Translate for me", type: 3 },
         { name: "Translate for everyone", type: 3 },
         JOIN_COMMAND,
-        KILLS_COMMAND,
-        PLAYER_COMMAND,
       ]);
     }
   });
@@ -116,5 +113,41 @@ describe("commandsFor (issue 483, D129)", () => {
       "Send to LAPTracker",
     ]);
     expect(commandsFor(new Set())).toEqual([]);
+  });
+});
+
+describe("/kills and /player are not registered yet (issue 922)", () => {
+  const LIVE = ["Send to LAPTracker", "Translate for me", "Translate for everyone", "join"];
+
+  it("leaves both out when every feature is on", () => {
+    expect(commandsFor(new Set(FEATURES)).map((c) => c.name)).toEqual(LIVE);
+    expect(APP_COMMANDS.map((c) => c.name)).toEqual(LIVE);
+  });
+
+  it("leaves both out of `pnpm discord:register`, which ignores the switches", async () => {
+    const puts: { name: string }[][] = [];
+    vi.stubEnv("DISCORD_CLIENT_ID", env.DISCORD_CLIENT_ID);
+    vi.stubEnv("DISCORD_CLIENT_SECRET", env.DISCORD_CLIENT_SECRET);
+    vi.stubEnv("DISCORD_API_BASE_URL", env.DISCORD_API_BASE_URL);
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+      if (url.endsWith("/oauth2/token")) return Response.json({ access_token: "b" });
+      puts.push(JSON.parse(String(init?.body)) as { name: string }[]);
+      return Response.json([]);
+    });
+    const exit = vi.spyOn(process, "exit").mockImplementation(() => undefined as never);
+    const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    const argv = process.argv;
+    process.argv = ["node", "discord-register-command.ts", OGS];
+    try {
+      await import("../scripts/discord-register-command");
+      expect(exit).toHaveBeenCalledWith(0);
+      expect(puts.map((put) => put.map((c) => c.name))).toEqual([LIVE]);
+    } finally {
+      process.argv = argv;
+      exit.mockRestore();
+      log.mockRestore();
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+    }
   });
 });

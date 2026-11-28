@@ -24,6 +24,7 @@ import { featureOn, featuresById } from "./features";
 import { privately } from "./http";
 import { privateLog } from "./log";
 import type { Completion } from "./lookup-choices";
+import { lookupsEnabled } from "./lookup-enabled";
 import type { LookupAsk } from "./lookup-words";
 import { placesFor } from "./translate-message";
 
@@ -127,6 +128,13 @@ async function admit(db: Db, kind: Kind, input: LookupInput, now: Date) {
   });
 }
 
+/** Not live yet: refused before anything is read or counted, whatever Discord still has registered. */
+function notLive(input: Pick<LookupInput, "locale">): LookupReply | null {
+  if (lookupsEnabled()) return null;
+  privateLog("discord.lookup.not_live");
+  return { body: privateReply(WORKSPACE_DICTIONARIES[languageOf(input)]["features.off.command"]) };
+}
+
 const privateReply = (content: string) => ({
   type: REPLY,
   data: { content, flags: EPHEMERAL, allowed_mentions: { parse: [] } },
@@ -140,6 +148,8 @@ export async function lookupCommand(
   options: readonly LookupOption[],
   now: Date,
 ): Promise<LookupReply> {
+  const refused = notLive(input);
+  if (refused) return refused;
   const admitted = await admit(db, kind, input, now);
   if ("refused" in admitted) return { body: privateReply(admitted.refused) };
   return {
@@ -193,6 +203,8 @@ export async function lookupPress(
 ): Promise<LookupReply | null> {
   const ask = parsePostId(press.customId);
   if (!ask) return null;
+  const refused = notLive(input);
+  if (refused) return refused;
   const language = languageOf(input);
   const t = WORKSPACE_DICTIONARIES[language];
   if (!input.userId || press.owner !== input.userId)
@@ -233,7 +245,7 @@ export async function lookupCompletion(
   now: Date,
 ): Promise<(Completion & { language: WorkspaceLanguage }) | null> {
   const focused = options.find((o) => o.focused)?.name;
-  if (!focused) return null;
+  if (!focused || !lookupsEnabled()) return null;
   const allowed = await privately("discord_lookup", () => isOpen(db, kind, input.guildId, now));
   return allowed
     ? { kind, options: textOptions(options), focused, language: languageOf(input) }
