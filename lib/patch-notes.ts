@@ -248,6 +248,15 @@ export const ownerTodo: OwnerTodo[] = [
 
 export const patchNotes: PatchNote[] = [
   {
+    version: "v5.71.1",
+    date: "2026-11-28",
+    title: "A one-off test read of the game language",
+    changes: [
+      "One test read on Sunday 29 (14:52, 15:22, 15:52 and 16:22 UTC), 4 calls, of the owner's own player only: it shows how soon a change of game language appears in the tracker's data, for a future player profile that works without an alliance desk. It never touches events, Raid prep or any alliance's reads, and it is removed after Sunday.",
+    ],
+    prs: [895],
+  },
+  {
     version: "v5.71.0",
     date: "2026-11-28",
     title: "Origin of Chaos with its two windows, a player's day by day, and readable thanks",
