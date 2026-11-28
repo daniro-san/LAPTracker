@@ -7,6 +7,7 @@ import type { Db } from "../db";
 import { openTestDb, truncateAll } from "../db.test-helpers";
 import { allianceSnapshots, events, memberSnapshots, snapshots } from "../schema";
 import { findBlockedKeys } from "./blocked-keys";
+import { eventBetweenIds } from "./events";
 import {
   killsRange,
   nearestUsable,
@@ -16,6 +17,7 @@ import {
   rangeReads,
   type RangedMember,
 } from "./kills-range";
+import { memberMovers } from "./movers";
 
 let db: Db;
 beforeAll(async () => {
@@ -168,6 +170,121 @@ describe("killsRange", () => {
     expect(JSON.stringify(r)).not.toMatch(/"(x|y|memberX|memberY)"/);
     const source = readFileSync(join(import.meta.dirname, "kills-range.ts"), "utf8");
     expect(source).not.toMatch(/memberX|memberY|rawJson|avatarUrl/);
+  });
+});
+
+/** A two-window event (D160): window 1's Before (the Start) and After, window 2's Before and After (the
+ * End), every row a full read with member rows. `rows` per phase name and alliance; a missing alliance has
+ * no row there. */
+async function seedTwoWindows(
+  rows: Record<"start" | "w1After" | "w2Before" | "end", Record<number, Roster>>,
+) {
+  const [ev] = await db
+    .insert(events)
+    .values({
+      name: "Origin of Chaos 2026-11-28",
+      eventAtUtc: at("00:10"),
+      allianceIds: [1, 2],
+      beforeAt: at("00:00"),
+      afterAt: at("13:15"),
+    })
+    .returning({ id: events.id });
+  const eventId = (ev as { id: number }).id;
+  const shape = {
+    start: { phase: "before", windowN: 1, betweenWindows: false, time: "00:00" },
+    w1After: { phase: "after", windowN: 1, betweenWindows: true, time: "00:45" },
+    w2Before: { phase: "before", windowN: 2, betweenWindows: true, time: "12:15" },
+    end: { phase: "after", windowN: 2, betweenWindows: false, time: "13:15" },
+  } as const;
+  const ids: Record<string, number> = {};
+  for (const [key, s] of Object.entries(shape)) {
+    const [snap] = await db
+      .insert(snapshots)
+      .values({
+        eventId,
+        phase: s.phase,
+        windowN: s.windowN,
+        betweenWindows: s.betweenWindows,
+        startedAt: at(s.time),
+        status: "complete",
+      })
+      .returning({ id: snapshots.id });
+    const snapshotId = (snap as { id: number }).id;
+    ids[key] = snapshotId;
+    for (const [union, roster] of Object.entries(rows[key as keyof typeof shape])) {
+      const [row] = await db
+        .insert(allianceSnapshots)
+        .values({
+          snapshotId,
+          unionId: Number(union),
+          tag: `T${union}`,
+          source: "v1",
+          isFresh: true,
+        })
+        .returning({ id: allianceSnapshots.id });
+      await db.insert(memberSnapshots).values(
+        roster.map(([uid, name, kills]) => ({
+          allianceSnapshotId: (row as { id: number }).id,
+          uid,
+          name,
+          power: 1000,
+          kills,
+        })),
+      );
+    }
+  }
+  return { eventId, start: ids.start as number, end: ids.end as number };
+}
+
+describe("killsRange across event windows (D160)", () => {
+  const both = (ann: number, bo: number) => ({
+    1: [[10, "Ann", ann]] as Roster,
+    2: [[20, "Bo", bo]] as Roster,
+  });
+
+  it("sums each window's change from Start to End, as the event's Movers do", async () => {
+    // Ann: 50 in window 1, 20 between the windows (not counted), 90 in window 2.
+    const { eventId, start, end } = await seedTwoWindows({
+      start: both(100, 50),
+      w1After: both(150, 60),
+      w2Before: both(170, 60),
+      end: both(260, 100),
+    });
+    const reads = await readsOf(eventId);
+    const [first, last] = [reads[0], reads.at(-1)];
+    if (!first || !last) throw new Error("Start and End");
+    const r = await killsRange(db, eventId, first, last);
+    expect(r.windows).toBe(2);
+    expect(brief(r.ranked)).toEqual([
+      [1, "Ann", 1, 140],
+      [2, "Bo", 2, 50],
+    ]);
+    const movers = await memberMovers(
+      db,
+      [
+        { id: start, phase: "before" },
+        { id: end, phase: "after" },
+      ],
+      await eventBetweenIds(db, eventId),
+    );
+    expect(movers?.killsGains.map((m) => [m.row.uid, m.delta])).toEqual(
+      r.ranked.map((m) => [m.uid, m.kills]),
+    );
+  });
+
+  it("lists an alliance with no row between the windows as unread", async () => {
+    const { eventId } = await seedTwoWindows({
+      start: both(100, 50),
+      w1After: both(150, 60),
+      w2Before: { 1: [[10, "Ann", 170]] },
+      end: both(260, 100),
+    });
+    const reads = await readsOf(eventId);
+    const [first, last] = [reads[0], reads.at(-1)];
+    if (!first || !last) throw new Error("Start and End");
+    const r = await killsRange(db, eventId, first, last);
+    expect(brief(r.ranked)).toEqual([[1, "Ann", 1, 140]]);
+    expect(r.unread.map((a) => a.unionId)).toEqual([2]);
   });
 });
 

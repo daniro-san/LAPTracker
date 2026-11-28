@@ -23,7 +23,7 @@ import { hhmmOn, onTwoDays, type Clock } from "./format";
 import { MEMBERS_ID } from "./member-views";
 import { Num } from "./Num";
 import { sharedKillsRange, sharedRangeReads } from "./public-reads";
-import { RangeForm, type RangeChoice } from "./RangeForm";
+import { Figures, RangeForm, type RangeChoice } from "./RangeForm";
 import { LABEL } from "./StatTable";
 
 export const KILLS_BY_TIME_ID = "kills-by-time";
@@ -32,6 +32,10 @@ const SEARCH = "kills_q";
 const PAGE = "kills_page";
 
 type Search = Record<string, string | string[] | undefined>;
+
+/** A chosen range, search or page of Kills by time: such a view is not indexed (event and alliance pages). */
+export const killsRangeIn = (sp: Search) =>
+  [RANGE_PARAMS.from, RANGE_PARAMS.to, SEARCH, PAGE].some((k) => sp[k] !== undefined);
 type Range = { from: RangeRead; to: RangeRead };
 
 /** `path?kills_from=…&kills_to=…[&more]#anchor`. */
@@ -177,21 +181,6 @@ export async function memberRange(
       total: data.total,
     },
   };
-}
-
-function Figures({ items }: { items: [string, number][] }) {
-  return (
-    <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-1">
-      {items.map(([label, n]) => (
-        <div key={label}>
-          <dt className={LABEL}>{label}</dt>
-          <dd className="text-xl font-medium tabular-nums">
-            <Num n={n} />
-          </dd>
-        </div>
-      ))}
-    </dl>
-  );
 }
 
 function ServerRows({

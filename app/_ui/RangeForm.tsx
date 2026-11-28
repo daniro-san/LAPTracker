@@ -1,10 +1,12 @@
 // Kills by time's From / To picker (2026-11-28): a plain GET form of two selects over an event's readings
 // (Start, each 15-minute sample, End), so it works without JavaScript and the URL is the link to share. Used
 // by the event page's server-wide list (server) and the alliance page's member list (client); no hooks.
+// `Figures` is the two views' one row of totals.
 import { buttonClass } from "@/lib/brand/components/Button";
 import type { Dictionary } from "@/lib/copy";
 import { RANGE_PARAMS } from "@/lib/queries/kills-range-params";
 
+import { Num } from "./Num";
 import { LABEL } from "./StatTable";
 
 /** The picker's readings, labelled, and the chosen range, as server props a client component can take. */
@@ -77,5 +79,21 @@ export function RangeForm({
         </p>
       ))}
     </div>
+  );
+}
+
+/** The range's figures above its list: label over a compact number, side by side. */
+export function Figures({ items }: { items: readonly (readonly [string, number])[] }) {
+  return (
+    <dl className="my-3 flex flex-wrap gap-x-6 gap-y-1">
+      {items.map(([label, n]) => (
+        <div key={label}>
+          <dt className={LABEL}>{label}</dt>
+          <dd className="text-xl font-medium tabular-nums">
+            <Num n={n} />
+          </dd>
+        </div>
+      ))}
+    </dl>
   );
 }

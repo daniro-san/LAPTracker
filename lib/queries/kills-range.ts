@@ -12,6 +12,7 @@ import { rankBy } from "../compute";
 import type { Db } from "../db";
 import type { SnapshotPhase } from "../repo";
 import { allianceSnapshots, events, memberSnapshots, snapshots } from "../schema";
+import { betweenPairs } from "./events";
 import { numbers } from "./history-readings";
 import { RANGE_PARAMS } from "./kills-range-params";
 import { publicEvent } from "./visibility";
@@ -235,26 +236,21 @@ async function sides(
   return out;
 }
 
-/** The ids of the Befores and Afters between windows `from` to `to` (D160): window k's After and window
- * k+1's Before for each k, in that order; null where a row is missing. */
+/** The rows between windows `from` and `to` of the event, paired by `betweenPairs` (D160). */
 async function betweenIds(db: Db, eventId: number, from: number, to: number) {
   if (from >= to) return [];
+  // No status filter, as `eventBetweenIds` (Movers) reads them: Movers' rule wins, so Start to End here
+  // matches Movers. A row still running holds only the alliances already read; one it lacks is unread.
   const rows = await db
-    .select({ id: snapshots.id, phase: snapshots.phase, window: snapshots.windowN })
+    .select({
+      id: snapshots.id,
+      phase: snapshots.phase,
+      window: snapshots.windowN,
+      between: snapshots.betweenWindows,
+    })
     .from(snapshots)
-    .where(
-      and(
-        eq(snapshots.eventId, eventId),
-        eq(snapshots.betweenWindows, true),
-        ne(snapshots.status, "running"),
-      ),
-    );
-  const id = (window: number, phase: string) =>
-    rows.find((r) => r.window === window && r.phase === phase)?.id ?? null;
-  return Array.from({ length: to - from }, (_, i) => [
-    id(from + i, "after"),
-    id(from + i + 1, "before"),
-  ]);
+    .where(and(eq(snapshots.eventId, eventId), eq(snapshots.betweenWindows, true)));
+  return betweenPairs(rows, from, to);
 }
 
 type Seen = { name: string; kills: number | null; union: RangeAlliance };

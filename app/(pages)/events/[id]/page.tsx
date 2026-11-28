@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { eventTitle, loadEventPage } from "@/app/_ui/event-page";
 import { comparisonRows } from "@/app/_ui/event-rows";
 import { EventView } from "@/app/_ui/EventView";
-import { ServerKillsByTime } from "@/app/_ui/KillsByTime";
+import { killsRangeIn, ServerKillsByTime } from "@/app/_ui/KillsByTime";
 import { cardText, eventCard } from "@/app/_ui/link-card-facts";
 import { notFoundTitle, requestClock, requestCopy, requestLocale } from "@/app/_ui/locale";
 import { cardPreview } from "@/app/_ui/preview";
@@ -14,10 +14,14 @@ const idOf = (raw: string) => (/^\d{1,9}$/.test(raw) ? Number(raw) : null);
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }): Promise<Metadata> {
   const id = idOf((await params).id);
+  // A chosen Kills by time range, search or page is not indexed, as on the alliance page.
+  const noIndex = killsRangeIn(await searchParams) ? { robots: { index: false } } : {};
   const loaded = id === null ? null : await loadEventPage(id);
   if (!loaded?.page) return notFoundTitle();
   const [meta, copy, locale] = await Promise.all([
@@ -30,7 +34,7 @@ export async function generateMetadata({
   const rows = comparisonRows(detail.snapshots, changes, names, ranks, copy, detail.between);
   const title = String(meta.title);
   const facts = cardText(eventCard(title, null, rows, locale));
-  return { ...meta, ...cardPreview(`/img/card/event/${detail.id}`, title, facts) };
+  return { ...meta, ...cardPreview(`/img/card/event/${detail.id}`, title, facts), ...noIndex };
 }
 
 export default async function EventPage({

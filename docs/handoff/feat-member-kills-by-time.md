@@ -19,7 +19,10 @@
 - Tests: `lib/queries/kills-range.test.ts`. The cross-alliance ranking and range sum; one alliance's range; a member missing from one reading is not ranked; an alliance missing at a slot is left out and listed, and the slot reads as not usable, with its nearest reading; no private field in the result or the source; invalid params fall back to Start to End; pagination with a search.
 
 ## Decisions
-- Multi-window events (D160): a range across windows is allowed and summed the way D160 sums an event. It reads the Befores and Afters between the windows it spans (for one alliance, at most 2 + 6 rows) and subtracts what changed between them. This way the default Start to End matches Movers' kills on a two-window event. A line says the range covers n windows. If a row between windows is missing for the alliance, the alliance is unread. On the alliance page this shows the "gap" line.
+- Multi-window events (D160): a range across windows is allowed and summed the way D160 sums an event. It reads the Befores and Afters between the windows it spans (for one alliance, at most 2 + 6 rows) and subtracts what changed between them. This way the default Start to End matches Movers' kills on a two-window event; a test asserts it against `memberMovers`. A line says the range covers n windows. If a row between windows is missing for the alliance, the alliance is unread. On the alliance page this shows the "gap" line.
+- The pairing of the rows between windows lives in one place: `betweenPairs` in `lib/queries/events.ts`, which `betweenWindowIds` (Movers' `eventBetweenIds`) and Kills by time both call. Kills by time reads those rows with no status filter, as Movers does, so Movers' rule wins. A row still running holds only the alliances it has already read, and an alliance it lacks is unread.
+- A chosen range, search or page (`kills_from`, `kills_to`, `kills_q`, `kills_page`) is `noindex` on both the event page and the alliance page, through one check (`killsRangeIn`).
+- The event page's section and the alliance list's compact rows share one `Figures` row (`app/_ui/RangeForm.tsx`).
 - "Usable" means fresh and read with no error, the same rule Movers uses. A stale sample row counts as "no reading".
 - Reading options are labelled in the page's clock (server time by default, as the page already does). Start and End are labelled `Start · 12:00` and `End · 14:05` from the event's `before_at` and `after_at`. A reading where the alliance has no usable row is labelled `12:15 · not read`.
 - On the alliance page the range applies only while the sort is Kills or ± Kills (UX panel). During a live event there is no End roster, so ± Kills is not offered (existing rule). The range then works under the Kills sort only.
@@ -32,18 +35,16 @@
 
 ## Verified
 - `pnpm vitest related --run` on the changed files: 212 files, 1260 tests passed.
-- `pnpm check`: passed (prettier, eslint, tsc, the full vitest run, drift, i18n). `lib/queries/kills-range.test.ts`: 6 tests passed.
+- `pnpm check`: passed (prettier, eslint, tsc, the full vitest run, drift, i18n). `lib/queries/kills-range.test.ts`: 8 tests passed, including the two-window cases: Start to End equals `memberMovers`, and an alliance with no row between the windows is in `unread`.
 - Translations spot-checked. The es and tr versions of "Not in both reads" meant "in neither", so I corrected them by hand.
 - Not run: a browser check at 360 px. No local Postgres server is available here for `pnpm dev` with the seed.
 
 ## Open issues
-- The event page's `generateMetadata` does not see the search params, so `/events/[id]?kills_from=…` and `?kills_q=…` stay indexable. The alliance page marks its range links `noindex`.
 - If the alliance page is opened with `show=joined` or `show=left`, submitting the picker drops that filter (the form keeps only `sort`).
 - A member seen only in samples (joined after the Start and left before the End) appears in the range rows, but not in the regular Members list.
 
 ## Next
 - Browser check at 360, 640 and 1280 px, light and dark: the event page section and the alliance list's compact rows.
-- Optional: mark the event page `noindex` when a range or search param is set.
 - Optional: keep `show=` across a picker submit.
 
 What was missing from the task prompt? That the URL name `from` was already taken by the member list's arrival line, and that the alliance page already had a full per-member kills list (`?sort=killsDelta#members`) that the range could extend.

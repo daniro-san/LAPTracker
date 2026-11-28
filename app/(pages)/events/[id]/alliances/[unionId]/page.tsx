@@ -15,6 +15,7 @@ import { DetailTable, figureRows, type RankPair } from "@/app/_ui/DetailLines";
 import { EventMembers } from "@/app/_ui/EventMembers";
 import { ExactToggle } from "@/app/_ui/ExactToggle";
 import { allianceLabel, type Clock } from "@/app/_ui/format";
+import { killsRangeIn } from "@/app/_ui/KillsByTime";
 import { Leadership } from "@/app/_ui/Leadership";
 import { allianceCard, cardText } from "@/app/_ui/link-card-facts";
 import { notFoundTitle, requestClock, requestCopy, requestLocale } from "@/app/_ui/locale";
@@ -46,7 +47,6 @@ import {
   getAllianceDetail,
   homeEvent,
   memberMovers,
-  RANGE_PARAMS,
   rosterChanges,
 } from "@/lib/queries";
 
@@ -192,10 +192,7 @@ type Props = { params: Params; searchParams: Search };
 
 /** A filtered or sorted member list (the drilldowns), or a chosen Kills by time range, is not indexed. */
 const noIndex = (sp: Awaited<Search>) =>
-  sp.show !== undefined ||
-  sp.sort !== undefined ||
-  sp[RANGE_PARAMS.from] !== undefined ||
-  sp[RANGE_PARAMS.to] !== undefined
+  sp.show !== undefined || sp.sort !== undefined || killsRangeIn(sp)
     ? { robots: { index: false } }
     : {};
 

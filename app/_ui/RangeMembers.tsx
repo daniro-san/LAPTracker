@@ -9,6 +9,7 @@ import type { Dictionary } from "@/lib/copy";
 
 import type { MemberRange } from "./KillsByTime";
 import { Num } from "./Num";
+import { Figures } from "./RangeForm";
 import { LABEL } from "./StatTable";
 
 type Data = NonNullable<MemberRange["data"]>;
@@ -23,26 +24,6 @@ export function rangeRows(data: Data, sort: "kills" | "killsDelta", desc: boolea
     .filter((m) => m.name.toLowerCase().includes(text))
     .sort((a, b) => sign * (a[key] - b[key]) || a.uid - b.uid)
     .map((m, i) => ({ ...m, place: sort === "killsDelta" && desc ? m.place : i + 1 }));
-}
-
-function Figures({ data, copy }: { data: Data; copy: Dictionary }) {
-  const c = copy.killsRange;
-  const items = [
-    [c.total, data.total],
-    [c.counted, data.rows.length],
-  ] as const;
-  return (
-    <dl className="mb-2 flex flex-wrap gap-x-6 gap-y-1">
-      {items.map(([label, n]) => (
-        <div key={label}>
-          <dt className={LABEL}>{label}</dt>
-          <dd className="text-xl font-medium tabular-nums">
-            <Num n={n} />
-          </dd>
-        </div>
-      ))}
-    </dl>
-  );
 }
 
 export function RangeMembers({
@@ -64,7 +45,12 @@ export function RangeMembers({
   const unpaired = data.unpaired.filter((m) => m.name.toLowerCase().includes(text));
   return (
     <div>
-      <Figures data={data} copy={copy} />
+      <Figures
+        items={[
+          [c.total, data.total],
+          [c.counted, data.rows.length],
+        ]}
+      />
       <div className={`flex gap-2 border-b border-rule pb-1 ${LABEL}`} aria-hidden="true">
         <span className="w-9 shrink-0" />
         <span className="flex-1">{copy.ledger.member}</span>
