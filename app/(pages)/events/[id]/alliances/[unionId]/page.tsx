@@ -15,6 +15,7 @@ import { DetailTable, figureRows, type RankPair } from "@/app/_ui/DetailLines";
 import { EventMembers } from "@/app/_ui/EventMembers";
 import { ExactToggle } from "@/app/_ui/ExactToggle";
 import { allianceLabel, type Clock } from "@/app/_ui/format";
+import { killsRangeIn } from "@/app/_ui/KillsByTime";
 import { Leadership } from "@/app/_ui/Leadership";
 import { allianceCard, cardText } from "@/app/_ui/link-card-facts";
 import { notFoundTitle, requestClock, requestCopy, requestLocale } from "@/app/_ui/locale";
@@ -189,9 +190,11 @@ type Params = Promise<{ id: string; unionId: string }>;
 type Search = Promise<Record<string, string | string[] | undefined>>;
 type Props = { params: Params; searchParams: Search };
 
-/** A filtered or sorted member list (the drilldowns) is not indexed. */
+/** A filtered or sorted member list (the drilldowns), or a chosen Kills by time range, is not indexed. */
 const noIndex = (sp: Awaited<Search>) =>
-  sp.show !== undefined || sp.sort !== undefined ? { robots: { index: false } } : {};
+  sp.show !== undefined || sp.sort !== undefined || killsRangeIn(sp)
+    ? { robots: { index: false } }
+    : {};
 
 /** The two ids, or null when either is not a plain number. */
 async function idsOf(params: Params) {
@@ -311,7 +314,7 @@ export default async function AlliancePage({ params, searchParams }: Props) {
         <AllianceStatementCard statement={statement} clock={clock} locale={locale} copy={copy} />
         <Leadership members={leadership(viewsOf(detail))} />
         <Movers scopes={[memberScope(movers, null)]} />
-        <EventMembers {...{ detail, canDelta, clock, page }} search={searchParams} />
+        <EventMembers {...{ detail, canDelta, clock, page, ...ids }} search={searchParams} />
         <AllianceStanding unionId={unionId} clock={clock} copy={copy} />
         <AcrossEvents unionId={unionId} history={history} clock={clock} />
       </main>

@@ -129,3 +129,16 @@ export {
   type MergeSide,
   type MergeTurnout,
 } from "./merge";
+export {
+  killsRange,
+  nearestUsable,
+  pickRange,
+  RANGE_PAGE,
+  rangePage,
+  rangeReads,
+  type KillsRange,
+  type RangeAlliance,
+  type RangedMember,
+  type RangeRead,
+} from "./kills-range";
+export { RANGE_PARAMS } from "./kills-range-params";

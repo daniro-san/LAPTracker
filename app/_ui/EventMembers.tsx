@@ -1,9 +1,12 @@
 // The event alliance page's member list (plan Phase 5c) under its "Members" heading, where every drilldown
 // lands (`#members`): the URL's `show=` and `sort=` start the list (`filterFromUrl`), and the Joined / Left
 // line gives the two member lists' read times as the page's clock writes them ("10:00", "Nov 14, 14:00").
+// While the list sorts by kills, the URL's `kills_from=` and `kills_to=` pick two of the event's readings
+// (Kills by time, 2026-11-28; `memberRange`).
 import type { AllianceRow, MemberRow, Role } from "@/lib/queries";
 
 import { hhmmOn, onTwoDays, type Clock } from "./format";
+import { memberRange } from "./KillsByTime";
 import { requestCopy } from "./locale";
 import { arrivalOf, canCompare, filterFromUrl, MEMBERS_ID, viewsOf } from "./member-views";
 import { MembersExplorer } from "./MembersExplorer";
@@ -17,13 +20,26 @@ interface Detail {
   rolesAfter: ReadonlyMap<number, Role>;
 }
 
+/** When the Start and End member lists were read, for the Joined / Left line. */
+function readTimes(before: AllianceRow | null, after: AllianceRow | null, clock: Clock) {
+  const [from, to] = [before?.sourceUpdatedAt, after?.sourceUpdatedAt];
+  return {
+    from: from ? hhmmOn(clock, from, onTwoDays(clock, from, to)) : "—",
+    to: to ? hhmmOn(clock, to, true) : "—",
+  };
+}
+
 export async function EventMembers({
   detail,
   canDelta,
   search,
   clock,
   page,
+  eventId,
+  unionId,
 }: {
+  eventId: number;
+  unionId: number;
   detail: Detail;
   canDelta: boolean;
   search: Promise<Record<string, string | string[] | undefined>>;
@@ -32,11 +48,12 @@ export async function EventMembers({
   page: string;
 }) {
   const [copy, params] = await Promise.all([requestCopy(), search]);
+  const range = await memberRange(eventId, unionId, params, page, clock, copy);
+  const rangeKey = range ? `${range.choice.from}:${range.choice.to}` : "";
   const { before, after, membersBefore, membersAfter } = detail;
   const compared = canCompare(membersBefore, membersAfter);
   const members = viewsOf(detail);
   const initial = filterFromUrl(params, { canDelta, compared }, members);
-  const [from, to] = [before?.sourceUpdatedAt, after?.sourceUpdatedAt];
   // A War turnout or Kill share row opened the list sorted by ± Kills: one line says why (D158 rule 7 (d)).
   const arrival = initial.sort === "killsDelta" ? arrivalOf(params.from) : null;
   return (
@@ -65,16 +82,14 @@ export async function EventMembers({
           )
         }
         // A link to this page with another filter remounts the list, so it starts from the new URL.
-        key={`${initial.show}:${initial.sort}`}
+        key={`${initial.show}:${initial.sort}:${rangeKey}`}
         members={members}
         canDelta={canDelta}
         compared={compared}
         capacity={after?.capacity ?? before?.capacity ?? null}
         initial={initial}
-        reads={{
-          from: from ? hhmmOn(clock, from, onTwoDays(clock, from, to)) : "—",
-          to: to ? hhmmOn(clock, to, true) : "—",
-        }}
+        range={range}
+        reads={readTimes(before, after, clock)}
       />
     </section>
   );
