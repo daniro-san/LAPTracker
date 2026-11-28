@@ -1,7 +1,7 @@
 // Every alliance on the server (D133, issue 459): the newest ranks board's numbers for each, the day's tracked
 // set first, the rest a page at a time; and for one alliance its board line and whether "Get today's details"
 // may be pressed. Board numbers (might, kills, places) and labels only: no roster field.
-import { and, desc, eq, max, sql } from "drizzle-orm";
+import { and, desc, eq, exists, inArray, max, sql } from "drizzle-orm";
 
 import { LOOKUPS_PER_DAY } from "../../config/alliances";
 import type { Db } from "../db";
@@ -15,10 +15,10 @@ import {
   type AllianceLabel,
 } from "../repo/alliances";
 import { inEventWindow, serverDay, type ScheduleConfig } from "../schedule";
-import { events } from "../schema";
+import { events, snapshots } from "../schema";
 import { allianceBoard } from "../schema-alliances";
 import { dailyIds } from "../workspace-keys";
-import { publicEvent } from "./visibility";
+import { phaseColumn, phaseSnapshot, publicEvent } from "./visibility";
 
 export { knownAlliances, type AllianceLabel };
 
@@ -99,12 +99,31 @@ export async function eventAllianceIds(db: Db, eventId: number): Promise<number[
   return row?.ids ?? [];
 }
 
-/** The newest public event that read this alliance (the alliance page's "In <event>" link); null when none did. */
+/** The newest public event that read this alliance (the alliance page's "In <event>" link) and has run: its
+ * Start is complete or partial. An upcoming event lists its alliances before any reading; null when none did. */
 export async function newestEventOf(db: Db, unionId: number): Promise<number | null> {
   const [row] = await db
     .select({ id: events.id })
     .from(events)
-    .where(and(publicEvent, sql`${unionId} = ANY(${events.allianceIds})`))
+    .where(
+      and(
+        publicEvent,
+        sql`${unionId} = ANY(${events.allianceIds})`,
+        exists(
+          db
+            .select({ one: sql`1` })
+            .from(snapshots)
+            .where(
+              and(
+                eq(snapshots.eventId, events.id),
+                phaseSnapshot,
+                eq(phaseColumn, "before"),
+                inArray(snapshots.status, ["complete", "partial"]),
+              ),
+            ),
+        ),
+      ),
+    )
     .orderBy(desc(events.eventAtUtc))
     .limit(1);
   return row?.id ?? null;
