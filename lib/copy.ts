@@ -107,6 +107,44 @@ export const en = {
     ...warCopy,
     ...tapCopy,
   },
+  /** Kills by time (2026-11-28): members ranked by kills gained between two of an event's readings. */
+  killsRange: {
+    /** The event page's section heading: every tracked alliance's members in one list. The alliance page
+     * shows the picker in its member list while it sorts by kills. */
+    serverTitle: "Server kills by time",
+    intro:
+      "Pick two readings of this event, taken every 15 minutes, to see the kills gained between them.",
+    from: "From",
+    to: "To",
+    action: "Show",
+    /** An option for a reading where the alliance (on the event page: every alliance) has no usable row. */
+    notRead: "{time} · not read",
+    /** The chosen range: `Start · 12:00 to 14:00 (server time)`. */
+    span: "{from} to {to} ({zone})",
+    total: "Kills gained",
+    counted: "Members counted",
+    alliancesCounted: "Alliances counted",
+    /** Members missing from one of the two readings: listed with no number. */
+    unpaired: "Not in both reads",
+    /** The event page's count of them. */
+    unpairedCount: "Not in both reads: {n}",
+    /** The event page's alliances with no usable row at one of the two readings, left out of the totals. */
+    unread: "Alliances not read at that time",
+    /** The alliance has no usable row at a chosen reading. */
+    missing: "This alliance has no reading at {time}.",
+    /** A link to the same range with the nearest reading the alliance has instead. */
+    nearest: "Use {time}, the nearest reading",
+    /** A range across an event's windows (D160). */
+    windows: "This range covers {n} event windows; the time between them is not counted.",
+    /** A reading between the event's windows is missing for the alliance. */
+    gap: "A reading between this event's windows is missing for this alliance, so this range has no figures.",
+    search: "Search members",
+    searchAction: "Search",
+    noMatch: "No member matches this name.",
+    page: "Page {page} of {pages}",
+    previous: "Previous",
+    next: "Next",
+  },
   /** Event vs event (D57, #177): two events' in-event changes side by side. */
   compare: {
     title: "Event vs event",

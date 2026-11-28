@@ -1,0 +1,395 @@
+// Kills by time (issue: officers' ask of 2026-11-28): members ranked by kills gained between two of an
+// event's readings (its Start, a 15-minute sample, its End), for one alliance or for every tracked alliance.
+// Fields served: uid, name, kills and the alliance's union id, tag and name. A Start's or End's members are
+// their member_snapshots rows; a sample's are its alliance row's member_uids, member_names and member_kills
+// arrays (D69). raw_json, avatar_url and a sample's map-place arrays are never selected.
+// A range across an event's windows sums each window's change (D160): what changed between the windows (the
+// Befores and Afters between them) is taken out, as the event's Movers do.
+import { and, eq, inArray, isNull, ne, sql } from "drizzle-orm";
+import { z } from "zod";
+
+import { rankBy } from "../compute";
+import type { Db } from "../db";
+import type { SnapshotPhase } from "../repo";
+import { allianceSnapshots, events, memberSnapshots, snapshots } from "../schema";
+import { numbers } from "./history-readings";
+import { RANGE_PARAMS } from "./kills-range-params";
+import { publicEvent } from "./visibility";
+
+/** One reading the picker offers. `key`: `start`, `end`, or a sample's slot as `2026-11-28T12:00Z`. */
+export interface RangeRead {
+  key: string;
+  /** The snapshot row's id. */
+  id: number;
+  kind: SnapshotPhase;
+  /** A sample's slot; the event's before_at or after_at for its Start or End. */
+  at: Date;
+  window: number;
+  /** With an alliance: it has a fresh row that was read here. Without: at least one alliance has. */
+  usable: boolean;
+}
+
+const slotKey = (at: Date) => `${at.toISOString().slice(0, 16)}Z`;
+
+/** The public event's Start, samples and End in time order, with whether `unionId` (else any alliance) was
+ * read at each; a reading still running and the rows between windows are left out. Null for an event that
+ * is not public. */
+export async function rangeReads(
+  db: Db,
+  eventId: number,
+  unionId?: number,
+): Promise<RangeRead[] | null> {
+  const [event] = await db
+    .select({ beforeAt: events.beforeAt, afterAt: events.afterAt })
+    .from(events)
+    .where(and(eq(events.id, eventId), publicEvent));
+  if (!event) return null;
+  const rows = await db
+    .select({
+      id: snapshots.id,
+      phase: snapshots.phase,
+      slotAt: snapshots.slotAt,
+      window: snapshots.windowN,
+      usable: sql<boolean>`coalesce(bool_or(${allianceSnapshots.isFresh} and ${allianceSnapshots.error} is null), false)`,
+    })
+    .from(snapshots)
+    .leftJoin(
+      allianceSnapshots,
+      and(
+        eq(allianceSnapshots.snapshotId, snapshots.id),
+        unionId === undefined ? undefined : eq(allianceSnapshots.unionId, unionId),
+      ),
+    )
+    .where(
+      and(
+        eq(snapshots.eventId, eventId),
+        ne(snapshots.status, "running"),
+        eq(snapshots.betweenWindows, false),
+      ),
+    )
+    .groupBy(snapshots.id);
+  const ORDER: Record<SnapshotPhase, number> = { before: 0, sample: 1, after: 2 };
+  return rows
+    .map((r) => {
+      const at =
+        r.phase === "before" ? event.beforeAt : r.phase === "after" ? event.afterAt : r.slotAt;
+      const key =
+        r.phase === "before" ? "start" : r.phase === "after" ? "end" : slotKey(at as Date);
+      return { key, id: r.id, kind: r.phase, at: at as Date, window: r.window, usable: r.usable };
+    })
+    .sort((a, b) => ORDER[a.kind] - ORDER[b.kind] || a.at.getTime() - b.at.getTime());
+}
+
+const KEY = z.union([
+  z.literal("start"),
+  z.literal("end"),
+  z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}Z$/),
+]);
+const PARAMS = z.object({ [RANGE_PARAMS.from]: KEY, [RANGE_PARAMS.to]: KEY });
+
+/**
+ * The two readings the URL names, from earlier to later; else the first and the last reading (Start to End,
+ * or to the newest reading while the event runs). Null with fewer than two readings.
+ */
+export function pickRange(
+  reads: readonly RangeRead[],
+  search: Record<string, unknown>,
+): { from: RangeRead; to: RangeRead } | null {
+  const [first, last] = [reads[0], reads.at(-1)];
+  if (!first || !last || first === last) return null;
+  const parsed = PARAMS.safeParse(search);
+  if (parsed.success) {
+    const i = reads.findIndex((r) => r.key === parsed.data[RANGE_PARAMS.from]);
+    const j = reads.findIndex((r) => r.key === parsed.data[RANGE_PARAMS.to]);
+    const [from, to] = [reads[i], reads[j]];
+    if (from && to && i < j) return { from, to };
+  }
+  return { from: first, to: last };
+}
+
+/** The usable reading nearest in time to `target` among `candidates`; the earlier one on a tie. */
+export function nearestUsable(
+  candidates: readonly RangeRead[],
+  target: RangeRead,
+): RangeRead | null {
+  let best: RangeRead | null = null;
+  for (const r of candidates) {
+    if (!r.usable) continue;
+    const d = Math.abs(r.at.getTime() - target.at.getTime());
+    if (!best || d < Math.abs(best.at.getTime() - target.at.getTime())) best = r;
+  }
+  return best;
+}
+
+export interface RangedMember {
+  uid: number;
+  name: string;
+  /** The alliance at the later reading: a member who switched counts there (as Movers, D53). */
+  unionId: number;
+  tag: string | null;
+  /** Kills gained in the range. */
+  kills: number;
+  /** Kills at the later reading. */
+  total: number;
+  place: number;
+}
+
+export interface RangeAlliance {
+  unionId: number;
+  tag: string | null;
+  name: string | null;
+}
+
+export interface KillsRange {
+  /** Members read in both readings (and between the windows the range spans), most kills first. */
+  ranked: RangedMember[];
+  /** Members missing from one of those reads, or with no kills figure there, by name. */
+  unpaired: { uid: number; name: string; unionId: number; tag: string | null }[];
+  /** The alliances counted. */
+  alliances: RangeAlliance[];
+  /** The alliances with no usable row at one of the readings: left out, so the totals stay honest. */
+  unread: RangeAlliance[];
+  total: number;
+  /** How many of the event's windows the range touches; above 1, the time between them is not counted. */
+  windows: number;
+}
+
+interface Side {
+  usable: boolean;
+  tag: string | null;
+  name: string | null;
+  /** Kills by uid, with the member's name. */
+  members: Map<number, { name: string; kills: number | null }>;
+}
+
+/** Each alliance row of these snapshots, keyed `snapshotId:unionId`, with its members' names and kills. */
+async function sides(
+  db: Db,
+  reads: readonly { id: number; kind: SnapshotPhase }[],
+  unionId: number | undefined,
+): Promise<Map<string, Side>> {
+  const ids = (sample: boolean) =>
+    reads.filter((r) => (r.kind === "sample") === sample).map((r) => r.id);
+  const byUnion = unionId === undefined ? undefined : eq(allianceSnapshots.unionId, unionId);
+  const head = {
+    snapshotId: allianceSnapshots.snapshotId,
+    unionId: allianceSnapshots.unionId,
+    tag: allianceSnapshots.tag,
+    name: allianceSnapshots.name,
+    usable: sql<boolean>`${allianceSnapshots.isFresh} and ${allianceSnapshots.error} is null`,
+  };
+  const [phaseIds, sampleIds] = [ids(false), ids(true)];
+  const [heads, members, samples] = await Promise.all([
+    phaseIds.length
+      ? db
+          .select(head)
+          .from(allianceSnapshots)
+          .where(and(inArray(allianceSnapshots.snapshotId, phaseIds), byUnion))
+      : [],
+    phaseIds.length
+      ? db
+          .select({
+            snapshotId: allianceSnapshots.snapshotId,
+            unionId: allianceSnapshots.unionId,
+            uid: memberSnapshots.uid,
+            name: memberSnapshots.name,
+            kills: memberSnapshots.kills,
+          })
+          .from(memberSnapshots)
+          .innerJoin(
+            allianceSnapshots,
+            eq(allianceSnapshots.id, memberSnapshots.allianceSnapshotId),
+          )
+          .where(
+            and(
+              inArray(allianceSnapshots.snapshotId, phaseIds),
+              isNull(allianceSnapshots.error),
+              byUnion,
+            ),
+          )
+      : [],
+    sampleIds.length
+      ? db
+          .select({
+            ...head,
+            uids: allianceSnapshots.memberUids,
+            names: allianceSnapshots.memberNames,
+            // As text: Drizzle reads a null bigint element as 0, and a null stays null (D15).
+            kills: sql<(string | null)[] | null>`${allianceSnapshots.memberKills}::text[]`,
+          })
+          .from(allianceSnapshots)
+          .where(and(inArray(allianceSnapshots.snapshotId, sampleIds), byUnion))
+      : [],
+  ]);
+  const out = new Map<string, Side>();
+  const keyOf = (r: { snapshotId: number; unionId: number }) => `${r.snapshotId}:${r.unionId}`;
+  for (const h of heads) out.set(keyOf(h), { ...h, members: new Map() });
+  for (const m of members) out.get(keyOf(m))?.members.set(m.uid, { name: m.name, kills: m.kills });
+  for (const s of samples) {
+    const kills = numbers(s.kills);
+    const list = new Map(
+      (s.uids ?? []).map((uid, i) => [uid, { name: s.names?.[i] ?? "", kills: kills[i] ?? null }]),
+    );
+    out.set(keyOf(s), { usable: s.usable, tag: s.tag, name: s.name, members: list });
+  }
+  return out;
+}
+
+/** The ids of the Befores and Afters between windows `from` to `to` (D160): window k's After and window
+ * k+1's Before for each k, in that order; null where a row is missing. */
+async function betweenIds(db: Db, eventId: number, from: number, to: number) {
+  if (from >= to) return [];
+  const rows = await db
+    .select({ id: snapshots.id, phase: snapshots.phase, window: snapshots.windowN })
+    .from(snapshots)
+    .where(
+      and(
+        eq(snapshots.eventId, eventId),
+        eq(snapshots.betweenWindows, true),
+        ne(snapshots.status, "running"),
+      ),
+    );
+  const id = (window: number, phase: string) =>
+    rows.find((r) => r.window === window && r.phase === phase)?.id ?? null;
+  return Array.from({ length: to - from }, (_, i) => [
+    id(from + i, "after"),
+    id(from + i + 1, "before"),
+  ]);
+}
+
+type Seen = { name: string; kills: number | null; union: RangeAlliance };
+/** Kills by uid in one row between windows. */
+type GapKills = Map<number, number | null>;
+
+const labelOf = (union: number, sides: readonly (Side | undefined)[]): RangeAlliance => {
+  const known = sides.filter((s) => s !== undefined).reverse();
+  return {
+    unionId: union,
+    tag: known.find((s) => s.tag !== null)?.tag ?? null,
+    name: known.find((s) => s.name !== null)?.name ?? null,
+  };
+};
+
+const put = (into: Map<number, Seen>, side: Side, union: RangeAlliance) => {
+  for (const [uid, m] of side.members) into.set(uid, { ...m, union });
+};
+
+/** The alliances read at both readings (and between the windows) and those that were not, with the counted
+ * alliances' members by uid: a member who switched between the readings is matched by uid (§3.8) and
+ * counts in the later reading's alliance (D53). */
+function split(rows: Map<string, Side>, from: number, to: number, pairs: (number | null)[][]) {
+  const sideOf = (snapshotId: number | null | undefined, union: number) =>
+    snapshotId == null ? undefined : rows.get(`${snapshotId}:${union}`);
+  const unions = [...new Set([...rows.keys()].map((k) => Number(k.split(":")[1])))].sort(
+    (a, b) => a - b,
+  );
+  const alliances: RangeAlliance[] = [];
+  const unread: RangeAlliance[] = [];
+  const [was, now] = [new Map<number, Seen>(), new Map<number, Seen>()];
+  const gapMaps: [GapKills, GapKills][] = pairs.map(() => [new Map(), new Map()]);
+  for (const union of unions) {
+    const [a, b] = [sideOf(from, union), sideOf(to, union)];
+    const gaps = pairs.map((pair) => pair.map((id) => sideOf(id, union)));
+    const label = labelOf(union, [a, b]);
+    if (!a || !b || ![a, b, ...gaps.flat()].every((x) => x?.usable)) {
+      unread.push(label);
+      continue;
+    }
+    alliances.push(label);
+    put(was, a, label);
+    put(now, b, label);
+    gaps.forEach((pair, k) =>
+      pair.forEach((side, j) => {
+        for (const [uid, m] of side?.members ?? []) gapMaps[k]?.[j]?.set(uid, m.kills);
+      }),
+    );
+  }
+  return { alliances, unread, was, now, gapMaps };
+}
+
+/** What a member's kills changed by between the windows (D160), or null when a figure is missing. */
+function skippedOf(gapMaps: readonly [GapKills, GapKills][], uid: number): number | null {
+  let sum = 0;
+  for (const [x, y] of gapMaps) {
+    const [k0, k1] = [x.get(uid), y.get(uid)];
+    if (k0 == null || k1 == null) return null;
+    sum += k1 - k0;
+  }
+  return sum;
+}
+
+/** Each member's kills gained, from `was` to `now` less what changed between windows (D160); a member with
+ * no figure on one of those reads is unpaired. */
+function gainsOf(was: Map<number, Seen>, now: Map<number, Seen>, gapMaps: [GapKills, GapKills][]) {
+  const gains: Omit<RangedMember, "place">[] = [];
+  const unpaired: KillsRange["unpaired"] = [];
+  for (const uid of new Set([...was.keys(), ...now.keys()])) {
+    const [w, n] = [was.get(uid), now.get(uid)];
+    const seen = (n ?? w) as Seen;
+    const row = {
+      uid,
+      name: seen.name || String(uid),
+      unionId: seen.union.unionId,
+      tag: seen.union.tag,
+    };
+    const skipped = skippedOf(gapMaps, uid);
+    const [k0, k1] = [w?.kills, n?.kills];
+    if (k0 == null || k1 == null || skipped === null) unpaired.push(row);
+    else gains.push({ ...row, kills: k1 - k0 - skipped, total: k1 });
+  }
+  return { gains, unpaired };
+}
+
+/**
+ * Kills gained from `from` to `to` per member of `unionId`, or of every alliance read at both when omitted.
+ * Reads the two readings' rows (and, across windows, the rows between them) of that alliance or of the
+ * event's alliances: bounded by the event's tracked alliances. An alliance with no usable row at one of them
+ * is in `unread`, and its members are not counted.
+ */
+export async function killsRange(
+  db: Db,
+  eventId: number,
+  from: Pick<RangeRead, "id" | "kind" | "window">,
+  to: Pick<RangeRead, "id" | "kind" | "window">,
+  unionId?: number,
+): Promise<KillsRange> {
+  const pairs = await betweenIds(db, eventId, from.window, to.window);
+  const between = pairs
+    .flat()
+    .flatMap((id) => (id === null ? [] : [{ id, kind: "after" as const }]));
+  const rows = await sides(db, [from, to, ...between], unionId);
+  const { alliances, unread, was, now, gapMaps } = split(rows, from.id, to.id, pairs);
+  const { gains, unpaired } = gainsOf(was, now, gapMaps);
+  const places = rankBy(gains.map((g) => [g.uid, g.kills] as const));
+  const ranked = gains
+    .map((g) => ({ ...g, place: places.get(g.uid) ?? 0 }))
+    .sort((x, y) => x.place - y.place || x.uid - y.uid);
+  return {
+    ranked,
+    unpaired: unpaired.sort((x, y) => x.name.localeCompare(y.name) || x.uid - y.uid),
+    alliances,
+    unread,
+    total: ranked.reduce((s, m) => s + m.kills, 0),
+    windows: to.window - from.window + 1,
+  };
+}
+
+/** Members per page of the server-wide list. */
+export const RANGE_PAGE = 50;
+
+/** One page of `ranked` after a name search (case-insensitive, any part of the name); `page` from 1, clamped
+ * to the pages there are. Places stay the whole list's. */
+export function rangePage(ranked: readonly RangedMember[], q: string, page: number) {
+  const needle = q.trim().toLocaleLowerCase();
+  const matches = needle
+    ? ranked.filter((m) => m.name.toLocaleLowerCase().includes(needle))
+    : ranked;
+  const pages = Math.max(1, Math.ceil(matches.length / RANGE_PAGE));
+  const n = Math.min(Math.max(1, Math.floor(page) || 1), pages);
+  return {
+    rows: matches.slice((n - 1) * RANGE_PAGE, n * RANGE_PAGE),
+    matches: matches.length,
+    page: n,
+    pages,
+  };
+}

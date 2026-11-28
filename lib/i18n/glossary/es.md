@@ -173,6 +173,8 @@ Words already used in `lib/i18n/es.ts`. Reuse them so the pages stay consistent;
 | pace (a weekly rate of change)        | ritmo                                   | `race.*` — an alliance's Might places at the pace of its recent weekly changes                                                    |
 | by alliance                           | por alianza                             | `ledger.splitLink`, `splitBack`, `splitSum`, `splitKey` — a chart's kills split by alliance                                       |
 | Busiest minutes                       | minutos más intensos                    | `ledger.fightClockBusiestKey`, `comparePulseHelp`, `liveBusiest` — the window with the most kills in an event's pulse             |
+| event window                          | ventana del evento                      | `killsRange.windows`, `gap` — one span of an event's readings (D160); a range can cross several                                   |
+| Kills by time (range)                 | Kills del servidor por tramo            | `killsRange.serverTitle` — the event's kills between two chosen readings                                                          |
 
 - Might, Kills, Members and Level: the word in "Game terms (from the game)" below, also inside labels (`± Might`); English where that section has none. Never coin one (D52).
 - Counts read `Label: {n}` so no plural forms are needed.

@@ -3,6 +3,8 @@
 // rank. Quota, run errors and the run buttons live on /admin. The game's own board feeds no number on this
 // page (owner, 2026-11-05): here it is only a cross-check. D133 shows its numbers on /alliances and each
 // alliance's own page, labelled "Ranks board", and this page links there.
+import type { ReactNode } from "react";
+
 import { TextLink } from "@/lib/brand/components/TextLink";
 import type { NameHistoryEntry } from "@/lib/compute";
 import { type Dictionary } from "@/lib/copy";
@@ -226,9 +228,11 @@ type ViewProps = Page & {
   homeId: number | null;
   /** The page's address and the pulse interval its query splits (`?interval=`, D158 rule 7 (b)). */
   drill: PulseDrill;
+  /** Shown under Movers: the event page's server-wide Kills by time (`/events/[id]` only). */
+  belowMovers?: ReactNode;
 };
 
-export async function EventView({ events, homeId, drill, ...page }: ViewProps) {
+export async function EventView({ events, homeId, drill, belowMovers, ...page }: ViewProps) {
   const { detail, changes, names, ranks, movers, turnout, carried, previous, matchup } = page;
   const now = new Date();
   const [clock, copy, locale, progress] = await Promise.all([
@@ -296,6 +300,7 @@ export async function EventView({ events, homeId, drill, ...page }: ViewProps) {
         />
         {matchup && <Matchup data={matchup} endAt={detail.afterAt} />}
         <Movers scopes={moverScopes} />
+        {belowMovers}
         {progress && <LiveSections {...liveProps} progress={progress} placement="below" />}
         {turnout && <WhoFought eventId={detail.id} lists={turnout} />}
         {carried && <WhoCarried eventId={detail.id} carried={carried} />}

@@ -347,6 +347,7 @@ Words already used in `lib/i18n/th.ts`. Reuse them so the pages stay consistent;
 | by alliance (an interval split)     | แยกตามพันธมิตร                  | `ledger.splitLink`, `ledger.splitSum`, `ledger.splitKey` — an interval's kills split by alliance                                                                 |
 | Growth                              | การเติบโต                      | `alliancePage.growth` — the growth card, shared with the player page                                                                                             |
 | Pace (a race's weekly change)       | อัตรา                          | `race.*` — an alliance's middle weekly change in might; `race.line` reads `{pace} ต่อสัปดาห์`                                                                       |
+| Event window (a span of an event)   | ช่วงของกิจกรรม                  | `killsRange.windows`, `killsRange.gap` — one stretch of an event's readings; the time between windows is not counted                                             |
 
 - Might, Kills, Members and Level: the word in "Game terms (from the game)" below, also inside labels (`± Might`); English where that section has none. Never coin one (D52).
 - Counts read `Label: {n}` so no plural forms are needed.

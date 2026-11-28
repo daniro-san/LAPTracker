@@ -6,11 +6,14 @@ import { getAppContext } from "@/lib/app-context";
 import type { Db } from "@/lib/db";
 import { withOwnDb } from "@/lib/page";
 import {
+  killsRange,
   listEvents,
   playerHistory,
   playerInAlliance,
   playerProgress,
   racePace,
+  rangeReads,
+  type RangeRead,
   recruitingAlliances,
   upstreamRows,
 } from "@/lib/queries";
@@ -96,6 +99,25 @@ export const sharedAllianceCard = (unionId: number) =>
     if (!board && !last) return null;
     return { board, tag: board?.tag ?? last?.tag ?? null, name: board?.name ?? last?.name ?? null };
   });
+
+/** Kills by time: the event's readings, with whether `unionId` (null: any alliance) was read at each. A
+ * sample's run invalidates `reads`, so a new slot shows on the next view. */
+export const sharedRangeReads = (eventId: number, unionId: number | null) =>
+  sharedRead("range-reads", [eventId, unionId], (db) =>
+    rangeReads(db, eventId, unionId ?? undefined),
+  );
+
+/** Kills by time between two of those readings, for one alliance or the server (null). Only readings from
+ * `sharedRangeReads` reach it, so a made-up URL adds no entry. */
+export const sharedKillsRange = (
+  eventId: number,
+  from: RangeRead,
+  to: RangeRead,
+  unionId: number | null,
+) =>
+  sharedRead("kills-range", [eventId, from.key, to.key, unionId], (db) =>
+    killsRange(db, eventId, from, to, unionId ?? undefined),
+  );
 
 /** The upstream banner's rows; "down" is computed from them per request (upstreamStatusOf). */
 export const sharedUpstreamRows = () => sharedRead("upstream", [], upstreamRows);

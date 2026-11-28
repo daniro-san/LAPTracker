@@ -306,6 +306,8 @@ Words already used in `lib/i18n/tr.ts`. Reuse them so the pages stay consistent;
 | help coins                             | Yardım jetonu                   | `alliancePage.coins` — the Alliance Help coins a member has                                                                              |
 | joins & leaves (alliance page section) | Katılan & ayrılan               | `alliancePage.movesTab` — members who joined or left between daily updates; the filters reuse `alliancePage.joinedFilter` / `leftFilter` |
 | pace                                   | tempo                           | `race.*` — the weekly change the race to #1 projects forward                                                                             |
+| range (two readings picked)            | aralık                          | `killsRange.*` — the span between two readings of an event; the chosen span names both ends                                              |
+| event window                           | pencere                         | `killsRange.windows`, `killsRange.gap` — one of an event's separate time blocks, with the time between them not counted                  |
 
 - Might, Kills, Members and Level: the word in "Game terms (from the game)" below, also inside labels (`± Might`); English where that section has none. Never coin one (D52).
 - Counts read `Label: {n}` so no plural forms are needed.

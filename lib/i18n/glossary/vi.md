@@ -49,6 +49,7 @@ Words already used in `lib/i18n/vi.ts`. Reuse them so the pages stay consistent;
 | Quest points              | Điểm nhiệm vụ                   | `alliancePage.active`, `alliancePage.read` — a member's quest points since Monday                                  |
 | Help coins                | Xu trợ giúp                     | `alliancePage.coins`, `alliancePage.read` — the Alliance Help coins a member gave that day                         |
 | Tech donated              | Góp công nghệ                   | `alliancePage.tech`, `alliancePage.read` — the tech a member donated that day                                      |
+| Event window              | cửa sổ sự kiện                  | `killsRange.windows`, `killsRange.gap` — an event's time span between its start and end, a range can cross several |
 | Pace                      | nhịp                            | `race.lead`, `race.line`, `race.none` — the middle of an alliance's last weekly changes in might                   |
 
 - Might, Kills, Members and Level: the word in "Game terms (from the game)" below, also inside labels (`± Might`); English where that section has none. Never coin one (D52).

@@ -46,6 +46,7 @@ import {
   getAllianceDetail,
   homeEvent,
   memberMovers,
+  RANGE_PARAMS,
   rosterChanges,
 } from "@/lib/queries";
 
@@ -189,9 +190,14 @@ type Params = Promise<{ id: string; unionId: string }>;
 type Search = Promise<Record<string, string | string[] | undefined>>;
 type Props = { params: Params; searchParams: Search };
 
-/** A filtered or sorted member list (the drilldowns) is not indexed. */
+/** A filtered or sorted member list (the drilldowns), or a chosen Kills by time range, is not indexed. */
 const noIndex = (sp: Awaited<Search>) =>
-  sp.show !== undefined || sp.sort !== undefined ? { robots: { index: false } } : {};
+  sp.show !== undefined ||
+  sp.sort !== undefined ||
+  sp[RANGE_PARAMS.from] !== undefined ||
+  sp[RANGE_PARAMS.to] !== undefined
+    ? { robots: { index: false } }
+    : {};
 
 /** The two ids, or null when either is not a plain number. */
 async function idsOf(params: Params) {
@@ -311,7 +317,7 @@ export default async function AlliancePage({ params, searchParams }: Props) {
         <AllianceStatementCard statement={statement} clock={clock} locale={locale} copy={copy} />
         <Leadership members={leadership(viewsOf(detail))} />
         <Movers scopes={[memberScope(movers, null)]} />
-        <EventMembers {...{ detail, canDelta, clock, page }} search={searchParams} />
+        <EventMembers {...{ detail, canDelta, clock, page, ...ids }} search={searchParams} />
         <AllianceStanding unionId={unionId} clock={clock} copy={copy} />
         <AcrossEvents unionId={unionId} history={history} clock={clock} />
       </main>

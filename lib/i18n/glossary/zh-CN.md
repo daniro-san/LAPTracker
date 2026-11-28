@@ -241,6 +241,7 @@ Words already used in `lib/i18n/zh-CN.ts`. Reuse them so the pages stay consiste
 | spot free                 | 空位                    | `alliances.spotsFree`, `alliances.spotFree`, `statement.seats` — an open place in an alliance                             |
 | Growth                    | 增长                    | `alliancePage.growth`, `alliancePage.over*` — the growth card's heading and its change line (shared with the player page) |
 | joins & leaves            | 加入与离开              | `alliancePage.movesTab`, `alliancePage.movesFirst` — members who joined or left an alliance across the daily updates      |
+| event window              | 活动时段                | `killsRange.windows`, `killsRange.gap` — one stretch of an event's readings; the time between windows is not counted      |
 
 - Might, Kills, Members and Level: the word in "Game terms (from the game)" below, also inside labels (`± Might`); English where that section has none. Never coin one (D52).
 - Counts read `Label: {n}` so no plural forms are needed.
