@@ -114,9 +114,9 @@ export const idID = {
     fought: "Partisipasi perang",
     foughtSoFar: "Partisipasi perang sejauh ini",
     foughtHelp:
-      "Members yang ada di aliansi di Awal dan di Akhir. Pemain support tidak mendapat Kills.",
+      "Members yang ada di aliansi di Awal dan di Akhir. Kills dihitung saat menyerang, bertahan, dan memperkuat, jadi anggota yang diserang bisa mendapat Kills walau sedang offline.",
     foughtSoFarHelp:
-      "Members yang ada di aliansi di Awal dan di pembacaan terbarunya. Pemain support tidak mendapat Kills.",
+      "Members yang ada di aliansi di Awal dan di pembacaan terbarunya. Kills dihitung saat menyerang, bertahan, dan memperkuat, jadi anggota yang diserang bisa mendapat Kills walau sedang offline.",
     withKills: "Members dengan Kills yang didapat",
     topShare: "Kills dari 5 Members teratas",
     topShareHelp:
@@ -125,7 +125,7 @@ export const idID = {
     fewGainers: "sedikit kenaikan",
     carried: "Bagian Kills vs bagian Might",
     carriedHelp:
-      "Bagian tiap aliansi dari Kills, di samping bagiannya dari Might. Kills yang didapat anggota yang ada di kedua daftar dari Awal sampai Akhir, Might pada Awal. Pemain bertahan dan pemain support tidak mendapat Kills.",
+      "Bagian tiap aliansi dari Kills, di samping bagiannya dari Might. Kills yang didapat anggota yang ada di kedua daftar dari Awal sampai Akhir, Might pada Awal. Kills dihitung saat menyerang, bertahan, dan memperkuat.",
     carriedTotal: "Semua {n} aliansi: {kills} Kills didapat, {might} Might di Awal",
     carriedGapKey:
       "Batang: bagian Kills dikurangi bagian Might, dalam poin persen. Di kanan 0: bagian Kills lebih tinggi.",
@@ -404,6 +404,19 @@ export const idID = {
     playerLead: "Tiap baris membandingkan satu pembacaan pemain ini dengan pembacaan sebelumnya.",
     gap: "Tidak ada pembacaan sejak {date}. Pemain tidak ada di aliansi yang dilacak, atau pembacaan hari itu gagal.",
     moved: "Pindah ke {tag} dari {from}",
+    throughTitle: "Sepanjang event",
+    throughLead:
+      "Might dan Kills pemain ini pada Awal event, pada tiap pembacaan 15 menit aliansinya, dan pada Akhir, masing-masing dengan perubahan sejak pembacaan sebelumnya.",
+    throughNote:
+      "Kills menghitung setiap pertempuran selama waktu itu, menyerang maupun bertahan, termasuk setelah akhir event itu sendiri.",
+    throughPick: "Event",
+    throughShow: "Tampilkan",
+    throughStill: "tidak ada perubahan",
+    throughMissing: "tidak dibaca",
+    throughTime: "Waktu (WS)",
+    throughBiggest: "Perubahan terbesar: Kills {kills} dan Might {might} antara {from} dan {to}.",
+    throughStale: "Usang: data game sudah lebih dari 20 menit.",
+    throughLink: "Menit demi menit",
   },
   settings: {
     language: "Bahasa",

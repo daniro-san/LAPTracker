@@ -116,9 +116,9 @@ export const fr = {
     fought: "Participation",
     foughtSoFar: "Participation pour l’instant",
     foughtHelp:
-      "Membres qui étaient dans l’alliance au Début et à la Fin. Les joueurs de soutien ne gagnent pas de Kills.",
+      "Membres qui étaient dans l’alliance au Début et à la Fin. Les Kills comptent en attaque, en défense et en renfort : un membre attaqué peut donc gagner des Kills hors ligne.",
     foughtSoFarHelp:
-      "Membres qui étaient dans l’alliance au Début et à son dernier relevé. Les joueurs de soutien ne gagnent pas de Kills.",
+      "Membres qui étaient dans l’alliance au Début et à son dernier relevé. Les Kills comptent en attaque, en défense et en renfort : un membre attaqué peut donc gagner des Kills hors ligne.",
     withKills: "Membres ayant gagné des Kills",
     topShare: "Kills des 5 Membres en tête",
     topShareHelp:
@@ -127,7 +127,7 @@ export const fr = {
     fewGainers: "gagnants rares",
     carried: "Part des Kills contre part du Might",
     carriedHelp:
-      "Part de chaque alliance dans les Kills gagnés de Début à Fin par ses membres présents dans les deux listes, à côté de sa part du Might au Début. Les défenseurs et les joueurs de soutien ne gagnent pas de Kills.",
+      "Part de chaque alliance dans les Kills gagnés de Début à Fin par ses membres présents dans les deux listes, à côté de sa part du Might au Début. Les Kills comptent en attaque, en défense et en renfort.",
     carriedTotal: "Toutes les {n} alliances : {kills} Kills gagnés, {might} de Might au Début",
     carriedGapKey:
       "Barre : part des Kills moins part du Might, en points de pourcentage. À droite de 0 : la part des Kills est plus élevée.",
@@ -406,6 +406,19 @@ export const fr = {
     playerLead: "Chaque ligne compare un relevé de ce joueur à celui juste avant.",
     gap: "Aucun relevé depuis {date}. Le joueur était hors des alliances suivies, ou le relevé de ce jour a échoué.",
     moved: "Passé de {from} à {tag}",
+    throughTitle: "Pendant l’événement",
+    throughLead:
+      "Le might et les kills de ce joueur au Début de l’événement, à chaque relevé de 15 minutes de son alliance et à la Fin, chacun avec le changement depuis le relevé précédent.",
+    throughNote:
+      "Les Kills comptent chaque combat de cette période, en attaque comme en défense, y compris après la fin de l’événement.",
+    throughPick: "Événement",
+    throughShow: "Afficher",
+    throughStill: "aucun changement",
+    throughMissing: "aucun relevé",
+    throughTime: "Heure srv.",
+    throughBiggest: "Plus forte évolution : Kills {kills} et Might {might} entre {from} et {to}.",
+    throughStale: "Périmé : les données du jeu dataient de plus de 20 minutes.",
+    throughLink: "Minute par minute",
   },
   settings: {
     language: "Langue",

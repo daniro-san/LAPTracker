@@ -115,9 +115,9 @@ export const itIT = {
     fought: "Partecipazione",
     foughtSoFar: "Partecipazione finora",
     foughtHelp:
-      "I Members presenti nell’alleanza a Inizio e a Fine. I giocatori di supporto non guadagnano Kills.",
+      "I Members presenti nell’alleanza a Inizio e a Fine. Le Kills contano in attacco, in difesa e nei rinforzi, quindi un membro colpito può guadagnare Kills anche mentre è offline.",
     foughtSoFarHelp:
-      "I Members presenti nell’alleanza a Inizio e alla sua ultima lettura. I giocatori di supporto non guadagnano Kills.",
+      "I Members presenti nell’alleanza a Inizio e alla sua ultima lettura. Le Kills contano in attacco, in difesa e nei rinforzi, quindi un membro colpito può guadagnare Kills anche mentre è offline.",
     withKills: "Members con Kills guadagnate",
     topShare: "Kills dai primi 5 membri",
     topShareHelp:
@@ -126,7 +126,7 @@ export const itIT = {
     fewGainers: "pochi guadagni",
     carried: "Quota Kills vs quota Might",
     carriedHelp:
-      "Per ogni alleanza, la quota delle Kills guadagnate da Inizio a Fine dai membri presenti in entrambe le liste, accanto alla sua quota di Might a Inizio. I difensori e i giocatori di supporto non guadagnano Kills.",
+      "Per ogni alleanza, la quota delle Kills guadagnate da Inizio a Fine dai membri presenti in entrambe le liste, accanto alla sua quota di Might a Inizio. Le Kills contano in attacco, in difesa e nei rinforzi.",
     carriedTotal: "Tutte le {n} alleanze: {kills} Kills guadagnate, {might} di Might a Inizio",
     carriedGapKey:
       "Barra: quota Kills meno quota Might, in punti percentuali. A destra dello 0: la quota Kills è più alta.",
@@ -402,6 +402,19 @@ export const itIT = {
     playerLead: "Ogni riga confronta una lettura di questo giocatore con la lettura precedente.",
     gap: "Nessuna lettura dal {date}. Il giocatore non era in nessuna alleanza seguita, oppure la lettura di quel giorno non è riuscita.",
     moved: "Passato a {tag} da {from}",
+    throughTitle: "Durante l’evento",
+    throughLead:
+      "Might e Kills di questo giocatore all’Inizio dell’evento, a ogni lettura ogni 15 minuti della sua alleanza e alla Fine, ciascuna con la variazione rispetto alla lettura precedente.",
+    throughNote:
+      "Le Kills contano ogni combattimento in quel periodo, in attacco o in difesa, anche dopo la fine dell’evento.",
+    throughPick: "Evento",
+    throughShow: "Mostra",
+    throughStill: "nessuna variazione",
+    throughMissing: "nessuna lettura",
+    throughTime: "Ora (srv)",
+    throughBiggest: "Variazione maggiore: Kills {kills} e Might {might} tra {from} e {to}.",
+    throughStale: "Non aggiornato: i dati del gioco avevano più di 20 minuti.",
+    throughLink: "Minuto per minuto",
   },
   settings: {
     language: "Lingua",

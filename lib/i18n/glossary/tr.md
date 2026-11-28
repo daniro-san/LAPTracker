@@ -288,7 +288,7 @@ Words already used in `lib/i18n/tr.ts`. Reuse them so the pages stay consistent;
 | Bloc                                   | Blok                            | `balance.*` — a group of alliances the reader tries together                                                                             |
 | move (a member changing alliance)      | geçiş                           | `flow.answer`, `flow.small`, `flow.outside` — a member's change of alliance between two days                                             |
 | Daily update                           | Günlük okuma                    | `history.daily` — the once-a-day read of the member lists; the one name for it in every key                                              |
-| defender (a player's role)             | savunucu                        | `ledger.carriedHelp` — a player who gains no Kills, like a support player (destek oyuncusu)                                              |
+| defender (a player's role)             | savunucu                        | `ledger.carriedHelp` — a defender or support player (destek oyuncusu); Kills count defending too                                         |
 | statement (alliance's text)            | Açıklama                        | `statement.title`, `statement.by` — the alliance's own in-game text, never translated                                                    |
 | joining                                | Katılım                         | `statement.joining`, `statement.open`, `statement.byApplication` — how a player joins an alliance                                        |
 | free seat                              | boş koltuk                      | `statement.seats`, `statement.seatOne` — a place left under the Members cap                                                              |
@@ -306,6 +306,8 @@ Words already used in `lib/i18n/tr.ts`. Reuse them so the pages stay consistent;
 | help coins                             | Yardım jetonu                   | `alliancePage.coins` — the Alliance Help coins a member has                                                                              |
 | joins & leaves (alliance page section) | Katılan & ayrılan               | `alliancePage.movesTab` — members who joined or left between daily updates; the filters reuse `alliancePage.joinedFilter` / `leftFilter` |
 | pace                                   | tempo                           | `race.*` — the weekly change the race to #1 projects forward                                                                             |
+| no reading (a reading missing)         | okuma yok                       | `history.throughMissing` — a reading where the alliance had no row or the player was not in it                                           |
+| ST (server time)                       | SS (sunucu saati)               | `history.throughTime` — the column head for the server clock; "Saat (SS)"                                                                |
 
 - Might, Kills, Members and Level: the word in "Game terms (from the game)" below, also inside labels (`± Might`); English where that section has none. Never coin one (D52).
 - Counts read `Label: {n}` so no plural forms are needed.

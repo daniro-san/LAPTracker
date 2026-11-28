@@ -20,8 +20,9 @@ import { PlayerAcrossEvents } from "@/app/_ui/PlayerAcrossEvents";
 import { PlayerDays } from "@/app/_ui/PlayerDays";
 import { HistoryHeading, playerAlliance, playerFacts, playerGrowth } from "@/app/_ui/PlayerDossier";
 import { bandsOf, EventNote, summaryText } from "@/app/_ui/PlayerProgress";
+import { PlayerThroughEvent } from "@/app/_ui/PlayerThroughEvent";
 import { cardPreview } from "@/app/_ui/preview";
-import { sharedEvents, sharedPlayer } from "@/app/_ui/public-reads";
+import { sharedEvents, sharedPlayer, sharedPlayerEvent } from "@/app/_ui/public-reads";
 import { SiteFooter } from "@/app/_ui/SiteFooter";
 import { SiteHeader } from "@/app/_ui/SiteHeader";
 import { LABEL } from "@/app/_ui/StatTable";
@@ -29,7 +30,8 @@ import { Legend } from "@/app/_ui/Status";
 import { TextLink } from "@/lib/brand/components/TextLink";
 import { type Dictionary } from "@/lib/copy";
 import { getEnv } from "@/lib/env";
-import { homeEvent, progressSteps, type PlayerHistory } from "@/lib/queries";
+import { homeEvent, progressSteps, throughEvent, type PlayerHistory } from "@/lib/queries";
+import { isGeneratedName } from "@/lib/schedule";
 import { fill } from "@/lib/words";
 
 function Timelines({
@@ -119,18 +121,54 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
 type Loaded = NonNullable<Awaited<ReturnType<typeof loadPlayer>>>;
 
+/** "Through the event": the sampled events the player was read in, newest first, and the one `?through=`
+ * names, else the newest; null when there is none. */
+async function throughOf(
+  data: Loaded,
+  sp: Record<string, string | string[] | undefined>,
+  clock: Clock,
+) {
+  const sampled = new Set(data.events.filter((e) => e.sampled).map((e) => e.id));
+  const options = data.history.rows
+    .filter((r) => sampled.has(r.eventId))
+    .map((r) => ({
+      id: r.eventId,
+      label: isGeneratedName(r.eventName) ? clock.weekday(r.eventAtUtc) : r.eventName,
+    }))
+    .reverse();
+  const asked = typeof sp.through === "string" ? Number(sp.through) : Number.NaN;
+  const selected = options.find((o) => o.id === asked)?.id ?? options[0]?.id;
+  if (selected === undefined) return null;
+  const readings = await sharedPlayerEvent(data.history.uid, selected);
+  if (!readings) return null;
+  // The page's other query values, kept when another event is picked.
+  const keep = Object.fromEntries(
+    (["range", "before"] as const).flatMap((k) => {
+      const v = sp[k];
+      return typeof v === "string" ? [[k, v]] : [];
+    }),
+  );
+  return { options, selected, lines: throughEvent(readings), keep };
+}
+
 /** The History tab: the timelines and name history, day by day and the across-events view. */
 function History({
   data: { history, progress },
   before,
+  through,
   clock,
+  locale,
   copy,
 }: {
   data: Loaded;
   before: Date | null;
+  through: Awaited<ReturnType<typeof throughOf>>;
   clock: Clock;
+  locale: string;
   copy: Dictionary;
 }) {
+  // "Minute by minute ›" on each Across events card whose event is in the picker.
+  const listed = new Set(through?.options.map((o) => o.id));
   return (
     <>
       <HistoryHeading copy={copy} />
@@ -149,7 +187,19 @@ function History({
         rows={history.rows}
         clock={clock}
         showAlliance={new Set(history.alliances.map((a) => a.unionId)).size > 1}
+        throughHref={(id) =>
+          listed.has(id) ? `/players/${history.uid}?through=${id}#through` : null
+        }
       />
+      {through && (
+        <PlayerThroughEvent
+          uid={history.uid}
+          {...through}
+          clock={clock}
+          locale={locale}
+          copy={copy}
+        />
+      )}
     </>
   );
 }
@@ -209,6 +259,7 @@ export default async function PlayerPage({
   const alliance = playerAlliance(read, progress.readings.at(-1), history);
   const growth = playerGrowth(progress.readings, locale, copy);
   const bands = bandsOf(progress.readings);
+  const through = await throughOf(data, sp, clock);
   return (
     <>
       <SiteHeader
@@ -248,7 +299,14 @@ export default async function PlayerPage({
             note={<EventNote bands={bands} clock={clock} copy={copy} />}
           />
         )}
-        <History data={data} before={before} clock={clock} copy={copy} />
+        <History
+          data={data}
+          before={before}
+          through={through}
+          clock={clock}
+          locale={locale}
+          copy={copy}
+        />
       </main>
       <SiteFooter ornament="granny" copy={copy} />
     </>

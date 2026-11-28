@@ -89,9 +89,9 @@ export const pl = {
     fought: "Frekwencja wojny",
     foughtSoFar: "Frekwencja wojny dotąd",
     foughtHelp:
-      "Members, którzy byli w sojuszu na Początku i na Końcu. Gracze wsparcia nie zdobywają Kills.",
+      "Members, którzy byli w sojuszu na Początku i na Końcu. Kills liczą się w ataku, obronie i wzmocnieniu, więc trafiony członek może zdobyć Kills, nawet gdy jest offline.",
     foughtSoFarHelp:
-      "Members, którzy byli w sojuszu na Początku i w jego ostatnim odczycie. Gracze wsparcia nie zdobywają Kills.",
+      "Members, którzy byli w sojuszu na Początku i w jego ostatnim odczycie. Kills liczą się w ataku, obronie i wzmocnieniu, więc trafiony członek może zdobyć Kills, nawet gdy jest offline.",
     withKills: "Members ze zdobytymi Kills",
     topShare: "Kills od 5 najlepszych członków",
     topShareHelp:
@@ -125,7 +125,7 @@ export const pl = {
       "Żadne z wydarzeń nie ma odczytów {min}-minutowych, więc ich pulsu nie da się porównać",
     carried: "Udział w Kills vs udział w Might",
     carriedHelp:
-      "Udział każdego sojuszu w Kills zdobytych od Początku do Końca przez członków obecnych na obu listach, obok jego udziału w Might na Początku. Obrońcy i gracze wsparcia nie zdobywają Kills.",
+      "Udział każdego sojuszu w Kills zdobytych od Początku do Końca przez członków obecnych na obu listach, obok jego udziału w Might na Początku. Kills liczą się w ataku, obronie i wzmocnieniu.",
     carriedTotal: "Razem ({n}): {kills} zdobytych Kills, {might} Might na Początku",
     carriedShares: "Might {might} · Kills {kills}",
     carriedTurnout: "{share} ze zdobytymi Kills",
@@ -402,6 +402,19 @@ export const pl = {
     playerLead: "Każda linia porównuje jeden odczyt tego gracza z poprzednim odczytem.",
     gap: "Brak odczytu od {date}. Gracz nie był w żadnym sojuszu, który odczytujemy, albo tego dnia odczyt się nie udał.",
     moved: "Przejście do {tag} z {from}",
+    throughTitle: "Przez całe wydarzenie",
+    throughLead:
+      "Might i Kills tego gracza na Początku wydarzenia, przy każdym 15-minutowym odczycie jego sojuszu i na Końcu wydarzenia, każde ze zmianą od poprzedniego odczytu.",
+    throughNote:
+      "Kills liczą każdą walkę w tym czasie, zarówno w ataku, jak i w obronie, także po końcu samego wydarzenia.",
+    throughPick: "Wydarzenie",
+    throughShow: "Pokaż",
+    throughStill: "bez zmian",
+    throughMissing: "brak odczytu",
+    throughTime: "Czas (CS)",
+    throughBiggest: "Największa zmiana: Kills {kills} i Might {might} między {from} a {to}.",
+    throughStale: "Nieaktualne: dane gry były starsze niż 20 minut.",
+    throughLink: "Minuta po minucie",
   },
   settings: {
     language: "Język",

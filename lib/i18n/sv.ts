@@ -90,9 +90,9 @@ export const sv = {
     fought: "Krigsdeltagande",
     foughtSoFar: "Krigsdeltagande hittills",
     foughtHelp:
-      "Members som fanns i alliansen vid Början och vid Slut. Supportspelare får inga Kills.",
+      "Members som fanns i alliansen vid Början och vid Slut. Kills räknas vid anfall, försvar och förstärkning, så en medlem som blir träffad kan få Kills även när hen är offline.",
     foughtSoFarHelp:
-      "Members som fanns i alliansen vid Början och vid dess senaste avläsning. Supportspelare får inga Kills.",
+      "Members som fanns i alliansen vid Början och vid dess senaste avläsning. Kills räknas vid anfall, försvar och förstärkning, så en medlem som blir träffad kan få Kills även när hen är offline.",
     withKills: "Members som fick Kills",
     topShare: "Kills från topp 5-medlemmarna",
     topShareHelp:
@@ -123,7 +123,7 @@ export const sv = {
       "Inget av de två eventen har {min}-minuters avläsningar, så deras pulser kan inte jämföras",
     carried: "Kills-andel mot Might-andel",
     carriedHelp:
-      "Varje allians andel av Kills, bredvid dess andel av Might. Kills som medlemmarna i båda listorna fick från Början till Slut, Might vid Början. Försvarare och supportspelare får inga Kills.",
+      "Varje allians andel av Kills, bredvid dess andel av Might. Kills som medlemmarna i båda listorna fick från Början till Slut, Might vid Början. Kills räknas vid anfall, försvar och förstärkning.",
     carriedTotal: "Alla {n} allianser: {kills} Kills vunna, {might} Might vid Början",
     carriedGapKey:
       "Stapel: Kills-andel minus Might-andel, i %-enh. Till höger om 0: Kills-andelen är högre.",
@@ -342,6 +342,19 @@ export const sv = {
     playerLead: "Varje rad jämför en avläsning av spelaren med avläsningen innan.",
     gap: "Ingen avläsning sedan {date}. Spelaren var i ingen allians vi läser, eller så misslyckades den dagens avläsning.",
     moved: "Flyttade till {tag} från {from}",
+    throughTitle: "Genom eventet",
+    throughLead:
+      "Spelarens Might och Kills vid eventets Början, vid varje avläsning av alliansen var 15:e minut och vid Slut, var och en med förändringen sedan avläsningen innan.",
+    throughNote:
+      "Kills räknas för varje strid under den tiden, oavsett om man anfaller eller försvarar, även efter eventets eget slut.",
+    throughPick: "Event",
+    throughShow: "Visa",
+    throughStill: "ingen förändring",
+    throughMissing: "ingen avläsning",
+    throughTime: "Tid (ST)",
+    throughBiggest: "Största förändringen: Kills {kills} och Might {might} mellan {from} och {to}.",
+    throughStale: "Inaktuell: spelets data var mer än 20 minuter gammal.",
+    throughLink: "Minut för minut",
   },
   settings: {
     language: "Språk",

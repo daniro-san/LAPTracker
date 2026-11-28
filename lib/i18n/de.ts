@@ -115,9 +115,9 @@ export const de = {
     fought: "Beteiligung am Krieg",
     foughtSoFar: "Beteiligung am Krieg bisher",
     foughtHelp:
-      "Members, die bei Beginn und bei Ende in der Allianz waren. Support-Spieler sammeln keine Kills.",
+      "Members, die bei Beginn und bei Ende in der Allianz waren. Kills zählen beim Angriff, bei der Verteidigung und beim Verstärken, daher kann ein getroffener Member auch offline Kills gewinnen.",
     foughtSoFarHelp:
-      "Members, die bei Beginn und bei ihrer letzten Messung in der Allianz waren. Support-Spieler sammeln keine Kills.",
+      "Members, die bei Beginn und bei ihrer letzten Messung in der Allianz waren. Kills zählen beim Angriff, bei der Verteidigung und beim Verstärken, daher kann ein getroffener Member auch offline Kills gewinnen.",
     withKills: "Members mit gewonnenen Kills",
     topShare: "Kills der Top 5 Members",
     topShareHelp:
@@ -126,7 +126,7 @@ export const de = {
     fewGainers: "wenige Zuwächser",
     carried: "Kills-Anteil gegen Might-Anteil",
     carriedHelp:
-      "Der Anteil jeder Allianz an den Kills, die ihre Mitglieder in beiden Listen von Beginn bis Ende gewonnen haben, neben ihrem Anteil am Might bei Beginn. Verteidiger und Support-Spieler sammeln keine Kills.",
+      "Der Anteil jeder Allianz an den Kills, die ihre Mitglieder in beiden Listen von Beginn bis Ende gewonnen haben, neben ihrem Anteil am Might bei Beginn. Kills zählen beim Angreifen, Verteidigen und Verstärken.",
     carriedTotal: "Alle {n} Allianzen: {kills} Kills gewonnen, {might} Might bei Beginn",
     carriedGapKey:
       "Balken: Kills-Anteil minus Might-Anteil, in Prozentpunkten. Rechts von 0 ist der Kills-Anteil höher.",
@@ -402,6 +402,19 @@ export const de = {
     playerLead: "Jede Zeile vergleicht eine Messung dieses Spielers mit der davor.",
     gap: "Keine Messung seit {date}. Der Spieler war in keiner erfassten Allianz, oder der Tagesabruf dieses Tages ist fehlgeschlagen.",
     moved: "Nach {tag} gewechselt, von {from}",
+    throughTitle: "Durch das Event",
+    throughLead:
+      "Might und Kills dieses Spielers zum Beginn des Events, bei jeder 15-Minuten-Messung seiner Allianz und zum Ende, jeweils mit der Veränderung seit der Messung davor.",
+    throughNote:
+      "Kills zählen jeden Kampf in diesem Zeitraum, im Angriff wie in der Verteidigung, auch nach dem Ende des Events.",
+    throughPick: "Event",
+    throughShow: "Zeigen",
+    throughStill: "keine Änderung",
+    throughMissing: "nicht gemessen",
+    throughTime: "Zeit (SZ)",
+    throughBiggest: "Größte Änderung: Kills {kills} und Might {might} zwischen {from} und {to}.",
+    throughStale: "Veraltet: Die Daten des Spiels waren mehr als 20 Minuten alt.",
+    throughLink: "Minute für Minute",
   },
   settings: {
     language: "Sprache",

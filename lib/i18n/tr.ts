@@ -115,9 +115,9 @@ export const tr = {
     fought: "Savaşa katılım",
     foughtSoFar: "Şimdiye kadar savaşa katılım",
     foughtHelp:
-      "Başlangıç’ta ve Bitiş’te ittifakta olan Members. Destek oyuncuları Kills kazanmaz.",
+      "Başlangıç’ta ve Bitiş’te ittifakta olan Members. Kills saldırıda, savunmada ve takviyede sayılır; vurulan bir üye çevrimdışıyken de Kills kazanabilir.",
     foughtSoFarHelp:
-      "Başlangıç’ta ve son okumasında ittifakta olan Members. Destek oyuncuları Kills kazanmaz.",
+      "Başlangıç’ta ve son okumasında ittifakta olan Members. Kills saldırıda, savunmada ve takviyede sayılır; vurulan bir üye çevrimdışıyken de Kills kazanabilir.",
     withKills: "Kills kazanan Members",
     topShare: "İlk 5 Members’in Kills’i",
     topShareHelp:
@@ -126,7 +126,7 @@ export const tr = {
     fewGainers: "az kazanan",
     carried: "Kills payı ile Might payı",
     carriedHelp:
-      "Her ittifakın Kills payı, yanında Might payı. Kills, iki listede de olan üyelerin Başlangıç’tan Bitiş’e kazandığıdır; Might Başlangıç’ta ölçülür. Savunucular ve destek oyuncuları Kills kazanmaz.",
+      "Her ittifakın Kills payı, yanında Might payı. Kills, iki listede de olan üyelerin Başlangıç’tan Bitiş’e kazandığıdır; Might Başlangıç’ta ölçülür. Kills saldırıda, savunmada ve takviyede sayılır.",
     carriedTotal: "Tüm {n} ittifak: {kills} Kills kazanıldı, Başlangıç’ta {might} Might",
     carriedGapKey:
       "Çubuk: Kills payı eksi Might payı, yüzde puan cinsinden. 0’ın sağı: Kills payı daha yüksek.",
@@ -401,6 +401,19 @@ export const tr = {
     playerLead: "Her satır, oyuncunun bir okumasını bir önceki okumayla karşılaştırır.",
     gap: "{date} tarihinden beri okuma yok. Oyuncu okuduğumuz hiçbir ittifakta değildi ya da o günkü okuma başarısız oldu.",
     moved: "Geçiş: {from} → {tag}",
+    throughTitle: "Etkinlik boyunca",
+    throughLead:
+      "Bu oyuncunun Might ve Kills’i: etkinliğin Başlangıç’ında, ittifakının her 15 dakikalık okumasında ve Bitiş’inde. Her biri bir önceki okumadan bu yana değişimiyle.",
+    throughNote:
+      "Bu süredeki her savaş Kills sayılır, saldıran da savunan da; etkinliğin kendi bitişinden sonrakiler de dahil.",
+    throughPick: "Etkinlik",
+    throughShow: "Göster",
+    throughStill: "değişim yok",
+    throughMissing: "okuma yok",
+    throughTime: "Saat (SS)",
+    throughBiggest: "En büyük değişim: Kills {kills} ve Might {might}, {from} ile {to} arasında.",
+    throughStale: "Eskimiş: oyunun verisi 20 dakikadan daha eskiydi.",
+    throughLink: "Dakika dakika",
   },
   settings: {
     language: "Dil",

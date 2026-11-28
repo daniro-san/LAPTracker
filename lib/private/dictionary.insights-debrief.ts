@@ -13,7 +13,7 @@ export const insightsDebriefEn = {
   "debrief.thanks.lead": "Members with kills gained: {n} of {m}. Kills gained together: {kills}.",
   "debrief.thanks.none": "No kills gained are known for this KvK.",
   "debrief.thanks.support":
-    "Defenders and support players gain no kills, and they count just as much. Well done, all of you!",
+    "Kills come from defending and reinforcing too, so everyone counts. Well done, all of you!",
   "debrief.roll.head": "Roll call",
   "debrief.roll.lead": "The ✓ marks of this KvK’s {kind}, in name order.",
   "debrief.roll.empty": "No ✓ mark.",
@@ -52,7 +52,7 @@ export const insightsDebriefPt: DebriefWords = {
   "debrief.thanks.lead": "Membros com kills ganhos: {n} de {m}. Kills ganhos juntos: {kills}.",
   "debrief.thanks.none": "Nenhum kill ganho é conhecido nesta KvK.",
   "debrief.thanks.support":
-    "Defensores e jogadores de apoio não ganham kills, e contam do mesmo jeito. Muito bem, todos vocês!",
+    "Kills também vêm de defender e de reforçar, então todo mundo conta. Muito bem, todos vocês!",
   "debrief.roll.head": "Chamada",
   "debrief.roll.lead": "As marcas ✓ da {kind} desta KvK, em ordem alfabética.",
   "debrief.roll.empty": "Nenhuma marca ✓.",
@@ -91,7 +91,7 @@ export const insightsDebriefFr: DebriefWords = {
     "Membres ayant gagné des Kills : {n} sur {m}. Kills gagnés ensemble : {kills}.",
   "debrief.thanks.none": "Aucun Kill gagné n’est connu pour cette KvK.",
   "debrief.thanks.support":
-    "Les défenseurs et les joueurs de soutien ne gagnent pas de Kills, et ils comptent tout autant. Bravo à tous !",
+    "Les Kills viennent aussi de la défense et du renfort, donc tout le monde compte. Bravo à tous !",
   "debrief.roll.head": "Appel",
   "debrief.roll.lead": "Les marques ✓ de la {kind} de cette KvK, dans l’ordre alphabétique.",
   "debrief.roll.empty": "Aucune marque ✓.",

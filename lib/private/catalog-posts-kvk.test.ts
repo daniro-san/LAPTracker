@@ -157,7 +157,7 @@ describe("KvK recap (D159, post 5)", () => {
         "2. Bo Example +2.00M",
         "3. Cy Example +1.00M",
         "",
-        "Defenders and support players gain no kills, and they count just as much. Well done, all of you!",
+        "Kills come from defending and reinforcing too, so everyone counts. Well done, all of you!",
       ].join("\n"),
     );
     expect(await db.select().from(postRuns)).toMatchObject([

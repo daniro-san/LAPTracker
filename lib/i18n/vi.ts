@@ -111,9 +111,9 @@ export const vi = {
     fought: "Tham chiến",
     foughtSoFar: "Tham chiến đến nay",
     foughtHelp:
-      "Thành viên đã ở trong liên minh lúc Bắt đầu và lúc Kết thúc. Vai hỗ trợ không tăng tiêu diệt.",
+      "Thành viên đã ở trong liên minh lúc Bắt đầu và lúc Kết thúc. Tiêu diệt được tính khi tấn công, phòng thủ và tiếp viện, nên thành viên bị đánh vẫn có thể tăng tiêu diệt khi offline.",
     foughtSoFarHelp:
-      "Thành viên đã ở trong liên minh lúc Bắt đầu và ở lần đọc gần nhất. Vai hỗ trợ không tăng tiêu diệt.",
+      "Thành viên đã ở trong liên minh lúc Bắt đầu và ở lần đọc gần nhất. Tiêu diệt được tính khi tấn công, phòng thủ và tiếp viện, nên thành viên bị đánh vẫn có thể tăng tiêu diệt khi offline.",
     withKills: "Thành viên có tiêu diệt tăng",
     topShare: "Tiêu diệt của Top 5 thành viên",
     topShareHelp:
@@ -122,7 +122,7 @@ export const vi = {
     fewGainers: "ít tăng",
     carried: "Phần tiêu diệt so với Lực Chiến",
     carriedHelp:
-      "Phần tiêu diệt của mỗi liên minh, đặt cạnh phần Lực Chiến của liên minh đó. Tiêu diệt do thành viên có trong cả hai danh sách tăng từ Bắt đầu đến Kết thúc, Lực Chiến lúc Bắt đầu. Vai phòng thủ và hỗ trợ không tăng tiêu diệt.",
+      "Phần tiêu diệt của mỗi liên minh, đặt cạnh phần Lực Chiến của liên minh đó. Tiêu diệt do thành viên có trong cả hai danh sách tăng từ Bắt đầu đến Kết thúc, Lực Chiến lúc Bắt đầu. Tiêu diệt được tính khi tấn công, phòng thủ và tiếp viện.",
     carriedTotal: "Cả {n} liên minh: {kills} tiêu diệt tăng, {might} Lực Chiến lúc Bắt đầu",
     carriedGapKey:
       "Thanh: phần tiêu diệt trừ phần Lực Chiến, tính bằng điểm %. Bên phải 0: phần tiêu diệt cao hơn.",
@@ -396,6 +396,20 @@ export const vi = {
     playerLead: "Mỗi dòng so sánh một lần đọc của người chơi này với lần đọc trước đó.",
     gap: "Không có lần đọc từ {date}. Người chơi không thuộc liên minh theo dõi nào, hoặc lần đọc của ngày đó bị lỗi.",
     moved: "Chuyển sang {tag} từ {from}",
+    throughTitle: "Qua sự kiện",
+    throughLead:
+      "Lực Chiến và tiêu diệt của người chơi này lúc Bắt đầu sự kiện, ở mỗi lần đọc 15 phút của liên minh và lúc Kết thúc, mỗi mốc kèm thay đổi so với lần đọc trước.",
+    throughNote:
+      "Tiêu diệt tính mọi trận đánh trong khoảng thời gian đó, cả tấn công lẫn phòng thủ, kể cả sau khi sự kiện kết thúc.",
+    throughPick: "Sự kiện",
+    throughShow: "Hiện",
+    throughStill: "không đổi",
+    throughMissing: "chưa đọc",
+    throughTime: "Giờ (GMC)",
+    throughBiggest:
+      "Thay đổi lớn nhất: tiêu diệt {kills} và Lực Chiến {might}, từ {from} đến {to}.",
+    throughStale: "Cũ: dữ liệu của trò chơi đã quá 20 phút.",
+    throughLink: "Từng phút",
   },
   settings: {
     language: "Ngôn ngữ",

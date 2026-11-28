@@ -90,9 +90,9 @@ export const nl = {
     fought: "Oorlogsopkomst",
     foughtSoFar: "Oorlogsopkomst tot nu toe",
     foughtHelp:
-      "Leden die bij Begin én bij Einde in de alliantie waren. Support-spelers krijgen geen Kills.",
+      "Leden die bij Begin én bij Einde in de alliantie waren. Kills tellen bij aanvallen, verdedigen en versterken, dus een lid dat wordt aangevallen kan ook offline Kills krijgen.",
     foughtSoFarHelp:
-      "Leden die bij Begin én bij de laatste meting in de alliantie waren. Support-spelers krijgen geen Kills.",
+      "Leden die bij Begin én bij de laatste meting in de alliantie waren. Kills tellen bij aanvallen, verdedigen en versterken, dus een lid dat wordt aangevallen kan ook offline Kills krijgen.",
     withKills: "Members met behaalde Kills",
     topShare: "Kills van de top 5 leden",
     topShareHelp:
@@ -126,7 +126,7 @@ export const nl = {
       "Geen van beide events heeft metingen van {min} minuten, dus hun pulsen kunnen niet vergeleken worden",
     carried: "Aandeel Kills tegen aandeel Might",
     carriedHelp:
-      "Het aandeel van elke alliantie in de Kills, naast haar aandeel in de Might. Kills die haar leden in beide lijsten wonnen van Begin tot Einde, Might bij Begin. Verdedigers en support-spelers krijgen geen Kills.",
+      "Het aandeel van elke alliantie in de Kills, naast haar aandeel in de Might. Kills die haar leden in beide lijsten wonnen van Begin tot Einde, Might bij Begin. Kills tellen bij aanvallen, verdedigen en versterken.",
     carriedTotal: "Alle {n} allianties: {kills} Kills gewonnen, {might} Might bij Begin",
     carriedGapKey:
       "Balk: aandeel Kills min aandeel Might, in procentpunten. Rechts van 0: het aandeel Kills is hoger.",
@@ -401,6 +401,19 @@ export const nl = {
     playerLead: "Elke regel vergelijkt één meting van deze speler met de meting ervoor.",
     gap: "Geen meting sinds {date}. De speler zat in geen gevolgde alliantie, of de dagelijkse meting van die dag is mislukt.",
     moved: "Overgestapt naar {tag} van {from}",
+    throughTitle: "Door het event",
+    throughLead:
+      "Might en Kills van deze speler bij Begin van het event, bij elke meting van de alliantie om de 15 minuten en bij Einde, elk met de verandering sinds de meting ervoor.",
+    throughNote:
+      "Kills tellen elk gevecht in die tijd mee, aanvallend of verdedigend, ook na het eigen einde van het event.",
+    throughPick: "Event",
+    throughShow: "Toon",
+    throughStill: "geen verschil",
+    throughMissing: "geen meting",
+    throughTime: "Tijd (ST)",
+    throughBiggest: "Grootste verandering: kills {kills} en might {might} tussen {from} en {to}.",
+    throughStale: "Verouderd: de gegevens van het spel waren meer dan 20 minuten oud.",
+    throughLink: "Minuut voor minuut",
   },
   settings: {
     language: "Taal",

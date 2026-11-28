@@ -105,8 +105,10 @@ export const zhCN = {
     comparePulseOffBoth: "两场活动都没有 {min} 分钟的读取，无法比较它们的脉搏",
     fought: "参战人数",
     foughtSoFar: "目前参战人数",
-    foughtHelp: "开始和结束时都在联盟中的 Members。辅助玩家不获得 Kills。",
-    foughtSoFarHelp: "开始时和最近一次读取时都在联盟中的 Members。辅助玩家不获得 Kills。",
+    foughtHelp:
+      "开始和结束时都在联盟中的 Members。Kills 计入进攻、防守和增援，因此被攻击的成员即使离线也可能获得 Kills。",
+    foughtSoFarHelp:
+      "开始时和最近一次读取时都在联盟中的 Members。Kills 计入进攻、防守和增援，因此被攻击的成员即使离线也可能获得 Kills。",
     withKills: "获得 Kills 的 Members",
     topShare: "前 5 名 Members 的 Kills",
     topShareHelp:
@@ -115,7 +117,7 @@ export const zhCN = {
     fewGainers: "上涨人数少",
     carried: "Kills 占比 对 Might 占比",
     carriedHelp:
-      "每个联盟的 Kills 占比，与其 Might 占比并列。Kills 为两份名单中都在的成员从开始到结束获得的，Might 取开始时的数值。防守者和辅助玩家不获得 Kills。",
+      "每个联盟的 Kills 占比，与其 Might 占比并列。Kills 为两份名单中都在的成员从开始到结束获得的，Might 取开始时的数值。Kills 计入进攻、防守和增援。",
     carriedTotal: "全部 {n} 个联盟：共获得 {kills} Kills，开始时 Might 共 {might}。",
     carriedGapKey: "柱条：Kills 占比减 Might 占比，以百分点计。位于 0 右侧：Kills 占比更高。",
     carriedShares: "Might {might} · Kills {kills}",
@@ -364,6 +366,18 @@ export const zhCN = {
     playerLead: "每一行都将该玩家的一次读取与此前的一次读取作比较。",
     gap: "自 {date} 起没有读取。该玩家当时不在追踪的联盟中，或当天的读取失败了。",
     moved: "从 {from} 转到 {tag}",
+    throughTitle: "活动期间",
+    throughLead:
+      "这名玩家在活动开始、联盟每次 15 分钟读取以及活动结束时的 Might 与 Kills，每项都附上与上一次读取相比的变化。",
+    throughNote: "Kills 统计该时段内的每场战斗，无论进攻还是防守，包括活动本身结束之后的战斗。",
+    throughPick: "活动",
+    throughShow: "显示",
+    throughStill: "无变化",
+    throughMissing: "未读取",
+    throughTime: "时间（ST）",
+    throughBiggest: "最大变化：Kills {kills}，Might {might}，从 {from} 到 {to}。",
+    throughStale: "过期：游戏数据已超过 20 分钟。",
+    throughLink: "逐分钟",
   },
   settings: {
     language: "语言",
