@@ -12,7 +12,7 @@ import { CALLOUT_LIMIT, calloutLength } from "./post-callout";
 import { calloutOf, saveCallout } from "./repo/post-touches";
 import { setSwitch } from "./repo/workspace-features";
 import { recordSignIn, saveWorkspace } from "./repo/workspaces";
-import { dailyReads, dailyRosters, memberFacts } from "./schema";
+import { dailyReads, dailyRosters, memberFacts, workspaces } from "./schema";
 import { shieldChecks } from "./schema-shield";
 import { playerReads } from "./schema-squads";
 import { postShieldSummary, type PostDeps } from "./shield-post";
@@ -73,12 +73,31 @@ const save = (
   path: string = channel,
 ) => saveHook(db, ws, { channel, url: hook(path), forum, secret });
 
+/** Saturday morning's readings: nobody seen with a shield, so the morning message names both. */
+const morningReads = () =>
+  db.insert(playerReads).values(
+    [1, 2].map((uid) => ({
+      ...{ unionId: OWN_ALLIANCE_ID, readAt: SAT, shielding: 0, shieldType: 0 },
+      uid,
+    })),
+  );
+
 /** Discord as a stub: every post and edit, answered with message 900; a forum post needs a title. */
 function discord(forum = false) {
   const posts: { method: string; url: string; threadName?: string }[] = [];
   const texts: string[] = [];
+  const looks: { username?: string; avatar_url?: string }[] = [];
   const fetch: typeof globalThis.fetch = async (url, init) => {
-    const body = JSON.parse(String(init?.body)) as { content: string; thread_name?: string };
+    const body = JSON.parse(String(init?.body)) as {
+      content: string;
+      thread_name?: string;
+      username?: string;
+      avatar_url?: string;
+    };
+    looks.push({
+      ...(body.username && { username: body.username }),
+      ...(body.avatar_url && { avatar_url: body.avatar_url }),
+    });
     const method = String(init?.method);
     texts.push(body.content);
     posts.push({
@@ -103,17 +122,43 @@ function discord(forum = false) {
       workspaceId: ws,
       slug: "ogs",
       key: null,
-      settings: { workspaceId: ws, morningMinute: 600, discord: true, language },
+      settings: {
+        workspaceId: ws,
+        morningMinute: 600,
+        nightMinute: 1410,
+        resetRead: true,
+        resetMinute: 150,
+        discord: true,
+        language,
+      },
     } as ShieldTarget;
     return postShieldSummary(deps, db, { day: DAY, target, pass });
   };
   return {
     posts,
     texts,
+    looks,
     post,
     rename: (names: string[]) => db.update(dailyRosters).set({ memberNames: names }),
   };
 }
+
+describe("who the Raid Shield summary posts as (issue 462, D167)", () => {
+  it("posts under the webhook's own name until Branding is saved, then as the title and icon", async () => {
+    await save("shield");
+    const d = discord();
+    expect(await d.post(FRI, "night")).toBe(true);
+    expect(d.looks).toEqual([{}]);
+    await db.update(workspaces).set({ brandTitle: "Night Watch", brandIcon: "mark" });
+    await db.delete(shieldChecks);
+    await db.insert(shieldChecks).values({ day: DAY, unionId: OWN_ALLIANCE_ID });
+    expect(await d.post(FRI, "night")).toBe(true);
+    expect(d.looks[1]).toEqual({
+      username: "Night Watch",
+      avatar_url: "https://laptracker.test/icon/512",
+    });
+  });
+});
 
 describe("the Raid Shield summary's channel (D147)", () => {
   it("goes to the Raid Shield channel, as a forum post there, never to the leaders'", async () => {
@@ -121,6 +166,7 @@ describe("the Raid Shield summary's channel (D147)", () => {
     await save("shield", true);
     const d = discord(true);
     expect(await d.post(FRI, "night")).toBe(true);
+    await morningReads();
     await d.rename(["Ash1", "Ash2"]);
     expect(await d.post(SAT, "morning")).toBe(true);
     expect(d.posts).toEqual([
@@ -150,6 +196,7 @@ describe("the Raid Shield summary's channel (D147)", () => {
     await save("shield");
     const d = discord();
     await d.post(FRI, "night");
+    await morningReads();
     await save("shield", false, SECRET, "shield-moved");
     await d.rename(["Ash1", "Ash2"]);
     await d.post(SAT, "morning");
@@ -171,15 +218,32 @@ describe("the Raid Shield summary's names (D137, 2026-11-22)", () => {
       ...{ source: "officer", writtenAt: FRI },
     });
 
-  it("leaves a member away from the raid's Saturday out of “Not seen yet” and counts them instead", async () => {
+  it("shows counts only at the night check: no name, no “unshielded”, in all three languages", async () => {
     await save("shield");
-    // Away from Saturday only: on Friday, the night check's own day, Wren2 is not away yet.
     await fact(2, "away", { text: "Trip", from: "2026-11-21", until: "2026-11-23" });
     const d = discord();
-    expect(await d.post(FRI, "night")).toBe(true);
-    const [text] = d.texts;
-    expect(text).toContain("Night check 23:45 ST: 0 of 2 with a shield seen");
-    expect(text).toContain("\nNot seen yet: Wren1 · 1 away, left out\n");
+    for (const language of ["en", "pt-BR", "fr"]) {
+      expect(await d.post(FRI, "night", language)).toBe(true);
+    }
+    const [en = "", pt = "", fr = ""] = d.texts;
+    expect(en).toContain(
+      "Night check 23:45 ST: shield seen on 0 of 2 maps so far; maps refresh after the reset",
+    );
+    expect(pt).toContain("escudo visto em 0 de 2 mapas até agora");
+    expect(fr).toContain("bouclier vu sur 0 cartes sur 2 pour l’instant");
+    for (const text of d.texts) {
+      expect(text).not.toMatch(/Wren|away|ausente|absent|unshielded|sem escudo|sans bouclier/i);
+    }
+  });
+
+  it("names those not seen, away members left out, only after the morning check", async () => {
+    await save("shield");
+    await fact(2, "away", { text: "Trip", from: "2026-11-21", until: "2026-11-23" });
+    await morningReads();
+    const d = discord();
+    expect(await d.post(SAT, "morning")).toBe(true);
+    const [text = ""] = d.texts;
+    expect(text).toContain("\nNot seen this morning: Wren1 · 1 away, left out\n");
     expect(text).not.toContain("Wren2");
   });
 

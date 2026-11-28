@@ -66,6 +66,8 @@ export interface SquadsRun {
   unionId?: number;
   /** D137: Friday night's Raid Shield burst reads the alliances whose shield check is on. */
   shield?: boolean;
+  /** The burst's alliances: those whose night time has come (issue 859). */
+  unionIds?: readonly number[];
 }
 
 export type SquadsOutcome =
@@ -121,14 +123,20 @@ export async function runSquadsBatch(
   if (!day) return { kind: "idle" };
   const daily = await getDailyRead(db, day);
   if (!daily || daily.status === "running") return { kind: "idle" };
-  // INVARIANT squads.event-pause: on LAP_API_KEY nothing runs from the event's Before until its After's
-  // window closes (samples included); a workspace key funds none of our event reads (D124).
+  // INVARIANT squads.event-pause: on LAP_API_KEY nothing runs from a window's Before until its After's
+  // window closes (samples included), in each of the event's windows (D160); a workspace key funds none of
+  // our event reads (D124).
   const eventOn = inEventWindow(now, deps.env);
   // INVARIANT keys.own-quota-only: a workspace is read only on its own key; LAP_API_KEY only for the own
-  // alliance (D124).
+  // alliance (D124), or for a workspace whose saved key is LAP_API_KEY itself (issue 855): any workspace,
+  // the own alliance's or another's, holding the site key is read on it for its OWN alliance only, under
+  // the site reserve and the event pause (`key: null`).
   const feature = run.shield ? "shield_check" : "squads";
   const targets = (await squadTargets(db, deps.env.WORKSPACE_KEYS_SECRET, now, feature)).filter(
-    (t) => (run.unionId === undefined || t.unionId === run.unionId) && (t.key || !eventOn),
+    (t) =>
+      (run.unionId === undefined || t.unionId === run.unionId) &&
+      (run.unionIds === undefined || run.unionIds.includes(t.unionId)) &&
+      (t.key || !eventOn),
   );
   const forced = run.force === true;
   // Each alliance on its own key and quota, at once: one alliance's batch never waits for another's.

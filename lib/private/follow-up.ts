@@ -28,6 +28,7 @@ import { featureOn } from "./features";
 import { kvkEvents, kvkHelp, recordsSince } from "./follow-up-kvk";
 import {
   coinsTip,
+  helloOnly,
   helpMark,
   kvkOpen,
   lastWeekOf,
@@ -50,7 +51,7 @@ import { messageLanguage } from "./ready-message";
 import type { AttackerGroup } from "./theft-groups";
 import { theftsView } from "./thefts";
 
-export { undoFollowUp } from "./follow-up-undo";
+export { deleteFollowUp, undoFollowUp } from "./follow-up-undo";
 
 export interface FollowUpView {
   /** Before the alliance's first end-of-day read: nothing is computed, so nobody has a reason (D80). */
@@ -150,7 +151,7 @@ export async function followUpCounts(
   ]);
   const kvk = kvkHelp(events, view, now, zone);
   const { items, noted } = weekLists(view, rows, sinceMonday(now, zone), kvk);
-  return { toLook: items.length, noted: noted.length };
+  return { toLook: items.filter((i) => !helloOnly(i)).length, noted: noted.length };
 }
 
 /**

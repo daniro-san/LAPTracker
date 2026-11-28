@@ -6,11 +6,14 @@ import { and, asc, desc, eq, getTableColumns, sql, type SQL } from "drizzle-orm"
 import { getTableConfig, type PgColumn, type PgTable } from "drizzle-orm/pg-core";
 
 import type { Db } from "../db";
-import { BLOCKED_ROSTER_KEYS } from "../queries/blocked-keys";
+import { UNLOGGED_ROSTER_KEYS } from "../queries/blocked-keys";
 import {
   calendarEntries,
   calendarOccurrences,
+  dailyRosters,
   garrisonPlans,
+  kvkClaims,
+  kvkPlans,
   memberFacts,
   memberSelfReports,
   memberFollowUps,
@@ -18,19 +21,26 @@ import {
   pendingMembers,
   rollCallMarks,
   rollCalls,
+  rollCallResults,
   rollCallTeam,
   workspaceSessions,
   workspaceUsers,
 } from "../schema";
 import { startHere, thanksShares, thanksTakedowns } from "../schema-board";
 import {
+  joinRequests,
   postRuns,
   workspaceDiscord,
   workspacePosts,
   workspacePostTouches,
   workspaceWebhooks,
 } from "../schema-discord";
-import { workspaceFeatures, workspaceUsage } from "../schema-features";
+import {
+  recruitReads,
+  workspaceFeatures,
+  workspaceGlossary,
+  workspaceUsage,
+} from "../schema-features";
 import { feedback, feedbackPictures } from "../schema-feedback";
 import {
   allianceDuelPoints,
@@ -49,7 +59,13 @@ import {
 } from "../schema-notices";
 import { pushMarks, pushSubscriptions } from "../schema-push";
 import { workspaceDataEvents, type DataAction } from "../schema-retention";
-import { shieldChecks, shieldQueue, shieldSettings } from "../schema-shield";
+import {
+  raidOpponents,
+  raidReads,
+  shieldChecks,
+  shieldQueue,
+  shieldSettings,
+} from "../schema-shield";
 import { memberSquads, playerHistory, playerReads, squadQueue, squadReads } from "../schema-squads";
 import { theftAttackers, theftFollowUps, thefts } from "../schema-thefts";
 
@@ -66,20 +82,27 @@ export interface WorkspaceTable {
   scope: Scope;
   /** Columns never downloaded, by their database names. */
   omit?: readonly string[];
+  /**
+   * Columns downloaded only on rows of a player the alliance's own daily rosters ever listed; empty on any
+   * other player's row (D163: presence and position are own-alliance data; the recruit check reads players
+   * who never were members, issue 833). By their database names; the table needs a `uid` column.
+   */
+  membersOnly?: readonly string[];
 }
 
 /**
  * In the download's order. Never downloaded: sessions (token hashes), the sealed tracker key (D124) and
  * webhooks (D129),
  * Discord's message ids of pictures already read (D100) and the squads reads' counts. People leave out
- * their Discord id; a notice picture's bytes go as files, not in a cell.
+ * their Discord id and What's new's seen version; a notice picture's bytes go as files, not in a cell.
  */
 export const WORKSPACE_TABLES: readonly WorkspaceTable[] = [
   {
     file: "people",
     table: workspaceUsers,
     scope: "workspace",
-    omit: ["discord_user_id", "allowlist_added_by"],
+    // Issue 782: What's new's seen version is the officer's own screen state, not alliance data.
+    omit: ["discord_user_id", "allowlist_added_by", "whats_new_seen"],
   },
   { file: "member-facts", table: memberFacts, scope: "workspace" },
   // D154: what members sent about themselves; a fact only once an officer put it on the card.
@@ -94,6 +117,9 @@ export const WORKSPACE_TABLES: readonly WorkspaceTable[] = [
   { file: "calendar-entries", table: calendarEntries, scope: "workspace" },
   { file: "calendar-weeks", table: calendarOccurrences, scope: "workspace" },
   { file: "garrison-plans", table: garrisonPlans, scope: "workspace" },
+  { file: "kvk-plans", table: kvkPlans, scope: "workspace" },
+  // Issue 831: the members' "I'm in" for a KvK role, not answered yet.
+  { file: "kvk-claims", table: kvkClaims, scope: "workspace" },
   { file: "notices", table: notices, scope: "workspace" },
   { file: "notice-texts", table: noticeEdits, scope: "workspace" },
   { file: "notice-posts", table: noticePublishes, scope: "workspace" },
@@ -103,6 +129,8 @@ export const WORKSPACE_TABLES: readonly WorkspaceTable[] = [
   { file: "roll-calls", table: rollCalls, scope: "workspace" },
   { file: "roll-call-marks", table: rollCallMarks, scope: "rollCall" },
   { file: "roll-call-teams", table: rollCallTeam, scope: "rollCall" },
+  // Issue 468: an Elixir Scramble team's result, the opponent and both scores.
+  { file: "roll-call-results", table: rollCallResults, scope: "rollCall" },
   { file: "follow-ups", table: memberFollowUps, scope: "workspace" },
   { file: "thefts", table: thefts, scope: "workspace" },
   { file: "theft-steps", table: theftFollowUps, scope: "workspace" },
@@ -120,7 +148,13 @@ export const WORKSPACE_TABLES: readonly WorkspaceTable[] = [
   { file: "squads", table: memberSquads, scope: "union" },
   // D132: every tracker read of a member as its columns, and the history rows. The raw bodies stay out:
   // about 90 days of them would pass the download's 4.4 MB, and they hold private fields (D71).
-  { file: "player-reads", table: playerReads, scope: "union", omit: ["raw_json"] },
+  {
+    file: "player-reads",
+    table: playerReads,
+    scope: "union",
+    omit: ["raw_json"],
+    membersOnly: ["last_seen_at", "map_updated_at", "shielding", "shield_type"],
+  },
   { file: "player-history", table: playerHistory, scope: "union" },
   { file: "tracker-key-changes", table: workspaceKeyChanges, scope: "workspace" },
   { file: "data-requests", table: workspaceDataEvents, scope: "workspace" },
@@ -132,26 +166,36 @@ export const WORKSPACE_TABLES: readonly WorkspaceTable[] = [
   // D126: the owner's switches and the daily counts are the owner's settings, not the alliance's data.
   { file: null, table: workspaceFeatures, scope: "workspace" },
   { file: null, table: workspaceUsage, scope: "workspace" },
+  // Issue 833: the recruit check's daily count of new reads, a count like the usage above.
+  { file: null, table: recruitReads, scope: "workspace" },
   { file: null, table: discordPictures, scope: "workspace" },
   { file: null, table: squadReads, scope: "union" },
   { file: null, table: squadQueue, scope: "union" },
   // D137: the Raid Shield check's settings, its reads' state and the morning queue: counts and codes, as
   // the squads read's rows; the shield facts themselves are in player-reads.csv.
   { file: null, table: shieldSettings, scope: "workspace" },
+  // #832: the alliance's glossary; deleted with the workspace, not in the download (D81 amendment).
+  { file: null, table: workspaceGlossary, scope: "workspace" },
   { file: null, table: shieldChecks, scope: "union" },
   { file: null, table: shieldQueue, scope: "union" },
+  // D165: the raid opponent of each raid and its Start and End reads (totals and uid arrays, ours and
+  // another alliance's): deleted with the workspace, not in the download, as the Raid Shield check's rows.
+  { file: null, table: raidOpponents, scope: "workspace" },
+  { file: null, table: raidReads, scope: "workspace" },
   // D148: officers' devices for notifications, sealed like the webhooks, and what each trigger last sent.
   { file: null, table: pushSubscriptions, scope: "workspace" },
   { file: null, table: pushMarks, scope: "workspace" },
   // D159: each catalog post's claim per period: codes and counts, like the push marks.
   { file: null, table: postRuns, scope: "workspace" },
+  // Issue 868: `/join` requests, open 7 days: who asked in Discord, never the alliance's own record.
+  { file: null, table: joinRequests, scope: "workspace" },
   // D157: what officers and members sent the site's owner; it is for the owner, so never downloaded.
   { file: null, table: feedback, scope: "workspace" },
   { file: null, table: feedbackPictures, scope: "workspace" },
 ];
 
 /** Never downloaded from any table, whatever the list says (CLAUDE.md, D71, D22). */
-const NEVER = new Set<string>([...BLOCKED_ROSTER_KEYS, "avatar_url"]);
+const NEVER = new Set<string>([...UNLOGGED_ROSTER_KEYS, "avatar_url"]);
 
 const columnsOf = (table: PgTable) => getTableColumns(table) as Record<string, PgColumn>;
 
@@ -192,6 +236,19 @@ function officerColumns(table: PgTable): Set<string> {
   return new Set(names);
 }
 
+/**
+ * Each column as downloaded: a `membersOnly` column is empty on a row whose player no daily roster of
+ * `unionId` ever listed (the GIN index on member_uids); every other column as stored.
+ */
+function membersOnlyColumns(t: WorkspaceTable, unionId: number) {
+  const only = new Set(t.membersOnly ?? []);
+  if (only.size === 0) return (col: PgColumn): PgColumn | SQL.Aliased => col;
+  const uid = columnsOf(t.table).uid as PgColumn;
+  const member = sql`exists (select 1 from ${dailyRosters} where ${dailyRosters.unionId} = ${unionId} and ${dailyRosters.memberUids} @> array[${uid}])`;
+  return (col: PgColumn): PgColumn | SQL.Aliased =>
+    only.has(col.name) ? sql`case when ${member} then ${col} end`.mapWith(col).as(col.name) : col;
+}
+
 /** Every downloadable table of the workspace, every row, ordered by the table's first column. */
 export async function workspaceDumps(
   db: Db,
@@ -205,9 +262,10 @@ export async function workspaceDumps(
         ([, col]) => !omit.has(col.name) && !NEVER.has(col.name),
       );
       const first = kept[0]?.[1] as PgColumn;
+      const shown = membersOnlyColumns(t, ws.unionId);
       // Only the columns downloaded: a notice picture's bytes are never read here (review of PR 449).
       const rows = (await db
-        .select(Object.fromEntries(kept))
+        .select(Object.fromEntries(kept.map(([key, col]) => [key, shown(col)])))
         .from(t.table)
         .where(ownedBy(t, ws))
         .orderBy(asc(first))) as Record<string, unknown>[];

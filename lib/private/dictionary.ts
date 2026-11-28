@@ -13,11 +13,13 @@ import { fr } from "./dictionary.fr";
 import { garrisonEn } from "./dictionary.garrison";
 import { importEn } from "./dictionary.import";
 import { insightsEn } from "./dictionary.insights";
+import { kvkPlanEn } from "./dictionary.kvk-plan";
 import { lifecycleEn } from "./dictionary.lifecycle";
 import { membersEn } from "./dictionary.members";
 import { noticesEn } from "./dictionary.notices";
 import { profileEn } from "./dictionary.profile";
 import { pt } from "./dictionary.pt-BR";
+import { recruitEn } from "./dictionary.recruit";
 import { rollEn } from "./dictionary.rollcall";
 import { settingsEn } from "./dictionary.settings";
 import { shareEn } from "./dictionary.share";
@@ -78,6 +80,11 @@ const en = {
   "home.members.head": "Members this week",
   "home.notYet": "Nothing yet. Thanks and check-ins appear after the first daily update.",
   "home.open": "Open Members",
+  "home.whatsNew": "New: {title}",
+  "whatsnew.title": "What’s new",
+  "whatsnew.lead": "What changed on the desk lately, newest first. Only what your alliance has.",
+  "whatsnew.none": "Nothing new yet.",
+  "whatsnew.back": "Home",
   "shell.help": "How this works",
   "signin.howto": "How to put it on your phone",
   "members.none":
@@ -85,7 +92,6 @@ const en = {
   "thanks.head": "Top this week",
   "thanks.intro": "Thank them in the game.",
   "thanks.donors": "Top donors",
-  "thanks.activity": "Daily quest points",
   "members.search.ph": "Name (no emoji needed)",
   "members.search.aria": "Search members",
   "members.filter.aria": "Filter",
@@ -120,7 +126,6 @@ const en = {
   "sheet.joined": "Joined",
   "sheet.seen": "Seen since",
   "sheet.status": "Status",
-  "sheet.lastOnline": "Last online",
   "sheet.map": "Map position",
   "sheet.mapValue": "X {x} · Y {y}",
   "day.mon": "Mon",
@@ -145,6 +150,9 @@ const en = {
   "howto.lead": "For the alliance’s R4 and R5. Pin this page in your Discord.",
   "howto.after":
     "Then open it from the icon, like any app. You stay signed in for a day. After that, Discord checks your role again.",
+  "howto.tools": "Other community tools",
+  "howto.tools.body":
+    "Several community sites cover game data that the tracker deliberately does not build: hero, building and research databases, calculators, team builders and gift codes. They are not affiliated with LAPTracker, and this list is not a ranking or a recommendation. Added 2026-11-28.",
   "howto.open": "Open the Officers’ Desk",
   "time.server": "{time} ST",
   "tab.review": "Follow-up",
@@ -160,6 +168,7 @@ const en = {
   "members.checkinNone": "Everyone looks fine this week.",
   "reason.might.one": "might unchanged for {n} day",
   "reason.might.other": "might unchanged for {n} days",
+  "reason.seen": "not seen in game since {date}",
   "reason.idle.one": "no new donations or activity for {n} day",
   "reason.idle.other": "no new donations or activity for {n} days",
   "nodata.donations.one": "donations on {n} day",
@@ -276,10 +285,12 @@ const en = {
   ...shareEn,
   ...squadsEn,
   ...garrisonEn,
+  ...kvkPlanEn,
   ...settingsEn,
   ...dataEn,
   ...featuresEn,
   ...feedbackEn,
+  ...recruitEn,
 } as const;
 
 export type WorkspaceKey = keyof typeof en;
@@ -298,12 +309,21 @@ const BASE = new Map<string, WorkspaceLanguage>([
   ["fr", "fr"],
 ]);
 
-/** The switch's cookie, else the first Accept-Language tag in one of the three, else English. */
+/** Whether a cookie value is one of the desk's three languages. */
+export const isWorkspaceLanguage = (value: string | undefined): value is WorkspaceLanguage =>
+  WORKSPACE_LANGUAGES.includes(value as WorkspaceLanguage);
+
+/**
+ * The switch's cookie, else the workspace's default (issue 438), else the first Accept-Language tag in one of
+ * the three, else English.
+ */
 export function pickWorkspaceLanguage(
   cookie: string | undefined,
   acceptLanguage: string | null,
+  workspaceDefault: WorkspaceLanguage | null = null,
 ): WorkspaceLanguage {
-  if (WORKSPACE_LANGUAGES.includes(cookie as WorkspaceLanguage)) return cookie as WorkspaceLanguage;
+  if (isWorkspaceLanguage(cookie)) return cookie;
+  if (workspaceDefault) return workspaceDefault;
   const tags = (acceptLanguage ?? "").split(",").map((t) => t.split(";")[0]?.trim().toLowerCase());
   for (const tag of tags) {
     const language = BASE.get(tag?.split("-")[0] ?? "");

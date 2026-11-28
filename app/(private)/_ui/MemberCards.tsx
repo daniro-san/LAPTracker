@@ -13,10 +13,13 @@ import { chip } from "@/lib/brand/components/controls";
 import type { SheetAction } from "@/lib/brand/components/Sheet";
 import { Tag } from "@/lib/brand/components/Tag";
 import type { CardData } from "@/lib/private/member-card";
+import { fill } from "@/lib/words";
 
+import { CardBuddy } from "./CardBuddy";
 import { CardFollowUp } from "./CardFollowUp";
 import { SOURCE_KEY } from "./facts-form";
 import { FactsEditor, type EditorProps } from "./FactsEditor";
+import { LANGUAGE_NAME } from "./languages";
 import {
   CardTabs,
   Details,
@@ -26,6 +29,7 @@ import {
   tabId,
   useCardTab,
 } from "./MemberCardTabs";
+import { MemberDuelWeeks } from "./MemberDuelWeeks";
 import { MemberLastDays } from "./MemberLastDays";
 import { CardLink } from "./MemberLinks";
 import { MemberSquads } from "./MemberSquads";
@@ -205,6 +209,26 @@ function ShieldBlock({ shield }: { shield: NonNullable<CardData["shield"]> }) {
 }
 
 /**
+ * Issue 468: "Last 4 Elixir", one row per seat in the officers' own marks, and the follow-up line only when
+ * officers explicitly marked two of them "Did not join". A suggestion to ask, never a flag (D75).
+ */
+function ElixirBlock({ elixir }: { elixir: NonNullable<CardData["elixir"]> }) {
+  return (
+    <section className="ph-no-capture mt-3 text-body-sm">
+      <h3 className="font-semibold">{elixir.head}</h3>
+      <ul>
+        {elixir.rows.map((row, i) => (
+          <li key={i} className="py-0.5">
+            {row}
+          </li>
+        ))}
+      </ul>
+      {elixir.followUp && <p className="mt-1 text-ink/80">{elixir.followUp}</p>}
+    </section>
+  );
+}
+
+/**
  * Status, the Raid Shield block during the raid (issue 634), the stat strip, their time and languages,
  * where they came from and who on Discord is linked to them (D142): the same on every tab.
  */
@@ -248,6 +272,23 @@ function Header({ card, zoneNow, editor, onChanged }: CardProps) {
           {line}
         </p>
       ))}
+      <section className="ph-no-capture">
+        {card.presence.map((line) => (
+          <p key={line} className="mt-1 text-body-sm text-ink/80">
+            {line}
+          </p>
+        ))}
+      </section>
+      {card.gameLanguage && (
+        <p className="mt-1 text-body-sm text-ink/80">
+          {fill(card.gameLanguage.line, {
+            name: card.gameLanguage.language
+              ? LANGUAGE_NAME[card.gameLanguage.language]
+              : card.gameLanguage.other,
+            date: card.gameLanguage.date,
+          })}
+        </p>
+      )}
       {card.link && <CardLink slug={slug} link={card.link} words={card.link.words} />}
       <SelfReportCard
         slug={slug}
@@ -271,6 +312,10 @@ function Overview({ card, editor, onChanged }: CardProps) {
           ))}
         </ul>
       )}
+      {/* Issue 828: the buddy an officer named, and the list to pick one from. */}
+      {card.buddy && (
+        <CardBuddy slug={editor.slug} uid={card.uid} data={card.buddy} onChanged={onChanged} />
+      )}
       {/* Issue 516: this week's follow-up, Talked and the ready message, without leaving the card. */}
       {card.followUp && (
         <CardFollowUp
@@ -280,6 +325,7 @@ function Overview({ card, editor, onChanged }: CardProps) {
           onChanged={onChanged}
         />
       )}
+      {card.elixir && <ElixirBlock elixir={card.elixir} />}
       {card.days ? (
         // ph-no-capture (issue 549): session replay records the bars as an empty box, so no bar height or
         // daily number of the member reaches analytics.
@@ -290,6 +336,12 @@ function Overview({ card, editor, onChanged }: CardProps) {
         <p className="mt-3 text-body-sm text-ink/75">{card.daysEarly}</p>
       )}
       {card.duel && <Details rows={[card.duel]} noData={card.noData} />}
+      {/* ph-no-capture: each week's points of the member never reach session replay. */}
+      {card.duelWeeks && (
+        <div className="ph-no-capture">
+          <MemberDuelWeeks duel={card.duelWeeks} />
+        </div>
+      )}
     </>
   );
 }
@@ -339,7 +391,9 @@ export function MemberCard(props: CardProps) {
         {tab === "overview" && <Overview {...props} />}
         {tab === "info" && <Info card={card} editor={props.editor} />}
         {tab === "squads" && card.squads && <MemberSquads squads={card.squads} />}
-        {tab === "history" && <History card={card} />}
+        {tab === "history" && (
+          <History card={card} slug={props.editor.slug} onChanged={props.onChanged} />
+        )}
       </div>
       <Editor
         card={card}

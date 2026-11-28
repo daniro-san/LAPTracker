@@ -1,15 +1,16 @@
 // Test-only (D125): the parts of lib/workspace-data.test-helpers.ts's seed, split for size: notices, roll
 // calls and thefts, imports, and the key and data requests. Invented names and values only.
 import type { Db } from "./db";
-import { memberFollowUps, rollCallMarks, rollCalls, rollCallTeam } from "./schema";
+import { memberFollowUps, rollCallMarks, rollCallResults, rollCalls, rollCallTeam } from "./schema";
 import {
+  joinRequests,
   postRuns,
   workspaceDiscord,
   workspacePosts,
   workspacePostTouches,
   workspaceWebhooks,
 } from "./schema-discord";
-import { workspaceFeatures, workspaceUsage } from "./schema-features";
+import { recruitReads, workspaceFeatures, workspaceUsage } from "./schema-features";
 import { feedback, feedbackPictures } from "./schema-feedback";
 import {
   allianceDuelPoints,
@@ -28,7 +29,13 @@ import {
 } from "./schema-notices";
 import { pushMarks, pushSubscriptions } from "./schema-push";
 import { workspaceDataEvents } from "./schema-retention";
-import { shieldChecks, shieldQueue, shieldSettings } from "./schema-shield";
+import {
+  raidOpponents,
+  raidReads,
+  shieldChecks,
+  shieldQueue,
+  shieldSettings,
+} from "./schema-shield";
 import { memberSquads, playerHistory, playerReads, squadQueue, squadReads } from "./schema-squads";
 import { theftAttackers, theftFollowUps, thefts } from "./schema-thefts";
 
@@ -110,6 +117,9 @@ export async function seedCallsAndThefts(db: Db, ws: number, officer: number) {
   await db
     .insert(rollCallTeam)
     .values({ rollCallId: call, uid: 101, name: "Ana Example", addedAt: SEED_AT });
+  await db
+    .insert(rollCallResults)
+    .values({ rollCallId: call, opponent: "Foxes", writtenAt: SEED_AT });
   await db.insert(memberFollowUps).values({
     workspaceId: ws,
     uid: 101,
@@ -262,6 +272,34 @@ export async function seedKeyAndData(db: Db, ws: number, unionId: number, office
   await seedPush(db, ws, officer);
 }
 
+/** D165: a raid opponent and one of its reads. */
+export async function seedRaid(db: Db, ws: number, officer: number) {
+  await db.insert(raidOpponents).values({
+    workspaceId: ws,
+    saturday: "2026-11-21",
+    server: 328,
+    unionId: 67190001,
+    tag: "ZZZ",
+    setBy: officer,
+    setAt: SEED_AT,
+  });
+  await db.insert(raidReads).values({
+    workspaceId: ws,
+    saturday: "2026-11-21",
+    phase: "start",
+    side: "them",
+    unionId: 67190001,
+    memberUids: [9],
+    isFresh: true,
+    readAt: SEED_AT,
+  });
+}
+
+/** Issue 833: the recruit check's count of the day. */
+export async function seedRecruitReads(db: Db, ws: number) {
+  await db.insert(recruitReads).values({ workspaceId: ws, day: DAY, used: 2 });
+}
+
 /** D156: the alliance's own line on its weekly thanks. */
 async function seedCallout(db: Db, ws: number, officer: number) {
   await db.insert(workspacePostTouches).values({
@@ -284,6 +322,14 @@ async function seedCallout(db: Db, ws: number, officer: number) {
   await db
     .insert(postRuns)
     .values({ workspaceId: ws, postKey: "week", period: WEEK, status: "posted", at: SEED_AT });
+  // Issue 868: a `/join` request waiting for an officer.
+  await db.insert(joinRequests).values({
+    workspaceId: ws,
+    discordUserId: `joiner-${ws}`,
+    discordName: "Wren Invented",
+    typed: "Wren",
+    createdAt: SEED_AT,
+  });
 }
 
 /** D148: an officer's sealed device (never downloaded, like the webhook) and a trigger's mark. */

@@ -22,7 +22,10 @@ import {
 } from "../repo/workspace-rosters";
 import { serverDay } from "../schedule";
 import type { WorkspaceAccess } from "./access";
-import { awayUntil, type MemberFacts, type OfficerStatus } from "./fact-fields";
+import { buddyOf } from "./buddy";
+import { mondayOf } from "./calendar-time";
+import { duelTotals, mostImproved } from "./duel-history";
+import { awayNoteUntil, type MemberFacts, type OfficerStatus } from "./fact-fields";
 import { progressOf, thanksWeek, TREND_FIELDS, type Progress } from "./fact-trend";
 import { duelSaved } from "./import-save";
 import type { DuelSaved } from "./import-view";
@@ -38,22 +41,29 @@ import {
   questPoints,
   topOf,
   weekDonations,
-  weekQuestPoints,
   weekTotal,
   type DayValue,
   type Idle,
   type MissingField,
   type Thank,
 } from "./member-week";
+import { steadyOf } from "./steady";
 
 /** End-of-day reads fetched: a full week and the reads before it that the offline proxy may walk back. */
 const LOOKBACK_READS = 15;
+/** Not seen in game for this long (issue 821) is a reason to say hello; the newest end-of-day read is the clock. */
+const NOT_SEEN_DAYS = 3;
 /** A scheduled event (the Saturday KvK) counts for its "no kills gained" reason for this long. */
 const KVK_DAYS = 7;
+/** A member who joined this recently is worth a hello (issue 828); `joined_at` of the newest read is the evidence. */
+const JOINED_DAYS = 7;
 
 /** A "Check in" reason and its evidence (D75). */
 export type Reason =
-  ({ kind: "idle" } & Idle) | { kind: "might"; days: number } | { kind: "kvk"; at: Date };
+  | ({ kind: "idle" } & Idle)
+  | { kind: "might"; days: number }
+  | { kind: "kvk"; at: Date }
+  | { kind: "seen"; at: Date };
 
 export interface MemberRow {
   uid: number;
@@ -97,8 +107,22 @@ export interface MemberRow {
   officerStatus: OfficerStatus | null;
   /** The last day of an away note that still runs; the member is On a break until then. */
   awayUntil: string | null;
+  /**
+   * Issue 828: the day the member joined, while it is within JOINED_DAYS of the newest read and the member
+   * is not on a break. Only Follow-up's "Worth a hello" and the welcome say it: the member stays New, and
+   * it is no reason to check in.
+   */
+  joinedHello?: Date | null;
+  /** The buddy an officer named (issue 828), while they are still a member. */
+  buddy?: { uid: number; name: string } | null;
   /** From a roster read before the first end-of-day read: nothing computed, no status. */
   early: boolean;
+}
+
+/** A member named in a thanks group. */
+export interface Named {
+  uid: number;
+  name: string;
 }
 
 export interface MembersView {
@@ -110,7 +134,14 @@ export interface MembersView {
   week: string[];
   members: MemberRow[];
   /** Top donors and quest points this week, and who made progress (AD Tech 100 %, main squad, D109). */
-  thanks: { donors: Thank[]; activity: Thank[]; progress: Progress[] };
+  thanks: {
+    donors: Thank[];
+    /** Who helped every day, and who did quests every day, in name order (issue 465); names only. */
+    steady: { help: Named[]; quests: Named[] };
+    progress: Progress[];
+    /** Names of who improved most in Alliance Duel (issue 467), alphabetical; empty unless asked for. */
+    improved: string[];
+  };
   /** The time zones the members have, most used first (the picker lists them first). */
   zones: string[];
   /**
@@ -148,20 +179,41 @@ interface Signals {
   facts: Map<number, MemberFacts>;
   /** Today's server day, for away notes. */
   today: string;
+  /** The names of the roster's members, for the buddy. */
+  names: Map<number, string>;
 }
 
 /** The member's facts, the status an officer set, and an away note that still runs. */
-function factsPart(uid: number, s: Pick<Signals, "facts" | "today">) {
+function factsPart(uid: number, s: Pick<Signals, "facts" | "today" | "names">) {
   const facts = s.facts.get(uid) ?? {};
   return {
     facts,
     officerStatus: facts.status?.value ?? null,
-    awayUntil: awayUntil(facts.away?.value, s.today),
+    awayUntil: awayNoteUntil(facts, s.today),
+    buddy: buddyOf(facts, uid, s.names),
   };
 }
 
-const onBreak = (p: ReturnType<typeof factsPart>) =>
+const onBreak = (p: Pick<MemberRow, "officerStatus" | "awayUntil">) =>
   p.officerStatus === "break" || p.awayUntil !== null;
+
+/** Issue 821: the roster's `last_online_at` is the evidence; a member with none is never listed. */
+function seenReason(m: RosterMember, readAt: Date): Reason[] {
+  const seen = m.lastOnlineAt;
+  return seen && readAt.getTime() - seen.getTime() >= NOT_SEEN_DAYS * DAY_MS
+    ? [{ kind: "seen", at: seen }]
+    : [];
+}
+
+/**
+ * Issue 828: a member whose `joined_at` is within JOINED_DAYS before the read is worth a hello, with the
+ * date. A date after the read is no join date to say (the e2e seed's sentinels lie decades ahead).
+ */
+function joinedHello(m: RosterMember, readAt: Date, away: boolean): Date | null {
+  const joined = m.joinedAt;
+  const age = joined ? readAt.getTime() - joined.getTime() : -1;
+  return !away && joined && age >= 0 && age < JOINED_DAYS * DAY_MS ? joined : null;
+}
 
 function rowOf(m: RosterMember, week: string[], s: Signals): MemberRow {
   const newest = s.reads.at(-1) as RosterRead;
@@ -179,6 +231,7 @@ function rowOf(m: RosterMember, week: string[], s: Signals): MemberRow {
     : [
         ...(idle ? [{ kind: "idle" as const, ...idle }] : []),
         ...(flat !== undefined ? [{ kind: "might" as const, days: flat }] : []),
+        ...(settling ? [] : seenReason(m, newest.at)),
         ...(s.event && killsGained(s.event, m.uid) === 0
           ? [{ kind: "kvk" as const, at: s.event.at }]
           : []),
@@ -202,6 +255,7 @@ function rowOf(m: RosterMember, week: string[], s: Signals): MemberRow {
     isNew,
     settling,
     reasons,
+    joinedHello: joinedHello(m, newest.at, onBreak(part)),
     missing: missing.fields,
     missingDays: missing.days,
     ...part,
@@ -244,7 +298,7 @@ function earlyView(
   s: Pick<Signals, "facts" | "today" | "firstSeen"> & { pending: readonly number[] },
   zone: string,
 ): MembersView {
-  const none = { donors: [], activity: [], progress: [] };
+  const none = { donors: [], steady: { help: [], quests: [] }, progress: [], improved: [] };
   if (!roster)
     return {
       readAt: null,
@@ -257,8 +311,13 @@ function earlyView(
       reads: [],
     };
   const week = gameWeek(serverDay(roster.at, { SERVER_TZ: zone }));
+  const names = new Map(roster.members.map((m) => [m.uid, m.name]));
   const members = roster.members
-    .map((m) => ({ ...plainRow(m, week, s.firstSeen), ...factsPart(m.uid, s), early: true }))
+    .map((m) => ({
+      ...plainRow(m, week, s.firstSeen),
+      ...factsPart(m.uid, { ...s, names }),
+      early: true,
+    }))
     .sort(order);
   const zones = usedZones(s.facts, [...roster.members.map((m) => m.uid), ...s.pending]);
   const view = {
@@ -293,9 +352,20 @@ export const progressHistory = (db: Db, access: WorkspaceAccess, now: Date, zone
     new Date(Date.parse(`${thanksWeek(serverDay(now, { SERVER_TZ: zone }))}T00:00:00Z`) - DAY_MS),
   );
 
-/** The Members tab with the week's progress in its thanks (D109), as Home and Members show it. */
-export const membersWithProgress = (db: Db, access: WorkspaceAccess, now: Date, zone: string) =>
-  progressHistory(db, access, now, zone).then((h) => membersView(db, access, now, zone, h));
+/**
+ * The Members tab with the week's progress in its thanks (D109), as Home and Members show it. Only the
+ * Members page passes `improved` (issue 467): Home does not show it, so it does not read it.
+ */
+export const membersWithProgress = (
+  db: Db,
+  access: WorkspaceAccess,
+  now: Date,
+  zone: string,
+  improved = false,
+) =>
+  progressHistory(db, access, now, zone).then((h) =>
+    membersView(db, access, now, zone, h, improved),
+  );
 
 /** The Members tab of the workspace's own alliance, as of `now`; `zone` is the server's (SERVER_TZ). */
 export async function membersView(
@@ -308,9 +378,12 @@ export async function membersView(
    * show the week's progress (Members, Home); without it `thanks.progress` is empty (D109).
    */
   history?: readonly FactRow[],
+  /** Issue 467: also read the Alliance Duel week totals for `thanks.improved`; only the Members page shows it. */
+  improved = false,
 ): Promise<MembersView> {
   const unionId = access.unionId;
-  const [reads, firstSeen, might, event, facts, pendingRows] = await Promise.all([
+  const today = serverDay(now, { SERVER_TZ: zone });
+  const [reads, firstSeen, might, event, facts, pendingRows, duel] = await Promise.all([
     endOfDayReads(db, unionId, LOOKBACK_READS),
     firstSeenDays(db, unionId),
     mightUnchanged(db, unionId),
@@ -319,10 +392,10 @@ export async function membersView(
       : null,
     factsOf(db, access),
     openPendings(db, access.workspaceId),
+    improved ? duelTotals(db, access, mondayOf(today)) : [],
   ]);
   // Open new members' uids (D106): their zones count among the alliance's.
   const pending = pendingRows.map((p) => -p.id);
-  const today = serverDay(now, { SERVER_TZ: zone });
   const newest = reads.at(-1);
   if (!newest)
     return earlyView(await anyRoster(db, unionId), { facts, today, firstSeen, pending }, zone);
@@ -336,6 +409,7 @@ export async function membersView(
     duel: await duelSaved(db, access, week[0] as string),
     facts,
     today,
+    names: new Map(newest.members.map((m) => [m.uid, m.name])),
   };
   const members = newest.members.map((m) => rowOf(m, week, signals)).sort(order);
   // D75: thanks are a comparison, so members on a break are left out of them.
@@ -352,13 +426,29 @@ export async function membersView(
     members,
     thanks: {
       donors: topOf(counted, (m) => weekTotal(weekDonations(thanksReads, thanksDays, m.uid))),
-      activity: topOf(counted, (m) => weekQuestPoints(thanksReads, m.uid)),
+      steady: steadyThanks(counted, thanksReads, thanksDays),
       progress: history ? progressOf(history, counted, thanksWeek(today), zone) : [],
+      improved: improved ? mostImproved(duel, counted, mondayOf(today)) : [],
     },
     zones: usedZones(facts, [...newest.members.map((m) => m.uid), ...pending]),
     facts,
     reads,
   };
+}
+
+/** Issue 465: who helped every day and who did quests every day in the thanks week, by name; new members left out. */
+function steadyThanks(
+  counted: readonly MemberRow[],
+  reads: readonly RosterRead[],
+  days: readonly string[],
+) {
+  const rows = counted
+    .filter((m) => !m.isNew)
+    .map((m) => ({ uid: m.uid, name: m.name, ...steadyOf(reads, days, m.uid) }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const named = (keep: (r: (typeof rows)[number]) => boolean) =>
+    rows.filter(keep).map(({ uid, name }) => ({ uid, name }));
+  return { help: named((r) => r.help), quests: named((r) => r.quests) };
 }
 
 /** A member as the list page shows them: the photo and frame, and the names they used before here. */

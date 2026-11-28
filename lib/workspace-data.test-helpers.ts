@@ -11,6 +11,8 @@ import {
   dailyReads,
   dailyRosters,
   garrisonPlans,
+  kvkClaims,
+  kvkPlans,
   memberFacts,
   memberSelfReports,
   nameAliases,
@@ -20,6 +22,7 @@ import {
   workspaceUsers,
 } from "./schema";
 import { startHere, thanksShares, thanksTakedowns } from "./schema-board";
+import { workspaceGlossary } from "./schema-features";
 import {
   DAY,
   id,
@@ -28,13 +31,15 @@ import {
   seedImports,
   seedKeyAndData,
   seedNotices,
+  seedRaid,
+  seedRecruitReads,
   WEEK,
 } from "./workspace-seed-parts.test-helpers";
 
 export { KEY_MARKER, PICTURE, SEED_AT } from "./workspace-seed-parts.test-helpers";
 
 /** Values that must never leave in a download: the roster's private fields (x, y, last online, photo). */
-export const PRIVATE_MARKERS = ["98765", "54321", "1763337600", "avatar.example.test"];
+export const PRIVATE_MARKERS = ["98765", "54321", "1795000000", "avatar.example.test"];
 
 /** Every row the workspace owns (D125's list) and its own row, as JSON: to show none of it changed. */
 export async function ownedRows(db: Db, ws: { id: number; unionId: number }) {
@@ -66,7 +71,7 @@ export async function seedRoster(db: Db, unionId: number) {
           x: 98765,
           y: 54321,
           online: true,
-          last_online_at: 1763337600,
+          last_online_at: 1795000000,
           avatar_url: "https://avatar.example.test/a.png",
         },
       ],
@@ -96,12 +101,30 @@ export async function seedWorkspace(db: Db, slug: string, unionId: number) {
   return { workspaceId, unionId, officer };
 }
 
+/** A KvK entry, its plan (D161) and a member's ask for a role (issue 831). */
+async function seedKvkPlan(db: Db, ws: number, by: { createdBy: number; createdAt: Date }) {
+  const kvk = id(
+    await db
+      .insert(calendarEntries)
+      .values({ workspaceId: ws, kind: "kvk", day: DAY, minute: 720, ...by })
+      .returning({ id: calendarEntries.id }),
+  );
+  const roles = [{ name: "Scout", uids: [101] }];
+  await db.insert(kvkPlans).values({ workspaceId: ws, entryId: kvk, roles, rev: 1 });
+  const asked = { workspaceId: ws, entryId: kvk, role: "Scout", uid: 102, askedAt: by.createdAt };
+  await db.insert(kvkClaims).values(asked);
+}
+
 /** A row in every table the workspace owns (the squads rows need `seedRoster`'s daily read first). */
 export async function seedEverything(
   db: Db,
   { workspaceId: ws, unionId, officer }: { workspaceId: number; unionId: number; officer: number },
 ) {
   const by = { createdBy: officer, createdAt: SEED_AT };
+  // #832: the alliance's glossary.
+  await db
+    .insert(workspaceGlossary)
+    .values({ workspaceId: ws, words: ["[ZZZ]"], updatedAt: SEED_AT });
   const gone = { deletedAt: SEED_AT, deletedBy: officer, deleteRequestId: `gone-${ws}` };
   await db.insert(memberFacts).values({
     workspaceId: ws,
@@ -146,6 +169,7 @@ export async function seedEverything(
   await db
     .insert(garrisonPlans)
     .values({ workspaceId: ws, entryId: entry, week: WEEK, enemyMight: 1000 });
+  await seedKvkPlan(db, ws, by);
   await seedNotices(db, ws, officer);
   await seedCallsAndThefts(db, ws, officer);
   const share = id(
@@ -170,4 +194,6 @@ export async function seedEverything(
   });
   await seedImports(db, ws);
   await seedKeyAndData(db, ws, unionId, officer);
+  await seedRecruitReads(db, ws);
+  await seedRaid(db, ws, officer);
 }

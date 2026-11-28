@@ -1,11 +1,11 @@
 // Alliance settings → Posts (#713 part C, D159): the catalog of posts LAPTracker makes on its own, and each
-// post's own words (its title, what it holds, its day; post 2's text), in English, Brazilian Portuguese and
+// post's own words (its title, what it holds, its day; the text of posts 2 to 5), in English, Brazilian Portuguese and
 // French: one module the settings dictionaries spread. The post itself takes its title and the calendar's words in the language
 // officers pick for it. French puts a no-break space before : and inside « ».
 export const postsEn = {
   "posts.head": "Posts",
   "posts.lead":
-    "Posts LAPTracker can make for you on its own, on a set day. Each one is off until you turn it on. They name no one and ping no one.",
+    "Posts LAPTracker can make for you on its own, on a set day. Each one is off until you turn it on. They ping no one, and only three name anyone: the welcome, the members who just joined; the KvK recap, the 3 biggest kills gains; the KvK reminder, the people officers confirmed in the KvK plan’s roles.",
   "posts.week.name": "This week in the alliance",
   "posts.week.what":
     "The week’s calendar entries marked “Members can see this”, with their times in server time (ST). No player names, notes or links. Nothing is posted in a week with none.",
@@ -18,6 +18,47 @@ export const postsEn = {
   "posts.shield_up.body":
     "The raid starts at the reset (00:00 ST). Before then, please make sure your shield is on, take your squads off the wall and bring your troops home: a shield doesn’t protect troops outside. Thanks, everyone!",
   "posts.shield_up.day": "Every {day} evening, before the raid at the reset (00:00 ST).",
+  "posts.welcome.name": "Welcome new members",
+  "posts.welcome.what":
+    "Every day after the daily update, a warm welcome that names the members who joined since the day before. Never anyone who left. Over 15 new members, just the count. Nothing is posted on a day with no one new, or when either day’s update failed.",
+  "posts.welcome.defaultTitle": "Welcome to our new members",
+  "posts.welcome.one":
+    "Welcome, {names}! We’re glad you’re here. Say hello, and ask us anything you need.",
+  "posts.welcome.names":
+    "Welcome, {names}! We’re glad you’re here. Say hello, and ask us anything you need.",
+  "posts.welcome.count":
+    "Welcome to our {n} new members! We’re glad you’re here. Say hello, and ask us anything you need.",
+  "posts.welcome.day": "Every day, after the daily update.",
+  "posts.summary.name": "Weekly members summary",
+  "posts.summary.what":
+    "Every Monday, for the officers: how many members joined and left in the week that just ended, and the member count at its last daily update and at the one before the week. Counts only, no names. Nothing is posted when there is no daily update to compare.",
+  "posts.summary.defaultTitle": "Members last week",
+  "posts.summary.week": "{from} to {to}",
+  "posts.summary.joined": "Joined: {n}",
+  "posts.summary.left": "Left: {n}",
+  "posts.summary.members": "Members on {day}: {n}",
+  "posts.summary.reads": "From {n} of 7 daily updates this week.",
+  "posts.summary.day": "Every {day}, for the week that just ended.",
+  "posts.kvk.name": "KvK recap",
+  "posts.kvk.what":
+    "After each KvK, once its End is read: thanks to everyone, the kills the alliance gained from Start to End, how many members gained kills, and the 3 biggest kills gains by name. No one else is named. Nothing is posted when the Start or the End could not be read.",
+  "posts.kvk.defaultTitle": "KvK recap",
+  "posts.kvk.thanks": "Thank you, everyone, for this KvK!",
+  "posts.kvk.kills": "Kills gained together: {kills}",
+  "posts.kvk.members": "Members with kills gained: {n} of {of}",
+  "posts.kvk.topHeading": "Biggest kills gains:",
+  "posts.kvk.top": "{place}. {name} +{kills}",
+  "posts.kvk.support":
+    "Defenders and support players gain no kills, and they count just as much. Well done, all of you!",
+  "posts.kvk.day": "On KvK day ({day}), after the End is read.",
+  "posts.kvk_soon.name": "KvK reminder",
+  "posts.kvk_soon.what":
+    "60 and 15 minutes before the KvK in your calendar starts: its time in server time (ST) and the roles of its KvK plan with the people you confirmed. Members who asked but are not confirmed are not named. Nothing is posted on an Origin of Chaos day, or on a day with no KvK in the calendar.",
+  "posts.kvk_soon.defaultTitle": "KvK soon",
+  "posts.kvk_soon.starts": "KvK starts in {n} minutes, at {time}.",
+  "posts.kvk_soon.roles": "Roles:",
+  "posts.kvk_soon.close": "Good luck, everyone, and thank you!",
+  "posts.kvk_soon.day": "On KvK day ({day}), before the KvK starts.",
   "posts.turnOn": "Post it",
   "posts.channel": "Channel",
   "posts.channel.members": "Members’ channel",
@@ -31,6 +72,10 @@ export const postsEn = {
   "posts.language": "Language of the post",
   "posts.preview": "Next post",
   "posts.when": "Every {day}, between {from} and {to} ST, in #{channel}.",
+  "posts.whenDaily": "Every day, between {from} and {to} ST, in #{channel}.",
+  "posts.whenKvk": "After each KvK ({day}), between {from} and {to} ST, in #{channel}.",
+  "posts.whenKvkSoon":
+    "On each KvK day ({day}), 60 and 15 minutes before the KvK starts, in #{channel}. The KvK must start between {from} and {to} ST.",
   "posts.off": "Off: nothing is posted.",
   "posts.noChannel":
     "Nothing is posted until the {channel} is set up: paste its webhook under Discord, above.",
@@ -43,12 +88,24 @@ export const postsEn = {
   "callouts.post.shield_up": "Shield-up reminder",
   "callouts.where.shield_up": "Goes above the shield-up reminder, on Friday evening.",
   "activity.callout.shield_up": "{who} changed the line on the “Shield-up reminder”",
+  "callouts.post.welcome": "Welcome new members",
+  "callouts.where.welcome": "Goes above the welcome, on a day with new members.",
+  "activity.callout.welcome": "{who} changed the line on “Welcome new members”",
+  "callouts.post.summary": "Weekly members summary",
+  "callouts.where.summary": "Goes above the weekly members summary, on Monday.",
+  "activity.callout.summary": "{who} changed the line on the “Weekly members summary”",
+  "callouts.post.kvk": "KvK recap",
+  "callouts.where.kvk": "Goes above the KvK recap, after the End is read.",
+  "activity.callout.kvk": "{who} changed the line on the “KvK recap”",
+  "callouts.post.kvk_soon": "KvK reminder",
+  "callouts.where.kvk_soon": "Goes above the KvK reminder, 60 and 15 minutes before the KvK.",
+  "activity.callout.kvk_soon": "{who} changed the line on the “KvK reminder”",
 };
 
 export const postsPt: typeof postsEn = {
   "posts.head": "Posts",
   "posts.lead":
-    "Posts que o LAPTracker pode fazer por vocês sozinho, num dia fixo. Cada um fica desligado até vocês ligarem. Eles não citam nem marcam ninguém.",
+    "Posts que o LAPTracker pode fazer por vocês sozinho, num dia fixo. Cada um fica desligado até vocês ligarem. Eles não marcam ninguém, e só três citam nomes: as boas-vindas, os membros que acabaram de entrar; o resumo da KvK, os 3 maiores ganhos de kills; o lembrete da KvK, quem os oficiais confirmaram nas funções do plano da KvK.",
   "posts.week.name": "Esta semana na aliança",
   "posts.week.what":
     "Os eventos da semana no calendário marcados “Os membros podem ver isto”, com os horários do servidor (ST). Sem nomes de jogadores, notas ou links. Nada sai numa semana sem nenhum.",
@@ -61,6 +118,47 @@ export const postsPt: typeof postsEn = {
   "posts.shield_up.body":
     "O raid começa no reset (00:00 ST). Antes disso, por favor confirmem que o escudo está ligado, tirem os esquadrões da muralha e tragam as tropas para casa: o escudo não protege tropas fora da cidade. Obrigado, pessoal!",
   "posts.shield_up.day": "Toda {day} à noite, antes do raid no reset (00:00 ST).",
+  "posts.welcome.name": "Boas-vindas aos novos membros",
+  "posts.welcome.what":
+    "Todo dia, depois da atualização diária, boas-vindas calorosas com o nome de quem entrou desde o dia anterior. Nunca cita quem saiu. Com mais de 15 novos membros, só o número. Nada sai num dia sem ninguém novo, ou quando a atualização de um dos dois dias falhou.",
+  "posts.welcome.defaultTitle": "Boas-vindas aos novos membros",
+  "posts.welcome.one":
+    "Boas-vindas, {names}! Que bom ter você aqui. Diga oi e pergunte o que precisar.",
+  "posts.welcome.names":
+    "Boas-vindas, {names}! Que bom ter vocês aqui. Digam oi e perguntem o que precisarem.",
+  "posts.welcome.count":
+    "Boas-vindas aos nossos {n} novos membros! Que bom ter vocês aqui. Digam oi e perguntem o que precisarem.",
+  "posts.welcome.day": "Todo dia, depois da atualização diária.",
+  "posts.summary.name": "Resumo semanal dos membros",
+  "posts.summary.what":
+    "Toda segunda, para os oficiais: quantos membros entraram e saíram na semana que acabou, e o número de membros na última atualização diária dela e na anterior à semana. Só números, sem nomes. Nada sai quando não há atualização diária para comparar.",
+  "posts.summary.defaultTitle": "Membros na semana passada",
+  "posts.summary.week": "{from} a {to}",
+  "posts.summary.joined": "Entraram: {n}",
+  "posts.summary.left": "Saíram: {n}",
+  "posts.summary.members": "Membros em {day}: {n}",
+  "posts.summary.reads": "Com base em {n} de 7 atualizações diárias da semana.",
+  "posts.summary.day": "Toda {day}, sobre a semana que acabou.",
+  "posts.kvk.name": "Resumo da KvK",
+  "posts.kvk.what":
+    "Depois de cada KvK, quando a leitura de Fim termina: um obrigado a todos, os kills que a aliança ganhou do Início ao Fim, quantos membros ganharam kills e os 3 maiores ganhos de kills, com o nome. Mais ninguém é citado. Nada sai quando a leitura de Início ou de Fim não deu certo.",
+  "posts.kvk.defaultTitle": "Resumo da KvK",
+  "posts.kvk.thanks": "Obrigado a todos por esta KvK!",
+  "posts.kvk.kills": "Kills ganhos juntos: {kills}",
+  "posts.kvk.members": "Membros com kills ganhos: {n} de {of}",
+  "posts.kvk.topHeading": "Maiores ganhos de kills:",
+  "posts.kvk.top": "{place}. {name} +{kills}",
+  "posts.kvk.support":
+    "Defensores e jogadores de suporte não ganham kills, e contam do mesmo jeito. Mandaram bem, todos vocês!",
+  "posts.kvk.day": "No dia da KvK ({day}), depois da leitura de Fim.",
+  "posts.kvk_soon.name": "Lembrete da KvK",
+  "posts.kvk_soon.what":
+    "60 e 15 minutos antes de a KvK da agenda começar: o horário no servidor (ST) e as funções do plano da KvK com quem vocês confirmaram. Quem pediu e ainda não foi confirmado não é citado. Nada sai num dia de Origin of Chaos, nem num dia sem KvK na agenda.",
+  "posts.kvk_soon.defaultTitle": "KvK daqui a pouco",
+  "posts.kvk_soon.starts": "A KvK começa em {n} minutos, às {time}.",
+  "posts.kvk_soon.roles": "Funções:",
+  "posts.kvk_soon.close": "Boa sorte a todos, e obrigado!",
+  "posts.kvk_soon.day": "No dia da KvK ({day}), antes de a KvK começar.",
   "posts.turnOn": "Postar",
   "posts.channel": "Canal",
   "posts.channel.members": "Canal dos membros",
@@ -74,6 +172,10 @@ export const postsPt: typeof postsEn = {
   "posts.language": "Idioma do post",
   "posts.preview": "Próximo post",
   "posts.when": "Toda {day}, entre {from} e {to} ST, em #{channel}.",
+  "posts.whenDaily": "Todo dia, entre {from} e {to} ST, em #{channel}.",
+  "posts.whenKvk": "Depois de cada KvK ({day}), entre {from} e {to} ST, em #{channel}.",
+  "posts.whenKvkSoon":
+    "Em cada dia de KvK ({day}), 60 e 15 minutos antes de a KvK começar, em #{channel}. A KvK precisa começar entre {from} e {to} ST.",
   "posts.off": "Desligado: nada é postado.",
   "posts.noChannel":
     "Nada é postado até o {channel} ser configurado: cole o webhook dele em Discord, acima.",
@@ -86,12 +188,24 @@ export const postsPt: typeof postsEn = {
   "callouts.post.shield_up": "Lembrete do escudo",
   "callouts.where.shield_up": "Vai acima do lembrete do escudo, na sexta à noite.",
   "activity.callout.shield_up": "{who} mudou a frase do “Lembrete do escudo”",
+  "callouts.post.welcome": "Boas-vindas aos novos membros",
+  "callouts.where.welcome": "Vai acima das boas-vindas, num dia com membros novos.",
+  "activity.callout.welcome": "{who} mudou a frase das “Boas-vindas aos novos membros”",
+  "callouts.post.summary": "Resumo semanal dos membros",
+  "callouts.where.summary": "Vai acima do resumo semanal dos membros, na segunda.",
+  "activity.callout.summary": "{who} mudou a frase do “Resumo semanal dos membros”",
+  "callouts.post.kvk": "Resumo da KvK",
+  "callouts.where.kvk": "Vai acima do resumo da KvK, depois da leitura de Fim.",
+  "activity.callout.kvk": "{who} mudou a frase do “Resumo da KvK”",
+  "callouts.post.kvk_soon": "Lembrete da KvK",
+  "callouts.where.kvk_soon": "Vai acima do lembrete da KvK, 60 e 15 minutos antes da KvK.",
+  "activity.callout.kvk_soon": "{who} mudou a frase do “Lembrete da KvK”",
 };
 
 export const postsFr: typeof postsEn = {
   "posts.head": "Messages",
   "posts.lead":
-    "Des messages que LAPTracker peut publier pour vous tout seul, un jour fixe. Chacun reste éteint jusqu’à ce que vous l’allumiez. Ils ne nomment ni ne mentionnent personne.",
+    "Des messages que LAPTracker peut publier pour vous tout seul, un jour fixe. Chacun reste éteint jusqu’à ce que vous l’allumiez. Ils ne mentionnent personne, et seuls trois nomment quelqu’un : l’accueil, les membres qui viennent d’arriver ; le bilan de la KvK, les 3 plus gros gains de Kills ; le rappel de la KvK, les personnes que les officiers ont confirmées dans les rôles du plan de KvK.",
   "posts.week.name": "Cette semaine dans l’alliance",
   "posts.week.what":
     "Les entrées du calendrier de la semaine marquées « Les membres peuvent voir ceci », avec leurs heures du serveur (ST). Sans noms de joueurs, notes ni liens. Rien n’est publié une semaine sans aucune.",
@@ -104,6 +218,47 @@ export const postsFr: typeof postsEn = {
   "posts.shield_up.body":
     "Le raid commence au reset (00:00 ST). D’ici là, pensez à vérifier que votre bouclier est actif, retirer vos escouades du mur et ramener vos troupes à la maison : le bouclier ne protège pas les troupes dehors. Merci à tous !",
   "posts.shield_up.day": "Chaque {day} soir, avant le raid au reset (00:00 ST).",
+  "posts.welcome.name": "Bienvenue aux nouveaux membres",
+  "posts.welcome.what":
+    "Chaque jour après la mise à jour quotidienne, un accueil chaleureux qui nomme les membres arrivés depuis la veille. Jamais ceux qui sont partis. Au-delà de 15 nouveaux membres, seulement le nombre. Rien n’est publié un jour sans nouveau membre, ni quand la mise à jour de l’un des deux jours a échoué.",
+  "posts.welcome.defaultTitle": "Bienvenue aux nouveaux membres",
+  "posts.welcome.one":
+    "Bienvenue, {names} ! Nous sommes ravis de vous compter parmi nous. Dites bonjour, et demandez-nous ce dont vous avez besoin.",
+  "posts.welcome.names":
+    "Bienvenue, {names} ! Nous sommes ravis de vous compter parmi nous. Dites bonjour, et demandez-nous ce dont vous avez besoin.",
+  "posts.welcome.count":
+    "Bienvenue à nos {n} nouveaux membres ! Nous sommes ravis de vous compter parmi nous. Dites bonjour, et demandez-nous ce dont vous avez besoin.",
+  "posts.welcome.day": "Chaque jour, après la mise à jour quotidienne.",
+  "posts.summary.name": "Bilan hebdomadaire des membres",
+  "posts.summary.what":
+    "Chaque lundi, pour les officiers : combien de membres sont arrivés et partis pendant la semaine écoulée, et le nombre de membres à sa dernière mise à jour quotidienne et à celle d’avant la semaine. Seulement des nombres, aucun nom. Rien n’est publié quand aucune mise à jour quotidienne ne permet de comparer.",
+  "posts.summary.defaultTitle": "Les membres la semaine dernière",
+  "posts.summary.week": "Du {from} au {to}",
+  "posts.summary.joined": "Arrivés : {n}",
+  "posts.summary.left": "Partis : {n}",
+  "posts.summary.members": "Membres le {day} : {n}",
+  "posts.summary.reads": "D’après {n} des 7 mises à jour quotidiennes de la semaine.",
+  "posts.summary.day": "Chaque {day}, pour la semaine écoulée.",
+  "posts.kvk.name": "Bilan de la KvK",
+  "posts.kvk.what":
+    "Après chaque KvK, une fois son relevé de Fin fait : un merci à tous, les Kills gagnés par l’alliance du Début à la Fin, combien de membres en ont gagné, et les 3 plus gros gains de Kills, avec le nom. Personne d’autre n’est cité. Rien n’est publié quand le relevé de Début ou de Fin n’a pas pu être fait.",
+  "posts.kvk.defaultTitle": "Bilan de la KvK",
+  "posts.kvk.thanks": "Merci à tous pour cette KvK !",
+  "posts.kvk.kills": "Kills gagnés ensemble : {kills}",
+  "posts.kvk.members": "Membres ayant gagné des Kills : {n} sur {of}",
+  "posts.kvk.topHeading": "Plus gros gains de Kills :",
+  "posts.kvk.top": "{place}. {name} +{kills}",
+  "posts.kvk.support":
+    "Les défenseurs et les joueurs en soutien ne gagnent pas de Kills, et ils comptent tout autant. Bravo à vous tous !",
+  "posts.kvk.day": "Le jour de la KvK ({day}), après le relevé de Fin.",
+  "posts.kvk_soon.name": "Rappel de la KvK",
+  "posts.kvk_soon.what":
+    "60 et 15 minutes avant le début de la KvK du calendrier : son heure du serveur (ST) et les rôles de son plan de KvK avec les personnes que vous avez confirmées. Les membres qui ont demandé sans être confirmés ne sont pas cités. Rien n’est publié un jour d’Origin of Chaos, ni un jour sans KvK au calendrier.",
+  "posts.kvk_soon.defaultTitle": "La KvK approche",
+  "posts.kvk_soon.starts": "La KvK commence dans {n} minutes, à {time}.",
+  "posts.kvk_soon.roles": "Rôles :",
+  "posts.kvk_soon.close": "Bonne chance à tous, et merci !",
+  "posts.kvk_soon.day": "Le jour de la KvK ({day}), avant son début.",
   "posts.turnOn": "Le publier",
   "posts.channel": "Salon",
   "posts.channel.members": "Salon des membres",
@@ -117,6 +272,10 @@ export const postsFr: typeof postsEn = {
   "posts.language": "Langue du message",
   "posts.preview": "Prochain message",
   "posts.when": "Chaque {day}, entre {from} et {to} ST, dans #{channel}.",
+  "posts.whenDaily": "Chaque jour, entre {from} et {to} ST, dans #{channel}.",
+  "posts.whenKvk": "Après chaque KvK ({day}), entre {from} et {to} ST, dans #{channel}.",
+  "posts.whenKvkSoon":
+    "Chaque jour de KvK ({day}), 60 et 15 minutes avant son début, dans #{channel}. La KvK doit commencer entre {from} et {to} ST.",
   "posts.off": "Éteint : rien n’est publié.",
   "posts.noChannel":
     "Rien n’est publié tant que le {channel} n’est pas configuré : collez son webhook sous Discord, plus haut.",
@@ -129,4 +288,16 @@ export const postsFr: typeof postsEn = {
   "callouts.post.shield_up": "Rappel du bouclier",
   "callouts.where.shield_up": "Au-dessus du rappel du bouclier, le vendredi soir.",
   "activity.callout.shield_up": "{who} a changé la phrase du « Rappel du bouclier »",
+  "callouts.post.welcome": "Bienvenue aux nouveaux membres",
+  "callouts.where.welcome": "Au-dessus de l’accueil, un jour avec de nouveaux membres.",
+  "activity.callout.welcome": "{who} a changé la phrase de « Bienvenue aux nouveaux membres »",
+  "callouts.post.summary": "Bilan hebdomadaire des membres",
+  "callouts.where.summary": "Au-dessus du bilan hebdomadaire des membres, le lundi.",
+  "activity.callout.summary": "{who} a changé la phrase du « Bilan hebdomadaire des membres »",
+  "callouts.post.kvk": "Bilan de la KvK",
+  "callouts.post.kvk_soon": "Rappel de la KvK",
+  "callouts.where.kvk_soon": "Au-dessus du rappel de la KvK, 60 et 15 minutes avant la KvK.",
+  "activity.callout.kvk_soon": "{who} a changé la phrase du « Rappel de la KvK »",
+  "callouts.where.kvk": "Au-dessus du bilan de la KvK, après le relevé de Fin.",
+  "activity.callout.kvk": "{who} a changé la phrase du « Bilan de la KvK »",
 };

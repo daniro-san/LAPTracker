@@ -12,10 +12,12 @@ import { factHistory, type FactRow } from "../repo/member-facts";
 import { endOfDayReads } from "../repo/workspace-rosters";
 import { fill } from "../words";
 import type { WorkspaceAccess } from "./access";
+import { cardBuddy, type CardBuddy } from "./buddy";
 import { dayIn } from "./calendar-time";
+import { cardElixir, type CardElixir } from "./card-elixir";
 import { cardFollowUp, type CardFollowUp } from "./card-follow-up";
 import { cardShield, type CardShield } from "./card-shield";
-import type { WorkspaceDictionary, WorkspaceLanguage } from "./dictionary";
+import type { WorkspaceDictionary, WorkspaceKey, WorkspaceLanguage } from "./dictionary";
 import type { CardTab } from "./dictionary.card";
 import {
   FACT_FIELDS,
@@ -29,7 +31,15 @@ import { cardBase, lastTwo, TREND_FIELDS, type Progress, type TrendField } from 
 import { followUpsOf, helpMarksOf } from "./follow-up";
 import { historyLine, markLines } from "./follow-up-rules";
 import { cardLink, type CardLink } from "./me-link";
-import { daysFormats, duelText, quietDayLine, toAskLine, versionLines } from "./member-card-parts";
+import { cardDuelWeeks, cardGameLanguage, cardUsualLine } from "./member-card-more";
+import {
+  daysFormats,
+  duelText,
+  quietDayLine,
+  toAskLine,
+  versionLines,
+  type DuelCard,
+} from "./member-card-parts";
 import {
   allianceBest,
   daysCard,
@@ -77,6 +87,16 @@ export interface FactLine {
   updated?: string;
 }
 
+/** The line "Game language: {name} (read {date})": the browser fills `{name}` from the language's own name. */
+export interface CardGameLanguage {
+  /** The line's words with `{name}` and `{date}` still to fill. */
+  line: string;
+  /** The language the notices are written in, or null: shown as `other`. */
+  language: WorkspaceLanguage | null;
+  other: string;
+  date: string;
+}
+
 export interface CardData {
   uid: number;
   name: string;
@@ -94,6 +114,8 @@ export interface CardData {
   statusMark: string[];
   /** The reasons with their evidence, or when a new member was first seen. */
   statusLines: string[];
+  /** Issue 821: "Last seen in game: …" and "In the alliance since: …"; "no data" with no reading. */
+  presence: string[];
   /** "No data": the name of the marker drawn where a value is "—". */
   noData: string;
   /** The last 7 days; null before the alliance's first end-of-day read (`daysEarly` says so). */
@@ -101,6 +123,8 @@ export interface CardData {
   daysEarly: string;
   /** This week's Alliance Duel from screenshots (issue 299), when any was saved this week. */
   duel: { label: string; value: string } | null;
+  /** Alliance Duel by week with the alliance's weekly average (issue 467); null with no saved week. */
+  duelWeeks: DuelCard | null;
   details: { label: string; value: string }[];
   /** Map position, behind "Show map position" on the Info tab. */
   map: { label: string; value: string; show: string };
@@ -116,15 +140,27 @@ export interface CardData {
   /** The status shown when no officer sets one ("Check in", "Fine" …), for the editor's Automatic. */
   autoStatus: string;
   /** The officers' follow-ups (issue 340), newest first: "Talked Mon 16 Nov: … · Ana". */
-  followUps: { head: string; lines: string[] };
+  followUps: {
+    head: string;
+    lines: string[];
+    /** Each line's record, for its Delete (D123 phase 2). */
+    ids: number[];
+    words: Pick<WorkspaceDictionary, (typeof DELETE_KEYS)[number]>;
+  };
   /** The squads the tracker saw (D117); set by memberCard. */
   squads?: SquadsCard;
   /** D142: who on Discord says they are this member, and whether an officer still has to approve it. */
   link?: CardLink | null;
   /** Issue 516: this week's follow-up and the ready message; null while the Follow-up tab is off. */
   followUp?: CardFollowUp | null;
+  /** Issue 828: the buddy an officer named, and the list to pick one from. */
+  buddy?: CardBuddy;
   /** Issue 634: the Raid Shield block, from Friday's night check until KvK starts; null otherwise. */
   shield?: CardShield | null;
+  /** Issue 468: the member's last 4 Elixir Scramble seats and, from explicit marks only, a follow-up line. */
+  elixir?: CardElixir | null;
+  /** Issue 814: the game's language from the newest own-alliance read; null with no read (D75). */
+  gameLanguage?: CardGameLanguage | null;
   /** D154: what the member sent about themselves from their own link; null when nothing to show. */
   selfReport?: CardSelfReport | null;
 }
@@ -169,27 +205,18 @@ export function statusParts(m: MemberRow, t: WorkspaceDictionary, f: Formats) {
   return { status, label, lines: quietDayLine(m, t, f) };
 }
 
-/** Rows empty for the whole alliance (Joined and Last online, sent as null since 2026-11-16) are left out. */
+/** What the card shows only when someone has it. Joined and Last seen are header lines (issue 821). */
 export interface Shown {
-  joined: boolean;
-  lastOnline: boolean;
   /** Alliance Duel points were saved from a photo for someone this week (issue 299). */
   duel: boolean;
 }
 
 export const shownOf = (members: MemberRow[]): Shown => ({
-  joined: members.some((m) => m.joinedAt !== null),
-  lastOnline: members.some((m) => m.lastOnlineAt !== null),
   duel: members.some((m) => Object.keys(m.duel).length > 0),
 });
 
-function detailsOf(m: MemberRow, t: WorkspaceDictionary, f: CardFormats, shown: Shown) {
-  const date = (at: Date | null) => (at ? f.date(at) : NONE);
-  return [
-    ...(shown.joined ? [{ label: t["sheet.joined"], value: date(m.joinedAt) }] : []),
-    { label: t["sheet.seen"], value: m.seenSince ? f.date(m.seenSince) : NONE },
-    ...(shown.lastOnline ? [{ label: t["sheet.lastOnline"], value: date(m.lastOnlineAt) }] : []),
-  ];
+function detailsOf(m: MemberRow, t: WorkspaceDictionary, f: CardFormats) {
+  return [{ label: t["sheet.seen"], value: m.seenSince ? f.date(m.seenSince) : NONE }];
 }
 
 /** Map position, shown on the Info tab only after "Show map position" (D136: D71 allows it, people first). */
@@ -239,12 +266,26 @@ export function progressText(p: Progress, t: WorkspaceDictionary): string {
   return p.adDone ? t["thanks.adDone"] : t["thanks.squadUp"];
 }
 
+/** The words of a follow-up note's Delete and its Undo in the History tab (D123 phase 2). */
+const DELETE_KEYS = [
+  "card.followup.delete",
+  "card.followup.deleteName",
+  "card.followup.deleteAsk",
+  "card.followup.deleteWhere",
+  "card.followup.deleting",
+  "card.followup.keep",
+  "card.followup.deleted",
+  "card.followup.deleteFailed",
+  "card.followup.deleteUndoFailed",
+  "followup.undo",
+] as const satisfies readonly WorkspaceKey[];
+
 const isTrend = (field: FactField): field is TrendField =>
   (TREND_FIELDS as readonly string[]).includes(field);
 
 /** What the card adds to the member's row: read by `memberCard`; none in a bare `cardData`. */
 export interface CardExtras {
-  followUps: string[];
+  followUps: { id: number; line: string }[];
   previous: Previous;
   thisWeek: WeekBase;
   days: LastDays | null;
@@ -264,6 +305,15 @@ const NO_EXTRAS: CardExtras = {
 
 /** The header shows a status only when it says something: not Fine, and not "No data" (#461). */
 const HEADLINE: readonly Status[] = ["checkin", "help", "break", "new"];
+
+/** Issue 821: "Last seen in game" and "In the alliance since", "no data" with no reading. */
+function presenceLines(m: MemberRow, t: WorkspaceDictionary, f: CardFormats) {
+  const date = (at: Date | null) => (at ? f.date(at) : t["members.don.none"]);
+  return [
+    fill(t["card.lastSeen"], { date: date(m.lastOnlineAt) }),
+    fill(t["card.since"], { date: date(m.joinedAt) }),
+  ];
+}
 
 export function cardData(
   m: MemberRow,
@@ -291,18 +341,27 @@ export function cardData(
     status,
     statusLabel: headline ? label : "",
     statusMark: [],
+    presence: presenceLines(m, t, f),
     statusLines: headline ? lines : [],
     noData: t["nodata.mark"],
     days: x.days ? daysCard(x.days, t, daysFormats(t, f)) : null,
     daysEarly: t["card.days.early"],
     duel: shown.duel ? duel : null,
-    details: detailsOf(m, t, f, shown),
+    duelWeeks: null,
+    details: detailsOf(m, t, f),
     map: mapOf(m, t),
     toAsk: toAskLine(m.facts, t),
     factLines: factLines(m.facts, t, f, x.previous, x.thisWeek),
     stored: m.facts,
     autoStatus: statusParts({ ...m, officerStatus: null }, t, f).label || NONE,
-    followUps: { head: t["followup.cardHead"], lines: x.followUps },
+    followUps: {
+      head: t["followup.cardHead"],
+      lines: x.followUps.map((r) => r.line),
+      ids: x.followUps.map((r) => r.id),
+      words: Object.fromEntries(
+        DELETE_KEYS.map((k) => [k, t[k]]),
+      ) as CardData["followUps"]["words"],
+    },
     versions: {
       head: t["card.history.versions"],
       lines: versionLines(x.history, t, f),
@@ -352,7 +411,19 @@ export async function memberCard(
   const thisWeek = Object.fromEntries(
     TREND_FIELDS.map((field) => [field, cardBase(history, uid, field, today, at.zone)]),
   );
-  const [squads, origin, link, followUp, marks, shield, selfReport] = await Promise.all([
+  const [
+    squads,
+    origin,
+    link,
+    followUp,
+    marks,
+    shield,
+    selfReport,
+    gameLanguage,
+    usual,
+    duelWeeks,
+    elixir,
+  ] = await Promise.all([
     squadsCard(db, access, uid, at.t, f),
     memberOrigin(db, access, uid, at.zone, at.t, f.date),
     cardLink(db, access, uid, at.t),
@@ -366,9 +437,16 @@ export async function memberCard(
     ),
     cardShield(db, access, member, at),
     cardSelfReport(db, access, uid, member.facts, at.t, f),
+    cardGameLanguage(db, access, uid, at, f),
+    cardUsualLine(db, access, uid, at),
+    cardDuelWeeks(db, access, view.members, uid, at, f),
+    cardElixir(db, access, uid, at),
   ]);
   const card = cardData(member, at.t, f, shownOf(view.members), {
-    followUps: followUps.map((row) => historyLine(row, at.t, f.date, f.date)),
+    followUps: followUps.map((row) => ({
+      id: row.id,
+      line: historyLine(row, at.t, f.date, f.date),
+    })),
     previous,
     thisWeek,
     days: cardDays(reads, uid),
@@ -377,5 +455,18 @@ export async function memberCard(
   });
   const mark = marks.get(uid);
   const statusMark = mark ? markLines(mark, at.t, f.date) : [];
-  return { ...card, statusMark, squads, link, followUp, shield, selfReport };
+  card.presence = [...card.presence, usual];
+  card.elixir = elixir;
+  return {
+    ...card,
+    statusMark,
+    squads,
+    link,
+    followUp,
+    shield,
+    selfReport,
+    gameLanguage,
+    buddy: cardBuddy(member, view.members, at.t),
+    duelWeeks,
+  };
 }

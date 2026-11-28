@@ -26,6 +26,8 @@ const FEATURE_OF: Partial<Record<TabId | DeskView, Feature>> = {
   mark: "roll_call",
   review: "follow_up",
   insights: "insights",
+  recruit: "recruit_check",
+  requests: "discord_join",
   caravans: "caravans",
   notices: "notices",
   thefts: "thefts",
@@ -61,10 +63,13 @@ function Waiting({
 }
 
 /** A view of a destination, open on this page (the sidebar marks it, D122), and its destination. */
-export type DeskView = "former" | "insights" | "caravans" | "notices" | "thefts";
+export type DeskView =
+  "former" | "insights" | "recruit" | "requests" | "caravans" | "notices" | "thefts";
 export const VIEW_TAB: Record<DeskView, TabId> = {
   former: "members",
   insights: "members",
+  recruit: "members",
+  requests: "members",
   caravans: "days",
   notices: "days",
   thefts: "days",
@@ -82,6 +87,8 @@ function navItems(
       [
         { id: "former", label: t["members.view.former"], href: `${base}/members?view=former` },
         { id: "insights", label: t["members.view.insights"], href: `${base}/insights` },
+        { id: "recruit", label: t["members.view.recruit"], href: `${base}/recruit` },
+        { id: "requests", label: t["join.view"], href: `${base}/requests` },
       ] as const
     ).filter((v) => shown(on)(v.id)),
     days: (

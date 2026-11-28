@@ -15,17 +15,22 @@ import { getEnv } from "@/lib/env";
 import type { WorkspaceAccess } from "@/lib/private/access";
 import { WORKSPACE_INTRO_COOKIE, WORKSPACE_LANG_COOKIE } from "@/lib/private/cookies";
 import {
+  isWorkspaceLanguage,
   pickWorkspaceLanguage,
   WORKSPACE_DICTIONARIES,
   type WorkspaceDictionary,
   type WorkspaceLanguage,
 } from "@/lib/private/dictionary";
 import { frameReadStatus } from "@/lib/private/read-status";
+import { SLUG } from "@/lib/private/sign-in";
 import { fill } from "@/lib/words";
+import { iconPath } from "@/lib/workspace-branding";
 import type { Feature } from "@/lib/workspace-features";
 
 import { AnalyticsPerson } from "./AnalyticsPerson";
 import { DeletionBanner } from "./DeletionBanner";
+import { deskBranding } from "./desk-branding";
+import { deskDefaultLanguage } from "./desk-default-language";
 import { type DeskView, SideNav, Tabs, VIEW_TAB } from "./DeskNav";
 import { Feedback } from "./Feedback";
 import { FirstUse } from "./FirstUse";
@@ -36,16 +41,22 @@ import { SignedOutProvider } from "./SignedOut";
 import { SignOutButton } from "./SignOutButton";
 import type { TabId } from "./TabIcon";
 
-/** The request's workspace language and its words (the switch's cookie, else Accept-Language). */
-export async function workspaceWords(): Promise<{
+/**
+ * The request's workspace language and its words (the switch's cookie, else the workspace's saved language
+ * when its `slug` is given, else Accept-Language).
+ */
+export async function workspaceWords(slug?: string): Promise<{
   language: WorkspaceLanguage;
   t: WorkspaceDictionary;
 }> {
   const [jar, head] = await Promise.all([cookies(), headers()]);
-  const language = pickWorkspaceLanguage(
-    jar.get(WORKSPACE_LANG_COOKIE)?.value,
-    head.get("accept-language"),
-  );
+  const cookie = jar.get(WORKSPACE_LANG_COOKIE)?.value;
+  // A valid cookie wins, so the saved language is read only for a viewer who has not switched.
+  const preset =
+    !isWorkspaceLanguage(cookie) && slug && SLUG.test(slug)
+      ? await deskDefaultLanguage(slug)
+      : null;
+  const language = pickWorkspaceLanguage(cookie, head.get("accept-language"), preset);
   return { language, t: WORKSPACE_DICTIONARIES[language] };
 }
 
@@ -81,8 +92,19 @@ export async function Frame({
   children: ReactNode;
 }) {
   const seen = !tabs || (await cookies()).get(WORKSPACE_INTRO_COOKIE)?.value === "1";
+  // Issue 462 (D167): the alliance's chosen icon beside the name, once signed in.
+  const branding = tabs ? await deskBranding(tabs.slug, t["app.name"]) : null;
   const bar = (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3">
+      {tabs && branding && (
+        <img
+          src={iconPath(branding, tabs.slug, 192)}
+          alt=""
+          width={32}
+          height={32}
+          className="size-8 shrink-0 rounded-xs bg-wax-paper object-cover"
+        />
+      )}
       {/* Its own width first (issue 720): when the name and the alliance do not fit beside "?" and
           EN · PT · FR on one line each, those move under them, at the right, instead of the two lines
           wrapping into four. */}

@@ -33,7 +33,9 @@ type Fixture = { body?: unknown; query?: string; picture?: true; officer?: false
  * Not officer routes, so not here. login: where every sign-in starts, with no session yet. logout: ends a
  * session of either tier (D105). me: a member's own "This is me" (D142), behind the board's door
  * (requireBoard), tested in me/route.test.ts; me/facts: a member tells their officers their own facts
- * (D154), behind the same door and an approved link, tested in me/facts/route.test.ts; feedback: "Send
+ * (D154), behind the same door and an approved link, tested in me/facts/route.test.ts; me/away: the same member's own days away (issue 829),
+ * tested in me/away/route.test.ts; me/kvk: the same member's "I'm in" for a KvK role (issue 831), tested in
+ * me/kvk/route.test.ts; feedback: "Send
  * feedback" (D157), which members send from the board behind its door (requireBoard) and officers from the
  * desk behind requireWorkspace, tested in feedback/route.test.ts. The board and how-to
  * are pages, not API routes: the board
@@ -44,6 +46,8 @@ const EXCLUDED = new Set([
   "logout/route.ts",
   "me/route.ts",
   "me/facts/route.ts",
+  "me/away/route.ts",
+  "me/kvk/route.ts",
   "feedback/route.ts",
 ]);
 
@@ -60,9 +64,17 @@ const FIXTURES: Record<string, Partial<Record<Method, Fixture>>> = {
     POST: { body: { action: "save", entry: 1, week: "2026-11-16", rev: 0, pairs: [] } },
   },
   "import/route.ts": { POST: { body: { csv: "name", apply: false, decisions: [] } } },
+  "kvk-plan/route.ts": {
+    POST: { body: { action: "save", entry: 1, rev: 0, roles: [], note: "" } },
+  },
   "members/[uid]/facts/route.ts": {
     POST: { body: { changes: [{ field: "notes", version: 0, value: "x", source: "officer" }] } },
   },
+  "members/[uid]/buddy/route.ts": { POST: { body: { version: 0, buddy: 2 } } },
+  "members/[uid]/left-reason/route.ts": {
+    POST: { body: { version: 0, reason: "left", note: "" } },
+  },
+  "join-requests/route.ts": { POST: { body: { action: "decline", id: 999 } } },
   "member-links/route.ts": { POST: { body: { action: "unlink", user: 999, uid: 1 } } },
   "members/[uid]/route.ts": { GET: {} },
   "members/[uid]/self-report/route.ts": {
@@ -89,14 +101,30 @@ const FIXTURES: Record<string, Partial<Record<Method, Fixture>>> = {
     POST: { body: { action: "unsubscribe", endpoint: "https://fcm.googleapis.com/fcm/send/x" } },
   },
   "callouts/route.ts": { POST: { body: { post: "thanks", callout: "Thanks, family" } } },
+  "glossary/route.ts": { POST: { body: { words: ["[ZZZ]"] } } },
+  "branding/route.ts": { POST: { body: { title: "", icon: "badge", accent: "teal" } } },
+  "desk-language/route.ts": { POST: { body: { language: "fr" } } },
+  "recruit-check/route.ts": { POST: { body: { uid: 101 } } },
   "posts/route.ts": {
     POST: {
       body: { post: "week", on: true, channel: "members", title: "", language: "en" },
     },
   },
   "raid-prep/route.ts": {
-    POST: { body: { morningMinute: 600, discord: false, language: "en" } },
+    POST: {
+      body: {
+        nightMinute: 1410,
+        morningMinute: 600,
+        resetRead: true,
+        resetMinute: 150,
+        discord: false,
+        language: "en",
+      },
+    },
   },
+  "raid-opponent/route.ts": { POST: { body: { action: "clear", saturday: "2026-11-28" } } },
+  "kvk-castle/route.ts": { POST: { body: { castleX: null, castleY: null } } },
+  "insights/debrief/card/route.ts": { GET: {} },
   "roll-call/route.ts": {
     POST: { body: { action: "add", kind: "cheese", day: "2026-11-16", requestId: ID } },
   },

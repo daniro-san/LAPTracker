@@ -540,6 +540,146 @@
       "when": 1795436196321,
       "tag": "0076_post_shield_up",
       "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1795438701861,
+      "tag": "0077_post_welcome",
+      "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1795442491310,
+      "tag": "0078_post_summary",
+      "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1795444169188,
+      "tag": "0079_post_kvk",
+      "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "7",
+      "when": 1795824373508,
+      "tag": "0080_event_windows",
+      "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1795828449897,
+      "tag": "0081_closed_king_cobra",
+      "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1795829535287,
+      "tag": "0082_blushing_lorna_dane",
+      "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1795830353538,
+      "tag": "0083_kvk_plans",
+      "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1795832170300,
+      "tag": "0084_cooing_shadow_king",
+      "breakpoints": true
+    },
+    {
+      "idx": 85,
+      "version": "7",
+      "when": 1795834029218,
+      "tag": "0085_damp_prima",
+      "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1795840521159,
+      "tag": "0086_acoustic_boom_boom",
+      "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1795845321613,
+      "tag": "0087_huge_dragon_man",
+      "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "7",
+      "when": 1795848866447,
+      "tag": "0088_kind_junta",
+      "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1795851571945,
+      "tag": "0089_kvk_claims",
+      "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1795854420940,
+      "tag": "0090_recruit_reads",
+      "breakpoints": true
+    },
+    {
+      "idx": 91,
+      "version": "7",
+      "when": 1795864235404,
+      "tag": "0091_shield_times",
+      "breakpoints": true
+    },
+    {
+      "idx": 92,
+      "version": "7",
+      "when": 1795866779565,
+      "tag": "0092_raid_opponent",
+      "breakpoints": true
+    },
+    {
+      "idx": 93,
+      "version": "7",
+      "when": 1795872668141,
+      "tag": "0093_join_requests",
+      "breakpoints": true
+    },
+    {
+      "idx": 94,
+      "version": "7",
+      "when": 1795876666731,
+      "tag": "0094_elixir_detail",
+      "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1795878742258,
+      "tag": "0095_branding",
+      "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1795882284790,
+      "tag": "0096_desk_language",
+      "breakpoints": true
     }
   ]
 }

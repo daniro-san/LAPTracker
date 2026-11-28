@@ -5,7 +5,7 @@
 // own device, only when the site has push keys (D148). Then Discord (D129): add the bot,
 // Check, and the webhooks of the two notice channels and the Raid Shield channel (D147). Then the catalog
 // posts the owner allows (D159), then the alliance's own line on our posts while `post_callouts` is on
-// (D156). Then the
+// (D156), then the Glossary while a translating feature is on (#832). Then the
 // alliance's data (D125): "Download our data" and "Delete
 // this workspace". Officers only: a member's session goes to the board (refuse.ts). Neither the key nor a
 // webhook URL ever reaches the page. Issue 585: the page head says how the page saves, and an "On this page"
@@ -24,28 +24,38 @@ import { getEnv, type Env } from "@/lib/env";
 import { withPageDb } from "@/lib/page";
 import { requireWorkspace, type WorkspaceAccess } from "@/lib/private/access";
 import { allianceFeaturesView } from "@/lib/private/alliance-features";
+import { workspaceBranding } from "@/lib/private/branding";
 import { agoText } from "@/lib/private/calendar-words";
+import { workspaceDefaultLanguage } from "@/lib/private/desk-language";
 import type { WorkspaceDictionary, WorkspaceLanguage } from "@/lib/private/dictionary";
 import { botView } from "@/lib/private/discord-setup";
 import { webhookViews } from "@/lib/private/discord-webhooks";
 import { featureOn } from "@/lib/private/features";
+import { glossaryView } from "@/lib/private/glossary";
 import { toReviewCount } from "@/lib/private/import-view";
+import { headroomView } from "@/lib/private/key-headroom";
 import { calloutsView } from "@/lib/private/post-callouts";
 import { postsView } from "@/lib/private/post-settings";
 import { pushView } from "@/lib/private/push-settings";
 import { serverClock } from "@/lib/private/read-status";
 import { RENEW_MS } from "@/lib/private/session";
-import { MORNING_CHOICES, shieldSettingsView } from "@/lib/private/shield-settings";
+import { shieldSettingsView } from "@/lib/private/shield-settings";
 import { SLUG } from "@/lib/private/sign-in";
 import { squadsReader, squadsToday, type SquadsToday } from "@/lib/private/squads-today";
-import { trackerKeyView } from "@/lib/private/tracker-key";
+import { settingsKeyView } from "@/lib/private/tracker-key";
 import { DELETION_GRACE_MS } from "@/lib/private/workspace-deletion";
+import { timeChoices } from "@/lib/shield-check";
 import { fill } from "@/lib/words";
+import { defaultTitle } from "@/lib/workspace-branding";
 
 import { AllianceFeatures } from "../../../_ui/AllianceFeatures";
+import { BrandingCard } from "../../../_ui/BrandingCard";
+import { DeskLanguageCard } from "../../../_ui/DeskLanguageCard";
 import { siteBotOff } from "../../../_ui/discord-step";
 import { DiscordSection } from "../../../_ui/DiscordSection";
 import { deletionDate, SignedInFrame, workspaceWords } from "../../../_ui/Frame";
+import { GlossaryCard } from "../../../_ui/GlossaryCard";
+import { KeyHeadroom } from "../../../_ui/KeyHeadroom";
 import { PostCallouts } from "../../../_ui/PostCallouts";
 import { PostCatalog } from "../../../_ui/PostCatalog";
 import { PushSettings } from "../../../_ui/PushSettings";
@@ -85,7 +95,7 @@ function summaryChannel(channels: Awaited<ReturnType<typeof webhookViews>>) {
 
 /** The key card's state, last 4, quota left and "checked …" line, in the officer's words. */
 function keyForm(
-  view: Awaited<ReturnType<typeof trackerKeyView>>,
+  view: Awaited<ReturnType<typeof settingsKeyView>>,
   t: Awaited<ReturnType<typeof workspaceWords>>["t"],
   language: WorkspaceLanguage,
   now: Date,
@@ -99,7 +109,7 @@ function keyForm(
     view.quotaRemaining === null
       ? null
       : fill(t["key.quota"], { n: new Intl.NumberFormat(language).format(view.quotaRemaining) });
-  return { state: view.state, last4: view.last4, quota, checked };
+  return { state: view.state, last4: view.last4, quota, checked, siteKey: view.siteKey };
 }
 
 /** Everything the page shows, read after requireWorkspace, in parallel. */
@@ -113,22 +123,60 @@ async function readSettings(
   const shieldRead = shieldSettingsView(db, access, ctx.language);
   // The webhooks, read once: the Posts card names the channels from them.
   const channelsRead = webhookViews(db, access, env);
-  const [view, waiting, bot, channels, squads, features, shield, push, callouts, posts] =
-    await Promise.all([
-      trackerKeyView(db, access, env, now),
-      toReviewCount(db, access, now),
-      botView(db, access, env),
-      channelsRead,
-      squadsReader(db, access, env, now).then((key) =>
-        key ? squadsToday(db, access, env, now) : null,
-      ),
-      allianceFeaturesView(db, access),
-      shieldRead,
-      pushView(db, access, env),
-      shieldRead.then((s) => calloutsView(db, access, ctx.t, s?.language ?? null)),
-      channelsRead.then((c) => postsView(db, access, c, env, ctx.language)),
-    ]);
-  return { view, waiting, bot, channels, squads, features, shield, push, callouts, posts };
+  // The key's view and the features' estimate, read once: the headroom card counts from both (issue 869).
+  const keyRead = settingsKeyView(db, access, env, now);
+  const featuresRead = allianceFeaturesView(db, access);
+  const [
+    view,
+    waiting,
+    bot,
+    channels,
+    squads,
+    features,
+    shield,
+    push,
+    callouts,
+    posts,
+    glossary,
+    branding,
+    deskLanguage,
+    headroom,
+  ] = await Promise.all([
+    keyRead,
+    toReviewCount(db, access, now),
+    botView(db, access, env),
+    channelsRead,
+    squadsReader(db, access, env, now).then((key) =>
+      key ? squadsToday(db, access, env, now) : null,
+    ),
+    featuresRead,
+    shieldRead,
+    pushView(db, access, env),
+    shieldRead.then((s) => calloutsView(db, access, ctx.t, s?.language ?? null)),
+    channelsRead.then((c) => postsView(db, access, c, env, ctx.language)),
+    glossaryView(db, access),
+    workspaceBranding(db, access.slug, ctx.t["app.name"]),
+    workspaceDefaultLanguage(db, access.slug),
+    Promise.all([keyRead, featuresRead]).then(([v, f]) =>
+      headroomView(db, access, v, f.estimate, now),
+    ),
+  ]);
+  return {
+    headroom,
+    view,
+    waiting,
+    bot,
+    channels,
+    squads,
+    features,
+    shield,
+    push,
+    callouts,
+    posts,
+    glossary,
+    branding,
+    deskLanguage,
+  };
 }
 
 /** The first card: the tracker key and today's squads read. */
@@ -136,6 +184,9 @@ function TrackerKeyCard(props: {
   slug: string;
   view: ReturnType<typeof keyForm>;
   squads: string | null;
+  headroom: Awaited<ReturnType<typeof headroomView>>;
+  siteKey: boolean;
+  language: WorkspaceLanguage;
   t: Awaited<ReturnType<typeof workspaceWords>>["t"];
 }) {
   const { t } = props;
@@ -152,6 +203,14 @@ function TrackerKeyCard(props: {
         t={t}
       />
       {props.squads && <p className="mt-3 text-body-sm tabular-nums">{props.squads}</p>}
+      {props.headroom && (
+        <KeyHeadroom
+          headroom={props.headroom}
+          siteKey={props.siteKey}
+          t={t}
+          language={props.language}
+        />
+      )}
     </section>
   );
 }
@@ -161,7 +220,7 @@ function indexInput(
   page: Awaited<ReturnType<typeof readSettings>>,
   data: SettingsIndexInput["data"],
 ): SettingsIndexInput {
-  const { view, bot, channels, features, shield, push, callouts, posts } = page;
+  const { view, bot, channels, features, shield, push, callouts, posts, glossary, branding } = page;
   const allowed = features.groups.flatMap((g) => g.features);
   return {
     key: view.state,
@@ -176,6 +235,8 @@ function indexInput(
       set: callouts.filter((c) => c.callout !== "").length,
       n: callouts.length,
     },
+    glossary: glossary && glossary.length,
+    branding: branding?.title ?? "",
     data,
   };
 }
@@ -186,7 +247,7 @@ export default async function SettingsPage({ params }: { params: Promise<{ slug:
   const jar = await cookies();
   const now = new Date();
   const { env } = getAppContext();
-  const { language, t } = await workspaceWords();
+  const { language, t } = await workspaceWords(slug);
   // INVARIANT workspace.access-first: nothing private is read before this check.
   const { access, page } = await withPageDb(async (db) => {
     const access = await requireWorkspace(db, slug, jar, now, RENEW_MS);
@@ -225,7 +286,14 @@ export default async function SettingsPage({ params }: { params: Promise<{ slug:
           </MarginNote>
         }
         main={
-          <SettingsCards slug={slug} page={page} data={data} ctx={{ env, now, language }} t={t} />
+          <SettingsCards
+            slug={slug}
+            page={page}
+            data={data}
+            ctx={{ env, now, language }}
+            subtitle={access.alliance ? `${access.alliance.tag} · ${access.alliance.name}` : null}
+            t={t}
+          />
         }
       />
     </SignedInFrame>
@@ -238,17 +306,24 @@ function SettingsCards(props: {
   page: Awaited<ReturnType<typeof readSettings>>;
   data: SettingsIndexInput["data"];
   ctx: { env: Env; now: Date; language: WorkspaceLanguage };
+  /** The alliance line of the header, for the Branding preview. */
+  subtitle: string | null;
   t: Awaited<ReturnType<typeof workspaceWords>>["t"];
 }) {
   const { slug, t } = props;
   const { env, now, language } = props.ctx;
-  const { view, bot, channels, squads, features, shield, push, callouts, posts } = props.page;
+  const { view, bot, channels, squads, features, shield, push, callouts, posts, glossary } =
+    props.page;
+  const { branding, deskLanguage } = props.page;
   return (
     <>
       <TrackerKeyCard
         slug={slug}
         view={keyForm(view, t, language, now)}
         squads={squads && squadsLine(squads, t, env.SERVER_TZ)}
+        headroom={props.page.headroom}
+        siteKey={view.siteKey}
+        language={language}
         t={t}
       />
       {features.groups.length > 0 && (
@@ -258,7 +333,7 @@ function SettingsCards(props: {
         <RaidPrepSettings
           slug={slug}
           view={shield}
-          choices={MORNING_CHOICES}
+          choices={timeChoices(env, now)}
           channel={summaryChannel(channels)}
           t={t}
           language={language}
@@ -274,6 +349,24 @@ function SettingsCards(props: {
       />
       {posts && <PostCatalog slug={slug} rows={posts} t={t} language={language} />}
       {callouts && <PostCallouts slug={slug} rows={callouts} t={t} language={language} />}
+      {glossary && <GlossaryCard slug={slug} words={glossary} t={t} language={language} />}
+      <DeskLanguageCard slug={slug} saved={deskLanguage} t={t} language={language} />
+      {branding && (
+        <BrandingCard
+          slug={slug}
+          view={{
+            title: branding.custom ? branding.title : "",
+            standard: defaultTitle(branding.tag, t["app.name"]),
+            icon: branding.icon,
+            accent: branding.accent,
+            badgeId: branding.badgeId,
+            discordIconHash: branding.discordIconHash,
+            subtitle: props.subtitle,
+          }}
+          t={t}
+          language={language}
+        />
+      )}
       <WorkspaceDataForm
         slug={slug}
         t={t}

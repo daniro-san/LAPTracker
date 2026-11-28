@@ -14,7 +14,21 @@ import {
   timestamp,
 } from "drizzle-orm/pg-core";
 
-import { workspaces } from "./schema";
+import { workspaces, workspaceUsers } from "./schema";
+
+/**
+ * An alliance's glossary (#832, D81 amendment): words its translate, improve and fit requests keep as written
+ * (tags, nicknames, game words). One row per workspace, the whole list, officers' own text only; never
+ * logged, never sent to analytics.
+ */
+export const workspaceGlossary = pgTable("workspace_glossary", {
+  workspaceId: integer("workspace_id")
+    .primaryKey()
+    .references(() => workspaces.id, { onDelete: "cascade" }),
+  words: jsonb("words").$type<string[]>().notNull().default([]),
+  updatedBy: integer("updated_by").references(() => workspaceUsers.id, { onDelete: "set null" }),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
+});
 
 /** One row per workspace once the owner changed something on /admin. */
 export const workspaceFeatures = pgTable("workspace_features", {
@@ -73,6 +87,22 @@ export const workspaceUsage = pgTable(
     primaryKey({ name: "workspace_usage_pk", columns: [t.workspaceId, t.allowance, t.day] }),
     check("workspace_usage_allowance_check", sql`${t.allowance} in ('ai', 'translate')`),
   ],
+);
+
+/**
+ * The recruit check's new tracker reads (issue 833, D124 amendment 2026-11-28): one row per workspace per UTC
+ * quota day, the count only. The cap (RECRUIT_READS_A_DAY) is enforced by the counting statement itself.
+ */
+export const recruitReads = pgTable(
+  "recruit_reads",
+  {
+    workspaceId: integer("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    day: date("day", { mode: "string" }).notNull(),
+    used: integer("used").notNull(),
+  },
+  (t) => [primaryKey({ name: "recruit_reads_pk", columns: [t.workspaceId, t.day] })],
 );
 
 /** The owner's global pause of a paid allowance: a row turns its features off in every workspace. */

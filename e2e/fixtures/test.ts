@@ -69,8 +69,22 @@ const DAILY_FIELDS = ["active", "daily_tech", "daily_honor"];
 
 const slugOf = (side: Side) => ALLIANCES[side].slug;
 
-/** The own alliance's fields an answer from `path` may carry, and whose they are; none for any other path. */
-function allowedAt(path: string): { side: Side; fields: string[] } | null {
+/**
+ * The fields an answer from `path` may carry, and whose they are (null: any alliance's); none for any other
+ * path.
+ */
+function allowedAt(
+  path: string,
+  search: URLSearchParams,
+): { side: Side | null; fields: string[] } | null {
+  // The public alliance page's Members tab shows every member's daily fields, nothing else private (D76
+  // amendment 2026-11-28); its Joins & leaves tab (`?tab=moves`, as the page reads it) and its /history page
+  // show none.
+  if (/^\/alliances\/\d+$/.test(path)) {
+    return search.get("tab") === "moves" ? null : { side: null, fields: DAILY_FIELDS };
+  }
+  // The public player page shows the player's own quest points (issue 824), not their coins or tech.
+  if (/^\/players\/\d+$/.test(path)) return { side: null, fields: ["active"] };
   for (const side of SIDES) {
     const slug = slugOf(side);
     if (new RegExp(`^/api/w/${slug}/members/\\d+$`).test(path)) {
@@ -100,10 +114,11 @@ const CHECKS: { label: string; re: RegExp; field: string; side?: Side }[] = [
 
 /** Which private fields of whose show in `body`, an answer from `url`. */
 export function leaksIn(url: string, body: string): string[] {
-  const path = new URL(url).pathname;
-  const allowed = allowedAt(path);
+  const { pathname: path, searchParams } = new URL(url);
+  const allowed = allowedAt(path, searchParams);
   const mayCarry = (field: string, side?: Side) =>
-    !!allowed?.fields.includes(field) && (side === undefined || side === allowed.side);
+    !!allowed?.fields.includes(field) &&
+    (side === undefined || allowed.side === null || side === allowed.side);
   const found = CHECKS.filter((c) => !mayCarry(c.field, c.side) && c.re.test(body)).map((c) => c.label);
   if (body.includes(AVATAR_SENTINEL)) found.unshift("avatar_url");
   return [...found, ...otherMembersIn(path, body)];
@@ -174,7 +189,8 @@ export async function noError(page: Page) {
 
 /** The desk's frame for an alliance: its tag and name under the header, and no error screen. */
 export async function deskFrame(page: Page, a: { tag: string; name: string }) {
-  await expect(page.getByText(`${a.tag} · ${a.name}`)).toBeVisible();
+  // The header's alliance line comes first; Alliance settings' Branding preview repeats it (issue 462).
+  await expect(page.getByText(`${a.tag} · ${a.name}`).first()).toBeVisible();
   await noError(page);
 }
 

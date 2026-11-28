@@ -2,8 +2,11 @@
 // query and stays up about 5 minutes after the last, so a tick that only finds nothing to do still costs
 // those minutes. The clock rules come first and need no database; the two facts only the database knows (a
 // rehearsal pressed on /admin, the day's squads queue settled) are kept in the wake cache once they hold.
+import { apiProbeDue } from "./api-probe";
 import type { AppContext } from "./app-context";
 import type { Db } from "./db";
+import { RAID_RANGE, raidPhaseAt, raidReadDue } from "./raid-opponent";
+import { raidTargets } from "./raid-read";
 import { REHEARSAL_AFTER_MS } from "./rehearsal";
 import { getDailyRead } from "./repo/daily-reads";
 import { hasPendingRehearsal } from "./repo/rehearsals";
@@ -16,8 +19,8 @@ import {
   serverInstant,
   type ScheduleConfig,
 } from "./schedule";
-import { shieldWindowOpen } from "./shield-check";
-import { probeDue } from "./shield-probe";
+import { resetReadDue, resetSpanOpen, shieldWindowOpen, timeRanges } from "./shield-check";
+import { resetTargets } from "./shield-reset";
 import { squadsQueueDay } from "./squads";
 import { squadTargets } from "./workspace-keys";
 
@@ -60,8 +63,11 @@ export const heartbeatBoundary = (now: Date) =>
 export function tickClockDue(now: Date, cfg: ScheduleConfig): boolean {
   const t = now.getTime();
   const w = windowMs(cfg);
+  // D160: each window from its Before to its After's due window; nothing between two windows.
   const scheduled = eventsToCreate(now, cfg).some(
-    (e) => t >= e.beforeAt.getTime() || t < e.beforeAt.getTime() - DAY_MS + CREATE_SPAN_MS,
+    (e) =>
+      e.windows.some((x) => t >= x.beforeAt.getTime() && t < x.afterAt.getTime() + w) ||
+      t < e.beforeAt.getTime() - DAY_MS + CREATE_SPAN_MS,
   );
   const rehearsal = cfg.REHEARSAL_AT.split(",")
     .filter((slot) => slot.trim() !== "")
@@ -125,14 +131,70 @@ export async function squadsMayRun(ctx: AppContext, db: Db): Promise<boolean> {
 }
 
 /**
+ * Whether some alliance's after-reset check is due now (issue 859): only on Saturday 00:15–10:45 ST, and
+ * only on the ticks of a minute some alliance chose. "No alliance's check at minute m" is kept for every
+ * minute it holds, all from one read of the alliances (the first look of a Saturday, or after a save
+ * forgets them), so the other ticks of the morning ask the database nothing.
+ */
+async function resetMayBeDue(ctx: AppContext, db: Db, now: Date): Promise<boolean> {
+  if (!resetSpanOpen(now, ctx.env)) return false;
+  let read: Promise<Set<number>> | null = null;
+  const minutes = () =>
+    (read ??= resetTargets(db, ctx.env.WORKSPACE_KEYS_SECRET, now).then(
+      (targets) => new Set(targets.map((t) => t.minute)),
+    ));
+  const nobodyAt = (m: number) =>
+    ctx.wakeCache.holds(
+      `shield-reset-none:${m}`,
+      KEPT_MAX_AGE_S,
+      async () => !(await minutes()).has(m),
+    );
+  const all = timeRanges(ctx.env).reset;
+  const nobody = await Promise.all(all.filter((m) => resetReadDue(now, ctx.env, m)).map(nobodyAt));
+  // The alliances were read: keep every other minute's answer from the same read.
+  if (read) await Promise.all(all.map(nobodyAt));
+  return !nobody.every(Boolean);
+}
+
+/**
+ * Whether some workspace's raid opponent read is due now (issue 861, D165): only on Saturday and Sunday
+ * 00:00–02:15 ST, and only on the ticks of a minute some workspace with an opponent set chose. As the
+ * after-reset check's: "no raid read at minute m" is kept for every minute of the day's phase, all from one
+ * read, forgotten by a save.
+ */
+async function raidMayBeDue(ctx: AppContext, db: Db, now: Date): Promise<boolean> {
+  const day = raidPhaseAt(now, ctx.env);
+  if (!day) return false;
+  let read: Promise<Set<number>> | null = null;
+  const minutes = () =>
+    (read ??= raidTargets(db, ctx, now).then((targets) => new Set(targets.map((t) => t.minute))));
+  const nobodyAt = (m: number) =>
+    ctx.wakeCache.holds(
+      `raid-none:${day.saturday}:${day.phase}:${m}`,
+      KEPT_MAX_AGE_S,
+      async () => !(await minutes()).has(m),
+    );
+  const nobody = await Promise.all(
+    RAID_RANGE.filter((m) => raidReadDue(now, ctx.env, m)).map(nobodyAt),
+  );
+  if (read) await Promise.all(RAID_RANGE.map(nobodyAt));
+  return !nobody.every(Boolean);
+}
+
+/**
  * Whether the tick needs the database now: the clock's windows, the Raid Shield check's (D137), the squads
  * queue, or a rehearsal pressed on /admin that is still pending. False means 204 with no query at all.
  */
 export async function tickMayBeDue(ctx: AppContext, db: Db): Promise<boolean> {
   const now = ctx.now();
   if (tickClockDue(now, ctx.env) || shieldWindowOpen(now, ctx.env)) return true;
-  // Issue 726: the one-off probe read's window (2026-11-28 02:30 ST); removed by a follow-up PR.
-  if (probeDue(now, ctx.env)) return true;
+  // Issue 827: the after-reset check's ticks (Saturdays 02:30 and 02:45 ST by default; issue 859, each
+  // alliance's own).
+  if (await resetMayBeDue(ctx, db, now)) return true;
+  // Issue 861: the raid opponent's Start and End reads (Saturday and Sunday 00:00 ST by default).
+  if (await raidMayBeDue(ctx, db, now)) return true;
+  // Issue 789: the one-off /v1 discovery's window (2026-11-29 02:30 ST); removed by a follow-up PR.
+  if (apiProbeDue(now, ctx.env)) return true;
   if (await squadsMayRun(ctx, db)) return true;
   const idle = await ctx.wakeCache.holds(
     "no-rehearsal-pending",

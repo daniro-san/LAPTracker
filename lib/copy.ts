@@ -7,6 +7,7 @@
 // `{name}` is a placeholder filled by `fill()` from lib/words.ts; labels on public pages are at most two words. Symbols
 // (signs, arrows, `#`) stay in the components so the blank dictionary keeps them visible.
 import { adminCopy } from "./copy-admin-tracked";
+import { alliancePageCopy } from "./copy-alliance-page";
 import { balanceCopy } from "./copy-balance";
 import { brandCopy } from "./copy-brand";
 import { discordCopy } from "./copy-discord";
@@ -15,6 +16,7 @@ import { flowCopy } from "./copy-flow";
 import { kvkCopy } from "./copy-kvk";
 import { liveCopy } from "./copy-live";
 import { mergeCopy } from "./copy-merge";
+import { raceCopy } from "./copy-race";
 import { splitCopy } from "./copy-split";
 import { standingCopy } from "./copy-standing";
 import { alliancesCopy, statementCopy } from "./copy-statement";
@@ -84,7 +86,6 @@ export const en = {
     /** The event's biggest gains and losses (#70). */
     movers: "Biggest changes in this event",
     /** The player page's section of every reading (#270): daily reads and events' Start and End. */
-    progress: "Daily progress",
     /** Its summary line, the player's might change in percent: `You: +4.1% since Nov 9.` */
     progressMight: "You: {change} since {date}.",
     /** After it, when both readings are of one alliance: the change of that alliance's typical member (the
@@ -143,6 +144,10 @@ export const en = {
   statement: statementCopy,
   /** Every alliance on the server (D133, #459): the list, the ledger's link, "Get today's details". */
   alliances: alliancesCopy,
+  /** /alliances' "Race to #1" (#285): each top alliance's place today and in 4 weeks at this pace. */
+  race: raceCopy,
+  /** The public alliance page (#822): its head, growth card and member list. */
+  alliancePage: alliancePageCopy,
   /** Member history (D60, #197): an alliance's rosters over time, each compared with the one before. */
   history: {
     title: "Member history",
@@ -170,6 +175,14 @@ export const en = {
     copy: "Copy for spreadsheet",
     copied: "Copied",
     copyFailed: "Could not copy. Try again.",
+    /** The player page's own history (issue 773): each reading of the player against the one before it. */
+    playerTitle: "Day by day",
+    /** Under its title. */
+    playerLead: "Each line compares one reading of this player with the reading before it.",
+    /** Under a line whose change spans days with no reading: `No reading since Nov 3. …`. */
+    gap: "No reading since {date}. The player was in no alliance we read, or that day's read failed.",
+    /** A line where the player is in another alliance than at the reading before: `Moved to [TmS] from [TRI]`. */
+    moved: "Moved to {tag} from {from}",
   },
   /** The header's settings menu (D38). */
   settings: {

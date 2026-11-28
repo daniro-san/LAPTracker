@@ -7,7 +7,7 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 
 import { ACROSS_ID, AcrossEvents, NameTimeline, TITLE_ID } from "@/app/_ui/AcrossEvents";
-import { showsMemberMark, totalsMetrics } from "@/app/_ui/alliance-totals";
+import { canChange, showsMemberMark, totalsMetrics } from "@/app/_ui/alliance-totals";
 import { AllianceLinks } from "@/app/_ui/AllianceLinks";
 import { AllianceStatementCard } from "@/app/_ui/AllianceStatement";
 import { Breadcrumbs } from "@/app/_ui/Breadcrumbs";
@@ -16,6 +16,7 @@ import { EventMembers } from "@/app/_ui/EventMembers";
 import { ExactToggle } from "@/app/_ui/ExactToggle";
 import { allianceLabel, type Clock } from "@/app/_ui/format";
 import { Leadership } from "@/app/_ui/Leadership";
+import { allianceCard, cardText } from "@/app/_ui/link-card-facts";
 import { notFoundTitle, requestClock, requestCopy, requestLocale } from "@/app/_ui/locale";
 import { leadership, viewsOf } from "@/app/_ui/member-views";
 import { memberScope } from "@/app/_ui/mover-lists";
@@ -23,7 +24,7 @@ import { Movers } from "@/app/_ui/Movers";
 import { MyAllianceToggle } from "@/app/_ui/MyAlliance";
 import { Delta, Num, Rank } from "@/app/_ui/Num";
 import { AllianceBadge } from "@/app/_ui/Pictures";
-import { previewImage } from "@/app/_ui/preview";
+import { cardPreview } from "@/app/_ui/preview";
 import { sharedEvents } from "@/app/_ui/public-reads";
 import { SiteFooter } from "@/app/_ui/SiteFooter";
 import { SiteHeader } from "@/app/_ui/SiteHeader";
@@ -31,7 +32,7 @@ import { SplitMark } from "@/app/_ui/SplitMark";
 import { AllianceStanding } from "@/app/_ui/Standing";
 import { LABEL, type StatMetric } from "@/app/_ui/StatTable";
 import { CaptureWindow, FreshDots, Legend, SideHead, type FreshState } from "@/app/_ui/Status";
-import { comparable, rankDelta } from "@/lib/compute";
+import { rankDelta } from "@/lib/compute";
 import type { Dictionary } from "@/lib/copy";
 import { getEnv } from "@/lib/env";
 import { withPageDb } from "@/lib/page";
@@ -40,6 +41,7 @@ import {
   allianceHistory,
   allianceNames,
   allianceStatement,
+  eventBetweenIds,
   eventRanks,
   getAllianceDetail,
   homeEvent,
@@ -178,7 +180,7 @@ const loadAlliance = cache((eventId: number, unionId: number) =>
       ledger: ranks.get(unionId),
       statement,
       phases,
-      movers: await memberMovers(db, phases, unionId),
+      movers: await memberMovers(db, phases, await eventBetweenIds(db, eventId), unionId),
     };
   }),
 );
@@ -203,19 +205,25 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const [ids, sp] = await Promise.all([idsOf(params), searchParams]);
   const data = ids && (await loadAlliance(ids.eventId, ids.unionId));
   if (!data) return notFoundTitle();
-  const [clock, copy] = await Promise.all([requestClock(), requestCopy()]);
+  const [clock, copy, locale] = await Promise.all([requestClock(), requestCopy(), requestLocale()]);
   const now = data.detail.after ?? data.detail.before;
   const event = data.events.find((e) => e.id === ids.eventId);
   const label = allianceLabel(now?.tag ?? String(ids.unionId), now?.name ?? null);
-  const parts = [label, event && clock.weekday(event.eventAtUtc), copy.site.name];
-  return {
-    title: parts.filter(Boolean).join(" · "),
-    ...(now?.badgeId != null && previewImage(`/img/badge/${now.badgeId}`, label)),
-    ...noIndex(sp),
-  };
+  const title = [label, event && clock.weekday(event.eventAtUtc), copy.site.name]
+    .filter(Boolean)
+    .join(" · ");
+  const url = `/img/card/event/${ids.eventId}/alliance/${ids.unionId}`;
+  return { title, ...cardPreview(url, title, summaryText(data, copy, locale)), ...noIndex(sp) };
 }
 
 type Loaded = NonNullable<Awaited<ReturnType<typeof loadAlliance>>>;
+
+/** The summary band's figures and rank, as the page shows them: the link preview's text (issue 830). */
+function summaryText({ detail, ledger, change }: Loaded, copy: Dictionary, locale: string) {
+  const metrics = totalsMetrics(detail, canChange(detail), change, copy);
+  const rank = ledger?.after?.might ?? ledger?.before?.might ?? null;
+  return cardText(allianceCard({ tag: "", name: "", metrics, rank }, null, copy, locale));
+}
 
 /** `Ledger · Sat, Oct 31 › [TAG] Name`: back to the event (`/` when it is the home event), then this page. */
 function crumbsFor(data: Loaded, eventId: number, label: string, clock: Clock, copy: Dictionary) {
@@ -246,7 +254,7 @@ export default async function AlliancePage({ params, searchParams }: Props) {
     data;
   const now = detail.after ?? detail.before;
   const label = allianceLabel(now?.tag ?? String(unionId), now?.name ?? null);
-  const canDelta = comparable(detail.before, detail.after);
+  const canDelta = canChange(detail);
   const metrics = totalsMetrics(detail, canDelta, change, copy);
   const page = `/events/${eventId}/alliances/${unionId}`;
   return (

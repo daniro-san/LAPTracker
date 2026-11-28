@@ -12,11 +12,14 @@ import {
   memberSnapshots,
   snapshots,
 } from "../schema";
+import { allianceDuelPoints } from "../schema-import";
 import { requireWorkspace, type WorkspaceAccess } from "./access";
+import { WORKSPACE_DICTIONARIES } from "./dictionary";
+import { cardFormats } from "./member-card";
 import { saveFacts, type FactChange } from "./member-facts";
 import { killsGained, membersView, rankOf, type MemberRow } from "./members";
 import { whoOf } from "./members-list";
-import { statusOf } from "./members-sheet";
+import { reasonText, statusOf } from "./members-sheet";
 import { createSession } from "./session";
 
 const OGS = 67111155;
@@ -34,7 +37,10 @@ const NONE = { tech: null, active: null };
 const QUIET = { tech: null, active: 50 };
 
 /** uid → the roster fields the read keeps; a member's might and kills arrays come from the same values. */
-type Members = Record<number, { tech?: number | null; active?: number | null; power?: number }>;
+type Members = Record<
+  number,
+  { tech?: number | null; active?: number | null; power?: number; lastOnline?: string }
+>;
 
 let db: Db;
 beforeAll(async () => {
@@ -88,6 +94,7 @@ async function endOfDay(unionId: number, day: string, members: Members, extra: o
           active:
             members[uid]?.active === undefined ? 10 + Number(day.slice(8)) : members[uid].active,
           avatar_url: "https://phs-image.globallap.com/a.png",
+          last_online_at: members[uid]?.lastOnline ?? null,
         })),
         ...extra,
       ],
@@ -218,27 +225,26 @@ describe("member facts on the Members tab (#297)", () => {
     expect([two?.activity, two?.noQuestsOn]).toEqual([null, dayOf(3)]);
     // D127: a new member never gets the offline signal.
     expect(view.members.find((m) => m.uid === 3)).toMatchObject({ isNew: true, reasons: [] });
-    // The thanks use the week (D127): Monday's donations and quest points count on Thursday.
+    // The thanks use the week (D127): Monday's donations count on Thursday.
     expect(view.thanks.donors.map((t) => t.uid)).toEqual([2]);
-    expect(view.thanks.activity).toEqual([{ uid: 2, name: "P2", value: 50 }]);
   });
 
-  it("shows last week's quest points in the thanks on a Monday (D114)", async () => {
-    // NOW is Monday 2026-11-16: the newest read is the new week's, with 30 points so far.
-    await endOfDay(OGS, dayOf(0), {
-      1: { tech: null, active: 400 },
-      2: { tech: null, active: 200 },
-    });
-    await endOfDay(OGS, dayOf(6), {
-      1: { tech: null, active: 700 },
-      2: { tech: null, active: 600 },
-    });
-    await endOfDay(OGS, dayOf(7), { 1: { tech: null, active: 30 }, 2: { tech: null, active: 40 } });
-    const view = await membersView(db, await signedIn("ogs"), NOW, ZONE);
-    expect(view.thanks.activity).toEqual([
-      { uid: 1, name: "P1", value: 700 },
-      { uid: 2, name: "P2", value: 600 },
-    ]);
+  it("names who improved in Alliance Duel only when asked for (issue 467)", async () => {
+    await endOfDay(OGS, dayOf(0), { 1: {}, 2: {} });
+    const access = await signedIn("ogs");
+    // NOW is Monday 2026-11-16: the newest finished week is Nov 9, the one before it Nov 2.
+    const saved = (uid: number, week: string, points: number) =>
+      ({ workspaceId: access.workspaceId, uid, week, day: "week", points, savedAt: NOW }) as const;
+    await db
+      .insert(allianceDuelPoints)
+      .values([
+        saved(1, "2026-11-02", 1_000_000),
+        saved(1, "2026-11-09", 2_000_000),
+        saved(2, "2026-11-02", 2_000_000),
+        saved(2, "2026-11-09", 1_000_000),
+      ]);
+    expect((await membersView(db, access, NOW, ZONE, [], true)).thanks.improved).toEqual(["P1"]);
+    expect((await membersView(db, access, NOW, ZONE, [])).thanks.improved).toEqual([]);
   });
 
   it("shows last week's donations in the thanks on a Monday (D114)", async () => {
@@ -252,14 +258,13 @@ describe("member facts on the Members tab (#297)", () => {
     ]);
   });
 
-  it("keeps both thanks lists on the newest read's week when a week's reads are missing (D114)", async () => {
-    // Wednesday 2026-11-18 with no read since the week of Nov 9: donors and activity both cover that week.
+  it("keeps thanks list on the newest read's week when a week's reads are missing (D114)", async () => {
+    // Wednesday 2026-11-18 with no read since the week of Nov 9: donors cover that week.
     await endOfDay(OGS, dayOf(0), { 1: { tech: 900, active: 500 } });
     await endOfDay(OGS, dayOf(1), { 1: { tech: null, active: 500 } });
     const wednesday = new Date("2026-11-18T12:00:00Z");
     const view = await membersView(db, await signedIn("ogs"), wednesday, ZONE);
     expect(view.thanks.donors).toEqual([{ uid: 1, name: "P1", value: 900 }]);
-    expect(view.thanks.activity).toEqual([{ uid: 1, name: "P1", value: 500 }]);
   });
 
   it("shows an officer's status instead of the computed one; On a break also clears reasons and thanks", async () => {
@@ -390,5 +395,55 @@ describe("the roster read", () => {
     expect(rankOf({ rankCode: 104, rankLabel: "R4" })).toBe("R4");
     expect(rankOf({ rankCode: 105, rankLabel: "R5" })).toBe("R5");
     expect(rankOf({ rankCode: null, rankLabel: null })).toBeNull();
+  });
+});
+
+describe("the not-seen reason (issue 821)", () => {
+  /** The newest read is Tuesday dayOf(1) 23:37 ST, 2026-11-11T01:37Z. */
+  const seenOf = async (slug: "ogs" | "nse", uid: number) => {
+    const view = await membersView(db, await signedIn(slug), NOW, ZONE);
+    return view.members.find((m) => m.uid === uid)?.reasons.filter((r) => r.kind === "seen");
+  };
+
+  it("lists a member last seen 3 days before the newest read, with the date, and not one seen 2 days before", async () => {
+    for (const n of [0, 1])
+      await endOfDay(OGS, dayOf(n), {
+        1: { lastOnline: "2026-11-08T01:00:00Z" },
+        2: { lastOnline: "2026-11-09T01:00:00Z" },
+      });
+    expect(await seenOf("ogs", 1)).toEqual([
+      { kind: "seen", at: new Date("2026-11-08T01:00:00Z") },
+    ]);
+    expect(await seenOf("ogs", 2)).toEqual([]);
+    const f = cardFormats("en", ZONE, NOW);
+    expect(
+      reasonText(
+        { kind: "seen", at: new Date("2026-11-08T01:00:00Z") },
+        WORKSPACE_DICTIONARIES.en,
+        f,
+      ),
+    ).toBe("not seen in game since Sat, Nov 7");
+  });
+
+  it("does not list a new member, who stays New (D127 grace)", async () => {
+    await endOfDay(OGS, dayOf(0), { 1: {} });
+    await endOfDay(OGS, dayOf(1), { 1: {}, 2: { lastOnline: "2026-11-01T01:00:00Z" } });
+    expect(await seenOf("ogs", 2)).toEqual([]);
+    const view = await membersView(db, await signedIn("ogs"), NOW, ZONE);
+    expect(statusOf(view.members.find((m) => m.uid === 2) as MemberRow)).toBe("new");
+  });
+
+  it("never lists a member with no reading", async () => {
+    for (const n of [0, 1]) await endOfDay(OGS, dayOf(n), { 1: {} });
+    expect(await seenOf("ogs", 1)).toEqual([]);
+  });
+
+  it("never uses another alliance's reading of the same player", async () => {
+    for (const n of [0, 1]) {
+      await endOfDay(OGS, dayOf(n), { 1: { lastOnline: "2026-11-10T01:00:00Z" } });
+      await endOfDay(NSE, dayOf(n), { 1: { lastOnline: "2026-11-01T01:00:00Z" } });
+    }
+    expect(await seenOf("ogs", 1)).toEqual([]);
+    expect(await seenOf("nse", 1)).toHaveLength(1);
   });
 });

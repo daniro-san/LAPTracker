@@ -308,6 +308,27 @@ export async function updateWorkspaceUser(
     .where(and(eq(workspaceUsers.id, userId), eq(workspaceUsers.workspaceId, workspaceId)));
 }
 
+/** What's new (issue 782): the newest release whose officer notes this officer opened, or null. */
+export async function whatsNewSeen(db: Db, workspaceId: number, userId: number) {
+  const [row] = await db
+    .select({ seen: workspaceUsers.whatsNewSeen })
+    .from(workspaceUsers)
+    .where(and(eq(workspaceUsers.id, userId), eq(workspaceUsers.workspaceId, workspaceId)));
+  return row?.seen ?? null;
+}
+
+export async function setWhatsNewSeen(
+  db: Db,
+  workspaceId: number,
+  userId: number,
+  version: string,
+): Promise<void> {
+  await db
+    .update(workspaceUsers)
+    .set({ whatsNewSeen: version })
+    .where(and(eq(workspaceUsers.id, userId), eq(workspaceUsers.workspaceId, workspaceId)));
+}
+
 /** Ends one session, only inside its own workspace. */
 export async function deleteSession(db: Db, workspaceId: number, tokenHash: string): Promise<void> {
   await db
@@ -349,4 +370,31 @@ export async function signOutWorkspace(
     .where(and(eq(workspaceSessions.workspaceId, workspaceId), only))
     .returning({ hash: workspaceSessions.tokenHash });
   return gone.length;
+}
+
+/** A castle point on the game map (issue 791): where the officers say the castle stands. */
+export interface CastlePoint {
+  x: number;
+  y: number;
+}
+
+/** The castle point the workspace's officers typed in for Insights → KvK's map; null when none is set. */
+export async function castleOf(db: Db, workspaceId: number): Promise<CastlePoint | null> {
+  const [row] = await db
+    .select({ x: workspaces.castleX, y: workspaces.castleY })
+    .from(workspaces)
+    .where(eq(workspaces.id, workspaceId));
+  return row && row.x !== null && row.y !== null ? { x: row.x, y: row.y } : null;
+}
+
+/** Sets the workspace's castle point, or clears it (null). */
+export async function saveCastle(
+  db: Db,
+  workspaceId: number,
+  castle: CastlePoint | null,
+): Promise<void> {
+  await db
+    .update(workspaces)
+    .set({ castleX: castle?.x ?? null, castleY: castle?.y ?? null })
+    .where(eq(workspaces.id, workspaceId));
 }

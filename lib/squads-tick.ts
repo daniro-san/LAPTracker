@@ -6,9 +6,11 @@
 // /admin's "Run the squads read now" takes the same path (D117, amendment 2026-11-19b).
 import { after } from "next/server";
 
+import { apiProbe } from "./api-probe";
 import { secretsOf, type AppContext } from "./app-context";
 import { recordAppError } from "./app-errors";
-import { shieldProbe } from "./shield-probe";
+import { raidRead } from "./raid-read";
+import { shieldReset } from "./shield-reset";
 import { shieldTick } from "./shield-tick";
 import { SQUADS_BATCH_MS, squadsQueueDay } from "./squads";
 import { runSquadsBatch, type SquadsRun } from "./squads-read";
@@ -57,9 +59,13 @@ export async function squadsBatch(
       if (ctx.now().getTime() - startedAt + SQUADS_BATCH_MS > press.budgetMs) break;
     }
     if (origin !== undefined) {
+      // Issue 861: the raid opponent's reads first, Saturday and Sunday 00:00 ST by default.
+      await raidRead(deps, db, startedAt + AFTER_BUDGET_MS);
       await shieldTick({ ...deps, origin }, db, startedAt + AFTER_BUDGET_MS);
-      // Issue 726: the one-off probe read of 2026-11-28 02:30 ST; removed by a follow-up PR.
-      await shieldProbe(deps, db, startedAt + AFTER_BUDGET_MS);
+      // Issue 827: the after-reset check, Saturdays 02:30 ST.
+      await shieldReset(deps, db, startedAt + AFTER_BUDGET_MS);
+      // Issue 789: the one-off /v1 discovery of 2026-11-29 02:30 ST; removed by a follow-up PR.
+      await apiProbe({ ...deps, v1: ctx.v1 }, db, startedAt + AFTER_BUDGET_MS);
     }
   } catch (error) {
     const route = press?.route ?? "/api/tick";

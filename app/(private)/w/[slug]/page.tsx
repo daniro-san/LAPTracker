@@ -135,6 +135,26 @@ function NextUp({ slug, t, items }: { slug: string; t: WorkspaceDictionary; item
   );
 }
 
+/** Issue 782: "New: <title>" while this officer has not opened What's new since its newest note; no badge. */
+function WhatsNewLine({
+  slug,
+  t,
+  title,
+}: {
+  slug: string;
+  t: WorkspaceDictionary;
+  title: string | null;
+}) {
+  if (!title) return null;
+  return (
+    <p className="mb-4">
+      <a href={`/w/${slug}/whats-new`} className={LINK}>
+        {fill(t["home.whatsNew"], { title })}
+      </a>
+    </p>
+  );
+}
+
 /** "Mon, Nov 16, 18:54 ST", for each item to review. */
 function serverWhen(t: WorkspaceDictionary, language: WorkspaceLanguage) {
   const words = dateWords(language, getEnv().SERVER_TZ);
@@ -173,12 +193,13 @@ function Home(props: {
           ))}
         </div>
       )}
+      <WhatsNewLine slug={slug} t={t} title={props.desk.whatsNew?.[language] ?? null} />
       {/* No sticky margin (issue 720): at 1024 it scrolled inside itself, beside the page's own scrollbar. */}
       <Spread
         even
         main={
           <>
-            <KeyCard slug={slug} t={t} state={props.desk.key} />
+            <KeyCard slug={slug} t={t} state={props.desk.key} headroom={props.desk.headroom} />
             <HomeFollowUp slug={slug} t={t} language={language} followUp={props.desk.followUp} />
             <ReviewJump t={t} waiting={props.waiting} />
             <NextUp slug={slug} t={t} items={props.next} />
@@ -258,7 +279,7 @@ export default async function WorkspacePage({
   // Only a renewal goes on to `back`: signed out, Home shows the sign-in itself.
   if (!access.ok)
     refuse(slug, access.reason, access.reason === "expired" ? (back ?? undefined) : undefined);
-  const { language, t } = await workspaceWords();
+  const { language, t } = await workspaceWords(slug);
   const shared = sharedLines(t, language, query);
   if (!access.ok || !view || !desk) {
     const error = ERRORS.find((code) => code === query.e);

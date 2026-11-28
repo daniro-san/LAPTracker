@@ -1,12 +1,14 @@
 // The roster reads behind the workspace's Members tab (D71, D72): an alliance's end-of-day rosters with the
 // member fields the workspace shows, the day each member was first seen, and its newest scheduled event's
-// kills. Each function takes the alliance; lib/private passes its WorkspaceAccess's own union id, so a
-// player who moved is seen by the old alliance only in the rosters from before the move. avatar_url and
+// kills, the KvK recap's Start and End kills (D159), and the officers' map's End places (issue 791). Each
+// function takes the alliance; lib/private passes its WorkspaceAccess's own union id, so a player who moved is seen by the old alliance only in the rosters
+// from before the move. avatar_url and
 // frame_url are never selected. The newest roster of any kind is in workspace-any-roster.ts.
-import { and, desc, eq, gte, inArray, isNotNull, isNull, gt, ne, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNotNull, isNull, gt, lt, ne, sql } from "drizzle-orm";
 
 import type { Db } from "../db";
 import { allianceSnapshots, dailyRosters, events, memberSnapshots, snapshots } from "../schema";
+import { phaseSnapshot } from "./snapshots";
 
 /** One member of an end-of-day roster, as the upstream sent it; anything not sent is null. */
 export interface RosterMember {
@@ -149,20 +151,33 @@ export interface EventKills {
   after: Map<number, number | null>;
 }
 
+/** A scheduled event and the ids of one alliance's Start and End rows in it. */
+interface StartEndRows {
+  at: Date;
+  startId: number;
+  endId: number;
+  /** When the End read started. */
+  endAt: Date;
+}
+
 /**
  * The alliance's newest public scheduled event since `since` whose Start and End rows are both fresh and
- * not failed, with each member's kills on both sides; null when there is none.
+ * not failed, with those two rows' ids; null when there is none. The one place the event rules live: not
+ * manual, not a test, not `admin` (D28), and only the event's Start and End, never a sample or a row
+ * between windows (D160). `keep` drops events the caller does not want, such as an Origin of Chaos (#877).
  */
-export async function scheduledEventKills(
+async function newestStartEnd(
   db: Db,
   unionId: number,
   since: Date,
-): Promise<EventKills | null> {
+  keep: (at: Date) => boolean = () => true,
+): Promise<StartEndRows | null> {
   const rows = await db
     .select({
       eventId: events.id,
       at: events.eventAtUtc,
       phase: snapshots.phase,
+      startedAt: snapshots.startedAt,
       id: allianceSnapshots.id,
     })
     .from(allianceSnapshots)
@@ -177,17 +192,35 @@ export async function scheduledEventKills(
         eq(events.isTest, false),
         ne(events.visibility, "admin"),
         gte(events.eventAtUtc, since),
-        inArray(snapshots.phase, ["before", "after"]),
+        // The event's Start and End: not a sample, not a row between windows (D160).
+        phaseSnapshot,
       ),
     )
     .orderBy(desc(events.eventAtUtc));
   const side = (eventId: number, phase: string) =>
     rows.find((r) => r.eventId === eventId && r.phase === phase);
-  const event = rows.find((r) => side(r.eventId, "before") && side(r.eventId, "after"));
+  const event = rows.find(
+    (r) => keep(r.at) && side(r.eventId, "before") && side(r.eventId, "after"),
+  );
   const [before, after] = event
     ? [side(event.eventId, "before"), side(event.eventId, "after")]
     : [];
   if (!event || !before || !after) return null;
+  return { at: event.at, startId: before.id, endId: after.id, endAt: after.startedAt };
+}
+
+/**
+ * The alliance's newest public scheduled event since `since` whose Start and End rows are both fresh and
+ * not failed, with each member's kills on both sides; null when there is none.
+ */
+export async function scheduledEventKills(
+  db: Db,
+  unionId: number,
+  since: Date,
+): Promise<EventKills | null> {
+  const event = await newestStartEnd(db, unionId, since);
+  if (!event) return null;
+  const { startId, endId } = event;
   const kills = await db
     .select({
       id: memberSnapshots.allianceSnapshotId,
@@ -195,10 +228,146 @@ export async function scheduledEventKills(
       kills: memberSnapshots.kills,
     })
     .from(memberSnapshots)
-    .where(inArray(memberSnapshots.allianceSnapshotId, [before.id, after.id]));
+    .where(inArray(memberSnapshots.allianceSnapshotId, [startId, endId]));
   const byUid = (id: number) =>
     new Map(kills.filter((k) => k.id === id).map((k) => [k.uid, k.kills]));
-  return { at: event.at, before: byUid(before.id), after: byUid(after.id) };
+  return { at: event.at, before: byUid(startId), after: byUid(endId) };
+}
+
+/** A member placed by a scheduled event's End read (issue 791, D163): their name, where it saw them, their
+ * kills on both sides. */
+export interface EndPlace {
+  uid: number;
+  name: string;
+  x: number;
+  y: number;
+  /** Lifetime kills at the Start and End reads; null when that read has none (D15). */
+  before: number | null;
+  after: number | null;
+}
+
+/** The newest scheduled event's End read of one alliance, as the officers' map shows it (issue 791). */
+export interface EventEndPlaces {
+  at: Date;
+  /** When the End read started. */
+  endAt: Date;
+  places: EndPlace[];
+  /** Members of the End read with no place in it. */
+  unplaced: number;
+}
+
+/** Only uid, x and y are read from the End row's raw_json. */
+const placesOf = sql<
+  { uid: unknown; x: unknown; y: unknown }[]
+>`coalesce((select jsonb_agg(jsonb_build_object('uid', m->'uid', 'x', m->'x', 'y', m->'y')) from jsonb_array_elements(${allianceSnapshots.rawJson}->'members') m), '[]'::jsonb)`;
+
+/**
+ * The alliance's newest public scheduled event since `since` whose Start and End rows are both fresh and
+ * not failed: each End member's name, place on the map and kills on both sides; null when there
+ * is none. Three statements, bounded by the date and by the two rows' ids (D149). `keep` drops events by
+ * their time (the officers' map keeps KvKs only, #877).
+ */
+export async function eventEndPlaces(
+  db: Db,
+  unionId: number,
+  since: Date,
+  keep?: (at: Date) => boolean,
+): Promise<EventEndPlaces | null> {
+  const event = await newestStartEnd(db, unionId, since, keep);
+  if (!event) return null;
+  const { startId, endId } = event;
+  const [kills, [raw]] = await Promise.all([
+    db
+      .select({
+        id: memberSnapshots.allianceSnapshotId,
+        uid: memberSnapshots.uid,
+        name: memberSnapshots.name,
+        kills: memberSnapshots.kills,
+      })
+      .from(memberSnapshots)
+      .where(inArray(memberSnapshots.allianceSnapshotId, [startId, endId])),
+    db.select({ members: placesOf }).from(allianceSnapshots).where(eq(allianceSnapshots.id, endId)),
+  ]);
+  const at = new Map(
+    (raw?.members ?? []).flatMap((m) => {
+      const [uid, x, y] = [num(m.uid), num(m.x), num(m.y)];
+      return uid === null || x === null || y === null ? [] : [[uid, { x, y }] as const];
+    }),
+  );
+  const start = new Map(kills.filter((k) => k.id === startId).map((k) => [k.uid, k.kills]));
+  const end = kills.filter((k) => k.id === endId);
+  const places = end.flatMap((k) => {
+    const place = at.get(k.uid);
+    return place
+      ? [{ uid: k.uid, name: k.name, ...place, before: start.get(k.uid) ?? null, after: k.kills }]
+      : [];
+  });
+  return { at: event.at, endAt: event.endAt, places, unplaced: end.length - places.length };
+}
+
+/** A member in a KvK recap's Start or End roster: the public name (D22) and lifetime kills (D15). */
+export interface RecapMember {
+  uid: number;
+  name: string;
+  kills: number | null;
+}
+
+/**
+ * The KvK recap's reads (D159, post 5): the alliance's Start and End members (uid, name, kills) in the public
+ * scheduled event between `from` and `to`. Undefined while that event's End has no finished row (none yet,
+ * or running); null when there is no such event, or the alliance's Start or End row is missing, stale or
+ * failed. Two statements, bounded by the event's time (D149); no other member field is selected.
+ */
+export async function recapKills(
+  db: Db,
+  unionId: number,
+  from: Date,
+  to: Date,
+): Promise<{ before: RecapMember[]; after: RecapMember[] } | null | undefined> {
+  const [event] = await db
+    .select({ id: events.id, end: snapshots.status })
+    .from(events)
+    // The event's End: not a window's After between windows (D160).
+    .leftJoin(
+      snapshots,
+      and(eq(snapshots.eventId, events.id), eq(snapshots.phase, "after"), phaseSnapshot),
+    )
+    .where(
+      and(
+        gte(events.eventAtUtc, from),
+        lt(events.eventAtUtc, to),
+        eq(events.manual, false),
+        eq(events.isTest, false),
+        ne(events.visibility, "admin"),
+      ),
+    )
+    .limit(1);
+  if (!event) return null;
+  if (event.end === null || event.end === "running") return undefined;
+  const rows = await db
+    .select({
+      phase: snapshots.phase,
+      uid: memberSnapshots.uid,
+      name: memberSnapshots.name,
+      kills: memberSnapshots.kills,
+    })
+    .from(memberSnapshots)
+    .innerJoin(allianceSnapshots, eq(allianceSnapshots.id, memberSnapshots.allianceSnapshotId))
+    .innerJoin(snapshots, eq(snapshots.id, allianceSnapshots.snapshotId))
+    .where(
+      and(
+        eq(snapshots.eventId, event.id),
+        // The event's Start and End (D160).
+        phaseSnapshot,
+        eq(allianceSnapshots.unionId, unionId),
+        eq(allianceSnapshots.isFresh, true),
+        isNull(allianceSnapshots.error),
+      ),
+    );
+  const side = (phase: string) =>
+    rows.filter((r) => r.phase === phase).map(({ uid, name, kills }) => ({ uid, name, kills }));
+  const [before, after] = [side("before"), side("after")];
+  return before.length > 0 && after.length > 0 ? { before, after } : null;
 }
 
 /** A scheduled event's Start and End might of one alliance's members; a null might stays null (D15). */
@@ -243,7 +412,8 @@ export async function scheduledEventMight(
         eq(events.isTest, false),
         ne(events.visibility, "admin"),
         gte(events.eventAtUtc, since),
-        inArray(snapshots.phase, ["before", "after"]),
+        // The event's Start and End: not a sample, not a row between windows (D160).
+        phaseSnapshot,
       ),
     );
   const byEvent = new Map<number, EventMight>();
@@ -304,4 +474,26 @@ export async function latestRoster(db: Db, unionId: number): Promise<RosterEntry
         typeof rank?.rank_label === "string" && rank.rank_label !== "" ? rank.rank_label : null,
     };
   });
+}
+
+/**
+ * One member's `last_online_at` in each usable end-of-day roster of `unionId` from `sinceDay` on (issue 873):
+ * the desk card's usual-hours readings. A bounded window of rosters, one member's value from each; own
+ * alliance only; desk only (D163).
+ */
+export async function lastOnlineTimes(
+  db: Db,
+  unionId: number,
+  uid: number,
+  sinceDay: string,
+): Promise<Date[]> {
+  const rows = await db
+    .select({
+      at: sql<unknown>`(select m->'last_online_at' from jsonb_array_elements(${dailyRosters.rawJson}->'members') m where (m->>'uid') = ${String(uid)} limit 1)`,
+    })
+    .from(dailyRosters)
+    .where(
+      and(usable(unionId), isNotNull(dailyRosters.rawJson), gte(dailyRosters.readDay, sinceDay)),
+    );
+  return rows.map((r) => time(r.at)).filter((at) => at !== null);
 }

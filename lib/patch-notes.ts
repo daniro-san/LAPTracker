@@ -2,6 +2,24 @@
 // English only (D48). Before running Prepare release, add the release's entry on top (CONTRIBUTING.md).
 // Plain words for the owner: what changed for officers, members, the public or the owner, and why. No file
 // names, secrets, webhook URLs or member data; no player names. `#123` in a text links to GitHub.
+// Issue 782: an entry's optional `officer` notes are the desk's What's new, in its three languages, written
+// for officers (never about /admin or infrastructure). An entry without them stays on /admin/changes only.
+import type { Feature } from "./workspace-features";
+
+/** Officer copy in the desk's three languages. */
+export interface DeskWords {
+  en: string;
+  "pt-BR": string;
+  fr: string;
+}
+
+/** One change as officers see it on What's new. */
+export interface OfficerNote {
+  title: DeskWords;
+  text: DeskWords;
+  /** Shown only to a workspace with each of these features on; none: to every workspace. */
+  needs?: Feature[];
+}
 
 export interface PatchNote {
   version: string;
@@ -10,6 +28,8 @@ export interface PatchNote {
   title: string;
   changes: string[];
   prs?: number[];
+  /** What's new on the desk (issue 782); none: this release is told on /admin/changes only. */
+  officer?: OfficerNote[];
 }
 
 export interface OwnerTodo {
@@ -23,12 +43,29 @@ export const REPO_URL = "https://github.com/daniro-san/LAPTracker";
 /** Steps only the owner can do, open ones first in the order they matter. */
 export const ownerTodo: OwnerTodo[] = [
   {
-    text: "KvK matchup, before Saturday's KvK: on /admin → KvK opponent, save the opponent's server by Saturday 10:00 ST; the card then suggests its 15 largest alliances from that server's ranks board (untick or add tags, then save). After the Start (12:00 ST), check each tag's outcome on that card, then turn the kvk-matchup flag on in PostHog (it exists and is off).",
+    text: "KvK matchup: the opponent's server is saved for the 28 Nov KvK. After the Start (12:00 ST), check each tag's outcome on /admin → KvK opponent, then turn the kvk-matchup flag on in PostHog (it exists and is still off).",
     issue: 306,
   },
   {
-    text: "After the next Raid Shield window (Friday 23:30 ST), check that the leaders' Discord summary appears as a forum post in the Raid Shield channel.",
+    text: "Raid Shield summary: posted in the Raid Shield channel on Fri 27 Nov at 23:31 ST (checked 2026-11-28).",
     issue: 527,
+    done: true,
+  },
+  {
+    text: "Alliances recruiting on /alliances: look at it on a phone with real data, then turn the alliances-recruiting flag on in PostHog (it exists and is off).",
+    issue: 792,
+  },
+  {
+    text: "OGs /join after v5.71.0: add the bot again from Alliance settings → Discord (it now asks for Manage Roles), place the LAPTracker role above the member role in Discord, choose the member role, tap Check, then turn on the /join switch.",
+    issue: 868,
+  },
+  {
+    text: 'Race to #1 on /alliances: have a native speaker read the Russian, Ukrainian and Thai "passes" line (it uses a future verb), look at it on a phone with real data, then create and turn on the race-pace flag in PostHog.',
+    issue: 285,
+  },
+  {
+    text: "Choose how alliances will pay for the paid plan (the comparison is in the private plan Claude prepared). Nothing is charged until you decide.",
+    issue: 788,
   },
   {
     text: "After the next raid, compare the two shield shares on the desk with Raid prep's own counts for that week.",
@@ -66,6 +103,7 @@ export const ownerTodo: OwnerTodo[] = [
   {
     text: "Decide #617: the 12 real game screenshots (and 6 OCR texts) with player names in the test fixtures. Recommendation: replace them with rendered screens with invented names; the real ones stay in git history.",
     issue: 617,
+    done: true,
   },
   {
     text: 'Decide #621: a read-only "Who can open the desk" card in Alliance settings (roles and counts, or names too; who sees it).',
@@ -113,14 +151,17 @@ export const ownerTodo: OwnerTodo[] = [
   },
   {
     text: "Set the Raid Shield channel (Alliance settings → Discord) before Friday 23:30 ST, then tap Send a test message; without the channel no summary is posted.",
+    done: true,
   },
   {
     text: 'For the OGs alliance, Discord: on its desk, Alliance settings → Discord, tap Check, save both webhooks and send a test message. When /admin shows both channels as "set", delete WORKSPACE_DISCORD_WEBHOOKS in Vercel.',
     issue: 527,
+    done: true,
   },
   {
     text: "For the OGs alliance, Raid prep: check once that the Raid Shield check is allowed on /admin and turned on in Alliance settings → Features. Optional: turn on the Raid Shield summary (it needs the Raid Shield channel) and check Saturday's time (10:00 by default).",
     issue: 527,
+    done: true,
   },
   {
     text: "Guide: sign in once at /w with the new Discord permissions, then review the guide screenshots of /w and Alliance settings → Features.",
@@ -158,7 +199,7 @@ export const ownerTodo: OwnerTodo[] = [
     done: true,
   },
   {
-    text: "Around 2026-11-28, look at Neon's compute graph. If it is well below 100 CU-hours a month, consider the Free plan. Then decide between Neon and Supabase.",
+    text: "Neon compute, checked 2026-11-28: about 37 CU-hours a month at the last week's pace, well below the Free plan's 100. Decide whether to move to the Free plan (and Neon vs Supabase).",
     issue: 527,
   },
   {
@@ -207,6 +248,194 @@ export const ownerTodo: OwnerTodo[] = [
 
 export const patchNotes: PatchNote[] = [
   {
+    version: "v5.71.0",
+    date: "2026-11-28",
+    title: "Origin of Chaos with its two windows, a player's day by day, and readable thanks",
+    changes: [
+      "Alliance settings → Posts: a third optional post, Welcome new members. Every day, after the end-of-day read (between 23:30 and 00:00 ST), it greets by name the members who joined since yesterday, in the members' channel. It runs only when both days' reads worked, never mentions anyone who left, pings nobody, and posts nothing on a day with no one new. Off until officers turn it on; allowed by default.",
+      "Alliance settings → Posts: a fourth optional post, Weekly members summary, in the leaders' channel only. Every Monday between 00:00 and 01:15 ST it gives last week's counts: how many joined, how many left, the member count on two dated days, and how many of the 7 daily updates it is based on. Counts only: no names, no coins, quests or donations. Off until officers turn it on; allowed by default.",
+      "Alliance settings → Posts: a fifth optional post, the KvK recap, in the members' channel after each KvK's End. It thanks everyone first, gives the kills gained together and the top 3 gainers by name, and thanks defenders and support. No bottom list and no one named for gaining nothing. Off until officers turn it on; allowed by default.",
+      "Events can now have up to 4 windows, each read on its own, and an event's change is the sum of its windows. Origin of Chaos runs every fourth Saturday (next on 5 December) with two windows, 00:00–00:45 and 12:15–13:15 ST. Other reads pause only inside each window, not in the 12 hours between them.",
+      "Player pages: a Day by day section lists every reading of the player, newest first, 14 at a time. Each line shows might and kills with their change, and notes when the player moved alliance or changed name. A gap of more than 36 hours is marked and never filled in.",
+      "Thanks: the desk card lists one line per reason with the names after it. The shared message is now a fixed template, with writing help only for people an officer wrote a few words about. Members whose approved link is on the card see their own thank-you first on the board.",
+      "Desk: a follow-up note can be deleted and an open review request withdrawn, with Undo for a short while. Both vanish from lists, counts and Home, and go to their own file in the export.",
+      "The daily read now keeps its list of alliances, so /admin/runs shows an alliance it never reached and the automatic retry reads it. A roster the read itself stored is never read again (D72).",
+      "Desktop shows one feedback entry: the floating badge from 1280 px, the button at the end of the page below that. The daily quest cap is 250, the game's limit.",
+      'Calendar: every KvK entry has a KvK plan. Officers name roles (four are suggested), add members by name, write a note, and "Make the message" turns it into a notice with the day and time in ST, ready for languages, copying and Discord. Roles are never a ranking.',
+      "Insights → KvK: an officers-only map of where members were at the KvK's End reading, one unnamed dot each, in three bands of kills gained. Officers can type the castle's point to see who was near, mid or far. It shows where members stood at the reading, not where they fought, and never leaves the desk.",
+      "Errors now carry the release they happened in, and sign-in, sharing thanks and the screenshot import record where they stop, with reason codes only.",
+      "Former members: officers can record why someone left (left, joined another alliance, removed by officers, inactive or unknown, with an optional note), and the view counts who left by month and reason, never by name.",
+      'Desk Home: a "New" line points officers to What\'s new, a page of the changes for the features their alliance has on, in their language.',
+      "A member's own page on the board opens with a thank-you for the kills they gained in the last KvK, summed over its windows. The line is absent when there was no KvK in 30 days or no gain.",
+      '/alliances: an "Alliances recruiting" list of alliances with spots free, from the last 2 days\' reads, with what each asks to join. Hidden until the alliances-recruiting flag is on.',
+      "Origin of Chaos weeks are never called KvK: the KvK recap is not sent that Saturday, the member page's recovery and thank-you lines and the Insights and Follow-up KvK lines count from the newest KvK, and the /admin KvK opponent form lists KvKs only.",
+      "Notices: beside Translate, a line counts the members' game languages (for example English 18 · Português 9, from 31 of 40 members). It is a suggestion only and never picks a language.",
+      "Members: a member's card on the desk shows their game language and the day it was read.",
+      "Officers' map: tapping a dot names the member, and each near, mid and far ring lists who is in it. Positions, presence and names are now desk data for the own alliance (D163); public pages never show whether a player is online.",
+      'How-to: an "Other community tools" section lists sites for hero, building and research data, calculators and gift codes. They are not affiliated with LAPTracker and the list is not a ranking.',
+      'Members: the card shows "Last seen in game" and "In the alliance since", and "Worth a hello" lists members not seen in game for 3 days or more, with the date. A new member stays New, and members on a break or away are never listed.',
+      "Officers' map: a drawn map with a house and a name per member, our own castle in the centre, and a light ring for a shield seen (a dashed ring when there is no reading). Fit, +, − and Find, other tracked alliances as \"TAG · n\" at their members' centre (3 members or more), and a sheet with might, kills gained, shield, distance to the castle and last seen.",
+      'Raid Shield: the Friday night post now gives counts only ("shield seen on 32 of 97 maps so far; maps refresh after the reset"). Names of members still not seen come after the morning check, in To check by hand.',
+      "Board: a member can set the days they are away on their own page. Roll call, Raid prep, the KvK plan and Follow-up respect them, and officers see them on the card as the member's own report.",
+      "New public alliance page: leader, might, members and server rank, the alliance's statement, might and members over 7, 30 or 90 days, and each member's rank, quest points, Help coins, tech donated and might. Never online, last seen, join date or positions.",
+      "Link previews: a player, event or alliance link pasted in Discord shows a card with its numbers.",
+      "Follow-up: a member who joined in the last 7 days appears under Worth a hello with the join date, and stays New. Officers can name a buddy on the member card.",
+      'Alliance page: a "Joins & leaves" tab counts who joined and left over 7 and 30 days, and names each person with the alliance they came from or went to ("not in a tracked alliance" when we cannot tell).',
+      "Notices and Discord translate: an alliance glossary of words never translated (tags, nicknames, game words), kept exactly as written in every translation.",
+      "Player page: the same head and growth card as the alliance page, with the alliance linked, might and kills over 7, 30 or 90 days, and the comparison with a typical alliance member.",
+      'Raid Shield: a weekly read on Saturday at 02:30 ST, right after the reset, adds an "After-reset check" line in Raid prep and helps clear "To check by hand". Officers still confirm.',
+      'KvK plan: members can say "I\'m in" for a role from their own page, and officers confirm or decline. An optional KvK reminder posts 60 and 15 minutes before the start, only for plans members can see.',
+      "Recruit check (Members → Recruit check, off until turned on): officers look up a player by name or ID and see public facts: alliance moves, renames, might and kills over 30 days, and events seen. No score. A player nobody has stored costs one read on the alliance's own tracker key, at most 20 a day.",
+      "Tracker key: a saved key that is the site's own key is now treated as the site's key, so its reads keep the event reserve and pause during events, and Alliance settings says so.",
+      "Raid Shield: officers choose when the automated reads run (night 23:30 or 23:45 ST, the after-reset read on or off and its time, the morning read between 10:00 and 11:00 ST). Times never meet an event window, and the card shows what each choice costs.",
+      "Raid prep: officers set this week's raid opponent (a server and a tag). The opponent and our alliance are read at Saturday 00:00 and Sunday 00:00 ST, and a card shows kills gained, might and members for both sides, with past raids by opponent.",
+      "Event samples: one 6-second try per alliance, so a tracker call that hangs no longer costs the rest of the sample.",
+      "Alliance settings → Tracker key: a card shows today's calls on the key by feature, the calls still planned, and the quota left, with a line when the plan does not fit.",
+      "Member card: a usual-hours line, the server-time hours a member is most often seen in the game, from repeated presence readings. Only officers see it.",
+      "Insights: a KvK debrief on one screen (our result, the opponent or this week's raid opponent, and the thanks), saved as a picture to share.",
+      "Officers' KvK map: an Origin of Chaos week no longer replaces the KvK map; it shows the newest KvK.",
+      "Discord: /join lets a player ask to join with their game name or ID. Officers approve it under Members → Requests, which links the player, gives the chosen member role and can post a welcome. Off until turned on. Roles with admin powers or the leaders' roles can never be chosen.",
+      "Member card: Alliance Duel points by week for the last 8 weeks, a week with no picture shown as no data, and the member's and the alliance's weekly averages over finished weeks.",
+      'Members thanks: "Most improved in Alliance Duel" (10% more points last week than the week before), "Helped the alliance every day this week" (1,000 Alliance Help coins on every day read) and "Quests every day this week" replace the one-day Most active list, also in Home and the share. Names only, alphabetical.',
+      "Elixir Scramble roll call: Registered, Registered for 09:00 only, Sub and Excused marks, a score for Joined, the team's result per week, and the last 4 Elixir on the member card. A follow-up line only comes from officers' own Did not join marks.",
+      "/alliances: Race to #1, each top alliance's place today and in 4 weeks at this pace, with its slowest and fastest week. Hidden until the race-pace flag is on.",
+      "Alliance settings → Branding: officers choose the desk's tab title, its icon (the alliance badge, the Discord server icon or the desk mark) and an accent colour for the header. Posts take the name and icon only once Branding is saved.",
+      "Alliance settings → Language: officers set the desk's default language. Each person's own EN · PT · FR choice still wins.",
+      'Member card: a member only in Follow-up\'s "After KvK, offer help" group now shows it on their card too, and the line about last week reads "Recorded last week:".',
+    ],
+    prs: [
+      766, 768, 769, 784, 796, 786, 776, 787, 777, 774, 797, 800, 798, 802, 803, 805, 807, 808, 812,
+      815, 816, 819, 835, 836, 837, 838, 839, 840, 841, 842, 845, 846, 847, 849, 850, 852, 856, 863,
+      865, 870, 871, 875, 876, 879, 880, 881, 882, 883, 884, 885, 886, 887, 888, 889, 890, 891,
+    ],
+    officer: [
+      {
+        title: {
+          en: "KvK plans on the Calendar",
+          "pt-BR": "Planos da KvK na Agenda",
+          fr: "Plans de KvK dans l’agenda",
+        },
+        text: {
+          en: "Every KvK on the Calendar has a plan: give people a role, add a note, and Make the message turns it into a notice with the time in ST.",
+          "pt-BR":
+            "Toda KvK na Agenda tem um plano: dê uma função a cada pessoa, escreva um recado, e Gerar a mensagem transforma tudo em um aviso com o horário em ST.",
+          fr: "Chaque KvK de l’agenda a un plan : donnez un rôle à chacun, ajoutez une note, et Préparer le message en fait une annonce avec l’heure en ST.",
+        },
+        needs: ["notices"],
+      },
+      {
+        title: {
+          en: "Insights: the KvK map",
+          "pt-BR": "Análises: o mapa da KvK",
+          fr: "Analyses : la carte de la KvK",
+        },
+        text: {
+          en: "Insights → KvK shows where members were at the KvK’s End reading, one unnamed dot each, in three bands of kills gained. Type the castle’s point to see who was near, mid or far. Only officers see it.",
+          "pt-BR":
+            "Análises → KvK mostra onde os membros estavam na leitura do Fim da KvK, um ponto sem nome para cada um, em três faixas de kills ganhas. Digite o ponto do castelo para ver quem estava perto, no meio ou longe. Só os oficiais veem.",
+          fr: "Analyses → KvK montre où étaient les membres au relevé de fin de la KvK, un point sans nom par membre, en trois tranches de kills gagnés. Tapez le point du château pour voir qui était près, à mi-distance ou loin. Seuls les officiers la voient.",
+        },
+        needs: ["insights"],
+      },
+      {
+        title: {
+          en: "Welcome new members post",
+          "pt-BR": "Post de boas-vindas aos novos membros",
+          fr: "Message d’accueil des nouveaux membres",
+        },
+        text: {
+          en: "Alliance settings → Posts: once a day, an optional post greets by name the members who joined since yesterday, in the members’ channel. It pings nobody. Off until you turn it on.",
+          "pt-BR":
+            "Configurações da aliança → Posts: uma vez por dia, um post opcional dá boas-vindas pelo nome a quem entrou desde ontem, no canal dos membros. Não menciona ninguém. Desligado até você ligar.",
+          fr: "Réglages de l’alliance → Messages : une fois par jour, un message facultatif accueille par leur nom les membres arrivés depuis hier, dans le salon des membres. Il ne mentionne personne. Éteint jusqu’à ce que vous l’allumiez.",
+        },
+        needs: ["post_welcome"],
+      },
+      {
+        title: {
+          en: "Weekly members summary",
+          "pt-BR": "Resumo semanal dos membros",
+          fr: "Bilan hebdomadaire des membres",
+        },
+        text: {
+          en: "Every Monday, an optional post in the leaders’ channel gives last week’s counts: how many joined, how many left, and the member count. Counts only, no names. Off until you turn it on.",
+          "pt-BR":
+            "Toda segunda, um post opcional no canal dos líderes traz os números da semana passada: quantos entraram, quantos saíram e o total de membros. Só números, sem nomes. Desligado até você ligar.",
+          fr: "Chaque lundi, un message facultatif dans le salon des chefs donne les chiffres de la semaine passée : arrivées, départs et nombre de membres. Des chiffres seulement, aucun nom. Éteint jusqu’à ce que vous l’allumiez.",
+        },
+        needs: ["post_summary"],
+      },
+      {
+        title: {
+          en: "KvK recap post",
+          "pt-BR": "Post de resumo da KvK",
+          fr: "Message de bilan de la KvK",
+        },
+        text: {
+          en: "After each KvK, an optional post thanks everyone, gives the kills gained together and the top 3 gainers, and thanks defenders and support. Nobody is named for gaining nothing. Off until you turn it on.",
+          "pt-BR":
+            "Depois de cada KvK, um post opcional agradece a todos, mostra as kills ganhas juntos e os 3 maiores ganhos, e agradece a defesa e o apoio. Ninguém é citado por não ganhar nada. Desligado até você ligar.",
+          fr: "Après chaque KvK, un message facultatif remercie tout le monde, donne les kills gagnés ensemble et les 3 plus gros gains, et remercie défense et soutien. Personne n’est nommé pour n’avoir rien gagné. Éteint jusqu’à ce que vous l’allumiez.",
+        },
+        needs: ["post_kvk"],
+      },
+      {
+        title: {
+          en: "Thanks, one line per reason",
+          "pt-BR": "Agradecimentos, uma linha por motivo",
+          fr: "Remerciements, une ligne par raison",
+        },
+        text: {
+          en: "The thanks card on Members lists one line per reason with the names after it, and the shared message follows a fixed template.",
+          "pt-BR":
+            "O cartão de agradecimentos em Membros mostra uma linha por motivo com os nomes depois, e a mensagem compartilhada segue um modelo fixo.",
+          fr: "La carte des remerciements dans Membres donne une ligne par raison suivie des noms, et le message partagé suit un modèle fixe.",
+        },
+      },
+      {
+        title: {
+          en: "Delete a follow-up note",
+          "pt-BR": "Apagar uma anotação de acompanhamento",
+          fr: "Supprimer une note de suivi",
+        },
+        text: {
+          en: "A follow-up note can be deleted, with Undo for a short while.",
+          "pt-BR":
+            "Uma anotação de acompanhamento pode ser apagada, com Desfazer por alguns instantes.",
+          fr: "Une note de suivi peut être supprimée, avec Annuler pendant un court moment.",
+        },
+        needs: ["follow_up"],
+      },
+      {
+        title: {
+          en: "Withdraw a review request",
+          "pt-BR": "Retirar um pedido de revisão",
+          fr: "Retirer une demande de relecture",
+        },
+        text: {
+          en: "An open review request on a notice can be withdrawn, with Undo for a short while.",
+          "pt-BR":
+            "Um pedido de revisão aberto em um aviso pode ser retirado, com Desfazer por alguns instantes.",
+          fr: "Une demande de relecture ouverte sur une annonce peut être retirée, avec Annuler pendant un court moment.",
+        },
+        needs: ["notices"],
+      },
+      {
+        title: {
+          en: "A player’s day by day",
+          "pt-BR": "O dia a dia de um jogador",
+          fr: "Le jour par jour d’un joueur",
+        },
+        text: {
+          en: "Player pages list every reading, newest first: might and kills with their change, and when the player moved alliance or changed name.",
+          "pt-BR":
+            "As páginas de jogador mostram cada leitura, da mais nova para a mais antiga: poder e kills com a mudança, e quando o jogador mudou de aliança ou de nome.",
+          fr: "Les pages de joueur listent chaque relevé, du plus récent au plus ancien : puissance et kills avec leur évolution, et quand le joueur a changé d’alliance ou de nom.",
+        },
+      },
+    ],
+  },
+  {
     version: "v5.70.0",
     date: "2026-11-23",
     title: "A Friday shield reminder for members",
@@ -214,6 +443,22 @@ export const patchNotes: PatchNote[] = [
       "Alliance settings → Posts: a second optional post, the Shield-up reminder. Every Friday from 20:30 ST (3 hours before the night check) it asks members, in their channel, to make sure their shield is on before the 00:00 ST reset, take squads off the wall and bring troops home. It names and counts no one and pings nobody. Off until officers turn it on; allowed by default.",
     ],
     prs: [763],
+    officer: [
+      {
+        title: {
+          en: "Shield-up reminder post",
+          "pt-BR": "Post do lembrete do escudo",
+          fr: "Message de rappel du bouclier",
+        },
+        text: {
+          en: "Alliance settings → Posts: every Friday from 20:30 ST, an optional post asks members to put their shield on before the 00:00 ST reset. It names and pings nobody. Off until you turn it on.",
+          "pt-BR":
+            "Configurações da aliança → Posts: toda sexta a partir das 20:30 ST, um post opcional pede aos membros que ativem o escudo antes do reset das 00:00 ST. Não cita nem menciona ninguém. Desligado até você ligar.",
+          fr: "Réglages de l’alliance → Messages : chaque vendredi dès 20:30 ST, un message facultatif demande aux membres de mettre leur bouclier avant le reset de 00:00 ST. Il ne nomme ni ne mentionne personne. Éteint jusqu’à ce que vous l’allumiez.",
+        },
+        needs: ["post_shield_up"],
+      },
+    ],
   },
   {
     version: "v5.69.1",
@@ -224,6 +469,22 @@ export const patchNotes: PatchNote[] = [
       "One test read at 02:30 ST on Saturday 28 (raid night), about 100 calls, once: it shows how many members the game's map saw after the reset, to decide whether a third Raid Shield read each week is worth it. It never touches Raid prep, the summary or notifications, and it keeps the morning check's calls.",
     ],
     prs: [761, 758],
+    officer: [
+      {
+        title: {
+          en: "Posts the tracker writes for you",
+          "pt-BR": "Posts que o tracker escreve por você",
+          fr: "Des messages que le tracker écrit pour vous",
+        },
+        text: {
+          en: "Alliance settings → Posts: the first optional post, “This week in the alliance”, sends the week’s Calendar entries for members every Monday, with ST times, to the channel you pick. Off until you turn it on.",
+          "pt-BR":
+            "Configurações da aliança → Posts: o primeiro post opcional, “Esta semana na aliança”, envia toda segunda os itens da Agenda da semana para os membros, com horários em ST, no canal que você escolher. Desligado até você ligar.",
+          fr: "Réglages de l’alliance → Messages : le premier message facultatif, « Cette semaine dans l’alliance », envoie chaque lundi les entrées de l’agenda de la semaine pour les membres, avec les heures en ST, dans le salon choisi. Éteint jusqu’à ce que vous l’allumiez.",
+        },
+        needs: ["post_week"],
+      },
+    ],
   },
   {
     version: "v5.69.0",
@@ -234,6 +495,22 @@ export const patchNotes: PatchNote[] = [
       'Flow weeks with nothing to compare show "—", never 0, and each start date says which start it is.',
     ],
     prs: [755],
+    officer: [
+      {
+        title: {
+          en: "Insights: open a day",
+          "pt-BR": "Análises: abrir um dia",
+          fr: "Analyses : ouvrir un jour",
+        },
+        text: {
+          en: "A day on Insights opens one level more: where newcomers came from and where leavers went, “n of N members” for each measure, and a tap shows who did it.",
+          "pt-BR":
+            "Um dia em Análises abre mais um nível: de onde vieram os novos e para onde foram os que saíram, “n de N membros” em cada medida, e um toque mostra quem fez.",
+          fr: "Un jour dans Analyses s’ouvre d’un niveau de plus : d’où viennent les arrivants et où vont les partants, « n sur N membres » pour chaque mesure, et un appui montre qui l’a fait.",
+        },
+        needs: ["insights"],
+      },
+    ],
   },
   {
     version: "v5.68.0",
@@ -244,6 +521,22 @@ export const patchNotes: PatchNote[] = [
       'Insights: an earlier week\'s pulse opens its seven days, and a membership flow week opens its days (joined and left counts, "—" where no daily update came). A path with Back sits above each level, and the address reopens it.',
     ],
     prs: [751],
+    officer: [
+      {
+        title: {
+          en: "Insights: tap a week to open its days",
+          "pt-BR": "Análises: toque numa semana para ver os dias",
+          fr: "Analyses : touchez une semaine pour voir ses jours",
+        },
+        text: {
+          en: "An earlier week’s pulse opens its seven days, and a membership flow week opens its joined and left counts by day. Back takes you up one level.",
+          "pt-BR":
+            "O pulso de uma semana anterior abre os sete dias, e uma semana do fluxo de membros abre as entradas e saídas por dia. Voltar sobe um nível.",
+          fr: "Le pouls d’une semaine passée ouvre ses sept jours, et une semaine du flux des membres ouvre ses arrivées et départs par jour. Retour remonte d’un niveau.",
+        },
+        needs: ["insights"],
+      },
+    ],
   },
   {
     version: "v5.67.1",
@@ -253,6 +546,21 @@ export const patchNotes: PatchNote[] = [
       "Members tab thanks: on a Monday the activity and donors lists now show last week, as the weekly thanks should; both lists always cover the same week, even when a day's read is missing.",
     ],
     prs: [748],
+    officer: [
+      {
+        title: {
+          en: "Monday’s thanks cover last week",
+          "pt-BR": "Os agradecimentos de segunda cobrem a semana passada",
+          fr: "Les remerciements du lundi couvrent la semaine passée",
+        },
+        text: {
+          en: "On a Monday, the activity and donors lists in Members show last week, as the weekly thanks should.",
+          "pt-BR":
+            "Na segunda, as listas de atividade e de doadores em Membros mostram a semana passada, como devem os agradecimentos semanais.",
+          fr: "Le lundi, les listes d’activité et de donateurs dans Membres montrent la semaine passée, comme il se doit pour les remerciements de la semaine.",
+        },
+      },
+    ],
   },
   {
     version: "v5.67.0",
@@ -265,6 +573,35 @@ export const patchNotes: PatchNote[] = [
       "The feedback sheet keeps a focused field clear of its Send bar on a phone.",
     ],
     prs: [745, 744],
+    officer: [
+      {
+        title: {
+          en: "Tap a chart to read it",
+          "pt-BR": "Toque num gráfico para ler",
+          fr: "Touchez un graphique pour le lire",
+        },
+        text: {
+          en: "Tap a column: a line under the chart gives its time and numbers, with ‹ › to step.",
+          "pt-BR":
+            "Toque numa coluna: uma linha abaixo do gráfico mostra o horário e os números, com ‹ › para avançar.",
+          fr: "Touchez une colonne : une ligne sous le graphique donne son heure et ses chiffres, avec ‹ › pour avancer.",
+        },
+      },
+      {
+        title: {
+          en: "Insights: see who",
+          "pt-BR": "Análises: veja quem",
+          fr: "Analyses : voyez qui",
+        },
+        text: {
+          en: "A count of members on Insights opens their names, and “Open these n in Members ›” shows exactly that group in Members.",
+          "pt-BR":
+            "Uma contagem de membros em Análises abre os nomes, e “Abrir estes n em Membros ›” mostra exatamente esse grupo em Membros.",
+          fr: "Un nombre de membres dans Analyses ouvre leurs noms, et « Ouvrir ces n dans Membres › » montre exactement ce groupe dans Membres.",
+        },
+        needs: ["insights"],
+      },
+    ],
   },
   {
     version: "v5.66.0",
@@ -276,6 +613,34 @@ export const patchNotes: PatchNote[] = [
       "Feedback can carry one picture (up to 400 KB). Only you see it on /admin/feedback; it is deleted with the feedback after 180 days.",
     ],
     prs: [740, 738, 734],
+    officer: [
+      {
+        title: {
+          en: "Right daily quest points",
+          "pt-BR": "Pontos de missão diária corretos",
+          fr: "Points de quête quotidienne justes",
+        },
+        text: {
+          en: "Daily quest points were wrong: the game sends a running total for the week. Every page now shows each day’s real points.",
+          "pt-BR":
+            "Os pontos de missão diária estavam errados: o jogo envia um total acumulado da semana. Agora todas as páginas mostram os pontos reais de cada dia.",
+          fr: "Les points de quête quotidienne étaient faux : le jeu envoie un total cumulé de la semaine. Chaque page montre maintenant les vrais points de chaque jour.",
+        },
+      },
+      {
+        title: {
+          en: "A picture with your feedback",
+          "pt-BR": "Uma imagem com o seu feedback",
+          fr: "Une image avec votre avis",
+        },
+        text: {
+          en: "Feedback can carry one picture, up to 400 KB. Only the site’s maintainer sees it, and it is deleted with the feedback after 180 days.",
+          "pt-BR":
+            "O feedback pode levar uma imagem, até 400 KB. Só o responsável pelo site a vê, e ela é apagada com o feedback depois de 180 dias.",
+          fr: "Un avis peut porter une image, jusqu’à 400 Ko. Seul le responsable du site la voit, et elle est supprimée avec l’avis après 180 jours.",
+        },
+      },
+    ],
   },
   {
     version: "v5.65.0",

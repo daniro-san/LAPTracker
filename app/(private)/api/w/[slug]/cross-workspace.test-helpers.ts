@@ -32,6 +32,7 @@ const ROUTES: Record<string, () => Promise<unknown>> = {
   "follow-up": () => import("./follow-up/route"),
   garrison: () => import("./garrison/route"),
   import: () => import("./import/route"),
+  "kvk-plan": () => import("./kvk-plan/route"),
   facts: () => import("./members/[uid]/facts/route"),
   member: () => import("./members/[uid]/route"),
   notices: () => import("./notices/route"),
@@ -51,6 +52,9 @@ const ROUTES: Record<string, () => Promise<unknown>> = {
   thefts: () => import("./thefts/route"),
   "workspace-deletion": () => import("./workspace-deletion/route"),
 };
+
+/** Loads every route module once, so a test body spends its time on requests, not on first imports. */
+export const loadRoutes = () => Promise.all(Object.values(ROUTES).map((load) => load()));
 
 const ORIGIN = "https://laptracker.test";
 export const ALPHA = 900_001;
@@ -222,6 +226,7 @@ export async function idsOf(db: Db, slug: Who) {
     reviews: await ids("notice_reviews"),
     entries: await ids("calendar_entries", sql`and deleted_at is null`),
     deletedEntries: await ids("calendar_entries", sql`and deleted_at is not null`),
+    kvk: await ids("calendar_entries", sql`and deleted_at is null and kind = 'kvk'`),
     calls: await ids("roll_calls"),
     thefts: await ids("thefts"),
     pending: await ids("pending_members"),

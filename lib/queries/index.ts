@@ -3,7 +3,13 @@ export { allianceHistory, getAllianceDetail } from "./alliances";
 export type { AllianceRow, HistoryRow, MemberRow } from "./alliances";
 export { BLOCKED_ROSTER_KEYS, findBlockedKeys } from "./blocked-keys";
 export { rolesOf, roleOf, type Role } from "./leadership";
-export { getEventDetail, homeEvent, listEvents, type EventSummary } from "./events";
+export {
+  eventBetweenIds,
+  getEventDetail,
+  homeEvent,
+  listEvents,
+  type EventSummary,
+} from "./events";
 export {
   memberHistory,
   memberHistoryCard,
@@ -17,7 +23,27 @@ export {
 export { LOST_MIGHT_PCT, MIN_DAILY_READS, mightUnchanged } from "./might-unchanged";
 export { BALANCE_DAYS, powerBalance, type PowerBalance } from "./balance";
 export { allianceStanding, type Standing } from "./standing";
-export { allianceStatement, type AllianceStatement } from "./statement";
+export { allianceStatement, type AllianceStatement, type Joining } from "./statement";
+export { RECRUITING_DAYS, recruitingAlliances, type RecruitingRow } from "./recruiting";
+export { RACE_AHEAD, RACE_WEEKS, racePace, type Race, type RaceLeft, type RaceRow } from "./race";
+export {
+  alliancePage,
+  GROWTH_DAYS,
+  type AlliancePage,
+  type AlliancePageMember,
+  type GrowthPoint,
+  playerInAlliance,
+  type PlayerInAlliance,
+} from "./alliance-page";
+export {
+  allianceMoves,
+  MOVES_DAYS,
+  NO_MOVES,
+  WEEK_DAYS,
+  type AllianceMove,
+  type AllianceMoves,
+  type MoveCounts,
+} from "./alliance-moves";
 export {
   FLOW_DAYS,
   defaultPeriod,
@@ -46,8 +72,10 @@ export type { Photo } from "./photo";
 export type { PlayerEventRow, PlayerHistory } from "./players";
 export {
   playerProgress,
+  progressSteps,
   type PlayerProgress,
   type ProgressReading,
+  type ProgressStep,
   type ProgressSummary,
 } from "./player-progress";
 export { eventRanks, historyRanks, type Ranks } from "./ranks";

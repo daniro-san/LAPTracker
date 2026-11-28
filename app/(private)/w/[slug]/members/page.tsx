@@ -53,7 +53,7 @@ import { FormerMembers } from "../../../_ui/FormerMembers";
 import { SignedInFrame, workspaceWords } from "../../../_ui/Frame";
 import {
   dismissedRow,
-  formerRow,
+  formerView,
   lifecycleWords,
   pendingRow,
   toMatchLine,
@@ -119,7 +119,7 @@ async function readPage(
       : null;
   // D106: a roster read since a new member was added may now list them.
   const pending = await matchOnRead(db, access, now);
-  const members = membersWithProgress(db, access, now, zone);
+  const members = membersWithProgress(db, access, now, zone, true);
   const [view, channels, followUp, set] = await Promise.all([
     members,
     channelNames(db, access, getEnv()),
@@ -265,7 +265,7 @@ export default async function MembersPage({
   const search = plainSearch(await searchParams);
   const at = search.get("view") === "former" ? "former" : "members";
   const showFormer = at === "former";
-  const { language, t } = await workspaceWords();
+  const { language, t } = await workspaceWords(slug);
   // INVARIANT workspace.access-first: nothing private is read before this check.
   const { access, view, rows, waiting, lifecycle, switches, followUp, set } = await withPageDb(
     (db) =>
@@ -307,7 +307,7 @@ export default async function MembersPage({
         {roster && <PasteUpdates slug={slug} words={updatesWords(t)} shots={editor.shots} />}
         {showFormer ? (
           <FormerMembers
-            rows={lifecycle.former.map((m) => formerRow(m, t, f))}
+            {...formerView(lifecycle.former, t, f)}
             words={lifecycleWords(t)}
             editor={editor}
             initialOpen={search.get("m")}

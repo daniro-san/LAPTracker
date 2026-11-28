@@ -76,6 +76,7 @@ Words already used in `lib/i18n/fr.ts`. Reuse them so the pages stay consistent;
 | Sign in | Connexion | `site.signIn` — the header link to the Discord sign-in (noun, one word); `site.signInFooter` uses `se connecter` after the colon |
 | Alliance officers | Officiers d’alliance | `site.signInFooter` — the alliance's officers, who sign in to the workspace |
 | Ranks board | Tableau des classements | `alliances.*`, `alliances.board` — the server's board of alliances by Might; not the server rank (`ledger.ranking`) |
+| Alliances recruiting | Alliances qui recrutent | `alliances.recruiting`, `alliances.recruitingLead` — alliances with a free seat; the heading must read at first sight |
 | lookup | consultation | `alliances.get*`, `alliances.usedUp` — one daily read of an alliance's details, shared by everyone |
 | KvK matchup | Affrontement KvK | `kvk.title` — the event page's section: both servers at the Start; KvK stays English |
 | event reading | relevé d’événement | `ledger.readoutEventRead` — a line chart's value at an event's Start or End, not a daily read |
@@ -84,6 +85,9 @@ Words already used in `lib/i18n/fr.ts`. Reuse them so the pages stay consistent;
 | by alliance | par alliance | `ledger.splitLink`, `ledger.splitSum`, `ledger.splitKey` — an interval's kills split by alliance |
 | All intervals | Tous intervalles | `ledger.splitBack` — the path's Back step from an interval's split; two words, a label |
 | loss (noun) | perte | `ledger.splitLossPart` — an alliance whose Kills fell in an interval, counted as 0; the verb in `ledger.splitLoss` is `perdu` |
+| Day by day | Jour par jour | `history.playerTitle` — the player page's history section title |
+| Joins & leaves | Arrivées et départs | `alliancePage.movesTab` — the alliance page's tab; the filters reuse `Arrivés` / `Partis` (`members.joined`, `members.left`) |
+| Pace | rythme | `race.*` — an alliance's middle weekly change in might, carried forward as a place at a week ahead; arithmetic only, never a forecast |
 
 - Might, Kills, Members and Level: the word in "Game terms (from the game)" below, also inside labels (`± Might`); English where that section has none. Never coin one (D52).
 - Counts read `Label: {n}` so no plural forms are needed.

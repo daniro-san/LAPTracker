@@ -1,17 +1,37 @@
 // daily_reads and daily_rosters (D60): the tick's once-a-day roster read for member history.
-import { and, desc, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gt,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  lte,
+  or,
+  sql,
+} from "drizzle-orm";
 
 import type { Db } from "../db";
 import { dailyReads, dailyRosters } from "../schema";
+import { lookedUpThatDay } from "./alliance-lookups";
 
 export type DailyReadStatus = "complete" | "partial" | "failed";
 export type NewDailyRoster = Omit<typeof dailyRosters.$inferInsert, "id" | "readDay">;
 
-/** True for exactly one caller per server day. */
-export async function claimDailyRead(db: Db, day: string, startedAt: Date): Promise<boolean> {
+/** True for exactly one caller per server day. Each claim stores its attempt's `targetIds` (issue 625). */
+export async function claimDailyRead(
+  db: Db,
+  day: string,
+  startedAt: Date,
+  targetIds: number[],
+): Promise<boolean> {
   const rows = await db
     .insert(dailyReads)
-    .values({ day, startedAt, status: "running" })
+    .values({ day, startedAt, status: "running", targetIds })
     .onConflictDoNothing()
     .returning({ day: dailyReads.day });
   return rows.length > 0;
@@ -25,10 +45,11 @@ export async function reclaimDailyRead(
   day: string,
   startedAt: Date,
   staleBefore: Date,
+  targetIds: number[],
 ): Promise<boolean> {
   const rows = await db
     .update(dailyReads)
-    .set({ startedAt, finishedAt: null, status: "running", error: null })
+    .set({ startedAt, finishedAt: null, status: "running", error: null, targetIds })
     .where(
       and(
         eq(dailyReads.day, day),
@@ -53,10 +74,18 @@ export async function claimAutoRetry(
   day: string,
   startedAt: Date,
   startedBefore: Date,
+  targetIds: number[],
 ): Promise<boolean> {
   const rows = await db
     .update(dailyReads)
-    .set({ startedAt, finishedAt: null, status: "running", error: null, autoRetryAt: startedAt })
+    .set({
+      startedAt,
+      finishedAt: null,
+      status: "running",
+      error: null,
+      autoRetryAt: startedAt,
+      targetIds,
+    })
     .where(
       and(
         eq(dailyReads.day, day),
@@ -95,13 +124,18 @@ export async function getDailyRead(db: Db, day: string) {
  * Stores one alliance's row of the day. On a retry a roster that was read replaces the day's earlier
  * one. INVARIANT daily-read.retry-keeps-rosters: an error row never replaces a roster the day has.
  */
-export async function storeDailyRoster(db: Db, day: string, row: NewDailyRoster): Promise<void> {
-  const insert = db.insert(dailyRosters).values({ ...row, readDay: day });
+export async function storeDailyRoster(
+  db: Db,
+  day: string,
+  row: NewDailyRoster,
+  storedAt: Date,
+): Promise<void> {
+  const insert = db.insert(dailyRosters).values({ ...row, readDay: day, storedAt });
   if (typeof row.error === "string") await insert.onConflictDoNothing();
   else
     await insert.onConflictDoUpdate({
       target: [dailyRosters.readDay, dailyRosters.unionId],
-      set: row,
+      set: { ...row, storedAt },
     });
 }
 
@@ -117,6 +151,23 @@ export function dailyRosterStates(db: Db, day: string) {
     })
     .from(dailyRosters)
     .where(eq(dailyRosters.readDay, day));
+}
+
+/** The alliances whose roster of the day is still the "Get today's details" one (D133): looked up that day
+ * and stored before `before`, the start of the day's read, so no read of the day replaced it (issue 625). */
+export async function lookupRostersBefore(db: Db, day: string, before: Date): Promise<number[]> {
+  const rows = await db
+    .select({ unionId: dailyRosters.unionId })
+    .from(dailyRosters)
+    .where(
+      and(
+        eq(dailyRosters.readDay, day),
+        isNull(dailyRosters.error),
+        lt(dailyRosters.storedAt, before),
+        lookedUpThatDay(db),
+      ),
+    );
+  return rows.map((r) => r.unionId);
 }
 
 export async function finishDailyRead(
@@ -153,4 +204,54 @@ export async function lastMemberUids(
     .where(and(inArray(dailyRosters.unionId, [...ids]), isNull(dailyRosters.error)))
     .orderBy(dailyRosters.unionId, desc(dailyRosters.readDay));
   return new Map(rows.map((r) => [r.unionId, r.uids]));
+}
+
+/**
+ * The alliance's members (uids and their public names) in the day's roster, only when that roster was read
+ * and is fresh; null for an error row, a stale roster or none. The welcome post (D159, post 3) compares two
+ * days with it, so a failed or stale read never makes anyone new.
+ */
+export async function freshRosterOfDay(
+  db: Db,
+  day: string,
+  unionId: number,
+): Promise<{ uids: number[]; names: string[] } | null> {
+  const [row] = await db
+    .select({ uids: dailyRosters.memberUids, names: dailyRosters.memberNames })
+    .from(dailyRosters)
+    .where(
+      and(
+        eq(dailyRosters.readDay, day),
+        eq(dailyRosters.unionId, unionId),
+        isNull(dailyRosters.error),
+        eq(dailyRosters.isFresh, true),
+      ),
+    );
+  return row ?? null;
+}
+
+/**
+ * The alliance's usable rosters (fresh, no error, not empty) from `from` to `to`, server days, oldest first:
+ * each day's member uids and nothing else. The weekly members summary (D159, post 4) counts with it.
+ */
+export async function freshUidsBetween(
+  db: Db,
+  unionId: number,
+  from: string,
+  to: string,
+): Promise<{ day: string; uids: number[] }[]> {
+  return db
+    .select({ day: dailyRosters.readDay, uids: dailyRosters.memberUids })
+    .from(dailyRosters)
+    .where(
+      and(
+        eq(dailyRosters.unionId, unionId),
+        gte(dailyRosters.readDay, from),
+        lte(dailyRosters.readDay, to),
+        isNull(dailyRosters.error),
+        eq(dailyRosters.isFresh, true),
+        gt(dailyRosters.memberCount, 0),
+      ),
+    )
+    .orderBy(asc(dailyRosters.readDay));
 }

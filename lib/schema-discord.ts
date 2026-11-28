@@ -8,13 +8,16 @@ import { sql } from "drizzle-orm";
 import {
   boolean,
   check,
+  index,
   integer,
   jsonb,
   pgTable,
   primaryKey,
+  serial,
   smallint,
   text,
   timestamp,
+  unique,
 } from "drizzle-orm/pg-core";
 
 import { workspaces, workspaceUsers } from "./schema";
@@ -34,7 +37,38 @@ export const workspaceDiscord = pgTable("workspace_discord", {
   /** The command names last registered in the server (Discord took them); null: never registered. */
   commands: jsonb("commands").$type<string[]>(),
   commandsAt: tstz("commands_at"),
+  /**
+   * Issue 868: the role the bot gives a member whose join request an officer approves, chosen in Alliance
+   * settings → Discord below the bot's own highest role; its name as Discord gave it at save time. Both null:
+   * none chosen.
+   */
+  memberRoleId: text("member_role_id"),
+  memberRoleName: text("member_role_name"),
 });
+
+/**
+ * Issue 868: a join request someone sent with `/join` in the workspace's Discord server: who (their Discord
+ * id and the name Discord shows), and the game name or ID they typed. One open request per person and
+ * workspace; an officer's Approve or Decline deletes it, and one older than JOIN_REQUEST_DAYS is no longer
+ * shown and is purged by the daily tick. Deleted with the workspace, never downloaded (D125).
+ */
+export const joinRequests = pgTable(
+  "join_requests",
+  {
+    id: serial("id").primaryKey(),
+    workspaceId: integer("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    discordUserId: text("discord_user_id").notNull(),
+    discordName: text("discord_name").notNull(),
+    typed: text("typed").notNull(),
+    createdAt: tstz("created_at").notNull(),
+  },
+  (t) => [
+    unique("join_requests_workspace_user_unique").on(t.workspaceId, t.discordUserId),
+    index("join_requests_created_at_idx").on(t.createdAt),
+  ],
+);
 
 /** One row per workspace and channel once a webhook was saved; Remove deletes the row. */
 export const workspaceWebhooks = pgTable(
@@ -69,7 +103,14 @@ export const workspaceWebhooks = pgTable(
 );
 
 /** The catalog's optional posts (#713 part C, D159), in build order; lib/post-catalog.ts describes each. */
-export const CATALOG_POSTS = ["week", "shield_up"] as const;
+export const CATALOG_POSTS = [
+  "week",
+  "shield_up",
+  "welcome",
+  "summary",
+  "kvk",
+  "kvk_soon",
+] as const;
 export type CatalogPost = (typeof CATALOG_POSTS)[number];
 
 /** The posts an alliance may put its own line on (#713, D156), the catalog's posts included (D159). */
@@ -96,7 +137,7 @@ export const workspacePostTouches = pgTable(
     primaryKey({ columns: [t.workspaceId, t.postKey] }),
     check(
       "workspace_post_touches_post_key_check",
-      sql`${t.postKey} in ('shield', 'thanks', 'garrison', 'week', 'shield_up')`,
+      sql`${t.postKey} in ('shield', 'thanks', 'garrison', 'week', 'shield_up', 'welcome', 'summary', 'kvk', 'kvk_soon')`,
     ),
   ],
 );
@@ -130,7 +171,10 @@ export const workspacePosts = pgTable(
   },
   (t) => [
     primaryKey({ columns: [t.workspaceId, t.postKey] }),
-    check("workspace_posts_post_key_check", sql`${t.postKey} in ('week', 'shield_up')`),
+    check(
+      "workspace_posts_post_key_check",
+      sql`${t.postKey} in ('week', 'shield_up', 'welcome', 'summary', 'kvk', 'kvk_soon')`,
+    ),
     check("workspace_posts_channel_check", sql`${t.channel} in ('members', 'leaders')`),
     check("workspace_posts_weekday_check", sql`${t.weekday} between 0 and 6`),
     check("workspace_posts_language_check", sql`${t.language} in ('en', 'pt-BR', 'fr')`),
@@ -139,7 +183,8 @@ export const workspacePosts = pgTable(
 
 /**
  * One catalog post's send for one period (D159): the claim that makes it go out at most once per workspace,
- * post and period (a server day, "2026-11-23"), however many ticks overlap. `sent`: the messages Discord
+ * post and period (a server day, "2026-11-23"; the KvK reminder's two marks, "2026-11-28 T-60" and
+ * "2026-11-28 T-15", D161), however many ticks overlap. `sent`: the messages Discord
  * took. A send Discord refused (`failed`) before any message went through is claimed again by a later tick of
  * the same period, up to 3 attempts; one Discord never answered (`unanswered`: a timeout, so it may have
  * posted) never is. A week with no entry for members is `skipped`, so later ticks read nothing more for

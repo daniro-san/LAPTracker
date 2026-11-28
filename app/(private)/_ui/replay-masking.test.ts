@@ -116,7 +116,7 @@ describe("session replay on the member card (issue 634, D137)", () => {
   it("records none of the Raid Shield block, which the card still shows", () => {
     const member = { ...SOURCE, uid: 8, name: "Fennick" };
     const card = {
-      ...cardData(member, t, f, { joined: false, lastOnline: false, duel: false }),
+      ...cardData(member, t, f, { duel: false }),
       shield: {
         head: "Raid Shield",
         lines: [
@@ -147,6 +147,33 @@ describe("session replay on the member card (issue 634, D137)", () => {
     for (const value of ["Raid Shield", "shield seen", "07:15", "22:33"]) {
       expect(kept, value).not.toContain(value);
     }
+  });
+});
+
+describe("session replay on the member card's presence lines (D163 point 3)", () => {
+  it("records none of the last seen, since or usual-hours lines, which the card still shows", () => {
+    const member = {
+      ...SOURCE,
+      uid: 9,
+      name: "Pip",
+      lastOnlineAt: new Date("2026-11-18T20:30:00Z"),
+    };
+    const card = cardData(member, t, f, { duel: false });
+    card.presence = [...card.presence, "Usually in game around 20:00–21:59 ST (from 14 readings)"];
+    const editor = { slug: "ogs", words: t, language: "en" } as unknown as EditorContext;
+    const html = renderToStaticMarkup(
+      createElement(MemberCard, {
+        card,
+        editor,
+        zoneNow: null,
+        mode: null,
+        onEditorClose: () => {},
+      }),
+    );
+    for (const line of card.presence) expect(html, line).toContain(line);
+    const kept = recorded(html);
+    expect(kept).toContain("61.2M");
+    for (const line of card.presence) expect(kept, line).not.toContain(line);
   });
 });
 

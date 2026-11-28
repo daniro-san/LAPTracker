@@ -27,6 +27,7 @@ const member = (uid: number, name: string) =>
 const item = (m: MemberRow, extra: Partial<FollowUpItem>): FollowUpItem => ({
   member: m,
   checkIn: true,
+  hello: false,
   help: false,
   toAsk: [],
   tip: false,
@@ -60,6 +61,33 @@ describe("Follow-up's groups (issue 585 slice 2)", () => {
       { text: "Quiet for 3\u00a0days. Worth a hello." },
     ]);
     expect(groups[1]?.hint).toBeUndefined();
+  });
+
+  it("says the not-seen reason with its date under Worth a hello (issue 821)", () => {
+    const seen = {
+      ...member(9, "Moss"),
+      reasons: [{ kind: "seen" as const, at: new Date("2026-11-17T10:00:00Z") }],
+    };
+    const groups = groupsOf([item(seen, {})], t, f, "en");
+    expect(groups[0]?.title).toBe("Worth a hello · 1");
+    expect(groups[0]?.rows[0]?.lines).toEqual([
+      { text: "Worth a hello: not seen in game since Tue, Nov 17" },
+    ]);
+  });
+
+  it("says the join date and the buddy next to it under Worth a hello (issue 828)", () => {
+    const joined = {
+      ...member(10, "Aster"),
+      reasons: [],
+      joinedHello: new Date("2026-11-16T10:00:00Z"),
+      buddy: { uid: 11, name: "Bram" },
+    };
+    const groups = groupsOf([item(joined, { checkIn: false, hello: true })], t, f, "en");
+    expect(groups[0]?.title).toBe("Worth a hello · 1");
+    expect(groups[0]?.rows[0]?.lines).toEqual([
+      { text: "Worth a hello: joined on Mon, Nov 16" },
+      { text: "Buddy: Bram" },
+    ]);
   });
 
   it("says a line every row of a group holds once under its title, never a mark, and keeps each row's own", () => {

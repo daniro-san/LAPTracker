@@ -4,7 +4,7 @@
 import type { AwayNote } from "../member-away";
 
 // Who is away on a day is shared with the tick's Raid prep fill (D137): lib/member-away.ts.
-export { awayOn, awayUntil, type AwayNote } from "../member-away";
+export { awayNoteUntil, awayOn, awayUntil, type AwayNote } from "../member-away";
 
 export const FACT_FIELDS = [
   "squadMight",
@@ -52,7 +52,33 @@ export interface Fact<F extends FactField = FactField> {
   /** When this version was written (ISO); a past day reads the facts as they were from then (D103). */
   at?: string;
 }
-export type MemberFacts = { [F in FactField]?: Fact<F> };
+/**
+ * Why a former member left (issue 469, D107 amendment 2026-11-27): one of these, in neutral words (D75),
+ * with an optional note. Stored as the member fact `leftReason`, outside FACT_FIELDS: only a former member
+ * gets one, from the Former members view, never from the facts editor.
+ */
+export const LEFT_REASONS = ["left", "otherAlliance", "removed", "inactive", "unknown"] as const;
+export type LeftReasonCode = (typeof LEFT_REASONS)[number];
+export const LEFT_FIELD = "leftReason";
+export const LEFT_NOTE_MAX = 500;
+export interface LeftReason {
+  reason: LeftReasonCode;
+  note: string;
+}
+
+/**
+ * A member's buddy (issue 828, D140 amendment 2026-11-28): the uid of a current member of the alliance an
+ * officer named to say hello. Stored as the member fact `buddy`, outside FACT_FIELDS, like `leftReason`:
+ * the facts editor never offers it, the member card has its own block. A null value clears it.
+ */
+export const BUDDY_FIELD = "buddy";
+
+export type MemberFacts = { [F in FactField]?: Fact<F> } & {
+  buddy?: Omit<Fact, "value"> & { value: number | null };
+  leftReason?: Omit<Fact, "value"> & { value: LeftReason | null };
+  /** The member's own away days (issue 829), laid over by `factsOf`; not a fact, never in member_facts. */
+  ownAway?: { value: AwayNote | null; at?: string };
+};
 
 /** The languages offered, as codes (issue #297: EN, PT, FR, ES, DE, RU/UK, …). */
 export const LANGUAGES = [

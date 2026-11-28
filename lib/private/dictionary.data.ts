@@ -68,6 +68,9 @@ export const dataEn = {
   "data.file.calendar-weeks":
     "Weeks of a Calendar entry that differ from the plan: moved, cancelled, caravan picks.",
   "data.file.garrison-plans": "Undead Siege garrison plans.",
+  "data.file.kvk-plans": "KvK plans: the roles, who is in them by member id, and the note.",
+  "data.file.kvk-claims":
+    "KvK roles members asked for from their own page, not answered yet: the role and the member id.",
   "data.file.notices": "Notices: who wrote them and when.",
   "data.file.notice-texts": "Every saved title and text of each notice, in every language.",
   "data.file.notice-posts": "Notices posted to Discord.",
@@ -77,6 +80,7 @@ export const dataEn = {
   "data.file.roll-calls": "Roll calls.",
   "data.file.roll-call-marks": "Every mark of every roll call.",
   "data.file.roll-call-teams": "Elixir Scramble teams.",
+  "data.file.roll-call-results": "Elixir Scramble team results.",
   "data.file.follow-ups": "Follow-up records: talked, on a break, needs help, all fine.",
   "data.file.thefts": "The thefts log.",
   "data.file.theft-steps": "Steps taken on each attacker.",
@@ -170,6 +174,10 @@ export const dataPt: typeof dataEn = {
   "data.file.calendar-weeks":
     "Semanas de um item do Calendário diferentes do plano: movidas, canceladas, escolhas da caravana.",
   "data.file.garrison-plans": "Planos de guarnição do Undead Siege.",
+  "data.file.kvk-plans":
+    "Planos da KvK: as funções, quem está nelas pelo id do membro, e o recado.",
+  "data.file.kvk-claims":
+    "Funções da KvK que membros pediram na própria página, ainda sem resposta: a função e o id do membro.",
   "data.file.notices": "Avisos: quem escreveu e quando.",
   "data.file.notice-texts": "Cada título e texto salvo de cada aviso, em todos os idiomas.",
   "data.file.notice-posts": "Avisos publicados no Discord.",
@@ -179,6 +187,7 @@ export const dataPt: typeof dataEn = {
   "data.file.roll-calls": "Chamadas.",
   "data.file.roll-call-marks": "Cada marcação de cada chamada.",
   "data.file.roll-call-teams": "Equipes do Elixir Scramble.",
+  "data.file.roll-call-results": "Resultados das equipes do Elixir Scramble.",
   "data.file.follow-ups": "Acompanhamentos: conversou, de pausa, precisa de ajuda, tudo certo.",
   "data.file.thefts": "O registro de roubos.",
   "data.file.theft-steps": "Passos tomados com cada atacante.",
@@ -275,6 +284,10 @@ export const dataFr: typeof dataEn = {
   "data.file.calendar-weeks":
     "Les semaines d’un élément du Calendrier qui diffèrent du plan : déplacées, annulées, choix de la caravane.",
   "data.file.garrison-plans": "Les plans de garnison de l’Undead Siege.",
+  "data.file.kvk-claims":
+    "Les rôles de KvK que des membres ont demandés depuis leur page, sans réponse pour l’instant : le rôle et l’identifiant du membre.",
+  "data.file.kvk-plans":
+    "Les plans de la KvK : les rôles, qui y est par identifiant de membre, et la note.",
   "data.file.notices": "Les annonces : qui les a écrites et quand.",
   "data.file.notice-texts":
     "Chaque titre et texte enregistré de chaque annonce, dans toutes les langues.",
@@ -286,6 +299,7 @@ export const dataFr: typeof dataEn = {
   "data.file.roll-calls": "Les appels.",
   "data.file.roll-call-marks": "Chaque marque de chaque appel.",
   "data.file.roll-call-teams": "Les équipes de l’Elixir Scramble.",
+  "data.file.roll-call-results": "Les résultats des équipes de l’Elixir Scramble.",
   "data.file.follow-ups": "Les suivis : discuté, en pause, a besoin d’aide, tout va bien.",
   "data.file.thefts": "Le journal des vols.",
   "data.file.theft-steps": "Les étapes prises pour chaque attaquant.",

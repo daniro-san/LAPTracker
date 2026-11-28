@@ -14,7 +14,7 @@
 import { layOut } from "./calendar-layout";
 import { addDays, mondayOf } from "./calendar-time";
 import type { Db } from "./db";
-import { awayOn, type AwayFacts } from "./member-away";
+import { awayOn, ownAwayOf, type AwayFacts } from "./member-away";
 import { calendarRows } from "./repo/calendar";
 import { latestFacts } from "./repo/member-facts";
 import {
@@ -26,9 +26,10 @@ import {
   newestMarks,
   type MarkRow,
 } from "./repo/roll-call";
-import { shieldReadings, type StoredReading } from "./repo/shield-checks";
+import { awayReports } from "./repo/self-reports";
+import { shieldReadings, shieldSettingsOf, type StoredReading } from "./repo/shield-checks";
 import { anyRoster } from "./repo/workspace-any-roster";
-import { fridayOf, passWindows, suggestionOf } from "./shield-check";
+import { fridayOf, passWindows, suggestionOf, timesOf } from "./shield-check";
 
 /** One workspace and its own alliance (D71): its roll calls, facts and members only. */
 export interface FillScope {
@@ -38,7 +39,7 @@ export interface FillScope {
 
 export { fridayOf };
 
-/** Each member's away note and On a break, as the roll call reads them (D103); the summary reads them too. */
+/** Each member's away note (an officer's or their own report) and On a break, as the roll call reads them (D103). */
 export async function awayFacts(db: Db, workspaceId: number): Promise<Map<number, AwayFacts>> {
   const facts = new Map<number, AwayFacts>();
   for (const r of await latestFacts(db, workspaceId)) {
@@ -47,14 +48,20 @@ export async function awayFacts(db: Db, workspaceId: number): Promise<Map<number
     own[r.field] = { value: r.value as never, at: r.writtenAt.toISOString() };
     facts.set(r.uid, own);
   }
+  // Issue 829: the member's own away days count the same.
+  for (const a of await awayReports(db, workspaceId)) {
+    facts.set(a.uid, { ...facts.get(a.uid), ownAway: ownAwayOf(a.value, a.writtenAt) });
+  }
   return facts;
 }
 
 type Read = StoredReading | undefined;
 
-/** Each member's newest reading of the check of Friday `friday`, in each of its two windows. */
-async function readingsOf(db: Db, unionId: number, friday: string, zone: string) {
-  const w = passWindows(friday, { SERVER_TZ: zone });
+/** Each member's newest reading of the check of Friday `friday`, in each of its two windows (its times). */
+async function readingsOf(db: Db, scope: FillScope, friday: string, zone: string) {
+  const { unionId } = scope;
+  const times = timesOf(await shieldSettingsOf(db, scope.workspaceId));
+  const w = passWindows(friday, { SERVER_TZ: zone }, times);
   const [night, morning] = await Promise.all([
     shieldReadings(db, unionId, w.night.from, w.night.to),
     shieldReadings(db, unionId, w.morning.from, w.morning.to),
@@ -108,7 +115,7 @@ async function picks(
   const [roster, facts, reads, marks] = await Promise.all([
     anyRoster(db, scope.unionId),
     awayFacts(db, scope.workspaceId),
-    readingsOf(db, scope.unionId, fridayOf(at.day), input.zone),
+    readingsOf(db, scope, fridayOf(at.day), input.zone),
     at.callId === null ? Promise.resolve([]) : newestMarks(db, [at.callId]),
   ]);
   const members = new Set((roster?.members ?? []).map((m) => m.uid));

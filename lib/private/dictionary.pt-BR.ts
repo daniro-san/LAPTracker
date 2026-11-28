@@ -12,9 +12,11 @@ import { followUpHelpPt } from "./dictionary.followup-help";
 import { garrisonPt } from "./dictionary.garrison";
 import { importPt } from "./dictionary.import";
 import { insightsPt } from "./dictionary.insights";
+import { kvkPlanPt } from "./dictionary.kvk-plan";
 import { lifecyclePt } from "./dictionary.lifecycle";
 import { membersPt } from "./dictionary.members.pt-BR";
 import { noticesPt } from "./dictionary.notices";
+import { recruitPt } from "./dictionary.recruit";
 import { rollPt } from "./dictionary.rollcall.pt-BR";
 import { settingsPt } from "./dictionary.settings";
 import { sharePt } from "./dictionary.share";
@@ -75,6 +77,12 @@ export const pt: WorkspaceDictionary = {
   "home.notYet":
     "Nada ainda. Os agradecimentos e quem ver como está aparecem depois da primeira atualização diária.",
   "home.open": "Abrir Membros",
+  "home.whatsNew": "Novidade: {title}",
+  "whatsnew.title": "Novidades",
+  "whatsnew.lead":
+    "O que mudou na Mesa nos últimos dias, do mais novo ao mais antigo. Só o que a sua aliança tem.",
+  "whatsnew.none": "Nada de novo por enquanto.",
+  "whatsnew.back": "Início",
   "shell.help": "Como funciona",
   "signin.howto": "Como colocar no seu celular",
   "members.none":
@@ -82,7 +90,6 @@ export const pt: WorkspaceDictionary = {
   "thanks.head": "Destaques da semana",
   "thanks.intro": "Agradeça a eles no jogo.",
   "thanks.donors": "Quem mais doou",
-  "thanks.activity": "Pontos de missões diárias",
   "members.search.ph": "Nome (sem precisar de emoji)",
   "members.search.aria": "Buscar membros",
   "members.filter.aria": "Filtro",
@@ -117,7 +124,6 @@ export const pt: WorkspaceDictionary = {
   "sheet.joined": "Entrou em",
   "sheet.seen": "Visto desde",
   "sheet.status": "Situação",
-  "sheet.lastOnline": "Online pela última vez",
   "sheet.map": "Posição no mapa",
   "sheet.mapValue": "X {x} · Y {y}",
   "day.mon": "seg",
@@ -142,6 +148,9 @@ export const pt: WorkspaceDictionary = {
   "howto.lead": "Para os R4 e R5 da aliança. Fixe esta página no seu Discord.",
   "howto.after":
     "A partir daí, abra pelo ícone, como qualquer app. Você fica conectado por um dia. Depois, o Discord confere seu cargo de novo.",
+  "howto.tools": "Outras ferramentas da comunidade",
+  "howto.tools.body":
+    "Vários sites da comunidade cobrem dados do jogo que o tracker escolheu não construir: bancos de dados de heróis, construções e pesquisas, calculadoras, montadores de equipe e códigos de presente. Eles não são afiliados ao LAPTracker, e esta lista não é um ranking nem uma recomendação. Adicionado em 2026-11-28.",
   "howto.open": "Abrir a Mesa dos oficiais",
   "time.server": "{time} ST",
   "tab.review": "Acompanhar",
@@ -157,6 +166,7 @@ export const pt: WorkspaceDictionary = {
   "members.checkinNone": "Todo mundo parece bem esta semana.",
   "reason.might.one": "might igual há {n} dia",
   "reason.might.other": "might igual há {n} dias",
+  "reason.seen": "sem aparecer no jogo desde {date}",
   "reason.idle.one": "sem doações nem atividade novas há {n} dia",
   "reason.idle.other": "sem doações nem atividade novas há {n} dias",
   "nodata.donations.one": "doações em {n} dia",
@@ -297,8 +307,10 @@ export const pt: WorkspaceDictionary = {
   ...sharePt,
   ...squadsPt,
   ...garrisonPt,
+  ...kvkPlanPt,
   ...settingsPt,
   ...dataPt,
   ...featuresPt,
   ...feedbackPt,
+  ...recruitPt,
 };
