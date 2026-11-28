@@ -18,7 +18,7 @@ import {
 import { fill } from "@/lib/words";
 
 import type { Clock } from "./format";
-import { choiceOf, kvkAt, missingNotes } from "./kills-range-choice";
+import { choiceOf, kvkOf, missingNotes } from "./kills-range-choice";
 import { MEMBERS_ID } from "./member-views";
 import { Num } from "./Num";
 import { sharedKillsRange, sharedRangeReads } from "./public-reads";
@@ -84,7 +84,7 @@ export async function memberRange(
   const reads = await sharedRangeReads(eventId, unionId);
   const range = reads && pickRange(reads, search);
   if (!reads || !range) return null;
-  const { choice, labelOf } = choiceOf(reads, range, await kvkAt(eventId), clock, copy);
+  const { choice, labelOf } = choiceOf(reads, range, await kvkOf(eventId), clock, copy);
   const { isDefault } = choice;
   const href = (from: string, to: string) =>
     rangeHref(page, { from, to }, { sort: "killsDelta" }, MEMBERS_ID);
@@ -307,7 +307,7 @@ export async function ServerKillsByTime({
   if (!reads || !range) return null;
   const c = copy.killsRange;
   const data = await sharedKillsRange(eventId, range.from, range.to, null);
-  const { choice } = choiceOf(reads, range, await kvkAt(eventId), clock, copy);
+  const { choice } = choiceOf(reads, range, await kvkOf(eventId), clock, copy);
   choice.notes = windowsNote(data, copy);
   const keys = { from: range.from.key, to: range.to.key };
   const q = typeof search[SEARCH] === "string" ? search[SEARCH].slice(0, 40) : "";

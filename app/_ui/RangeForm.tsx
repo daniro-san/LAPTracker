@@ -20,7 +20,7 @@ export interface RangeChoice {
   isDefault: boolean;
   /** The later reading's label, for the compact rows' `Total at 14:00`. */
   toLabel: string;
-  /** Quick ranges ending at the last reading; one the event is too short for is left out. */
+  /** Quick ranges (`presetsOf`); one the event is too short for is left out. */
   presets: { label: string; from: string; to: string }[];
   /** `Start · 12:00 to 14:00 (server time)`. */
   span: string;
