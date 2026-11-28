@@ -69,7 +69,13 @@ async function seededLedger(page: Page) {
     await sees(row, `Kills ${big(end.kills)} ▲ +${big(gained)} (+${pct(gained, start.kills)})`);
     await sees(row, `Members ${members}`);
   }
-  await expect(page.getByRole("link", { name: /^\[(LNK|MSH|IRT|MNW|GLW)\]/ })).toHaveCount(5);
+  // The ledger names each alliance once; "Server kills by time" below it links the same tags per member.
+  const tags = { name: /^\[(LNK|MSH|IRT|MNW|GLW)\]/ };
+  const inKills = await page
+    .getByRole("region", { name: "Server kills by time" })
+    .getByRole("link", tags)
+    .count();
+  await expect(page.getByRole("link", tags)).toHaveCount(5 + inKills);
 }
 
 test("the home page shows the last event's ledger with the seeded figures", async ({ page }) => {
