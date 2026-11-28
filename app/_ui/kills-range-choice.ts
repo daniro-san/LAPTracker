@@ -189,7 +189,7 @@ function optionsOf(
     label: r.usable ? labelOf(r) : fill(c.notRead, { time: labelOf(r) }),
   }));
   if (!isRunning(reads) || !latest) return own;
-  const soFar = fill(copy.ledger.soFar, { time: labelOf(latest) });
+  const soFar = fill(c.latest, { time: labelOf(latest) });
   const aheadAt = reads.some((r) => r.key === range.toKey) ? Number.NaN : Date.parse(range.toKey);
   return [
     ...own,
@@ -221,6 +221,17 @@ function soFarLineOf(
   return soFarText(progress, { at: to.at, from: labelOf(from) }, clock, copy);
 }
 
+/** A reading as a picker option: its time first, because a phone cuts off what follows. */
+function optionLabeler(reads: readonly RangeRead[], clock: Clock, copy: Dictionary) {
+  const withDay = onTwoDays(clock, reads[0]?.at, reads.at(-1)?.at);
+  return (r: RangeRead) => {
+    const time = hhmmOn(clock, r.at, withDay);
+    if (r.kind === "before") return `${time} · ${copy.status.start}`;
+    if (r.kind === "after") return `${time} · ${copy.status.end}`;
+    return time;
+  };
+}
+
 /** The picker's options, the chosen range and its span line. `progress`: the event's, while it has no End. */
 export function choiceOf(
   reads: readonly RangeRead[],
@@ -237,7 +248,7 @@ export function choiceOf(
     soFar: soFarLineOf(reads, range, progress, labelOf, clock, copy),
     toLabel: labelOf(range.to),
     presets: presetsOf(reads, kvk, clock, copy),
-    options: optionsOf(reads, range, labelOf, clock, copy),
+    options: optionsOf(reads, range, optionLabeler(reads, clock, copy), clock, copy),
     from: range.from.key,
     to: range.toKey,
     span: fill(c.span, { from: labelOf(range.from), to: labelOf(range.to), zone: clock.zone }),

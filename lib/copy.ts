@@ -151,6 +151,8 @@ export const en = {
     unread: "Alliances not read at that time",
     /** The alliance has no usable row at a chosen reading. */
     missing: "This alliance has no reading at {time}.",
+    /** The option of the latest reading while the event runs. The time is first: a phone cuts off the rest. */
+    latest: "{time} · so far",
     /** An option for a time still ahead: the range runs to the latest reading until then. */
     ahead: "{time} · so far {latest}",
     /** A link to the same range with the nearest reading the alliance has instead. */

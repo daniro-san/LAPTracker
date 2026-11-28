@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { copy } from "@/lib/copy";
+import { copy, withEnglish } from "@/lib/copy";
+import { TRANSLATIONS } from "@/lib/i18n";
 import { pickRange, type RangeRead } from "@/lib/queries";
 import { serverInstant } from "@/lib/schedule";
 
@@ -8,6 +9,7 @@ import { makeClock } from "./format";
 import { choiceOf, kvkTimes } from "./kills-range-choice";
 
 // Not a whole-hour-from-UTC zone, so a time read as UTC or through a fixed offset lands on no slot.
+const translated = Object.entries(TRANSLATIONS).map(([tag, t]) => [tag, withEnglish(t)] as const);
 const cfg = { SERVER_TZ: "America/St_Johns" };
 const st = (hhmm: string) => serverInstant("2026-11-28", hhmm, cfg);
 
@@ -101,8 +103,20 @@ describe("the quick ranges while there is no End", () => {
     expect([now.to, later.to]).toEqual([key("14:00"), key("14:00")]);
     expect(now.options.slice(-2)).toEqual([
       { key: key("14:00"), label: "14:00 · so far 13:15" },
-      { key: "end", label: "So far, as of 13:15" },
+      { key: "end", label: "13:15 · so far" },
     ]);
     expect([now.toLabel, later.toLabel]).toEqual(["13:15", "13:30"]);
+  });
+
+  it("put the time first in each picker label, in every language: a phone cuts off what follows", () => {
+    const reads = running(["10:45", "13:15"]).map((r, i) => ({ ...r, usable: i !== 1 }));
+    const range = pickRange(reads, { kills_from: "start", kills_to: key("14:00") });
+    if (!range) throw new Error("two readings");
+    const clock = makeClock("en", cfg.SERVER_TZ);
+    for (const [tag, words] of [["en", copy], ...translated] as const) {
+      const { choice } = choiceOf(reads, range, kvkTimes(st("12:00"), cfg), null, clock, words);
+      const late = choice.options.filter((o) => !/^\d\d:\d\d/.test(o.label));
+      expect([tag, late]).toEqual([tag, []]);
+    }
   });
 });
