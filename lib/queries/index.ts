@@ -96,7 +96,9 @@ export {
 export { rosterChanges, type RosterChange } from "./rosters";
 export {
   allianceMovers,
+  allianceMoversSoFar,
   memberMovers,
+  memberMoversSoFar,
   type AllianceMover,
   type AllianceMoverLists,
   type MemberMover,

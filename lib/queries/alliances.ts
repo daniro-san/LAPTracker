@@ -16,7 +16,7 @@ import { rolesOf, type Role } from "./leadership";
 import { type Photo, photoColumns } from "./photo";
 import { historyRanks, type Ranks } from "./ranks";
 import { chainEvent, phaseColumn, publicEvent } from "./visibility";
-import { betweenSlots } from "./windows";
+import { betweenMembers, betweenSlots, memberGaps, type MemberGaps } from "./windows";
 
 export interface AllianceRow {
   id: number;
@@ -80,11 +80,13 @@ async function membersOf(db: Db, allianceSnapshotIds: number[]) {
 }
 
 /** One alliance in one event: its before and after rows and both rosters. Null for a test event. With
- * several windows (D160), `changeFrom` is the Start its change is measured from (`windowedStart`). */
+ * several windows (D160), `changeFrom` is the Start its change is measured from (`windowedStart`) and
+ * `gaps` what each member's change leaves out. */
 export async function getAllianceDetail(db: Db, eventId: number, unionId: number) {
   const read = await db
     .select({
       ...allianceColumns,
+      snapshotId: allianceSnapshots.snapshotId,
       phase: phaseColumn,
       window: snapshots.windowN,
       between: snapshots.betweenWindows,
@@ -102,7 +104,7 @@ export async function getAllianceDetail(db: Db, eventId: number, unionId: number
     );
   const rows = read.filter((r) => !r.between);
   if (rows.length === 0) return null;
-  const alliances = rows.map(({ window: _, between: __, ...r }) => toRow(r));
+  const alliances = rows.map(({ window: _, between: __, snapshotId: ___, ...r }) => toRow(r));
   const changeFrom = windowedFrom(read, alliances);
   const ids = alliances.map((a) => a.id);
   const [members, roles] = await Promise.all([membersOf(db, ids), rolesOf(db, ids)]);
@@ -116,6 +118,8 @@ export async function getAllianceDetail(db: Db, eventId: number, unionId: number
       .filter((m) => m.allianceSnapshotId === id)
       .map(({ allianceSnapshotId: _, ...m }) => m);
   };
+  const gaps: MemberGaps | undefined =
+    changeFrom && memberGaps(rosterOf("before"), await endGaps(db, read));
   return {
     before: alliances.find((a) => a.phase === "before") ?? null,
     after: alliances.find((a) => a.phase === "after") ?? null,
@@ -125,7 +129,23 @@ export async function getAllianceDetail(db: Db, eventId: number, unionId: number
     rolesBefore: roleMapOf("before"),
     rolesAfter: roleMapOf("after"),
     ...(changeFrom && { changeFrom }),
+    ...(gaps && { gaps }),
   };
+}
+
+/** The members of the rows between windows up to the End's window (D160), from the alliance's own rows. */
+function endGaps(
+  db: Db,
+  read: { snapshotId: number; phase: string; window: number; between: boolean }[],
+) {
+  const end = read.find((r) => r.phase === "after" && !r.between);
+  const slots = read
+    .filter((r) => r.between)
+    .map((r) => ({ window: r.window, phase: r.phase, value: r.snapshotId }));
+  return betweenMembers(
+    db,
+    betweenSlots(slots, end?.window ?? 1).map((id) => id ?? null),
+  );
 }
 
 /** The Start shifted by what changed between the windows (D160), or undefined for a one-window event or

@@ -65,7 +65,8 @@ describe("loadProgress through the event cache", () => {
     const first = await loadProgress(detail, utc("12:16"));
     const second = await loadProgress(detail, utc("12:17"));
 
-    expect(selects).toHaveBeenCalledTimes(1);
+    // The first read's three (the rows, the event and its windows); the second reads nothing.
+    expect(selects).toHaveBeenCalledTimes(3);
     expect(second?.readings).toBe(1);
     expect(second?.standings).toEqual(first?.standings);
     expect([first?.asOf, second?.asOf]).toEqual([utc("12:16"), utc("12:17")]);

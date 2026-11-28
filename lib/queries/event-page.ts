@@ -12,7 +12,7 @@ import {
   type EventSummary,
 } from "./events";
 import { eventMatchup } from "./kvk";
-import { allianceMovers, memberMovers } from "./movers";
+import { allianceMovers, memberMovers, memberMoversSoFar } from "./movers";
 import { allianceNames } from "./names";
 import { eventRanks } from "./ranks";
 import { rosterChanges, type RosterChange } from "./rosters";
@@ -62,7 +62,9 @@ async function eventReads(db: Db, id: number, sections: Sections) {
     before && after
       ? rosterChanges(db, id, { before: before.id, after: after.id })
       : Promise.resolve(new Map<number, RosterChange>()),
-    memberMovers(db, detail.snapshots, detail.between),
+    before && !after
+      ? memberMoversSoFar(db, id, before.id)
+      : memberMovers(db, detail.snapshots, detail.between),
     turnoutRead,
     sections.carried ? whoCarried(db, detail, turnoutRead) : null,
     previousEventTotals(db, detail),

@@ -3,7 +3,7 @@
 // alliance totals only (no rosters). The game moves an alliance's numbers in steps of about 10-13 minutes
 // (measured 2026-11-16), so an interval at the default 15-minute cadence holds 0, 1 or 2 game updates: the
 // section reads cumulative changes, and the busiest span is two intervals (`2 × SAMPLE_EVERY_MIN` minutes).
-import { delta, type Measured } from "./compute";
+import { delta, windowedStart, type Measured } from "./compute";
 import { slotOf } from "./schedule";
 
 const MINUTE = 60_000;
@@ -21,14 +21,18 @@ export const OVERDUE_MS = 3 * MINUTE;
  * member who joins mid-event does not bring their lifetime kills into the event: `gained`, the kills its
  * members gained since their first reading of the event in the alliance (the Start, or later for one who
  * joined); `step`, the kills gained by the members also in the alliance's previous reading. Absent when the
- * row has no members: the totals are compared then.
+ * row has no members: the totals are compared then. Neither counts what changed between two event windows
+ * (D160). `members`: the alliance's member count.
  */
-export type Reading = Measured & { gained?: number; step?: number };
+export type Reading = Measured & { gained?: number; step?: number; members?: number | null };
 
 /** One reading: its time and every alliance that was read (a failed alliance is absent). */
 export interface Slice {
   at: Date;
   alliances: ReadonlyMap<number, Reading>;
+  /** The Befores and Afters between windows before this reading, in `windowedStart`'s order (D160), each by
+   * alliance; absent in window 1. */
+  between?: readonly ReadonlyMap<number, Measured>[];
 }
 
 export interface Standing {
@@ -36,8 +40,10 @@ export interface Standing {
   /** The time of the reading `latest` is from: the alliance's latest usable sample, which is older than the
    * newest reading when the alliance was stale or not read in it; null when there is no sample yet. */
   at: Date | null;
+  /** `latest` is a usable sample: the alliance was read, and fresh, after the Start. */
+  usable: boolean;
   start: Measured;
-  latest: Measured;
+  latest: Reading;
   /** Latest usable sample minus Start (kills: its members' `gained`); null when no sample of the alliance is
    * usable, or the Start is stale. */
   change: { power: number; kills: number } | null;
@@ -57,10 +63,12 @@ export function standings(start: Slice, samples: readonly Slice[]): Standing[] {
       const usable = samples.findLast((s) => s.alliances.get(unionId)?.isFresh);
       const slice = usable ?? newest;
       const to = slice?.alliances.get(unionId);
-      const d = to ? delta(from, to) : null;
+      const between = (slice?.between ?? []).map((m) => m.get(unionId));
+      const d = to ? delta(windowedStart<Measured>(from, between), to) : null;
       return {
         unionId,
         at: slice?.at ?? null,
+        usable: usable !== undefined,
         start: from,
         latest: to ?? from,
         change: d && to ? { power: d.power, kills: to.gained ?? d.kills } : null,
@@ -71,6 +79,18 @@ export function standings(start: Slice, samples: readonly Slice[]): Standing[] {
         (b.change?.kills ?? Number.NEGATIVE_INFINITY) -
           (a.change?.kills ?? Number.NEGATIVE_INFINITY) || a.unionId - b.unionId,
     );
+}
+
+/** What the figures so far are read from: the newest usable reading, the alliances whose own latest usable
+ * reading is older (with its time), and those with none since the Start. */
+export function soFarOf(rank: readonly Standing[]) {
+  const read = rank.flatMap((s) => (s.usable && s.at ? [{ unionId: s.unionId, at: s.at }] : []));
+  const at = read.length > 0 ? new Date(Math.max(...read.map((s) => s.at.getTime()))) : null;
+  return {
+    at,
+    older: read.filter((s) => at !== null && s.at < at),
+    missing: rank.filter((s) => !s.usable).map((s) => s.unionId),
+  };
 }
 
 /** `moved`: some alliance's numbers changed; `still`: alliances were compared and none changed (the game
@@ -246,4 +266,42 @@ export function overdueSlot(
     slot.getTime() < slotOf(afterAt, everyMin).getTime() &&
     now.getTime() - slot.getTime() > OVERDUE_MS;
   return due ? slot : null;
+}
+
+/** An event window (D160) with whether its Before has finished and its After has a row. */
+export interface WindowState {
+  beforeAt: Date;
+  afterAt: Date;
+  started: boolean;
+  ended: boolean;
+}
+
+/**
+ * The reading an event with no End waits for, from its stored windows and the cadence: the next sample or
+ * After of the window that runs, or between two windows the next one's Before. A late Before or After is
+ * waited for until its run can no longer start (`lateMs`, SNAPSHOT_WINDOW_MIN). `refreshAt`: when the words
+ * change though nothing is stored; `overdue`: the time of a reading more than `OVERDUE_MS` late. Null when
+ * no reading comes any more, or sampling is off.
+ */
+export function dueReading(
+  now: Date,
+  everyMin: number,
+  windows: readonly WindowState[],
+  sinceAt: Date,
+  lateMs: number,
+): { at: Date; refreshAt: Date; overdue: Date | null } | null {
+  const open = windows.find((w) => !w.ended && now.getTime() < w.afterAt.getTime() + lateMs);
+  if (everyMin <= 0 || !open) return null;
+  const closes = new Date(open.afterAt.getTime() + lateMs);
+  const waitFor = (at: Date) => {
+    const lateAt = new Date(at.getTime() + OVERDUE_MS + 1);
+    return now < lateAt
+      ? { at, refreshAt: lateAt, overdue: null }
+      : { at, refreshAt: closes, overdue: at };
+  };
+  if (!open.started)
+    return waitFor(now.getTime() < open.beforeAt.getTime() + lateMs ? open.beforeAt : open.afterAt);
+  const next = nextReading(now, everyMin, open.afterAt, sinceAt);
+  if (!next) return waitFor(open.afterAt);
+  return { ...next, overdue: overdueSlot(now, everyMin, sinceAt, open.afterAt) };
 }

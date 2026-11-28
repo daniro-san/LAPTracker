@@ -2,12 +2,12 @@
 // many of them gained kills and how much of the alliance's kills gained the top 5 made. While the event
 // runs (#307) the End is the alliance's latest usable sample. Fields read: the alliance's tag, name and
 // badge, and each member's uid and kills; nothing per member is returned.
-import { and, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 
 import { killsTurnout, TURNOUT_MIN_GAINERS, type KillsTurnout } from "../compute";
 import type { Db } from "../db";
-import { allianceSnapshots, memberSnapshots, snapshots } from "../schema";
-import { numbers } from "./history-readings";
+import { allianceSnapshots, memberSnapshots } from "../schema";
+import { gapsBefore, latestSamples } from "./so-far";
 import { betweenMembers, type BetweenMembers } from "./windows";
 
 /**
@@ -36,6 +36,8 @@ export interface AllianceTurnout extends Omit<KillsTurnout, "gainerUids"> {
   tag: string | null;
   name: string | null;
   badgeId: number | null;
+  /** So far only: the reading the figures are from, the alliance's latest usable one. */
+  at?: Date;
 }
 
 export interface TurnoutLists {
@@ -118,51 +120,18 @@ export async function memberTurnout(
 
 /**
  * The same lists while the event has no End (#307): each alliance's Start roster against the member arrays
- * of its newest usable sample (fresh, read). Only that one sample's arrays are read per alliance, never
- * every sample's. Null when no alliance gained kills yet.
+ * of its newest usable sample (`latestSamples`), what changed between windows left out (D160). Null when no
+ * alliance gained kills yet.
  */
 export async function memberTurnoutSoFar(
   db: Db,
   eventId: number,
   startId: number,
 ): Promise<TurnoutLists | null> {
-  // One row per alliance, in SQL: its newest usable sample.
-  const newest = await db
-    .selectDistinctOn([allianceSnapshots.unionId], {
-      id: allianceSnapshots.id,
-      unionId: allianceSnapshots.unionId,
-      tag: allianceSnapshots.tag,
-      name: allianceSnapshots.name,
-      badgeId: allianceSnapshots.badgeId,
-    })
-    .from(allianceSnapshots)
-    .innerJoin(snapshots, eq(snapshots.id, allianceSnapshots.snapshotId))
-    .where(
-      and(
-        eq(snapshots.eventId, eventId),
-        eq(snapshots.phase, "sample"),
-        ne(snapshots.status, "running"),
-        eq(allianceSnapshots.isFresh, true),
-        isNull(allianceSnapshots.error),
-      ),
-    )
-    .orderBy(allianceSnapshots.unionId, desc(snapshots.slotAt));
+  const newest = await latestSamples(db, eventId);
   if (newest.length === 0) return null;
-  const [arrays, startRows] = await Promise.all([
-    db
-      .select({
-        id: allianceSnapshots.id,
-        uids: allianceSnapshots.memberUids,
-        // As text: Drizzle reads a null bigint element as 0, and a null stays null (D15).
-        kills: sql<(string | null)[] | null>`${allianceSnapshots.memberKills}::text[]`,
-      })
-      .from(allianceSnapshots)
-      .where(
-        inArray(
-          allianceSnapshots.id,
-          newest.map((c) => c.id),
-        ),
-      ),
+  const [gaps, startRows] = await Promise.all([
+    gapsBefore(db, eventId, Math.max(...newest.map((s) => s.window))),
     db
       .select({
         unionId: allianceSnapshots.unionId,
@@ -179,13 +148,10 @@ export async function memberTurnoutSoFar(
         ),
       ),
   ]);
-  const all = newest.flatMap(({ id, unionId, tag, name, badgeId }) => {
-    const row = arrays.find((a) => a.id === id);
-    const kills = numbers(row?.kills ?? null);
-    const sample = (row?.uids ?? []).map((uid, i) => ({ uid, kills: kills[i] ?? null }));
-    const start = startRows.filter((r) => r.unionId === unionId);
-    const figures = countsOf(killsTurnout(start, sample));
-    return figures.n === 0 ? [] : [{ ...figures, unionId, tag, name, badgeId }];
+  const all = newest.flatMap(({ unionId, tag, name, badgeId, at, window, members }) => {
+    const own = startRows.filter((r) => r.unionId === unionId);
+    const figures = countsOf(killsTurnout(windowedKills(own, gaps(window)), members));
+    return figures.n === 0 ? [] : [{ ...figures, unionId, tag, name, badgeId, at }];
   });
   return turnoutLists(all, true);
 }

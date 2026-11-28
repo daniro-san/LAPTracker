@@ -9,6 +9,7 @@ import { copy } from "@/lib/copy";
 import { DONE_MAX_AGE_S, LIVE_MAX_AGE_S } from "@/lib/event-cache";
 import { isOn } from "@/lib/flags";
 import { withOwnDb, withPageDb } from "@/lib/page";
+import { isDone } from "@/lib/queries";
 import { getEventPage } from "@/lib/queries/event-page";
 import {
   eventPulses,
@@ -17,11 +18,11 @@ import {
   type PulseOptions,
   type RowsOf,
 } from "@/lib/queries/fight-clock";
-import { eventProgressOf, progressRows } from "@/lib/queries/live";
+import { eventProgressOf, progressRows, progressWindows } from "@/lib/queries/live";
 
 import { comparisonRows } from "./event-rows";
 import { requestClock, requestCopy } from "./locale";
-import { sharedEvents, sharedRead } from "./public-reads";
+import { sharedEvents, sharedRangeReads, sharedRead } from "./public-reads";
 
 // Like every shared-cache loader here, a shared read opens its own connection (withOwnDb): Next can run it
 // in the background after the request's connection is closed, and a viewer of another request can be the
@@ -79,9 +80,33 @@ export async function loadProgress(
   now: Date,
 ) {
   const done = detail.snapshots.some((s) => s.phase === "after");
-  const rows = await progressRowsOf(detail.id, done);
-  return eventProgressOf(rows, { now, everyMin: getAppContext().env.SAMPLE_EVERY_MIN });
+  const [rows, windows] = await Promise.all([
+    progressRowsOf(detail.id, done),
+    sharedRead("event-windows", [detail.id], (db) => progressWindows(db, detail.id)),
+  ]);
+  const { SAMPLE_EVERY_MIN: everyMin, SNAPSHOT_WINDOW_MIN: windowMin } = getAppContext().env;
+  return eventProgressOf(rows, { now, everyMin, windowMin, windows });
 }
+
+/** The key of the event's newest finished reading; null for no such (public) event. Every page polls it
+ * (`LiveRefresh`) and renders it, so it is read through the shared cache only. */
+export async function readingKey(eventId: number): Promise<string | null> {
+  if (!(await sharedEvents()).some((e) => e.id === eventId)) return null;
+  return (await sharedRangeReads(eventId, null))?.at(-1)?.key ?? null;
+}
+
+/** The progress of an event with no End (issue 931) and its `readingKey`, once per request, for the pages
+ * other than the event's own; null once the End has a row, before the Start, and for no such event. */
+export const loadLive = cache(async (eventId: number) => {
+  const event = (await sharedEvents()).find((e) => e.id === eventId);
+  if (!event || isDone(event)) return null;
+  // The key first: a reading stored between the two reads then shows as new on the next poll.
+  const reading = await readingKey(eventId);
+  const progress = await loadProgress(event, getAppContext().now());
+  return progress && !progress.ended ? { progress, reading } : null;
+});
+
+export type Live = NonNullable<Awaited<ReturnType<typeof loadLive>>>;
 
 /** An event's progress rows through the shared cache, under the key its End picks (issue 327): the
  * event page and the views across events (D86) read the same entry. */

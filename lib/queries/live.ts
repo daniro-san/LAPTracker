@@ -6,15 +6,14 @@
 // Start's finished time (the strip and the first interval start there), nor a Start still running, nor an
 // End that exists but is running or failed (the page is not live then): it drops running snapshots and
 // takes the Start's and End's times from the schedule. See the INVARIANT in lib/queries/visibility.ts.
-import { and, asc, eq, isNull, ne, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, ne, or, sql } from "drizzle-orm";
 
 import type { Db } from "../db";
 import {
   BUSIEST_MIN_INTERVALS,
   busiestSpan,
+  dueReading,
   killsSinceStart,
-  nextReading,
-  overdueSlot,
   serverPulse,
   standings,
   type Busiest,
@@ -23,12 +22,16 @@ import {
   type Slice,
   type Standing,
 } from "../live";
+import { getEventWindows, type EventWindow } from "../repo/events";
 import { allianceSnapshots, events, snapshots } from "../schema";
+import { betweenPairs } from "./events";
 import { publicEvent } from "./visibility";
 
 export interface EventProgress {
-  /** The Start is done and the End has not run, inside the window the page still waits for it. */
+  /** The page waits for a reading: the Start is done, the End has no row, and one can still come. */
   live: boolean;
+  /** The End has a row: its figures replace the figures so far. */
+  ended: boolean;
   /** Samples taken so far. */
   readings: number;
   /** The server time this was read at: the live refresh waits from it (`LiveRefresh`). */
@@ -39,7 +42,7 @@ export interface EventProgress {
   latestAt: Date | null;
   /** Live only: the next reading and when the page should look again. */
   next: { at: Date; refreshAt: Date } | null;
-  /** Live only: the slot whose sample is more than 3 minutes late. */
+  /** Live only: the time of a reading more than 3 minutes late. */
   overdue: Date | null;
   standings: Standing[];
   /** Kills gained since Start at the latest reading, over the alliances with a change. */
@@ -65,6 +68,7 @@ export type ProgressRow = {
   isFresh: boolean | null;
   totalPower: number | null;
   totalKills: number | null;
+  memberCount?: number | null;
   /** `Reading.gained` and `Reading.step` (D69 amendment, 2026-11-21); absent on an End's row and on a row
    * with no members. */
   gained?: number;
@@ -92,12 +96,32 @@ function readSlices(rows: readonly ProgressRow[]) {
       isFresh: r.isFresh === true,
       totalPower: r.totalPower,
       totalKills: r.totalKills,
+      members: r.memberCount ?? null,
       ...(r.gained !== undefined && { gained: r.gained }),
       ...(r.step !== undefined && { step: r.step }),
     });
     slices.set(r.snapshotId, slice);
   }
   return slices;
+}
+
+/** For a window, the alliances' figures at each Before and After between windows before it (D160). */
+function betweenSlices(rows: readonly ProgressRow[]) {
+  const ids = rows.map((r) => ({
+    id: r.snapshotId,
+    phase: r.phase,
+    window: r.window ?? 1,
+    between: isBetween(r),
+  }));
+  const figures = (id: number | null) =>
+    new Map(
+      rows.flatMap((r) =>
+        r.snapshotId === id && r.unionId !== null
+          ? [[r.unionId, { ...r, isFresh: r.isFresh === true }] as const]
+          : [],
+      ),
+    );
+  return (window: number) => betweenPairs(ids, 1, window).flat().map(figures);
 }
 
 /** The Start (undefined when it has no usable alliance) and the samples in time order: the readings every
@@ -109,18 +133,24 @@ export function readingsOf(rows: readonly ProgressRow[]): {
   const slices = readSlices(rows);
   const phaseOf = new Map(rows.filter((r) => !isBetween(r)).map((r) => [r.snapshotId, r.phase]));
   const start = [...slices].find(([id]) => phaseOf.get(id) === "before")?.[1];
+  const betweenAt = betweenSlices(rows);
   const samples = [...slices]
     .filter(([id]) => phaseOf.get(id) === "sample")
-    .map(([, slice]) => slice)
+    .map(([id, slice]) => {
+      const between = betweenAt(rows.find((r) => r.snapshotId === id)?.window ?? 1);
+      return between.length > 0 ? { ...slice, between } : slice;
+    })
     .sort((a, b) => a.at.getTime() - b.at.getTime());
   return { start, samples };
 }
 
 /**
  * Per Start and sample row, its members' kills (D69 amendment, 2026-11-21), in SQL so only two numbers per
- * row leave the database: `gained`, each member's kills minus their kills at their first reading of the event
- * in the alliance; `step`, over the members also in the alliance's row of the reading just before. A null
- * kills counts as 0 (D15, as #271's `killsTurnout`). Keyed `snapshotId:unionId`.
+ * row leave the database: `gained`, each member's kills since their first reading of the event in the
+ * alliance, added up window by window (D160: the Befores and Afters between windows end and start a window,
+ * so what changed between two windows is never counted); `step`, over the members also in the alliance's row
+ * of the reading just before, in the same window. A null kills counts as 0 (D15, as #271's `killsTurnout`).
+ * Keyed `snapshotId:unionId`.
  */
 async function memberGains(db: Db, eventId: number): Promise<Map<string, [number, number]>> {
   const result = await db.execute<{
@@ -130,41 +160,48 @@ async function memberGains(db: Db, eventId: number): Promise<Map<string, [number
     step: number;
   }>(sql`
     with reads as (
-      select id, phase, row_number() over (order by phase <> 'before', slot_at) as k
+      select id, phase, window_n, row_number() over (
+        order by window_n, case phase when 'before' then 0 when 'sample' then 1 else 2 end, slot_at
+      ) as k
       from snapshots
-      where event_id = ${eventId} and phase in ('before', 'sample') and status <> 'running'
-        and not between_windows
+      where event_id = ${eventId} and status <> 'running'
+        and (phase in ('before', 'sample') or between_windows)
     ),
     m as (
-      select r.id, r.k, a.union_id, ms.uid, coalesce(ms.kills, 0) as kills
+      select r.id, r.k, r.window_n, a.union_id, ms.uid, coalesce(ms.kills, 0) as kills
       from reads r
       join alliance_snapshots a on a.snapshot_id = r.id and a.error is null
       join member_snapshots ms on ms.alliance_snapshot_id = a.id
-      where r.phase = 'before'
+      where r.phase <> 'sample'
       union all
-      select r.id, r.k, a.union_id, u.uid, coalesce(u.kills, 0)
+      select r.id, r.k, r.window_n, a.union_id, u.uid, coalesce(u.kills, 0)
       from reads r
       join alliance_snapshots a on a.snapshot_id = r.id and a.error is null
       cross join lateral unnest(a.member_uids, a.member_kills) as u(uid, kills)
       where r.phase = 'sample'
     ),
     seq as (
-      select id, k, union_id, kills, lag(k) over w as pk, lag(kills) over w as pkills,
-        first_value(kills) over w as first
+      select id, k, union_id, uid, lag(k) over w as pk,
+        case when lag(window_n) over w = window_n then kills - lag(kills) over w else 0 end as change
       from m
       window w as (partition by union_id, uid order by k)
+    ),
+    sums as (
+      select id, k, pk, union_id, change,
+        sum(change) over (partition by union_id, uid order by k) as gained
+      from seq
     )
     select id, union_id,
-      coalesce(sum(kills - first), 0)::float8 as gained,
-      coalesce(sum(kills - pkills) filter (where pk = k - 1), 0)::float8 as step
-    from seq group by id, union_id`);
+      coalesce(sum(gained), 0)::float8 as gained,
+      coalesce(sum(change) filter (where pk = k - 1), 0)::float8 as step
+    from sums group by id, union_id`);
   return new Map(
     result.rows.map((r) => [`${r.id}:${Number(r.union_id)}`, [Number(r.gained), Number(r.step)]]),
   );
 }
 
-/** The public event's Start and sample rows (alliance totals and `memberGains`) and its End's bare row; none
- * when it is not public. Nothing here depends on `now`, so the event cache can share it between requests. */
+/** The public event's Start and sample rows (alliance totals and `memberGains`), the totals of its rows
+ * between windows (D160) and its End's bare row; none when it is not public. Nothing here depends on `now`, so the event cache can share it between requests. */
 export async function progressRows(db: Db, eventId: number): Promise<ProgressRow[]> {
   const rows = await db
     .select({
@@ -181,6 +218,7 @@ export async function progressRows(db: Db, eventId: number): Promise<ProgressRow
       isFresh: allianceSnapshots.isFresh,
       totalPower: allianceSnapshots.totalPower,
       totalKills: allianceSnapshots.totalKills,
+      memberCount: allianceSnapshots.memberCount,
     })
     .from(events)
     .innerJoin(snapshots, eq(snapshots.eventId, events.id))
@@ -190,7 +228,7 @@ export async function progressRows(db: Db, eventId: number): Promise<ProgressRow
       and(
         eq(allianceSnapshots.snapshotId, snapshots.id),
         isNull(allianceSnapshots.error),
-        ne(snapshots.phase, "after"),
+        or(ne(snapshots.phase, "after"), eq(snapshots.betweenWindows, true)),
       ),
     )
     .where(and(eq(events.id, eventId), publicEvent))
@@ -212,14 +250,13 @@ export async function progressRows(db: Db, eventId: number): Promise<ProgressRow
 /**
  * The public event's progress from its rows (`progressRows`), as of `now`; null when it is not public, has
  * no usable Start, or has no sample and is not live (a live event with no sample yet still has progress:
- * the strip). `everyMin` is `SAMPLE_EVERY_MIN` (0 = off: nothing is live).
+ * the strip). `everyMin` is `SAMPLE_EVERY_MIN` (0 = off: nothing is live), `windowMin`
+ * SNAPSHOT_WINDOW_MIN, `windows` the event's stored windows (`progressWindows`).
  */
 export function eventProgressOf(
   rows: readonly ProgressRow[],
-  { now, everyMin }: { now: Date; everyMin: number },
+  { now, everyMin, windowMin, windows }: ProgressOptions & { windows: readonly EventWindow[] },
 ): EventProgress | null {
-  const first = rows[0];
-  if (!first) return null;
   const { start, samples } = readingsOf(rows);
   const latest = samples.at(-1);
   if (!start) return null;
@@ -227,16 +264,19 @@ export function eventProgressOf(
     (r) => r.phase === "before" && !isBetween(r) && r.status !== "running",
   );
   const ended = rows.some((r) => r.phase === "after" && !isBetween(r));
-  const afterAt = new Date(first.afterAt);
   const sinceAt = lastReadAt(rows, latest?.at ?? start.at);
-  // D160: between two windows no reading is due, so nothing is waited for or late.
+  const states = windows.map((w) => ({
+    ...w,
+    started: rows.some(
+      (r) => r.phase === "before" && (r.window ?? 1) === w.n && r.status !== "running",
+    ),
+    ended: rows.some((r) => r.phase === "after" && (r.window ?? 1) === w.n),
+  }));
   const next =
-    startDone && !ended && !betweenWindowsNow(rows)
-      ? nextReading(now, everyMin, afterAt, sinceAt)
-      : null;
+    startDone && !ended ? dueReading(now, everyMin, states, sinceAt, windowMin * 60_000) : null;
   // Nothing to show before the first reading unless the event is live (the strip says when it comes).
   if (!latest && !next) return null;
-  return progressOf(start, samples, next, { now, everyMin, afterAt, sinceAt });
+  return progressOf(start, samples, next, { now, everyMin, ended });
 }
 
 /** The newest reading: `readingAt` (the latest sample, else the Start), or a later window's Before when it
@@ -248,35 +288,37 @@ function lastReadAt(rows: readonly ProgressRow[], readingAt: Date): Date {
   return new Date(Math.max(readingAt.getTime(), ...befores));
 }
 
-/** A window's After has a row and the next window's Before has none yet (D160). */
-const betweenWindowsNow = (rows: readonly ProgressRow[]) =>
-  rows.some(
-    (r) =>
-      isBetween(r) &&
-      r.phase === "after" &&
-      !rows.some((x) => isBetween(x) && x.phase === "before" && x.window === (r.window ?? 1) + 1),
-  );
+interface ProgressOptions {
+  now: Date;
+  everyMin: number;
+  windowMin: number;
+}
+
+/** The public event's windows in order (D160); none when it is not public. */
+export async function progressWindows(db: Db, eventId: number): Promise<EventWindow[]> {
+  const [event] = await db
+    .select({ id: events.id, beforeAt: events.beforeAt, afterAt: events.afterAt })
+    .from(events)
+    .where(and(eq(events.id, eventId), publicEvent));
+  return event ? getEventWindows(db, event) : [];
+}
 
 /** `eventProgressOf` over a fresh read of the rows. */
 export async function eventProgress(
   db: Db,
   eventId: number,
-  options: { now: Date; everyMin: number },
+  options: ProgressOptions,
 ): Promise<EventProgress | null> {
-  return eventProgressOf(await progressRows(db, eventId), options);
+  const windows = await progressWindows(db, eventId);
+  return eventProgressOf(await progressRows(db, eventId), { ...options, windows });
 }
 
 /** The figures of the readings so far; the pulse and the standings are empty before the first one. */
 function progressOf(
   start: Slice,
   samples: Slice[],
-  next: EventProgress["next"],
-  {
-    now,
-    everyMin,
-    afterAt,
-    sinceAt,
-  }: { now: Date; everyMin: number; afterAt: Date; sinceAt: Date },
+  next: ReturnType<typeof dueReading>,
+  { now, everyMin, ended }: { now: Date; everyMin: number; ended: boolean },
 ): EventProgress {
   const latest = samples.at(-1);
   const pulse = serverPulse([start, ...samples], everyMin * 60_000);
@@ -285,12 +327,13 @@ function progressOf(
   const compared = pulse.filter((s) => s.kills !== null).length;
   return {
     live: next !== null,
+    ended,
     readings: samples.length,
     asOf: now,
     startAt: start.at,
     latestAt: latest?.at ?? null,
-    next,
-    overdue: next ? overdueSlot(now, everyMin, sinceAt, afterAt) : null,
+    next: next && { at: next.at, refreshAt: next.refreshAt },
+    overdue: next?.overdue ?? null,
     standings: rank,
     killsTotal,
     pulse,

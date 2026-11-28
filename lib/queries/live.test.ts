@@ -12,7 +12,7 @@ beforeAll(async () => {
 beforeEach(() => truncateAll(db));
 
 const at = (hhmm: string) => new Date(`2026-11-21T${hhmm}:00Z`);
-const EVERY = { everyMin: 15 };
+const EVERY = { everyMin: 15, windowMin: 45 };
 
 /** One event 12:00-16:00 with a Start, a sample per [time, kills of alliance 1, isFresh], optionally an End. */
 async function seedEvent(samples: [string, number, boolean?][], end: boolean) {

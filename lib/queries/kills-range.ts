@@ -8,7 +8,7 @@
 import { and, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 
-import { rankBy } from "../compute";
+import { endReadAt, rankBy } from "../compute";
 import type { Db } from "../db";
 import type { SnapshotPhase } from "../repo";
 import { allianceSnapshots, events, memberSnapshots, snapshots } from "../schema";
@@ -23,14 +23,15 @@ export interface RangeRead {
   /** The snapshot row's id. */
   id: number;
   kind: SnapshotPhase;
-  /** A sample's slot; the event's before_at or after_at for its Start or End. */
+  /** A sample's slot; the event's before_at for its Start; for its End, after_at or an early End's own time. */
   at: Date;
   window: number;
   /** With an alliance: it has a fresh row that was read here. Without: at least one alliance has. */
   usable: boolean;
 }
 
-const slotKey = (at: Date) => `${at.toISOString().slice(0, 16)}Z`;
+/** A slot's key in the URL. */
+export const slotKey = (at: Date) => `${at.toISOString().slice(0, 16)}Z`;
 
 /** The public event's Start, samples and End in time order, with whether `unionId` (else any alliance) was
  * read at each; a reading still running and the rows between windows are left out. Null for an event that
@@ -51,6 +52,8 @@ export async function rangeReads(
       phase: snapshots.phase,
       slotAt: snapshots.slotAt,
       window: snapshots.windowN,
+      startedAt: snapshots.startedAt,
+      finishedAt: snapshots.finishedAt,
       usable: sql<boolean>`coalesce(bool_or(${allianceSnapshots.isFresh} and ${allianceSnapshots.error} is null), false)`,
     })
     .from(snapshots)
@@ -73,7 +76,11 @@ export async function rangeReads(
   return rows
     .map((r) => {
       const at =
-        r.phase === "before" ? event.beforeAt : r.phase === "after" ? event.afterAt : r.slotAt;
+        r.phase === "before"
+          ? event.beforeAt
+          : r.phase === "after"
+            ? endReadAt(event.afterAt, r)
+            : r.slotAt;
       const key =
         r.phase === "before" ? "start" : r.phase === "after" ? "end" : slotKey(at as Date);
       return { key, id: r.id, kind: r.phase, at: at as Date, window: r.window, usable: r.usable };
@@ -88,24 +95,56 @@ const KEY = z.union([
 ]);
 const PARAMS = z.object({ [RANGE_PARAMS.from]: KEY, [RANGE_PARAMS.to]: KEY });
 
+/** The event has no End yet: its last reading is not the last one it will have. */
+export const isRunning = (reads: readonly RangeRead[]) => reads.at(-1)?.kind !== "after";
+
+/** The reading a range to the End runs to: the End, or while there is none the newest usable reading after
+ * the Start (the newest at all when none is usable). */
+export const latestRead = (reads: readonly RangeRead[]): RangeRead | undefined =>
+  (isRunning(reads) ? reads.findLast((r) => r.kind === "sample" && r.usable) : undefined) ??
+  reads.at(-1);
+
+/** The readings a range covers. `toKey`: the later one as the URL keeps it. While the event runs that is
+ * `end` for the newest reading, or a slot still ahead, so the same address moves on with each new reading. */
+export interface PickedRange {
+  from: RangeRead;
+  to: RangeRead;
+  toKey: string;
+}
+
+/** The URL's later reading. `end`: `latestRead`. A slot that was read: that one. A slot that was not (still
+ * ahead, missed, or after an early End): the newest usable reading before it. */
+function pickTo(reads: readonly RangeRead[], key: string): Omit<PickedRange, "from"> | null {
+  const latest = latestRead(reads);
+  if (!latest) return null;
+  if (key === "end") return { to: latest, toKey: key };
+  const exact = reads.find((r) => r.key === key);
+  if (exact) return { to: exact, toKey: key };
+  const slot = Date.parse(key);
+  const to = reads.findLast((r) => r.usable && r.at.getTime() <= slot);
+  if (!to) return null;
+  const ahead = isRunning(reads) && (reads.at(-1) as RangeRead).at.getTime() < slot;
+  return { to, toKey: ahead ? key : to.key };
+}
+
 /**
- * The two readings the URL names, from earlier to later; else the first and the last reading (Start to End,
- * or to the newest reading while the event runs). Null with fewer than two readings.
+ * The two readings the URL names, from earlier to later; else the first reading and the End, or the newest
+ * reading while the event runs. Null with fewer than two readings.
  */
 export function pickRange(
   reads: readonly RangeRead[],
   search: Record<string, unknown>,
-): { from: RangeRead; to: RangeRead } | null {
-  const [first, last] = [reads[0], reads.at(-1)];
+): PickedRange | null {
+  const [first, last] = [reads[0], latestRead(reads)];
   if (!first || !last || first === last) return null;
   const parsed = PARAMS.safeParse(search);
   if (parsed.success) {
-    const i = reads.findIndex((r) => r.key === parsed.data[RANGE_PARAMS.from]);
-    const j = reads.findIndex((r) => r.key === parsed.data[RANGE_PARAMS.to]);
-    const [from, to] = [reads[i], reads[j]];
-    if (from && to && i < j) return { from, to };
+    const from = reads.find((r) => r.key === parsed.data[RANGE_PARAMS.from]);
+    const picked = pickTo(reads, parsed.data[RANGE_PARAMS.to]);
+    if (from && picked && reads.indexOf(from) < reads.indexOf(picked.to))
+      return { from, ...picked };
   }
-  return { from: first, to: last };
+  return { from: first, to: last, toKey: "end" };
 }
 
 /** The usable reading nearest in time to `target` among `candidates`; the earlier one on a tie. */

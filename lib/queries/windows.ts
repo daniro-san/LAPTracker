@@ -66,3 +66,20 @@ export const memberStart = <M extends Measured>(
     start,
     between.map((m) => m.get(uid)),
   );
+
+/** Per member, what changed between the event's windows, so their change can leave it out (D160); null when a
+ * row between windows lacks them or was not read fresh: no change then. */
+export type MemberGaps = ReadonlyMap<number, { power: number; kills: number } | null>;
+
+export function memberGaps(
+  members: readonly { uid: number }[],
+  between: readonly BetweenMembers[],
+): MemberGaps {
+  const zero: Measured = { isFresh: true, totalPower: 0, totalKills: 0 };
+  return new Map(
+    members.map(({ uid }) => {
+      const { isFresh, totalPower, totalKills } = memberStart(zero, uid, between);
+      return [uid, isFresh ? { power: totalPower ?? 0, kills: totalKills ?? 0 } : null];
+    }),
+  );
+}

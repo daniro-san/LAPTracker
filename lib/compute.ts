@@ -11,6 +11,10 @@ export const RUN_STALE_AFTER_MS = 150_000;
 export const runAbandoned = (run: { status: string; startedAt: Date }, now: Date): boolean =>
   run.status === "running" && now.getTime() - run.startedAt.getTime() >= RUN_STALE_AFTER_MS;
 
+/** When an event's End was read: its time, or when it finished if it was run early from /admin. */
+export const endReadAt = (afterAt: Date, run: { startedAt: Date; finishedAt: Date | null }): Date =>
+  new Date(Math.min(afterAt.getTime(), (run.finishedAt ?? run.startedAt).getTime()));
+
 /** Measured from the start of the run; the route's maxDuration is 120 s (docs/decisions/D25). */
 export const RUN_DEADLINE_MS = 100_000;
 
