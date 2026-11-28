@@ -208,7 +208,7 @@ export function Chips({ data, words, state, dispatch }: Props) {
 
 /** The tapped member's sheet: their facts in words from the server and the link to their card. */
 export function MemberSheet({ data, words, state, dispatch }: Props) {
-  const d = state.selected === null ? undefined : data.dots[state.selected];
+  const d = [...data.dots, ...data.absent].find((m) => m.uid === state.selected);
   if (!d) return null;
   return (
     <Sheet

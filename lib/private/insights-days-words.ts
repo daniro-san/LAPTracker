@@ -38,7 +38,7 @@ export interface InsightsLevels {
   flowDay: string | null;
   kvk: string | null;
   kvkDay: string | null;
-  /** The KvK map's reading: "start", "end" or a sample's slot (ISO); null for End. */
+  /** The KvK map's reading: "start", "end" or a sample's slot (ISO); null for the newest. */
   reading: string | null;
 }
 

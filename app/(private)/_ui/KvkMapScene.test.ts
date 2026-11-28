@@ -87,9 +87,30 @@ describe("the KvK map scene (issue 817)", () => {
     expect(findOf(data.dots, "ED")).toEqual([2]);
     expect(findOf(data.dots, " ")).toEqual([]);
     const found = step(START, { type: "find", i: 2 });
-    expect(found.selected).toBe(2);
+    expect(found.selected).toBe(3);
     expect(found.view).toMatchObject({ level: "city", cx: 452, cy: 640 });
     expect(render(found)).toMatch(/<dialog[^]*Cedar/);
+  });
+
+  it("keeps the member, zoom and filters when a new reading changes the list or did not read them", () => {
+    const cedar = step(START, { type: "band", value: "more" }, { type: "find", i: 2 });
+    const show = (next: typeof data) =>
+      renderToStaticMarkup(
+        createElement(SceneView, { data: next, words, state: cedar, dispatch: () => undefined }),
+      );
+    const moved = show({ ...data, dots: data.dots.slice(1) });
+    expect(moved).toMatch(/<dialog[^]*Cedar/);
+    expect(moved).toContain('data-level="city"');
+    const [gone] = data.dots.filter((d) => d.uid === 3);
+    const absent = [
+      {
+        ...(gone as (typeof data.dots)[number]),
+        facts: [["Place", "not read at this time"]] as [string, string][],
+      },
+    ];
+    const unread = show({ ...data, dots: data.dots.filter((d) => d.uid !== 3), absent });
+    expect(unread).toMatch(/<dialog[^]*Cedar[^]*not read at this time/);
+    expect(cedar.filters.band).toEqual(["more"]);
   });
 
   it("lists a member's facts in the sheet with the link to their card", () => {

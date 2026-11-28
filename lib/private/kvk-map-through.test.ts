@@ -2,6 +2,7 @@
 // own row, aligned by uid, for the own alliance only and never from a daily read; a missing place is "not
 // read"; kills since Start and since the previous reading. Against a real Postgres (PGlite) where it reads.
 // Invented names and places only.
+import { eq, inArray } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import type { Db } from "../db";
@@ -33,6 +34,7 @@ describe("kvkMapThrough", () => {
   const ev = {
     at: AT,
     endAt: END_AT,
+    live: null,
     readings: [
       { kind: "start" as const, at: AT, members: [m(1, 100, 1_000), m(2, 50, 500)] },
       {
@@ -67,8 +69,17 @@ describe("kvkMapThrough", () => {
   it("shows no marker for a member with no place, and opens on the End for an unknown reading", () => {
     const sample = kvkMapThrough(ev, slot("14:15"), null);
     expect(sample.dots.map((d) => [d.uid, d.gain])).toEqual([[1, 20]]);
-    expect(sample.through?.notRead).toEqual(["Invented 2"]);
+    expect(sample.through?.notRead).toEqual([{ uid: 2, name: "Invented 2" }]);
     expect(kvkMapThrough(ev, slot("09:00"), null).through?.chosen).toBe(3);
+  });
+
+  it("shows the other alliances' daily centres at the newest reading only", () => {
+    const more = { clusters: [{ tag: "RIV", members: 3, x: 1, y: 1 }], clustersAt: AT };
+    expect(kvkMapThrough(ev, null, null, [], more).clusters).toHaveLength(1);
+    expect(kvkMapThrough(ev, slot("14:15"), null, [], more)).toMatchObject({
+      clusters: [],
+      clustersAt: null,
+    });
   });
 
   it("keeps the shield scan from before the KvK to the End: no other reading has one", () => {
@@ -165,14 +176,30 @@ describe("kvkMapView at a reading", () => {
     return snap?.id ?? 0;
   }
 
-  const view = (reading: string) =>
+  const view = (reading: string | null, now = "2026-11-22T00:00:00Z") =>
     kvkMapView(
       db,
       { workspaceId, unionId: OURS } as WorkspaceAccess,
-      new Date("2026-11-22T00:00:00Z"),
+      new Date(now),
       "UTC",
+      { windowMin: 45, everyMin: 15 },
       reading,
     );
+  /** Takes the fixture's End away: the KvK is still running. */
+  async function noEnd() {
+    const [end] = await db
+      .select({ id: snapshots.id })
+      .from(snapshots)
+      .where(eq(snapshots.phase, "after"));
+    const id = end?.id ?? 0;
+    const rows = db
+      .select({ id: allianceSnapshots.id })
+      .from(allianceSnapshots)
+      .where(eq(allianceSnapshots.snapshotId, id));
+    await db.delete(memberSnapshots).where(inArray(memberSnapshots.allianceSnapshotId, rows));
+    await db.delete(allianceSnapshots).where(eq(allianceSnapshots.snapshotId, id));
+    await db.delete(snapshots).where(eq(snapshots.id, id));
+  }
   const placesAt = async (reading: string) =>
     (await view(reading))?.dots.map((d) => [d.uid, d.x, d.y, d.gain]);
 
@@ -211,7 +238,8 @@ describe("kvkMapView at a reading", () => {
       memberX: [501, null] as number[],
       memberY: [701, null] as number[],
     });
-    const notRead = async (time: string) => (await view(slot(time)))?.through?.notRead;
+    const notRead = async (time: string) =>
+      (await view(slot(time)))?.through?.notRead.map((m) => m.name);
     for (const time of ["14:15", "14:30", "14:45"]) {
       expect(await placesAt(slot(time))).toEqual([]);
       expect(await notRead(time)).toEqual(["Invented 1", "Invented 2"]);
@@ -241,5 +269,59 @@ describe("kvkMapView at a reading", () => {
       [402, 5],
     ]);
     expect(await placesAt(slot("14:15"))).toEqual([]);
+  });
+
+  it("shows a running KvK with only its Start, and stops once a late End is no longer waited for", async () => {
+    await noEnd();
+    const map = await view(null, slot("14:05"));
+    expect(map?.through).toMatchObject({ live: true, startRead: true, chosen: 0 });
+    expect(map?.dots.map((d) => [d.uid, d.x, d.gain])).toEqual([
+      [1, 401, 0],
+      [2, 402, 0],
+    ]);
+    expect(map?.refresh?.at).toEqual(new Date("2026-11-21T14:16:00Z"));
+    expect(await view(null, slot("16:59"))).not.toBeNull();
+    expect(await view(null, slot("17:00"))).toBeNull();
+  });
+
+  it("opens a KvK mid-event on its newest sample, never on an older place, and keeps a chosen one", async () => {
+    await noEnd();
+    await sample("14:15", OURS, [1, 2]);
+    expect(await view(null, slot("14:20"))).toMatchObject({
+      endAt: new Date(slot("14:15")),
+      through: { live: true, chosen: 1, notRead: [] },
+    });
+    // The newest reading missed the alliance: nobody is shown where 14:15 saw them.
+    await sample("14:30", THEIRS, [7]);
+    const newest = await view(null, slot("14:35"));
+    expect(newest?.dots).toEqual([]);
+    expect(newest?.through?.notRead.map((m) => m.uid)).toEqual([1, 2]);
+    const chosen = await view(slot("14:15"), slot("14:35"));
+    expect(chosen?.through?.chosen).toBe(1);
+    expect(chosen?.dots.map((d) => d.x)).toEqual([501, 502]);
+  });
+
+  it("opens on an early End as soon as it is stored", async () => {
+    await sample("14:15", OURS, [1, 2]);
+    // The End is stored and its time (16:00) has not come.
+    const map = await view(null, slot("14:40"));
+    expect(map?.through).toMatchObject({ live: false, chosen: 2 });
+    expect(map?.dots.map((d) => [d.x, d.gain])).toEqual([
+      [401, 100],
+      [402, 100],
+    ]);
+    expect(map?.refresh).toBeNull();
+  });
+
+  it("shows a running KvK whose Start missed the alliance, with no kills since Start", async () => {
+    await noEnd();
+    await db.update(allianceSnapshots).set({ isFresh: false });
+    await sample("14:15", OURS, [1, 2]);
+    const map = await view(null, slot("14:20"));
+    expect(map?.through?.startRead).toBe(false);
+    expect(map?.dots.map((d) => [d.x, d.gain])).toEqual([
+      [501, null],
+      [502, null],
+    ]);
   });
 });

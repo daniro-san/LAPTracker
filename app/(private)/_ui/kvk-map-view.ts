@@ -26,13 +26,10 @@ const NAME_MAX = 30;
 export type Mark = KillBand | "unknown";
 export type Shield = ShieldSuggestion;
 
-export interface SceneDot {
+/** A member as the sheet shows them. */
+export interface SceneMember {
+  uid: number;
   name: string;
-  x: number;
-  y: number;
-  band: Mark;
-  shield: Shield;
-  ring: Ring | null;
   /** The detail sheet's rows, label then value, in words. */
   facts: [string, string][];
   /** Through the KvK, one row per reading: reading, place or "not read", kills gained, might change. */
@@ -41,9 +38,19 @@ export interface SceneDot {
   href: string;
 }
 
+export interface SceneDot extends SceneMember {
+  x: number;
+  y: number;
+  band: Mark;
+  shield: Shield;
+  ring: Ring | null;
+}
+
 export interface SceneData {
   /** In name order: the readout's order, so `data-at` matches it. */
   dots: SceneDot[];
+  /** Members not read at this time: no marker, after the dots in the readout, and the sheet when chosen. */
+  absent: SceneMember[];
   castle: { x: number; y: number } | null;
   /** Near, mid and far round the castle point, each with its outer distance and its count in words. */
   rings: { ring: Ring; radius: number; label: string }[];
@@ -74,7 +81,7 @@ export interface SceneState {
   view: View;
   layers: Layers;
   filters: Filters;
-  /** The member whose sheet is open, by index in `dots`. */
+  /** The member whose sheet is open, by uid, so it stays theirs when the reading changes. */
   selected: number | null;
 }
 
@@ -90,6 +97,8 @@ export type Box = { x: number; y: number; w: number; h: number };
 
 /** The square that holds `points` with the plot's margin round it. */
 function frameOf(points: { x: number; y: number }[]): Frame {
+  // Nobody placed, no castle point and no other alliance: the whole map.
+  if (points.length === 0) return { cx: 500, cy: 500, span: 1000 };
   const xs = points.map((p) => p.x);
   const ys = points.map((p) => p.y);
   const [x1, x2, y1, y2] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
@@ -209,11 +218,11 @@ export function sceneStep(data: SceneData, s: SceneState, a: SceneAction): Scene
     case "pan":
       return { ...s, view: panned(s.view, a.dx, a.dy) };
     case "pick":
-      return { ...s, selected: a.i };
+      return { ...s, selected: data.dots[a.i]?.uid ?? null };
     case "find": {
       const d = data.dots[a.i] as SceneDot;
       const span = Math.max(CLOSEST, Math.min(homeOf(data).span, FIND_SPAN));
-      return { ...s, selected: a.i, view: { level: "city", cx: d.x, cy: d.y, span } };
+      return { ...s, selected: d.uid, view: { level: "city", cx: d.x, cy: d.y, span } };
     }
     case "close":
       return { ...s, selected: null };

@@ -96,7 +96,10 @@ const signed = (n: number, language: string) =>
   `${n > 0 ? "+" : n < 0 ? "−" : ""}${compact(Math.abs(n), language)}`;
 
 /** A member's timeline rows: reading, place (or "not read at this time"), kills gained, might change. */
-function timelineOf(d: KvkMapDot, { map, t, language, zone }: Ctx): SceneDot["timeline"] {
+function timelineOf(
+  d: Pick<KvkMapDot, "uid">,
+  { map, t, language, zone }: Ctx,
+): SceneDot["timeline"] {
   const dash = "—";
   return (map.through?.steps.get(d.uid) ?? []).map((s) => [
     readingLabel(s, t, zone),
@@ -112,8 +115,16 @@ function timelineOf(d: KvkMapDot, { map, t, language, zone }: Ctx): SceneDot["ti
 export function sceneOf(ctx: Ctx, slug: string): SceneData {
   const { map, t, language } = ctx;
   const n = map.dots.length;
+  const card = (uid: number) => `/w/${slug}/members?m=${uid}`;
   return {
+    absent: (map.through?.notRead ?? []).map((m) => ({
+      ...m,
+      facts: [[t["insights.map.sheet.place"], t["insights.map.notRead"]]],
+      timeline: timelineOf(m, ctx),
+      href: card(m.uid),
+    })),
     dots: map.dots.map((d) => ({
+      uid: d.uid,
       name: d.name,
       x: d.x,
       y: d.y,
@@ -122,7 +133,7 @@ export function sceneOf(ctx: Ctx, slug: string): SceneData {
       ring: d.ring,
       facts: factsOf(d, ctx),
       timeline: timelineOf(d, ctx),
-      href: `/w/${slug}/members?m=${d.uid}`,
+      href: card(d.uid),
     })),
     castle: map.castle,
     rings: (map.bands ?? []).map((b) => ({

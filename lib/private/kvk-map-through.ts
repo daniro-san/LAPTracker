@@ -21,11 +21,15 @@ export interface KvkStep {
 }
 
 export interface KvkThrough {
+  /** The KvK is still running: the newest reading is the default, not an End. */
+  live: boolean;
+  /** The alliance's Start was read: the baseline of kills since Start. */
+  startRead: boolean;
   /** Start, the samples, End; `key` is the address's `reading`. */
   readings: { kind: EventReading["kind"]; at: Date; key: string }[];
   chosen: number;
   /** The event's members with no place at the chosen reading, in name order. */
-  notRead: string[];
+  notRead: { uid: number; name: string }[];
   /** Per uid: kills gained since their previous reading, at the chosen one. */
   sincePrev: Map<number, number | null>;
   /** Per uid: one step per reading. */
@@ -55,7 +59,7 @@ function stepsOf(readings: EventReading[], at: (ReadingMember | undefined)[]): K
   });
 }
 
-/** The reading `key` names (End when it names none): its places, as the map draws them, and the steps. */
+/** The reading `key` names (the newest when it names none: the End once it is stored): its places, as the map draws them, and the steps. */
 export function throughOf(
   ev: EventReadings,
   key: string | null,
@@ -85,11 +89,13 @@ export function throughOf(
   return {
     places: { at: ev.at, endAt: ev.endAt, places, unplaced: members.length - places.length },
     through: {
+      live: ev.live !== null,
+      startRead: (readings[0]?.members ?? null) !== null,
       readings: readings.map((r) => ({ kind: r.kind, at: r.at, key: readingKey(r) })),
       chosen,
       notRead: [...names]
-        .flatMap(([uid, name]) => (placed.has(uid) ? [] : [name]))
-        .sort((a, b) => a.localeCompare(b)),
+        .flatMap(([uid, name]) => (placed.has(uid) ? [] : [{ uid, name }]))
+        .sort((a, b) => a.name.localeCompare(b.name)),
       sincePrev: new Map([...steps].map(([uid, s]) => [uid, s[chosen]?.gain ?? null])),
       steps,
     },

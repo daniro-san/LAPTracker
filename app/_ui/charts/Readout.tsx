@@ -35,6 +35,8 @@ function Provide({ at, go, part }: { at: number; go: (i: number) => void; part: 
 }
 
 export interface ReadoutItem {
+  /** Set when the items may change under the reader (the KvK map's members): the choice follows its id. */
+  id?: number;
   /** "11:00–11:15", the column's name. */
   label: string;
   /** "10.2K kills · 5 alliances": its numbers with their units and what they are out of. */
@@ -51,6 +53,34 @@ export function atOf(hash: string, id: string, count: number): number | null {
   return Number.isInteger(i) && i >= 0 && i < count ? i : null;
 }
 
+/** The chosen column: where its id is now, else the position it was chosen at, inside the items. */
+export function placeOf(
+  items: ReadoutItem[],
+  picked: { at: number; id: number | undefined },
+): number {
+  if (picked.id === undefined) return picked.at;
+  const now = items.findIndex((x) => x.id === picked.id);
+  return now >= 0 ? now : Math.max(0, Math.min(items.length - 1, picked.at));
+}
+
+/** The chosen column, restored from the fragment, and the step that chooses another. */
+function useChoice(id: string, items: ReadoutItem[], initial: number) {
+  const [picked, setPicked] = useState({ at: initial, id: items[initial]?.id });
+  const at = placeOf(items, picked);
+  /** How many items there were when the fragment was last read. */
+  const restored = useRef<number | null>(null);
+  useEffect(() => {
+    // Read on arrival and when the number of items changes; for items with an id, on arrival only, since the
+    // fragment names a position and theirs can change.
+    const byId = items.some((x) => x.id !== undefined);
+    if (restored.current !== null && (byId || restored.current === items.length)) return;
+    restored.current = items.length;
+    const from = atOf(window.location.hash, id, items.length);
+    if (from !== null) setPicked({ at: from, id: items[from]?.id });
+  }, [id, items]);
+  return [at, (i: number) => setPicked({ at: i, id: items[i]?.id })] as const;
+}
+
 export function Readout(props: {
   /** Unique on the page: the fragment's name. */
   id: string;
@@ -64,13 +94,9 @@ export function Readout(props: {
   after?: ReactNode;
 }) {
   const { id, items } = props;
-  const [at, setAt] = useState(props.initial);
+  const [at, choose] = useChoice(id, items, props.initial);
   const box = useRef<HTMLDivElement>(null);
   const moved = useRef(false);
-  useEffect(() => {
-    const from = atOf(window.location.hash, id, items.length);
-    if (from !== null) setAt(from);
-  }, [id, items.length]);
   useEffect(() => {
     for (const el of box.current?.querySelectorAll<HTMLElement>("[data-at]") ?? [])
       el.setAttribute("aria-current", String(el.dataset.at === String(at)));
@@ -85,7 +111,7 @@ export function Readout(props: {
   }, [at, id]);
   const go = (i: number) => {
     moved.current = true;
-    setAt(Math.max(0, Math.min(items.length - 1, i)));
+    choose(Math.max(0, Math.min(items.length - 1, i)));
   };
   const item = items[at];
   // A tap on a column is a shortcut to it; the steps below are the keyboard's and the screen reader's way.

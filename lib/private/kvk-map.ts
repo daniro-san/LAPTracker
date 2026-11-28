@@ -16,6 +16,7 @@ import { z } from "zod";
 
 import { dayIn } from "../calendar-time";
 import type { Db } from "../db";
+import { END_WAIT_MS, nextReading } from "../live";
 import { recordFailure } from "../repo/auth-attempts";
 import { eventReadings, type EventEndPlaces, type EventReadings } from "../repo/event-readings";
 import { mapClusters, type MapCluster } from "../repo/map-clusters";
@@ -40,6 +41,9 @@ export const MAP_MAX = 999;
 
 /** The map shows the newest KvK of about the KvK card's month (KVK_EVENTS Saturdays). */
 const SINCE_MS = KVK_EVENTS * 7 * 86_400_000;
+
+/** One tick: a late End may still come this long after its window. */
+const TICK_EVERY_MS = 15 * 60_000;
 
 /** "none": no kills gained; "fewer": up to the gainers' median; "more": above it. */
 export type KillBand = "none" | "fewer" | "more";
@@ -97,6 +101,8 @@ export interface KvkMap {
   clustersAt: Date | null;
   /** The event's readings and the chosen one; null on a map of the End read alone. */
   through: KvkThrough | null;
+  /** While the KvK runs: when the page looks for a new reading, from when it was rendered. */
+  refresh: { at: Date; renderedAt: Date } | null;
 }
 
 const byName = (a: string, b: string) => a.localeCompare(b);
@@ -198,13 +204,14 @@ export function kvkMapOf(
     clusters: more.clusters ?? [],
     clustersAt: more.clustersAt ?? null,
     through: null,
+    refresh: null,
   };
 }
 
 /**
- * The map at the reading `key` names (End when it names none): the dots at that reading's places, with
- * kills gained since Start. No event reading stores a shield: only the End keeps the newest scan before
- * that KvK, shown with its own "as of".
+ * The map at the reading `key` names (the newest when it names none): the dots at that reading's places,
+ * with kills gained since Start. No event reading stores a shield: only the End keeps the newest scan before
+ * that KvK, shown with its own "as of". The other alliances' daily centres show at the newest reading only.
  */
 export function kvkMapThrough(
   ev: EventReadings,
@@ -215,12 +222,16 @@ export function kvkMapThrough(
 ): KvkMap {
   const { places, through } = throughOf(ev, key);
   const atEnd = through.readings[through.chosen]?.kind === "end";
-  return { ...kvkMapOf(places, castle, atEnd ? readings : [], more), through };
+  const newest = through.chosen === through.readings.length - 1;
+  const beside = newest ? more : { ...more, clusters: [], clustersAt: null };
+  return { ...kvkMapOf(places, castle, atEnd ? readings : [], beside), through };
 }
 
 /**
- * The workspace's own alliance's map as of `now` at the reading `reading` names (End by default); null with
- * no KvK End read in the last month. The shields are each member's newest reading from that KvK's raid:
+ * The workspace's own alliance's map as of `now` at the reading `reading` names: by default the newest of a
+ * running KvK, else the End of the newest finished one; null with neither in the last month. `windowMin` is
+ * SNAPSHOT_WINDOW_MIN (how long a late End is waited for, with one tick more, as `homeEvent`), `everyMin`
+ * SAMPLE_EVERY_MIN. The shields are each member's newest reading from that KvK's raid:
  * Friday's night read to KvK's start (`zone` is ST); there is no shield reading per event reading.
  */
 export async function kvkMapView(
@@ -228,13 +239,17 @@ export async function kvkMapView(
   access: WorkspaceAccess,
   now: Date,
   zone: string,
+  { windowMin, everyMin }: { windowMin: number; everyMin: number },
   reading: string | null = null,
 ): Promise<KvkMap | null> {
+  const when = {
+    since: new Date(now.getTime() - SINCE_MS),
+    now,
+    endWaitMs: windowMin * 60_000 + TICK_EVERY_MS,
+  };
   const [end, castle, settings] = await Promise.all([
     // KvKs only: never an Origin of Chaos (#877, as #806).
-    eventReadings(db, access.unionId, new Date(now.getTime() - SINCE_MS), (at) =>
-      isKvkDay(dayIn(zone, at.getTime())),
-    ),
+    eventReadings(db, access.unionId, when, (at) => isKvkDay(dayIn(zone, at.getTime()))),
     castleOf(db, access.workspaceId),
     shieldSettingsOf(db, access.workspaceId),
   ]);
@@ -247,11 +262,16 @@ export async function kvkMapView(
     endOfDayReads(db, access.unionId, 1),
     mapClusters(db, access.unionId, day),
   ]);
-  return kvkMapThrough(end, reading, castle, readings, {
+  const map = kvkMapThrough(end, reading, castle, readings, {
     roster: newest?.members ?? [],
     clusters: others.clusters,
     clustersAt: others.at,
   });
+  if (!end.live) return map;
+  // Past the wait for an End on time, a late one is looked for at the same interval.
+  const next = nextReading(now, everyMin, end.live.afterAt, end.endAt);
+  const at = next?.refreshAt ?? new Date(now.getTime() + END_WAIT_MS);
+  return { ...map, refresh: { at, renderedAt: now } };
 }
 
 const square = z.number().int().min(0).max(MAP_MAX);

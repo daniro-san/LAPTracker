@@ -1,10 +1,11 @@
 // One alliance's members at each reading of its newest scheduled event (D69, D163), for the officers' map:
 // Start, the samples, End. Event rows only, never a daily roster. lib/private passes its WorkspaceAccess's
 // own union id. Places never go to logs, analytics or AI.
-import { and, eq, inArray, isNull, ne, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNull, ne, sql } from "drizzle-orm";
 
 import type { Db } from "../db";
-import { allianceSnapshots, memberSnapshots, snapshots } from "../schema";
+import { allianceSnapshots, events, memberSnapshots, snapshots } from "../schema";
+import { phaseSnapshot } from "./snapshots";
 import { newestStartEnd, num } from "./workspace-rosters";
 
 /** A member placed by a scheduled event's End read (issue 791, D163): their name, where it saw them, their
@@ -100,9 +101,12 @@ export interface EventReading {
 
 export interface EventReadings {
   at: Date;
+  /** The newest reading's time: the End's, once it is stored. */
   endAt: Date;
-  /** Start, the samples in slot order, End. */
+  /** Start, the samples in slot order, and the End once it is stored. */
   readings: EventReading[];
+  /** While the event runs (no End stored yet): when its End is due. Null for a finished event. */
+  live: { afterAt: Date } | null;
 }
 
 /** The Start's and End's members, per row id, with their places from that row's raw_json. */
@@ -181,29 +185,98 @@ async function sampleReadings(db: Db, eventId: number, unionId: number): Promise
 }
 
 /**
- * The alliance's readings through the event `newestStartEnd` picks; null when there is none. Four
- * statements, the last three bounded to that event and this alliance (D149).
+ * The newest public scheduled event of the alliance that is running at `now`: its Start has finished, no End
+ * has (a failed End also ends it), and its End is at most `endWaitMs` late. Unlike `newestStartEnd`, it needs
+ * no usable row of the alliance: `startId` is null when its Start row is missing, failed or stale.
+ */
+async function runningEvent(
+  db: Db,
+  unionId: number,
+  { now, endWaitMs }: { now: Date; endWaitMs: number },
+  keep: (at: Date) => boolean,
+) {
+  const rows = await db
+    .select({
+      eventId: events.id,
+      at: events.eventAtUtc,
+      afterAt: events.afterAt,
+      startAt: snapshots.startedAt,
+      startId: allianceSnapshots.id,
+    })
+    .from(events)
+    .innerJoin(
+      snapshots,
+      and(
+        eq(snapshots.eventId, events.id),
+        eq(snapshots.phase, "before"),
+        ne(snapshots.status, "running"),
+        phaseSnapshot,
+      ),
+    )
+    .leftJoin(
+      allianceSnapshots,
+      and(
+        eq(allianceSnapshots.snapshotId, snapshots.id),
+        eq(allianceSnapshots.unionId, unionId),
+        eq(allianceSnapshots.isFresh, true),
+        isNull(allianceSnapshots.error),
+      ),
+    )
+    .where(
+      and(
+        eq(events.manual, false),
+        eq(events.isTest, false),
+        ne(events.visibility, "admin"),
+        gt(events.afterAt, new Date(now.getTime() - endWaitMs)),
+        sql`${unionId} = any(${events.allianceIds})`,
+        sql`not exists (select 1 from snapshots e where e.event_id = ${events.id} and e.phase = 'after'
+          and not e.between_windows and e.status <> 'running')`,
+      ),
+    )
+    .orderBy(desc(events.eventAtUtc));
+  return rows.find((r) => keep(r.at)) ?? null;
+}
+
+/** The running event with no fresh End of the alliance yet, else the finished one `newestStartEnd` picks. */
+async function pickEvent(
+  db: Db,
+  unionId: number,
+  when: { since: Date; now: Date; endWaitMs: number },
+  keep: (at: Date) => boolean,
+) {
+  const [finished, running] = await Promise.all([
+    newestStartEnd(db, unionId, when.since, keep),
+    runningEvent(db, unionId, when, keep),
+  ]);
+  if (running && running.eventId !== finished?.eventId)
+    return { ...running, end: null, live: { afterAt: running.afterAt } };
+  return finished && { ...finished, end: { id: finished.endId, at: finished.endAt }, live: null };
+}
+
+/**
+ * The alliance's readings through its running event, else through its newest finished one; null when there
+ * is neither. A fresh End already stored makes the event finished, also an early one. The two picks, then
+ * three statements bounded to that event and this alliance (D149).
  */
 export async function eventReadings(
   db: Db,
   unionId: number,
-  since: Date,
+  when: { since: Date; now: Date; endWaitMs: number },
   keep: (at: Date) => boolean,
 ): Promise<EventReadings | null> {
-  const event = await newestStartEnd(db, unionId, since, keep);
+  const event = await pickEvent(db, unionId, when, keep);
   if (!event) return null;
-  const { at, eventId, startId, endId, startAt, endAt } = event;
+  const { at, eventId, startId, startAt, end, live } = event;
+  const ids = [startId, end?.id].filter((id) => typeof id === "number");
   const [sides, samples] = await Promise.all([
-    startEndMembers(db, [startId, endId]),
+    startEndMembers(db, ids),
     sampleReadings(db, eventId, unionId),
   ]);
-  return {
-    at,
-    endAt,
-    readings: [
-      { kind: "start", at: startAt, members: sides.get(startId) ?? null },
-      ...samples,
-      { kind: "end", at: endAt, members: sides.get(endId) ?? null },
-    ],
-  };
+  const start = startId === null ? undefined : sides.get(startId);
+  const readings: EventReading[] = [
+    { kind: "start", at: startAt, members: start ?? null },
+    ...samples,
+  ];
+  if (end) readings.push({ kind: "end", at: end.at, members: sides.get(end.id) ?? null });
+  return { at, endAt: readings.at(-1)?.at ?? startAt, readings, live };
 }

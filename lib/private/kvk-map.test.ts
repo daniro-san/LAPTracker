@@ -25,6 +25,7 @@ import type { WorkspaceAccess } from "./access";
 import { kvkMapOf, kvkMapView } from "./kvk-map";
 
 const AT = new Date("2026-11-21T14:00:00Z");
+const CFG = { windowMin: 45, everyMin: 15 };
 const END_AT = new Date("2026-11-21T16:00:00Z");
 const place = (x: number, y: number, before: number | null, after: number | null) => ({
   uid: x * 1000 + y,
@@ -256,7 +257,7 @@ describe("kvkMapView and eventEndPlaces", () => {
       ]),
     ]);
     const access = { workspaceId: ids.ours, unionId: OURS } as WorkspaceAccess;
-    const map = await kvkMapView(db, access, new Date("2026-11-22T00:00:00Z"), "UTC");
+    const map = await kvkMapView(db, access, new Date("2026-11-22T00:00:00Z"), "UTC", CFG);
     const shieldAt = new Date("2026-11-20T23:40:00Z");
     expect(map?.dots).toEqual([
       {
@@ -335,6 +336,7 @@ describe("kvkMapView and eventEndPlaces", () => {
           { workspaceId: ids.ours, unionId: OURS } as WorkspaceAccess,
           NOW,
           "UTC",
+          CFG,
         )
       )?.at,
     ).toEqual(AT);
@@ -343,7 +345,9 @@ describe("kvkMapView and eventEndPlaces", () => {
   it("shows the KvK when an Origin of Chaos is newer, and no map when only that is in range (#877)", async () => {
     await kvk(new Date("2026-12-05T00:10:00Z"));
     const access = { workspaceId: ids.ours, unionId: OURS } as WorkspaceAccess;
-    expect((await kvkMapView(db, access, new Date("2026-12-06T00:00:00Z"), "UTC"))?.at).toEqual(AT);
-    expect(await kvkMapView(db, access, new Date("2026-12-20T00:00:00Z"), "UTC")).toBeNull();
+    expect(
+      (await kvkMapView(db, access, new Date("2026-12-06T00:00:00Z"), "UTC", CFG))?.at,
+    ).toEqual(AT);
+    expect(await kvkMapView(db, access, new Date("2026-12-20T00:00:00Z"), "UTC", CFG)).toBeNull();
   });
 });

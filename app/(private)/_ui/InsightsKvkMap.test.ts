@@ -87,6 +87,7 @@ describe("the KvK map card (issue 791, D163)", () => {
       {
         at: at("2026-11-21T14:00:00Z"),
         endAt: at("2026-11-21T16:00:00Z"),
+        live: null,
         readings: [
           { kind: "start", at: at("2026-11-21T14:00:00Z"), members: [member(1, "Alder", 400, 10)] },
           {
@@ -118,7 +119,56 @@ describe("the KvK map card (issue 791, D163)", () => {
       /Alder<\/span> · X 410, Y 410 · .* · \+5 kills since Start · \+5 since the previous reading/,
     );
     expect(html).toContain("Not read at this time (1)");
+    expect(html).toContain("Kills are counted from the Start reading (12:00 ST).");
+    expect(html).not.toContain("So far");
     expect(html).toMatch(/<details class="group\/set ph-no-capture/);
+  });
+});
+
+describe("the KvK map card while the KvK runs", () => {
+  const running = (key: string | null) => {
+    const at = new Date("2026-11-21T15:15:00Z");
+    const start = new Date("2026-11-21T14:00:00Z");
+    const map = kvkMapThrough(
+      {
+        at: start,
+        endAt: at,
+        live: { afterAt: new Date("2026-11-21T16:00:00Z") },
+        readings: [
+          { kind: "start", at: start, members: null },
+          { kind: "sample", at, members: null },
+        ],
+      },
+      key,
+      null,
+    );
+    const levels = levelsOf(key ? { reading: key } : {});
+    return renderToStaticMarkup(
+      createElement(KvkMapCard, {
+        map,
+        nav: { ...nav, levels },
+        slug: "alpha",
+        t: WORKSPACE_DICTIONARIES.en,
+        language: "en",
+      }),
+    );
+  };
+
+  it("says how far it goes and that the Start is missing, and draws the plot with nobody placed", () => {
+    const html = running(null);
+    expect(html).toContain("So far, as of 13:15 server time (ST).");
+    expect(html).toContain("This alliance’s Start was not read");
+    expect(html).toContain('data-level="fit"');
+    expect(html).not.toMatch(/NaN|Infinity/);
+    expect(html).not.toContain("Latest reading");
+  });
+
+  it("offers the way back to the newest reading when the address names one", () => {
+    const html = running("start");
+    expect(html).not.toContain("So far");
+    expect(html).toContain("Latest reading");
+    // The newest reading has an address of its own, so a shared link keeps it.
+    expect(html).toContain("reading=2026-11-21T15%3A15%3A00.000Z#insights-kvk-map");
   });
 });
 
