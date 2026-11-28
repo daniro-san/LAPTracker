@@ -109,6 +109,12 @@ describe("the castle and the fit view", () => {
     expect(empty).not.toMatch(/NaN|Infinity/);
   });
 
+  it("is not widened past the grid by another alliance's centre outside it", () => {
+    const far = { ...data, clusters: [{ label: "FAR · 9", x: 90_000, y: 90_000 }] };
+    expect(fitOf(far).span).toBeLessThan(1_500);
+    expect(markersOf(far, fitOf(far), START.filters).length).toBeGreaterThan(0);
+  });
+
   it("draws the castle under the members, in a layer that takes no tap", () => {
     const plot = plotOf(render(START));
     expect(plot).toMatch(/<svg[^>]*pointer-events-none[^>]*><g data-castle/);

@@ -120,10 +120,14 @@ export const everyone = (data: SceneData): (SceneDot | SceneAbsent)[] => [
 
 const padded = (range: number) => (Math.max(range, MIN_SPAN) * 100) / (100 - 2 * PAD);
 
-/** The fit view: centred on the castle, wide enough for every member and every other alliance's centre. */
+const inGrid = (n: number) => Math.min(GRID[1], Math.max(GRID[0], n));
+
+/** The fit view: centred on the castle, wide enough for every member and for the other alliances' centres
+ * inside the grid (one outside it would shrink the members to a point). */
 export function fitOf(data: SceneData): Frame {
   const { x, y } = data.castle;
-  const reach = [...data.dots, ...data.clusters].map((p) =>
+  const centres = data.clusters.map((c) => ({ x: inGrid(c.x), y: inGrid(c.y) }));
+  const reach = [...data.dots, ...centres].map((p) =>
     Math.max(Math.abs(p.x - x), Math.abs(p.y - y)),
   );
   return { cx: x, cy: y, span: padded(2 * Math.max(0, ...reach)) };
@@ -150,8 +154,6 @@ export const project =
     cx: 50 + ((x - f.cx) * 100) / f.span,
     cy: 50 - ((y - f.cy) * 100) / f.span,
   });
-
-const inGrid = (n: number) => Math.min(GRID[1], Math.max(GRID[0], n));
 
 /** The plot's edges in map squares, inside the grid, as the words under it name them. */
 export const edgesOf = (f: Frame) => ({
