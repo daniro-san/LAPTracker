@@ -4,7 +4,7 @@ import { T0 } from "../collector.test-helpers";
 import type { Db } from "../db";
 import { openTestDb } from "../db.test-helpers";
 import { claimTrackedSet, storeBoard } from "../repo/alliances";
-import { events, snapshots } from "../schema";
+import { allianceSnapshots, events, snapshots } from "../schema";
 import { allianceList, MORE_PER_PAGE, newestEventOf } from "./alliance-list";
 
 const DAY = "2026-11-19";
@@ -40,9 +40,13 @@ describe("allianceList (D133)", () => {
 });
 
 describe("newestEventOf (issue 898)", () => {
-  it("links the newest event that has run, never an upcoming one with no snapshot", async () => {
+  it("links the newest event that has run, never an upcoming one, a failed Start or a partial Start that did not read it", async () => {
     const id = 67_139_999;
-    const add = async (day: string, status?: "complete" | "partial" | "failed") => {
+    const add = async (
+      day: string,
+      status?: "complete" | "partial" | "failed",
+      read = status !== undefined,
+    ) => {
       const at = new Date(`${day}T14:00:00Z`);
       const [e] = await db
         .insert(events)
@@ -54,16 +58,29 @@ describe("newestEventOf (issue 898)", () => {
           afterAt: at,
         })
         .returning({ id: events.id });
-      if (status)
-        await db
+      if (status) {
+        const [snap] = await db
           .insert(snapshots)
-          .values({ eventId: (e as { id: number }).id, phase: "before", startedAt: at, status });
+          .values({ eventId: (e as { id: number }).id, phase: "before", startedAt: at, status })
+          .returning({ id: snapshots.id });
+        if (read)
+          await db.insert(allianceSnapshots).values({
+            snapshotId: (snap as { id: number }).id,
+            unionId: id,
+            source: "v1",
+            isFresh: true,
+            sourceUpdatedAt: at,
+            rawJson: {},
+          });
+      }
       return (e as { id: number }).id;
     };
     const ran = await add("2026-11-14", "partial");
     await add("2026-11-21", "failed");
     await add("2026-11-28");
+    await add("2026-11-29", "partial", false);
 
     expect(await newestEventOf(db, id)).toBe(ran);
+    expect(await newestEventOf(db, 1)).toBe(0);
   });
 });

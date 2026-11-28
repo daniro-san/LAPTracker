@@ -15,7 +15,7 @@ import {
   type AllianceLabel,
 } from "../repo/alliances";
 import { inEventWindow, serverDay, type ScheduleConfig } from "../schedule";
-import { events, snapshots } from "../schema";
+import { allianceSnapshots, events, snapshots } from "../schema";
 import { allianceBoard } from "../schema-alliances";
 import { dailyIds } from "../workspace-keys";
 import { phaseColumn, phaseSnapshot, publicEvent } from "./visibility";
@@ -99,26 +99,28 @@ export async function eventAllianceIds(db: Db, eventId: number): Promise<number[
   return row?.ids ?? [];
 }
 
-/** The newest public event that read this alliance (the alliance page's "In <event>" link) and has run: its
- * Start is complete or partial. An upcoming event lists its alliances before any reading; null when none did. */
-export async function newestEventOf(db: Db, unionId: number): Promise<number | null> {
+/** The newest public event whose Start (complete or partial) holds a row of this alliance: the alliance page's
+ * "In <event>" link. The event's planned list is not enough, a partial Start may not have read the alliance.
+ * 0 when none: the public cache keeps no null, so the answer is a number (`load` maps 0 to "no link"). */
+export async function newestEventOf(db: Db, unionId: number): Promise<number> {
   const [row] = await db
     .select({ id: events.id })
     .from(events)
     .where(
       and(
         publicEvent,
-        sql`${unionId} = ANY(${events.allianceIds})`,
         exists(
           db
             .select({ one: sql`1` })
             .from(snapshots)
+            .innerJoin(allianceSnapshots, eq(allianceSnapshots.snapshotId, snapshots.id))
             .where(
               and(
                 eq(snapshots.eventId, events.id),
                 phaseSnapshot,
                 eq(phaseColumn, "before"),
                 inArray(snapshots.status, ["complete", "partial"]),
+                eq(allianceSnapshots.unionId, unionId),
               ),
             ),
         ),
@@ -126,7 +128,7 @@ export async function newestEventOf(db: Db, unionId: number): Promise<number | n
     )
     .orderBy(desc(events.eventAtUtc))
     .limit(1);
-  return row?.id ?? null;
+  return row?.id ?? 0;
 }
 
 /** One alliance's row of its newest board, with that board's day; null when no board listed it. */

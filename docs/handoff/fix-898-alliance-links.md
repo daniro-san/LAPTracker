@@ -10,7 +10,7 @@
 - Tests: app/_ui/AllianceEventLinks.test.ts (both links, row target), app/_ui/EventLabel.test.ts (fallback label), lib/queries/alliance-list.test.ts (`newestEventOf` skips an upcoming event with no snapshot and a failed Start).
 
 ## Decisions
-- "Newest event that read the alliance" is the newest public event whose `alliance_ids` contains the alliance and whose Start snapshot is complete or partial, by `event_at_utc`.
+- "Newest event that read the alliance" is the newest public event whose Start snapshot is complete or partial and holds an `alliance_snapshots` row of the alliance (the planned `alliance_ids` is not enough). It returns 0 for none, because the public cache keeps no null, by `event_at_utc`.
 - "Alliance page" link lives in `AllianceLinks`, which only the event alliance page uses, to keep the page function under the lint line limit.
 - Polish and Ukrainian use "Wydarzenie: {event}" / "Подія: {event}" for `inEvent` to avoid case inflection of event names.
 
