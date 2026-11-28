@@ -115,9 +115,9 @@ export const tr = {
     fought: "Savaşa katılım",
     foughtSoFar: "Şimdiye kadar savaşa katılım",
     foughtHelp:
-      "Başlangıç’ta ve Bitiş’te ittifakta olan Members. Kills saldırıda ve savunmada sayılır; vurulan bir üye çevrimdışıyken de Kills kazanabilir.",
+      "Başlangıç’ta ve Bitiş’te ittifakta olan Members. Kills saldırıda, savunmada ve takviyede sayılır; vurulan bir üye çevrimdışıyken de Kills kazanabilir.",
     foughtSoFarHelp:
-      "Başlangıç’ta ve son okumasında ittifakta olan Members. Kills saldırıda ve savunmada sayılır; vurulan bir üye çevrimdışıyken de Kills kazanabilir.",
+      "Başlangıç’ta ve son okumasında ittifakta olan Members. Kills saldırıda, savunmada ve takviyede sayılır; vurulan bir üye çevrimdışıyken de Kills kazanabilir.",
     withKills: "Kills kazanan Members",
     topShare: "İlk 5 Members’in Kills’i",
     topShareHelp:

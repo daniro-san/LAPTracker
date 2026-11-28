@@ -114,9 +114,9 @@ export const es = {
     fought: "Participación bélica",
     foughtSoFar: "Participación bélica hasta ahora",
     foughtHelp:
-      "Members que estaban en la alianza al Inicio y al Fin. Los Kills cuentan al atacar y al defender, así que un miembro atacado puede sumar Kills aunque esté desconectado.",
+      "Members que estaban en la alianza al Inicio y al Fin. Los Kills cuentan al atacar, al defender y al reforzar, así que un miembro atacado puede sumar Kills aunque esté desconectado.",
     foughtSoFarHelp:
-      "Members que estaban en la alianza al Inicio y en su última lectura. Los Kills cuentan al atacar y al defender, así que un miembro atacado puede sumar Kills aunque esté desconectado.",
+      "Members que estaban en la alianza al Inicio y en su última lectura. Los Kills cuentan al atacar, al defender y al reforzar, así que un miembro atacado puede sumar Kills aunque esté desconectado.",
     withKills: "Members que sumaron Kills",
     topShare: "Kills de los 5 mejores Members",
     topShareHelp:

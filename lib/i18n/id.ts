@@ -114,9 +114,9 @@ export const idID = {
     fought: "Partisipasi perang",
     foughtSoFar: "Partisipasi perang sejauh ini",
     foughtHelp:
-      "Members yang ada di aliansi di Awal dan di Akhir. Kills dihitung saat menyerang dan bertahan, jadi anggota yang diserang bisa mendapat Kills walau sedang offline.",
+      "Members yang ada di aliansi di Awal dan di Akhir. Kills dihitung saat menyerang, bertahan, dan memperkuat, jadi anggota yang diserang bisa mendapat Kills walau sedang offline.",
     foughtSoFarHelp:
-      "Members yang ada di aliansi di Awal dan di pembacaan terbarunya. Kills dihitung saat menyerang dan bertahan, jadi anggota yang diserang bisa mendapat Kills walau sedang offline.",
+      "Members yang ada di aliansi di Awal dan di pembacaan terbarunya. Kills dihitung saat menyerang, bertahan, dan memperkuat, jadi anggota yang diserang bisa mendapat Kills walau sedang offline.",
     withKills: "Members dengan Kills yang didapat",
     topShare: "Kills dari 5 Members teratas",
     topShareHelp:

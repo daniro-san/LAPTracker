@@ -115,9 +115,9 @@ export const de = {
     fought: "Beteiligung am Krieg",
     foughtSoFar: "Beteiligung am Krieg bisher",
     foughtHelp:
-      "Members, die bei Beginn und bei Ende in der Allianz waren. Kills zählen beim Angriff und bei der Verteidigung, daher kann ein getroffener Member auch offline Kills gewinnen.",
+      "Members, die bei Beginn und bei Ende in der Allianz waren. Kills zählen beim Angriff, bei der Verteidigung und beim Verstärken, daher kann ein getroffener Member auch offline Kills gewinnen.",
     foughtSoFarHelp:
-      "Members, die bei Beginn und bei ihrer letzten Messung in der Allianz waren. Kills zählen beim Angriff und bei der Verteidigung, daher kann ein getroffener Member auch offline Kills gewinnen.",
+      "Members, die bei Beginn und bei ihrer letzten Messung in der Allianz waren. Kills zählen beim Angriff, bei der Verteidigung und beim Verstärken, daher kann ein getroffener Member auch offline Kills gewinnen.",
     withKills: "Members mit gewonnenen Kills",
     topShare: "Kills der Top 5 Members",
     topShareHelp:

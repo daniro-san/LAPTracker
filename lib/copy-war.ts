@@ -7,10 +7,10 @@ export const warCopy = {
   foughtSoFar: "War turnout so far",
   /** Under the section's title: what the figures count. */
   foughtHelp:
-    "Members who were in the alliance at Start and at End. Kills count attacking and defending, so a member who is hit can gain kills while offline.",
+    "Members who were in the alliance at Start and at End. Kills count attacking, defending and reinforcing, so a member who is hit can gain kills while offline.",
   /** The help line while the title is `foughtSoFar`: there is no End yet. */
   foughtSoFarHelp:
-    "Members who were in the alliance at Start and at its latest reading. Kills count attacking and defending, so a member who is hit can gain kills while offline.",
+    "Members who were in the alliance at Start and at its latest reading. Kills count attacking, defending and reinforcing, so a member who is hit can gain kills while offline.",
   /** The first list: members with kills gained, as a share of the members in both reads. */
   withKills: "Members with kills gained",
   /** The second list: the alliance's five biggest kills gains, as a share of all its kills gained. */

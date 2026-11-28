@@ -111,9 +111,9 @@ export const vi = {
     fought: "Tham chiến",
     foughtSoFar: "Tham chiến đến nay",
     foughtHelp:
-      "Thành viên đã ở trong liên minh lúc Bắt đầu và lúc Kết thúc. Tiêu diệt được tính khi tấn công và phòng thủ, nên thành viên bị đánh vẫn có thể tăng tiêu diệt khi offline.",
+      "Thành viên đã ở trong liên minh lúc Bắt đầu và lúc Kết thúc. Tiêu diệt được tính khi tấn công, phòng thủ và tiếp viện, nên thành viên bị đánh vẫn có thể tăng tiêu diệt khi offline.",
     foughtSoFarHelp:
-      "Thành viên đã ở trong liên minh lúc Bắt đầu và ở lần đọc gần nhất. Tiêu diệt được tính khi tấn công và phòng thủ, nên thành viên bị đánh vẫn có thể tăng tiêu diệt khi offline.",
+      "Thành viên đã ở trong liên minh lúc Bắt đầu và ở lần đọc gần nhất. Tiêu diệt được tính khi tấn công, phòng thủ và tiếp viện, nên thành viên bị đánh vẫn có thể tăng tiêu diệt khi offline.",
     withKills: "Thành viên có tiêu diệt tăng",
     topShare: "Tiêu diệt của Top 5 thành viên",
     topShareHelp:

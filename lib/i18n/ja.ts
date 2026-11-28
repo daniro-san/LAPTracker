@@ -113,9 +113,9 @@ export const ja = {
     fought: "参戦状況",
     foughtSoFar: "ここまでの参戦状況",
     foughtHelp:
-      "開始と終了の両方で同盟にいた Members。Kills は攻撃でも防衛でも数えるので、攻撃を受けたメンバーはオフラインでも Kills を得ることがあります。",
+      "開始と終了の両方で同盟にいた Members。Kills は攻撃でも防衛でも増援でも数えるので、攻撃を受けたメンバーはオフラインでも Kills を得ることがあります。",
     foughtSoFarHelp:
-      "開始時と最新の読み取り時の両方で同盟にいた Members。Kills は攻撃でも防衛でも数えるので、攻撃を受けたメンバーはオフラインでも Kills を得ることがあります。",
+      "開始時と最新の読み取り時の両方で同盟にいた Members。Kills は攻撃でも防衛でも増援でも数えるので、攻撃を受けたメンバーはオフラインでも Kills を得ることがあります。",
     withKills: "Kills を得た Members",
     topShare: "上位5人の Kills",
     topShareHelp:

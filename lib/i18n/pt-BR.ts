@@ -111,9 +111,9 @@ export const ptBR = {
     fought: "Participação",
     foughtSoFar: "Participação até agora",
     foughtHelp:
-      "Membros que estavam na aliança no Início e no Fim. Kills contam em ataques e defesas, então um membro atacado pode ganhar Kills mesmo offline.",
+      "Membros que estavam na aliança no Início e no Fim. Kills contam em ataques, defesas e reforços, então um membro atacado pode ganhar Kills mesmo offline.",
     foughtSoFarHelp:
-      "Membros que estavam na aliança no Início e na sua leitura mais recente. Kills contam em ataques e defesas, então um membro atacado pode ganhar Kills mesmo offline.",
+      "Membros que estavam na aliança no Início e na sua leitura mais recente. Kills contam em ataques, defesas e reforços, então um membro atacado pode ganhar Kills mesmo offline.",
     withKills: "Membros com kills ganhos",
     topShare: "Kills dos 5 maiores membros",
     topShareHelp:

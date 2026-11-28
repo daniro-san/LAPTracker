@@ -90,9 +90,9 @@ export const nl = {
     fought: "Oorlogsopkomst",
     foughtSoFar: "Oorlogsopkomst tot nu toe",
     foughtHelp:
-      "Leden die bij Begin én bij Einde in de alliantie waren. Kills tellen bij aanvallen en verdedigen, dus een lid dat wordt aangevallen kan ook offline Kills krijgen.",
+      "Leden die bij Begin én bij Einde in de alliantie waren. Kills tellen bij aanvallen, verdedigen en versterken, dus een lid dat wordt aangevallen kan ook offline Kills krijgen.",
     foughtSoFarHelp:
-      "Leden die bij Begin én bij de laatste meting in de alliantie waren. Kills tellen bij aanvallen en verdedigen, dus een lid dat wordt aangevallen kan ook offline Kills krijgen.",
+      "Leden die bij Begin én bij de laatste meting in de alliantie waren. Kills tellen bij aanvallen, verdedigen en versterken, dus een lid dat wordt aangevallen kan ook offline Kills krijgen.",
     withKills: "Members met behaalde Kills",
     topShare: "Kills van de top 5 leden",
     topShareHelp:

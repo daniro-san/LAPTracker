@@ -106,9 +106,9 @@ export const zhCN = {
     fought: "参战人数",
     foughtSoFar: "目前参战人数",
     foughtHelp:
-      "开始和结束时都在联盟中的 Members。Kills 计入进攻与防守，因此被攻击的成员即使离线也可能获得 Kills。",
+      "开始和结束时都在联盟中的 Members。Kills 计入进攻、防守和增援，因此被攻击的成员即使离线也可能获得 Kills。",
     foughtSoFarHelp:
-      "开始时和最近一次读取时都在联盟中的 Members。Kills 计入进攻与防守，因此被攻击的成员即使离线也可能获得 Kills。",
+      "开始时和最近一次读取时都在联盟中的 Members。Kills 计入进攻、防守和增援，因此被攻击的成员即使离线也可能获得 Kills。",
     withKills: "获得 Kills 的 Members",
     topShare: "前 5 名 Members 的 Kills",
     topShareHelp:

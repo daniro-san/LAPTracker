@@ -116,9 +116,9 @@ export const fr = {
     fought: "Participation",
     foughtSoFar: "Participation pour l’instant",
     foughtHelp:
-      "Membres qui étaient dans l’alliance au Début et à la Fin. Les Kills comptent en attaque et en défense : un membre attaqué peut donc gagner des Kills hors ligne.",
+      "Membres qui étaient dans l’alliance au Début et à la Fin. Les Kills comptent en attaque, en défense et en renfort : un membre attaqué peut donc gagner des Kills hors ligne.",
     foughtSoFarHelp:
-      "Membres qui étaient dans l’alliance au Début et à son dernier relevé. Les Kills comptent en attaque et en défense : un membre attaqué peut donc gagner des Kills hors ligne.",
+      "Membres qui étaient dans l’alliance au Début et à son dernier relevé. Les Kills comptent en attaque, en défense et en renfort : un membre attaqué peut donc gagner des Kills hors ligne.",
     withKills: "Membres ayant gagné des Kills",
     topShare: "Kills des 5 Membres en tête",
     topShareHelp:

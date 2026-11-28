@@ -90,9 +90,9 @@ export const sv = {
     fought: "Krigsdeltagande",
     foughtSoFar: "Krigsdeltagande hittills",
     foughtHelp:
-      "Members som fanns i alliansen vid Början och vid Slut. Kills räknas vid anfall och försvar, så en medlem som blir träffad kan få Kills även när hen är offline.",
+      "Members som fanns i alliansen vid Början och vid Slut. Kills räknas vid anfall, försvar och förstärkning, så en medlem som blir träffad kan få Kills även när hen är offline.",
     foughtSoFarHelp:
-      "Members som fanns i alliansen vid Början och vid dess senaste avläsning. Kills räknas vid anfall och försvar, så en medlem som blir träffad kan få Kills även när hen är offline.",
+      "Members som fanns i alliansen vid Början och vid dess senaste avläsning. Kills räknas vid anfall, försvar och förstärkning, så en medlem som blir träffad kan få Kills även när hen är offline.",
     withKills: "Members som fick Kills",
     topShare: "Kills från topp 5-medlemmarna",
     topShareHelp:

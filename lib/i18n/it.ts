@@ -115,9 +115,9 @@ export const itIT = {
     fought: "Partecipazione",
     foughtSoFar: "Partecipazione finora",
     foughtHelp:
-      "I Members presenti nell’alleanza a Inizio e a Fine. Le Kills contano in attacco e in difesa, quindi un membro colpito può guadagnare Kills anche mentre è offline.",
+      "I Members presenti nell’alleanza a Inizio e a Fine. Le Kills contano in attacco, in difesa e nei rinforzi, quindi un membro colpito può guadagnare Kills anche mentre è offline.",
     foughtSoFarHelp:
-      "I Members presenti nell’alleanza a Inizio e alla sua ultima lettura. Le Kills contano in attacco e in difesa, quindi un membro colpito può guadagnare Kills anche mentre è offline.",
+      "I Members presenti nell’alleanza a Inizio e alla sua ultima lettura. Le Kills contano in attacco, in difesa e nei rinforzi, quindi un membro colpito può guadagnare Kills anche mentre è offline.",
     withKills: "Members con Kills guadagnate",
     topShare: "Kills dai primi 5 membri",
     topShareHelp:

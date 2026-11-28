@@ -89,9 +89,9 @@ export const pl = {
     fought: "Frekwencja wojny",
     foughtSoFar: "Frekwencja wojny dotąd",
     foughtHelp:
-      "Members, którzy byli w sojuszu na Początku i na Końcu. Kills liczą się w ataku i w obronie, więc trafiony członek może zdobyć Kills, nawet gdy jest offline.",
+      "Members, którzy byli w sojuszu na Początku i na Końcu. Kills liczą się w ataku, obronie i wzmocnieniu, więc trafiony członek może zdobyć Kills, nawet gdy jest offline.",
     foughtSoFarHelp:
-      "Members, którzy byli w sojuszu na Początku i w jego ostatnim odczycie. Kills liczą się w ataku i w obronie, więc trafiony członek może zdobyć Kills, nawet gdy jest offline.",
+      "Members, którzy byli w sojuszu na Początku i w jego ostatnim odczycie. Kills liczą się w ataku, obronie i wzmocnieniu, więc trafiony członek może zdobyć Kills, nawet gdy jest offline.",
     withKills: "Members ze zdobytymi Kills",
     topShare: "Kills od 5 najlepszych członków",
     topShareHelp:
