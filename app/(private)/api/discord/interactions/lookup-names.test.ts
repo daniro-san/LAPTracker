@@ -243,7 +243,7 @@ describe("name completion (issue 922)", () => {
     const client = (db as unknown as { $client: { query: (sql: string) => unknown } }).$client;
     const query = vi.spyOn(client, "query");
     const listReads = () => {
-      const n = query.mock.calls.filter(([sql]) => /distinct on/i.test(sql)).length;
+      const n = query.mock.calls.filter(([sql]) => /group by .*"uid"/i.test(sql)).length;
       query.mockClear();
       return n;
     };
