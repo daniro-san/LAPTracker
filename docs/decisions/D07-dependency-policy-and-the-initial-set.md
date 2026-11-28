@@ -24,3 +24,5 @@ Few dependencies, each maintained, pinned exactly in package.json and by the loc
 | lefthook                                                         | 2.2.2   | 2026-10-13              | **postinstall** (`node postinstall.js`, runs `lefthook install`; the binary comes from an npm optional dependency, not a download) — denied, the `prepare` script does it instead | pre-commit runner, plan §11.4                              |
 
 Not packages, installed by `scripts/cloud-setup.sh`: Node 26 (nodejs.org tarball, SHA-256 checked against SHASUMS256.txt) and gitleaks v8.30.1 (`go install` via proxy.golang.org, because GitHub release downloads are blocked in cloud sessions).
+
+**Amendment 2026-11-28 (owner, [D172](D172-maintained-libraries-before-custom-code.md)):** D172 replaces the preference for few dependencies and the need to show that the platform isn't enough. Exact versions, the lockfile, and the release and install-script checks stay. D172 adds more checks.

@@ -2,8 +2,8 @@
 
 ## Built
 
-- D172, its row in the decisions index, and amendments to D68 and D158.
-- Matching rules in `CLAUDE.md` (dependencies and charts) and `CONTRIBUTING.md` (one-way doors). No code changes.
+- D172, its row in the decisions index, and amendments to D7, D68 and D158.
+- Matching rules in `CLAUDE.md` (dependencies and charts), `CONTRIBUTING.md` (one-way doors), `REVIEW.md` (a dependency check) and `docs/DESIGN.md` (its old chart ban and HTML-only labels). Charts must also match the app's look. No code changes.
 
 ## Decisions
 
@@ -14,6 +14,8 @@
 
 - D171 is used by #939, which has not merged yet. This decision is D172, so the index has a gap until #939 merges.
 
+- Plan §12.4's preference for the platform and its 'why the platform wasn't enough' test are replaced by D172. Its other supply-chain rules stay. The plan was not edited.
+
 ## Verified
 
 - Docs only. Prettier was run on the changed files. CI runs the full check.
@@ -21,6 +23,8 @@
 ## Open issues
 
 - `docs/DESIGN.md` describes the current charts as hand-built. Those descriptions stay true until a chart is replaced, and then the PR that replaces it updates them.
+
+- Canvas recording is not turned off in `lib/analytics/posthog.ts`, so the PostHog project setting decides. D172 point 7 requires the change before the first visible canvas or WebGL visual.
 
 ## Next
 
