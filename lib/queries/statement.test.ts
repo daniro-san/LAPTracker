@@ -2,26 +2,24 @@ import { beforeAll, describe, expect, it } from "vitest";
 
 import type { Db } from "../db";
 import { openTestDb } from "../db.test-helpers";
-import { trimRaw } from "../raw-json";
 import { dailyReads, dailyRosters } from "../schema";
 import { allianceStatement } from "./statement";
 
 const TEXT = "Welcome, night owls!\nWar at 20:00 server time.\nRules: example.org/rules";
 
 /** An upstream /v1/alliances body as the daily read stores it: trimmed, members included. */
-const body = (extra: Record<string, unknown>) =>
-  trimRaw({
-    union_id: 1,
-    member_count: 100,
-    capacity: 100,
-    language: "en",
-    leader_id: 999,
-    join: { auto: false, power: 8_000_000, castle_level: 14 },
-    declaration: TEXT,
-    bulletin: TEXT,
-    members: [{ uid: 1, nick_name: "Pip", x: 1, y: 2, online: true }],
-    ...extra,
-  });
+const body = (extra: Record<string, unknown>) => ({
+  union_id: 1,
+  member_count: 100,
+  capacity: 100,
+  language: "en",
+  leader_id: 999,
+  join: { auto: false, power: 8_000_000, castle_level: 14 },
+  declaration: TEXT,
+  bulletin: TEXT,
+  members: [{ uid: 1, nick_name: "Pip", x: 1, y: 2, online: true }],
+  ...extra,
+});
 
 async function daily(db: Db, day: string, unionId: number, raw: unknown, error?: string) {
   await db

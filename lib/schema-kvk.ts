@@ -49,7 +49,7 @@ export const kvkOpponents = pgTable(
 /**
  * One opponent alliance read at the Start (`before`, by tag) or the End (`after`, by the Start's union id). A
  * row is written for every call sent, so none is sent twice (INVARIANT kvk.one-call-per-row). The members are
- * uid, might and kills arrays: no names and no raw body, so no blocked roster key of another server is stored.
+ * uid, might and kills arrays; `raw_json` is the full answer (D170), which no read selects.
  */
 export const kvkReads = pgTable(
   "kvk_reads",
@@ -77,6 +77,8 @@ export const kvkReads = pgTable(
     isFresh: boolean("is_fresh").notNull(),
     error: text("error"),
     readAt: tstz("read_at").notNull(),
+    /** The accepted answer (D170); null on an error row. */
+    rawJson: jsonb("raw_json"),
   },
   (t) => [
     unique("kvk_reads_opponent_phase_tag_unique").on(t.opponentId, t.phase, t.tag),
@@ -109,6 +111,8 @@ export const kvkSuggestions = pgTable(
     pulledAt: tstz("pulled_at"),
     claimedAt: tstz("claimed_at").notNull(),
     readAt: tstz("read_at"),
+    /** The accepted board, the full answer (D170); no read selects it. */
+    rawJson: jsonb("raw_json"),
   },
   (t) => [
     unique("kvk_suggestions_event_at_server_unique").on(t.eventAt, t.server),

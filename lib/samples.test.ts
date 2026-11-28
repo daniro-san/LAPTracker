@@ -22,6 +22,7 @@ import { createManualEvent, dueSample } from "./repo/events";
 import { startSample } from "./repo/snapshots";
 import { executeSnapshot } from "./run";
 import { allianceSnapshots, events, memberSnapshots, runLogs, snapshots } from "./schema";
+import { UpstreamError } from "./sources/types";
 import { runTick, type TickOutcome } from "./tick";
 
 // Passes through, except where a test queues an answer: it makes the tick see a slot as free that another
@@ -123,7 +124,7 @@ describe("event samples through the tick (D69)", () => {
     FULL_EVENT_MS,
   );
 
-  it("stores a sample's members as arrays, with no member rows and no raw_json; Before and After keep both", async () => {
+  it("stores a sample's members as arrays, with no member rows; a Before keeps member rows; both keep raw_json", async () => {
     const t = testContext(db, KVK);
     await tickAt(t, ["12:00", "12:15"]);
 
@@ -145,7 +146,7 @@ describe("event samples through the tick (D69)", () => {
     expect(sample).toEqual([
       {
         phase: "sample",
-        raw: false,
+        raw: true,
         uids: [1, 2, 3].map((i) => (IDS[0] as number) * 10 + i),
         members: null,
       },
@@ -167,6 +168,50 @@ describe("event samples through the tick (D69)", () => {
       .innerJoin(snapshots, eq(snapshots.id, allianceSnapshots.snapshotId))
       .where(and(eq(allianceSnapshots.unionId, IDS[0] as number), eq(snapshots.phase, "sample")));
     expect(sample).toEqual({ x: [null, 431, null], y: [null, 612, null] });
+  });
+
+  it("stores a sample's full answer, unknown fields too, none for a failed read, and no part of it in run_logs (D170)", async () => {
+    const t = testContext(db, KVK);
+    const [first = 0, failed = 0] = IDS;
+    const raw = {
+      future_field: { nested: "future-marker" },
+      quota: { remaining: 900 },
+      members: [{ uid: first * 10 + 1, x: 43121, y: 61222, frame_url: "frame-marker" }],
+    };
+    await tickAt(t, ["12:00"]);
+    t.ctx.v1 = fakeV1((id) =>
+      id === failed ? new UpstreamError(503) : roster(id, ago(t.clock.now, minutes(1)), { raw }),
+    );
+    await tickAt(t, ["12:15"]);
+
+    const rows = await db
+      .select({
+        unionId: allianceSnapshots.unionId,
+        raw: allianceSnapshots.rawJson,
+        error: allianceSnapshots.error,
+        uids: allianceSnapshots.memberUids,
+        x: allianceSnapshots.memberX,
+      })
+      .from(allianceSnapshots)
+      .innerJoin(snapshots, eq(snapshots.id, allianceSnapshots.snapshotId))
+      .where(
+        and(inArray(allianceSnapshots.unionId, [first, failed]), eq(snapshots.phase, "sample")),
+      )
+      .orderBy(asc(allianceSnapshots.unionId));
+    expect(rows).toEqual([
+      {
+        unionId: first,
+        raw,
+        error: null,
+        uids: [1, 2, 3].map((i) => first * 10 + i),
+        x: [43121, null, null],
+      },
+      { unionId: failed, raw: null, error: "v1 http 503", uids: null, x: null },
+    ]);
+    const logs = JSON.stringify(await db.select().from(runLogs));
+    expect(logs).toContain("v1.fetch");
+    for (const marker of ["future", "frame-marker", "43121", "61222"])
+      expect(logs).not.toContain(marker);
   });
 
   it("stores a place that is not a whole number as null and keeps the sample row (D163)", async () => {

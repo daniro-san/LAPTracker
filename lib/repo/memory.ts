@@ -2,10 +2,12 @@
 // (snapshot, union_id), calls_used accumulates). Used by collector tests and `pnpm snapshot:dry`.
 import type {
   AllianceRow,
+  BoardAnswer,
   EventRow,
   MemberRow,
   OpponentInfo,
   OpponentRead,
+  OpponentWrite,
   Phase,
   Repo,
   SnapshotPhase,
@@ -30,7 +32,9 @@ export interface MemoryTables {
   rows: Map<number, { row: AllianceRow; members: MemberRow[] }[]>;
   /** The KvK opponent per event id (D152), and its rows. */
   opponents: Map<number, OpponentInfo>;
-  opponentReads: OpponentRead[];
+  opponentReads: OpponentWrite[];
+  /** The ranks boards' full answers (D170). */
+  boardAnswers: BoardAnswer[];
 }
 
 function claim(
@@ -85,6 +89,7 @@ const newTables = (seedEvents: EventRow[]): MemoryTables => ({
   rows: new Map(),
   opponents: new Map(),
   opponentReads: [],
+  boardAnswers: [],
 });
 
 /** `tracked`: the tracked set a Before copies (D133); `labels`: the alliances' tags and names; `rosters`:
@@ -138,15 +143,18 @@ export function createMemoryRepo(
       tables.snapshots.push({ ...s, result: null, callsUsed: 0 });
       return id;
     },
-    // The arrays are a storage form: the memory repo keeps the members as given, without raw.
+    // The arrays are a storage form: the memory repo keeps the members as given.
     insertSampleRow: async (id, row, members) => {
-      tables.rows.set(id, [...rowsOf(id), { row: { ...row, raw: null }, members }]);
+      tables.rows.set(id, [...rowsOf(id), { row, members }]);
     },
     insertAllianceRow: async (id, row, members) => {
       if (rowsOf(id).some((r) => r.row.unionId === row.unionId)) {
         throw new Error(`duplicate (snapshot_id, union_id) = (${id}, ${row.unionId})`);
       }
       tables.rows.set(id, [...rowsOf(id), { row, members }]);
+    },
+    storeBoardAnswer: async (answer) => {
+      tables.boardAnswers.push(answer);
     },
     finishSnapshot: async (id, result) => {
       const s = snapshot(id);

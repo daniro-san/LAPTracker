@@ -143,7 +143,7 @@ async function keep(db: Db, call: Call, player: PlayerSquadsInput, now: Date, b:
   await storeSquads(db, unionId, call.uid, player.squads, now);
   await storePlayerRead(db, unionId, player, now);
   // D132: someone who joined after the day's roster read is queued, from a body whose alliance roster
-  // the tracker updated since. Only the uids are read; the roster itself is never stored.
+  // the tracker updated since. Only the uids are read; the rest stays in the full answer (D170).
   const { roster } = player;
   // Only uids the batch has not queued yet are sent (issue 507): most answers then write nothing.
   if (roster && roster.unionId === unionId && roster.updatedAt > call.rosterAt) {

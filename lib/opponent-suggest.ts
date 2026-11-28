@@ -1,6 +1,7 @@
 // The KvK opponent's tags suggested from its server's ranks board (D155, issue 306): one read of the same
 // internal board D133 reads for us, with the opponent's server number, from /admin only. It spends no quota.
-// The 15 alliances with the most might are kept as tag, name and might; the owner confirms them on the card.
+// The 15 alliances with the most might are kept as tag, name and might, beside the
+// full answer (D170); the owner confirms them on the card.
 import { MAX_OPPONENT_TAGS } from "./budget";
 import { topByPower } from "./compute";
 import type { Db } from "./db";
@@ -32,7 +33,7 @@ export type SuggestRefusal = "no_opponent" | "war_started" | "opponent_read";
 async function readBoard(
   internal: Pick<InternalSource, "fetchRanks">,
   server: number,
-): Promise<{ alliances: SuggestedAlliance[]; pulledAt: Date } | null> {
+): Promise<{ alliances: SuggestedAlliance[]; pulledAt: Date; rawJson: unknown } | null> {
   try {
     const board = await internal.fetchRanks(server);
     if (board.server !== server) {
@@ -40,7 +41,8 @@ async function readBoard(
       return null;
     }
     const alliances = suggestionOf(board);
-    return alliances.length > 0 ? { alliances, pulledAt: board.pulledAt } : null;
+    const read = { alliances, pulledAt: board.pulledAt, rawJson: board.raw };
+    return alliances.length > 0 ? read : null;
   } catch (e) {
     // The error's class only: no body or URL leaves here.
     console.warn("kvk.suggest_failed", { code: describe(e) });

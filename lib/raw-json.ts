@@ -1,20 +1,13 @@
-// What raw_json keeps of an upstream alliance response (plan §6). Split from lib/collector.ts for its size.
+// What raw_json keeps of an upstream answer (D170): all of it, as parsed.
 
-/** §6: raw_json keeps the response minus bulk. badge_url and avatar_url stay (docs/decisions/D22). The
- * alliance's own statement (`declaration`, `bulletin`) stays since D128: its public page shows it. */
-export function trimRaw(raw: unknown): unknown {
-  if (typeof raw !== "object" || raw === null) return raw;
-  const { server_badge_url, quota, ...rest } = raw as Record<string, unknown>;
-  void [server_badge_url, quota];
-  if (!Array.isArray(rest.members)) return rest;
-  const members: unknown[] = rest.members;
-  return {
-    ...rest,
-    members: members.map((m) => {
-      if (typeof m !== "object" || m === null) return m;
-      const { frame_url, ...member } = m as Record<string, unknown>;
-      void frame_url;
-      return member;
-    }),
-  };
+/**
+ * The answer as jsonb can hold it. Postgres refuses a NUL and half of a surrogate pair (an emoji cut in two)
+ * in jsonb, so one such character in any field would fail the whole row: each becomes U+FFFD.
+ */
+export function storable(value: unknown): unknown {
+  if (typeof value === "string")
+    return value.replaceAll("\0", "\uFFFD").replace(/\p{Surrogate}/gu, "\uFFFD");
+  if (Array.isArray(value)) return value.map(storable);
+  if (typeof value !== "object" || value === null) return value;
+  return Object.fromEntries(Object.entries(value).map(([k, v]) => [storable(k), storable(v)]));
 }

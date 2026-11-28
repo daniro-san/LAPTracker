@@ -48,14 +48,29 @@ describe("runSnapshot", () => {
     expect(first?.members).toHaveLength(3);
     expect(first?.row.raw).toEqual({
       union_id: FIRST,
-      // The alliance's statement stays (D128); server_badge_url, quota and frame_url go.
+      // The full answer (D170): nothing is left out.
       bulletin: "free text",
       declaration: "free text",
       badge_url: "u",
-      members: [{ uid: 1, avatar_url: "u", x: 1 }],
+      server_badge_url: "u",
+      quota: {},
+      members: [{ uid: 1, avatar_url: "u", frame_url: "u", x: 1 }],
     });
+    expect(repo.tables.boardAnswers).toMatchObject([
+      { server: 325, rawJson: { unknown_board_field: "kept" } },
+    ]);
     expect(repo.tables.snapshots[0]?.result?.boardPulledAt).toEqual(ago(T0, minutes(240)));
     expect(repo.tables.snapshots[0]?.result?.quotaRemainingBefore).toBe(1000);
+  });
+
+  it("keeps its outcome when the ranks board's full answer cannot be stored (D170)", async () => {
+    const { deps, repo } = makeDeps(fakeV1(fresh));
+    repo.storeBoardAnswer = async () => {
+      // The outcome is written before the answer.
+      expect(repo.tables.snapshots[0]?.status).toBe("complete");
+      throw new Error("ranks_board_reads.write_failed Error 22P05");
+    };
+    expect((await runSnapshot(EVENT_ID, "before", deps)).status).toBe("complete");
   });
 
   it("marks the snapshot partial and names the alliance when its roster updated_at is old", async () => {

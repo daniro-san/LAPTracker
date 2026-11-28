@@ -28,7 +28,7 @@ export const ROSTER_UIDS = new Map(IDS.map((id) => [id, [1, 2, 3].map((i) => id 
 export const minutes = (n: number) => n * 60_000;
 export const ago = (now: Date, ms: number) => new Date(now.getTime() - ms);
 
-/** A roster of 3 members whose totals are the member sums; raw carries the fields §6 trims. */
+/** A roster of 3 members whose totals are the member sums; raw carries fields no schema here knows. */
 export function roster(
   unionId: number,
   updatedAt: Date | null,
@@ -112,6 +112,7 @@ export function fakeInternal(alliance: (id: number) => Outcome = () => new NotLi
         labels: new Map(
           all.map((id) => [id, { tag: `T${id % 1000}`, name: `Alliance ${id}`, badgeId: 110 }]),
         ),
+        raw: { boards: [], unknown_board_field: "kept" },
       };
     },
     fetchAlliance: async (id: number) => {

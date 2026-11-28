@@ -13,6 +13,7 @@ import {
   newestEventIds,
   recentTrackedSets,
   storeBoard,
+  storeBoardAnswer,
   trackedSetOf,
   type TrackedSet,
 } from "./repo/alliances";
@@ -44,6 +45,11 @@ export async function trackedSetFor(
   let set: TrackedSet;
   try {
     const board = await deps.internal.fetchRanks(SERVER);
+    // D170: a failed write of the full answer never changes the day's set.
+    const answer = { server: SERVER, readAt: deps.now(), rawJson: board.raw };
+    await storeBoardAnswer(db, answer).catch((e: unknown) =>
+      console.warn("tracked.answer_not_stored", { code: describe(e) }),
+    );
     await storeBoard(db, day, board);
     set = { day, allianceIds: topByPower(board.power, TRACKED_COUNT), source: "board" };
   } catch (e) {

@@ -333,6 +333,7 @@ export async function saveRaidOpponent(
     name: found.name,
     setBy: access.user.id,
     setAt: now,
+    rawJson: found.raw,
   });
   privateLog("raid_opponent.set", { workspace: ws });
   return { ok: true, undo };

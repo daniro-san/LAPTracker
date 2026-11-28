@@ -10,6 +10,7 @@ import { allianceList } from "./queries/alliance-list";
 import { claimTrackedSet } from "./repo/alliances";
 import { storeKey } from "./repo/workspace-keys";
 import { saveWorkspace } from "./repo/workspaces";
+import { ranksBoardReads } from "./schema-alliances";
 import { UpstreamError } from "./sources/types";
 import { dayTargets, trackedChangeMessage, trackedSetFor } from "./tracked";
 import { dailyIds, sealKey } from "./workspace-keys";
@@ -56,6 +57,10 @@ describe("the day's tracked set (D133)", () => {
     expect([set?.entered, set?.left]).toEqual([[IDS[19]], [BOARD_EXTRA[0]]]);
     expect(again).toMatchObject({ allianceIds: IDS, created: false, entered: [], left: [] });
     expect(reads.n).toBe(1);
+    // The board's full answer (D170).
+    expect(await db.select({ raw: ranksBoardReads.rawJson }).from(ranksBoardReads)).toEqual([
+      { raw: { boards: [], unknown_board_field: "kept" } },
+    ]);
     const message = set && (await trackedChangeMessage(db, set, ORIGIN));
     expect(message?.split("\n")).toHaveLength(3);
     expect((await allianceList(db, 1)).total).toBe(IDS.length + BOARD_EXTRA.length);

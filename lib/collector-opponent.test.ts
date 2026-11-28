@@ -30,14 +30,14 @@ describe("the KvK opponent's Start (D152)", () => {
     expect(tagCalls).toHaveLength(3);
   });
 
-  it("keeps the members as uid, might and kills only: no name and no raw body", async () => {
+  it("keeps the members as uid, might and kills, with the full answer only in rawJson (D170)", async () => {
     const { deps, rows } = setup(["AAA"], (tag) => enemy(tag));
     await runSnapshot(EVENT_ID, "before", deps);
     const [row] = rows("before");
     expect(row?.memberUids).toEqual([1, 2, 3].map((i) => enemyId("AAA") * 10 + i));
     expect(row?.memberKills).toEqual([100, 200, null]);
-    expect(Object.keys(row ?? {})).not.toContain("raw");
-    expect(JSON.stringify(row)).not.toContain('"m1"');
+    expect(row?.rawJson).toEqual(enemy("AAA").raw);
+    expect(JSON.stringify({ ...row, rawJson: null })).not.toContain('"m1"');
   });
 
   it("stores one error row per failed call, with no retry: not found, not unique, a 502, another server, a duplicate", async () => {
@@ -63,6 +63,8 @@ describe("the KvK opponent's Start (D152)", () => {
       AAA: null,
       AAA2: "duplicate",
     });
+    // Only the accepted answer is stored: a rejected one is not (D170).
+    expect(rows("before").flatMap((r) => (r.rawJson ? [r.tag] : []))).toEqual(["AAA"]);
     expect(summary.status).toBe("complete");
   });
 

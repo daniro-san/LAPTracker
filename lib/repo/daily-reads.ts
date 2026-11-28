@@ -18,6 +18,7 @@ import {
 import type { Db } from "../db";
 import { dailyReads, dailyRosters } from "../schema";
 import { lookedUpThatDay } from "./alliance-lookups";
+import { codeOnly } from "./write-failed";
 
 export type DailyReadStatus = "complete" | "partial" | "failed";
 export type NewDailyRoster = Omit<typeof dailyRosters.$inferInsert, "id" | "readDay">;
@@ -131,12 +132,14 @@ export async function storeDailyRoster(
   storedAt: Date,
 ): Promise<void> {
   const insert = db.insert(dailyRosters).values({ ...row, readDay: day, storedAt });
-  if (typeof row.error === "string") await insert.onConflictDoNothing();
-  else
-    await insert.onConflictDoUpdate({
-      target: [dailyRosters.readDay, dailyRosters.unionId],
-      set: { ...row, storedAt },
-    });
+  await codeOnly("daily_rosters", async () => {
+    if (typeof row.error === "string") await insert.onConflictDoNothing();
+    else
+      await insert.onConflictDoUpdate({
+        target: [dailyRosters.readDay, dailyRosters.unionId],
+        set: { ...row, storedAt },
+      });
+  });
 }
 
 /** Every row the day has now, for the read's outcome: after a retry that includes the rosters it kept. */

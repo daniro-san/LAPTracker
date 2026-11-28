@@ -11,6 +11,7 @@ import {
   date,
   index,
   integer,
+  jsonb,
   pgTable,
   primaryKey,
   serial,
@@ -146,6 +147,8 @@ export const raidOpponents = pgTable(
     setBy: integer("set_by").references(() => workspaceUsers.id, { onDelete: "set null" }),
     setAt: tstz("set_at").notNull(),
     clearedAt: tstz("cleared_at"),
+    /** The full answer of the check (D170); no read selects it. */
+    rawJson: jsonb("raw_json"),
   },
   (t) => [
     uniqueIndex("raid_opponents_current_unique")
@@ -159,7 +162,8 @@ export const raidOpponents = pgTable(
  * One raid read (issue 861, D165): a side (`us`, `them`) at the Start or the End of the raid of `saturday`.
  * The row is claimed before the call (`error` "sent: no answer stored"), so no read is sent twice; a tick
  * that never came leaves no row, and that read is missing. Totals and the members as uid, might and kills
- * arrays: no name, no photo, no raw body.
+ * arrays. `raw_json` is the call's full answer (D170), which no read selects: null on an error, and on our
+ * side taken from the daily read, whose answer is in `daily_rosters`.
  */
 export const raidReads = pgTable(
   "raid_reads",
@@ -181,6 +185,7 @@ export const raidReads = pgTable(
     isFresh: boolean("is_fresh").notNull().default(false),
     error: text("error"),
     readAt: tstz("read_at").notNull(),
+    rawJson: jsonb("raw_json"),
   },
   (t) => [
     primaryKey({ name: "raid_reads_pk", columns: [t.workspaceId, t.saturday, t.phase, t.side] }),
