@@ -48,6 +48,9 @@ export const liveCopy = {
   soFarNotIn: "Not in the {time} reading.",
   /** Over the page while it cannot ask for new readings; it goes away by itself. */
   liveStale: "No connection. This page may be out of date.",
+  /** Where a change stands beside two figures it is not the plain difference of (an event with several
+   * windows). */
+  skipsGap: "Changes leave out what happened between this event's windows.",
   /** Over the ledger. */
   soFarRanks: "Ranks stay the Start's until the End.",
   liveLast: "Last {min} min: {last} (peak {peak})",

@@ -253,6 +253,7 @@ describe("a two-window event (D160)", () => {
     await reading(id, "sample", "02:30", { 1: [[11, 120]] });
     await reading(id, "after", "02:45", { 1: [[11, 130]] }, { between: true });
     expect(await eventProgress(db, id, { now: at("08:05"), ...OPTIONS })).toMatchObject({
+      skipsGap: false,
       next: { at: at("14:15") },
       overdue: null,
     });
@@ -260,6 +261,7 @@ describe("a two-window event (D160)", () => {
     await reading(id, "sample", "14:30", { 1: [[11, 1137]] }, { window: 2 });
 
     expect(await eventProgress(db, id, { now: at("14:40"), ...OPTIONS })).toMatchObject({
+      skipsGap: true,
       standings: [{ change: { power: 0, kills: 37 } }],
       next: { at: at("14:45") },
     });

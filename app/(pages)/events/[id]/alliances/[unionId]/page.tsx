@@ -16,6 +16,7 @@ import { endOf } from "@/app/_ui/end-time";
 import { EventMembers } from "@/app/_ui/EventMembers";
 import { ExactToggle } from "@/app/_ui/ExactToggle";
 import { allianceLabel, type Clock } from "@/app/_ui/format";
+import { GapNote } from "@/app/_ui/GapNote";
 import { killsRangeIn } from "@/app/_ui/KillsByTime";
 import { Leadership } from "@/app/_ui/Leadership";
 import { allianceCard, cardText } from "@/app/_ui/link-card-facts";
@@ -318,6 +319,7 @@ export default async function AlliancePage({ params, searchParams }: Props) {
           copy={copy}
         />
         <NameTimeline names={names} clock={clock} copy={copy} />
+        <GapNote show={canDelta && detail.changeFrom !== undefined} copy={copy} />
         <Summary
           detail={detail}
           metrics={metrics}

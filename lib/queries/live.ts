@@ -59,6 +59,8 @@ export interface EventProgress {
   /** Live only: the time of a reading more than 3 minutes late. */
   overdue: Date | null;
   standings: Standing[];
+  /** The figures leave out what changed between event windows (D160), so they are not a plain difference. */
+  skipsGap: boolean;
   /** The standings with a change against the event's alliances; null before the first reading. */
   coverage: Coverage | null;
   /** Kills gained since Start at the latest reading, over the alliances with a change. */
@@ -470,6 +472,7 @@ function progressOf(
     next: next && { at: next.at },
     overdue: next?.overdue ?? null,
     standings: rank,
+    skipsGap: (latest?.between?.length ?? 0) > 0,
     coverage: latest ? coverageOf(expected, comparedIn(rank)) : null,
     killsTotal,
     pulse,

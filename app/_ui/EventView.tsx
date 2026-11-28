@@ -38,6 +38,7 @@ import {
 import { eventTitle, ManualMark } from "./EventLabel";
 import { ExactToggle } from "./ExactToggle";
 import { allianceLabel, rowAnchor, type Clock } from "./format";
+import { GapNote } from "./GapNote";
 import { KILLS_BY_TIME_ID } from "./KillsByTime";
 import { LivePage } from "./LivePage";
 import { LiveSections, LiveStrip } from "./LiveProgress";
@@ -246,6 +247,10 @@ function soFarView(progress: EventProgress | null) {
 
 type SoFarView = ReturnType<typeof soFarView>;
 
+/** The ledger's changes leave out what happened between windows (D160). */
+const skipsGap = (detail: Detail, soFar: SoFarView) =>
+  soFar ? soFar.progress.skipsGap : detail.between !== undefined;
+
 /** The event's alliances' tags: the rows' own, and the newest known one of an alliance with no row. */
 const tagsOf = (rows: ComparisonRow[], names: Page["names"]) =>
   new Map([
@@ -412,6 +417,7 @@ export async function EventView({ events, homeId, drill, belowMovers, ...page }:
         <MyAllianceJump tags={Object.fromEntries(rows.map((r) => [r.unionId, r.tag]))} />
         {progress && <LiveSections {...liveProps} progress={progress} placement="above" />}
         <Basis {...basis} note={copy.ledger.soFarRanks} />
+        <GapNote show={skipsGap(detail, soFar)} copy={copy} />
         <Ledger {...{ page, rows, newest, clock, copy }} />
         <AllAlliancesLink copy={copy} />
         <NextUpdate

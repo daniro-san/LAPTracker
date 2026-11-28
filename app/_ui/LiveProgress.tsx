@@ -14,6 +14,7 @@ import { fill } from "@/lib/words";
 import { CoverageNote } from "./CoverageNote";
 import type { ComparisonRow } from "./event-rows";
 import { allianceLabel, compact, signOf, type Clock } from "./format";
+import { GapNote } from "./GapNote";
 import { Pulse, type PulseDrill } from "./LivePulse";
 import { LiveStandings } from "./LiveStandings";
 import { AllianceBadge } from "./Pictures";
@@ -191,6 +192,7 @@ function Standings({
         {progress.ended ? copy.ledger.liveStandingsDone : copy.ledger.liveStandings}
       </h3>
       <p className="mb-2 text-body-sm text-ink/70">{help}</p>
+      <GapNote show={progress.skipsGap} copy={copy} />
       <LiveStandings rows={statRows} />
     </section>
   );
