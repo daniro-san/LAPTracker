@@ -24,15 +24,15 @@ export function ViewSwitch({
     <a
       href={href}
       aria-current={here ? "page" : undefined}
-      className={`${chip(here)} shrink-0 justify-center whitespace-nowrap`}
+      className={`${chip(here)} justify-center whitespace-nowrap`}
     >
       {label}
     </a>
   );
   return (
-    // From 768 the rail and the sidebar list the views (D122, issue 720), so this switch is hidden there. One row that scrolls
-    // sideways inside itself when it does not fit (DESIGN.md "Nothing short wraps").
-    <nav aria-label={t["members.view.aria"]} className="mt-2 flex gap-2 overflow-x-auto md:hidden">
+    // From 768 the rail and the sidebar list the views (D122, issue 720), so this switch is hidden there. It wraps
+    // to a second row when it does not fit, so every view shows with no sideways scroll (issue 908).
+    <nav aria-label={t["members.view.aria"]} className="mt-2 flex flex-wrap gap-2 md:hidden">
       {link(open === "current", `/w/${slug}/members`, t["members.view.current"])}
       {link(open === "former", `/w/${slug}/members?view=former`, t["members.view.former"])}
       {on.has("insights") &&

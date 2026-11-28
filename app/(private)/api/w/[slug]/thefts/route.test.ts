@@ -14,6 +14,7 @@ import type { Db } from "@/lib/db";
 import { openTestDb, truncateAll } from "@/lib/db.test-helpers";
 import { WORKSPACE_DICTIONARIES } from "@/lib/private/dictionary";
 import { featuresBySlug } from "@/lib/private/features";
+import { NO_WAITING } from "@/lib/private/import-view";
 import { createSession, SESSION_COOKIE } from "@/lib/private/session";
 import { workspaces, workspaceUsers } from "@/lib/schema";
 import { workspaceFeatures } from "@/lib/schema-features";
@@ -121,7 +122,7 @@ describe("the thefts log turned off for the workspace (D126)", () => {
     const t = WORKSPACE_DICTIONARIES.en;
     const nav = async () => {
       const on = (await featuresBySlug(db, "ogs"))?.on ?? new Set();
-      const props = { t, slug: "ogs", waiting: 0, on };
+      const props = { t, slug: "ogs", waiting: NO_WAITING, on };
       return renderToStaticMarkup(
         createElement("div", null, [
           createElement(CalendarNav, { key: "c", ...props, current: "week" }),

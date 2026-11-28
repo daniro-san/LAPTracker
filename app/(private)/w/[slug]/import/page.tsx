@@ -6,7 +6,7 @@ import { notFound, redirect } from "next/navigation";
 
 import { withPageDb } from "@/lib/page";
 import { requireWorkspace } from "@/lib/private/access";
-import { toReviewCount } from "@/lib/private/import-view";
+import { NO_WAITING, toReviewCount } from "@/lib/private/import-view";
 import { RENEW_MS } from "@/lib/private/session";
 import { SLUG } from "@/lib/private/sign-in";
 
@@ -23,7 +23,7 @@ export default async function ImportPage({ params }: { params: Promise<{ slug: s
   const now = new Date();
   const { access, waiting } = await withPageDb(async (db) => {
     const access = await requireWorkspace(db, slug, jar, now, RENEW_MS);
-    return { access, waiting: access.ok ? await toReviewCount(db, access, now) : 0 };
+    return { access, waiting: access.ok ? await toReviewCount(db, access, now) : NO_WAITING };
   });
   if (!access.ok) {
     refuse(slug, access.reason, `/w/${slug}/import`);

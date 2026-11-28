@@ -12,7 +12,7 @@ import { withPageDb } from "@/lib/page";
 import { requireWorkspace } from "@/lib/private/access";
 import type { WorkspaceLanguage } from "@/lib/private/dictionary";
 import { featureOn } from "@/lib/private/features";
-import { toReviewCount } from "@/lib/private/import-view";
+import { NO_WAITING, toReviewCount } from "@/lib/private/import-view";
 import { RENEW_MS } from "@/lib/private/session";
 import { SLUG } from "@/lib/private/sign-in";
 import { theftsView } from "@/lib/private/thefts";
@@ -56,7 +56,7 @@ export default async function TheftsPage({ params }: { params: Promise<{ slug: s
   // INVARIANT workspace.access-first: nothing private is read before this check.
   const { access, view, waiting } = await withPageDb(async (db) => {
     const access = await requireWorkspace(db, slug, jar, now, RENEW_MS);
-    const waiting = access.ok ? await toReviewCount(db, access, now) : 0;
+    const waiting = access.ok ? await toReviewCount(db, access, now) : NO_WAITING;
     return {
       access,
       waiting,
