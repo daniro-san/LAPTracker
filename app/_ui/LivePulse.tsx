@@ -253,6 +253,14 @@ function PulseSummary(props: {
   );
 }
 
+/** How many alliances the compared intervals count: "11–12" when that is not the same in each. */
+export function alliancesOf(pulse: Progress["pulse"]): string {
+  const counts = pulse.flatMap((s) => (s.alliances > 0 ? [s.alliances] : []));
+  if (counts.length === 0) return "0";
+  const [least, most] = [Math.min(...counts), Math.max(...counts)];
+  return least === most ? String(most) : `${least}–${most}`;
+}
+
 /** Kills gained per interval as bars, the busiest two intervals underlined and named, the numbers under
  * Details while `details` (the `chart-details` flag, D91) is on. */
 export function Pulse({
@@ -276,14 +284,16 @@ export function Pulse({
   const { pulse } = progress;
   if (pulse.length === 0) return null;
   const split = splitOf(pulse, drill.interval);
-  const alliances = Math.max(...pulse.map((s) => s.alliances));
   return (
     <section aria-labelledby={PULSE_ID} className="mb-6">
       <h3 id={PULSE_ID} className="scroll-mt-20 font-subhead text-display-sm leading-tight">
         {copy.ledger.livePulse}
       </h3>
       <p className="text-body-sm text-ink/70">
-        {fill(copy.ledger.livePulseHelp, { n: alliances, min: progress.everyMin })}
+        {fill(copy.ledger.livePulseHelp, {
+          n: alliancesOf(pulse),
+          min: progress.everyMin,
+        })}
       </p>
       <PulseSummary {...{ progress, clock, copy, locale }} />
       {split === null ? (
