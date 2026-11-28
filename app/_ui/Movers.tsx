@@ -7,7 +7,7 @@
 // alliances that climbed and fell; the alliance page shows its members only, without a Rank tab. A list
 // with nobody in it reads `—`.
 import Link from "next/link";
-import { useId, useRef, useState, type KeyboardEvent } from "react";
+import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
 import { KillsMark, LookMark, MightMark, RankMark } from "@/lib/brand/components/MoverMarks";
 import type { Dictionary } from "@/lib/copy";
@@ -40,6 +40,7 @@ function Row({ m }: { m: MoverItem }) {
           <span className="min-w-0 max-w-full name-fit">
             {m.label}
             {m.tag && <span className="text-sm text-ink/70"> [{m.tag}]</span>}
+            {m.at && <span className="text-sm tabular-nums text-ink/70"> · {m.at}</span>}
           </span>
           <span className="ml-auto text-sm tabular-nums">
             <Delta delta={m.delta} base={m.base} memberMark={m.mark} />
@@ -126,7 +127,8 @@ export function tabAfter(key: string, i: number, n: number): number | null {
   return null;
 }
 
-export function Movers({ scopes }: { scopes: MoverScope[] }) {
+/** `note`: the line over the card while the event has no End (`SoFarLine`). */
+export function Movers({ scopes, note = null }: { scopes: MoverScope[]; note?: ReactNode }) {
   const copy = useCopy();
   const id = useId();
   const tabs = MOVER_TABS.filter((t) => scopes.some((s) => t.lists.some((k) => s.lists[k])));
@@ -157,6 +159,7 @@ export function Movers({ scopes }: { scopes: MoverScope[] }) {
         <LookMark className="size-6 shrink-0 text-plum" />
         {copy.ledger.movers}
       </h2>
+      {note}
       <div className="drawn-card">
         <div
           role="tablist"

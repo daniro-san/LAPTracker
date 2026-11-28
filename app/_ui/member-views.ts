@@ -3,6 +3,7 @@
 // sort by one figure, a might range picked on the roster's own steps, a name search, joined or left only.
 import { killsGain, rankBy, rosterDiff } from "@/lib/compute";
 import type { MemberRow, Role } from "@/lib/queries";
+import type { MemberGaps } from "@/lib/queries/windows";
 
 type Stats = { power: number | null; kills: number | null; lv: number | null };
 
@@ -15,6 +16,9 @@ export interface MemberView {
   status: "joined" | "left" | "";
   before: Stats | null;
   after: Stats | null;
+  /** What changed between the event's windows, left out of the member's change (D160); null: unknown, so no
+   * change. Absent for a one-window event. */
+  gap?: { power: number; kills: number } | null;
   /** Ledger rank by might inside the alliance, in each roster. */
   rank: { before: number | null; after: number | null };
   /** R5 leader or titled R4 officer, from the roster the member is shown from; null otherwise. */
@@ -120,7 +124,16 @@ export const viewsOf = (d: {
   membersAfter: MemberRow[];
   rolesBefore: Roles;
   rolesAfter: Roles;
-}) => withRoles(memberViews(d.membersBefore, d.membersAfter), d.rolesBefore, d.rolesAfter);
+  gaps?: MemberGaps;
+}) => {
+  const views = withRoles(
+    memberViews(d.membersBefore, d.membersAfter),
+    d.rolesBefore,
+    d.rolesAfter,
+  );
+  const { gaps } = d;
+  return gaps ? views.map((m) => ({ ...m, gap: gaps.get(m.uid) ?? null })) : views;
+};
 
 /** The R5 leader first, then the titled officers by might, highest first. */
 export function leadership(views: MemberView[]): MemberView[] {
@@ -165,8 +178,30 @@ export function mightSteps(members: MemberView[]): number[] {
   return [...new Set(members.map(mightOf))].sort((a, b) => a - b);
 }
 
+/** The might range kept by its values when the roster's figures change (a page that updates itself, issue
+ * 931): an end that was open stays open, another goes to the nearest step inside the range. */
+export function keepRange<F extends Pick<MemberFilter, "lo" | "hi">>(
+  f: F,
+  was: readonly number[],
+  now: readonly number[],
+): F {
+  const [low, high] = [was[f.lo] ?? -Infinity, was[f.hi] ?? Infinity];
+  const last = now.length - 1;
+  const lo = now.findIndex((v) => v >= low);
+  const hi = now.findLastIndex((v) => v <= high);
+  return {
+    ...f,
+    lo: f.lo === 0 ? 0 : lo < 0 ? last : lo,
+    hi: f.hi >= was.length - 1 ? last : Math.max(0, hi),
+  };
+}
+
 const gap = (a: number | null | undefined, b: number | null | undefined) =>
   a == null || b == null ? null : b - a;
+
+/** A change from Start to End without what changed between the windows (D160). */
+const inWindows = (m: MemberView, d: number | null, field: "power" | "kills") =>
+  m.gap === undefined || d === null ? d : m.gap && d - m.gap[field];
 
 /** Changes exist only for members present in both rosters, and only when both snapshots are fresh. */
 export function change(
@@ -174,12 +209,15 @@ export function change(
   field: "power" | "kills" | "lv",
   canDelta: boolean,
 ): number | null {
-  return canDelta ? gap(m.before?.[field], m.after?.[field]) : null;
+  const d = canDelta ? gap(m.before?.[field], m.after?.[field]) : null;
+  return field === "lv" ? d : inWindows(m, d, field);
 }
 
 /** The kills gain War turnout counts (`killsGain`, a null as 0, D15), so its gainers are the first rows. */
 const killsOrder = (m: MemberView, canDelta: boolean) =>
-  canDelta && m.before && m.after ? killsGain(m.before.kills, m.after.kills) : null;
+  canDelta && m.before && m.after
+    ? inWindows(m, killsGain(m.before.kills, m.after.kills), "kills")
+    : null;
 
 /** For a member in both rosters, the side whose kills are unknown (D15): the side the ± Kills order counts
  * as 0. The row says so after its `—` (D15 amendment, #692). */

@@ -26,6 +26,20 @@ export const liveCopy = {
   liveOverdue: "(reading due {time})",
   /** `{kills}`: the top three alliances with their gains, or the total until the busiest span is named. */
   liveKillsSoFar: "Kills so far: {kills}",
+  /** Over every figure of an event with no End (issue 931), joined with " · ": `{time}` ends with the time
+   * zone; `{from}` is the Start with its time or a reading's time. */
+  soFar: "So far, as of {time}",
+  soFarFrom: "since {from}",
+  soFarNext: "next reading {time}",
+  /** In place of `soFarNext` once the reading is more than 3 minutes late. */
+  soFarDue: "reading due {time}",
+  /** Alliances whose figures are from an older reading: `OGs 13:00, NSE 12:45`. */
+  soFarOlder: "Older readings: {list}",
+  soFarMissing: "No reading since Start: {list}",
+  /** On one alliance's or player's view, when its figures are from an older reading. */
+  soFarNotIn: "Not in the {time} reading.",
+  /** Over the ledger. */
+  soFarRanks: "Ranks stay the Start's until the End.",
   liveLast: "Last {min} min: {last} (peak {peak})",
   liveDone: "Change since Start at the {time} reading. The table above uses the End at {end}.",
   /** The server fight clock (issue 284, D86): events side by side on their samples, one row each. `{min}` is the cadence. */

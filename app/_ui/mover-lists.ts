@@ -30,6 +30,8 @@ export interface MoverItem {
   base: number | null;
   /** The `*` member mark: the alliance's total fell while members left (D33). */
   mark: boolean;
+  /** So far only: the time of a figure older than the newest reading. */
+  at?: string | null;
 }
 
 export type MoverKey = keyof AllianceMoverLists;
@@ -64,11 +66,19 @@ function lists<R>(
   return Object.fromEntries(listKeys.map((k) => [k, (lists?.[k] ?? []).map(item)]));
 }
 
+/** While the event has no End: the time of a figure older than the newest reading, else null. */
+type OlderTime = (at: Date) => string | null;
+
+const olderOf = (older: OlderTime | undefined, at: Date | null | undefined) =>
+  older && at ? { at: older(at) } : {};
+
+/** `older` is given while there is no End; the lists by rank, which the End ranks, are then left out. */
 export function allianceScope(
-  movers: AllianceMoverLists | null,
+  movers: MoverLists<AllianceMover> | AllianceMoverLists | null,
   eventId: number,
   changes: Map<number, RosterChange>,
   copy: Dictionary,
+  older?: OlderTime,
 ): MoverScope {
   /** One alliance row: its ledger rank and move, then its might change unless a delta is given. */
   const item = (row: AllianceMover, delta?: number, base?: number | null): MoverItem => {
@@ -80,26 +90,37 @@ export function allianceScope(
     return {
       key: String(row.unionId),
       href: `/events/${eventId}/alliances/${row.unionId}`,
-      rank: { n: row.ledger.after, move: rankDelta(row.ledger.before, row.ledger.after) },
+      rank: {
+        n: older ? row.ledger.before : row.ledger.after,
+        move: rankDelta(row.ledger.before, row.ledger.after),
+      },
       label: allianceLabel(row.tag, row.name),
       badgeId: row.badgeId,
       delta: d,
       base: base === undefined ? (row.before?.totalPower ?? null) : base,
       mark: fellWithLeavers(d, changes.get(row.unionId)?.left ?? 0),
+      ...olderOf(older, row.at),
     };
   };
+  const ranked = movers && "rankUp" in movers ? movers : { rankUp: [], rankDown: [] };
   return {
     key: "alliances",
     title: copy.ledger.alliances,
     lists: {
       ...lists(movers, (m) => item(m.row, m.delta, m.base)),
-      rankUp: (movers?.rankUp ?? []).map((m) => item(m.row)),
-      rankDown: (movers?.rankDown ?? []).map((m) => item(m.row)),
+      ...(!older && {
+        rankUp: ranked.rankUp.map((m) => item(m.row)),
+        rankDown: ranked.rankDown.map((m) => item(m.row)),
+      }),
     },
   };
 }
 
-export function memberScope(movers: MoverLists<MemberMover> | null, title: string | null) {
+export function memberScope(
+  movers: MoverLists<MemberMover> | null,
+  title: string | null,
+  older?: OlderTime,
+) {
   return {
     key: "members",
     title,
@@ -112,6 +133,7 @@ export function memberScope(movers: MoverLists<MemberMover> | null, title: strin
       delta: m.delta,
       base: m.base,
       mark: false,
+      ...olderOf(older, m.row.at),
     })),
   };
 }

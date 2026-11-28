@@ -84,6 +84,14 @@ export const vi = {
     liveNoReadings: "Chưa có lần đọc nào",
     liveOverdue: "(lần đọc đến hạn {time})",
     liveKillsSoFar: "Tiêu diệt đến nay: {kills}",
+    soFar: "Đến nay, tính lúc {time}",
+    soFarFrom: "từ {from}",
+    soFarNext: "lần đọc tới {time}",
+    soFarDue: "lần đọc đến hạn {time}",
+    soFarOlder: "Lần đọc cũ hơn: {list}",
+    soFarMissing: "Chưa có lần đọc từ Bắt đầu: {list}",
+    soFarNotIn: "Không có trong lần đọc {time}.",
+    soFarRanks: "Hạng giữ như lúc Bắt đầu cho đến Kết thúc.",
     liveLast: "{min} phút gần nhất: {last} (đỉnh {peak})",
     liveDone: "Thay đổi từ Bắt đầu tại lần đọc {time}. Bảng trên dùng Kết thúc lúc {end}.",
     fightClock: "Đồng hồ giao tranh máy chủ",
@@ -181,6 +189,7 @@ export const vi = {
     unreadMembers: "{tag} · Thành viên: {n}",
     unread: "Liên minh chưa đọc vào giờ đó",
     missing: "Liên minh này không có lần đọc lúc {time}.",
+    ahead: "{time} · đến nay {latest}",
     nearest: "Dùng {time}, lần đọc gần nhất",
     windows: "Khoảng này gồm {n} cửa sổ sự kiện; thời gian giữa các cửa sổ không được tính.",
     gap: "Liên minh này thiếu một lần đọc giữa các cửa sổ của sự kiện, nên khoảng này không có số liệu.",
@@ -553,8 +562,13 @@ export const vi = {
     joinedReads:
       "Có trong danh sách thành viên lúc Kết thúc ({to}), không có lúc Bắt đầu ({from}).",
     leftReads: "Có trong danh sách thành viên lúc Bắt đầu ({from}), không có lúc Kết thúc ({to}).",
+    joinedSoFar:
+      "Có trong danh sách thành viên ở lần đọc mới nhất ({to}), không có lúc Bắt đầu ({from}).",
+    leftSoFar:
+      "Có trong danh sách thành viên lúc Bắt đầu ({from}), không có ở lần đọc mới nhất ({to}).",
     startUnknown: "Bắt đầu chưa rõ",
     endUnknown: "Kết thúc chưa rõ",
+    latestUnknown: "Lần đọc mới nhất chưa rõ",
     countedAsZero: "tính là 0",
   },
   leadership: {

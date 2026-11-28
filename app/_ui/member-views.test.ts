@@ -4,6 +4,7 @@ import {
   canCompare,
   filterFromUrl,
   filterMembers,
+  keepRange,
   leadership,
   memberViews,
   mightSteps,
@@ -84,6 +85,14 @@ describe("filterFromUrl", () => {
     expect(url({ sort: "killsDelta" })).toEqual({ show: "", sort: "killsDelta", desc: true });
     expect(url({ sort: "killsDelta" }, { canDelta: false, compared: false }).sort).toBe("might");
     expect(url({ sort: "nonsense" }).sort).toBe("might");
+  });
+});
+
+describe("keepRange", () => {
+  it("keeps the might range by its values when the figures change, and an open end open", () => {
+    const was = [10, 20, 30, 40];
+    expect(keepRange({ lo: 1, hi: 3 }, was, [5, 12, 21, 31, 45])).toEqual({ lo: 2, hi: 4 });
+    expect(keepRange({ lo: 0, hi: 2 }, was, [5, 12, 21, 30, 45])).toEqual({ lo: 0, hi: 3 });
   });
 });
 

@@ -134,7 +134,11 @@ export {
 export {
   killsRange,
   nearestUsable,
+  isRunning,
+  latestRead,
   pickRange,
+  slotKey,
+  type PickedRange,
   RANGE_PAGE,
   rangePage,
   rangeReads,

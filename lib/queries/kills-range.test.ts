@@ -157,6 +157,19 @@ describe("killsRange", () => {
     expect(nearestUsable(of2, missing)?.key).toBe("start");
   });
 
+  it("gives no member count, never 0, to an alliance whose reads both failed", async () => {
+    const id = await seed({
+      before: { 1: [[10, "Ann", 100]] },
+      sample: { 1: [] },
+      after: { 1: [] },
+    });
+    await db.update(allianceSnapshots).set({ error: "v1 timeout", isFresh: false });
+    const [, sample, end] = await readsOf(id);
+    if (!sample || !end) throw new Error("three readings");
+    const { unread } = await killsRange(db, id, sample, end);
+    expect(unread.map((a) => a.members)).toEqual([null]);
+  });
+
   it("selects no private field: no blocked key in its result, no map place or raw_json in its source", async () => {
     const id = await seed({
       before: { 1: [[10, "Ann", 100]] },

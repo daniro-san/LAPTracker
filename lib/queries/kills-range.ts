@@ -178,7 +178,7 @@ export interface RangeAlliance {
   unionId: number;
   tag: string | null;
   name: string | null;
-  /** Its members at the later reading it has (the earlier one when it lacks the later). */
+  /** Its members at the later reading that lists them, else at the earlier one; null when neither does. */
   members: number | null;
 }
 
@@ -304,7 +304,8 @@ const labelOf = (union: number, sides: readonly (Side | undefined)[]): RangeAlli
     unionId: union,
     tag: known.find((s) => s.tag !== null)?.tag ?? null,
     name: known.find((s) => s.name !== null)?.name ?? null,
-    members: known[0]?.members.size ?? null,
+    // A failed read lists nobody: its count is unknown, not 0 (D75).
+    members: known.find((s) => s.members.size > 0)?.members.size ?? null,
   };
 };
 

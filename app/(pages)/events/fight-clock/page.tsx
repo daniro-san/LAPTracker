@@ -10,14 +10,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { Readout, ReadoutLink } from "@/app/_ui/charts/Readout";
-import { loadFightClock } from "@/app/_ui/event-page";
+import { loadFightClock, loadLive, type Live } from "@/app/_ui/event-page";
 import { eventLabel, eventTitle, EventLabel } from "@/app/_ui/EventLabel";
 import { allianceLabel, type Clock } from "@/app/_ui/format";
 import { LIVE_DURING_ID } from "@/app/_ui/LiveProgress";
 import { PulseLegend } from "@/app/_ui/LivePulse";
+import { LiveRefresh } from "@/app/_ui/LiveRefresh";
 import { requestClock, requestCopy, requestLocale } from "@/app/_ui/locale";
 import { drillHref } from "@/app/_ui/member-views";
-import { sharedEventAllianceLabels } from "@/app/_ui/public-reads";
+import { sharedEventAllianceLabels, sharedEvents } from "@/app/_ui/public-reads";
 import { PulseSplit } from "@/app/_ui/PulseSplit";
 import {
   clockHeadline,
@@ -30,12 +31,13 @@ import {
 } from "@/app/_ui/PulseStrip";
 import { SiteFooter } from "@/app/_ui/SiteFooter";
 import { SiteHeader } from "@/app/_ui/SiteHeader";
+import { SoFarAll } from "@/app/_ui/SoFar";
 import { LABEL } from "@/app/_ui/StatTable";
 import { type Dictionary } from "@/lib/copy";
 import { getEnv } from "@/lib/env";
 import { clockColumns, type ClockSlot, type OffReason } from "@/lib/fight-clock";
 import { isOn } from "@/lib/flags";
-import { homeEvent, type FightClockEvent } from "@/lib/queries";
+import { homeEvent, isDone, type FightClockEvent } from "@/lib/queries";
 import { fill } from "@/lib/words";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -86,6 +88,27 @@ interface View {
   locale: string;
   /** The slot the address opens, with the alliances' names; null for none. */
   split: Split | null;
+  /** By event with no End: its progress and its alliances' tags (issue 931). */
+  live: LiveEvents;
+}
+
+type LiveEvents = Map<number, Live & { tags: Map<number, string> }>;
+
+/** The sampled events with no End, read first: a reading stored before the clock's own read then shows as
+ * new on the page's next poll. */
+async function liveEvents(): Promise<LiveEvents> {
+  const open = (await sharedEvents()).filter((e) => e.sampled && !e.manual && !isDone(e));
+  const read = await Promise.all(
+    open.map(async ({ id }) => {
+      const live = await loadLive(id);
+      if (!live) return [];
+      const labels = await sharedEventAllianceLabels(id);
+      return [
+        [id, { ...live, tags: new Map(labels.map((a) => [a.id, a.tag ?? String(a.id)])) }] as const,
+      ];
+    }),
+  );
+  return new Map(read.flat());
 }
 
 interface Split {
@@ -185,6 +208,7 @@ function SampledRow({ event, columns, v }: { event: FightClockEvent; columns: Co
   const label = eventLabel(event, clock, copy);
   // Its own busiest slot is the top line: its kills are written there and draw full height.
   const peak = peakKills([own]);
+  const live = v.live.get(event.id);
   return (
     <li id={rowId(event.id)} className="scroll-mt-20 border-b border-rule pb-1">
       <Link
@@ -194,6 +218,15 @@ function SampledRow({ event, columns, v }: { event: FightClockEvent; columns: Co
         <Heading event={event} clock={clock} copy={copy} />
         <span className="block text-body-sm text-ink/70">{copy.ledger.liveDuring} ›</span>
       </Link>
+      {live && <SoFarAll progress={live.progress} tags={live.tags} clock={clock} copy={copy} />}
+      {live?.progress.next && (
+        <LiveRefresh
+          at={live.progress.next.refreshAt.toISOString()}
+          renderedAt={live.progress.asOf.toISOString()}
+          eventId={event.id}
+          reading={live.reading}
+        />
+      )}
       <p className="mb-2 px-1 font-medium tabular-nums">
         {clockHeadline(own, everyMin, clock, copy, locale)}
       </p>
@@ -272,6 +305,7 @@ export default async function FightClockPage({
 }: {
   searchParams: Promise<{ event?: string | string[]; at?: string | string[] }>;
 }) {
+  const live = await liveEvents();
   const [data, clock, copy, locale, details, query] = await Promise.all([
     loadFightClock(),
     requestClock(),
@@ -295,7 +329,7 @@ export default async function FightClockPage({
       ]),
     ),
   };
-  const v: View = { everyMin, details, clock, copy, locale, split };
+  const v: View = { everyMin, details, clock, copy, locale, split, live };
   const sampled = new Set(events.filter((e) => e.pulse.sampled).map((e) => e.id));
   return (
     <>

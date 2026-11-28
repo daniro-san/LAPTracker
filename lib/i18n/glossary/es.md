@@ -186,9 +186,10 @@ None sourced yet: Might, Kills, Members and Level stay English.
 
 ## Kills by time (#917)
 
-| English               | es                           | Key and use                                                                                             |
-| --------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------- |
-| event window          | ventana del evento           | `killsRange.windows`, `gap` — one span of an event's readings (D160); a range can cross several         |
-| Kills by time (range) | Kills del servidor por tramo | `killsRange.serverTitle` — the event's kills between two chosen readings                                |
-| Quick ranges          | Tramos rápidos               | `killsRange.presets`, `lastHour`, `lastTwoHours`, `wholeEvent` — preset spans of an event's readings    |
-| Pre-KvK (from Start)  | Pre-KvK (desde Inicio)       | `killsRange.preKvk` — the event's whole span, Start to End, the leaders' fights before the KvK included |
+| English                 | es                           | Key and use                                                                                                                |
+| ----------------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| event window            | ventana del evento           | `killsRange.windows`, `gap` — one span of an event's readings (D160); a range can cross several                            |
+| Kills by time (range)   | Kills del servidor por tramo | `killsRange.serverTitle` — the event's kills between two chosen readings                                                   |
+| Quick ranges            | Tramos rápidos               | `killsRange.presets`, `lastHour`, `lastTwoHours`, `wholeEvent` — preset spans of an event's readings                       |
+| Pre-KvK (from Start)    | Pre-KvK (desde Inicio)       | `killsRange.preKvk` — the event's whole span, Start to End, the leaders' fights before the KvK included                    |
+| so far / latest reading | hasta ahora / última lectura | `ledger.soFar*`, `killsRange.ahead`, `members.joinedSoFar`, `leftSoFar`, `latestUnknown` — a running event, before its End |

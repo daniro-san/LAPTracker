@@ -9,11 +9,13 @@ import { cache } from "react";
 import { Breadcrumbs } from "@/app/_ui/Breadcrumbs";
 import { PlayerCompareLink } from "@/app/_ui/ComparePicker";
 import { DossierHead } from "@/app/_ui/DossierHead";
+import { loadLive } from "@/app/_ui/event-page";
 import { ExactToggle } from "@/app/_ui/ExactToggle";
 import { allianceLabel, type Clock } from "@/app/_ui/format";
 import { rangeOf } from "@/app/_ui/growth";
 import { GrowthCard } from "@/app/_ui/GrowthCard";
 import { cardText, playerCard } from "@/app/_ui/link-card-facts";
+import { LiveRefresh } from "@/app/_ui/LiveRefresh";
 import { notFoundTitle, requestClock, requestCopy, requestLocale } from "@/app/_ui/locale";
 import { AllianceBadge, PlayerAvatar } from "@/app/_ui/Pictures";
 import { PlayerAcrossEvents } from "@/app/_ui/PlayerAcrossEvents";
@@ -25,6 +27,8 @@ import { cardPreview } from "@/app/_ui/preview";
 import { sharedEvents, sharedPlayer, sharedPlayerEvent } from "@/app/_ui/public-reads";
 import { SiteFooter } from "@/app/_ui/SiteFooter";
 import { SiteHeader } from "@/app/_ui/SiteHeader";
+import { notInNewest, soFarText } from "@/app/_ui/SoFar";
+import { SoFarLine } from "@/app/_ui/SoFarLine";
 import { LABEL } from "@/app/_ui/StatTable";
 import { Legend } from "@/app/_ui/Status";
 import { TextLink } from "@/lib/brand/components/TextLink";
@@ -139,6 +143,8 @@ async function throughOf(
   const asked = typeof sp.through === "string" ? Number(sp.through) : Number.NaN;
   const selected = options.find((o) => o.id === asked)?.id ?? options[0]?.id;
   if (selected === undefined) return null;
+  // The live part first: a reading stored between the two reads then shows as new on the page's next poll.
+  const live = await loadLive(selected);
   const readings = await sharedPlayerEvent(data.history.uid, selected);
   if (!readings) return null;
   // The page's other query values, kept when another event is picked.
@@ -148,7 +154,40 @@ async function throughOf(
       return typeof v === "string" ? [[k, v]] : [];
     }),
   );
-  return { options, selected, lines: throughEvent(readings), keep };
+  // The player's own latest usable reading, for the "So far" line.
+  const latest = readings.findLast((r) => r.kind === "sample" && r.read && r.isFresh);
+  const soFar = live && { ...live, at: latest?.at ?? null };
+  return { options, selected, lines: throughEvent(readings), keep, soFar };
+}
+
+/** "So far" over "Through the event" while its event has no End, with the page's refresh. */
+function ThroughLive({
+  through: { selected, soFar },
+  clock,
+  copy,
+}: {
+  through: NonNullable<Awaited<ReturnType<typeof throughOf>>>;
+  clock: Clock;
+  copy: Dictionary;
+}) {
+  if (!soFar) return null;
+  const { progress, reading, at } = soFar;
+  return (
+    <>
+      <SoFarLine
+        text={soFarText(progress, { at }, clock, copy)}
+        notes={[notInNewest(progress, at, clock, copy)]}
+      />
+      {progress.next && (
+        <LiveRefresh
+          at={progress.next.refreshAt.toISOString()}
+          renderedAt={progress.asOf.toISOString()}
+          eventId={selected}
+          reading={reading}
+        />
+      )}
+    </>
+  );
 }
 
 /** The History tab: the timelines and name history, day by day and the across-events view. */
@@ -194,7 +233,11 @@ function History({
       {through && (
         <PlayerThroughEvent
           uid={history.uid}
-          {...through}
+          options={through.options}
+          selected={through.selected}
+          lines={through.lines}
+          keep={through.keep}
+          live={<ThroughLive through={through} clock={clock} copy={copy} />}
           clock={clock}
           locale={locale}
           copy={copy}

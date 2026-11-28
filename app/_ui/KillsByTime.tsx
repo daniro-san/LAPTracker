@@ -12,17 +12,21 @@ import {
   pickRange,
   RANGE_PARAMS,
   rangePage,
+  type EventProgress,
   type KillsRange,
+  type PickedRange,
   type RangedMember,
 } from "@/lib/queries";
 import { fill } from "@/lib/words";
 
+import { loadLive } from "./event-page";
 import type { Clock } from "./format";
 import { choiceOf, kvkOf, missingNotes } from "./kills-range-choice";
 import { MEMBERS_ID } from "./member-views";
 import { Num } from "./Num";
-import { sharedKillsRange, sharedRangeReads } from "./public-reads";
+import { sharedEventAllianceLabels, sharedKillsRange, sharedRangeReads } from "./public-reads";
 import { Figures, RangeForm, RangeNotes, type RangeChoice } from "./RangeForm";
+import { notInNewest } from "./SoFar";
 import { LABEL } from "./StatTable";
 
 export const KILLS_BY_TIME_ID = "kills-by-time";
@@ -55,6 +59,17 @@ const rangeHref = (
 const allianceHref = (eventId: number, unionId: number, range: { from: string; to: string }) =>
   rangeHref(`/events/${eventId}/alliances/${unionId}`, range, { sort: "killsDelta" }, MEMBERS_ID);
 
+/** A live range of one alliance that the newest reading left out: it runs to the alliance's own latest one. */
+const notInNote = (
+  progress: EventProgress | null,
+  { to, toKey }: PickedRange,
+  clock: Clock,
+  copy: Dictionary,
+) => {
+  const text = progress && toKey !== to.key ? notInNewest(progress, to.at, clock, copy) : null;
+  return text ? [{ text }] : [];
+};
+
 const windowsNote = (data: KillsRange, copy: Dictionary) =>
   data.windows > 1 ? [{ text: fill(copy.killsRange.windows, { n: data.windows }) }] : [];
 
@@ -84,7 +99,9 @@ export async function memberRange(
   const reads = await sharedRangeReads(eventId, unionId);
   const range = reads && pickRange(reads, search);
   if (!reads || !range) return null;
-  const { choice, labelOf } = choiceOf(reads, range, await kvkOf(eventId), clock, copy);
+  const [kvk, live] = await Promise.all([kvkOf(eventId), loadLive(eventId)]);
+  const progress = live?.progress ?? null;
+  const { choice, labelOf } = choiceOf(reads, range, kvk, progress, clock, copy);
   const { isDefault } = choice;
   const href = (from: string, to: string) =>
     rangeHref(page, { from, to }, { sort: "killsDelta" }, MEMBERS_ID);
@@ -96,7 +113,7 @@ export async function memberRange(
     choice.notes = [{ text: copy.killsRange.gap }];
     return { choice, action, isDefault, data: null };
   }
-  choice.notes = windowsNote(data, copy);
+  choice.notes = [...notInNote(progress, range, clock, copy), ...windowsNote(data, copy)];
   return {
     choice,
     action,
@@ -251,7 +268,7 @@ function Unpaired({ data, copy }: { data: KillsRange; copy: Dictionary }) {
   );
 }
 
-function Unread({
+async function Unread({
   data,
   eventId,
   range,
@@ -264,13 +281,16 @@ function Unread({
 }) {
   if (data.unread.length === 0) return null;
   const c = copy.killsRange;
+  // An alliance whose reads both failed has no tag there: its newest one names it.
+  const labels = new Map((await sharedEventAllianceLabels(eventId)).map((a) => [a.id, a]));
   return (
     <>
       <h3 className="mt-4 font-subhead text-display-sm">{c.unread}</h3>
       <p className="text-sm text-ink/70">{c.unreadNote}</p>
       <ul className="mt-1 flex flex-wrap gap-x-4">
         {data.unread.map((a) => {
-          const tag = a.tag ? `[${a.tag}]` : (a.name ?? String(a.unionId));
+          const known = a.tag || a.name ? a : labels.get(a.unionId);
+          const tag = known?.tag ? `[${known.tag}]` : (known?.name ?? String(a.unionId));
           return (
             <li key={a.unionId}>
               <Link
@@ -307,9 +327,10 @@ export async function ServerKillsByTime({
   if (!reads || !range) return null;
   const c = copy.killsRange;
   const data = await sharedKillsRange(eventId, range.from, range.to, null);
-  const { choice } = choiceOf(reads, range, await kvkOf(eventId), clock, copy);
+  const [kvk, live] = await Promise.all([kvkOf(eventId), loadLive(eventId)]);
+  const { choice } = choiceOf(reads, range, kvk, live?.progress ?? null, clock, copy);
   choice.notes = windowsNote(data, copy);
-  const keys = { from: range.from.key, to: range.to.key };
+  const keys = { from: choice.from, to: choice.to };
   const q = typeof search[SEARCH] === "string" ? search[SEARCH].slice(0, 40) : "";
   const shown = rangePage(data.ranked, q, Number(search[PAGE]) || 1);
   const pageHref = (n: number) =>

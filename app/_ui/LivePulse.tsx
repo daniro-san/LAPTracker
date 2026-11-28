@@ -225,7 +225,7 @@ function PulseSummary(props: {
     <>
       {busiest ? (
         <p className="mt-2 font-medium tabular-nums">
-          {fill(progress.live ? copy.ledger.liveBusiest : copy.ledger.liveBusiestDone, {
+          {fill(progress.ended ? copy.ledger.liveBusiestDone : copy.ledger.liveBusiest, {
             span: 2 * progress.everyMin,
             from: clock.hhmm(busiest.from),
             to: clock.time(busiest.to),
@@ -234,13 +234,13 @@ function PulseSummary(props: {
         </p>
       ) : (
         // Too few intervals to name a busiest span: the total is the honest figure.
-        progress.live && (
+        !progress.ended && (
           <p className="mt-2 font-medium tabular-nums">
             {fill(copy.ledger.liveKillsSoFar, { kills: compact(progress.killsTotal, locale) })}
           </p>
         )
       )}
-      {busiest && progress.live && last && last.kills !== null && (
+      {busiest && !progress.ended && last && last.kills !== null && (
         <p className="text-body-sm tabular-nums text-ink/70">
           {fill(copy.ledger.liveLast, {
             min: progress.everyMin,

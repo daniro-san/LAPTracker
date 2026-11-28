@@ -7,6 +7,7 @@
 import { Chip } from "@/lib/brand/components/Chip";
 import { type Dictionary } from "@/lib/copy";
 import { isOn } from "@/lib/flags";
+import { soFarOf } from "@/lib/live";
 import type { EventProgress } from "@/lib/queries";
 import { fill } from "@/lib/words";
 
@@ -16,6 +17,7 @@ import { Pulse, type PulseDrill } from "./LivePulse";
 import { LiveRefresh } from "./LiveRefresh";
 import { LiveStandings } from "./LiveStandings";
 import { AllianceBadge } from "./Pictures";
+import { SoFarAll } from "./SoFar";
 import type { StatRow } from "./StatTable";
 
 type Progress = EventProgress;
@@ -23,16 +25,20 @@ type Progress = EventProgress;
 /** The anchor of the finished event's "During the event" section (the jump link under the title). */
 export const LIVE_DURING_ID = "live-during";
 
-/** `NSE +10.9M · OGs +8.0M · TmS +6.6M`: the three alliances that gained most kills since Start. */
-function topThree(progress: Progress, rows: ComparisonRow[], locale: string): string {
+/** `NSE +10.9M · OGs +8.0M (13:00) · TmS +6.6M`: the three alliances that gained most kills since Start, with
+ * the time of a figure older than the newest reading. */
+function topThree(progress: Progress, rows: ComparisonRow[], clock: Clock, locale: string): string {
+  const older = new Map(soFarOf(progress.standings).older.map((s) => [s.unionId, s.at]));
   const named = new Map(rows.map((r) => [r.unionId, r.tag]));
   return progress.standings
     .flatMap((s) => {
       const tag = named.get(s.unionId);
       const kills = s.change?.kills ?? 0;
+      const at = older.get(s.unionId);
+      const when = at ? `\u00a0(${clock.hhmm(at)})` : "";
       // A no-break space keeps a tag with its figure when the line wraps.
       return tag !== undefined && kills > 0
-        ? [`${tag}\u00a0${signOf(kills)}${compact(kills, locale)}`]
+        ? [`${tag}\u00a0${signOf(kills)}${compact(kills, locale)}${when}`]
         : [];
     })
     .slice(0, 3)
@@ -40,22 +46,30 @@ function topThree(progress: Progress, rows: ComparisonRow[], locale: string): st
 }
 
 /** "● Live · updated 12:30 · next 12:45 server time" (from the Start: "Start 12:31 · first reading
- * 12:45"), the readings count beside it, who leads under it, and the refresh timer. */
+ * 12:45"), the readings count beside it, who leads under it, the way to Kills by time (`killsHref`), and the
+ * refresh timer. */
 export function LiveStrip({
   progress,
   rows,
+  eventId,
+  reading,
+  killsHref,
   clock,
   copy,
   locale,
 }: {
   progress: Progress;
   rows: ComparisonRow[];
+  eventId: number;
+  /** The newest reading (`readingKey`) when this was rendered. */
+  reading: string | null;
+  killsHref: string;
   clock: Clock;
   copy: Dictionary;
   locale: string;
 }) {
   if (!progress.live || !progress.next) return null;
-  const top = topThree(progress, rows, locale);
+  const top = topThree(progress, rows, clock, locale);
   const next = clock.time(progress.next.at);
   return (
     <div className="mt-3">
@@ -89,12 +103,23 @@ export function LiveStrip({
         <LiveRefresh
           at={progress.next.refreshAt.toISOString()}
           renderedAt={progress.asOf.toISOString()}
+          eventId={eventId}
+          reading={reading}
         />
       </div>
       {top && (
         <p className="mt-2 font-medium tabular-nums">
           {fill(copy.ledger.liveKillsSoFar, { kills: top })}
         </p>
+      )}
+      {progress.readings > 0 && (
+        <a
+          href={killsHref}
+          className="text-link inline-flex min-h-11 items-center text-sm font-medium"
+        >
+          {copy.killsRange.serverTitle}
+          <span aria-hidden="true">&nbsp;›</span>
+        </a>
       )}
     </div>
   );
@@ -171,7 +196,7 @@ function Standings({
   });
   // After the End the ledger above uses the End; these figures are the last reading's.
   const help =
-    !progress.live && endAt && progress.latestAt
+    progress.ended && endAt && progress.latestAt
       ? fill(copy.ledger.liveDone, {
           time: clock.hhmm(progress.latestAt),
           end: clock.time(endAt),
@@ -180,7 +205,7 @@ function Standings({
   return (
     <section aria-labelledby="live-standings">
       <h3 id="live-standings" className="font-subhead text-display-sm leading-tight">
-        {progress.live ? copy.ledger.liveStandings : copy.ledger.liveStandingsDone}
+        {progress.ended ? copy.ledger.liveStandingsDone : copy.ledger.liveStandings}
       </h3>
       <p className="mb-2 text-body-sm text-ink/70">{help}</p>
       <LiveStandings rows={statRows} />
@@ -188,8 +213,8 @@ function Standings({
   );
 }
 
-/** The pulse and the standings, once there is a reading. Live: they sit above the ledger under their own
- * titles. After the End: under one "During the event" title below it. The pulse's Details table follows
+/** The pulse and the standings, once there is a reading. Until the End is stored, however late, they sit above
+ * the ledger under their own titles. After the End: under one "During the event" title below it. The pulse's Details table follows
  * the `chart-details` flag (D91). */
 export async function LiveSections({
   progress,
@@ -210,22 +235,26 @@ export async function LiveSections({
   clock: Clock;
   copy: Dictionary;
   locale: string;
-  /** Live: above the ledger. Finished: below it. */
+  /** No End yet: above the ledger. After it: below. */
   placement: "above" | "below";
   /** The page's address and the interval its query splits. */
   drill: PulseDrill;
 }) {
-  if (progress.live !== (placement === "above") || progress.readings === 0) return null;
+  if (progress.ended !== (placement === "below") || progress.readings === 0) return null;
   const details = await isOn("chart-details");
   return (
-    <div
-      id={progress.live ? undefined : LIVE_DURING_ID}
-      className={`mt-6 scroll-mt-20 ${progress.live ? "mb-6" : ""}`}
-    >
-      {!progress.live && (
+    <div id={LIVE_DURING_ID} className={`mt-6 scroll-mt-20 ${progress.ended ? "" : "mb-6"}`}>
+      {progress.ended ? (
         <h2 className="mb-3 font-subhead text-display-md leading-tight">
           {copy.ledger.liveDuring}
         </h2>
+      ) : (
+        <SoFarAll
+          progress={progress}
+          tags={new Map(rows.map((r) => [r.unionId, r.tag]))}
+          clock={clock}
+          copy={copy}
+        />
       )}
       <Pulse
         {...{ progress, details, clock, copy, locale, drill }}

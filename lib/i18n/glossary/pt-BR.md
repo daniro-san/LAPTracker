@@ -154,6 +154,13 @@ The game's own word for each term, with the page that shows it in the game's tex
 
 None sourced yet: Might, Kills, Members and Level stay English.
 
+## So far, event with no End (#931)
+
+| English        | pt-BR                | Key and use                                                                                      |
+| -------------- | -------------------- | ------------------------------------------------------------------------------------------------ |
+| So far         | Até agora            | `ledger.soFar*`, `killsRange.ahead` — figures of a running event, as of its latest reading       |
+| latest reading | leitura mais recente | `members.joinedSoFar`, `members.leftSoFar`; `members.latestUnknown` reads "Leitura desconhecida" |
+
 ## Kills by time (#917)
 
 | English              | pt-BR                    | Key and use                                                                                           |

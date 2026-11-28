@@ -10,25 +10,34 @@ import type { NameHistoryEntry } from "@/lib/compute";
 import { type Dictionary } from "@/lib/copy";
 import { getEnv } from "@/lib/env";
 import { isOn } from "@/lib/flags";
-import type { getEventDetail, listEvents, RosterChange } from "@/lib/queries";
+import { soFarOf } from "@/lib/live";
+import {
+  allianceMoversSoFar,
+  type EventProgress,
+  type getEventDetail,
+  type listEvents,
+  type RosterChange,
+} from "@/lib/queries";
 import type { getEventPage } from "@/lib/queries/event-page";
 import { nextEvent } from "@/lib/schedule";
 import { fill } from "@/lib/words";
 
 import { BalanceLink, CompareLink } from "./ComparePicker";
 import { DetailTable, figureRows } from "./DetailLines";
-import { loadProgress } from "./event-page";
+import { loadProgress, readingKey } from "./event-page";
 import {
   comparisonRows,
   emptyLine,
   nextUpdateAt,
   withSinceLast,
+  withSoFar,
   type AllianceCell,
   type ComparisonRow,
 } from "./event-rows";
 import { eventTitle, ManualMark } from "./EventLabel";
 import { ExactToggle } from "./ExactToggle";
 import { allianceLabel, rowAnchor, type Clock } from "./format";
+import { KILLS_BY_TIME_ID } from "./KillsByTime";
 import { LiveSections, LiveStrip } from "./LiveProgress";
 import type { PulseDrill } from "./LivePulse";
 import { requestClock, requestCopy, requestLocale } from "./locale";
@@ -40,6 +49,7 @@ import { AllianceBadge } from "./Pictures";
 import { sharedAllianceList } from "./public-reads";
 import { SiteFooter } from "./SiteFooter";
 import { SiteHeader } from "./SiteHeader";
+import { SoFarAll } from "./SoFar";
 import { StatTable, type StatRow } from "./StatTable";
 import { FreshDots, Legend, NextUpdate, SideHead, worstOf, type FreshState } from "./Status";
 import { TopStatus } from "./TopStatus";
@@ -72,7 +82,13 @@ function RowDetail({
       <DetailTable
         corner={clock.zone}
         from={<SideHead s={fresh(r.before)} clock={clock} copy={copy} />}
-        to={r.after ? <SideHead s={fresh(r.after)} clock={clock} copy={copy} /> : null}
+        to={
+          r.after ? (
+            <SideHead s={fresh(r.after)} clock={clock} copy={copy} />
+          ) : r.soFarAt ? (
+            clock.hhmm(r.soFarAt)
+          ) : null
+        }
         rows={figureRows(r.metrics, r.ranks, copy.ledger.ranking)}
       />
       {history && history.length > 1 && (
@@ -104,15 +120,29 @@ function sinceLast(
   return { ...r, metrics: withSinceLast(r.metrics, previous.rows.get(r.unionId), fresh, label) };
 }
 
+/** Under the name: the earlier name, and while there is no End the time of figures older than `newest`. */
+function subOf(r: ComparisonRow, newest: Date | null, clock: Clock, copy: Dictionary) {
+  const was =
+    r.formerly && fill(copy.ledger.was, { name: allianceLabel(r.formerly.tag, r.formerly.name) });
+  const older =
+    r.soFarAt && newest && r.soFarAt < newest
+      ? fill(copy.ledger.asOf, { time: clock.time(r.soFarAt) })
+      : null;
+  return [was, older].filter(Boolean).join(" · ") || null;
+}
+
 function toStatRow(
   eventId: number,
   r: ComparisonRow,
+  newest: Date | null,
   history: NameHistoryEntry[] | undefined,
   clock: Clock,
   copy: Dictionary,
 ): StatRow {
-  // The After failed: the card keeps the Before figures and names their time instead of a bare `—`.
-  const beforeTime = r.after?.failed ? r.before?.sourceUpdatedAt : null;
+  // The After failed, or the others have readings so far and this row has none (`newest`): the card keeps the
+  // Before figures and names their time instead of a bare `—`.
+  const onlyBefore = r.after?.failed || (newest !== null && !r.soFarAt);
+  const beforeTime = onlyBefore ? r.before?.sourceUpdatedAt : null;
   const at = beforeTime ? clock.time(beforeTime) : null;
   return {
     key: String(r.unionId),
@@ -122,8 +152,7 @@ function toStatRow(
     rank: { n: r.rank, move: r.rank === null ? null : r.ranks.might.move },
     lead: allianceLabel(r.tag, r.name),
     icon: <AllianceBadge badgeId={r.after?.badgeId ?? r.before?.badgeId} />,
-    sub:
-      r.formerly && fill(copy.ledger.was, { name: allianceLabel(r.formerly.tag, r.formerly.name) }),
+    sub: subOf(r, newest, clock, copy),
     metrics: at ? r.metrics.map((m) => (m.value === null ? m : { ...m, at })) : r.metrics,
     summary: <FreshDots before={fresh(r.before)} after={fresh(r.after)} copy={copy} />,
     detail: <RowDetail r={r} history={history} clock={clock} copy={copy} />,
@@ -205,17 +234,66 @@ function EventHead({
   );
 }
 
-function moverScopesOf(
-  movers: Movers,
-  eventId: number,
-  changes: Map<number, RosterChange>,
+/** The progress while the event has no End (issue 931), what its figures are read from, and each alliance's
+ * standing. */
+function soFarView(progress: EventProgress | null) {
+  if (!progress || progress.ended) return null;
+  const standings = new Map(progress.standings.map((s) => [s.unionId, s]));
+  return { progress, standings, at: soFarOf(progress.standings).at };
+}
+
+type SoFarView = ReturnType<typeof soFarView>;
+
+/** The ledger's rows: so far, at each alliance's latest reading, and the line since the previous event. */
+function rowsOf(
+  { detail, changes, names, ranks, previous }: Page,
+  soFar: SoFarView,
+  clock: Clock,
   copy: Dictionary,
 ) {
+  return comparisonRows(detail.snapshots, changes, names, ranks, copy, detail.between)
+    .map((r) => (soFar ? withSoFar(r, soFar.standings.get(r.unionId)) : r))
+    .map((r) => sinceLast(r, previous, clock, copy));
+}
+
+function moverScopesOf(
+  movers: Movers,
+  rows: ComparisonRow[],
+  soFar: SoFarView,
+  eventId: number,
+  changes: Map<number, RosterChange>,
+  clock: Clock,
+  copy: Dictionary,
+) {
+  if (soFar) {
+    const labels = new Map(
+      rows.map((r) => [
+        r.unionId,
+        { tag: r.tag, name: r.name, badgeId: r.before?.badgeId ?? null, rank: r.rank },
+      ]),
+    );
+    const alliances = allianceMoversSoFar(soFar.progress.standings, labels);
+    const older = (at: Date) => (soFar.at && at < soFar.at ? clock.hhmm(at) : null);
+    return [
+      allianceScope(alliances, eventId, changes, copy, older),
+      memberScope(movers.members, copy.ledger.members, older),
+    ];
+  }
   return [
     allianceScope(movers.alliances, eventId, changes, copy),
     memberScope(movers.members, copy.ledger.members),
   ];
 }
+
+/** When the numbers next change: while the event runs, its next reading, as the "So far" lines say. */
+const nextAt = (detail: Detail, progress: EventProgress | null, now: Date) =>
+  progress?.next?.at ??
+  nextUpdateAt(
+    detail.snapshots.map((s) => s.phase),
+    detail,
+    nextEvent(now, getEnv()),
+    now,
+  );
 
 /** When the End ran; null until it has. */
 function endTime(detail: Detail): Date | null {
@@ -232,27 +310,65 @@ type ViewProps = Page & {
   belowMovers?: ReactNode;
 };
 
+/** The ledger's table. */
+function Ledger({
+  page: { detail, names },
+  rows,
+  newest,
+  clock,
+  copy,
+}: {
+  page: Page;
+  rows: ComparisonRow[];
+  /** The newest reading while there is no End; null otherwise. */
+  newest: Date | null;
+  clock: Clock;
+  copy: Dictionary;
+}) {
+  return (
+    <StatTable
+      leadLabel={copy.ledger.alliance}
+      columns={[copy.ledger.might, copy.ledger.kills, copy.ledger.members]}
+      rows={rows.map((r) => toStatRow(detail.id, r, newest, names.get(r.unionId), clock, copy))}
+      empty={emptyLine(detail.manual, detail.snapshots.length, copy)}
+      copy={copy}
+    />
+  );
+}
+
+/** By alliance, the time of a War turnout so far that is older than the newest reading. */
+const turnoutTimes = (turnout: NonNullable<Page["turnout"]>, newest: Date | null, clock: Clock) =>
+  Object.fromEntries(
+    turnout.withKills.flatMap((t) =>
+      t.at && newest && t.at < newest ? [[t.unionId, clock.hhmm(t.at)]] : [],
+    ),
+  );
+
 export async function EventView({ events, homeId, drill, belowMovers, ...page }: ViewProps) {
-  const { detail, changes, names, ranks, movers, turnout, carried, previous, matchup } = page;
+  const { detail, changes, movers, turnout, carried, matchup } = page;
   const now = new Date();
+  // Read before the figures: a reading stored in between then shows as new on the page's next poll.
+  const reading = await readingKey(detail.id);
   const [clock, copy, locale, progress] = await Promise.all([
     requestClock(),
     requestCopy(),
     requestLocale(),
     loadProgress(detail, now),
   ]);
-  const rows = comparisonRows(detail.snapshots, changes, names, ranks, copy, detail.between).map(
-    (r) => sinceLast(r, previous, clock, copy),
-  );
-  const moverScopes = moverScopesOf(movers, detail.id, changes, copy);
+  const soFar = soFarView(progress);
+  const newest = soFar?.at ?? null;
+  const rows = rowsOf(page, soFar, clock, copy);
+  const moverScopes = moverScopesOf(movers, rows, soFar, detail.id, changes, clock, copy);
+  const tags = new Map(rows.map((r) => [r.unionId, r.tag]));
+  const soFarLine = (note: string | null = null) =>
+    soFar && <SoFarAll progress={soFar.progress} {...{ tags, note, clock, copy }} />;
   const liveProps = {
     eventId: detail.id,
+    reading,
+    killsHref: `/events/${detail.id}#${KILLS_BY_TIME_ID}`,
     rows,
     endAt: endTime(detail),
-    clock,
-    copy,
-    locale,
-    drill,
+    ...{ clock, copy, locale, drill },
   };
   const hasMovers = moverScopes.some((s) => Object.values(s.lists).some((l) => l && l.length > 0));
   return (
@@ -263,14 +379,10 @@ export async function EventView({ events, homeId, drill, belowMovers, ...page }:
         <EventHead detail={detail} events={events} clock={clock} copy={copy} />
         {progress && <LiveStrip {...liveProps} progress={progress} />}
         <TopStatus
-          detail={detail}
           worst={rows.map((r) => worstOf(fresh(r.before), fresh(r.after)))}
-          hasMovers={hasMovers}
           live={progress?.live === true}
-          hasDuring={progress !== null && !progress.live && progress.readings > 0}
-          now={now}
-          clock={clock}
-          copy={copy}
+          hasDuring={progress !== null && progress.ended && progress.readings > 0}
+          {...{ detail, hasMovers, now, clock, copy }}
         />
         <Legend
           memberMark={rows.some((r) => r.metrics.some((m) => m.memberMark || m.split))}
@@ -279,30 +391,27 @@ export async function EventView({ events, homeId, drill, belowMovers, ...page }:
         />
         <MyAllianceJump tags={Object.fromEntries(rows.map((r) => [r.unionId, r.tag]))} />
         {progress && <LiveSections {...liveProps} progress={progress} placement="above" />}
-        <StatTable
-          leadLabel={copy.ledger.alliance}
-          columns={[copy.ledger.might, copy.ledger.kills, copy.ledger.members]}
-          rows={rows.map((r) => toStatRow(detail.id, r, names.get(r.unionId), clock, copy))}
-          empty={emptyLine(detail.manual, detail.snapshots.length, copy)}
-          copy={copy}
-        />
+        {soFarLine(copy.ledger.soFarRanks)}
+        <Ledger {...{ page, rows, newest, clock, copy }} />
         <AllAlliancesLink copy={copy} />
         <NextUpdate
-          at={nextUpdateAt(
-            detail.snapshots.map((s) => s.phase),
-            detail,
-            nextEvent(now, getEnv()),
-            now,
-          )}
+          at={nextAt(detail, progress, now)}
           manual={detail.manual}
           clock={clock}
           copy={copy}
         />
         {matchup && <Matchup data={matchup} endAt={detail.afterAt} />}
-        <Movers scopes={moverScopes} />
+        <Movers scopes={moverScopes} note={soFarLine()} />
         {belowMovers}
         {progress && <LiveSections {...liveProps} progress={progress} placement="below" />}
-        {turnout && <WhoFought eventId={detail.id} lists={turnout} />}
+        {turnout && (
+          <WhoFought
+            eventId={detail.id}
+            lists={turnout}
+            note={soFarLine()}
+            times={turnoutTimes(turnout, newest, clock)}
+          />
+        )}
         {carried && <WhoCarried eventId={detail.id} carried={carried} />}
       </main>
       <SiteFooter copy={copy} />

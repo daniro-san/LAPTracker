@@ -4,6 +4,8 @@
 // run. A might drop beside a kills rise is shown as its two numbers, never named (D75). The newest sampled
 // event by default; a plain GET picker (works without JavaScript, the URL holds the event) for the older ones.
 // One list at every width: time, Might, Kills side by side from 360 px.
+import type { ReactNode } from "react";
+
 import { buttonClass } from "@/lib/brand/components/Button";
 import type { Dictionary } from "@/lib/copy";
 import type { ThroughLine, ThroughReading } from "@/lib/queries";
@@ -152,6 +154,7 @@ export function PlayerThroughEvent({
   selected,
   lines,
   keep,
+  live,
   clock,
   locale,
   copy,
@@ -161,6 +164,8 @@ export function PlayerThroughEvent({
   options: ThroughEventOption[];
   selected: number;
   lines: ThroughLine[];
+  /** Over the list while the event has no End: "So far" and the page's refresh. */
+  live: ReactNode;
   /** The page's other query values, kept when another event is picked. */
   keep: Record<string, string>;
   clock: Clock;
@@ -177,6 +182,7 @@ export function PlayerThroughEvent({
         <EventPicker uid={uid} options={options} selected={selected} keep={keep} copy={copy} />
       )}
       {options.length === 1 && <p className="mb-2 font-medium">{options[0]?.label}</p>}
+      {live}
       {biggest && (
         <p className="mb-2 text-sm">
           {fill(h.throughBiggest, {

@@ -102,8 +102,9 @@ None sourced yet: Might, Kills, Members and Level stay English.
 
 ## Kills by time (#917)
 
-| English              | fr                        | Key and use                                                                                                                             |
-| -------------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Event window         | fenêtre de l’événement    | `killsRange.windows`, `killsRange.gap` — one of an event's capture spans; the time between windows is not counted                       |
-| Quick ranges         | Plages rapides            | `killsRange.presets` — the shortcut group above the selects; its entries are `Dernière heure`, `2 dernières heures`, `Événement entier` |
-| Pre-KvK (from Start) | Pré-KvK (depuis le Début) | `killsRange.preKvk` — the quick range from Start to End, the leaders' fights before the KvK opens included; KvK stays English           |
+| English                     | fr                        | Key and use                                                                                                                                                                   |
+| --------------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Event window                | fenêtre de l’événement    | `killsRange.windows`, `killsRange.gap` — one of an event's capture spans; the time between windows is not counted                                                             |
+| Quick ranges                | Plages rapides            | `killsRange.presets` — the shortcut group above the selects; its entries are `Dernière heure`, `2 dernières heures`, `Événement entier`                                       |
+| Pre-KvK (from Start)        | Pré-KvK (depuis le Début) | `killsRange.preKvk` — the quick range from Start to End, the leaders' fights before the KvK opens included; KvK stays English                                                 |
+| latest reading (no End yet) | dernier relevé            | `members.joinedSoFar`, `members.leftSoFar`, `ledger.soFar*` — the newest read of an event still running, standing in for the End; `Relevé inconnu` is `members.latestUnknown` |

@@ -4,6 +4,7 @@
 import { delta as computeDelta, rankDelta, windowedStart } from "@/lib/compute";
 import type { NameHistoryEntry } from "@/lib/compute";
 import type { Dictionary } from "@/lib/copy";
+import type { Standing } from "@/lib/live";
 import type { getEventDetail, Ranks, RosterChange } from "@/lib/queries";
 import type { EventTotals } from "@/lib/queries/events";
 import type { MemberShare } from "@/lib/queries/rosters";
@@ -26,6 +27,8 @@ export interface ComparisonRow {
   metrics: StatMetric[];
   formerly: NameHistoryEntry | null;
   ranks: { might: RankPair; kills: RankPair; server: RankPair };
+  /** The reading the figures are from while the event has no End (`withSoFar`). */
+  soFarAt?: Date;
   /** The rank the page shows and sorts by; null when the after snapshot ran without ranking it. */
   rank: number | null;
 }
@@ -238,6 +241,31 @@ export function comparisonRows(
   return rows.sort(
     (x, y) => order(x) - order(y) || might(y) - might(x) || x.tag.localeCompare(y.tag),
   );
+}
+
+/**
+ * While the event has no End (issue 931): the row's figures at the alliance's latest usable reading and their
+ * change since Start, as the standings so far show them. Without one the row keeps the Start's figures. The
+ * rank stays the Start's: alliances can be read at different times.
+ */
+export function withSoFar(r: ComparisonRow, s: Standing | undefined): ComparisonRow {
+  if (!s?.usable || !s.at) return r;
+  const members = s.latest.members ?? null;
+  const to = [s.latest.totalPower, s.latest.totalKills, members];
+  const change = [
+    s.change?.power ?? null,
+    s.change?.kills ?? null,
+    s.change ? gap(r.before?.memberCount ?? null, members) : null,
+  ];
+  return {
+    ...r,
+    soFarAt: s.at,
+    metrics: r.metrics.map((m, i) => ({
+      ...m,
+      value: to[i] ?? null,
+      delta: change[i] ?? null,
+    })),
+  };
 }
 
 /** A change since the previous event at least this big (of the earlier figure) shows its own line; for

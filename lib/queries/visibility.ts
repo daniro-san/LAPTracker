@@ -10,7 +10,8 @@ import { events, snapshots } from "../schema";
 // INVARIANT queries.phases-not-samples: a read of an event's Before and After keeps its samples (D69) out,
 // so every page, route and message built on them reads exactly as before samples existed. Only
 // `eventSamples` (lib/queries/samples.ts), `eventProgress` (lib/queries/live.ts: alliance totals),
-// `memberTurnoutSoFar` (lib/queries/turnout.ts: each alliance's newest sample's member arrays),
+// `latestSamples` (lib/queries/so-far.ts: each alliance's newest usable sample's member arrays, for Movers,
+// War turnout and the alliance page so far), `rangeReads` and `killsRange` (lib/queries/kills-range.ts),
 // `playerEventReadings` (lib/queries/player-event.ts: one player's element of each sample's arrays) and the
 // admin run lists read samples. The predicate is defined
 // once, in lib/repo/snapshots.ts, because lib/repo readers need it too. Since D160 it is the event's Start

@@ -63,7 +63,6 @@ export type ProgressRow = {
   slotAt: number | null;
   startedAt: number;
   finishedAt: number | null;
-  afterAt: number;
   unionId: number | null;
   isFresh: boolean | null;
   totalPower: number | null;
@@ -211,7 +210,6 @@ export async function progressRows(db: Db, eventId: number): Promise<ProgressRow
       slotAt: snapshots.slotAt,
       startedAt: snapshots.startedAt,
       finishedAt: snapshots.finishedAt,
-      afterAt: events.afterAt,
       window: snapshots.windowN,
       between: snapshots.betweenWindows,
       unionId: allianceSnapshots.unionId,
@@ -241,7 +239,6 @@ export async function progressRows(db: Db, eventId: number): Promise<ProgressRow
       slotAt: r.slotAt?.getTime() ?? null,
       startedAt: r.startedAt.getTime(),
       finishedAt: r.finishedAt?.getTime() ?? null,
-      afterAt: r.afterAt.getTime(),
       ...(g && { gained: g[0], step: g[1] }),
     };
   });
