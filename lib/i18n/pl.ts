@@ -100,10 +100,11 @@ export const pl = {
     fewGainers: "mało zdobywców",
     fightClock: "Zegar walk serwera",
     fightClockLead:
-      "Kills śledzonych sojuszy, w przedziałach {min}-minutowych, wydarzenie po wydarzeniu. Wysokość pola to jego udział w narysowanych Kills tego wydarzenia, od Początku do ostatniego odczytu.",
+      "Kills śledzonych sojuszy w każdych {min} minutach, wydarzenie po wydarzeniu, od Początku do ostatniego odczytu. Słupki każdego wydarzenia są rysowane względem jego własnych najaktywniejszych {min} minut, których Kills są podpisane u góry.",
+    fightClockHeadline:
+      "Najwięcej walk: {from}–{to} · {kills} Kills, {share} wszystkich Kills tego wydarzenia.",
     fightClockLink: "Porównaj z innymi wydarzeniami na zegarze walk serwera",
-    fightClockShare: "Udział w Kills",
-    fightClockOutline: "Obrysowane: najaktywniejsze {span} minut każdego wydarzenia",
+    fightClockBusiestKey: "Najaktywniejsze {span} minut",
     fightClockNoBusiest: "Za mało odczytów, by wskazać najaktywniejsze {span} minut",
     fightClockOffSince:
       "Brak odczytów {min}-minutowych w tym wydarzeniu (zaczynają się od wydarzenia z {date})",
@@ -115,7 +116,7 @@ export const pl = {
     fightClockNone:
       "Odczyty {min}-minutowe każdego wydarzenia pojawią się tutaj, zaczynając od następnego wydarzenia.",
     comparePulseHelp:
-      "Udział każdego wydarzenia w zdobytych Kills w każdych {min} minutach, ustawiony na zegarze serwera. Najaktywniejsze {span} minut są obrysowane.",
+      "Udział każdego wydarzenia w zdobytych Kills w każdych {min} minutach, ustawiony na zegarze serwera. Najaktywniejsze {span} minut to ciemniejsze słupki.",
     comparePulseOffA:
       "Wydarzenie A ({when}) nie ma odczytów {min}-minutowych, więc pulsu obu wydarzeń nie da się porównać",
     comparePulseOffB:
@@ -142,14 +143,16 @@ export const pl = {
     readoutEarlier: "Wcześniej",
     readoutLater: "Później",
     readoutPulse: "Zdobyte Kills: {kills} · sojusze odczytane: {n}",
-    readoutShare: "{share} ({kills} Kills)",
+    readoutKills: "{kills} Kills",
     readoutEventRead: "odczyt wydarzenia",
     splitLink: "{span} według sojuszy ›",
     drillPath: "Gdzie jesteś na tym wykresie",
     splitBack: "Wszystkie odstępy",
-    splitSum:
-      "{kills} zdobytych Kills w ciągu {span} przez sojusze ({n}) odczytane o {from} i o {to}.",
+    splitSum: "{kills} zdobytych Kills w ciągu {span}",
+    splitBiggest: "Najwięcej: {name}, {kills} Kills ({share})",
+    splitCounted: "{n} z {total} sojuszy policzonych",
     splitLeftOut: "Nie odczytane w obu terminach, więc pominięte: {names}.",
+    splitClose: "Zamknij",
     splitLoss: "Razem straciły Kills w tym odstępie; zegar walk serwera liczy to jako 0.",
     splitLossPart: "Strata liczy się jako 0 w słupkach i udziałach: {names}.",
     splitKey: "Każdy słupek: udział sojuszu w tych {kills} Kills.",

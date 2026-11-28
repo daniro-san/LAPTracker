@@ -88,10 +88,11 @@ export const vi = {
     liveDone: "Thay đổi từ Bắt đầu tại lần đọc {time}. Bảng trên dùng Kết thúc lúc {end}.",
     fightClock: "Đồng hồ giao tranh máy chủ",
     fightClockLead:
-      "Phần Tiêu diệt của các liên minh theo dõi, mỗi {min} phút, từng sự kiện một. Chiều cao của ô là phần của nó trong số Tiêu diệt được vẽ cho sự kiện đó, từ Bắt đầu đến lần đọc cuối.",
+      "Tiêu diệt của các liên minh theo dõi trong mỗi {min} phút, từng sự kiện một, từ Bắt đầu đến lần đọc cuối. Cột của mỗi sự kiện được vẽ theo {min} phút sôi động nhất của chính sự kiện đó, và số Tiêu diệt của các phút ấy được ghi ở trên cùng.",
+    fightClockHeadline:
+      "Giao tranh nhiều nhất: {from}–{to} · {kills} tiêu diệt, {share} tổng tiêu diệt của sự kiện.",
     fightClockLink: "So với các sự kiện khác trên đồng hồ giao tranh máy chủ",
-    fightClockShare: "Phần Tiêu diệt",
-    fightClockOutline: "Viền: {span} phút sôi động nhất của mỗi sự kiện",
+    fightClockBusiestKey: "{span} phút sôi động nhất",
     fightClockNoBusiest: "Quá ít lần đọc để xác định {span} phút sôi động nhất",
     fightClockOffSince: "Sự kiện này không có lần đọc {min} phút (bắt đầu từ sự kiện ngày {date})",
     fightClockOffNext: "Sự kiện này không có lần đọc {min} phút (bắt đầu từ sự kiện kế tiếp)",
@@ -100,7 +101,7 @@ export const vi = {
     fightClockNone:
       "Lần đọc {min} phút của mỗi sự kiện sẽ được vẽ ở đây, bắt đầu từ sự kiện kế tiếp.",
     comparePulseHelp:
-      "Phần Tiêu diệt mỗi sự kiện đạt được trong mỗi {min} phút, khớp theo giờ máy chủ. {span} phút sôi động nhất được tô viền.",
+      "Phần Tiêu diệt tăng của mỗi sự kiện trong mỗi {min} phút, khớp theo giờ máy chủ. {span} phút sôi động nhất là các cột đậm hơn.",
     comparePulseOffA:
       "Sự kiện A ({when}) không có lần đọc {min} phút, nên không so sánh được nhịp của hai sự kiện",
     comparePulseOffB:
@@ -138,14 +139,16 @@ export const vi = {
     readoutEarlier: "Sớm hơn",
     readoutLater: "Muộn hơn",
     readoutPulse: "{kills} tiêu diệt tăng · {n} liên minh được đọc",
-    readoutShare: "{share} ({kills} tiêu diệt)",
+    readoutKills: "{kills} tiêu diệt",
     readoutEventRead: "lần đọc sự kiện",
     splitLink: "{span} theo liên minh ›",
     drillPath: "Bạn đang ở đâu trong biểu đồ này",
     splitBack: "Mọi chu kỳ",
-    splitSum:
-      "{kills} tiêu diệt tăng trong {span} từ {n} liên minh được đọc lúc {from} và lúc {to}.",
-    splitLeftOut: "Thiếu một trong hai lần đọc, nên không tính: {names}.",
+    splitSum: "{kills} tiêu diệt tăng trong {span}",
+    splitBiggest: "Lớn nhất: {name}, {kills} tiêu diệt ({share})",
+    splitCounted: "{n} trong {total} liên minh được tính",
+    splitLeftOut: "Không có lần đọc ở cả hai thời điểm: {names}.",
+    splitClose: "Đóng",
     splitLoss:
       "Gộp lại, các liên minh này giảm tiêu diệt ở đây; đồng hồ giao tranh máy chủ tính là 0.",
     splitLossPart: "Mức giảm tiêu diệt được tính là 0 ở các thanh và phần tiêu diệt: {names}.",

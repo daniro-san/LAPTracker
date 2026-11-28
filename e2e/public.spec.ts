@@ -331,22 +331,25 @@ function busiestInterval() {
   };
 }
 
-/** `scope` shows one interval's kills by alliance, the sum line, and what it left out. */
+/** `scope` shows one interval's kills by alliance, its total, how many it counts and what it left out. */
 async function seesSplit(scope: Locator, b: ReturnType<typeof busiestInterval>) {
-  const path = scope.getByRole("navigation", { name: "Where you are in this chart" });
-  await sees(path, b.span);
   for (const p of b.parts) {
     const row = scope.getByRole("listitem").filter({ hasText: `[${p.tag}] ${p.name}` });
     await sees(row, killsText(p.kills));
   }
   await sees(scope, `Each bar: the alliance's share of these ${killsText(b.total)} kills.`);
-  await sees(
-    scope,
-    `${killsText(b.total)} kills gained in ${b.span} by the ${b.parts.length} alliances read at ${b.from} and at ${b.to}.`,
-  );
+  await sees(scope, `${killsText(b.total)} kills gained in ${b.span}`);
   expect(b.leftOut).toHaveLength(1);
+  await sees(scope, `${b.parts.length} of ${b.parts.length + 1} alliances counted`);
   const out = b.leftOut.map((x) => `[${x.tag}] ${x.name}`).join(", ");
-  await sees(scope, `Not read at both times, so left out: ${out}.`);
+  await sees(scope, `No update at both times for: ${out}.`);
+}
+
+/** The path over the server pulse's interval split, naming the interval. */
+async function seesPath(scope: Locator, b: ReturnType<typeof busiestInterval>) {
+  await seesSplit(scope, b);
+  const path = scope.getByRole("navigation", { name: "Where you are in this chart" });
+  await sees(path, b.span);
   return path;
 }
 
@@ -371,7 +374,7 @@ test("the server pulse opens an interval's kills by alliance, which add up to it
   const y = await scrollOf(page);
   await open.click();
   await expect(page).toHaveURL(`/events/1?interval=${b.i}#live-pulse`);
-  const path = await seesSplit(pulse, b);
+  const path = await seesPath(pulse, b);
   await expect(pulse.getByRole("button", { name: "Earlier" })).toHaveCount(0);
   await stays(page, y);
   // Back, a 44 px step on the path, gives the interval bars again at the same place.
@@ -387,7 +390,7 @@ test("the server pulse opens an interval's kills by alliance, which add up to it
   await seesSplit(page.getByRole("region", { name: "Server pulse" }), b);
 });
 
-test("the fight clock opens a slot's kills by alliance in its strip's place, and Back keeps the place (D158 rule 7 (b))", async ({
+test("the fight clock opens a slot's kills by alliance under its strip, each alliance linked to its members by kills, and Close keeps the place (issue 903)", async ({
   page,
 }) => {
   const b = busiestInterval();
@@ -405,12 +408,20 @@ test("the fight clock opens a slot's kills by alliance in its strip's place, and
   const y = await scrollOf(page);
   await open.click();
   await expect(page).toHaveURL(`/events/fight-clock?event=1&at=${minute}#clock-1`);
-  const path = await seesSplit(row, b);
-  await sees(path, "Server fight clock");
+  await seesSplit(row, b);
+  // The strip stays above the detail, and no path repeats the page's title.
+  await expect(row.locator("[data-at]").first()).toBeVisible();
+  await expect(row.getByRole("navigation")).toHaveCount(0);
   await stays(page, y);
-  await path.getByRole("link", { name: "All intervals" }).click();
+  const top = b.parts.reduce((a, p) => (p.kills > a.kills ? p : a));
+  await expect(
+    row.getByRole("link", { name: new RegExp(`\\[${top.tag}\\] ${top.name}`) }),
+  ).toHaveAttribute("href", `/events/1/alliances/${top.unionId}?sort=killsDelta#members`);
+  const close = row.getByRole("link", { name: "Close" });
+  expect((await close.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  await close.click();
   await expect(page).toHaveURL("/events/fight-clock#clock-1");
-  await expect(path).toHaveCount(0);
+  await expect(close).toHaveCount(0);
   await expect(open).toBeVisible();
   await stays(page, y);
   await page.goto(`/events/fight-clock?event=1&at=${minute}`);

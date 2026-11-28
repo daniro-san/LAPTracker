@@ -88,10 +88,10 @@ export const uk = {
     liveDone: "Зміна від «Початку» на знімку {time}. Таблиця вище використовує «Кінець» {end}.",
     fightClock: "Годинник боїв сервера",
     fightClockLead:
-      "Kills відстежуваних альянсів, по {min} хв, подія за подією. Висота блока — його частка Kills, намальованих для події, від «Початку» до останнього знімка.",
+      "Kills відстежуваних альянсів за кожні {min} хв, подія за подією, від «Початку» до останнього знімка. Стовпчики кожної події порівнюються з її власними найжвавішими {min} хв, чиї Kills записано вгорі.",
+    fightClockHeadline: "Найбільше бою: {from}–{to} · {kills} Kills, {share} від усіх Kills події.",
     fightClockLink: "Порівняти з іншими подіями на годиннику боїв сервера",
-    fightClockShare: "Частка Kills",
-    fightClockOutline: "Контуром: найжвавіші {span} хв кожної події",
+    fightClockBusiestKey: "Найжвавіші {span} хв",
     fightClockNoBusiest: "Замало знімків, щоб назвати найжвавіші {span} хв",
     fightClockOffSince:
       "Немає знімків за {min} хв для цієї події (вони починаються з події від {date})",
@@ -102,7 +102,7 @@ export const uk = {
     fightClockNone:
       "Знімки за {min} хв для кожної події малюватимуться тут, починаючи з наступної події.",
     comparePulseHelp:
-      "Частка Kills, набраних кожною подією за кожні {min} хв, за годинником сервера. Найжвавіші {span} хв позначено контуром.",
+      "Частка Kills, набраних кожною подією за кожні {min} хв, за годинником сервера. Найжвавіші {span} хв — темніші стовпчики.",
     comparePulseOffA:
       "У першій події ({when}) немає знімків за {min} хв, тож пульси двох подій не можна порівняти",
     comparePulseOffB:
@@ -140,14 +140,16 @@ export const uk = {
     readoutEarlier: "Раніше",
     readoutLater: "Пізніше",
     readoutPulse: "{kills} Kills набрано · {n} альянсів у знімках",
-    readoutShare: "{share} ({kills} Kills)",
+    readoutKills: "{kills} Kills",
     readoutEventRead: "знімок події",
     splitLink: "{span} за альянсами ›",
     drillPath: "Де ви в цьому графіку",
     splitBack: "Усі інтервали",
-    splitSum:
-      "{kills} Kills набрано за {span} альянсами ({n}), що мають знімки на {from} і на {to}.",
-    splitLeftOut: "Бракує одного з двох знімків, тому не враховано: {names}.",
+    splitSum: "{kills} Kills набрано за {span}",
+    splitBiggest: "Найбільше: {name}, {kills} Kills ({share})",
+    splitCounted: "Враховано {n} з {total} альянсів",
+    splitLeftOut: "Немає знімків на обидва моменти для: {names}.",
+    splitClose: "Закрити",
     splitLoss: "Разом тут вони втратили Kills; годинник боїв рахує це як 0.",
     splitLossPart: "Втрата в смугах і частках рахується як 0: {names}.",
     splitKey: "Кожна смуга: частка альянсу в цих {kills} Kills.",

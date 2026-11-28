@@ -1,9 +1,13 @@
-// One 15-minute interval's kills split by alliance (D158 rule 7 (b)): the next level of the server pulse and
-// of a fight-clock strip, drawn in the chart's place under its path. Each alliance is one bar, its share of
-// the kills the sum line adds up, the kills written beside it, most first. The parts are the ones
-// `serverPulse` added up for the interval (`PulseSlot.parts`), so the sum line under them is the interval's
-// own figure; it names the alliances it leaves out (not read fresh at both times), and says when the fight
-// clock counted a loss as 0. Server-rendered, every number in HTML (D68).
+// One 15-minute interval's kills split by alliance: the next level of the server pulse, in the chart's place
+// under its path (D158 rule 7 (b)), and a fight-clock slot's detail under its strip (rule 7 (a), issue 903).
+// The interval's total and its biggest alliance come first; then each alliance is one bar, its share of the
+// gains, the kills written beside it, most first, the row a link to that alliance's members by kills when
+// `href` is given. The parts are the ones `serverPulse` added up for the interval (`PulseSlot.parts`), so the
+// total is the interval's own figure; the lines under the list say how many of the event's alliances it
+// counts, name the ones it leaves out (no fresh update at both times), and say when the fight clock counted
+// a loss as 0. Server-rendered, every number in HTML (D68).
+import Link from "next/link";
+
 import type { Dictionary } from "@/lib/copy";
 import type { AlliancePart } from "@/lib/live";
 import { fill } from "@/lib/words";
@@ -13,6 +17,53 @@ import { compact, shareText } from "./format";
 
 const signed = (n: number, locale: string) => `${n < 0 ? "−" : ""}${compact(n, locale)}`;
 
+/** One alliance: its name, its kills and its share of the gains, over its bar; a 44 px link when `href`. */
+function SplitRow(props: {
+  label: string;
+  kills: number;
+  share: number | null;
+  href: string | undefined;
+  locale: string;
+}) {
+  const { label, kills, share, href, locale } = props;
+  const body = (
+    <>
+      <span className="flex flex-wrap items-baseline justify-between gap-x-3 text-body-sm">
+        <span className={`min-w-0 ${href ? "underline" : ""}`}>{label}</span>
+        <span className="whitespace-nowrap tabular-nums">
+          <span className="font-semibold">{signed(kills, locale)}</span>
+          {share !== null && <span className="ml-2 text-ink/70">{shareText(share, locale)}</span>}
+        </span>
+      </span>
+      <Bar axis="row" share={share ?? 0} tone="bg-plum/60" className="mt-1 h-2 w-full bg-ink/10" />
+    </>
+  );
+  return href ? (
+    <Link href={href} prefetch={false} className="tint-button block min-h-11 py-1.5">
+      {body}
+    </Link>
+  ) : (
+    <div className="py-1.5">{body}</div>
+  );
+}
+
+/** Under the list: how many alliances the interval counts, then each note that applies. */
+function SplitNotes({ counted, notes }: { counted: string; notes: (string | false)[] }) {
+  return (
+    <>
+      <p className="mt-2 border-t border-rule pt-2 text-body-sm tabular-nums">{counted}</p>
+      {notes.map(
+        (note, i) =>
+          note && (
+            <p key={i} className="text-body-sm text-ink/70">
+              {note}
+            </p>
+          ),
+      )}
+    </>
+  );
+}
+
 export function PulseSplit({
   parts,
   kills,
@@ -21,18 +72,21 @@ export function PulseSplit({
   labels,
   copy,
   locale,
+  href,
 }: {
   parts: readonly AlliancePart[];
   /** The interval's kills as its column draws them: the parts' sum, or 0 for a loss on the fight clock. */
   kills: number;
   /** The alliances the event's Start read: the ones not in `parts` were left out of this interval. */
   read: readonly number[];
-  /** Its two readings, "10:45" and "11:00". */
+  /** Its two updates, "10:45" and "11:00". */
   times: { from: string; to: string };
   /** Each alliance's "[TAG] Name". */
   labels: ReadonlyMap<number, string>;
   copy: Dictionary;
   locale: string;
+  /** Each alliance row's link: that alliance's members sorted by kills (the fight clock). */
+  href?: (unionId: number) => string;
 }) {
   const l = copy.ledger;
   const sum = parts.reduce((a, p) => a + p.kills, 0);
@@ -45,51 +99,45 @@ export function PulseSplit({
   const counted = new Set(parts.map((p) => p.unionId));
   const out = read.filter((id) => !counted.has(id));
   const lost = rows.filter((p) => p.kills < 0).map((p) => name(p.unionId));
+  const top = rows[0];
   return (
     <div>
+      <p className="mt-2 font-medium tabular-nums">
+        {fill(l.splitSum, { kills: signed(sum, locale), span: `${times.from}–${times.to}` })}
+      </p>
+      {top && top.kills > 0 && (
+        <p className="text-body-sm tabular-nums">
+          {fill(l.splitBiggest, {
+            name: name(top.unionId),
+            kills: compact(top.kills, locale),
+            share: shareText(top.kills / whole, locale),
+          })}
+        </p>
+      )}
       <p className="mt-2 text-body-sm text-ink/70">
         {fill(l.splitKey, { kills: signed(whole, locale) })}
       </p>
       <ul className="mt-1">
         {rows.map((p) => (
-          <li key={p.unionId} className="border-t border-rule py-1.5">
-            <span className="flex flex-wrap items-baseline justify-between gap-x-3 text-body-sm">
-              <span className="min-w-0">{name(p.unionId)}</span>
-              <span className="whitespace-nowrap tabular-nums">
-                <span className="font-semibold">{signed(p.kills, locale)}</span>
-                {whole > 0 && (
-                  <span className="ml-2 text-ink/70">{shareText(gain(p) / whole, locale)}</span>
-                )}
-              </span>
-            </span>
-            <Bar
-              axis="row"
-              share={whole > 0 ? gain(p) / whole : 0}
-              tone="bg-plum/60"
-              className="mt-1 h-2 w-full bg-ink/10"
+          <li key={p.unionId} className="border-t border-rule">
+            <SplitRow
+              label={name(p.unionId)}
+              kills={p.kills}
+              share={whole > 0 ? gain(p) / whole : null}
+              href={href?.(p.unionId)}
+              locale={locale}
             />
           </li>
         ))}
       </ul>
-      <p className="mt-2 border-t border-rule pt-2 text-body-sm font-medium tabular-nums">
-        {fill(l.splitSum, {
-          kills: signed(sum, locale),
-          span: `${times.from}–${times.to}`,
-          n: parts.length,
-          ...times,
-        })}
-      </p>
-      {out.length > 0 && (
-        <p className="text-body-sm text-ink/70">
-          {fill(l.splitLeftOut, { names: out.map(name).join(", ") })}
-        </p>
-      )}
-      {lost.length > 0 && (
-        <p className="text-body-sm text-ink/70">
-          {fill(l.splitLossPart, { names: lost.join(", ") })}
-        </p>
-      )}
-      {sum !== kills && <p className="text-body-sm text-ink/70">{l.splitLoss}</p>}
+      <SplitNotes
+        counted={fill(l.splitCounted, { n: parts.length, total: read.length })}
+        notes={[
+          out.length > 0 && fill(l.splitLeftOut, { names: out.map(name).join(", ") }),
+          lost.length > 0 && fill(l.splitLossPart, { names: lost.join(", ") }),
+          sum !== kills && l.splitLoss,
+        ]}
+      />
     </div>
   );
 }

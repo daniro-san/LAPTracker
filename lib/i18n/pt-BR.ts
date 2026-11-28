@@ -88,10 +88,10 @@ export const ptBR = {
     liveDone: "Mudança desde o Início, na leitura de {time}. A tabela acima usa o Fim às {end}.",
     fightClock: "Relógio de lutas do servidor",
     fightClockLead:
-      "Os kills das alianças acompanhadas, em intervalos de {min} minutos, evento por evento. A altura de uma caixa é a fatia dos kills desenhados daquele evento, do Início até a última leitura.",
+      "Os kills das alianças acompanhadas em cada intervalo de {min} minutos, evento por evento, do Início até a última leitura. As colunas de cada evento são desenhadas contra os seus próprios {min} minutos mais movimentados, cujos kills ficam escritos no topo.",
+    fightClockHeadline: "Mais lutas: {from}–{to} · {kills} kills, {share} do total do evento.",
     fightClockLink: "Comparar com outros eventos no relógio de lutas do servidor",
-    fightClockShare: "Fatia dos kills",
-    fightClockOutline: "Com contorno: os {span} minutos mais movimentados de cada evento",
+    fightClockBusiestKey: "Pico de {span} min",
     fightClockNoBusiest: "Poucas leituras para apontar os {span} minutos mais movimentados",
     fightClockOffSince: "Sem leituras de {min} minutos neste evento (começam no evento de {date})",
     fightClockOffNext: "Sem leituras de {min} minutos neste evento (começam no próximo evento)",
@@ -101,7 +101,7 @@ export const ptBR = {
     fightClockNone:
       "As leituras de {min} minutos de cada evento vão aparecer aqui, a partir do próximo evento.",
     comparePulseHelp:
-      "Fatia dos kills ganhos por cada evento a cada {min} minutos, alinhada à hora do servidor. Os {span} minutos mais movimentados têm contorno.",
+      "Fatia dos kills ganhos por cada evento a cada {min} minutos, alinhada à hora do servidor. Os {span} minutos mais movimentados são as colunas mais escuras.",
     comparePulseOffA:
       "O evento A ({when}) não tem leituras de {min} minutos, então os pulsos dos dois eventos não podem ser comparados",
     comparePulseOffB:
@@ -140,13 +140,16 @@ export const ptBR = {
     readoutEarlier: "Mais cedo",
     readoutLater: "Mais tarde",
     readoutPulse: "{kills} kills ganhos · {n} alianças lidas",
-    readoutShare: "{share} ({kills} kills)",
+    readoutKills: "{kills} kills",
     readoutEventRead: "leitura do evento",
     splitLink: "{span} por aliança ›",
     drillPath: "Onde você está neste gráfico",
     splitBack: "Todos os intervalos",
-    splitSum: "{kills} kills ganhos em {span} pelas {n} alianças lidas em {from} e em {to}.",
-    splitLeftOut: "Falta uma das duas leituras, então ficaram de fora: {names}.",
+    splitSum: "{kills} kills ganhos em {span}",
+    splitBiggest: "Maior: {name}, {kills} kills ({share})",
+    splitCounted: "{n} de {total} alianças contadas",
+    splitLeftOut: "Sem leitura nos dois momentos para: {names}.",
+    splitClose: "Fechar",
     splitLoss: "Juntas, elas perderam kills aqui; o relógio de lutas conta isso como 0.",
     splitLossPart: "Uma perda conta como 0 nas barras e nas fatias: {names}.",
     splitKey: "Cada barra: a fatia da aliança nestes {kills} kills.",

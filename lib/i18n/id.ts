@@ -89,10 +89,11 @@ export const idID = {
     liveDone: "Perubahan sejak Awal pada pembacaan {time}. Tabel di atas memakai Akhir pada {end}.",
     fightClock: "Jam perang server",
     fightClockLead:
-      "Kills aliansi yang dilacak, per {min} menit, event demi event. Tinggi sebuah kotak adalah bagiannya dari Kills yang digambar untuk event itu, dari Awal sampai pembacaan terakhir.",
+      "Kills aliansi yang dilacak, per {min} menit, event demi event, dari Awal sampai pembacaan terakhir. Kolom tiap event digambar dibandingkan dengan {min} menit paling ramai milik event itu sendiri, yang Kills-nya ditulis di atas.",
+    fightClockHeadline:
+      "Paling ramai bertarung: {from}–{to} · {kills} Kills, {share} dari total event.",
     fightClockLink: "Bandingkan dengan event lain di jam perang server",
-    fightClockShare: "Bagian Kills",
-    fightClockOutline: "Diberi garis: {span} menit paling ramai di tiap event",
+    fightClockBusiestKey: "{span} menit paling ramai",
     fightClockNoBusiest: "Pembacaan terlalu sedikit untuk menentukan {span} menit paling ramai",
     fightClockOffSince: "Belum ada pembacaan {min} menit untuk event ini (mulai dari event {date})",
     fightClockOffNext:
@@ -103,7 +104,7 @@ export const idID = {
     fightClockNone:
       "Pembacaan {min} menit tiap event akan digambar di sini, mulai dari event berikutnya.",
     comparePulseHelp:
-      "Bagian Kills tiap event yang didapat tiap {min} menit, sejajar dengan waktu server. {span} menit paling ramai diberi garis.",
+      "Bagian Kills tiap event yang didapat tiap {min} menit, sejajar dengan waktu server. {span} menit paling ramai dibuat lebih gelap.",
     comparePulseOffA:
       "Event A ({when}) belum punya pembacaan {min} menit, jadi denyut kedua event tidak bisa dibandingkan",
     comparePulseOffB:
@@ -142,14 +143,16 @@ export const idID = {
     readoutEarlier: "Lebih awal",
     readoutLater: "Lebih lambat",
     readoutPulse: "{kills} Kills didapat · {n} aliansi dibaca",
-    readoutShare: "{share} ({kills} Kills)",
+    readoutKills: "{kills} Kills",
     readoutEventRead: "pembacaan event",
     splitLink: "{span} per aliansi ›",
     drillPath: "Posisimu di grafik ini",
     splitBack: "Semua interval",
-    splitSum:
-      "{kills} Kills didapat dalam {span} dari {n} aliansi yang dibaca pada {from} dan {to}.",
-    splitLeftOut: "Salah satu dari dua pembacaan tidak ada, jadi tidak dihitung: {names}.",
+    splitSum: "{kills} Kills didapat dalam {span}",
+    splitBiggest: "Terbesar: {name}, {kills} Kills ({share})",
+    splitCounted: "{n} dari {total} aliansi dihitung",
+    splitLeftOut: "Pembacaan pada kedua waktu tidak ada untuk: {names}.",
+    splitClose: "Tutup",
     splitLoss:
       "Bersama mereka kehilangan Kills di sini; jam perang server menghitungnya sebagai 0.",
     splitLossPart: "Kehilangan Kills dihitung sebagai 0 di batang dan bagian: {names}.",

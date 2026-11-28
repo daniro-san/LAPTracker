@@ -89,10 +89,11 @@ export const de = {
       "Änderung seit Beginn bei der Messung um {time}. Die Tabelle oben rechnet mit dem Ende um {end}.",
     fightClock: "Kampfuhr des Servers",
     fightClockLead:
-      "Die Kills der erfassten Allianzen, je {min} Minuten, Event für Event. Die Höhe eines Kastens ist sein Anteil an den für dieses Event gezeichneten Kills, von Beginn bis zur letzten Messung.",
+      "Die Kills der erfassten Allianzen, je {min} Minuten, Event für Event, von Beginn bis zur letzten Messung. Die Säulen jedes Events beziehen sich auf seine eigenen aktivsten {min} Minuten; deren Kills stehen oben.",
+    fightClockHeadline:
+      "Die meisten Kämpfe: {from}–{to} · {kills} Kills, {share} der Gesamtsumme des Events.",
     fightClockLink: "Mit anderen Events auf der Kampfuhr des Servers vergleichen",
-    fightClockShare: "Anteil an den Kills",
-    fightClockOutline: "Umrandet: die aktivsten {span} Minuten jedes Events",
+    fightClockBusiestKey: "Aktivste {span} Minuten",
     fightClockNoBusiest: "Zu wenige Messungen, um die aktivsten {span} Minuten zu benennen",
     fightClockOffSince:
       "Keine {min}-Minuten-Messungen für dieses Event (sie beginnen mit dem Event vom {date})",
@@ -104,7 +105,7 @@ export const de = {
     fightClockNone:
       "Die {min}-Minuten-Messungen jedes Events werden hier gezeichnet, beginnend mit dem nächsten Event.",
     comparePulseHelp:
-      "Anteil der gewonnenen Kills jedes Events in jeweils {min} Minuten, auf die Serverzeit ausgerichtet. Die aktivsten {span} Minuten sind umrandet.",
+      "Anteil der gewonnenen Kills jedes Events in jeweils {min} Minuten, auf die Serverzeit ausgerichtet. Die aktivsten {span} Minuten sind die dunkleren Säulen.",
     comparePulseOffA:
       "Event A ({when}) hat keine {min}-Minuten-Messungen, daher lassen sich die Pulse der beiden Events nicht vergleichen",
     comparePulseOffB:
@@ -143,14 +144,16 @@ export const de = {
     readoutEarlier: "Früher",
     readoutLater: "Später",
     readoutPulse: "{kills} Kills gewonnen · {n} Allianzen erfasst",
-    readoutShare: "{share} ({kills} Kills)",
+    readoutKills: "{kills} Kills",
     readoutEventRead: "Event-Messung",
     splitLink: "{span} nach Allianz ›",
     drillPath: "Wo du in diesem Diagramm bist",
     splitBack: "Alle Intervalle",
-    splitSum:
-      "{kills} Kills gewonnen in {span} von den {n} Allianzen, die bei {from} und bei {to} gemessen wurden.",
-    splitLeftOut: "Nicht zu beiden Zeitpunkten gemessen, daher nicht gezählt: {names}.",
+    splitSum: "{kills} Kills gewonnen in {span}",
+    splitBiggest: "Größter Gewinn: {name}, {kills} Kills ({share})",
+    splitCounted: "{n} von {total} Allianzen gezählt",
+    splitLeftOut: "Zu beiden Zeitpunkten keine Messung für: {names}.",
+    splitClose: "Schließen",
     splitLoss: "Zusammen haben sie hier Kills verloren; die Kampfuhr zählt das als 0.",
     splitLossPart: "Ein Verlust zählt in den Balken und Anteilen als 0: {names}.",
     splitKey: "Jeder Balken: der Anteil der Allianz an diesen {kills} Kills.",

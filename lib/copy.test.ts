@@ -134,6 +134,29 @@ describe("translations", () => {
   );
 });
 
+describe("the fight clock's words (issue 903)", () => {
+  it("counts alliances and names the left-out ones without our word 'read'", () => {
+    expect(fill(en.ledger.splitCounted, { n: 18, total: 20 })).toBe("18 of 20 alliances counted");
+    expect(fill(en.ledger.splitLeftOut, { names: "A, B" })).toBe(
+      "No update at both times for: A, B.",
+    );
+    const keys = [
+      "fightClockHeadline",
+      "fightClockBusiestKey",
+      "readoutKills",
+      "splitSum",
+      "splitBiggest",
+      "splitCounted",
+      "splitLeftOut",
+    ] as const;
+    for (const k of keys) expect(en.ledger[k]).not.toMatch(/\bread\b/i);
+  });
+
+  it("labels a column with its kills, not its share", () => {
+    expect(fill(en.ledger.readoutKills, { kills: "5.1M" })).toBe("5.1M kills");
+  });
+});
+
 describe("isolate (ADV-12)", () => {
   const [FSI, PDI] = ["⁨", "⁩"];
   it.each([
