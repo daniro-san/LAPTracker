@@ -1,9 +1,10 @@
+import { eq } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import type { Db } from "../db";
 import { openTestDb, truncateAll } from "../db.test-helpers";
 import { allianceSnapshots, events, memberSnapshots, snapshots } from "../schema";
-import { eventProgress } from "./live";
+import { eventProgress, readingKey } from "./live";
 
 let db: Db;
 beforeAll(async () => {
@@ -90,6 +91,55 @@ describe("eventProgress", () => {
     expect(p).toMatchObject({ live: true, readings: 0, latestAt: null, startAt: at("12:00") });
     expect(p?.next?.at).toEqual(at("12:15"));
     expect([p?.standings, p?.pulse]).toEqual([[], []]);
+  });
+
+  it("waits for the next slot once a sample has failed or was killed, and keeps the older reading's time", async () => {
+    for (const status of ["failed", "running"] as const) {
+      await truncateAll(db);
+      const id = await seedEvent([["12:15", 130]], false);
+      await db.insert(snapshots).values({
+        eventId: id,
+        phase: "sample",
+        slotAt: at("12:30"),
+        startedAt: at("12:30"),
+        status,
+      });
+      const p = await eventProgress(db, id, { now: at("12:34"), ...EVERY });
+      expect([p?.overdue, p?.next?.at]).toEqual([null, at("12:45")]);
+      expect(p?.standings[0]?.at).toEqual(at("12:15"));
+    }
+  });
+
+  it("promises no reading of a manual round and does not ask for one, but keeps its figures", async () => {
+    const id = await seedEvent([["12:15", 130]], false);
+    await db.update(events).set({ manual: true });
+    const p = await eventProgress(db, id, { now: at("12:20"), ...EVERY });
+    expect(p).toMatchObject({ live: false, polls: false, next: null, overdue: null, ended: false });
+    expect(p?.standings[0]?.change?.kills).toBe(30);
+  });
+
+  it("names the newest finished run the same in the rows and in its own query, a failed one too", async () => {
+    const id = await seedEvent([["12:15", 130]], false);
+    const keys = async () => [
+      (await eventProgress(db, id, { now: at("12:31"), ...EVERY }))?.key,
+      await readingKey(db, id),
+    ];
+    const [first, same] = await keys();
+    expect(first).toBe(same);
+    await db.insert(snapshots).values({
+      eventId: id,
+      phase: "sample",
+      slotAt: at("12:30"),
+      startedAt: at("12:30"),
+      status: "running",
+    });
+    expect(await keys()).toEqual([first, first]); // still running
+    await db
+      .update(snapshots)
+      .set({ status: "failed", finishedAt: at("12:31") })
+      .where(eq(snapshots.status, "running"));
+    const [failed, again] = await keys();
+    expect([failed === again, failed === first]).toEqual([true, false]);
   });
 
   it("names no busiest span before 4 intervals are compared", async () => {

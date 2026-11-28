@@ -8,7 +8,13 @@ import { useState, type ReactNode } from "react";
 import { fill } from "@/lib/words";
 
 import { useCopy } from "./LocaleProvider";
-import { filterFromUrl, type MemberFilter, type MemberShow, type MemberView } from "./member-views";
+import {
+  filterFromUrl,
+  urlStep,
+  type MemberFilter,
+  type MemberShow,
+  type MemberView,
+} from "./member-views";
 
 export const CHIP =
   "drawn-frame-soft tint-button inline-flex min-h-11 shrink-0 items-center gap-1 px-3 text-body-sm font-medium";
@@ -89,21 +95,26 @@ export function ShowReads({
  * The list follows the address's `show=` and `sort=`: a link on the same page (the split's lines) starts it
  * from its own filter (`start`). The chips' own `replaceState` changes the address to what the list already
  * shows, and a page that updates itself while the event runs (issue 931) does not change it: both leave the
- * search, the range and the order as they are.
+ * search, the range and the order as they are. What the address asks for is applied once its figures are
+ * there, and Joined or Left is cleared when nobody is in that set any more (`follow`): neither touches the
+ * search or the range.
  */
 export function useFilterFromUrl(
   members: MemberView[],
   mode: { canDelta: boolean; compared: boolean },
   f: MemberFilter,
   start: (filter: ReturnType<typeof filterFromUrl>) => void,
+  follow: (filter: Partial<ReturnType<typeof filterFromUrl>>) => void,
 ) {
   const params = useSearchParams();
   const asked = { show: params.get("show") ?? "", sort: params.get("sort") ?? "" };
-  const [seen, setSeen] = useState(asked);
-  if (seen.show === asked.show && seen.sort === asked.sort) return;
-  setSeen(asked);
   const next = filterFromUrl(asked, mode, members);
-  if (next.show !== f.show || next.sort !== f.sort) start(next);
+  const [seen, setSeen] = useState({ asked, next });
+  const step = urlStep(seen, { asked, next }, f);
+  if (!step) return;
+  setSeen({ asked, next });
+  if (step.kind === "start") start(next);
+  else if (step.kind === "follow") follow(step.filter);
 }
 
 /** The URL's `show=` and `sort=` follow the chips, without a reload (Next's router keeps the address). */

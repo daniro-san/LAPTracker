@@ -12,6 +12,7 @@ import {
   type EventSummary,
 } from "./events";
 import { eventMatchup } from "./kvk";
+import { readingKey } from "./live";
 import { allianceMovers, memberMovers, memberMoversSoFar } from "./movers";
 import { allianceNames } from "./names";
 import { eventRanks } from "./ranks";
@@ -50,6 +51,8 @@ interface Sections {
  * the turnout, so without the turnout it has none. The Maps go as their entries, so the value is JSON.
  */
 async function eventReads(db: Db, id: number, sections: Sections) {
+  // Before any figure: a reading stored while these are read then shows as a newer one to the page's poll.
+  const key = await readingKey(db, id);
   const detail = await getEventDetail(db, id);
   if (!detail) return null;
   const before = detail.snapshots.find((s) => s.phase === "before");
@@ -71,6 +74,7 @@ async function eventReads(db: Db, id: number, sections: Sections) {
     sections.matchup ? eventMatchup(db, id) : null,
   ]);
   return {
+    key,
     detail,
     names: [...names],
     ranks: [...ranks],
@@ -118,7 +122,7 @@ export async function getEventPage(
     eventReads(own, id, on),
   );
   if (!read) return { events, homeId, page: null };
-  const { detail, members, turnout, carried, matchup } = read;
+  const { key, detail, members, turnout, carried, matchup } = read;
   const ranks = new Map(read.ranks);
   const before = detail.snapshots.find((s) => s.phase === "before");
   const after = detail.snapshots.find((s) => s.phase === "after");
@@ -134,6 +138,6 @@ export async function getEventPage(
   return {
     events,
     homeId,
-    page: { detail, names, ranks, changes, movers, turnout, carried, previous, matchup },
+    page: { key, detail, names, ranks, changes, movers, turnout, carried, previous, matchup },
   };
 }

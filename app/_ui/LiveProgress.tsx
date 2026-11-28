@@ -14,10 +14,9 @@ import { fill } from "@/lib/words";
 import type { ComparisonRow } from "./event-rows";
 import { allianceLabel, compact, signOf, type Clock } from "./format";
 import { Pulse, type PulseDrill } from "./LivePulse";
-import { LiveRefresh } from "./LiveRefresh";
 import { LiveStandings } from "./LiveStandings";
 import { AllianceBadge } from "./Pictures";
-import { SoFarAll } from "./SoFar";
+import { SoFarAll, soFarText } from "./SoFar";
 import type { StatRow } from "./StatTable";
 
 type Progress = EventProgress;
@@ -45,14 +44,12 @@ function topThree(progress: Progress, rows: ComparisonRow[], clock: Clock, local
     .join(" · ");
 }
 
-/** "● Live · updated 12:30 · next 12:45 server time" (from the Start: "Start 12:31 · first reading
- * 12:45"), the readings count beside it, who leads under it, the way to Kills by time (`killsHref`), and the
- * refresh timer. */
+/** "● Live · So far, as of 12:30 server time · next reading 12:45" (before the first reading "No readings
+ * yet · …"; while the End is read "Updating now"), the readings count beside it, who leads under it and the
+ * way to Kills by time (`killsHref`). */
 export function LiveStrip({
   progress,
   rows,
-  eventId,
-  reading,
   killsHref,
   clock,
   copy,
@@ -60,17 +57,14 @@ export function LiveStrip({
 }: {
   progress: Progress;
   rows: ComparisonRow[];
-  eventId: number;
-  /** The newest reading (`readingKey`) when this was rendered. */
-  reading: string | null;
   killsHref: string;
   clock: Clock;
   copy: Dictionary;
   locale: string;
 }) {
-  if (!progress.live || !progress.next) return null;
+  if (!progress.live && progress.endRun !== "running") return null;
   const top = topThree(progress, rows, clock, locale);
-  const next = clock.time(progress.next.at);
+  const { at } = soFarOf(progress.standings);
   return (
     <div className="mt-3">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -84,28 +78,13 @@ export function LiveStrip({
         >
           <span className="font-semibold">{copy.ledger.live}</span>
           <span aria-hidden="true">·</span>
-          <span>
-            {progress.latestAt
-              ? fill(copy.ledger.liveUpdate, { updated: clock.hhmm(progress.latestAt), next })
-              : fill(copy.ledger.liveFirst, { start: clock.hhmm(progress.startAt), next })}
-            {progress.overdue && (
-              <span className="block">
-                {fill(copy.ledger.liveOverdue, { time: clock.hhmm(progress.overdue) })}
-              </span>
-            )}
-          </span>
+          <span>{soFarText(progress, { at, from: null }, clock, copy)}</span>
         </Chip>
-        <span className="text-body-sm text-ink/70">
-          {progress.readings > 0
-            ? fill(copy.ledger.liveReadings, { n: progress.readings })
-            : copy.ledger.liveNoReadings}
-        </span>
-        <LiveRefresh
-          at={progress.next.refreshAt.toISOString()}
-          renderedAt={progress.asOf.toISOString()}
-          eventId={eventId}
-          reading={reading}
-        />
+        {progress.readings > 0 && (
+          <span className="text-body-sm text-ink/70">
+            {fill(copy.ledger.liveReadings, { n: progress.readings })}
+          </span>
+        )}
       </div>
       {top && (
         <p className="mt-2 font-medium tabular-nums">

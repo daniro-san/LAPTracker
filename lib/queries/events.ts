@@ -1,12 +1,19 @@
 // Read models for GET /api/events and /api/events/[id]. Columns are listed one by one: raw_json and
 // member rows are never selected, so no blocked roster key (plan §12.1) can reach a response.
 // Test events (rehearsals) are not public (plan Phase 6): /admin reads them elsewhere.
-import { and, asc, desc, eq, inArray, isNull, lt, ne } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, lt, ne, not } from "drizzle-orm";
 
 import { runAbandoned } from "../compute";
 import type { Db } from "../db";
 import { allianceSnapshots, events, snapshots } from "../schema";
-import { chainEvent, phaseColumn, phaseSnapshot, publicEvent } from "./visibility";
+import {
+  chainEvent,
+  phaseColumn,
+  phaseSnapshot,
+  publicEvent,
+  storedPhase,
+  unfinishedEnd,
+} from "./visibility";
 
 /**
  * The ids of an event's Befores and Afters between its windows (D160), from its non-sample rows, in the order
@@ -49,7 +56,7 @@ export async function eventBetweenIds(db: Db, eventId: number): Promise<{ id: nu
       between: snapshots.betweenWindows,
     })
     .from(snapshots)
-    .where(and(eq(snapshots.eventId, eventId), ne(snapshots.phase, "sample")));
+    .where(and(eq(snapshots.eventId, eventId), ne(snapshots.phase, "sample"), not(unfinishedEnd)));
   return betweenWindowIds(rows).map((id) => ({ id }));
 }
 
@@ -77,7 +84,7 @@ export async function listEvents(db: Db) {
     .orderBy(desc(events.eventAtUtc));
   const phases = rows.length
     ? await db
-        .select(snapshotColumns)
+        .select({ ...snapshotColumns, unfinished: unfinishedEnd })
         .from(snapshots)
         .where(
           and(
@@ -89,10 +96,33 @@ export async function listEvents(db: Db) {
           ),
         )
     : [];
-  return rows.map((e) => ({
-    ...e,
-    snapshots: phases.filter((s) => s.eventId === e.id).map(({ eventId: _, ...s }) => s),
-  }));
+  return rows.map((e) => ({ ...e, ...byEnd(phases.filter((s) => s.eventId === e.id)) }));
+}
+
+/** An End's first run while it has not finished (`unfinishedEnd`): its state only, never its rows. */
+export interface EndRun {
+  phase: "after";
+  status: "running" | "complete" | "partial" | "failed";
+  startedAt: Date;
+  finishedAt: Date | null;
+}
+
+/** The phases that can be shown, and the End's unfinished run beside them. */
+function byEnd<S extends Omit<EndRun, "phase"> & { eventId: number; unfinished: boolean }>(
+  phases: readonly S[],
+) {
+  const run = phases.find((s) => s.unfinished);
+  return {
+    snapshots: phases.filter((s) => !s.unfinished).map(({ eventId: _, unfinished: __, ...s }) => s),
+    ...(run && {
+      endRun: {
+        phase: "after",
+        status: run.status,
+        startedAt: run.startedAt,
+        finishedAt: run.finishedAt,
+      } satisfies EndRun,
+    }),
+  };
 }
 
 export type EventSummary = Awaited<ReturnType<typeof listEvents>>[number];
@@ -188,11 +218,14 @@ export async function getEventDetail(db: Db, eventId: number) {
       error: snapshots.error,
       window: snapshots.windowN,
       between: snapshots.betweenWindows,
+      unfinished: unfinishedEnd,
     })
     .from(snapshots)
     .where(and(eq(snapshots.eventId, eventId), ne(snapshots.phase, "sample")));
-  const phases = read.filter((r) => !r.between).map(({ window: _, between: __, ...s }) => s);
-  const betweenIds = betweenWindowIds(read);
+  const { snapshots: phases, ...end } = byEnd(
+    read.filter((r) => !r.between).map(({ window: _, between: __, ...s }) => s),
+  );
+  const betweenIds = betweenWindowIds(read.filter((r) => !r.unfinished));
   const rows = await allianceRows(db, [
     ...phases.map((s) => s.id),
     ...betweenIds.filter((id) => id !== null),
@@ -201,7 +234,8 @@ export async function getEventDetail(db: Db, eventId: number) {
     rows.filter((r) => r.snapshotId === id).map(({ snapshotId: _, ...r }) => r);
   return {
     ...event,
-    snapshots: phases.map(({ eventId: _, ...s }) => ({ ...s, alliances: alliancesOf(s.id) })),
+    ...end,
+    snapshots: phases.map((s) => ({ ...s, alliances: alliancesOf(s.id) })),
     // D160: the rows between windows, for the sum of the windows' changes (`windowedStartRows`); left out
     // for a one-window event, whose detail is as before.
     ...(betweenIds.length > 0 && {
@@ -232,7 +266,7 @@ export async function previousEventTotals(
     .selectDistinct({ id: events.id, eventAtUtc: events.eventAtUtc })
     .from(events)
     .innerJoin(snapshots, eq(snapshots.eventId, events.id))
-    .where(and(chainEvent, lt(events.eventAtUtc, event.eventAtUtc), phaseSnapshot))
+    .where(and(chainEvent, lt(events.eventAtUtc, event.eventAtUtc), storedPhase))
     .orderBy(desc(events.eventAtUtc))
     .limit(1);
   if (!previous) return null;
@@ -249,7 +283,7 @@ export async function previousEventTotals(
     .where(
       and(
         eq(snapshots.eventId, previous.id),
-        phaseSnapshot,
+        storedPhase,
         eq(allianceSnapshots.isFresh, true),
         isNull(allianceSnapshots.error),
       ),

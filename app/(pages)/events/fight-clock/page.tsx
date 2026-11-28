@@ -13,9 +13,9 @@ import { Readout, ReadoutLink } from "@/app/_ui/charts/Readout";
 import { loadFightClock, loadLive, type Live } from "@/app/_ui/event-page";
 import { eventLabel, eventTitle, EventLabel } from "@/app/_ui/EventLabel";
 import { allianceLabel, type Clock } from "@/app/_ui/format";
+import { LivePage } from "@/app/_ui/LivePage";
 import { LIVE_DURING_ID } from "@/app/_ui/LiveProgress";
 import { PulseLegend } from "@/app/_ui/LivePulse";
-import { LiveRefresh } from "@/app/_ui/LiveRefresh";
 import { requestClock, requestCopy, requestLocale } from "@/app/_ui/locale";
 import { drillHref } from "@/app/_ui/member-views";
 import { sharedEventAllianceLabels, sharedEvents } from "@/app/_ui/public-reads";
@@ -218,13 +218,15 @@ function SampledRow({ event, columns, v }: { event: FightClockEvent; columns: Co
         <Heading event={event} clock={clock} copy={copy} />
         <span className="block text-body-sm text-ink/70">{copy.ledger.liveDuring} ›</span>
       </Link>
-      {live && <SoFarAll progress={live.progress} tags={live.tags} clock={clock} copy={copy} />}
-      {live?.progress.next && (
-        <LiveRefresh
-          at={live.progress.next.refreshAt.toISOString()}
-          renderedAt={live.progress.asOf.toISOString()}
+      {live?.soFar && (
+        <SoFarAll progress={live.progress} tags={live.tags} clock={clock} copy={copy} />
+      )}
+      {live && (
+        <LivePage
           eventId={event.id}
-          reading={live.reading}
+          progress={live.progress}
+          // The event list, which `liveEvents` read without an End, and the clock's own read.
+          ends={[false, isDone(event)]}
         />
       )}
       <p className="mb-2 px-1 font-medium tabular-nums">

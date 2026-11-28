@@ -89,9 +89,14 @@ export const sharedPlayer = (uid: number) =>
   });
 
 /** A player's readings through one event ("Through the event"): only that player's might and kills; null
- * (never kept) when the event is not public or the player is in neither its Start nor its End. */
-export const sharedPlayerEvent = (uid: number, eventId: number) =>
-  sharedRead("player-event", [uid, eventId], (db) => playerEventReadings(db, eventId, uid));
+ * when the player was not read in it. Asked only for a known player and a listed event, so the null is kept
+ * too: a player who is not in the running event costs one read, not one per view. */
+export const sharedPlayerEvent = async (uid: number, eventId: number) =>
+  (
+    await sharedRead("player-event", [uid, eventId], async (db) => ({
+      readings: await playerEventReadings(db, eventId, uid),
+    }))
+  ).readings;
 
 /** An alliance page's link preview card (issue 830): its newest tag and name and its ranks board row; null
  * (never kept) for an alliance with neither. */

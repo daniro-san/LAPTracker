@@ -6,8 +6,9 @@
 // Start's finished time (the strip and the first interval start there), nor a Start still running, nor an
 // End that exists but is running or failed (the page is not live then): it drops running snapshots and
 // takes the Start's and End's times from the schedule. See the INVARIANT in lib/queries/visibility.ts.
-import { and, asc, eq, isNull, ne, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, ne, or, sql } from "drizzle-orm";
 
+import { runAbandoned } from "../compute";
 import type { Db } from "../db";
 import {
   BUSIEST_MIN_INTERVALS,
@@ -25,15 +26,22 @@ import {
 import { getEventWindows, type EventWindow } from "../repo/events";
 import { allianceSnapshots, events, snapshots } from "../schema";
 import { betweenPairs } from "./events";
-import { publicEvent } from "./visibility";
+import { publicEvent, unfinishedEnd } from "./visibility";
 
 export interface EventProgress {
   /** The page waits for a reading: the Start is done, the End has no row, and one can still come. */
   live: boolean;
-  /** The End has a row: its figures replace the figures so far. */
+  /** The End has finished once: its figures replace the figures so far (`unfinishedEnd`). */
   ended: boolean;
+  /** The End's first run: going now, or over without an End (it failed or was killed). Null when not begun,
+   * and once the End is there. */
+  endRun: "running" | "stopped" | null;
+  /** An open page asks for new readings: one is due, or the End's first run has begun and has no End yet. */
+  polls: boolean;
   /** Samples taken so far. */
   readings: number;
+  /** The newest finished reading of these rows (`keyOfRows`). */
+  key: string | null;
   /** The server time this was read at: the live refresh waits from it (`LiveRefresh`). */
   asOf: Date;
   /** The Start's time. */
@@ -41,7 +49,7 @@ export interface EventProgress {
   /** The latest sample's time; null before the first reading. */
   latestAt: Date | null;
   /** Live only: the next reading and when the page should look again. */
-  next: { at: Date; refreshAt: Date } | null;
+  next: { at: Date; refreshAt: Date; pollFrom?: Date } | null;
   /** Live only: the time of a reading more than 3 minutes late. */
   overdue: Date | null;
   standings: Standing[];
@@ -72,6 +80,8 @@ export type ProgressRow = {
    * with no members. */
   gained?: number;
   step?: number;
+  /** An End that has not finished once (`unfinishedEnd`): absent otherwise. */
+  unfinished?: boolean;
   /** The row's event window, and whether it is a Before or After between windows (D160); absent: window 1,
    * not between. */
   window?: number;
@@ -200,7 +210,8 @@ async function memberGains(db: Db, eventId: number): Promise<Map<string, [number
 }
 
 /** The public event's Start and sample rows (alliance totals and `memberGains`), the totals of its rows
- * between windows (D160) and its End's bare row; none when it is not public. Nothing here depends on `now`, so the event cache can share it between requests. */
+ * between windows (D160) and its End's bare row; none when it is not public. Nothing here depends on
+ * `now`, so the event cache can share it between requests. */
 export async function progressRows(db: Db, eventId: number): Promise<ProgressRow[]> {
   const rows = await db
     .select({
@@ -212,6 +223,7 @@ export async function progressRows(db: Db, eventId: number): Promise<ProgressRow
       finishedAt: snapshots.finishedAt,
       window: snapshots.windowN,
       between: snapshots.betweenWindows,
+      unfinished: unfinishedEnd,
       unionId: allianceSnapshots.unionId,
       isFresh: allianceSnapshots.isFresh,
       totalPower: allianceSnapshots.totalPower,
@@ -232,13 +244,14 @@ export async function progressRows(db: Db, eventId: number): Promise<ProgressRow
     .where(and(eq(events.id, eventId), publicEvent))
     .orderBy(asc(snapshots.slotAt), asc(allianceSnapshots.unionId));
   const gains = rows.length > 0 ? await memberGains(db, eventId) : new Map();
-  return rows.map((r) => {
+  return rows.map(({ unfinished, ...r }) => {
     const g = gains.get(`${r.snapshotId}:${r.unionId}`);
     return {
       ...r,
       slotAt: r.slotAt?.getTime() ?? null,
       startedAt: r.startedAt.getTime(),
       finishedAt: r.finishedAt?.getTime() ?? null,
+      ...(unfinished && { unfinished }),
       ...(g && { gained: g[0], step: g[1] }),
     };
   });
@@ -248,11 +261,18 @@ export async function progressRows(db: Db, eventId: number): Promise<ProgressRow
  * The public event's progress from its rows (`progressRows`), as of `now`; null when it is not public, has
  * no usable Start, or has no sample and is not live (a live event with no sample yet still has progress:
  * the strip). `everyMin` is `SAMPLE_EVERY_MIN` (0 = off: nothing is live), `windowMin`
- * SNAPSHOT_WINDOW_MIN, `windows` the event's stored windows (`progressWindows`).
+ * SNAPSHOT_WINDOW_MIN, `windows` the event's stored windows (`progressWindows`). `manual`: a manual round
+ * (D28), which the tick never reads, so no reading of it is due.
  */
 export function eventProgressOf(
   rows: readonly ProgressRow[],
-  { now, everyMin, windowMin, windows }: ProgressOptions & { windows: readonly EventWindow[] },
+  {
+    now,
+    everyMin,
+    windowMin,
+    windows,
+    manual,
+  }: ProgressOptions & { windows: readonly EventWindow[]; manual: boolean },
 ): EventProgress | null {
   const { start, samples } = readingsOf(rows);
   const latest = samples.at(-1);
@@ -260,8 +280,9 @@ export function eventProgressOf(
   const startDone = rows.some(
     (r) => r.phase === "before" && !isBetween(r) && r.status !== "running",
   );
-  const ended = rows.some((r) => r.phase === "after" && !isBetween(r));
-  const sinceAt = lastReadAt(rows, latest?.at ?? start.at);
+  const end = rows.find((r) => r.phase === "after" && !isBetween(r));
+  const ended = end !== undefined && !end.unfinished;
+  const sinceAt = lastSlotAt(rows, start.at, now);
   const states = windows.map((w) => ({
     ...w,
     started: rows.some(
@@ -270,19 +291,63 @@ export function eventProgressOf(
     ended: rows.some((r) => r.phase === "after" && (r.window ?? 1) === w.n),
   }));
   const next =
-    startDone && !ended ? dueReading(now, everyMin, states, sinceAt, windowMin * 60_000) : null;
+    startDone && !ended && !manual
+      ? dueReading(now, everyMin, states, sinceAt, windowMin * 60_000)
+      : null;
+  const endRun = !end?.unfinished ? null : isRunningNow(end, now) ? "running" : "stopped";
   // Nothing to show before the first reading unless the event is live (the strip says when it comes).
-  if (!latest && !next) return null;
-  return progressOf(start, samples, next, { now, everyMin, ended });
+  if (!latest && !next && !endRun) return null;
+  return {
+    key: keyOfRows(rows),
+    ...progressOf(start, samples, next, { now, everyMin, ended, endRun }),
+  };
 }
 
-/** The newest reading: `readingAt` (the latest sample, else the Start), or a later window's Before when it
- * finished after that (D160), so window 2's first slot is not shown as late before its first sample. */
-function lastReadAt(rows: readonly ProgressRow[], readingAt: Date): Date {
+/** A run going now: one left running past RUN_STALE_AFTER_MS was killed (D43). */
+const isRunningNow = (r: ProgressRow, now: Date) =>
+  r.status === "running" && !runAbandoned({ ...r, startedAt: new Date(r.startedAt) }, now);
+
+/**
+ * For the schedule only: the latest slot that needs no more waiting. A slot's sample is tried once (INVARIANT
+ * sample.once-per-slot), so one that failed or was killed is over as much as one that was read. Also the
+ * Start's time (`startAt`), and a later window's Before (D160), so window 2's first slot is not late before
+ * its first sample. What the figures are "as of" comes from usable readings only (`soFarOf`).
+ */
+function lastSlotAt(rows: readonly ProgressRow[], startAt: Date, now: Date): Date {
   const befores = rows
     .filter((r) => isBetween(r) && r.phase === "before" && r.status !== "running")
     .map((r) => r.finishedAt ?? r.startedAt);
-  return new Date(Math.max(readingAt.getTime(), ...befores));
+  const slots = rows.flatMap((r) =>
+    r.phase === "sample" && r.slotAt !== null && !isRunningNow(r, now) ? [r.slotAt] : [],
+  );
+  return new Date(Math.max(startAt.getTime(), ...befores, ...slots));
+}
+
+/**
+ * Names the newest finished reading of the event, and changes with every run that finishes: a sample that
+ * failed too (the next one is then due), an early End, an End run again. The same from the rows of one read
+ * (here) and from its own query (`readingKey`).
+ */
+export function keyOfRows(rows: readonly ProgressRow[]): string | null {
+  const done = rows
+    .filter((r) => r.status !== "running")
+    .map((r) => ({ at: r.finishedAt ?? r.startedAt, id: r.snapshotId }))
+    .sort((a, b) => b.at - a.at || b.id - a.id)[0];
+  return done ? `${done.id}-${done.at}` : null;
+}
+
+/** `keyOfRows` by itself, for a read that starts with it (item 7 of PR 945's review: read before any figure,
+ * so a reading stored in between shows as new). Null for no such public event or no finished reading. */
+export async function readingKey(db: Db, eventId: number): Promise<string | null> {
+  const at = sql<Date>`coalesce(${snapshots.finishedAt}, ${snapshots.startedAt})`;
+  const [row] = await db
+    .select({ id: snapshots.id, finishedAt: snapshots.finishedAt, startedAt: snapshots.startedAt })
+    .from(snapshots)
+    .innerJoin(events, eq(events.id, snapshots.eventId))
+    .where(and(eq(snapshots.eventId, eventId), publicEvent, ne(snapshots.status, "running")))
+    .orderBy(desc(at), desc(snapshots.id))
+    .limit(1);
+  return row ? `${row.id}-${(row.finishedAt ?? row.startedAt).getTime()}` : null;
 }
 
 interface ProgressOptions {
@@ -291,13 +356,24 @@ interface ProgressOptions {
   windowMin: number;
 }
 
-/** The public event's windows in order (D160); none when it is not public. */
-export async function progressWindows(db: Db, eventId: number): Promise<EventWindow[]> {
+/** How the public event is read: its windows in order (D160), and whether it is a manual round (D28); no
+ * windows when it is not public. */
+export async function progressPlan(
+  db: Db,
+  eventId: number,
+): Promise<{ windows: EventWindow[]; manual: boolean }> {
   const [event] = await db
-    .select({ id: events.id, beforeAt: events.beforeAt, afterAt: events.afterAt })
+    .select({
+      id: events.id,
+      beforeAt: events.beforeAt,
+      afterAt: events.afterAt,
+      manual: events.manual,
+    })
     .from(events)
     .where(and(eq(events.id, eventId), publicEvent));
-  return event ? getEventWindows(db, event) : [];
+  return event
+    ? { windows: await getEventWindows(db, event), manual: event.manual }
+    : { windows: [], manual: false };
 }
 
 /** `eventProgressOf` over a fresh read of the rows. */
@@ -306,8 +382,8 @@ export async function eventProgress(
   eventId: number,
   options: ProgressOptions,
 ): Promise<EventProgress | null> {
-  const windows = await progressWindows(db, eventId);
-  return eventProgressOf(await progressRows(db, eventId), { ...options, windows });
+  const plan = await progressPlan(db, eventId);
+  return eventProgressOf(await progressRows(db, eventId), { ...options, ...plan });
 }
 
 /** The figures of the readings so far; the pulse and the standings are empty before the first one. */
@@ -315,8 +391,13 @@ function progressOf(
   start: Slice,
   samples: Slice[],
   next: ReturnType<typeof dueReading>,
-  { now, everyMin, ended }: { now: Date; everyMin: number; ended: boolean },
-): EventProgress {
+  {
+    now,
+    everyMin,
+    ended,
+    endRun,
+  }: { now: Date; everyMin: number; ended: boolean; endRun: EventProgress["endRun"] },
+): Omit<EventProgress, "key"> {
   const latest = samples.at(-1);
   const pulse = serverPulse([start, ...samples], everyMin * 60_000);
   const rank = latest ? standings(start, samples) : [];
@@ -325,11 +406,17 @@ function progressOf(
   return {
     live: next !== null,
     ended,
+    endRun,
+    polls: next !== null || endRun !== null,
     readings: samples.length,
     asOf: now,
     startAt: start.at,
     latestAt: latest?.at ?? null,
-    next: next && { at: next.at, refreshAt: next.refreshAt },
+    next: next && {
+      at: next.at,
+      refreshAt: next.refreshAt,
+      ...(next.pollFrom && { pollFrom: next.pollFrom }),
+    },
     overdue: next?.overdue ?? null,
     standings: rank,
     killsTotal,

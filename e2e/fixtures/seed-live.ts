@@ -1,6 +1,8 @@
 // An event that is running when the suite starts (issue 931): its Start and four 15-minute readings, no End.
-// A manual round, so `/` keeps the last scheduled event and no KvK-only view counts it, with two alliances of
-// its own that no other row names. Nothing ticks in the suite, so its readings never change.
+// A scheduled event, as every running event in production is, with seeded times. Its Start is `partial`
+// (it read both alliances), so `/` keeps the last finished event: the home event needs a `complete` Start or
+// End (D28). Its two alliances are its own, so no workspace counts it. Nothing ticks in the suite, so its
+// readings never change.
 
 const SLOT_MS = 15 * 60_000;
 
@@ -38,13 +40,13 @@ export function liveSql(now: Date): string[] {
   const ids = LIVE_ALLIANCES.map((a) => a.unionId);
   const end = new Date(last.getTime() + 16 * SLOT_MS);
   return [
-    `insert into events (id, name, event_at_utc, alliance_ids, before_at, after_at, manual, visibility) values (${LIVE_EVENT.id}, '${LIVE_EVENT.name}', '${start.toISOString()}', '{${ids}}', '${start.toISOString()}', '${end.toISOString()}', true, 'standalone');`,
+    `insert into events (id, name, event_at_utc, alliance_ids, before_at, after_at, manual, visibility) values (${LIVE_EVENT.id}, '${LIVE_EVENT.name}', '${start.toISOString()}', '{${ids}}', '${start.toISOString()}', '${end.toISOString()}', false, 'standalone');`,
     ...times.flatMap((time, i) => {
       const id = 30 + i;
       const at = time.toISOString();
       const phase = i === 0 ? "before" : "sample";
       return [
-        `insert into snapshots (id, event_id, phase, slot_at, started_at, finished_at, status, calls_used, duration_ms) values (${id}, ${LIVE_EVENT.id}, '${phase}', ${i === 0 ? "null" : `'${at}'`}, '${at}', '${at}', 'complete', 2, 4000);`,
+        `insert into snapshots (id, event_id, phase, slot_at, started_at, finished_at, status, calls_used, duration_ms) values (${id}, ${LIVE_EVENT.id}, '${phase}', ${i === 0 ? "null" : `'${at}'`}, '${at}', '${at}', '${i === 0 ? "partial" : "complete"}', 2, 4000);`,
         ...LIVE_ALLIANCES.flatMap((a) => {
           const kills = a.kills[i];
           if (kills == null)

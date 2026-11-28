@@ -4,7 +4,7 @@ Closes #931.
 
 ## Built
 
-Until the End has a row, the public pages of an event use its latest stored readings. There are no upstream calls, no scheduled work, and no changes to the tick, collector, quota or reserve code.
+Until the End has finished once, the public pages of an event use its latest stored readings. There are no upstream calls, no scheduled work, and no changes to the tick, collector, quota or reserve code.
 
 ### The audit: what each surface shows
 
@@ -28,10 +28,26 @@ Kill share vs might share still needs an End (D83). The KvK map is another PR.
 ### How a new reading reaches an open page
 
 1. A run (a sample, or an End from the tick or /admin) finishes its row and invalidates the event cache and the `reads` tag (`lib/run.ts`, unchanged). Next applies this after the route has answered.
-2. A visible tab asks `GET /api/events/[id]/latest` once a minute, and again when it is shown. The route answers from the shared cache, so asking again reads no database, and its answer is `no-store`. Pages were already `private, no-cache, no-store`, so the CDN keeps neither.
-3. If the key differs from the one the page was rendered with, `router.refresh()` updates the page in place. The existing slot timers stay.
+2. A visible tab asks `GET /api/events/[id]/latest` every 45 s, and again when it is shown. After each failed answer it waits longer, up to 5 minutes. Between two windows it asks only from 2 minutes before the next one. The route answers from the shared cache, so asking again reads no database, and its answer is `no-store`. Pages were already `private, no-cache, no-store`, so the CDN keeps neither.
+3. If the key differs from the one the page was rendered with, `router.refresh()` updates the page in place after a random wait of 0 to 10 s. The slot timers use the same wait, and only one refresh is on its way at a time.
 
 The Members list no longer remounts on a refresh. Its Might range used positions in the list of values, so new figures would have hidden members; `keepRange` keeps the values. A link to another filter still starts the list over. A new reading does not change a chosen range: `kills_to=end` keeps its value, and a time still ahead stays an option.
+
+### After the review of PR 945
+
+| Item | What changed | Test |
+| --- | --- | --- |
+| 2. A running End | INVARIANT `queries.end-finished-once` (`lib/queries/visibility.ts`). The End's rows show only once a run of it has finished. Until then the figures so far stay, and the page keeps asking. A finished End that is run again stays the End. | `lib/queries/end-run.test.ts` |
+| 3. Load, polling only | Random refresh wait, longer waits after failures, one refresh when a tab is shown, no polling between windows, one report of an outage in 10 minutes per instance | `app/_ui/live-poll.test.ts`, `app/api/events/[id]/latest/route.test.ts` |
+| 5. Manual rounds | No next reading and no polling for one. The e2e event is a scheduled one. | `lib/queries/live.test.ts`, `e2e/public.spec.ts` |
+| 6. A failed sample | A slot that failed or was killed is not due any more. | `lib/queries/live.test.ts` |
+| 7. Reads that disagree | The key is read before the figures, and `LivePage` compares the keys and whether each read has the End. `loadAlliance` moved to `app/_ui/alliance-page.ts`, so a test can run it. | `app/_ui/event-page.test.ts` runs a real tick between the reads |
+| Player page | A player who switched, or whom only the samples list, is found in any tracked alliance. "Not in the … reading" shows only when no alliance in that reading lists them. | `lib/queries/end-run.test.ts`; the page's own note has no test |
+| Early End, run again | Its time is the figures' own data time. | `lib/queries/end-run.test.ts`, `app/_ui/end-time.test.ts` |
+| Late End | One text for what is next (`waitText`), never a time that has passed | `app/_ui/SoFar.test.ts` |
+| Filters | The Might range never inverts. Joined and Left clear when empty. A link's `sort` applies once its figures are there. | `app/_ui/member-views.test.ts` |
+
+Items 1 and 4, caching the alliance page's figures (the rest of item 3) and the two-window list wait for the kills spec. No kills rule changed.
 
 ## Decisions
 
@@ -46,13 +62,21 @@ Recorded as dated amendments to D53, D69, D143 and D160.
 ## Deviations
 
 - **The member list after the End changed for two-window events.** Its ± counted the gap. Without this change the figures would have jumped when the End replaced them.
+- **The public API.** `/api/events` and `/api/events/[id]` no longer list an End before it has finished once.
+- **`/` during an End's first run.** `homeEvent` no longer sees that End. A failed or killed first End keeps the event on `/` with its figures so far until `SNAPSHOT_WINDOW_MIN` plus one tick after its time. Before, `/` went back to the last finished event at once (PD-3).
 - **Existing tests changed:**
+  - `app/api/events/[id]/route.test.ts`: the two-window event's runs are now finished. Its End was still running, so it would not be served.
+  - `app/api/events/[id]/latest/route.test.ts`: the key names a run and its time.
+  - `lib/queries/so-far.test.ts`: its seed moved to `lib/so-far.test-helpers.ts`.
   - `lib/windows.test.ts`: between windows the event is now live and waits for window 2's Before. Before, nothing was waited for.
   - `app/_ui/event-page.test.ts`: the first load makes 3 selects, not 1, because it also reads the stored windows. The second still makes none.
   - `live`, `fight-clock` and `kills-range-choice` tests pass the new arguments. Their expected values are unchanged.
-- **The e2e event is a manual round.** A running scheduled event would take over `/` and the other specs' last event. The suite uses the real clock, so the test picks a seeded reading, not 12:00. The unit tests and the walkthrough cover the 12:00 and 10:45 shortcuts.
+- **The e2e event is a scheduled one whose Start is `partial`.** `/` needs a `complete` Start or End (D28), so it keeps the last finished event. Workspace reads use the workspace's own alliance, and these alliances belong to none. `recapKills` takes any scheduled event in its date range, so the first full e2e run must confirm the desk specs. The suite uses the real clock, so the test picks a seeded reading, not 12:00. The unit tests and the walkthrough cover the 12:00 and 10:45 shortcuts.
 
 ## Verified
+
+The browser, refresh-time and e2e results below are from before the PR 945 review changes. They must be repeated after the kills spec. The review changes have had unit tests, ESLint, the type-checker, the translation check and the drift check. They have not had `pnpm check`, e2e, a browser or a load measurement.
+
 
 - **`lib/queries/so-far.test.ts`** (PGlite, fixed times): the four states, a partial sample, a member missing from one side, two windows, an early End, live and final figures agreeing, and no private keys or map columns. Other tests cover the live shortcuts, the kept Might range, the poll route and a failed read's member count.
 - **Browser walkthrough.** A production build, my own Postgres and ports, a local stand-in for the tracker and invented data. The server's clock was set to 2026-11-28, and the no-network preload logged no outside host. Playwright-core with system Chrome opened 10 pages in each of the 4 states, at 360, 640 and 1280 px, light and dark (240 screenshots). I opened 8 images (some of them crops). A script checked every page for its status, "So far" lines, sideways scrolling and console errors. It found no sideways scrolling. The only console errors were 404s; Vercel's analytics scripts and the sample badge and frame images I requested separately return 404 locally.
@@ -65,16 +89,16 @@ Recorded as dated amendments to D53, D69, D143 and D160.
 
 ## Open issues
 
-- While the End's own run is in progress (up to about 100 s), a newly opened page shows no figures so far, because any End row ends the live view. This was already so. An open page changes only when the run finishes.
+- **A run again cannot keep the whole old End.** `startSnapshot` reuses the End's row, and `claim` deletes rows before the new ones are read: the failed ones (D62), the stale ones with `stale=1` (D63), all of them with `force` (D28). The pages show the rows that are left. Keeping the old End needs a change to the collector or to how an End is stored, which this PR must not make.
+- **Some runs cannot be told apart.** After a first run that finished but failed, a run again looks like a finished End's, so its first rows can show. A run again after a crash that stored no calls looks like a first run.
+- **An End that failed for good keeps an open page asking** every 45 s, from the shared cache.
 - When the End arrives, the pulse and standings move below the ledger. I did not check scroll anchoring in Safari.
-- A running End that was abandoned still counts as the End, as before.
 
 ## Next
 
 Follow-ups, not built:
 
 - `/` takes an event as the home event only when one of its readings is `complete`. A KvK whose Start is `partial` does not become the home page (D28).
-- "Through the event" reads only the alliances a player was in at the Start or End. A player who switches mid-event shows "no reading" until the End is stored, and one who joined mid-event is not listed until then.
 - The fight clock's sentence says "of the event's total" while the event runs. The "So far" line above it gives the time.
 - #929 moves the alliance totals to the members basis.
 - #939 (results nearer the top, filters without a reload) is built on top of this branch.

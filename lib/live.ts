@@ -268,6 +268,9 @@ export function overdueSlot(
   return due ? slot : null;
 }
 
+/** How long before the next window an open page starts to ask for readings again. */
+export const POLL_AHEAD_MS = 2 * MINUTE;
+
 /** An event window (D160) with whether its Before has finished and its After has a row. */
 export interface WindowState {
   beforeAt: Date;
@@ -280,8 +283,9 @@ export interface WindowState {
  * The reading an event with no End waits for, from its stored windows and the cadence: the next sample or
  * After of the window that runs, or between two windows the next one's Before. A late Before or After is
  * waited for until its run can no longer start (`lateMs`, SNAPSHOT_WINDOW_MIN). `refreshAt`: when the words
- * change though nothing is stored; `overdue`: the time of a reading more than `OVERDUE_MS` late. Null when
- * no reading comes any more, or sampling is off.
+ * change though nothing is stored; `overdue`: the time of a reading more than `OVERDUE_MS` late; `pollFrom`:
+ * between two windows, when an open page starts to ask again (`POLL_AHEAD_MS` before the next one). Null
+ * when no reading comes any more, or sampling is off.
  */
 export function dueReading(
   now: Date,
@@ -289,7 +293,7 @@ export function dueReading(
   windows: readonly WindowState[],
   sinceAt: Date,
   lateMs: number,
-): { at: Date; refreshAt: Date; overdue: Date | null } | null {
+): { at: Date; refreshAt: Date; overdue: Date | null; pollFrom?: Date } | null {
   const open = windows.find((w) => !w.ended && now.getTime() < w.afterAt.getTime() + lateMs);
   if (everyMin <= 0 || !open) return null;
   const closes = new Date(open.afterAt.getTime() + lateMs);
@@ -299,8 +303,10 @@ export function dueReading(
       ? { at, refreshAt: lateAt, overdue: null }
       : { at, refreshAt: closes, overdue: at };
   };
-  if (!open.started)
-    return waitFor(now.getTime() < open.beforeAt.getTime() + lateMs ? open.beforeAt : open.afterAt);
+  if (!open.started) {
+    const due = now.getTime() < open.beforeAt.getTime() + lateMs ? open.beforeAt : open.afterAt;
+    return { ...waitFor(due), pollFrom: new Date(due.getTime() - POLL_AHEAD_MS) };
+  }
   const next = nextReading(now, everyMin, open.afterAt, sinceAt);
   if (!next) return waitFor(open.afterAt);
   return { ...next, overdue: overdueSlot(now, everyMin, sinceAt, open.afterAt) };

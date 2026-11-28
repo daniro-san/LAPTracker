@@ -189,11 +189,10 @@ export function keepRange<F extends Pick<MemberFilter, "lo" | "hi">>(
   const last = now.length - 1;
   const lo = now.findIndex((v) => v >= low);
   const hi = now.findLastIndex((v) => v <= high);
-  return {
-    ...f,
-    lo: f.lo === 0 ? 0 : lo < 0 ? last : lo,
-    hi: f.hi >= was.length - 1 ? last : Math.max(0, hi),
-  };
+  const top = f.hi >= was.length - 1 ? last : Math.max(0, hi);
+  const bottom = f.lo === 0 ? 0 : lo < 0 ? last : lo;
+  // No value is inside the range any more: both ends go to the step just under it.
+  return { ...f, lo: Math.min(bottom, top), hi: top };
 }
 
 const gap = (a: number | null | undefined, b: number | null | undefined) =>
@@ -282,6 +281,36 @@ export function filterFromUrl(
   const offered = sort !== undefined && (mode.compared || !CHANGE_SORTS.includes(sort));
   const key = offered ? sort : "might";
   return { show: show ? (params.show as MemberShow) : "", sort: key, desc: key !== "name" };
+}
+
+/** What the address asks of the list, and what the list can show of it (`filterFromUrl`). */
+export interface UrlFilter {
+  asked: { show: string; sort: string };
+  next: ReturnType<typeof filterFromUrl>;
+}
+
+/**
+ * What the list does when the address or its figures change: null for nothing new; `start` over for a link to
+ * another filter; `follow` when the same address can now be shown (its sort's figures came), or no longer can
+ * (nobody joined any more); `none` when the list already shows it.
+ */
+export function urlStep(
+  seen: UrlFilter,
+  now: UrlFilter,
+  f: Pick<MemberFilter, "show" | "sort">,
+):
+  | { kind: "start" | "none" }
+  | { kind: "follow"; filter: Partial<ReturnType<typeof filterFromUrl>> }
+  | null {
+  const { asked, next } = now;
+  if (seen.asked.show !== asked.show || seen.asked.sort !== asked.sort)
+    return { kind: next.show !== f.show || next.sort !== f.sort ? "start" : "none" };
+  const [show, sort] = [seen.next.show !== next.show, seen.next.sort !== next.sort];
+  if (!show && !sort) return null;
+  return {
+    kind: "follow",
+    filter: { ...(show && { show: next.show }), ...(sort && { sort: next.sort, desc: next.desc }) },
+  };
 }
 
 /** The id of the alliance page's member list heading, where every drilldown lands. */

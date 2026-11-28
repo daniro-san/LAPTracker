@@ -9,27 +9,42 @@ import { fill } from "@/lib/words";
 import type { Clock } from "./format";
 import { SoFarLine } from "./SoFarLine";
 
+/** The time of a reading that is due: more than 3 minutes late, or its time has passed. */
+const dueOf = ({ next, overdue, asOf }: EventProgress) =>
+  overdue ?? (next && next.at <= asOf ? next.at : null);
+
+/** What the event waits for, in the same words on every page: "next reading 13:30", "reading due 16:15"
+ * once that time has passed, "Updating now" while the End is read; null when no reading is promised. */
+export function waitText(progress: EventProgress, clock: Clock, copy: Dictionary): string | null {
+  const l = copy.ledger;
+  if (progress.endRun) return progress.endRun === "running" ? copy.status.running : null;
+  const due = dueOf(progress);
+  if (due) return fill(l.soFarDue, { time: clock.hhmm(due) });
+  return progress.next ? fill(l.soFarNext, { time: clock.hhmm(progress.next.at) }) : null;
+}
+
+/** The time of the next reading while it is still ahead. */
+export const nextAhead = (progress: EventProgress): Date | null =>
+  progress.endRun || dueOf(progress) ? null : (progress.next?.at ?? null);
+
 /** The line as text. `at`: the reading the view's figures are from (none yet: "No readings yet"); `from`:
- * the baseline, the Start by default. */
+ * the baseline, the Start by default; null names none (the live strip). */
 export function soFarText(
   progress: EventProgress,
-  { at, from }: { at: Date | null; from?: string },
+  { at, from }: { at: Date | null; from?: string | null },
   clock: Clock,
   copy: Dictionary,
 ): string {
   const l = copy.ledger;
-  const since = from ?? `${copy.status.start} (${clock.hhmm(progress.startAt)})`;
-  const { next, overdue } = progress;
+  const since =
+    from === undefined ? `${copy.status.start} (${clock.hhmm(progress.startAt)})` : from;
   return [
-    ...(at
-      ? [fill(l.soFar, { time: clock.time(at) }), fill(l.soFarFrom, { from: since })]
-      : [l.liveNoReadings]),
-    ...(overdue
-      ? [fill(l.soFarDue, { time: clock.hhmm(overdue) })]
-      : next
-        ? [fill(l.soFarNext, { time: clock.hhmm(next.at) })]
-        : []),
-  ].join(" · ");
+    at ? fill(l.soFar, { time: clock.time(at) }) : l.liveNoReadings,
+    at && since !== null ? fill(l.soFarFrom, { from: since }) : null,
+    waitText(progress, clock, copy),
+  ]
+    .filter((part) => part !== null)
+    .join(" · ");
 }
 
 /** For a view of one alliance: its figures are older than the newest reading, which it is not in. */

@@ -457,6 +457,8 @@ test("a running event says so far, as of when, and shows who leads in kills sinc
   // Heathcote leads since the Start, on an older reading whose time stands beside its figure.
   const soFar = `So far, as of ${at(4)} server time · since Start (${at(0)})`;
   await expect(page.getByText(soFar).first()).toBeVisible();
+  // The next reading is named, or due: the suite can reach the next slot's time while it runs.
+  await expect(page.getByText(/(next reading|reading due) \d\d:\d\d/).first()).toBeVisible();
   await expect(page.getByText(`Older readings: ${older.tag}\u00a0${at(3)}`).first()).toBeVisible();
   const row = ledgerRow(page, older).last();
   await sees(row, `As of ${at(3)} server time`);

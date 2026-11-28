@@ -65,7 +65,6 @@ export const es = {
     progressEmpty: "Todavía no hay suficientes lecturas para un gráfico.",
     chart: "{label}: {first} el {from}, {last} el {to}",
     live: "En vivo",
-    liveUpdate: "actualizado {updated} · próxima {next}",
     liveReadings: "{n} lecturas hasta ahora",
     liveStandings: "Clasificación hasta ahora",
     liveStandingsDone: "En la última lectura",
@@ -80,9 +79,7 @@ export const es = {
     liveNoReading: "Sin lectura",
     liveInterval: "Intervalo",
     liveKillsGained: "Kills ganados",
-    liveFirst: "Inicio {start} · primera lectura {next}",
     liveNoReadings: "Aún no hay lecturas",
-    liveOverdue: "(lectura prevista {time})",
     liveKillsSoFar: "Kills hasta ahora: {kills}",
     liveLast: "Últimos {min} min: {last} (pico {peak})",
     liveDone:

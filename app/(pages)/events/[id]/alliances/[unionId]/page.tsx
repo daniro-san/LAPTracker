@@ -4,22 +4,22 @@
 // from the ledger, the split, War turnout and Kill share land here, on `#members`; such a view is not indexed.
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { cache } from "react";
 
 import { ACROSS_ID, AcrossEvents, NameTimeline, TITLE_ID } from "@/app/_ui/AcrossEvents";
+import { loadAlliance } from "@/app/_ui/alliance-page";
 import { canChange, showsMemberMark, totalsMetrics } from "@/app/_ui/alliance-totals";
 import { AllianceLinks } from "@/app/_ui/AllianceLinks";
 import { AllianceStatementCard } from "@/app/_ui/AllianceStatement";
 import { Breadcrumbs } from "@/app/_ui/Breadcrumbs";
 import { DetailTable, figureRows, type RankPair } from "@/app/_ui/DetailLines";
-import { loadLive } from "@/app/_ui/event-page";
+import { endOf } from "@/app/_ui/end-time";
 import { EventMembers } from "@/app/_ui/EventMembers";
 import { ExactToggle } from "@/app/_ui/ExactToggle";
 import { allianceLabel, type Clock } from "@/app/_ui/format";
 import { killsRangeIn } from "@/app/_ui/KillsByTime";
 import { Leadership } from "@/app/_ui/Leadership";
 import { allianceCard, cardText } from "@/app/_ui/link-card-facts";
-import { LiveRefresh } from "@/app/_ui/LiveRefresh";
+import { LivePage } from "@/app/_ui/LivePage";
 import { notFoundTitle, requestClock, requestCopy, requestLocale } from "@/app/_ui/locale";
 import { leadership, viewsOf } from "@/app/_ui/member-views";
 import { memberScope } from "@/app/_ui/mover-lists";
@@ -28,7 +28,6 @@ import { MyAllianceToggle } from "@/app/_ui/MyAlliance";
 import { Delta, Num, Rank } from "@/app/_ui/Num";
 import { AllianceBadge } from "@/app/_ui/Pictures";
 import { cardPreview } from "@/app/_ui/preview";
-import { sharedEvents } from "@/app/_ui/public-reads";
 import { SiteFooter } from "@/app/_ui/SiteFooter";
 import { SiteHeader } from "@/app/_ui/SiteHeader";
 import { notInNewest, soFarText } from "@/app/_ui/SoFar";
@@ -39,22 +38,7 @@ import { LABEL, type StatMetric } from "@/app/_ui/StatTable";
 import { CaptureWindow, FreshDots, Legend, SideHead, type FreshState } from "@/app/_ui/Status";
 import { rankDelta } from "@/lib/compute";
 import type { Dictionary } from "@/lib/copy";
-import { getEnv } from "@/lib/env";
-import { withPageDb } from "@/lib/page";
-import type { AllianceRow, Ranks } from "@/lib/queries";
-import {
-  allianceHistory,
-  allianceNames,
-  allianceStatement,
-  eventBetweenIds,
-  eventRanks,
-  getAllianceDetail,
-  homeEvent,
-  memberMovers,
-  memberMoversSoFar,
-  rosterChanges,
-} from "@/lib/queries";
-import { gapsBefore, latestSamples, withLatest } from "@/lib/queries/so-far";
+import type { AllianceRow, getAllianceDetail, Ranks } from "@/lib/queries";
 
 const fresh = (a: AllianceRow | null): FreshState | null =>
   a ? { isFresh: a.isFresh, updatedAt: a.sourceUpdatedAt, failed: a.failed } : null;
@@ -149,80 +133,6 @@ function Summary({
   );
 }
 
-/** The alliance's roster change from Start to End (D69 amendment, 2026-11-21); undefined before the End. */
-async function changeOf(
-  db: Parameters<typeof rosterChanges>[0],
-  events: Awaited<ReturnType<typeof sharedEvents>>,
-  eventId: number,
-  unionId: number,
-) {
-  const phases = events.find((e) => e.id === eventId)?.snapshots ?? [];
-  const [b, a] = (["before", "after"] as const).map((p) => phases.find((s) => s.phase === p));
-  if (!b || !a) return undefined;
-  return (await rosterChanges(db, eventId, { before: b.id, after: a.id }, unionId)).get(unionId);
-}
-
-/** With no End (issue 931): the event's progress, the alliance's standing so far, and the page's detail with
- * its latest usable reading in the End's place. The same reading as the standing's, so the two agree. */
-async function soFarOfAlliance(
-  db: Parameters<typeof rosterChanges>[0],
-  stored: Detail,
-  eventId: number,
-  unionId: number,
-) {
-  const live = await loadLive(eventId);
-  if (!live || stored.after) return null;
-  const standing = live.progress.standings.find((s) => s.unionId === unionId);
-  const at = standing?.usable ? standing.at : null;
-  const [latest] = at ? await latestSamples(db, eventId, { unionId, at }) : [];
-  if (!latest) return { ...live, at: null, change: null, detail: stored };
-  const gaps = await gapsBefore(db, eventId, latest.window);
-  return {
-    ...live,
-    at,
-    change: standing?.change ?? null,
-    detail: withLatest(stored, latest, gaps(latest.window)),
-  };
-}
-
-/** Shared by the page and its <title> within one request. */
-const loadAlliance = cache((eventId: number, unionId: number) =>
-  withPageDb(async (db) => {
-    const detail = await getAllianceDetail(db, eventId, unionId);
-    if (!detail) return null;
-    const listed = sharedEvents();
-    const [events, history, names, ranks, statement, change] = await Promise.all([
-      listed,
-      allianceHistory(db, unionId),
-      allianceNames(db, [unionId]),
-      eventRanks(db, eventId),
-      allianceStatement(db, unionId),
-      listed.then((list) => changeOf(db, list, eventId, unionId)),
-    ]);
-    const phases = events.find((e) => e.id === eventId)?.snapshots ?? [];
-    const start = phases.find((s) => s.phase === "before");
-    const soFar = await soFarOfAlliance(db, detail, eventId, unionId);
-    return {
-      change,
-      // What is stored; `soFar.detail` is what the page shows while there is no End. The link preview has no
-      // room for "So far", so it keeps the stored figures.
-      detail,
-      soFar,
-      events,
-      homeId: homeEvent(events, new Date(), getEnv().SNAPSHOT_WINDOW_MIN)?.id ?? null,
-      history,
-      names: names.get(unionId) ?? [],
-      ledger: ranks.get(unionId),
-      statement,
-      phases,
-      movers:
-        soFar && start
-          ? await memberMoversSoFar(db, eventId, start.id, unionId)
-          : await memberMovers(db, phases, await eventBetweenIds(db, eventId), unionId),
-    };
-  }),
-);
-
 type Params = Promise<{ id: string; unionId: string }>;
 type Search = Promise<Record<string, string | string[] | undefined>>;
 type Props = { params: Params; searchParams: Search };
@@ -290,25 +200,44 @@ function shownOf({ detail, soFar, change }: Loaded, copy: Dictionary) {
   return { detail: soFar.detail, canDelta, metrics };
 }
 
-/** The page's "So far" line while there is no End, and its refresh; null otherwise. */
-function liveLine({ soFar }: Loaded, eventId: number, clock: Clock, copy: Dictionary) {
-  if (!soFar) return { line: null, refresh: null };
-  const { progress, reading, at } = soFar;
-  return {
-    line: (
-      <SoFarLine
-        text={soFarText(progress, { at }, clock, copy)}
-        notes={[notInNewest(progress, at, clock, copy)]}
-      />
-    ),
-    refresh: progress.next && (
-      <LiveRefresh
-        at={progress.next.refreshAt.toISOString()}
-        renderedAt={progress.asOf.toISOString()}
-        {...{ eventId, reading }}
-      />
-    ),
-  };
+/** The page's "So far" line while there is no End; null otherwise. */
+function soFarLine({ soFar }: Loaded, clock: Clock, copy: Dictionary) {
+  if (!soFar) return null;
+  const { progress, at } = soFar;
+  return (
+    <SoFarLine
+      text={soFarText(progress, { at }, clock, copy)}
+      notes={[notInNewest(progress, at, clock, copy)]}
+    />
+  );
+}
+
+/** The capture window: the End at the time this alliance's figures were read, or its first run's state. */
+function Window({
+  data: { phases, events, detail, soFar },
+  eventId,
+  clock,
+  copy,
+}: {
+  data: Loaded;
+  eventId: number;
+  clock: Clock;
+  copy: Dictionary;
+}) {
+  const event = events.find((e) => e.id === eventId);
+  const end = phases.find((s) => s.phase === "after");
+  return (
+    <CaptureWindow
+      before={phases.find((s) => s.phase === "before")}
+      after={
+        end && event ? endOf(end, detail.after ? [detail.after] : [], event.afterAt) : event?.endRun
+      }
+      endDue={soFar?.progress.live && event ? event.afterAt : null}
+      now={new Date()}
+      clock={clock}
+      copy={copy}
+    />
+  );
 }
 
 /** The badge and name, with the page's controls. */
@@ -351,10 +280,6 @@ function Title({
   );
 }
 
-/** When the End is due, while one is waited for. */
-const endDueOf = ({ events, soFar }: Loaded, eventId: number): Date | null =>
-  soFar?.progress.live ? (events.find((e) => e.id === eventId)?.afterAt ?? null) : null;
-
 export default async function AlliancePage({ params, searchParams }: Props) {
   const ids = await idsOf(params);
   if (!ids) notFound();
@@ -366,9 +291,9 @@ export default async function AlliancePage({ params, searchParams }: Props) {
     requestLocale(),
   ]);
   if (!data) notFound();
-  const { events, homeId, history, names, ledger, statement, phases, movers } = data;
+  const { events, homeId, history, names, ledger, statement, movers } = data;
   const { detail, canDelta, metrics } = shownOf(data, copy);
-  const { line, refresh } = liveLine(data, eventId, clock, copy);
+  const line = soFarLine(data, clock, copy);
   const now = detail.after ?? detail.before;
   const label = allianceLabel(now?.tag ?? String(unionId), now?.name ?? null);
   const page = `/events/${eventId}/alliances/${unionId}`;
@@ -378,16 +303,15 @@ export default async function AlliancePage({ params, searchParams }: Props) {
       <main id="main" className="scroll-mt-20 mx-auto max-w-[960px] px-4 py-4 sm:px-6">
         <Breadcrumbs crumbs={crumbsFor(data, eventId, label, clock, copy)} />
         <Title {...{ data, label, unionId, copy }} badgeId={now?.badgeId} />
-        <CaptureWindow
-          before={phases.find((s) => s.phase === "before")}
-          after={phases.find((s) => s.phase === "after")}
-          endDue={endDueOf(data, eventId)}
-          now={new Date()}
-          clock={clock}
-          copy={copy}
-        />
+        <Window {...{ data, eventId, clock, copy }} />
         {line}
-        {refresh}
+        {data.live && (
+          <LivePage
+            {...{ eventId, progress: data.live.progress, keys: [data.key] }}
+            // The event list, which has no End while `live` is there, and the stored figures.
+            ends={[false, data.detail.after !== null]}
+          />
+        )}
         <Legend
           memberMark={showsMemberMark(metrics, history)}
           split={metrics.some((m) => m.split)}

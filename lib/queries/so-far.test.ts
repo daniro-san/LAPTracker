@@ -8,7 +8,8 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { Db } from "../db";
 import { openTestDb, truncateAll } from "../db.test-helpers";
 import { soFarOf } from "../live";
-import { allianceSnapshots, events, eventWindows, memberSnapshots, snapshots } from "../schema";
+import { memberSnapshots } from "../schema";
+import { eventSeed, START, type Rosters } from "../so-far.test-helpers";
 import { getAllianceDetail } from "./alliances";
 import { findBlockedKeys } from "./blocked-keys";
 import { getEventPage } from "./event-page";
@@ -29,117 +30,7 @@ const at = (hhmm: string) => new Date(`2026-11-28T${hhmm}:00Z`);
 const hhmm = (d: Date | null | undefined) => d?.toISOString().slice(11, 16) ?? null;
 const OPTIONS = { everyMin: 15, windowMin: 45 };
 
-/** Members of one alliance at one reading: [uid, kills]. */
-type Roster = [number, number][];
-type Rosters = Record<number, Roster>;
-
-async function newEvent(windows: [string, string][] = [["12:00", "16:00"]]) {
-  const [ev] = await db
-    .insert(events)
-    .values({
-      name: "Saturday Event 2026-11-28",
-      eventAtUtc: at("14:00"),
-      allianceIds: [1, 2],
-      beforeAt: at(windows[0]?.[0] ?? ""),
-      afterAt: at(windows.at(-1)?.[1] ?? ""),
-    })
-    .returning({ id: events.id });
-  const eventId = (ev as { id: number }).id;
-  await db
-    .insert(eventWindows)
-    .values(windows.map(([b, a], i) => ({ eventId, n: i + 1, beforeAt: at(b), afterAt: at(a) })));
-  return eventId;
-}
-
-/** One reading, taken at `time`, with its alliances' members; every row also carries what must never be read. */
-async function reading(
-  eventId: number,
-  phase: "before" | "sample" | "after",
-  time: string,
-  rosters: Rosters,
-  { window = 1, between = false } = {},
-) {
-  const sample = phase === "sample";
-  const [snap] = await db
-    .insert(snapshots)
-    .values({
-      eventId,
-      phase,
-      windowN: window,
-      betweenWindows: between,
-      slotAt: sample ? at(time) : null,
-      startedAt: at(time),
-      finishedAt: at(time),
-      status: "complete",
-    })
-    .returning({ id: snapshots.id });
-  const snapshotId = (snap as { id: number }).id;
-  for (const [union, roster] of Object.entries(rosters)) {
-    const [row] = await db
-      .insert(allianceSnapshots)
-      .values({
-        snapshotId,
-        unionId: Number(union),
-        tag: `T${union}`,
-        source: "v1",
-        isFresh: true,
-        memberCount: roster.length,
-        totalPower: 1000 * roster.length,
-        totalKills: roster.reduce((sum, [, kills]) => sum + kills, 0),
-        rawJson: { members: [{ uid: 1, x: 1, y: 2, online: true }] },
-        ...(sample && {
-          memberUids: roster.map(([uid]) => uid),
-          memberNames: roster.map(([uid]) => `m${uid}`),
-          memberPower: roster.map(() => 1000),
-          memberKills: roster.map(([, kills]) => kills),
-          memberX: roster.map(() => 7),
-          memberY: roster.map(() => 9),
-        }),
-      })
-      .returning({ id: allianceSnapshots.id });
-    const allianceSnapshotId = (row as { id: number }).id;
-    if (!sample)
-      await db.insert(memberSnapshots).values(
-        roster.map(([uid, kills]) => ({
-          allianceSnapshotId,
-          uid,
-          name: `m${uid}`,
-          power: 1000,
-          kills,
-        })),
-      );
-  }
-  return snapshotId;
-}
-
-const START: Rosters = {
-  1: [
-    [11, 100],
-    [12, 100],
-  ],
-  2: [[21, 50]],
-};
-
-/** Start at 12:00; 12:15 reads both alliances, 12:30 only alliance 1 (a partial sample). Member 12 left and
- * 13 joined by 12:15. */
-async function partial() {
-  const id = await newEvent();
-  const start = await reading(id, "before", "12:00", START);
-  await reading(id, "sample", "12:15", {
-    1: [
-      [11, 110],
-      [13, 9000],
-    ],
-    2: [[21, 90]],
-  });
-  await reading(id, "sample", "12:30", {
-    1: [
-      [11, 130],
-      [13, 9010],
-    ],
-  });
-  return { id, start };
-}
+const { newEvent, reading, partial } = eventSeed(() => db, at);
 
 const killsOf = (lists: Awaited<ReturnType<typeof memberMoversSoFar>>) =>
   lists?.killsGains.map((m) => [m.row.uid, m.delta, hhmm(m.row.at)]) ?? null;

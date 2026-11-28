@@ -9,13 +9,13 @@ import { cache } from "react";
 import { Breadcrumbs } from "@/app/_ui/Breadcrumbs";
 import { PlayerCompareLink } from "@/app/_ui/ComparePicker";
 import { DossierHead } from "@/app/_ui/DossierHead";
-import { loadLive } from "@/app/_ui/event-page";
+import { loadLive, loadSoFar } from "@/app/_ui/event-page";
 import { ExactToggle } from "@/app/_ui/ExactToggle";
 import { allianceLabel, type Clock } from "@/app/_ui/format";
 import { rangeOf } from "@/app/_ui/growth";
 import { GrowthCard } from "@/app/_ui/GrowthCard";
 import { cardText, playerCard } from "@/app/_ui/link-card-facts";
-import { LiveRefresh } from "@/app/_ui/LiveRefresh";
+import { LivePage } from "@/app/_ui/LivePage";
 import { notFoundTitle, requestClock, requestCopy, requestLocale } from "@/app/_ui/locale";
 import { AllianceBadge, PlayerAvatar } from "@/app/_ui/Pictures";
 import { PlayerAcrossEvents } from "@/app/_ui/PlayerAcrossEvents";
@@ -34,7 +34,8 @@ import { Legend } from "@/app/_ui/Status";
 import { TextLink } from "@/lib/brand/components/TextLink";
 import { type Dictionary } from "@/lib/copy";
 import { getEnv } from "@/lib/env";
-import { homeEvent, progressSteps, throughEvent, type PlayerHistory } from "@/lib/queries";
+import { soFarOf } from "@/lib/live";
+import { homeEvent, isDone, progressSteps, throughEvent, type PlayerHistory } from "@/lib/queries";
 import { isGeneratedName } from "@/lib/schedule";
 import { fill } from "@/lib/words";
 
@@ -125,6 +126,22 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
 type Loaded = NonNullable<Awaited<ReturnType<typeof loadPlayer>>>;
 
+/** The sampled events the player was read in, newest first: those of their history, and a running one whose
+ * samples list them though its Start does not. */
+async function eventsOf({ history, events }: Loaded) {
+  const known = new Set(history.rows.map((r) => r.eventId));
+  const read = await Promise.all(
+    events.map(async (e) => {
+      if (!e.sampled) return false;
+      if (known.has(e.id) || isDone(e)) return known.has(e.id);
+      return (
+        (await loadSoFar(e.id)) !== null && (await sharedPlayerEvent(history.uid, e.id)) !== null
+      );
+    }),
+  );
+  return events.filter((_, i) => read[i]);
+}
+
 /** "Through the event": the sampled events the player was read in, newest first, and the one `?through=`
  * names, else the newest; null when there is none. */
 async function throughOf(
@@ -132,14 +149,10 @@ async function throughOf(
   sp: Record<string, string | string[] | undefined>,
   clock: Clock,
 ) {
-  const sampled = new Set(data.events.filter((e) => e.sampled).map((e) => e.id));
-  const options = data.history.rows
-    .filter((r) => sampled.has(r.eventId))
-    .map((r) => ({
-      id: r.eventId,
-      label: isGeneratedName(r.eventName) ? clock.weekday(r.eventAtUtc) : r.eventName,
-    }))
-    .reverse();
+  const options = (await eventsOf(data)).map((e) => ({
+    id: e.id,
+    label: isGeneratedName(e.name) ? clock.weekday(e.eventAtUtc) : e.name,
+  }));
   const asked = typeof sp.through === "string" ? Number(sp.through) : Number.NaN;
   const selected = options.find((o) => o.id === asked)?.id ?? options[0]?.id;
   if (selected === undefined) return null;
@@ -156,7 +169,11 @@ async function throughOf(
   );
   // The player's own latest usable reading, for the "So far" line.
   const latest = readings.findLast((r) => r.kind === "sample" && r.read && r.isFresh);
-  const soFar = live && { ...live, at: latest?.at ?? null };
+  // Some tracked alliance of the newest reading lists the player, though maybe with stale figures.
+  const newest = live && soFarOf(live.progress.standings).at;
+  const inNewest = readings.some((r) => r.read && r.at.getTime() === newest?.getTime());
+  const ended = readings.some((r) => r.kind === "after");
+  const soFar = live && { ...live, at: latest?.at ?? null, inNewest, ended };
   return { options, selected, lines: throughEvent(readings), keep, soFar };
 }
 
@@ -171,21 +188,17 @@ function ThroughLive({
   copy: Dictionary;
 }) {
   if (!soFar) return null;
-  const { progress, reading, at } = soFar;
+  const { progress, at, inNewest, ended } = soFar;
   return (
     <>
-      <SoFarLine
-        text={soFarText(progress, { at }, clock, copy)}
-        notes={[notInNewest(progress, at, clock, copy)]}
-      />
-      {progress.next && (
-        <LiveRefresh
-          at={progress.next.refreshAt.toISOString()}
-          renderedAt={progress.asOf.toISOString()}
-          eventId={selected}
-          reading={reading}
+      {soFar.soFar && !ended && (
+        <SoFarLine
+          text={soFarText(progress, { at }, clock, copy)}
+          notes={[inNewest ? null : notInNewest(progress, at, clock, copy)]}
         />
       )}
+      {/* The event list, which has no End while `soFar` is there, and the player's readings. */}
+      <LivePage eventId={selected} progress={progress} ends={[false, ended]} />
     </>
   );
 }

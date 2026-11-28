@@ -24,9 +24,27 @@ vi.mock("next/server", async (original) => ({
   ...(await original<typeof import("next/server")>()),
   after: () => undefined,
 }));
-vi.mock("@/lib/flags", () => ({ isOn: async () => true }));
+vi.mock("@/lib/flags", () => ({ isOn: async () => true, flagsOf: async () => new Set() }));
 
+/** Runs once, right after a loader has read its key: what is stored while its figures are read. */
+const race = vi.hoisted(() => ({ store: null as (() => Promise<unknown>) | null }));
+vi.mock("@/lib/queries/live", async (original) => {
+  const live = await original<typeof import("@/lib/queries/live")>();
+  return {
+    ...live,
+    readingKey: async (...args: Parameters<typeof live.readingKey>) => {
+      const key = await live.readingKey(...args);
+      const { store } = race;
+      race.store = null;
+      await store?.();
+      return key;
+    },
+  };
+});
+
+const { loadAlliance } = await import("./alliance-page");
 const { loadEventPage, loadProgress } = await import("./event-page");
+const { LivePage } = await import("./LivePage");
 
 // A Saturday with Before at 12:00 UTC and a sample every 15 minutes (as lib/samples.test.ts).
 const KVK = { ...TEST_ENV, SNAPSHOT_AFTER: "16:15", SAMPLE_EVERY_MIN: 15 };
@@ -119,5 +137,53 @@ describe("loadEventPage through the public cache (D143, issue 538)", () => {
     expect((await loadEventPage(id + 1000)).page).toBeNull();
     expect(selects).not.toHaveBeenCalled();
     selects.mockRestore();
+  });
+});
+
+describe("a reading stored between two reads of one page (PR 945 review)", () => {
+  /** Two readings, then a tick at `hhmm` that runs while a page's figures are read. */
+  async function racing(hhmm: string) {
+    const { t, id } = await ticked(["12:00", "12:15"]);
+    const unionId = (await detailOf(id)).snapshots[0]?.alliances[0]?.unionId ?? 0;
+    race.store = async () => {
+      t.clock.now = new Date(utc(hhmm).getTime() + 20_000);
+      await runTick(t.ctx, db, "https://laptracker.test");
+    };
+    return { t, id, unionId };
+  }
+  /** The key an open alliance page holds; undefined when it does not ask. */
+  function asksWith(data: Awaited<ReturnType<typeof loadAlliance>>) {
+    if (!data?.live) return undefined;
+    const { progress } = data.live;
+    const ends = [false, data.detail.after !== null];
+    return LivePage({ eventId: 1, progress, keys: [data.key], ends })?.props.reading;
+  }
+
+  it("a sample: the event page and the alliance page refresh on the first answer", async () => {
+    const one = await racing("12:30");
+    const { page } = await loadEventPage(one.id);
+    const progress = await loadProgress(await detailOf(one.id), one.t.clock.now);
+    expect([progress?.readings, progress?.key === page?.key]).toEqual([2, false]);
+    const keys = [page?.key ?? null];
+    expect(LivePage({ eventId: one.id, progress, keys, ends: [false] })?.props.reading).toBeNull();
+
+    await truncateAll(db);
+    const two = await racing("12:30");
+    expect(asksWith(await loadAlliance(two.id, two.unionId))).toBeNull();
+    const next = await loadAlliance(two.id, two.unionId);
+    expect(asksWith(next)).toBe(next?.key);
+  });
+
+  // 16:15 server time (UTC-2).
+  it("the End: a page whose event list has none asks again, and the next view is done", async () => {
+    const { id, unionId } = await racing("18:15");
+    const data = await loadAlliance(id, unionId);
+    expect([data?.detail.after !== null, data?.live?.soFar, data?.soFar]).toEqual([
+      true,
+      false,
+      null,
+    ]);
+    expect(asksWith(data)).toBeNull();
+    expect(asksWith(await loadAlliance(id, unionId))).toBeUndefined();
   });
 });

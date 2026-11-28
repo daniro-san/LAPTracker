@@ -24,7 +24,8 @@ import { fill } from "@/lib/words";
 
 import { BalanceLink, CompareLink } from "./ComparePicker";
 import { DetailTable, figureRows } from "./DetailLines";
-import { loadProgress, readingKey } from "./event-page";
+import { endShown } from "./end-time";
+import { loadProgress } from "./event-page";
 import {
   comparisonRows,
   emptyLine,
@@ -38,6 +39,7 @@ import { eventTitle, ManualMark } from "./EventLabel";
 import { ExactToggle } from "./ExactToggle";
 import { allianceLabel, rowAnchor, type Clock } from "./format";
 import { KILLS_BY_TIME_ID } from "./KillsByTime";
+import { LivePage } from "./LivePage";
 import { LiveSections, LiveStrip } from "./LiveProgress";
 import type { PulseDrill } from "./LivePulse";
 import { requestClock, requestCopy, requestLocale } from "./locale";
@@ -49,7 +51,7 @@ import { AllianceBadge } from "./Pictures";
 import { sharedAllianceList } from "./public-reads";
 import { SiteFooter } from "./SiteFooter";
 import { SiteHeader } from "./SiteHeader";
-import { SoFarAll } from "./SoFar";
+import { nextAhead, SoFarAll } from "./SoFar";
 import { StatTable, type StatRow } from "./StatTable";
 import { FreshDots, Legend, NextUpdate, SideHead, worstOf, type FreshState } from "./Status";
 import { TopStatus } from "./TopStatus";
@@ -285,19 +287,24 @@ function moverScopesOf(
   ];
 }
 
-/** When the numbers next change: while the event runs, its next reading, as the "So far" lines say. */
+/**
+ * When the numbers next change: while a reading is due or the End is read, what the "So far" lines say, so
+ * never a time that has passed; otherwise the next snapshot on the schedule, for a past event too (owner,
+ * 2026-11-05). An End run that stopped counts as run: the event itself promises nothing then.
+ */
 const nextAt = (detail: Detail, progress: EventProgress | null, now: Date) =>
-  progress?.next?.at ??
-  nextUpdateAt(
-    detail.snapshots.map((s) => s.phase),
-    detail,
-    nextEvent(now, getEnv()),
-    now,
-  );
+  progress?.next || progress?.endRun === "running"
+    ? nextAhead(progress)
+    : nextUpdateAt(
+        [...detail.snapshots, ...(detail.endRun ? [detail.endRun] : [])].map((s) => s.phase),
+        detail,
+        nextEvent(now, getEnv()),
+        now,
+      );
 
 /** When the End ran; null until it has. */
 function endTime(detail: Detail): Date | null {
-  const end = detail.snapshots.find((s) => s.phase === "after");
+  const end = endShown(detail);
   return end ? (end.finishedAt ?? end.startedAt) : null;
 }
 
@@ -347,8 +354,6 @@ const turnoutTimes = (turnout: NonNullable<Page["turnout"]>, newest: Date | null
 export async function EventView({ events, homeId, drill, belowMovers, ...page }: ViewProps) {
   const { detail, changes, movers, turnout, carried, matchup } = page;
   const now = new Date();
-  // Read before the figures: a reading stored in between then shows as new on the page's next poll.
-  const reading = await readingKey(detail.id);
   const [clock, copy, locale, progress] = await Promise.all([
     requestClock(),
     requestCopy(),
@@ -364,7 +369,6 @@ export async function EventView({ events, homeId, drill, belowMovers, ...page }:
     soFar && <SoFarAll progress={soFar.progress} {...{ tags, note, clock, copy }} />;
   const liveProps = {
     eventId: detail.id,
-    reading,
     killsHref: `/events/${detail.id}#${KILLS_BY_TIME_ID}`,
     rows,
     endAt: endTime(detail),
@@ -378,6 +382,12 @@ export async function EventView({ events, homeId, drill, belowMovers, ...page }:
         <TitleBand copy={copy} />
         <EventHead detail={detail} events={events} clock={clock} copy={copy} />
         {progress && <LiveStrip {...liveProps} progress={progress} />}
+        <LivePage
+          eventId={detail.id}
+          progress={progress}
+          keys={[page.key]}
+          ends={[liveProps.endAt !== null]}
+        />
         <TopStatus
           worst={rows.map((r) => worstOf(fresh(r.before), fresh(r.after)))}
           live={progress?.live === true}

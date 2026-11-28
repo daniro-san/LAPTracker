@@ -341,10 +341,16 @@ function useMemberFilter(
     setSeen(steps);
     setF((was) => keepRange(was, seen, steps));
   }
-  useFilterFromUrl(members, mode, f, (start) => {
-    setF({ ...plain, ...start });
-    setAll(false);
-  });
+  useFilterFromUrl(
+    members,
+    mode,
+    f,
+    (start) => {
+      setF({ ...plain, ...start });
+      setAll(false);
+    },
+    (filter) => setF((was) => ({ ...was, ...filter })),
+  );
   const kept = useMemo(
     () => filterMembers(members, f, steps, mode.canDelta),
     [members, f, steps, mode.canDelta],

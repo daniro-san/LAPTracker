@@ -10,7 +10,7 @@ import {
   sampledEventIds,
   type PulseOptions,
 } from "./fight-clock";
-import { eventProgressOf, progressRows, progressWindows } from "./live";
+import { eventProgressOf, progressRows, progressPlan } from "./live";
 
 let db: Db;
 beforeAll(async () => {
@@ -181,7 +181,7 @@ describe("eventPulses", () => {
       now: at("2026-11-22", "10:00"),
       everyMin: 15,
       windowMin: 45,
-      windows: await progressWindows(db, id),
+      ...(await progressPlan(db, id)),
     });
     const [pulse] = await eventPulses(db, [{ id, done: true }], OPTIONS);
     expect(page?.killsTotal).toBe(140);

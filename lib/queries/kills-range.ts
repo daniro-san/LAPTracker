@@ -5,7 +5,7 @@
 // arrays (D69). raw_json, avatar_url and a sample's map-place arrays are never selected.
 // A range across an event's windows sums each window's change (D160): what changed between the windows (the
 // Befores and Afters between them) is taken out, as the event's Movers do.
-import { and, eq, inArray, isNull, ne, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { endReadAt, rankBy } from "../compute";
@@ -15,7 +15,7 @@ import { allianceSnapshots, events, memberSnapshots, snapshots } from "../schema
 import { betweenPairs } from "./events";
 import { numbers } from "./history-readings";
 import { RANGE_PARAMS } from "./kills-range-params";
-import { publicEvent } from "./visibility";
+import { finishedRun, publicEvent } from "./visibility";
 
 /** One reading the picker offers. `key`: `start`, `end`, or a sample's slot as `2026-11-28T12:00Z`. */
 export interface RangeRead {
@@ -54,6 +54,10 @@ export async function rangeReads(
       window: snapshots.windowN,
       startedAt: snapshots.startedAt,
       finishedAt: snapshots.finishedAt,
+      // The usable rows' earliest data time, for an End run early (`endReadAt`).
+      readAt: sql<
+        string | null
+      >`min(${allianceSnapshots.sourceUpdatedAt}) filter (where ${allianceSnapshots.isFresh} and ${allianceSnapshots.error} is null)`,
       usable: sql<boolean>`coalesce(bool_or(${allianceSnapshots.isFresh} and ${allianceSnapshots.error} is null), false)`,
     })
     .from(snapshots)
@@ -64,13 +68,7 @@ export async function rangeReads(
         unionId === undefined ? undefined : eq(allianceSnapshots.unionId, unionId),
       ),
     )
-    .where(
-      and(
-        eq(snapshots.eventId, eventId),
-        ne(snapshots.status, "running"),
-        eq(snapshots.betweenWindows, false),
-      ),
-    )
+    .where(and(eq(snapshots.eventId, eventId), finishedRun, eq(snapshots.betweenWindows, false)))
     .groupBy(snapshots.id);
   const ORDER: Record<SnapshotPhase, number> = { before: 0, sample: 1, after: 2 };
   return rows
@@ -79,7 +77,7 @@ export async function rangeReads(
         r.phase === "before"
           ? event.beforeAt
           : r.phase === "after"
-            ? endReadAt(event.afterAt, r)
+            ? endReadAt(event.afterAt, r, r.readAt === null ? null : new Date(r.readAt))
             : r.slotAt;
       const key =
         r.phase === "before" ? "start" : r.phase === "after" ? "end" : slotKey(at as Date);

@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import type { AppContext } from "@/lib/app-context";
@@ -11,6 +12,7 @@ import { openTestDb } from "@/lib/db.test-helpers";
 import { BLOCKED_ROSTER_KEYS, findBlockedKeys } from "@/lib/queries";
 import { createRepo } from "@/lib/repo";
 import { findOrCreateEvent } from "@/lib/repo/events";
+import { snapshots } from "@/lib/schema";
 
 const holder = vi.hoisted(() => ({ ctx: null as AppContext | null }));
 vi.mock("@/lib/app-context", async (original) => ({
@@ -165,6 +167,8 @@ describe("GET /api/events/[id]", () => {
         [],
       );
     }
+    // Each run has finished: an End's first run that has not is not served (#931).
+    await db.update(snapshots).set({ status: "complete" }).where(eq(snapshots.eventId, id));
 
     const body = (await (await get(id)).json()) as { event: Record<string, unknown> };
 

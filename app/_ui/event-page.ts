@@ -18,11 +18,11 @@ import {
   type PulseOptions,
   type RowsOf,
 } from "@/lib/queries/fight-clock";
-import { eventProgressOf, progressRows, progressWindows } from "@/lib/queries/live";
+import { eventProgressOf, progressPlan, progressRows, readingKey } from "@/lib/queries/live";
 
 import { comparisonRows } from "./event-rows";
 import { requestClock, requestCopy } from "./locale";
-import { sharedEvents, sharedRangeReads, sharedRead } from "./public-reads";
+import { sharedEvents, sharedRead } from "./public-reads";
 
 // Like every shared-cache loader here, a shared read opens its own connection (withOwnDb): Next can run it
 // in the background after the request's connection is closed, and a viewer of another request can be the
@@ -80,33 +80,48 @@ export async function loadProgress(
   now: Date,
 ) {
   const done = detail.snapshots.some((s) => s.phase === "after");
-  const [rows, windows] = await Promise.all([
+  const [rows, plan] = await Promise.all([
     progressRowsOf(detail.id, done),
-    sharedRead("event-windows", [detail.id], (db) => progressWindows(db, detail.id)),
+    sharedRead("event-plan", [detail.id], (db) => progressPlan(db, detail.id)),
   ]);
   const { SAMPLE_EVERY_MIN: everyMin, SNAPSHOT_WINDOW_MIN: windowMin } = getAppContext().env;
-  return eventProgressOf(rows, { now, everyMin, windowMin, windows });
+  return eventProgressOf(rows, { now, everyMin, windowMin, ...plan });
 }
 
-/** The key of the event's newest finished reading; null for no such (public) event. Every page polls it
- * (`LiveRefresh`) and renders it, so it is read through the shared cache only. */
-export async function readingKey(eventId: number): Promise<string | null> {
+/** The key of the event's newest finished reading, for the pages' poll; null for no such (public) event or no
+ * reading. Through the shared cache, "no reading" too, and never read for an id not in the event list. */
+export async function newestReading(eventId: number): Promise<string | null> {
   if (!(await sharedEvents()).some((e) => e.id === eventId)) return null;
-  return (await sharedRangeReads(eventId, null))?.at(-1)?.key ?? null;
+  const read = await sharedRead("reading-key", [eventId], async (db) => ({
+    key: await readingKey(db, eventId),
+  }));
+  return read.key;
 }
 
-/** The progress of an event with no End (issue 931) and its `readingKey`, once per request, for the pages
- * other than the event's own; null once the End has a row, before the Start, and for no such event. */
+/**
+ * The progress of an event of the event list that has no End there, for the pages other than the event's
+ * own; null with an End and before the Start. `soFar`: the progress has no End either. When it has one, the
+ * two disagree: the page shows nothing as "so far" and asks again (LivePage).
+ */
+export async function liveOf(event: Parameters<typeof isDone>[0] & { id: number }) {
+  if (isDone(event)) return null;
+  const progress = await loadProgress(event, getAppContext().now());
+  return progress && { progress, soFar: !progress.ended };
+}
+
+/** `liveOf` the event with this id, once per request; null for no such (public) event. */
 export const loadLive = cache(async (eventId: number) => {
   const event = (await sharedEvents()).find((e) => e.id === eventId);
-  if (!event || isDone(event)) return null;
-  // The key first: a reading stored between the two reads then shows as new on the next poll.
-  const reading = await readingKey(eventId);
-  const progress = await loadProgress(event, getAppContext().now());
-  return progress && !progress.ended ? { progress, reading } : null;
+  return event ? liveOf(event) : null;
 });
 
 export type Live = NonNullable<Awaited<ReturnType<typeof loadLive>>>;
+
+/** `loadLive`'s progress for the words and figures so far; null when there are none. */
+export const loadSoFar = async (eventId: number) => {
+  const live = await loadLive(eventId);
+  return live?.soFar ? live.progress : null;
+};
 
 /** An event's progress rows through the shared cache, under the key its End picks (issue 327): the
  * event page and the views across events (D86) read the same entry. */

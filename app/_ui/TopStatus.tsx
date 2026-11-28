@@ -3,6 +3,7 @@
 import type { Dictionary } from "@/lib/copy";
 import type { getEventDetail } from "@/lib/queries";
 
+import { endShown } from "./end-time";
 import type { Clock } from "./format";
 import { LIVE_DURING_ID } from "./LiveProgress";
 import { MOVERS_ID } from "./mover-lists";
@@ -37,7 +38,8 @@ export function TopStatus({
   return (
     <>
       <StatusChips
-        phases={detail.snapshots}
+        // The End's first run has a state and no figures yet.
+        phases={[...detail.snapshots, ...(detail.endRun ? [detail.endRun] : [])]}
         stale={worst.filter((w) => w === "stale").length}
         failed={worst.filter((w) => w === "failed").length}
         live={live}
@@ -48,7 +50,7 @@ export function TopStatus({
       <div className="-mb-2 flex flex-wrap items-center justify-between gap-x-3">
         <CaptureWindow
           before={detail.snapshots.find((s) => s.phase === "before")}
-          after={detail.snapshots.find((s) => s.phase === "after")}
+          after={endShown(detail) ?? detail.endRun}
           endDue={live ? detail.afterAt : null}
           now={now}
           clock={clock}

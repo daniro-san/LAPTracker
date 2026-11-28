@@ -19,7 +19,7 @@ import {
 } from "@/lib/queries";
 import { fill } from "@/lib/words";
 
-import { loadLive } from "./event-page";
+import { loadSoFar } from "./event-page";
 import type { Clock } from "./format";
 import { choiceOf, kvkOf, missingNotes } from "./kills-range-choice";
 import { MEMBERS_ID } from "./member-views";
@@ -99,8 +99,7 @@ export async function memberRange(
   const reads = await sharedRangeReads(eventId, unionId);
   const range = reads && pickRange(reads, search);
   if (!reads || !range) return null;
-  const [kvk, live] = await Promise.all([kvkOf(eventId), loadLive(eventId)]);
-  const progress = live?.progress ?? null;
+  const [kvk, progress] = await Promise.all([kvkOf(eventId), loadSoFar(eventId)]);
   const { choice, labelOf } = choiceOf(reads, range, kvk, progress, clock, copy);
   const { isDefault } = choice;
   const href = (from: string, to: string) =>
@@ -327,8 +326,8 @@ export async function ServerKillsByTime({
   if (!reads || !range) return null;
   const c = copy.killsRange;
   const data = await sharedKillsRange(eventId, range.from, range.to, null);
-  const [kvk, live] = await Promise.all([kvkOf(eventId), loadLive(eventId)]);
-  const { choice } = choiceOf(reads, range, kvk, live?.progress ?? null, clock, copy);
+  const [kvk, progress] = await Promise.all([kvkOf(eventId), loadSoFar(eventId)]);
+  const { choice } = choiceOf(reads, range, kvk, progress, clock, copy);
   choice.notes = windowsNote(data, copy);
   const keys = { from: choice.from, to: choice.to };
   const q = typeof search[SEARCH] === "string" ? search[SEARCH].slice(0, 40) : "";

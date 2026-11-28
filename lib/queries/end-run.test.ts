@@ -1,0 +1,170 @@
+// What the public pages read while an event's End is not there yet (its first run is going, failed or was
+// killed), while it is run again, and for a player who moves while the event runs (PR 945 review).
+import { and, eq, isNotNull } from "drizzle-orm";
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+
+import type { Db } from "../db";
+import { openTestDb, truncateAll } from "../db.test-helpers";
+import { allianceSnapshots, snapshots } from "../schema";
+import { eventSeed, START, type Rosters } from "../so-far.test-helpers";
+import { getAllianceDetail } from "./alliances";
+import { getEventPage } from "./event-page";
+import { killsRange, pickRange, rangeReads } from "./kills-range";
+import { eventProgress } from "./live";
+import { playerEventReadings } from "./player-event";
+import { playerHistory } from "./players";
+
+let db: Db;
+beforeAll(async () => {
+  db = await openTestDb();
+});
+beforeEach(() => truncateAll(db));
+
+const at = (hhmm: string) => new Date(`2026-11-28T${hhmm}:00Z`);
+const hhmm = (d: Date | null | undefined) => d?.toISOString().slice(11, 16) ?? null;
+const OPTIONS = { everyMin: 15, windowMin: 45 };
+const { newEvent, reading, partial } = eventSeed(() => db, at);
+
+async function readsOf(id: number, unionId?: number) {
+  const reads = await rangeReads(db, id, unionId);
+  if (!reads) throw new Error("a public event");
+  return reads;
+}
+
+/** The range the address names, its two readings read. */
+async function rangeAt(id: number, search: Record<string, string> = {}) {
+  const range = pickRange(await readsOf(id), search);
+  if (!range) throw new Error("a range");
+  return range;
+}
+
+async function moversPage(id: number) {
+  const { page } = await getEventPage(db, id, 45);
+  if (!page?.movers.members || !page.turnout) throw new Error("the event's movers and turnout");
+  return { members: page.movers.members, turnout: page.turnout };
+}
+
+async function detailOf(id: number, unionId: number) {
+  const detail = await getAllianceDetail(db, id, unionId);
+  if (!detail) throw new Error("an alliance of the event");
+  return detail;
+}
+
+describe("an End that has not finished once", () => {
+  const half: Rosters = { 1: [[11, 999]] };
+  const cases = [
+    ["running", "12:40", "12:41", half, { status: "running", callsUsed: 0 }, "running"],
+    ["running at its time", "16:00", "16:01", half, { status: "running", callsUsed: 0 }, "running"],
+    ["abandoned", "12:40", "12:50", half, { status: "running", callsUsed: 0 }, "stopped"],
+    ["crashed", "12:40", "12:41", half, { status: "failed", callsUsed: 0 }, "stopped"],
+    ["failed with nothing read", "12:40", "12:41", {}, { status: "failed" }, "stopped"],
+  ] as const;
+  for (const [name, time, now, rosters, run, endRun] of cases) {
+    it(`${name}: every read keeps the figures so far, and an open page keeps asking`, async () => {
+      const { id } = await partial();
+      await reading(id, "after", time, rosters, run);
+
+      const progress = await eventProgress(db, id, { now: at(now), ...OPTIONS });
+      expect(progress).toMatchObject({ ended: false, endRun, polls: true, next: null });
+      expect(progress?.standings.map((s) => hhmm(s.at))).toEqual(["12:30", "12:15"]);
+      const { members, turnout } = await moversPage(id);
+      expect([members.killsGains[0]?.delta, turnout.soFar]).toEqual([40, true]);
+      const { page, events: list } = await getEventPage(db, id, 45);
+      expect(page?.detail.snapshots.map((s) => s.phase)).toEqual(["before"]);
+      expect(list[0]?.snapshots.map((s) => s.phase)).toEqual(["before"]);
+      expect(list[0]?.endRun?.status).toBe(run.status);
+      expect([...(page?.ranks.values() ?? [])].some((r) => r.after)).toBe(false);
+      expect((await detailOf(id, 1)).after).toBeNull();
+      const { to } = await rangeAt(id, { kills_to: "end" });
+      expect([to.key, hhmm(to.at)]).toEqual(["2026-11-28T12:30Z", "12:30"]);
+      const readings = await playerEventReadings(db, id, 11);
+      expect(readings?.some((r) => r.kind === "after")).toBe(false);
+      expect((await playerHistory(db, 11))?.rows.map((r) => r.after)).toEqual([null]);
+    });
+  }
+});
+
+describe("an End that has finished once", () => {
+  const cases = [
+    ["partial", { status: "partial" }],
+    ["failed, with a usable row", { status: "failed" }],
+    ["run again", { status: "running" }],
+    ["run again, and crashed", { status: "failed" }],
+  ] as const;
+  for (const [name, run] of cases) {
+    it(`${name}: it stays the End, never a step back to a sample`, async () => {
+      const { id } = await partial();
+      const end = await reading(id, "after", "12:40", { 1: [[11, 160]], 2: [[21, 95]] }, run);
+
+      const progress = await eventProgress(db, id, { now: at("12:41"), ...OPTIONS });
+      expect(progress).toMatchObject({ ended: true, endRun: null, polls: false });
+      const { members, turnout } = await moversPage(id);
+      expect([members.killsGains[0]?.delta, turnout.soFar]).toEqual([60, false]);
+      expect((await detailOf(id, 1)).after?.totalKills).toBe(160);
+      const { from, to } = await rangeAt(id, { kills_to: "end" });
+      expect(to.id).toBe(end);
+      expect((await killsRange(db, id, from, to)).ranked[0]).toMatchObject({ uid: 11, kills: 60 });
+      const readings = await playerEventReadings(db, id, 11);
+      expect(readings?.at(-1)).toMatchObject({ kind: "after", kills: 160 });
+    });
+  }
+});
+
+describe("an End run early, then run again after its time", () => {
+  it("keeps the time its figures were read, in a range and for a player", async () => {
+    const id = await newEvent();
+    await reading(id, "before", "12:00", START);
+    const end = await reading(id, "after", "13:37", { 1: [[11, 160]], 2: [[21, 95]] });
+    await db.update(allianceSnapshots).set({ sourceUpdatedAt: at("13:36") });
+    await db
+      .update(snapshots)
+      .set({ startedAt: at("17:00"), finishedAt: at("17:01") })
+      .where(eq(snapshots.id, end));
+
+    expect(hhmm((await readsOf(id)).at(-1)?.at)).toBe("13:36");
+    expect(hhmm((await playerEventReadings(db, id, 11))?.at(-1)?.at)).toBe("13:36");
+    // Read at its time, a few minutes of data age do not move it.
+    await db.update(allianceSnapshots).set({ sourceUpdatedAt: at("15:50") });
+    expect(hhmm((await readsOf(id)).at(-1)?.at)).toBe("16:00");
+  });
+});
+
+describe("a player in a running event", () => {
+  it("is found in the alliance they switched to, and when only the samples list them", async () => {
+    const id = await newEvent();
+    await reading(id, "before", "12:00", START);
+    await reading(id, "sample", "12:15", {
+      1: [[12, 100]],
+      2: [
+        [11, 130],
+        [31, 5],
+      ],
+    });
+    const read = async (uid: number) =>
+      (await playerEventReadings(db, id, uid))?.map((r) => [r.kind, r.read, r.kills]) ?? null;
+    expect(await read(11)).toEqual([
+      ["before", true, 100],
+      ["sample", true, 130],
+    ]);
+    expect(await read(31)).toEqual([
+      ["before", false, null],
+      ["sample", true, 5],
+    ]);
+    expect(await read(99)).toBeNull();
+    // A finished event stays as it was: a player in neither its Start nor its End has no readings.
+    await reading(id, "after", "16:00", START);
+    expect(await read(31)).toBeNull();
+  });
+
+  it("takes the fresh read of a slot when the old alliance's stale one still lists them", async () => {
+    const id = await newEvent();
+    await reading(id, "before", "12:00", START);
+    await reading(id, "sample", "12:15", { 1: [[11, 100]], 2: [[11, 130]] });
+    await db
+      .update(allianceSnapshots)
+      .set({ isFresh: false })
+      .where(and(eq(allianceSnapshots.unionId, 1), isNotNull(allianceSnapshots.memberUids)));
+    const last = (await playerEventReadings(db, id, 11))?.at(-1);
+    expect([last?.isFresh, last?.kills]).toEqual([true, 130]);
+  });
+});

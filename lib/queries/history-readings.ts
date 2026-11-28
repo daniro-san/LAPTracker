@@ -6,7 +6,7 @@ import { and, desc, eq, gt, inArray, isNull, lt, sql } from "drizzle-orm";
 import type { Db } from "../db";
 import { allianceSnapshots, dailyRosters, events, memberSnapshots, snapshots } from "../schema";
 import type { HistoryEvent, HistoryMember } from "./member-history";
-import { phaseColumn, phaseSnapshot, publicEvent } from "./visibility";
+import { phaseColumn, storedPhase, publicEvent } from "./visibility";
 
 export interface Reading {
   at: Date;
@@ -32,7 +32,7 @@ export const dailyFit = and(
 export const eventFit = and(
   publicEvent,
   // A sample (D69) has no member rows: it would read as a roster of 0 members.
-  phaseSnapshot,
+  storedPhase,
   eq(allianceSnapshots.isFresh, true),
   isNull(allianceSnapshots.error),
   gt(allianceSnapshots.memberCount, 0),
