@@ -6,7 +6,7 @@
 // link's lock on this server, and a saved webhook after a master key change.
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { JOIN_COMMAND } from "@/lib/app-commands";
+import { JOIN_COMMAND, KILLS_COMMAND, PLAYER_COMMAND } from "@/lib/app-commands";
 import type { AppContext } from "@/lib/app-context";
 import { TEST_ENV, testContext } from "@/lib/app-context.test-helpers";
 import { T0 } from "@/lib/collector.test-helpers";
@@ -146,7 +146,7 @@ describe("POST /api/w/[slug]/discord (D129)", () => {
     // `/join` (issue 868) are registered.
     expect(await found.json()).toEqual({
       firstSeen: true,
-      commands: ["Send to LAPTracker", "join"],
+      commands: ["Send to LAPTracker", "join", "kills", "player"],
     });
     const puts = calls.filter((c) => c.method === "PUT");
     expect(puts.map((p) => p.url)).toEqual([
@@ -155,9 +155,11 @@ describe("POST /api/w/[slug]/discord (D129)", () => {
     expect(JSON.parse(puts[0]?.body ?? "")).toEqual([
       { name: "Send to LAPTracker", type: 3 },
       JOIN_COMMAND,
+      KILLS_COMMAND,
+      PLAYER_COMMAND,
     ]);
     const [state] = await db.select().from(workspaceDiscord);
-    expect(state?.commands).toEqual(["Send to LAPTracker", "join"]);
+    expect(state?.commands).toEqual(["Send to LAPTracker", "join", "kills", "player"]);
     expect(await (await post({ action: "check" })).json()).toMatchObject({ firstSeen: false });
   });
 
