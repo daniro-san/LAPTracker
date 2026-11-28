@@ -173,10 +173,6 @@ Words already used in `lib/i18n/es.ts`. Reuse them so the pages stay consistent;
 | pace (a weekly rate of change)        | ritmo                                   | `race.*` — an alliance's Might places at the pace of its recent weekly changes                                                    |
 | by alliance                           | por alianza                             | `ledger.splitLink`, `splitBack`, `splitSum`, `splitKey` — a chart's kills split by alliance                                       |
 | Busiest minutes                       | minutos más intensos                    | `ledger.fightClockBusiestKey`, `comparePulseHelp`, `liveBusiest` — the window with the most kills in an event's pulse             |
-| event window                          | ventana del evento                      | `killsRange.windows`, `gap` — one span of an event's readings (D160); a range can cross several                                   |
-| Kills by time (range)                 | Kills del servidor por tramo            | `killsRange.serverTitle` — the event's kills between two chosen readings                                                          |
-| Quick ranges                          | Tramos rápidos                          | `killsRange.presets`, `lastHour`, `lastTwoHours`, `wholeEvent` — preset spans of an event's readings                              |
-| Pre-KvK (from Start)                  | Pre-KvK (desde Inicio)                  | `killsRange.preKvk` — the event's whole span, Start to End, the leaders' fights before the KvK included                           |
 
 - Might, Kills, Members and Level: the word in "Game terms (from the game)" below, also inside labels (`± Might`); English where that section has none. Never coin one (D52).
 - Counts read `Label: {n}` so no plural forms are needed.
@@ -186,3 +182,12 @@ Words already used in `lib/i18n/es.ts`. Reuse them so the pages stay consistent;
 The game's own word for each term, with the page that shows it in the game's text and the quote. A term not listed stays English. Add a row only with a source that carries the game's own text (datamined text or an in-game screenshot), never a guide's prose (D52).
 
 None sourced yet: Might, Kills, Members and Level stay English.
+
+## Kills by time (#917)
+
+| English               | es                           | Key and use                                                                                             |
+| --------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------- |
+| event window          | ventana del evento           | `killsRange.windows`, `gap` — one span of an event's readings (D160); a range can cross several         |
+| Kills by time (range) | Kills del servidor por tramo | `killsRange.serverTitle` — the event's kills between two chosen readings                                |
+| Quick ranges          | Tramos rápidos               | `killsRange.presets`, `lastHour`, `lastTwoHours`, `wholeEvent` — preset spans of an event's readings    |
+| Pre-KvK (from Start)  | Pre-KvK (desde Inicio)       | `killsRange.preKvk` — the event's whole span, Start to End, the leaders' fights before the KvK included |
