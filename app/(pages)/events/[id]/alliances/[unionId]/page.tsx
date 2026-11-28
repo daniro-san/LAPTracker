@@ -17,6 +17,7 @@ import { EventMembers } from "@/app/_ui/EventMembers";
 import { ExactToggle } from "@/app/_ui/ExactToggle";
 import { allianceLabel, type Clock } from "@/app/_ui/format";
 import { GapNote } from "@/app/_ui/GapNote";
+import { KeepPlace } from "@/app/_ui/KeepPlace";
 import { killsRangeIn } from "@/app/_ui/KillsByTime";
 import { Leadership } from "@/app/_ui/Leadership";
 import { allianceCard, cardText } from "@/app/_ui/link-card-facts";
@@ -301,6 +302,7 @@ export default async function AlliancePage({ params, searchParams }: Props) {
   return (
     <>
       <SiteHeader events={events} currentId={eventId} homeId={homeId} clock={clock} copy={copy} />
+      <KeepPlace version={new Date().getTime()} />
       <main id="main" className="scroll-mt-20 mx-auto max-w-[960px] px-4 py-4 sm:px-6">
         <Breadcrumbs crumbs={crumbsFor(data, eventId, label, clock, copy)} />
         <Title {...{ data, label, unionId, copy }} badgeId={now?.badgeId} />

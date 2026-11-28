@@ -14,6 +14,7 @@ import { CoverageNote } from "@/app/_ui/CoverageNote";
 import { loadFightClock, loadLive, type Live } from "@/app/_ui/event-page";
 import { eventLabel, eventTitle, EventLabel } from "@/app/_ui/EventLabel";
 import { allianceLabel, type Clock } from "@/app/_ui/format";
+import { KeepPlace } from "@/app/_ui/KeepPlace";
 import { LivePage } from "@/app/_ui/LivePage";
 import { LIVE_DURING_ID } from "@/app/_ui/LiveProgress";
 import { PulseLegend } from "@/app/_ui/LivePulse";
@@ -360,6 +361,7 @@ export default async function FightClockPage({
         clock={clock}
         copy={copy}
       />
+      <KeepPlace version={new Date().getTime()} />
       <main id="main" className="scroll-mt-20 mx-auto max-w-[960px] px-4 py-4 sm:px-6">
         <h1 className="mb-1 font-display text-display-lg leading-tight">{l.fightClock}</h1>
         <p className="mb-3 text-body-sm text-ink/70">{fill(l.fightClockLead, { min: everyMin })}</p>

@@ -198,9 +198,9 @@ function Standings({
   );
 }
 
-/** The pulse and the standings, once there is a reading. Until the End is stored, however late, they sit above
- * the ledger under their own titles. After the End: under one "During the event" title below it. The pulse's Details table follows
- * the `chart-details` flag (D91). */
+/** The pulse and the standings, once there is a reading: until the End under their own titles, after it under
+ * one "During the event" title. `LivePlaces` puts them above the ledger or below it. The pulse's Details table
+ * follows the `chart-details` flag (D91). */
 export async function LiveSections({
   progress,
   eventId,
@@ -210,7 +210,6 @@ export async function LiveSections({
   clock,
   copy,
   locale,
-  placement,
   drill,
 }: {
   progress: Progress;
@@ -223,12 +222,10 @@ export async function LiveSections({
   clock: Clock;
   copy: Dictionary;
   locale: string;
-  /** No End yet: above the ledger. After it: below. */
-  placement: "above" | "below";
   /** The page's address and the interval its query splits. */
   drill: PulseDrill;
 }) {
-  if (progress.ended !== (placement === "below") || progress.readings === 0) return null;
+  if (progress.readings === 0) return null;
   const details = await isOn("chart-details");
   return (
     <div id={LIVE_DURING_ID} className={`mt-6 scroll-mt-20 ${progress.ended ? "" : "mb-6"}`}>

@@ -39,6 +39,7 @@ import { eventTitle, ManualMark } from "./EventLabel";
 import { ExactToggle } from "./ExactToggle";
 import { allianceLabel, rowAnchor, type Clock } from "./format";
 import { GapNote } from "./GapNote";
+import { KeepPlace, LivePlaces } from "./KeepPlace";
 import { KILLS_BY_TIME_ID } from "./KillsByTime";
 import { LivePage } from "./LivePage";
 import { LiveSections, LiveStrip } from "./LiveProgress";
@@ -56,8 +57,7 @@ import { Basis, nextAhead } from "./SoFar";
 import { StatTable, type StatRow } from "./StatTable";
 import { FreshDots, Legend, NextUpdate, SideHead, worstOf, type FreshState } from "./Status";
 import { TopStatus } from "./TopStatus";
-import { WhoCarried } from "./WhoCarried";
-import { WhoFought } from "./WhoFought";
+import { WarSections } from "./WarSections";
 
 type Page = NonNullable<Awaited<ReturnType<typeof getEventPage>>["page"]>;
 type Movers = Page["movers"];
@@ -358,16 +358,8 @@ function Ledger({
   );
 }
 
-/** By alliance, the time of a War turnout so far that is older than the newest reading. */
-const turnoutTimes = (turnout: NonNullable<Page["turnout"]>, newest: Date | null, clock: Clock) =>
-  Object.fromEntries(
-    turnout.withKills.flatMap((t) =>
-      t.at && newest && t.at < newest ? [[t.unionId, clock.hhmm(t.at)]] : [],
-    ),
-  );
-
 export async function EventView({ events, homeId, drill, belowMovers, ...page }: ViewProps) {
-  const { detail, changes, movers, turnout, carried, matchup } = page;
+  const { detail, changes, movers, matchup } = page;
   const now = new Date();
   const [clock, copy, locale, progress] = await Promise.all([
     requestClock(),
@@ -393,6 +385,7 @@ export async function EventView({ events, homeId, drill, belowMovers, ...page }:
   return (
     <>
       <SiteHeader events={events} currentId={detail.id} homeId={homeId} clock={clock} copy={copy} />
+      <KeepPlace version={now.getTime()} />
       <main id="main" className="scroll-mt-20 mx-auto max-w-[960px] px-4 py-4 sm:px-6">
         <TitleBand copy={copy} />
         <EventHead detail={detail} events={events} clock={clock} copy={copy} />
@@ -415,32 +408,26 @@ export async function EventView({ events, homeId, drill, belowMovers, ...page }:
           copy={copy}
         />
         <MyAllianceJump tags={Object.fromEntries(rows.map((r) => [r.unionId, r.tag]))} />
-        {progress && <LiveSections {...liveProps} progress={progress} placement="above" />}
-        <Basis {...basis} note={copy.ledger.soFarRanks} />
-        <GapNote show={skipsGap(detail, soFar)} copy={copy} />
-        <Ledger {...{ page, rows, newest, clock, copy }} />
-        <AllAlliancesLink copy={copy} />
-        <NextUpdate
-          at={nextAt(detail, progress, now)}
-          manual={detail.manual}
-          clock={clock}
-          copy={copy}
-        />
-        {matchup && <Matchup data={matchup} endAt={detail.afterAt} />}
-        <Movers scopes={moverScopes} note={<Basis {...basis} />} />
-        {belowMovers}
-        {progress && <LiveSections {...liveProps} progress={progress} placement="below" />}
-        {turnout && (
-          <WhoFought
-            eventId={detail.id}
-            lists={turnout}
-            note={<Basis {...basis} />}
-            times={turnoutTimes(turnout, newest, clock)}
+        <LivePlaces
+          key={detail.id}
+          live={soFar !== null}
+          sections={progress && <LiveSections {...liveProps} progress={progress} />}
+        >
+          <Basis {...basis} note={copy.ledger.soFarRanks} />
+          <GapNote show={skipsGap(detail, soFar)} copy={copy} />
+          <Ledger {...{ page, rows, newest, clock, copy }} />
+          <AllAlliancesLink copy={copy} />
+          <NextUpdate
+            at={nextAt(detail, progress, now)}
+            manual={detail.manual}
+            clock={clock}
+            copy={copy}
           />
-        )}
-        {carried && (
-          <WhoCarried eventId={detail.id} carried={carried} note={<Basis {...basis} />} />
-        )}
+          {matchup && <Matchup data={matchup} endAt={detail.afterAt} />}
+          <Movers scopes={moverScopes} note={<Basis {...basis} />} />
+          {belowMovers}
+        </LivePlaces>
+        <WarSections {...{ page, basis, newest }} />
       </main>
       <SiteFooter copy={copy} />
     </>

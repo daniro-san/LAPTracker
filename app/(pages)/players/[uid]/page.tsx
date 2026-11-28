@@ -14,6 +14,7 @@ import { ExactToggle } from "@/app/_ui/ExactToggle";
 import { allianceLabel, type Clock } from "@/app/_ui/format";
 import { rangeOf } from "@/app/_ui/growth";
 import { GrowthCard } from "@/app/_ui/GrowthCard";
+import { KeepPlace } from "@/app/_ui/KeepPlace";
 import { cardText, playerCard } from "@/app/_ui/link-card-facts";
 import { LivePage } from "@/app/_ui/LivePage";
 import { notFoundTitle, requestClock, requestCopy, requestLocale } from "@/app/_ui/locale";
@@ -326,6 +327,7 @@ export default async function PlayerPage({
         clock={clock}
         copy={copy}
       />
+      <KeepPlace version={new Date().getTime()} />
       <main id="main" className="scroll-mt-20 mx-auto max-w-[960px] px-4 py-4 sm:px-6">
         <Breadcrumbs
           crumbs={[
