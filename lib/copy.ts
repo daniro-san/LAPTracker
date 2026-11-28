@@ -242,6 +242,29 @@ export const en = {
     gap: "No reading since {date}. The player was in no alliance we read, or that day's read failed.",
     /** A line where the player is in another alliance than at the reading before: `Moved to [TmS] from [TRI]`. */
     moved: "Moved to {tag} from {from}",
+    /** The player page's readings through one event: Start, each 15-minute reading, End (D69). */
+    throughTitle: "Through the event",
+    /** Under its title. */
+    throughLead:
+      "This player's might and kills at the event's Start, at each 15-minute reading of their alliance and at its End, each with the change since the reading before.",
+    /** Under the list: neutral, no cause given for any change (D75). */
+    throughNote:
+      "Kills count every fight in that time, attacking or defending, including after the event's own end.",
+    /** The event picker's label and its button. */
+    throughPick: "Event",
+    throughShow: "Show",
+    /** A run of readings that changed neither figure: `10:15–14:00 · no change`. */
+    throughStill: "no change",
+    /** A reading where the alliance had no row or the player was not in it: `10:15 · no reading`. */
+    throughMissing: "no reading",
+    /** The list's time column on the server's clock ("ST": server time). */
+    throughTime: "Time (ST)",
+    /** Above the list: the reading with the biggest kills rise, `kills +38.8K and might −5.2M`. */
+    throughBiggest: "Biggest change: kills {kills} and might {might} between {from} and {to}.",
+    /** Under the note, when a reading is stale. */
+    throughStale: "Stale: the game's data was more than 20 minutes old.",
+    /** On each Across events card whose event has 15-minute readings: opens "Through the event". */
+    throughLink: "Minute by minute",
   },
   /** The header's settings menu (D38). */
   settings: {

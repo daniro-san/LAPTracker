@@ -402,6 +402,18 @@ export const zhCN = {
     playerLead: "每一行都将该玩家的一次读取与此前的一次读取作比较。",
     gap: "自 {date} 起没有读取。该玩家当时不在追踪的联盟中，或当天的读取失败了。",
     moved: "从 {from} 转到 {tag}",
+    throughTitle: "活动期间",
+    throughLead:
+      "这名玩家在活动开始、联盟每次 15 分钟读取以及活动结束时的 Might 与 Kills，每项都附上与上一次读取相比的变化。",
+    throughNote: "Kills 统计该时段内的每场战斗，无论进攻还是防守，包括活动本身结束之后的战斗。",
+    throughPick: "活动",
+    throughShow: "显示",
+    throughStill: "无变化",
+    throughMissing: "未读取",
+    throughTime: "时间（ST）",
+    throughBiggest: "最大变化：Kills {kills}，Might {might}，从 {from} 到 {to}。",
+    throughStale: "过期：游戏数据已超过 20 分钟。",
+    throughLink: "逐分钟",
   },
   settings: {
     language: "语言",

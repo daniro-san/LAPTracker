@@ -440,6 +440,19 @@ export const de = {
     playerLead: "Jede Zeile vergleicht eine Messung dieses Spielers mit der davor.",
     gap: "Keine Messung seit {date}. Der Spieler war in keiner erfassten Allianz, oder der Tagesabruf dieses Tages ist fehlgeschlagen.",
     moved: "Nach {tag} gewechselt, von {from}",
+    throughTitle: "Durch das Event",
+    throughLead:
+      "Might und Kills dieses Spielers zum Beginn des Events, bei jeder 15-Minuten-Messung seiner Allianz und zum Ende, jeweils mit der Veränderung seit der Messung davor.",
+    throughNote:
+      "Kills zählen jeden Kampf in diesem Zeitraum, im Angriff wie in der Verteidigung, auch nach dem Ende des Events.",
+    throughPick: "Event",
+    throughShow: "Zeigen",
+    throughStill: "keine Änderung",
+    throughMissing: "nicht gemessen",
+    throughTime: "Zeit (SZ)",
+    throughBiggest: "Größte Änderung: Kills {kills} und Might {might} zwischen {from} und {to}.",
+    throughStale: "Veraltet: Die Daten des Spiels waren mehr als 20 Minuten alt.",
+    throughLink: "Minute für Minute",
   },
   settings: {
     language: "Sprache",

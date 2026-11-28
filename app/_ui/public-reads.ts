@@ -9,6 +9,7 @@ import {
   killsRange,
   listEvents,
   playerHistory,
+  playerEventReadings,
   playerInAlliance,
   playerProgress,
   racePace,
@@ -86,6 +87,11 @@ export const sharedPlayer = (uid: number) =>
     ]);
     return { history, progress, read };
   });
+
+/** A player's readings through one event ("Through the event"): only that player's might and kills; null
+ * (never kept) when the event is not public or the player is in neither its Start nor its End. */
+export const sharedPlayerEvent = (uid: number, eventId: number) =>
+  sharedRead("player-event", [uid, eventId], (db) => playerEventReadings(db, eventId, uid));
 
 /** An alliance page's link preview card (issue 830): its newest tag and name and its ranks board row; null
  * (never kept) for an alliance with neither. */

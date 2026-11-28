@@ -433,6 +433,20 @@ export const vi = {
     playerLead: "Mỗi dòng so sánh một lần đọc của người chơi này với lần đọc trước đó.",
     gap: "Không có lần đọc từ {date}. Người chơi không thuộc liên minh theo dõi nào, hoặc lần đọc của ngày đó bị lỗi.",
     moved: "Chuyển sang {tag} từ {from}",
+    throughTitle: "Qua sự kiện",
+    throughLead:
+      "Lực Chiến và tiêu diệt của người chơi này lúc Bắt đầu sự kiện, ở mỗi lần đọc 15 phút của liên minh và lúc Kết thúc, mỗi mốc kèm thay đổi so với lần đọc trước.",
+    throughNote:
+      "Tiêu diệt tính mọi trận đánh trong khoảng thời gian đó, cả tấn công lẫn phòng thủ, kể cả sau khi sự kiện kết thúc.",
+    throughPick: "Sự kiện",
+    throughShow: "Hiện",
+    throughStill: "không đổi",
+    throughMissing: "chưa đọc",
+    throughTime: "Giờ (GMC)",
+    throughBiggest:
+      "Thay đổi lớn nhất: tiêu diệt {kills} và Lực Chiến {might}, từ {from} đến {to}.",
+    throughStale: "Cũ: dữ liệu của trò chơi đã quá 20 phút.",
+    throughLink: "Từng phút",
   },
   settings: {
     language: "Ngôn ngữ",

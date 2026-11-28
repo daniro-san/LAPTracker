@@ -438,6 +438,19 @@ export const nl = {
     playerLead: "Elke regel vergelijkt één meting van deze speler met de meting ervoor.",
     gap: "Geen meting sinds {date}. De speler zat in geen gevolgde alliantie, of de dagelijkse meting van die dag is mislukt.",
     moved: "Overgestapt naar {tag} van {from}",
+    throughTitle: "Door het event",
+    throughLead:
+      "Might en Kills van deze speler bij Begin van het event, bij elke meting van de alliantie om de 15 minuten en bij Einde, elk met de verandering sinds de meting ervoor.",
+    throughNote:
+      "Kills tellen elk gevecht in die tijd mee, aanvallend of verdedigend, ook na het eigen einde van het event.",
+    throughPick: "Event",
+    throughShow: "Toon",
+    throughStill: "geen verschil",
+    throughMissing: "geen meting",
+    throughTime: "Tijd (ST)",
+    throughBiggest: "Grootste verandering: kills {kills} en might {might} tussen {from} en {to}.",
+    throughStale: "Verouderd: de gegevens van het spel waren meer dan 20 minuten oud.",
+    throughLink: "Minuut voor minuut",
   },
   settings: {
     language: "Taal",

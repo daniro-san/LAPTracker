@@ -42,7 +42,7 @@
 ## Verified
 - `pnpm vitest related --run` on the changed files: 212 files, 1260 tests passed.
 - `pnpm check`: passed (prettier, eslint, tsc, the full vitest run, drift, i18n). `lib/queries/kills-range.test.ts`: 8 tests passed, including the two-window cases: Start to End equals `memberMovers`, and an alliance with no row between the windows is in `unread`.
-- After merging dev (#927): the id, nl and zh-CN glossaries conflicted and were rebuilt from dev's files plus this branch's three rows each. All 17 glossaries were compared with origin/dev row by row, whitespace normalised: no row lost, dev's rows in the same order, and only kills-by-time rows added. es, fr, ko, pt-BR and uk keep those rows under a "Kills by time (#917)" heading with its own table header; that header is the only repeated row.
+- Dev merged twice: #927 (id, nl and zh-CN glossaries conflicted) and #926 (tr and vi). Each of the five is dev's file plus only this branch's rows. All 17 glossaries were compared with dev at 2f17616a row by row, whitespace normalised: no row lost, dev's rows in the same order, and only kills-by-time rows added. es, fr, ko, pt-BR and uk keep those rows under a "Kills by time (#917)" heading with its own table header; that header is the only repeated row.
 - Translations spot-checked. The es and tr versions of "Not in both reads" meant "in neither", so I corrected them by hand.
 - Not run: a browser check at 360 px. No local Postgres server is available here for `pnpm dev` with the seed.
 

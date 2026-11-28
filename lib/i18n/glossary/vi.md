@@ -18,6 +18,7 @@ Words already used in `lib/i18n/vi.ts`. Reuse them so the pages stay consistent;
 | left                      | rời                             | `ledger.left` — after −n                                                                                                                   |
 | Stale                     | Cũ                              | `fresh.stale` — data not fresh                                                                                                             |
 | server time               | giờ máy chủ                     | `time.serverTime` — after a time: 14:01 …                                                                                                  |
+| ST (server time)          | GMC (giờ máy chủ)               | `history.throughTime` — the column head for the server clock; "Giờ (GMC)"                                                                  |
 | your time                 | giờ của bạn                     | `time.yourTime` — after a time, the viewer's zone                                                                                          |
 | Exact numbers             | Số chính xác                    | `site.exactNumbers` — the toggle; legend.rounded names it                                                                                  |
 | Manual round              | Vòng thủ công                   | `site.manualRound` — an event the admin runs by hand                                                                                       |
