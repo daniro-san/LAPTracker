@@ -104,7 +104,7 @@ export const idID = {
     fightClockNone:
       "Pembacaan {min} menit tiap event akan digambar di sini, mulai dari event berikutnya.",
     comparePulseHelp:
-      "Bagian Kills tiap event yang didapat tiap {min} menit, sejajar dengan waktu server. {span} menit paling ramai dibuat lebih gelap.",
+      "Kills yang didapat tiap {min} menit, sejajar dengan waktu server. Kedua event digambar dalam skala yang sama: garis teratas adalah jumlah Kills terbanyak yang didapat salah satu event dalam {min} menit. {span} menit paling ramai dibuat lebih gelap.",
     comparePulseOffA:
       "Event A ({when}) belum punya pembacaan {min} menit, jadi denyut kedua event tidak bisa dibandingkan",
     comparePulseOffB:

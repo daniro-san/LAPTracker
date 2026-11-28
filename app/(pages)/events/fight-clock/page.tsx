@@ -22,6 +22,7 @@ import { PulseSplit } from "@/app/_ui/PulseSplit";
 import {
   clockHeadline,
   FIGHT_CLOCK_PATH,
+  peakKills,
   PulseDetails,
   PulseStrip,
   stripsReadout,
@@ -182,9 +183,8 @@ function SampledRow({ event, columns, v }: { event: FightClockEvent; columns: Co
   const own = event.pulse.clock;
   if (!own) return null;
   const label = eventLabel(event, clock, copy);
-  // Its own busiest slot is the top line: its kills are written there, its share draws full height.
-  const peak = Math.max(0, ...own.slots.map((s) => s.kills ?? 0));
-  const most = Math.max(Number.MIN_VALUE, ...own.slots.map((s) => s.share ?? 0));
+  // Its own busiest slot is the top line: its kills are written there and draw full height.
+  const peak = peakKills([own]);
   return (
     <li id={rowId(event.id)} className="scroll-mt-20 border-b border-rule pb-1">
       <Link
@@ -203,7 +203,6 @@ function SampledRow({ event, columns, v }: { event: FightClockEvent; columns: Co
           <PulseStrip
             columns={columns}
             clock={own}
-            most={most}
             peak={peak}
             everyMin={everyMin}
             zone={clock}

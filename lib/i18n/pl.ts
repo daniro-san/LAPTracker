@@ -116,7 +116,7 @@ export const pl = {
     fightClockNone:
       "Odczyty {min}-minutowe każdego wydarzenia pojawią się tutaj, zaczynając od następnego wydarzenia.",
     comparePulseHelp:
-      "Udział każdego wydarzenia w zdobytych Kills w każdych {min} minutach, ustawiony na zegarze serwera. Najaktywniejsze {span} minut to ciemniejsze słupki.",
+      "Zdobyte Kills w każdych {min} minutach, ustawione na zegarze serwera. Obydwa wydarzenia są rysowane w jednej skali: górna linia to najwięcej Kills, jakie którekolwiek z nich zdobyło w ciągu {min} minut. Najaktywniejsze {span} minut to ciemniejsze słupki.",
     comparePulseOffA:
       "Wydarzenie A ({when}) nie ma odczytów {min}-minutowych, więc pulsu obu wydarzeń nie da się porównać",
     comparePulseOffB:

@@ -91,14 +91,8 @@ export function eventClock(
     read: { from: s.from, to: s.to },
   }));
   const compared = pulse.filter((s) => s.kills !== null).length;
-  const found =
-    compared >= BUSIEST_MIN_INTERVALS
-      ? busiestSpan(
-          // A `still` slot gained 0 (it can sit beside a busy one); only a `missing` slot has no figure.
-          pulse.map((s, i) => ({ ...s, kills: s.kills === null ? null : (gained[i] ?? 0) })),
-          kills,
-        )
-      : null;
+  // The event page's call, on the same pulse and total (issue 902): `busiestSpan` counts a loss as 0 itself.
+  const found = compared >= BUSIEST_MIN_INTERVALS ? busiestSpan(pulse, kills) : null;
   const [first, second] = [slots[found?.index ?? -1], slots[(found?.index ?? -1) + 1]];
   const busiest =
     found && first && second

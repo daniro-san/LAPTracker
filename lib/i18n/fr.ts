@@ -106,7 +106,7 @@ export const fr = {
     fightClockNone:
       "Les relevés de {min} minutes de chaque événement seront tracés ici, à partir du prochain événement.",
     comparePulseHelp:
-      "Part des Kills gagnés par chaque événement dans chaque tranche de {min} minutes, alignée sur l’heure serveur. Les colonnes les plus foncées sont les {span} minutes les plus actives.",
+      "Kills gagnés par tranches de {min} minutes, alignés sur l’heure serveur. Les deux événements sont tracés sur une même échelle. La ligne du haut marque le plus de Kills gagnés en {min} minutes par l’un des deux. Les {span} minutes les plus actives sont les colonnes les plus foncées.",
     comparePulseOffA:
       "Le premier événement ({when}) n’a pas de relevés de {min} minutes, les rythmes des deux événements ne peuvent donc pas être comparés",
     comparePulseOffB:

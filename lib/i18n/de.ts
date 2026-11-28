@@ -105,7 +105,7 @@ export const de = {
     fightClockNone:
       "Die {min}-Minuten-Messungen jedes Events werden hier gezeichnet, beginnend mit dem nächsten Event.",
     comparePulseHelp:
-      "Anteil der gewonnenen Kills jedes Events in jeweils {min} Minuten, auf die Serverzeit ausgerichtet. Die aktivsten {span} Minuten sind die dunkleren Säulen.",
+      "Gewonnene Kills in jeweils {min} Minuten, auf die Serverzeit ausgerichtet. Beide Events sind auf einer gemeinsamen Skala gezeichnet: Die oberste Linie zeigt die meisten Kills, die eines der beiden Events in {min} Minuten gewonnen hat. Die aktivsten {span} Minuten sind die dunkleren Säulen.",
     comparePulseOffA:
       "Event A ({when}) hat keine {min}-Minuten-Messungen, daher lassen sich die Pulse der beiden Events nicht vergleichen",
     comparePulseOffB:

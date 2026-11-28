@@ -105,7 +105,7 @@ export const tr = {
     fightClockNone:
       "Her etkinliğin {min} dakikalık okumaları, bir sonraki etkinlikle başlayarak burada çizilir.",
     comparePulseHelp:
-      "Her etkinlikte her {min} dakikada kazanılan Kills’in payı, sunucu saatine göre hizalı. En yoğun {span} dakika koyu sütunlardır.",
+      "Her {min} dakikada kazanılan Kills, sunucu saatine göre hizalı. İki etkinlik tek ölçekte çizilir: üst çizgi, iki etkinliğin birinde {min} dakikada kazanılan en yüksek Kills’tir. En yoğun {span} dakika koyu sütunlardır.",
     comparePulseOffA:
       "A etkinliğinde ({when}) {min} dakikalık okuma yok, bu yüzden iki etkinliğin nabızları karşılaştırılamaz",
     comparePulseOffB:

@@ -50,7 +50,7 @@ export const liveCopy = {
     "Each event's {min}-minute readings will be drawn here, starting with the next event.",
   /** The compare page's server pulse (D57, D86): the section's help, and why it is off. */
   comparePulseHelp:
-    "Share of each event's kills gained in each {min} minutes, lined up on the server clock. The busiest {span} minutes are the darker columns.",
+    "Kills gained in each {min} minutes, lined up on the server clock. Both events are drawn on one scale: the top line is the most kills either gained in {min} minutes. The busiest {span} minutes are the darker columns.",
   comparePulseOffA:
     "Event A ({when}) has no {min}-minute readings, so the two events' pulses cannot be compared",
   comparePulseOffB:

@@ -101,7 +101,7 @@ export const vi = {
     fightClockNone:
       "Lần đọc {min} phút của mỗi sự kiện sẽ được vẽ ở đây, bắt đầu từ sự kiện kế tiếp.",
     comparePulseHelp:
-      "Phần Tiêu diệt tăng của mỗi sự kiện trong mỗi {min} phút, khớp theo giờ máy chủ. {span} phút sôi động nhất là các cột đậm hơn.",
+      "Tiêu diệt tăng trong mỗi {min} phút, khớp theo giờ máy chủ. Cả hai sự kiện vẽ trên cùng một thang: vạch trên cùng là số tiêu diệt nhiều nhất mà một trong hai sự kiện tăng được trong {min} phút. {span} phút sôi động nhất là các cột đậm hơn.",
     comparePulseOffA:
       "Sự kiện A ({when}) không có lần đọc {min} phút, nên không so sánh được nhịp của hai sự kiện",
     comparePulseOffB:

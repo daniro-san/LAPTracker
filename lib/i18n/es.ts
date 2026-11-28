@@ -104,7 +104,7 @@ export const es = {
     fightClockNone:
       "Las lecturas de {min} minutos de cada evento se dibujarán aquí, empezando por el próximo evento.",
     comparePulseHelp:
-      "Parte de los Kills de cada evento ganada en cada {min} minutos, alineada con la hora del servidor. Los {span} minutos más intensos son las columnas más oscuras.",
+      "Kills ganados en cada {min} minutos, alineados con la hora del servidor. Ambos eventos se dibujan en una misma escala: la línea superior marca el mayor número de Kills que cualquiera de los dos ganó en {min} minutos. Los {span} minutos más intensos son las columnas más oscuras.",
     comparePulseOffA:
       "El evento A ({when}) no tiene lecturas de {min} minutos, así que los pulsos de los dos eventos no se pueden comparar",
     comparePulseOffB:

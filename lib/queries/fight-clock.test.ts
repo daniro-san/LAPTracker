@@ -165,14 +165,16 @@ describe("eventPulses", () => {
     ]);
   });
 
-  it("gives the busiest 30 minutes the same share of the kills as the event page, a missed reading included (issue 902)", async () => {
-    // 12:45 was not read, so the 60 kills of 12:30-13:00 are in the event's total (140 since Start) but in no slot.
+  it("gives the busiest 30 minutes the same kills and share as the event page, a missed reading and a net loss included (issue 902)", async () => {
+    // 12:45 was not read, so the 60 kills of 12:30-13:00 are in the event's total (140 since Start) but in
+    // no slot. 13:15-13:30 lost 10 kills: both views count it as 0, so its pair with the next slot (+50) is
+    // the busiest at 50 kills, not 40.
     const id = await seedEvent("2026-11-21", [
       { time: "12:15", kills: 110 },
       { time: "12:30", kills: 120 },
       { time: "13:00", kills: 180 },
       { time: "13:15", kills: 200 },
-      { time: "13:30", kills: 230 },
+      { time: "13:30", kills: 190 },
       { time: "13:45", kills: 240 },
     ]);
     const page = eventProgressOf(await progressRows(db, id), {
@@ -182,8 +184,9 @@ describe("eventPulses", () => {
     const [pulse] = await eventPulses(db, [{ id, done: true }], OPTIONS);
     expect(page?.killsTotal).toBe(140);
     expect(pulse?.clock?.kills).toBe(140);
-    expect(page?.busiest).toMatchObject({ kills: 50, share: 50 / 140 });
-    expect(pulse?.clock?.busiest).toMatchObject({ kills: 50, share: page?.busiest?.share });
+    expect(page?.pulse.map((s) => s.kills)).toContain(-10);
+    expect(page?.busiest).toMatchObject({ index: 5, kills: 50, share: 50 / 140 });
+    expect(pulse?.clock?.busiest).toMatchObject({ index: 5, kills: 50, share: 50 / 140 });
   });
 
   it("reads a finished event's rows under the done key and a running one's under the live key", async () => {

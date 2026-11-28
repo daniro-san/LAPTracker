@@ -99,7 +99,7 @@ export const zhCN = {
     fightClockOffWaiting: "{min} 分钟的读取会在此活动进行时陆续到来",
     fightClockNone: "每场活动的 {min} 分钟读取都会画在这里，从下一场活动开始。",
     comparePulseHelp:
-      "每场活动在每 {min} 分钟内获得的 Kills 占比，按服务器时间对齐。最热闹的 {span} 分钟颜色更深。",
+      "每场活动在每 {min} 分钟内获得的 Kills，按服务器时间对齐。两场活动画在同一刻度上：顶线是两者中任一场在 {min} 分钟内获得的最多 Kills。最热闹的 {span} 分钟以颜色更深的柱条标出。",
     comparePulseOffA: "活动 A（{when}） 没有 {min} 分钟的读取，无法比较两场活动的脉搏",
     comparePulseOffB: "活动 B（{when}） 没有 {min} 分钟的读取，无法比较两场活动的脉搏",
     comparePulseOffBoth: "两场活动都没有 {min} 分钟的读取，无法比较它们的脉搏",

@@ -103,7 +103,7 @@ export const ja = {
     fightClockOffWaiting: "{min}分の読み取りは、このイベントの進行中に入ってきます",
     fightClockNone: "各イベントの{min}分の読み取りは、次のイベントからここに描かれます。",
     comparePulseHelp:
-      "各イベントが{min}分ごとに得た Kills の割合を、サーバー時間に揃えて示します。最も忙しかった{span}分は濃い棒で示します。",
+      "{min}分ごとに獲得した Kills を、サーバー時間に揃えて示します。両方のイベントは一つの目盛りで描かれ、一番上の線は、どちらかのイベントが{min}分で獲得した Kills の最大値です。最も忙しかった{span}分は濃い棒で示します。",
     comparePulseOffA:
       "イベントA（{when}）には{min}分の読み取りがないため、2つのイベントの動きは比べられません",
     comparePulseOffB:

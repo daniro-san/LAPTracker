@@ -114,7 +114,7 @@ export const sv = {
     fightClockOffWaiting: "{min}-minuters avläsningarna kommer in medan det här eventet pågår",
     fightClockNone: "Varje events {min}-minuters avläsningar ritas här, med början i nästa event.",
     comparePulseHelp:
-      "Andelen av varje events vunna Kills under varje {min} minuter, i linje med serverklockan. De mest aktiva {span} minuterna är de mörkare staplarna.",
+      "Kills vunna under varje {min} minuter, i linje med serverklockan. Båda eventen ritas i samma skala: den översta linjen är det största antalet Kills som något av dem vunnit på {min} minuter. De mest aktiva {span} minuterna är de mörkare staplarna.",
     comparePulseOffA:
       "Event A ({when}) har inga {min}-minuters avläsningar, så de två eventens pulser kan inte jämföras",
     comparePulseOffB:

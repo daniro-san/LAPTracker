@@ -1,6 +1,7 @@
 // One event's server pulse as a strip of boxes on the server clock (issue 284, D86): a column per
 // 15-minute slot, shared by every strip on the page so noon is noon in each; a bar as high as the slot's
-// share of the event's kills against `most`; a hollow stub where the game sent no update; a hairline where
+// kills against `peak`, the kills its dashed top line stands for, written above it in HTML (D158 rule 2: a
+// taller column always holds more kills); a hollow stub where the game sent no update; a hairline where
 // nothing could be read; the busiest 30 minutes in the darker colour, the chosen column underlined (one
 // style each, issue 903); the top line's kills and the hours in HTML; every figure in `PulseDetails`, which
 // the pages show while the `chart-details` flag is on (D91).
@@ -28,9 +29,9 @@ const grid = (n: number): CSSProperties => ({
   gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))`,
 });
 
-/** The tallest share among the strips drawn together, so their bars can be read against each other. */
-export const mostShare = (clocks: readonly EventClock[]) =>
-  Math.max(0.01, ...clocks.flatMap((c) => c.slots.map((s) => s.share ?? 0)));
+/** The most kills any slot of these strips gained: the top line of strips drawn on one scale. */
+export const peakKills = (clocks: readonly EventClock[]) =>
+  Math.max(0, ...clocks.flatMap((c) => c.slots.map((s) => s.kills ?? 0)));
 
 /** The fight clock's sentence for one event (issue 903): its busiest 30 minutes, their kills and their share
  * of the event's kills since Start, or that there are too few readings to name them. */
@@ -83,7 +84,6 @@ function TopLine({ peak, copy, locale }: { peak: number; copy: Dictionary; local
 export function PulseStrip({
   columns,
   clock,
-  most,
   everyMin,
   zone,
   copy,
@@ -92,10 +92,8 @@ export function PulseStrip({
 }: {
   columns: Column[];
   clock: EventClock;
-  /** `mostShare` of the strips drawn against each other: the share the top line stands for. */
-  most: number;
-  /** The kills the top line stands for, written above it; none, no top line. */
-  peak?: number;
+  /** The kills the top line stands for (`peakKills` of the strips drawn on one scale), written above it. */
+  peak: number;
   everyMin: number;
   zone: Clock;
   copy: Dictionary;
@@ -105,9 +103,9 @@ export function PulseStrip({
   const busiest = clock.busiest;
   return (
     <div>
-      {peak !== undefined && <TopLine peak={peak} copy={copy} locale={locale} />}
+      <TopLine peak={peak} copy={copy} locale={locale} />
       <ul
-        className={`grid h-14 gap-0.5 ${peak !== undefined ? "border-t border-dashed border-ink/40" : ""}`}
+        className="grid h-14 gap-0.5 border-t border-dashed border-ink/40"
         style={grid(columns.length)}
       >
         {columns.map((c, at) => {
@@ -127,7 +125,7 @@ export function PulseStrip({
               {s.state === "moved" ? (
                 <Bar
                   axis="column"
-                  share={(s.share ?? 0) / most}
+                  share={peak > 0 ? (s.kills ?? 0) / peak : 0}
                   tone={`rounded-t-sm ${inBusiest ? "bg-plum" : "bg-plum/60"}`}
                   className="h-full w-full"
                 />

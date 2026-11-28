@@ -101,7 +101,7 @@ export const ko = {
     fightClockOffWaiting: "{min}분 기록은 이 이벤트가 진행되는 동안 들어와요.",
     fightClockNone: "이벤트마다 {min}분 기록이 여기에 그려져요. 다음 이벤트부터 시작해요.",
     comparePulseHelp:
-      "서버 시계에 맞춰, 이벤트마다 {min}분 구간에서 얻은 처치 몫이에요. 가장 바빴던 {span}분은 진한 칸으로 표시돼요.",
+      "서버 시계에 맞춰, 이벤트마다 {min}분 구간에서 얻은 처치 수예요. 두 이벤트는 같은 눈금으로 그려지고, 위쪽 선은 두 이벤트 중 어느 쪽이든 {min}분 동안 얻은 처치가 가장 많은 값이에요. 가장 바빴던 {span}분은 진한 칸으로 표시돼요.",
     comparePulseOffA:
       "첫 번째 이벤트 ({when})에는 {min}분 기록이 없어서 두 이벤트의 흐름을 비교할 수 없어요.",
     comparePulseOffB:

@@ -117,7 +117,7 @@ export const nl = {
     fightClockNone:
       "De metingen van {min} minuten van elk event komen hier, te beginnen bij het volgende event.",
     comparePulseHelp:
-      "Aandeel van de gewonnen Kills van elk event per {min} minuten, gelijk met de servertijd. De drukste {span} minuten zijn de donkere kolommen.",
+      "Kills gewonnen in elke {min} minuten, op de servertijd uitgelijnd. Beide events staan op één schaal: de bovenste lijn is het meeste dat een van de twee in {min} minuten aan Kills won. De drukste {span} minuten zijn de donkere kolommen.",
     comparePulseOffA:
       "Event A ({when}) heeft geen metingen van {min} minuten, dus de pulsen van de twee events kunnen niet vergeleken worden",
     comparePulseOffB:

@@ -25,7 +25,7 @@ Closes #902. Closes #903.
 - The same `PulseSplit` text change applies to the event page's interval split: the total and the biggest alliance on top, and the counted line. Its rows have no links, and its `DrillPath` stays.
 - Copy, EN in `lib/copy-live.ts` and `lib/copy-tap.ts`:
   - new keys: `fightClockHeadline`, `fightClockBusiestKey`, `readoutKills`, `splitBiggest`, `splitCounted`, `splitClose`;
-  - changed keys: `fightClockLead`, `comparePulseHelp` ("darker columns" instead of "outlined"), `splitSum`, `splitLeftOut`;
+  - changed keys: `fightClockLead`, `comparePulseHelp` (kills on one scale with a top line, "darker columns" instead of "outlined"), `splitSum`, `splitLeftOut`;
   - removed keys: `fightClockShare`, `fightClockOutline`, `readoutShare`. They were also removed from every `lib/i18n/*.ts` and stamps file.
   - All 17 languages were translated with translate-copy and stamped.
 - Tests:
@@ -39,7 +39,9 @@ Closes #902. Closes #903.
 ## Decisions
 
 - **Denominator:** I chose kills since Start (the standings' sum), not the sum of the slots. `busiestSpan` already documented why: a missed reading must not make the share bigger. The headline also says "of the event's total", which is this number. Result: the slot shares of an event with a missed reading add up to less than 1. The old invariant that they "sum to 1" was dropped, and the property test now uses the slots' own sum as the total.
-- **Scale:** each fight-clock strip is scaled to its own busiest slot, so the top-line label is that strip's peak. One scale for all strips would show the same label on every row and flatten small events. The compare page keeps its shared scale (`mostShare`, no top label).
+- **Scale:** `PulseStrip` draws kills against a `peak` (`peakKills`), written in HTML on the dashed top line. Each fight-clock strip uses its own busiest slot as its peak: one scale for all strips would show the same label on every row and flatten small events. The compare page draws both events against one peak, the most kills either gained in a slot, so a taller column there always holds more kills (D158 rule 2, review fix on PR 921). `mostShare` is gone.
+- **Busiest input (review fix on PR 921):** `busiestSpan` counts an interval with a net loss as 0 itself, and `eventClock` now passes it the same pulse as the event page, so both views give the same busiest span, kills and share.
+- **D158:** a dated 2026-11-28 amendment records the per-strip scale and peak line, the compare page's shared kills scale, the slot detail under the kept strip without `DrillPath` (replacing the 2026-11-23 wording), and the #902 rules.
 - **Tap flow:** opening a slot takes two taps. A tap on a column picks it in the readout and shows "12:30–12:45 by alliance ›". That link opens the detail under the strip.
   - Columns are about 8 px wide at 360 px, so they cannot be 44 px links. D158 pattern (a) puts the 44 px step in the readout.
   - Opening the detail in one tap with no page load would mean sending every slot's alliance list and every event's alliance names to the browser: 12 events × about 40 slots × about 20 alliances, plus 12 shared cache reads per view. I did not do that.
@@ -47,7 +49,7 @@ Closes #902. Closes #903.
 ## Deviations
 
 - The issue's example headline has "5.1M" and "about a third". The page prints `compact()` and a percentage ("5.10M", "33%"), because the site formats numbers this way everywhere and a percentage needs no extra words in 17 languages.
-- `stripsReadout`, `PulseStrip`'s highlight style and `PulseDetails` are shared with `/events/compare`, so the compare page now also says kills in its readout and Details, and shows the darker busiest columns with no outline. `comparePulseHelp` was updated to match.
+- `stripsReadout`, `PulseStrip` and `PulseDetails` are shared with `/events/compare`, so the compare page now also says kills in its readout and Details, draws kills on one scale with a top line, and shows the darker busiest columns with no outline. `comparePulseHelp` was updated to match.
 
 ## Verified
 
@@ -62,13 +64,11 @@ Closes #902. Closes #903.
 ## Open issues
 
 - In several languages' glossaries (de, nl, sv, pl, ru, ja, es), the "Outlined" row still names the removed `fightClockOutline` and the old outline wording. The translators reported it but did not edit those rows.
-- The compare page still draws share-scaled bars with no top label. Its readout now says kills. It could get the same per-strip top line if wanted.
 - The event page's interval split still replaces its chart, under its `DrillPath`. Only the fight clock was asked to keep the chart.
 
 ## Next
 
 - Follow-up: clean the stale "Outlined" glossary rows in `lib/i18n/glossary/*.md`.
-- Follow-up (optional): the compare page's strips with the fight clock's per-strip top line.
 - Follow-up (optional): the event page's server pulse split under the chart (pattern a), like the fight clock.
 
 What was missing from the task prompt? Whether one tap on a column must open the slot detail with no page load. That would change the payload size. I kept the 44 px readout link (two taps).
