@@ -13,9 +13,10 @@ import { and, eq, exists, inArray, isNull, ne } from "drizzle-orm";
 
 import type { Db } from "../db";
 import { eventClock, offReason, type EventClock, type OffReason } from "../fight-clock";
-import { killsSinceStart, serverPulse, standings } from "../live";
+import { comparedIn, killsSinceStart, serverPulse, standings } from "../live";
 import { serverMinuteOfDay } from "../schedule";
 import { allianceSnapshots, events, snapshots } from "../schema";
+import { coverageOf, expectedAlliances, type Coverage } from "./coverage";
 import { listEvents, type EventSummary } from "./events";
 import { readingsOf, type ProgressRow } from "./live";
 import { publicEvent } from "./visibility";
@@ -66,8 +67,11 @@ export interface EventPulse {
   sampled: boolean;
   /** Null when the event is not sampled; its slots may be empty when its Start or samples cannot be read. */
   clock: EventClock | null;
-  /** The alliances its Start read: a slot's split names the ones not in its parts (D158 rule 7 (b)). */
+  /** The alliances its Start read and the event's others: a slot's split names the ones not in its parts
+   * (D158 rule 7 (b)). */
   allianceIds: number[];
+  /** The alliances its total and shares are from; null when the event is not sampled. */
+  coverage: Coverage | null;
 }
 
 /**
@@ -84,16 +88,19 @@ export async function eventPulses(
     db,
     refs.map((r) => r.id),
   );
+  const lists = await expectedAlliances(db, [...sampled]);
   const out: EventPulse[] = [];
   for (const { id, done } of refs) {
     if (!sampled.has(id)) {
-      out.push({ id, sampled: false, clock: null, allianceIds: [] });
+      out.push({ id, sampled: false, clock: null, allianceIds: [], coverage: null });
       continue;
     }
     const { start, samples } = readingsOf(await rowsOf(id, done));
     const pulse = start ? serverPulse([start, ...samples], everyMin * 60_000) : [];
     // The event page's denominator (issue 902): the same share of the kills on both views.
-    const total = start ? killsSinceStart(standings(start, samples)) : 0;
+    const rank = start ? standings(start, samples) : [];
+    const total = killsSinceStart(rank);
+    const coverage = coverageOf(lists.get(id) ?? null, comparedIn(rank));
     out.push({
       id,
       sampled: true,
@@ -103,7 +110,8 @@ export async function eventPulses(
         (at) => serverMinuteOfDay(at, { SERVER_TZ: serverTz }),
         total,
       ),
-      allianceIds: [...(start?.alliances.keys() ?? [])],
+      allianceIds: [...new Set([...(start?.alliances.keys() ?? []), ...coverage.missing])],
+      coverage,
     });
   }
   return out;

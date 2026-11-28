@@ -12,6 +12,7 @@ import { endReadAt, rankBy } from "../compute";
 import type { Db } from "../db";
 import type { SnapshotPhase } from "../repo";
 import { allianceSnapshots, events, memberSnapshots, snapshots } from "../schema";
+import { coverageOf, expectedAlliances, type Coverage } from "./coverage";
 import { betweenPairs } from "./events";
 import { numbers } from "./history-readings";
 import { RANGE_PARAMS } from "./kills-range-params";
@@ -28,6 +29,8 @@ export interface RangeRead {
   window: number;
   /** With an alliance: it has a fresh row that was read here. Without: at least one alliance has. */
   usable: boolean;
+  /** Without an alliance: each of the event's alliances has (`expectedAlliances`). */
+  full?: boolean;
 }
 
 /** A slot's key in the URL. */
@@ -46,6 +49,8 @@ export async function rangeReads(
     .from(events)
     .where(and(eq(events.id, eventId), publicEvent));
   if (!event) return null;
+  const expected =
+    unionId === undefined ? (await expectedAlliances(db, [eventId])).get(eventId) : undefined;
   const rows = await db
     .select({
       id: snapshots.id,
@@ -58,6 +63,8 @@ export async function rangeReads(
       readAt: sql<
         string | null
       >`min(${allianceSnapshots.sourceUpdatedAt}) filter (where ${allianceSnapshots.isFresh} and ${allianceSnapshots.error} is null)`,
+      // Every usable row is of a listed alliance, or the list is not trusted.
+      unions: sql<number>`count(distinct ${allianceSnapshots.unionId}) filter (where ${allianceSnapshots.isFresh} and ${allianceSnapshots.error} is null)::int`,
       usable: sql<boolean>`coalesce(bool_or(${allianceSnapshots.isFresh} and ${allianceSnapshots.error} is null), false)`,
     })
     .from(snapshots)
@@ -81,7 +88,15 @@ export async function rangeReads(
             : r.slotAt;
       const key =
         r.phase === "before" ? "start" : r.phase === "after" ? "end" : slotKey(at as Date);
-      return { key, id: r.id, kind: r.phase, at: at as Date, window: r.window, usable: r.usable };
+      return {
+        key,
+        id: r.id,
+        kind: r.phase,
+        at: at as Date,
+        window: r.window,
+        usable: r.usable,
+        ...(unionId === undefined && { full: r.unions === expected?.length }),
+      };
     })
     .sort((a, b) => ORDER[a.kind] - ORDER[b.kind] || a.at.getTime() - b.at.getTime());
 }
@@ -145,6 +160,22 @@ export function pickRange(
   return { from: first, to: last, toKey: "end" };
 }
 
+/**
+ * The latest range up to `range`'s end whose two readings have each of the event's alliances, from its own
+ * start when that has, else from the nearest such reading before it, else from the first one; null when there
+ * is none. The rows between two windows (D160) are not checked here: `killsRange`'s `coverage` is.
+ */
+export function completeRange(
+  reads: readonly RangeRead[],
+  range: PickedRange,
+): Pick<PickedRange, "from" | "to"> | null {
+  const full = reads.slice(0, reads.indexOf(range.to) + 1).filter((r) => r.full);
+  const upTo = reads.slice(0, reads.indexOf(range.from) + 1);
+  const from = full.findLast((r) => upTo.includes(r)) ?? full[0];
+  const to = full.at(-1);
+  return from && to && from !== to ? { from, to } : null;
+}
+
 /** The usable reading nearest in time to `target` among `candidates`; the earlier one on a tie. */
 export function nearestUsable(
   candidates: readonly RangeRead[],
@@ -187,8 +218,11 @@ export interface KillsRange {
   unpaired: { uid: number; name: string; unionId: number; tag: string | null }[];
   /** The alliances counted. */
   alliances: RangeAlliance[];
-  /** The alliances with no usable row at one of the readings: left out, so the totals stay honest. */
+  /** The alliances with no usable row at one of the readings, or no row at all: left out, so the totals
+   * stay honest. */
   unread: RangeAlliance[];
+  /** The server's list: its alliances against the event's (`expectedAlliances`); null for one alliance. */
+  coverage: Coverage | null;
   total: number;
   /** How many of the event's windows the range touches; above 1, the time between them is not counted. */
   windows: number;
@@ -313,13 +347,18 @@ const put = (into: Map<number, Seen>, side: Side, union: RangeAlliance) => {
 
 /** The alliances read at both readings (and between the windows) and those that were not, with the counted
  * alliances' members by uid: a member who switched between the readings is matched by uid (§3.8) and
- * counts in the later reading's alliance (D53). */
-function split(rows: Map<string, Side>, from: number, to: number, pairs: (number | null)[][]) {
+ * counts in the later reading's alliance (D53). `expected`: the event's alliances, which may have no row. */
+function split(
+  rows: Map<string, Side>,
+  expected: readonly number[],
+  from: number,
+  to: number,
+  pairs: (number | null)[][],
+) {
   const sideOf = (snapshotId: number | null | undefined, union: number) =>
     snapshotId == null ? undefined : rows.get(`${snapshotId}:${union}`);
-  const unions = [...new Set([...rows.keys()].map((k) => Number(k.split(":")[1])))].sort(
-    (a, b) => a - b,
-  );
+  const read = [...rows.keys()].map((k) => Number(k.split(":")[1]));
+  const unions = [...new Set([...read, ...expected])].sort((a, b) => a - b);
   const alliances: RangeAlliance[] = [];
   const unread: RangeAlliance[] = [];
   const [was, now] = [new Map<number, Seen>(), new Map<number, Seen>()];
@@ -395,7 +434,17 @@ export async function killsRange(
     .flat()
     .flatMap((id) => (id === null ? [] : [{ id, kind: "after" as const }]));
   const rows = await sides(db, [from, to, ...between], unionId);
-  const { alliances, unread, was, now, gapMaps } = split(rows, from.id, to.id, pairs);
+  const expected =
+    unionId === undefined
+      ? ((await expectedAlliances(db, [eventId])).get(eventId) ?? null)
+      : undefined;
+  const { alliances, unread, was, now, gapMaps } = split(
+    rows,
+    expected ?? [],
+    from.id,
+    to.id,
+    pairs,
+  );
   const { gains, unpaired } = gainsOf(was, now, gapMaps);
   const places = rankBy(gains.map((g) => [g.uid, g.kills] as const));
   const ranked = gains
@@ -406,6 +455,13 @@ export async function killsRange(
     unpaired: unpaired.sort((x, y) => x.name.localeCompare(y.name) || x.uid - y.uid),
     alliances,
     unread,
+    coverage:
+      expected === undefined
+        ? null
+        : coverageOf(
+            expected,
+            alliances.map((a) => a.unionId),
+          ),
     total: ranked.reduce((s, m) => s + m.kills, 0),
     windows: to.window - from.window + 1,
   };

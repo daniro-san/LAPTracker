@@ -13,6 +13,7 @@ import type { Db } from "../db";
 import {
   BUSIEST_MIN_INTERVALS,
   busiestSpan,
+  comparedIn,
   dueReading,
   killsSinceStart,
   pollPlan,
@@ -27,6 +28,7 @@ import {
 } from "../live";
 import { getEventWindows, type EventWindow } from "../repo/events";
 import { allianceSnapshots, events, snapshots } from "../schema";
+import { coverageOf, expectedAlliances, type Coverage } from "./coverage";
 import { betweenPairs, endWaitMs } from "./events";
 import { publicEvent, unfinishedEnd } from "./visibility";
 
@@ -57,6 +59,8 @@ export interface EventProgress {
   /** Live only: the time of a reading more than 3 minutes late. */
   overdue: Date | null;
   standings: Standing[];
+  /** The standings with a change against the event's alliances; null before the first reading. */
+  coverage: Coverage | null;
   /** Kills gained since Start at the latest reading, over the alliances with a change. */
   killsTotal: number;
   pulse: PulseSlot[];
@@ -270,13 +274,7 @@ export async function progressRows(db: Db, eventId: number): Promise<ProgressRow
  */
 export function eventProgressOf(
   rows: readonly ProgressRow[],
-  {
-    now,
-    everyMin,
-    windowMin,
-    windows,
-    manual,
-  }: ProgressOptions & { windows: readonly EventWindow[]; manual: boolean },
+  { now, everyMin, windowMin, windows, manual, expected }: ProgressOptions & ProgressPlan,
 ): EventProgress | null {
   const { start, samples } = readingsOf(rows);
   const latest = samples.at(-1);
@@ -304,7 +302,7 @@ export function eventProgressOf(
   if (!latest && !next && !waits.endRun && !waits.endMissing) return null;
   return {
     key: keyOfRows(rows),
-    ...progressOf(start, samples, waits, { now, everyMin, ended }),
+    ...progressOf(start, samples, waits, { now, everyMin, ended, expected }),
   };
 }
 
@@ -403,12 +401,15 @@ interface ProgressOptions {
   windowMin: number;
 }
 
-/** How the public event is read: its windows in order (D160), and whether it is a manual round (D28); no
- * windows when it is not public. */
-export async function progressPlan(
-  db: Db,
-  eventId: number,
-): Promise<{ windows: EventWindow[]; manual: boolean }> {
+/** How the public event is read: its windows in order (D160; none when it is not public), whether it is a
+ * manual round (D28), and its alliances (`expectedAlliances`). */
+export interface ProgressPlan {
+  windows: readonly EventWindow[];
+  manual: boolean;
+  expected: readonly number[] | null;
+}
+
+export async function progressPlan(db: Db, eventId: number): Promise<ProgressPlan> {
   const [event] = await db
     .select({
       id: events.id,
@@ -418,9 +419,12 @@ export async function progressPlan(
     })
     .from(events)
     .where(and(eq(events.id, eventId), publicEvent));
-  return event
-    ? { windows: await getEventWindows(db, event), manual: event.manual }
-    : { windows: [], manual: false };
+  if (!event) return { windows: [], manual: false, expected: null };
+  const [windows, lists] = await Promise.all([
+    getEventWindows(db, event),
+    expectedAlliances(db, [eventId]),
+  ]);
+  return { windows, manual: event.manual, expected: lists.get(eventId) ?? null };
 }
 
 /** `eventProgressOf` over a fresh read of the rows. */
@@ -443,7 +447,12 @@ function progressOf(
   }: Pick<EventProgress, "endRun" | "endMissing" | "poll"> & {
     next: ReturnType<typeof dueReading>;
   },
-  { now, everyMin, ended }: { now: Date; everyMin: number; ended: boolean },
+  {
+    now,
+    everyMin,
+    ended,
+    expected,
+  }: { now: Date; everyMin: number; ended: boolean; expected: readonly number[] | null },
 ): Omit<EventProgress, "key"> {
   const latest = samples.at(-1);
   const pulse = serverPulse([start, ...samples], everyMin * 60_000);
@@ -461,6 +470,7 @@ function progressOf(
     next: next && { at: next.at },
     overdue: next?.overdue ?? null,
     standings: rank,
+    coverage: latest ? coverageOf(expected, comparedIn(rank)) : null,
     killsTotal,
     pulse,
     busiest: compared >= BUSIEST_MIN_INTERVALS ? busiestSpan(pulse, killsTotal) : null,

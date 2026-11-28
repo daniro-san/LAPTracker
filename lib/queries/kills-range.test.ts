@@ -167,7 +167,11 @@ describe("killsRange", () => {
     const [, sample, end] = await readsOf(id);
     if (!sample || !end) throw new Error("three readings");
     const { unread } = await killsRange(db, id, sample, end);
-    expect(unread.map((a) => a.members)).toEqual([null]);
+    // Alliance 2 is on the event's list and no reading has a row for it.
+    expect(unread.map((a) => [a.unionId, a.members])).toEqual([
+      [1, null],
+      [2, null],
+    ]);
   });
 
   it("selects no private field: no blocked key in its result, no map place or raw_json in its source", async () => {

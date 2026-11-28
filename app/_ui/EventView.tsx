@@ -51,7 +51,7 @@ import { AllianceBadge } from "./Pictures";
 import { sharedAllianceList } from "./public-reads";
 import { SiteFooter } from "./SiteFooter";
 import { SiteHeader } from "./SiteHeader";
-import { nextAhead, SoFarAll } from "./SoFar";
+import { Basis, nextAhead } from "./SoFar";
 import { StatTable, type StatRow } from "./StatTable";
 import { FreshDots, Legend, NextUpdate, SideHead, worstOf, type FreshState } from "./Status";
 import { TopStatus } from "./TopStatus";
@@ -246,6 +246,16 @@ function soFarView(progress: EventProgress | null) {
 
 type SoFarView = ReturnType<typeof soFarView>;
 
+/** The event's alliances' tags: the rows' own, and the newest known one of an alliance with no row. */
+const tagsOf = (rows: ComparisonRow[], names: Page["names"]) =>
+  new Map([
+    ...[...names].flatMap(([id, list]) => {
+      const tag = list.at(-1)?.tag;
+      return tag ? [[id, tag] as const] : [];
+    }),
+    ...rows.map((r) => [r.unionId, r.tag] as const),
+  ]);
+
 /** The ledger's rows: so far, at each alliance's latest reading, and the line since the previous event. */
 function rowsOf(
   { detail, changes, names, ranks, previous }: Page,
@@ -364,13 +374,13 @@ export async function EventView({ events, homeId, drill, belowMovers, ...page }:
   const newest = soFar?.at ?? null;
   const rows = rowsOf(page, soFar, clock, copy);
   const moverScopes = moverScopesOf(movers, rows, soFar, detail.id, changes, clock, copy);
-  const tags = new Map(rows.map((r) => [r.unionId, r.tag]));
-  const soFarLine = (note: string | null = null) =>
-    soFar && <SoFarAll progress={soFar.progress} {...{ tags, note, clock, copy }} />;
+  const tags = tagsOf(rows, page.names);
+  const basis = { soFar, coverage: page.coverage, tags, clock, copy };
   const liveProps = {
     eventId: detail.id,
     killsHref: `/events/${detail.id}#${KILLS_BY_TIME_ID}`,
     rows,
+    tags,
     endAt: endTime(detail),
     ...{ clock, copy, locale, drill },
   };
@@ -401,7 +411,7 @@ export async function EventView({ events, homeId, drill, belowMovers, ...page }:
         />
         <MyAllianceJump tags={Object.fromEntries(rows.map((r) => [r.unionId, r.tag]))} />
         {progress && <LiveSections {...liveProps} progress={progress} placement="above" />}
-        {soFarLine(copy.ledger.soFarRanks)}
+        <Basis {...basis} note={copy.ledger.soFarRanks} />
         <Ledger {...{ page, rows, newest, clock, copy }} />
         <AllAlliancesLink copy={copy} />
         <NextUpdate
@@ -411,18 +421,20 @@ export async function EventView({ events, homeId, drill, belowMovers, ...page }:
           copy={copy}
         />
         {matchup && <Matchup data={matchup} endAt={detail.afterAt} />}
-        <Movers scopes={moverScopes} note={soFarLine()} />
+        <Movers scopes={moverScopes} note={<Basis {...basis} />} />
         {belowMovers}
         {progress && <LiveSections {...liveProps} progress={progress} placement="below" />}
         {turnout && (
           <WhoFought
             eventId={detail.id}
             lists={turnout}
-            note={soFarLine()}
+            note={<Basis {...basis} />}
             times={turnoutTimes(turnout, newest, clock)}
           />
         )}
-        {carried && <WhoCarried eventId={detail.id} carried={carried} />}
+        {carried && (
+          <WhoCarried eventId={detail.id} carried={carried} note={<Basis {...basis} />} />
+        )}
       </main>
       <SiteFooter copy={copy} />
     </>

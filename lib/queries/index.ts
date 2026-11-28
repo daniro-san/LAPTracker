@@ -136,6 +136,7 @@ export {
   nearestUsable,
   isRunning,
   latestRead,
+  completeRange,
   pickRange,
   slotKey,
   type PickedRange,

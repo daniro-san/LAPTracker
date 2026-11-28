@@ -11,6 +11,7 @@ import { soFarOf } from "@/lib/live";
 import type { EventProgress } from "@/lib/queries";
 import { fill } from "@/lib/words";
 
+import { CoverageNote } from "./CoverageNote";
 import type { ComparisonRow } from "./event-rows";
 import { allianceLabel, compact, signOf, type Clock } from "./format";
 import { Pulse, type PulseDrill } from "./LivePulse";
@@ -50,6 +51,7 @@ function topThree(progress: Progress, rows: ComparisonRow[], clock: Clock, local
 export function LiveStrip({
   progress,
   rows,
+  tags,
   killsHref,
   clock,
   copy,
@@ -57,6 +59,7 @@ export function LiveStrip({
 }: {
   progress: Progress;
   rows: ComparisonRow[];
+  tags: ReadonlyMap<number, string>;
   killsHref: string;
   clock: Clock;
   copy: Dictionary;
@@ -86,6 +89,7 @@ export function LiveStrip({
           </span>
         )}
       </div>
+      {top && <CoverageNote coverage={progress.coverage} tags={tags} copy={copy} />}
       {top && (
         <p className="mt-2 font-medium tabular-nums">
           {fill(copy.ledger.liveKillsSoFar, { kills: top })}
@@ -199,6 +203,7 @@ export async function LiveSections({
   progress,
   eventId,
   rows,
+  tags,
   endAt,
   clock,
   copy,
@@ -209,6 +214,8 @@ export async function LiveSections({
   progress: Progress;
   eventId: number;
   rows: ComparisonRow[];
+  /** The event's alliances by id, those with no row too. */
+  tags: ReadonlyMap<number, string>;
   /** The End's time, once it ran. */
   endAt: Date | null;
   clock: Clock;
@@ -224,16 +231,14 @@ export async function LiveSections({
   return (
     <div id={LIVE_DURING_ID} className={`mt-6 scroll-mt-20 ${progress.ended ? "" : "mb-6"}`}>
       {progress.ended ? (
-        <h2 className="mb-3 font-subhead text-display-md leading-tight">
-          {copy.ledger.liveDuring}
-        </h2>
+        <>
+          <h2 className="mb-3 font-subhead text-display-md leading-tight">
+            {copy.ledger.liveDuring}
+          </h2>
+          <CoverageNote coverage={progress.coverage} tags={tags} copy={copy} />
+        </>
       ) : (
-        <SoFarAll
-          progress={progress}
-          tags={new Map(rows.map((r) => [r.unionId, r.tag]))}
-          clock={clock}
-          copy={copy}
-        />
+        <SoFarAll progress={progress} tags={tags} clock={clock} copy={copy} />
       )}
       <Pulse
         {...{ progress, details, clock, copy, locale, drill }}

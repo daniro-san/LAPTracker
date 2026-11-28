@@ -1,9 +1,10 @@
 // Everything the comparison page reads, in one call per page (plan Phase 5): the event, the
 // selector's events, joined/left counts per alliance, ledger ranks, who gained kills, kill share vs might share, every alliance's
 // name history and the previous event's totals (issue 473).
-import { windowedStartRows } from "../compute";
+import { delta, windowedStartRows } from "../compute";
 import type { Db } from "../db";
 import { whoCarried } from "./carried";
+import { coverageOf, expectedAlliances, type Coverage } from "./coverage";
 import {
   getEventDetail,
   homeEvent,
@@ -57,7 +58,9 @@ async function eventReads(db: Db, id: number, sections: Sections) {
   if (!detail) return null;
   const before = detail.snapshots.find((s) => s.phase === "before");
   const after = detail.snapshots.find((s) => s.phase === "after");
-  const unionIds = [...new Set(detail.snapshots.flatMap((s) => s.alliances.map((a) => a.unionId)))];
+  const expected = (await expectedAlliances(db, [id])).get(id) ?? null;
+  const read = detail.snapshots.flatMap((s) => s.alliances.map((a) => a.unionId));
+  const unionIds = [...new Set([...read, ...(expected ?? [])])];
   const turnoutRead = Promise.resolve(sections.turnout ? turnoutOf(db, id, detail) : null);
   const [names, ranks, changes, members, turnout, carried, previous, matchup] = await Promise.all([
     allianceNames(db, unionIds),
@@ -75,6 +78,7 @@ async function eventReads(db: Db, id: number, sections: Sections) {
   ]);
   return {
     key,
+    expected,
     detail,
     names: [...names],
     ranks: [...ranks],
@@ -86,6 +90,27 @@ async function eventReads(db: Db, id: number, sections: Sections) {
     matchup,
   };
 }
+
+/** The alliances with a change from Start to End, which the finished event's rankings are of, against the
+ * event's; null until both are there. */
+function endCoverage(
+  from: readonly Cell[] | undefined,
+  after: { alliances: readonly Cell[] } | undefined,
+  expected: readonly number[] | null,
+): Coverage | null {
+  if (!from || !after) return null;
+  const starts = new Map(from.map((a) => [a.unionId, a]));
+  const compared = after.alliances.filter((a) => {
+    const start = starts.get(a.unionId);
+    return start && !start.failed && !a.failed && delta(start, a) !== null;
+  });
+  return coverageOf(
+    expected,
+    compared.map((a) => a.unionId),
+  );
+}
+
+type Cell = Phases["snapshots"][number]["alliances"][number];
 
 /** The selector's events, the home event and the page's event: `eventId`, else the home event. */
 async function whichEvent(
@@ -132,12 +157,25 @@ export async function getEventPage(
     alliances: changeFrom && after ? allianceMovers(changeFrom, after.alliances, ranks) : null,
     members,
   };
+  const coverage = endCoverage(changeFrom, after, read.expected);
   const names = new Map(read.names);
   const changes = new Map(read.changes);
   const previous = read.previous && { at: read.previous.at, rows: new Map(read.previous.rows) };
   return {
     events,
     homeId,
-    page: { key, detail, names, ranks, changes, movers, turnout, carried, previous, matchup },
+    page: {
+      key,
+      detail,
+      names,
+      ranks,
+      changes,
+      movers,
+      turnout,
+      carried,
+      previous,
+      matchup,
+      coverage,
+    },
   };
 }

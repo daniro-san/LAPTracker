@@ -4,8 +4,10 @@
 import type { Dictionary } from "@/lib/copy";
 import { soFarOf } from "@/lib/live";
 import type { EventProgress } from "@/lib/queries";
+import type { Coverage } from "@/lib/queries/coverage";
 import { fill } from "@/lib/words";
 
+import { CoverageNote, coverageText } from "./CoverageNote";
 import type { Clock } from "./format";
 import { SoFarLine } from "./SoFarLine";
 
@@ -62,7 +64,8 @@ export const notInNewest = (
     : null;
 };
 
-/** Over figures of every alliance: the line, then the older and the missing alliances by tag. `note`: a
+/** Over figures of every alliance: the line, then which of the event's
+ * alliances they lack and the older ones, by tag. `note`: a
  * line of the view's own. */
 export function SoFarAll({
   progress,
@@ -79,16 +82,43 @@ export function SoFarAll({
 }) {
   const l = copy.ledger;
   const { at, older, missing } = soFarOf(progress.standings);
+  // The coverage names these and the ones with no row, unless the event's list cannot be used.
+  const unread = progress.coverage?.expected == null ? missing : [];
   const tagOf = (id: number) => tags.get(id) ?? String(id);
   const olderList = older.map((s) => `${tagOf(s.unionId)}\u00a0${clock.hhmm(s.at)}`).join(", ");
   return (
     <SoFarLine
       text={soFarText(progress, { at }, clock, copy)}
       notes={[
+        coverageText(progress.coverage, tags, copy),
         older.length > 0 ? fill(l.soFarOlder, { list: olderList }) : null,
-        missing.length > 0 ? fill(l.soFarMissing, { list: missing.map(tagOf).join(", ") }) : null,
+        unread.length > 0 ? fill(l.soFarMissing, { list: unread.map(tagOf).join(", ") }) : null,
         note,
       ]}
     />
+  );
+}
+
+/** Over each ranking of the event page, before its first name: what its figures are from, and the alliances
+ * they lack. `soFar`: null once there is an End, whose figures `coverage` is about. */
+export function Basis({
+  soFar,
+  coverage,
+  tags,
+  note = null,
+  clock,
+  copy,
+}: {
+  soFar: { progress: EventProgress } | null;
+  coverage: Coverage | null;
+  tags: ReadonlyMap<number, string>;
+  note?: string | null;
+  clock: Clock;
+  copy: Dictionary;
+}) {
+  return soFar ? (
+    <SoFarAll progress={soFar.progress} {...{ tags, note, clock, copy }} />
+  ) : (
+    <CoverageNote {...{ coverage, tags, copy }} />
   );
 }

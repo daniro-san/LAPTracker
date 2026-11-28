@@ -81,6 +81,10 @@ export function standings(start: Slice, samples: readonly Slice[]): Standing[] {
     );
 }
 
+/** The alliances a ranking of the standings has: those with a change since the Start. */
+export const comparedIn = (rank: readonly Standing[]) =>
+  rank.flatMap((s) => (s.change ? [s.unionId] : []));
+
 /** What the figures so far are read from: the newest usable reading, the alliances whose own latest usable
  * reading is older (with its time), and those with none since the Start. */
 export function soFarOf(rank: readonly Standing[]) {

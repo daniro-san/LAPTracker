@@ -9,6 +9,8 @@ import Link from "next/link";
 import { buttonClass } from "@/lib/brand/components/Button";
 import type { Dictionary } from "@/lib/copy";
 import {
+  completeRange,
+  type RangeRead,
   pickRange,
   RANGE_PARAMS,
   rangePage,
@@ -19,6 +21,7 @@ import {
 } from "@/lib/queries";
 import { fill } from "@/lib/words";
 
+import { CoverageNote } from "./CoverageNote";
 import { loadSoFar } from "./event-page";
 import type { Clock } from "./format";
 import { choiceOf, kvkOf, missingNotes } from "./kills-range-choice";
@@ -267,6 +270,50 @@ function Unpaired({ data, copy }: { data: KillsRange; copy: Dictionary }) {
   );
 }
 
+/** Before the search and the list: the alliances the range lacks, with the latest range that has each one,
+ * when there is one. Its figures are read first: a row between its windows can be missing (D160). */
+async function Covered({
+  data,
+  eventId,
+  reads,
+  range,
+  path,
+  labelOf,
+  copy,
+}: {
+  data: KillsRange;
+  eventId: number;
+  reads: readonly RangeRead[];
+  range: PickedRange;
+  path: string;
+  labelOf: (r: RangeRead) => string;
+  copy: Dictionary;
+}) {
+  const { coverage } = data;
+  if (!coverage || (coverage.expected !== null && coverage.missing.length === 0)) return null;
+  const labels = await sharedEventAllianceLabels(eventId);
+  const tags = new Map(labels.flatMap((a) => (a.tag ? [[a.id, a.tag] as const] : [])));
+  const full = completeRange(reads, range);
+  const whole = full && (await sharedKillsRange(eventId, full.from, full.to, null)).coverage;
+  const link = full && whole?.expected != null && whole.missing.length === 0 ? full : null;
+  return (
+    <CoverageNote coverage={coverage} tags={tags} copy={copy}>
+      {link && (
+        <Link
+          href={rangeHref(path, { from: link.from.key, to: link.to.key }, {}, KILLS_BY_TIME_ID)}
+          prefetch={false}
+          className="text-link inline-flex min-h-11 items-center font-medium"
+        >
+          {fill(copy.ledger.coverageLatest, {
+            from: labelOf(link.from),
+            to: labelOf(link.to),
+          })}
+        </Link>
+      )}
+    </CoverageNote>
+  );
+}
+
 async function Unread({
   data,
   eventId,
@@ -327,7 +374,7 @@ export async function ServerKillsByTime({
   const c = copy.killsRange;
   const data = await sharedKillsRange(eventId, range.from, range.to, null);
   const [kvk, progress] = await Promise.all([kvkOf(eventId), loadSoFar(eventId)]);
-  const { choice } = choiceOf(reads, range, kvk, progress, clock, copy);
+  const { choice, labelOf } = choiceOf(reads, range, kvk, progress, clock, copy);
   choice.notes = windowsNote(data, copy);
   const keys = { from: choice.from, to: choice.to };
   const q = typeof search[SEARCH] === "string" ? search[SEARCH].slice(0, 40) : "";
@@ -342,6 +389,7 @@ export async function ServerKillsByTime({
       <div className="drawn-card max-w-2xl px-3 py-3 sm:px-4">
         <p className="mb-2 text-sm">{c.intro}</p>
         <RangeForm choice={choice} action={`${path}#${KILLS_BY_TIME_ID}`} copy={copy} />
+        <Covered {...{ data, eventId, reads, range, path, labelOf, copy }} />
         <Figures
           items={[
             [c.total, data.total],

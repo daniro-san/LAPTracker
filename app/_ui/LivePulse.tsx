@@ -294,7 +294,12 @@ export function Pulse({
       ) : (
         <IntervalSplit
           slot={pulse[split] as Progress["pulse"][number]}
-          read={progress.standings.map((s) => s.unionId)}
+          read={[
+            ...new Set([
+              ...progress.standings.map((s) => s.unionId),
+              ...(progress.coverage?.missing ?? []),
+            ]),
+          ]}
           {...{ drill, labels, clock, copy, locale }}
         />
       )}

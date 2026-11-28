@@ -35,6 +35,15 @@ export const liveCopy = {
   /** Alliances whose figures are from an older reading: `OGs 13:00, NSE 12:45`. */
   soFarOlder: "Older readings: {list}",
   soFarMissing: "No reading since Start: {list}",
+  /** Over a ranking or a total, before its first name, when alliances of the event are missing from it.
+   * `{list}`: their tags. No reason is given: a reading can stop early for any alliance. */
+  coverage:
+    "Covers {n} of the event's {total} alliances, so this is not a full ranking. No usable reading: {list}",
+  /** The same place, when the event's list of alliances cannot be used. */
+  coverageUnknown:
+    "The number of alliances in this event is not known, so this ranking may be incomplete.",
+  /** A link in Kills by time, under `coverage`; `{from}` and `{to}` are readings. */
+  coverageLatest: "Use {from} → {to}, the latest range with every alliance",
   /** On one alliance's or player's view, when its figures are from an older reading. */
   soFarNotIn: "Not in the {time} reading.",
   /** Over the page while it cannot ask for new readings; it goes away by itself. */
