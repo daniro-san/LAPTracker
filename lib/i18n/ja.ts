@@ -89,10 +89,11 @@ export const ja = {
       "開始からの変化は {time} の読み取り時点のものです。上の表は終了時点（{end}）の値を使っています。",
     fightClock: "サーバーの戦闘時計",
     fightClockLead:
-      "追跡中の同盟の Kills を、{min}分ごとにイベント別に示します。箱の高さは、そのイベントで描いた Kills のうち、開始から最後の読み取りまでに占める割合です。",
+      "追跡中の同盟の Kills を、{min}分ごとにイベント別に、開始から最後の読み取りまで示します。各イベントの棒は、そのイベント自身の最も忙しかった{min}分を基準に高さを描き、その Kills を上に書いています。",
+    fightClockHeadline:
+      "最も激しく戦った時間：{from}–{to} · {kills} Kills、イベント全体の{share}。",
     fightClockLink: "サーバーの戦闘時計で他のイベントと比べる",
-    fightClockShare: "Kills の割合",
-    fightClockOutline: "囲み線：各イベントで最も忙しかった{span}分",
+    fightClockBusiestKey: "最も忙しかった{span}分",
     fightClockNoBusiest: "最も忙しかった{span}分を特定するには、読み取りが少なすぎます",
     fightClockOffSince:
       "このイベントには{min}分の読み取りがありません（{date}のイベントから始まります）",
@@ -102,7 +103,7 @@ export const ja = {
     fightClockOffWaiting: "{min}分の読み取りは、このイベントの進行中に入ってきます",
     fightClockNone: "各イベントの{min}分の読み取りは、次のイベントからここに描かれます。",
     comparePulseHelp:
-      "各イベントが{min}分ごとに得た Kills の割合を、サーバー時間に揃えて示します。最も忙しかった{span}分は囲み線で示します。",
+      "{min}分ごとに獲得した Kills を、サーバー時間に揃えて示します。両方のイベントは一つの目盛りで描かれ、一番上の線は、どちらかのイベントが{min}分で獲得した Kills の最大値です。最も忙しかった{span}分は濃い棒で示します。",
     comparePulseOffA:
       "イベントA（{when}）には{min}分の読み取りがないため、2つのイベントの動きは比べられません",
     comparePulseOffB:
@@ -138,13 +139,16 @@ export const ja = {
     readoutEarlier: "前へ",
     readoutLater: "次へ",
     readoutPulse: "{kills} Kills 獲得 · {n} 同盟を読み取り",
-    readoutShare: "{share}（{kills} Kills）",
+    readoutKills: "{kills} Kills",
     readoutEventRead: "イベントの読み取り",
     splitLink: "{span}を同盟別に ›",
     drillPath: "このグラフでの現在位置",
     splitBack: "すべての間隔",
-    splitSum: "{span}に、{from}と{to}の両方で読み取った{n}同盟が獲得した {kills} Kills。",
-    splitLeftOut: "2回の読み取りのうち1回がないため集計外：{names}。",
+    splitSum: "{span}で獲得した {kills} Kills",
+    splitBiggest: "最大：{name}、{kills} Kills（{share}）",
+    splitCounted: "{total}同盟のうち{n}同盟を集計",
+    splitLeftOut: "両方の時点で読み取りがないため集計外：{names}。",
+    splitClose: "閉じる",
     splitLoss: "ここでは合計で Kills が減りました。戦闘時計では0として集計します。",
     splitLossPart: "Kills が減った同盟は、棒と割合では0として集計します：{names}。",
     splitKey: "各棒：この {kills} Kills のうち、同盟が占める割合。",

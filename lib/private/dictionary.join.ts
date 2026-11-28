@@ -12,6 +12,10 @@ export const joinEn = {
     "Someone asked to join as “{typed}”. Answer it on the Officers’ Desk, Members → Requests: {link}",
   // Members → Requests.
   "join.view": "Requests",
+  "join.badge": "{n} requests waiting",
+  "desk.notFound.title": "This page is not on the desk",
+  "desk.notFound.body": "The link may be mistyped or out of date.",
+  "desk.notFound.home": "Back to Home",
   "join.lead":
     "People who typed /join in your Discord server. Approve gives them the member role, links their Discord to their player so their own page works at once, and posts the welcome if that post is on. Decline posts nothing. A request closes after 7 days.",
   "join.how":
@@ -62,6 +66,10 @@ export const joinPt: typeof joinEn = {
   "join.note.text":
     "Alguém pediu para entrar como “{typed}”. Responda na Mesa dos oficiais, Membros → Pedidos: {link}",
   "join.view": "Pedidos",
+  "join.badge": "{n} pedidos esperando",
+  "desk.notFound.title": "Esta página não existe na mesa",
+  "desk.notFound.body": "O link pode estar errado ou desatualizado.",
+  "desk.notFound.home": "Voltar ao Início",
   "join.lead":
     "Pessoas que digitaram /join no servidor do Discord da aliança. Aprovar dá a elas o cargo de membro, liga o Discord delas ao jogador para que a própria página funcione na hora e posta as boas-vindas se esse post estiver ligado. Recusar não posta nada. Um pedido fecha depois de 7 dias.",
   "join.how":
@@ -114,6 +122,10 @@ export const joinFr: typeof joinEn = {
   "join.note.text":
     "Quelqu’un demande à rejoindre sous le nom « {typed} ». Répondez sur le Bureau des officiers, Membres → Demandes : {link}",
   "join.view": "Demandes",
+  "join.badge": "{n} demandes en attente",
+  "desk.notFound.title": "Cette page n’est pas sur le bureau",
+  "desk.notFound.body": "Le lien est peut-être erroné ou périmé.",
+  "desk.notFound.home": "Retour à l’Accueil",
   "join.lead":
     "Les personnes qui ont tapé /join sur le serveur Discord de l’alliance. Accepter leur donne le rôle de membre, relie leur Discord à leur joueur pour que leur propre page marche tout de suite, et publie la bienvenue si cette publication est activée. Refuser ne publie rien. Une demande se ferme après 7 jours.",
   "join.how":

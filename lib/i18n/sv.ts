@@ -101,10 +101,10 @@ export const sv = {
     fewGainers: "få vinnare",
     fightClock: "Serverns stridsklocka",
     fightClockLead:
-      "De bevakade alliansernas Kills, {min} minuter i taget, event för event. En rutas höjd är dess andel av de Kills som ritats för eventet, från Början till dess sista avläsning.",
+      "De bevakade alliansernas Kills, {min} minuter i taget, event för event, från Början till den sista avläsningen. Varje events staplar ritas mot dess egna mest aktiva {min} minuter, och deras Kills skrivs överst.",
+    fightClockHeadline: "Mest strid: {from}–{to} · {kills} Kills, {share} av eventets totala.",
     fightClockLink: "Jämför med andra event på serverns stridsklocka",
-    fightClockShare: "Andel av Kills",
-    fightClockOutline: "Med kontur: de mest aktiva {span} minuterna i varje event",
+    fightClockBusiestKey: "Mest aktiva {span} min",
     fightClockNoBusiest: "För få avläsningar för att peka ut de mest aktiva {span} minuterna",
     fightClockOffSince:
       "Inga {min}-minuters avläsningar för det här eventet (de börjar med eventet den {date})",
@@ -114,7 +114,7 @@ export const sv = {
     fightClockOffWaiting: "{min}-minuters avläsningarna kommer in medan det här eventet pågår",
     fightClockNone: "Varje events {min}-minuters avläsningar ritas här, med början i nästa event.",
     comparePulseHelp:
-      "Andelen av varje events vunna Kills under varje {min} minuter, i linje med serverklockan. De mest aktiva {span} minuterna har kontur.",
+      "Kills vunna under varje {min} minuter, i linje med serverklockan. Båda eventen ritas i samma skala: den översta linjen är det största antalet Kills som något av dem vunnit på {min} minuter. De mest aktiva {span} minuterna är de mörkare staplarna.",
     comparePulseOffA:
       "Event A ({when}) har inga {min}-minuters avläsningar, så de två eventens pulser kan inte jämföras",
     comparePulseOffB:
@@ -141,14 +141,16 @@ export const sv = {
     readoutEarlier: "Tidigare",
     readoutLater: "Senare",
     readoutPulse: "{kills} Kills vunna · {n} allianser avlästa",
-    readoutShare: "{share} ({kills} Kills)",
+    readoutKills: "{kills} Kills",
     readoutEventRead: "eventavläsning",
     splitLink: "{span} per allians ›",
     drillPath: "Var du är i diagrammet",
     splitBack: "Alla intervall",
-    splitSum:
-      "{kills} Kills vunna under {span} av de {n} allianserna, avlästa vid {from} och vid {to}.",
-    splitLeftOut: "Inte avlästa vid båda tiderna, så de utelämnas: {names}.",
+    splitSum: "{kills} Kills vunna under {span}",
+    splitBiggest: "Störst: {name}, {kills} Kills ({share})",
+    splitCounted: "{n} av {total} allianser räknade",
+    splitLeftOut: "Ingen avläsning vid båda tiderna för: {names}.",
+    splitClose: "Stäng",
     splitLoss: "Tillsammans förlorade de Kills här; stridsklockan räknar det som 0.",
     splitLossPart: "En förlust räknas som 0 i staplarna och andelarna: {names}.",
     splitKey: "Varje stapel: alliansens andel av dessa {kills} Kills.",

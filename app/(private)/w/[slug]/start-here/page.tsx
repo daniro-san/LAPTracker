@@ -9,7 +9,7 @@ import { withPageDb } from "@/lib/page";
 import { requireWorkspace } from "@/lib/private/access";
 import { agoText } from "@/lib/private/calendar-words";
 import { featureOn, writingOff } from "@/lib/private/features";
-import { toReviewCount } from "@/lib/private/import-view";
+import { NO_WAITING, toReviewCount } from "@/lib/private/import-view";
 import { NOTICE_LANGUAGES } from "@/lib/private/notice-rules";
 import { RENEW_MS } from "@/lib/private/session";
 import { SLUG } from "@/lib/private/sign-in";
@@ -28,7 +28,7 @@ export default async function StartHerePage({ params }: { params: Promise<{ slug
   // INVARIANT workspace.access-first: nothing private is read before this check.
   const { access, edit, waiting } = await withPageDb(async (db) => {
     const access = await requireWorkspace(db, slug, jar, now, RENEW_MS);
-    if (!access.ok) return { access, edit: null, waiting: 0 };
+    if (!access.ok) return { access, edit: null, waiting: NO_WAITING };
     // D126: Start here belongs to the members' board; with the board off it reads nothing.
     const [edit, waiting] = await Promise.all([
       featureOn(access, "board") ? startHereEdit(db, access) : null,

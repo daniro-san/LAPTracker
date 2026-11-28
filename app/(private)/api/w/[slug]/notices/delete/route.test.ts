@@ -114,7 +114,7 @@ async function seenIn(id: number) {
     calendar: (await titlesOf(db, a, [id])).has(id),
     review: (await reviewsForMe(db, await access("Rook"))).some((r) => r.noticeId === id),
     /** The Home tab's number for Rook (D113): only this notice's request can count. */
-    count: (await toReviewCount(db, await access("Rook"), T0)) > 0,
+    count: (await toReviewCount(db, await access("Rook"), T0)).home > 0,
   };
 }
 

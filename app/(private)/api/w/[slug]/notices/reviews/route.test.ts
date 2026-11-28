@@ -186,7 +186,7 @@ describe("who sees a request (D113)", () => {
     ]);
     expect(await home("Wren")).toEqual([["Garden rota", null, "Ana"]]);
     expect(await home("Ana")).toEqual([]);
-    const tab = async (name: string) => toReviewCount(db, await access(name), T0);
+    const tab = async (name: string) => (await toReviewCount(db, await access(name), T0)).home;
     expect([await tab("Rook"), await tab("Wren"), await tab("Ana")]).toEqual([2, 1, 0]);
   });
 });
@@ -244,7 +244,7 @@ describe("withdrawing a review request (D123 phase 2)", () => {
   it("any officer withdraws an open one: it leaves the notice, To review, the tab's number, Home's lines and the download's main file", async () => {
     const id = await notice();
     const r = await ask(id, null, null);
-    const tab = async () => toReviewCount(db, await access("Rook"), T0);
+    const tab = async () => (await toReviewCount(db, await access("Rook"), T0)).home;
     expect([(await home("Rook")).length, await tab()]).toEqual([1, 1]);
     expect((await withdraw("Rook", r, randomUUID())).status).toBe(200);
     expect((await noticeReviews(db, await access("Ana"), id)).list).toEqual([]);

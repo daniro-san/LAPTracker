@@ -8,7 +8,7 @@ import { dateWords } from "@/lib/date-words";
 import { getEnv } from "@/lib/env";
 import { withPageDb } from "@/lib/page";
 import { requireWorkspace } from "@/lib/private/access";
-import { toReviewCount } from "@/lib/private/import-view";
+import { NO_WAITING, toReviewCount } from "@/lib/private/import-view";
 import { RENEW_MS } from "@/lib/private/session";
 import { SLUG } from "@/lib/private/sign-in";
 import { openWhatsNew } from "@/lib/private/whats-new";
@@ -28,7 +28,7 @@ export default async function WhatsNewPage({ params }: { params: Promise<{ slug:
   // INVARIANT workspace.access-first: nothing private is read before this check.
   const { access, items, waiting } = await withPageDb(async (db) => {
     const access = await requireWorkspace(db, slug, jar, now, RENEW_MS);
-    if (!access.ok) return { access, items: [], waiting: 0 };
+    if (!access.ok) return { access, items: [], waiting: NO_WAITING };
     const [items, waiting] = await Promise.all([
       openWhatsNew(db, access, language),
       toReviewCount(db, access, now),

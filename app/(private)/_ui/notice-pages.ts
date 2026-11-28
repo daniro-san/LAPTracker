@@ -11,7 +11,7 @@ import { withPageDb } from "@/lib/page";
 import { requireWorkspace, type WorkspaceAccess } from "@/lib/private/access";
 import type { WorkspaceDictionary, WorkspaceLanguage } from "@/lib/private/dictionary";
 import { featureOn, writingOff } from "@/lib/private/features";
-import { toReviewCount } from "@/lib/private/import-view";
+import { toReviewCount, type Waiting } from "@/lib/private/import-view";
 import type { PictureView } from "@/lib/private/notice-picture-rules";
 import type { noticeReviews, ReviewView } from "@/lib/private/notice-reviews";
 import {
@@ -35,7 +35,7 @@ export async function noticePage<T>(
   read: (db: Db, access: WorkspaceAccess) => Promise<T>,
   /** The page's path below /notices, for the return after sign-in (D99): "", "/new" or "/<id>". */
   sub: string,
-): Promise<{ access: WorkspaceAccess; data: T; waiting: number }> {
+): Promise<{ access: WorkspaceAccess; data: T; waiting: Waiting }> {
   if (!SLUG.test(slug)) notFound();
   const jar = await cookies();
   // INVARIANT workspace.access-first: nothing private is read before this check.
