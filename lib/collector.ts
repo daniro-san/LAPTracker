@@ -95,7 +95,7 @@ interface Run {
 function hitDeadline(run: Run) {
   if (run.deadlineHit) return;
   run.deadlineHit = true;
-  // Its own name: "deadline" says the upstream is slow, which the public banner shows (D27).
+  // Its own name: "deadline" is the run's 100 s limit, and /admin then says the game's API was slow.
   run.abort ??= pastWindow(run) ? WINDOW_2_DUE : "deadline";
   void run.deps.logger.warn("run.deadline", {
     deadline_ms: run.deadlineMs,
