@@ -1,5 +1,6 @@
 // The owner's limit of 2026-11-28 on window 1's End of a scheduled event with several windows (D62 and D63
-// amendments, issue 951), through the real tick, presses and collector on PGlite.
+// amendments, issue 951), through the real tick, presses and collector on PGlite. The stricter 45-minute limits
+// (lib/late-run-limit.test.ts) are out of the way here (NO_LATE_LIMIT), except where a test says so.
 import { and, eq } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -16,6 +17,8 @@ import { UpstreamError } from "./sources/types";
 vi.mock("./event-image", () => ({ eventImage: async () => new Uint8Array([1]) }));
 vi.setConfig({ testTimeout: 60_000 });
 
+const NO_LATE_LIMIT = 24 * 60;
+
 let db: Db;
 beforeAll(async () => {
   db = await openTestDb();
@@ -30,8 +33,11 @@ describe("retries and forced runs of window 1's End (the owner's limit, 2026-11-
   const down = () => Promise.reject(new UpstreamError(503));
 
   /** An Origin of Chaos whose window 1 has its Start, and an End in the given state. */
-  async function ended(state: "complete" | "partial" | "failed" | "abandoned") {
-    const c = await chaos(db, "02:00");
+  async function ended(
+    state: "complete" | "partial" | "failed" | "abandoned",
+    lateMin = NO_LATE_LIMIT,
+  ) {
+    const c = await chaos(db, "02:00", lateMin);
     await c.tickAt("02:00");
     const good = c.ctx.v1.fetchAlliance;
     if (state === "failed") c.ctx.v1.fetchAlliance = down;
@@ -55,7 +61,8 @@ describe("retries and forced runs of window 1's End (the owner's limit, 2026-11-
   it.each(["complete", "partial", "failed", "abandoned"] as const)(
     "are refused from when window 2's Before is due, with its End %s: nothing changes and nothing is sent",
     async (state) => {
-      const { c, end } = await ended(state);
+      // With both limits: this one answers from then on.
+      const { c, end } = await ended(state, 45);
       const before = await saved(end);
       const spent = [c.v1.calls.length, c.posts.length, c.edits.length];
       for (const at of [W2_START, new Date(W2_START.getTime() + minutes(600))]) {
@@ -91,8 +98,8 @@ describe("retries and forced runs of window 1's End (the owner's limit, 2026-11-
     expect(await c.press("after")).toMatchObject({ code: "snapshot_running" });
   });
 
-  it("do not change window 1's Start: D62's retry and D28's force still run after that time", async () => {
-    const c = await chaos(db, "02:00");
+  it("do not change window 1's Start, which only the 45-minute limits cover", async () => {
+    const c = await chaos(db, "02:00", NO_LATE_LIMIT);
     const good = c.ctx.v1.fetchAlliance;
     c.ctx.v1.fetchAlliance = down;
     await c.tickAt("02:00");

@@ -124,6 +124,8 @@ export const adminCopy = {
         "Window 1 has no End, and window 2 has begun. An End taken now would also count window 2's kills, so none was taken. Window 1 stays without an End, and the pages say so. Nothing else changed.",
       window_closed:
         "Window 2 has begun, so window 1's End can't be taken again: it would also count window 2's kills. What is saved for window 1's End hasn't changed. If it is missing or incomplete, it stays that way, and the affected figures stay blank.",
+      retry_too_late:
+        "It is too late to take this snapshot again: it would also count time outside its window. What is saved hasn't changed. Anything missing or incomplete can't be recovered, and the affected figures stay blank.",
       event_started:
         "The event has started: a before snapshot read now would count the event's own kills.",
       event_not_found: "That manual event no longer exists.",

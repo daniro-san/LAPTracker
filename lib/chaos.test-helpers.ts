@@ -16,9 +16,10 @@ export const utc = (hhmm: string) => new Date(`2026-12-05T${hhmm}:00Z`);
 export const W1_END = utc("02:45"); // 00:45 ST
 export const W2_START = utc("14:15"); // 12:15 ST
 
-/** The scheduled event of 2026-12-05 from the real schedule, and a context at `hhmm` UTC. */
-export async function chaos(db: Db, hhmm: string) {
-  const t = testContext(db, CFG);
+/** The scheduled event of 2026-12-05 from the real schedule, and a context at `hhmm` UTC. `lateMin` is
+ * SNAPSHOT_WINDOW_MIN: a large one tests the rule of window 2's Before (12:15) without the 45-minute limits. */
+export async function chaos(db: Db, hhmm: string, lateMin = 45) {
+  const t = testContext(db, { ...CFG, SNAPSHOT_WINDOW_MIN: lateMin });
   t.clock.now = utc(hhmm);
   const planned = eventsAround(t.clock.now, CFG).find((e) => e.windows.length === 2);
   if (!planned) throw new Error("no Origin of Chaos in the schedule");
@@ -29,13 +30,14 @@ export async function chaos(db: Db, hhmm: string) {
   const event = await findOrCreateEvent(db, planned);
   const press = async (
     phase: "before" | "after",
-    options: { force?: boolean; stale?: boolean } = {},
+    options: { force?: boolean; stale?: boolean; window?: number } = {},
   ) => {
     const info = await getEventInfo(db, event.id);
     if (!info) throw new Error("event gone");
     return executeSnapshot(t.ctx, db, {
       event: info,
       phase,
+      window: options.window ?? 1,
       force: options.force ?? false,
       stale: options.stale ?? false,
       origin: ORIGIN,

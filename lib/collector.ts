@@ -34,6 +34,9 @@ export interface Deps {
   now: () => Date;
   /** Our server's ranks board in full (D170), stored after the response: never awaited. */
   keepBoard: KeepBoard;
+  /** SNAPSHOT_WINDOW_MIN: how long after its due time a phase may still begin, in an event with several
+   * windows (`refuseLateRun` in lib/collector-claim.ts). */
+  lateAfterMs: number;
 }
 
 export interface RunSummary {

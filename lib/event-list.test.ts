@@ -246,6 +246,7 @@ async function listNeverChanges(world: World, steps: Step[]) {
       logger: silentLogger,
       now: () => now,
       keepBoard: () => {},
+      lateAfterMs: minutes(45),
     };
     // A refused run and a killed one both reject; neither may change the list.
     await (

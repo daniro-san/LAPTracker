@@ -149,6 +149,7 @@ export function makeDeps(
     logger: silentLogger,
     now: () => clock.now,
     keepBoard: (answer) => void boards.push(answer),
+    lateAfterMs: minutes(45),
   };
   return { deps, repo, clock, boards };
 }

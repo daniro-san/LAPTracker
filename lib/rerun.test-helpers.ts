@@ -68,6 +68,7 @@ export const depsOf = (db: Db, r: Round, over: Partial<Deps["repo"]> = {}): Deps
   logger: silentLogger,
   now: () => r.clock.now,
   keepBoard: () => {},
+  lateAfterMs: minutes(45),
 });
 
 export async function listOf(db: Db, eventId: number): Promise<number[]> {

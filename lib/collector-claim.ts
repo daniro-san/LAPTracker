@@ -7,12 +7,20 @@ import type { EventWindow } from "./repo/events";
 /** The run did not start: the snapshot is complete (pass force), another run holds it, it has stale rows and
  * the caller has not said whether to read them again (D63), or a sample's slot already has its row ("taken",
  * D69). Or it is window 1's After and window 2's Before is due: "window-over" for its first run,
- * "window-closed" for a retry or a forced run (D62 amendment, 2026-11-28). */
+ * "window-closed" for a retry or a forced run (D62 amendment, 2026-11-28). Or, in an event with several
+ * windows, it is too late for a retry or a forced run: "late-retry" (D62 amendment, 2026-11-29). */
 export class RunRefusedError extends Error {
   override name = "RunRefusedError";
   constructor(
     readonly reason:
-      "complete" | "running" | "no-event" | "stale" | "taken" | "window-over" | "window-closed",
+      | "complete"
+      | "running"
+      | "no-event"
+      | "stale"
+      | "taken"
+      | "window-over"
+      | "window-closed"
+      | "late-retry",
     /** For "stale": how many rows are stale. */
     readonly staleCount?: number,
   ) {
@@ -23,6 +31,7 @@ export class RunRefusedError extends Error {
 interface ClaimDeps {
   repo: Repo;
   now: () => Date;
+  lateAfterMs: number;
 }
 
 /** D63: a re-run that has not said what to do with stale rows is refused while any exist, so the
@@ -58,6 +67,24 @@ function refuseLateAfter(existing: SnapshotRow | null, limit: Date | null, now: 
   if (limit && now >= limit) throw new RunRefusedError(existing ? "window-closed" : "window-over");
 }
 
+/** INVARIANT event.no-late-run: in an event with several windows, a retry or a forced run (`stale` included)
+ * is refused when it begins more than `lateAfterMs` after its phase is due, from the stored windows: it would
+ * count time outside its window (the owner's limit, D28, D62 and D63 amendments, 2026-11-29). It looks only at when
+ * a run begins, which is the time its claim stores. It comes before "complete" and "stale", because /admin
+ * answers those by offering a run that would be refused too. */
+function refuseLateRun(
+  deps: ClaimDeps,
+  existing: SnapshotRow | null,
+  phase: Phase,
+  { window, windows }: { window: number; windows: readonly EventWindow[] },
+  now: Date,
+): void {
+  const own = windows.length > 1 ? windows.find((w) => w.n === window) : undefined;
+  if (!own || !existing) return;
+  const due = phase === "before" ? own.beforeAt : own.afterAt;
+  if (now.getTime() - due.getTime() > deps.lateAfterMs) throw new RunRefusedError("late-retry");
+}
+
 /** `stale`: true reads the stale rows again, false keeps them, undefined refuses while any exist.
  * `window`: the event window whose phase this is, and `windows` all of its event's (D160). */
 export async function claim(
@@ -78,6 +105,7 @@ export async function claim(
   const live = now.getTime() - (existing?.startedAt.getTime() ?? 0) < RUN_STALE_AFTER_MS;
   if (existing?.status === "running" && live) throw new RunRefusedError("running");
   refuseLateAfter(existing, windowEndLimit(phase, window, options.windows), now);
+  refuseLateRun(deps, existing, phase, options, now);
   if (existing?.status === "complete" && !force) throw new RunRefusedError("complete");
   await refuseWhileStale(deps, existing, options);
   const id = await deps.repo.startSnapshot(eventId, phase, now, existing, window);
