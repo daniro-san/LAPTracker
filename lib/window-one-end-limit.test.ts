@@ -1,6 +1,7 @@
 // The owner's limit of 2026-11-28 on window 1's End of a scheduled event with several windows (D62 and D63
 // amendments, issue 951), through the real tick, presses and collector on PGlite. The stricter 45-minute limits
-// (lib/late-run-limit.test.ts) are out of the way here (NO_LATE_LIMIT), except where a test says so.
+// (lib/late-run-limit.test.ts) are out of the way here (NO_LATE_LIMIT), except where a test says so. The owner
+// approved when runs may start. Ending a run's reads at that moment is the orchestrator's rule (D62).
 import { and, eq } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
