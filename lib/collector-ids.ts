@@ -6,7 +6,7 @@ import type { Deps } from "./collector";
 import { RunRefusedError } from "./collector-claim";
 import { topByPower } from "./compute";
 import { withoutQuota } from "./raw-json";
-import type { SnapshotPhase } from "./repo";
+import type { RunClaim, SnapshotPhase } from "./repo";
 import type { RanksBoard } from "./sources/types";
 import { describe } from "./upstream-errors";
 
@@ -14,6 +14,7 @@ export async function allianceIds(
   deps: Deps,
   eventId: number,
   phase: SnapshotPhase,
+  claim: RunClaim,
   window = 1,
 ): Promise<number[]> {
   const event = await deps.repo.getEvent(eventId);
@@ -29,7 +30,7 @@ export async function allianceIds(
     const board = await fetchBoard(deps);
     ids = board ? topByPower(board.power, TRACKED_COUNT) : [];
   }
-  return deps.repo.setFirstAllianceIds(eventId, ids, window);
+  return deps.repo.setFirstAllianceIds(eventId, ids, claim, window);
 }
 
 /** The board, or null. `keepBoard` gets the full answer (D170), stored after the response. */

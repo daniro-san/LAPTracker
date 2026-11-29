@@ -6,7 +6,7 @@ import { requestClock, requestCopy } from "@/app/_ui/locale";
 import { Num } from "@/app/_ui/Num";
 import { AllianceBadge, PlayerAvatar } from "@/app/_ui/Pictures";
 import { PlayerSearch } from "@/app/_ui/PlayerSearch";
-import { sharedEvents, sharedPlayerSearch } from "@/app/_ui/public-reads";
+import { sharedEvents } from "@/app/_ui/public-reads";
 import { SiteFooter } from "@/app/_ui/SiteFooter";
 import { SiteHeader } from "@/app/_ui/SiteHeader";
 import { LABEL } from "@/app/_ui/StatTable";
@@ -15,8 +15,9 @@ import { GrannyEmpty } from "@/lib/brand/components/Mascot";
 import { TextLink } from "@/lib/brand/components/TextLink";
 import { isolate, type Dictionary } from "@/lib/copy";
 import { getEnv } from "@/lib/env";
+import { withPageDb } from "@/lib/page";
 import { homeEvent } from "@/lib/queries";
-import { SEARCH_LIMIT, type PlayerMatch } from "@/lib/queries/player-search";
+import { SEARCH_LIMIT, searchPlayers, type PlayerMatch } from "@/lib/queries/player-search";
 import { fill } from "@/lib/words";
 
 const MAX_QUERY = 64;
@@ -77,8 +78,8 @@ export default async function PlayersPage({
   const q = (Array.isArray(raw) ? raw[0] : raw)?.trim().slice(0, MAX_QUERY) ?? "";
   const [events, matches, clock, copy] = await Promise.all([
     sharedEvents(),
-    // ILIKE: every case of one text finds the same players, so they share one entry.
-    q === "" ? [] : sharedPlayerSearch(q.toLowerCase()),
+    // Not a shared read: a key holds ids, days and fixed names only (D143).
+    q === "" ? [] : withPageDb((db) => searchPlayers(db, q)),
     requestClock(),
     requestCopy(),
   ]);

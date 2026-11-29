@@ -39,7 +39,7 @@ beforeAll(async () => {
   const member = (uid: number, frameId: number | null) =>
     ({ uid, name: `p${uid}`, power: 1, kills: 1, lv: 1, avatarUrl: PHOTO, frameId }) as const;
   await repo.insertAllianceRow(
-    snapshotId,
+    { id: snapshotId, startedAt: T0 },
     {
       unionId: 67111155,
       tag: "OGs",

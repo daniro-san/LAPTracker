@@ -245,7 +245,9 @@ export async function runTick(ctx: AppContext, db: Db, origin: string): Promise<
     // so this tick did nothing wrong and answers 204 (D43 amends D26).
     if (
       !outcome.ok &&
-      ["snapshot_running", "snapshot_complete", "retry_too_late"].includes(outcome.code)
+      ["snapshot_running", "snapshot_complete", "snapshot_taken_over", "retry_too_late"].includes(
+        outcome.code,
+      )
     )
       return { kind: "idle" };
     return { kind: "run", outcome };

@@ -106,7 +106,7 @@ describe("POST /api/rehearsal", () => {
         const repo = createRepo(db);
         const id = (await repo.startSnapshot(created[0] ?? 0, "before", clock.now, null)) ?? 0;
         await repo.insertAllianceRow(
-          id,
+          { id, startedAt: clock.now },
           {
             unionId: 1,
             tag: "T",

@@ -6,6 +6,7 @@ import { and, asc, eq, gt, isNull, lt, lte, notExists, or, sql } from "drizzle-o
 
 import type { Db } from "../db";
 import { allianceSnapshots, events, eventWindows, snapshots } from "../schema";
+import { claimedWrite, type RunClaim } from "./claim";
 import type { EventRow, Phase } from "./index";
 import { findSnapshot, phaseSnapshot } from "./snapshots";
 
@@ -29,6 +30,7 @@ export async function setFirstAllianceIds(
   db: Db,
   eventId: number,
   ids: number[],
+  claim: RunClaim,
   window = 1,
 ): Promise<number[]> {
   const unread = notExists(
@@ -38,17 +40,19 @@ export async function setFirstAllianceIds(
       .innerJoin(snapshots, eq(snapshots.id, allianceSnapshots.snapshotId))
       .where(eq(snapshots.eventId, eventId)),
   );
-  const [set] = await db
-    .update(events)
-    .set({ allianceIds: ids })
-    .where(
-      and(
-        eq(events.id, eventId),
-        eq(sql`cardinality(${events.allianceIds})`, 0),
-        window > 1 ? unread : undefined,
-      ),
-    )
-    .returning({ ids: events.allianceIds });
+  const [set] = await claimedWrite(db, claim, (tx) =>
+    tx
+      .update(events)
+      .set({ allianceIds: ids })
+      .where(
+        and(
+          eq(events.id, eventId),
+          eq(sql`cardinality(${events.allianceIds})`, 0),
+          window > 1 ? unread : undefined,
+        ),
+      )
+      .returning({ ids: events.allianceIds }),
+  );
   return set?.ids ?? (await getEvent(db, eventId))?.allianceIds ?? [];
 }
 

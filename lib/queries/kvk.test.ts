@@ -2,9 +2,10 @@
 // and of an invented server 326. The war is Saturday 12:00 ST (14:00 UTC).
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
+import { seedOpponentRead } from "../collector-opponent.test-helpers";
 import type { Db } from "../db";
 import { openTestDb, truncateAll } from "../db.test-helpers";
-import { insertOpponentRead, opponentFor, saveOpponent, type OpponentRead } from "../repo/kvk";
+import { opponentFor, saveOpponent, type OpponentRead } from "../repo/kvk";
 import { allianceSnapshots, events, memberSnapshots, snapshots } from "../schema";
 import { findBlockedKeys } from "./blocked-keys";
 import { eventMatchup } from "./kvk";
@@ -168,9 +169,9 @@ describe("eventMatchup (D152)", () => {
       ],
     });
     const o = await opponentWith(eventId);
-    await insertOpponentRead(db, theirs(o.id, o.snapshotId, "before", "A", THEIR_A));
-    await insertOpponentRead(db, theirs(o.id, o.snapshotId, "before", "B", THEIR_B));
-    await insertOpponentRead(
+    await seedOpponentRead(db, theirs(o.id, o.snapshotId, "before", "A", THEIR_A));
+    await seedOpponentRead(db, theirs(o.id, o.snapshotId, "before", "B", THEIR_B));
+    await seedOpponentRead(
       db,
       theirs(o.id, o.snapshotId, "before", "C", [], { error: "not found", unionId: null }),
     );
@@ -211,16 +212,16 @@ describe("eventMatchup (D152)", () => {
       ],
     });
     const o = await opponentWith(eventId);
-    await insertOpponentRead(db, theirs(o.id, o.snapshotId, "before", "A", THEIR_A));
-    await insertOpponentRead(db, theirs(o.id, o.snapshotId, "before", "B", THEIR_B));
-    await insertOpponentRead(
+    await seedOpponentRead(db, theirs(o.id, o.snapshotId, "before", "A", THEIR_A));
+    await seedOpponentRead(db, theirs(o.id, o.snapshotId, "before", "B", THEIR_B));
+    await seedOpponentRead(
       db,
       theirs(o.id, o.snapshotId, "after", "A", [
         [50 * M, 10 * M],
         [61 * M, 8 * M],
       ]),
     );
-    await insertOpponentRead(
+    await seedOpponentRead(
       db,
       theirs(
         o.id,
@@ -261,7 +262,7 @@ describe("eventMatchup (D152)", () => {
       ],
     });
     const o = await opponentWith(eventId);
-    await insertOpponentRead(db, theirs(o.id, o.snapshotId, "before", "A", THEIR_A));
+    await seedOpponentRead(db, theirs(o.id, o.snapshotId, "before", "A", THEIR_A));
     const body = JSON.stringify(await eventMatchup(db, eventId));
     expect(body).toContain("Theirs A");
     expect(findBlockedKeys(JSON.parse(body))).toEqual([]);
@@ -280,7 +281,7 @@ describe("saveOpponent (D152)", () => {
   it("refuses a new server once its Start read a tag, keeps the tags editable before the war, refuses at the war", async () => {
     const eventId = await seedEvent({ before: [] });
     const o = await opponentWith(eventId);
-    await insertOpponentRead(db, theirs(o.id, o.snapshotId, "before", "A", [[1, 1]]));
+    await seedOpponentRead(db, theirs(o.id, o.snapshotId, "before", "A", [[1, 1]]));
     expect(await saveOpponent(db, { eventAt: WAR, server: 327, tags: ["A"] }, START)).toBe(
       "opponent_read",
     );

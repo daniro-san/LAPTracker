@@ -33,13 +33,9 @@ const tagOf = (eventId: number) => `event:${eventId}`;
  * finished event's for a day), so a new build reads its own (as lib/public-cache.ts). */
 const BUILD = process.env.VERCEL_DEPLOYMENT_ID ?? "local";
 
-/** Thrown by the cached loader, so Next's cache keeps nothing, with the rows it read across an
- * invalidation: this view is served them; the next one reads again (as lib/public-cache.ts). */
-class NotKept extends Error {
-  constructor(readonly value: unknown) {
-    super("not kept");
-  }
-}
+/** Thrown by the cached loader, so Next's cache keeps nothing: it read rows across an invalidation. It
+ * holds no rows; this view is served them, and the next one reads again (as lib/public-cache.ts). */
+class NotKept extends Error {}
 
 /**
  * This server instance's state, on `globalThis` as in lib/public-cache.ts: Next bundles route handlers and
@@ -58,11 +54,15 @@ export const nextEventCache: EventCache = {
     const key = `${name}:${eventId}`;
     const pending = inFlight.get(key) as Promise<T> | undefined;
     if (pending) return pending;
+    let notKept: T | undefined;
     const cached = unstable_cache(
       async () => {
         const from = state.generation;
         const value = await load();
-        if (state.generation !== from) throw new NotKept(value);
+        if (state.generation !== from) {
+          notKept = value;
+          throw new NotKept("not kept");
+        }
         return value;
       },
       ["event-cache", BUILD, key],
@@ -70,7 +70,7 @@ export const nextEventCache: EventCache = {
     );
     const read = cached()
       .catch((error: unknown) => {
-        if (error instanceof NotKept) return error.value as T;
+        if (error instanceof NotKept) return notKept as T;
         throw error;
       })
       .finally(() => {

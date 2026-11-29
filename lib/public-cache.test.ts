@@ -3,17 +3,26 @@
 // a route or page only through a module that calls `publicCache.invalidate()`.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
+import { inspect } from "node:util";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { nextEventCache } from "./event-cache";
 import { decode, encode, JOIN_MAX_MS, joins, nextPublicCache } from "./public-cache";
 
 // Next's data cache needs a Next request: a stand-in that keeps what a loader returns and forgets on a tag.
 const kept = vi.hoisted(() => new Map<string, unknown>());
+/** What the cached loaders threw, as Next's cache gets it. */
+const thrown = vi.hoisted((): unknown[] => []);
 vi.mock("next/cache", () => ({
   unstable_cache: (load: () => Promise<unknown>, key: string[]) => async () => {
     const id = key.join("|");
-    if (!kept.has(id)) kept.set(id, await load());
+    const loaded = () =>
+      load().catch((error: unknown) => {
+        thrown.push(error);
+        throw error;
+      });
+    if (!kept.has(id)) kept.set(id, await loaded());
     return kept.get(id);
   },
   revalidateTag: () => kept.clear(),
@@ -50,6 +59,30 @@ describe("a read across an invalidation (D143)", () => {
 
     expect(await across).toBe("before");
     expect(await nextPublicCache.read("race", [], load)).toBe("after");
+  });
+
+  it("serves its rows, or a null, but the error it throws holds none of them, in both caches (D115)", async () => {
+    const rows = [{ name: "Bramble of Lantern Keep" }];
+    const across = (invalidate: () => void) => async () => {
+      invalidate();
+      return rows;
+    };
+    thrown.length = 0;
+
+    const shared = across(() => nextPublicCache.invalidate());
+    const event = across(() => nextEventCache.invalidate(7));
+    expect(await nextPublicCache.read("rows", [], shared)).toBe(rows);
+    expect(await nextEventCache.read(7, "rows", 60, event)).toBe(rows);
+    expect(await nextPublicCache.read("none", [], async () => null)).toBeNull();
+
+    expect(thrown).toHaveLength(3);
+    for (const error of thrown) {
+      const keys = Reflect.ownKeys(error as Error).filter((k) => k !== "stack" && k !== "message");
+      expect(keys).toEqual([]);
+      const text = inspect(error, { depth: Infinity, getters: true, showHidden: true });
+      expect(text).toContain("not kept");
+      expect(text + JSON.stringify(error)).not.toMatch(/Bramble|Lantern/);
+    }
   });
 });
 

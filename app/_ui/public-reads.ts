@@ -21,10 +21,10 @@ import {
 import { allianceList, allianceOnBoard, eventAllianceIds } from "@/lib/queries/alliance-list";
 import { sampledEventIds } from "@/lib/queries/fight-clock";
 import { allianceNames } from "@/lib/queries/names";
-import { searchPlayers } from "@/lib/queries/player-search";
 import { lastChange, needsFreshRead, readWindows, withGaps } from "@/lib/queries/window-gaps";
 
-/** `load`'s value under `name` and `key`, shared by every viewer until the next write. */
+/** `load`'s value under `name` and `key`, shared by every viewer until the next write. A key holds
+ * ids, days and fixed names only (D143). */
 export const sharedRead = <T>(
   name: string,
   key: readonly (string | number | boolean | null)[],
@@ -89,7 +89,6 @@ export const sharedRace = () => sharedRead("race", [], racePace);
 export const sharedEventAllianceIds = (eventId: number) =>
   sharedRead("event-alliances", [eventId], (db) => eventAllianceIds(db, eventId));
 
-/** /players?q=: the matches for one search text. */
 /** Each alliance an event read with its newest tag and name: a fight-clock slot's split names them. */
 export const sharedEventAllianceLabels = (eventId: number) =>
   sharedRead("event-alliance-labels", [eventId], async (db) => {
@@ -99,9 +98,6 @@ export const sharedEventAllianceLabels = (eventId: number) =>
       return last ? [{ id, tag: last.tag, name: last.name }] : [];
     });
   });
-
-export const sharedPlayerSearch = (q: string) =>
-  sharedRead("player-search", [q], (db) => searchPlayers(db, q));
 
 /** A player page's reads: the history, the progress and the newest daily read's alliance, rank and quest
  * points (issue 824); null (never kept) for an unknown uid. Its link preview card reads the same entry (issue

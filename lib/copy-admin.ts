@@ -130,6 +130,10 @@ export const adminCopy = {
         "It is too late to take this snapshot again: it would also count time outside its window. What is saved hasn't changed. Anything missing or incomplete can't be recovered, and the affected figures stay blank.",
       run_too_late:
         "It is too late to take this snapshot: it would also count time outside its window, so none was taken. No saved reading changed. This reading can't be recovered, and the figures that need it stay blank.",
+      snapshot_taken_over:
+        "This run took too long and another run took over its snapshot. Check the newer run on the Runs page before you press again.",
+      snapshot_waited_too_long:
+        "This run waited too long for an earlier one, so it was refused. Nothing changed: the snapshot and its saved rows are as they were. Try again in at least 5 minutes.",
       event_started:
         "The event has started: a before snapshot read now would count the event's own kills.",
       event_not_found: "That manual event no longer exists.",
