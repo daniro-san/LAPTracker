@@ -130,3 +130,18 @@ describe("tickLate (D45, D141)", () => {
     expect(tickLate(null, NOW)).toBe(true);
   });
 });
+
+describe("Needs you: the KvK opponent (issue 991)", () => {
+  it("warns about a KvK in the next 24 h whose opponent has no saved tags, linked to the card (issue 991)", () => {
+    expect(needsYou(quiet)).toEqual([]);
+    const rows = needsYou({ ...quiet, kvkNoTags: { server: 326, dayText: "Sat, Nov 28" } });
+    expect(rows.map((r) => [r.label, r.state, r.href, r.attention])).toEqual([
+      [
+        "KvK opponent",
+        "Server 326 has no saved tags for Sat, Nov 28: the Start won't read it",
+        "#kvk",
+        true,
+      ],
+    ]);
+  });
+});
