@@ -74,8 +74,8 @@ export function GrowthCard({
   lead?: ReactNode;
   /** Event windows, from Start to End, marked on every chart. */
   bands?: { from: Date; to: Date }[];
-  /** A line under the first chart. */
-  note?: ReactNode;
+  /** A line under the first chart, from the windows drawn on it, each with its own Start and End. */
+  note?: (drawn: { from: Date; to: Date }[]) => ReactNode;
 }) {
   const shown = series.map((s) => {
     const points = inRange(s.points, range);
@@ -107,15 +107,14 @@ export function GrowthCard({
             ].sort((a, b) => a.at.getTime() - b.at.getTime());
             // A window that began before the first reading is drawn from that reading on.
             const start = (readings[0] as ChartPoint).at;
+            const drawn = bands.filter((b) => b.to >= start);
             return (
               <div key={s.key} className={i > 0 ? "mt-4" : undefined}>
                 <h3 className={LABEL}>{s.label}</h3>
                 {line && <p className="mb-1 tabular-nums">{line}</p>}
                 <LineChart
                   points={readings}
-                  bands={bands
-                    .filter((b) => b.to >= start)
-                    .map((b) => (b.from < start ? { ...b, from: start } : b))}
+                  bands={drawn.map((b) => (b.from < start ? { ...b, from: start } : b))}
                   label={s.label}
                   value={s.format}
                   date={clock.day}
@@ -124,7 +123,7 @@ export function GrowthCard({
                   readout={{ id: `growth-${s.key}` }}
                   copy={copy}
                 />
-                {i === 0 && note}
+                {i === 0 && note?.(drawn)}
               </div>
             );
           })}

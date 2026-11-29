@@ -10,8 +10,10 @@ For the PR body: Closes #962. Size S: it restores intended behaviour, with no ne
   - `GrowthCard` places each daily read at that time.
   - `LineChart` points can have a separate `day`, which is what their date shows. A read from 23:37 ST keeps its own day on a viewer's clock where that time is already the next date. A daily read never shows a time.
 - **Where the chart starts (second commit, after the review of `b172e18b`).** The chart now starts at the range's first daily read, where the change line starts. `GrowthCard` draws an event reading only when its data is from that read's time or later. Before, it drew them from 00:00 UTC of the first day. Once that day's read moved to its real time, the event's Start came first.
-  - Event readings from before the first daily read are not drawn and are not steps. A window that began before that read starts there, and one that ended before it is not drawn. The text under the chart still lists the event's date. The orchestrator accepted this.
+  - Event readings from before the first daily read are not drawn and are not steps. A window that began before that read starts there, and one that ended before it is not drawn.
   - Only the player page passes event readings (`marks`) and windows (`bands`).
+- **The event note (third commit, after the second review).** The note under the might chart listed the player's last six events, whatever the chart drew. `GrowthCard` now gives `note` the windows it draws on that chart, each with its own Start and End, and the player page passes them to `EventNote`. A window cut at the chart's start keeps its real date. This is the reviewer's code; the prop's comment was updated too. Events outside the range leave the note, as dev also listed those. They stay in the player's history and Day by day. No copy or translation changes.
+  - `note` is now a function. The player page, `GrowthCard`, `EventNote` and `LineChart` are server components, and `GrowthCard` calls it while it renders, so it is not passed to a client component. The alliance page, the only other caller, passes no `note`.
   - `changeLine` (`app/_ui/growth.ts`) leaves its line out when the last reading's day is not later than the first one's. Ordering by time could otherwise write "over -1 days".
 - **Tests.** None depends on today's date. "Verified" lists what each one catches.
 
@@ -98,12 +100,40 @@ All data is invented. No upstream call was made.
 | a daily label from its data's date                      | the daily label; the order around an event; name and change line on all three days |
 | a change line over -1 days                              | the omitted change line (`growth.test.ts`)                          |
 
-  At first, no test failed when ended windows were drawn: the test did not read a negative width. The test was corrected, and all ten breaks were run again. The table is from that second run. The Saturday, Sunday and Tuesday tests use Starts at 09:59, 10:00 and 10:01 ST.
+  The third commit replaced the test called "the chart's start" in this table (see below). At first, no test failed when ended windows were drawn: the test did not read a negative width. The test was corrected, and all ten breaks were run again. The table is from that second run. The Saturday, Sunday and Tuesday tests use Starts at 09:59, 10:00 and 10:01 ST.
 - `tsc` first failed on a type in the new `LineChart` test helper. It was corrected. Then `pnpm vitest related --run <changed files>` passed (33), and `pnpm check` exited 0 (2525 passed, 4 skipped).
 - **Full e2e once, real date (Sunday 2026-11-29), phone and wide, a new production build:** 128 passed, 11 skipped, no timeouts. `public.spec.ts:113`, `:130` and `:140`, the player page's tests, passed on both. No e2e test changed, so none was run on its own. No Saturday or Monday run was made for this commit; its unit tests cover Saturday, Sunday and Tuesday. Before these runs, the `now()` override was removed from this agent's cluster.
 - **Screenshots** of the player page's growth card, 7d and 30d, at 360, 640 and 1280 px, light and dark: all 12 were opened and looked at, and are drawn correctly. None of the 12 page views scrolls sideways. The recorded texts are the same at every width and theme.
 - **Other charts.** On the `dev` (`40ff8bb1`) and new builds, with the same seed, the HTML of the alliance growth card (7d, 30d and 90d), the balance trend and the Me progress section is byte-identical. The balance page's flag (`server-balance`) was turned on through a temporary config, because the suite leaves it off. The first try stopped at that page's 404.
 - `origin/dev` (`33fcf447`, docs only) was merged with a merge commit.
+
+### Third commit: the event note lists only the events drawn
+
+- **Reproduced first** on a production build of `5cc0ee51`, with an invented new player. Their first event (Start 39.0M, End 36.0M) and first daily read are on 21 Nov, and their reads end on 23 Nov. The values are the same at 360 and 1280 px, light and dark. `dev` was not built again for this table.
+
+| Page                         | Dots and windows on each chart | Note on `5cc0ee51`            | Note now              |
+| ---------------------------- | ------------------------------ | ----------------------------- | --------------------- |
+| New player, 7d, 30d and 90d  | 0 and 0                        | "…as hollow dots: 21 Nov"     | no event line or symbol |
+| Sunday's 7d page             | 2 and 1                        | "…as hollow dots: 21 Nov, 28 Nov" | "…as hollow dots: 28 Nov" |
+
+  The sentence that war events cost might stays. The new player's Day by day still lists both event readings. The charts, names and change lines are the same on both builds.
+- **What the tests catch.** Each rule was broken on its own, the three test files were run, and the file was restored. The SHA-256 matched every time. One test replaces "the chart's start". It covers the new player in all three ranges, an event that ends exactly at the first read, and one that crosses midnight and is cut. The second commit's ten breaks were run again, and at least one test failed for each.
+
+| Rule broken                                             | Tests that failed                                     |
+| ------------------------------------------------------- | ----------------------------------------------------- |
+| the note gets every event                               | events drawn and noted; events inside the range       |
+| the note gets the cut windows, not their own dates      | events drawn and noted                                |
+| an event reading at the first read's time is left out   | events drawn and noted                                |
+| a window that ends at the first read is left out        | events drawn and noted                                |
+| equal times keep no day order                           | daily reads by their data's time, then by their days  |
+| equal times in reverse day order                        | daily reads by their data's time, then by their days  |
+
+  The unit tests render `GrowthCard` with the same kind of `note` as the player page, not the page itself. With the page passing every event again, ESLint failed (`drawn` is not used), so `pnpm check` would fail. The page was restored, and its hash matched.
+- `pnpm vitest related --run <changed files>`: 16 passed. `pnpm check`: exit 0 (2526 passed, 4 skipped).
+- **Full e2e once, real date (Sunday 2026-11-29), phone and wide, the suite's own new build:** 128 passed, 11 skipped, no timeouts. Then the player page's tests (`public.spec.ts:113`, `:130` and `:140`) on the same build: 6 passed. `next build` was never run on its own.
+- **Screenshots** of the growth card for the new player (7d, 30d and 90d) and Sunday's 7d page, at 360 and 1280 px, light and dark: all 16 were looked at, on two contact sheets. The chart and the note agree. No page scrolled sideways, and the browser reported no console or page errors.
+- **Other charts.** The HTML of the alliance growth card (7d, 30d and 90d), the balance trend and the Me progress section is byte-identical to the HTML saved from the `dev` build (`40ff8bb1`) for the second commit. `dev` was not run again. It was saved before the new player's rows were added.
+- **Not checked:** Tuesday's 30-day page in a browser (the seed has 14 daily reads; the tests cover a range with an event outside it), Saturday and Monday e2e runs, and this commit together with #936, #945 or #957.
 
 ### Places checked
 
@@ -134,14 +164,15 @@ Files that use both `daily_rosters` and event snapshot tables were found with a 
 - **Dates can look reversed.** A daily read shows only its server day. In some viewer time zones, an End labelled 29 Nov can come just before a daily read labelled 28 Nov. The order is right. No time was added to the label.
 - **The End before that day's daily read arrives.** Until then, the End is the newest reading, so the accessible name and the steps end with it, while the change line ends at the last daily read. This PR does not change that.
 - **A cut-off window's left edge.** A window that began before the chart's first reading is drawn from there. Its dashed left edge is the chart's start, not the event's Start.
-- **The event dates under the chart** list the player's last six events, whatever the range. They can name an event whose dots are not drawn, such as 21 Nov on Sunday's 7-day page.
+- **The summary above the charts can start from another reading than the change line.** For the new player below, it says "+26.4% since 21 Nov" (from the event's Start), and the change line says "+200K over 2 days" (from the first daily read). The second review says that this PR does not change it.
+- **An event can be in the note without its dots when its values are missing.** The window and its date come from the reading times, and a dot also needs a value. `dev` has this too. It comes from reading the code and was not reproduced.
 - **Rare midnight cases.** A lookup just after midnight can store older data under the new day, which can put two daily reads in the opposite order to their days. They are drawn by data time, and the change line is left out when its last day is not later than its first. Other rare cases around midnight are unchanged.
 - **e2e waits.** The guard's "unreadable answer" when a test leaves a page early is unchanged.
 
 ## Next
 
 1. Make the player link preview use the page's newest reading, or say which event its figures are from (D164).
-2. The orchestrator is opening an issue for the dates that can look reversed and the End before that day's daily read arrives. The other items in Open issues have no issue yet.
+2. The orchestrator is opening an issue for the dates that can look reversed and the End before that day's daily read arrives. The other items in Open issues, with the two from the second review, have no issue yet.
 3. `playerInAlliance` (`alliance-page.ts:211`) picks the newest row by `read_day`, but the head's newest reading goes by data time. A post-midnight lookup in one alliance with older data could make them disagree about a player who moved. This was found by reading, not reproduced.
 4. The KvK recovery views leave out the KvK day's own read. The comment at `insights-kvk.ts` says it "only repeats the End read", but a read at 23:37 ST can have newer data. Check whether leaving it out is still wanted.
 5. Make the e2e tests wait for an answer before they leave a page, if "unreadable answer" happens again.
