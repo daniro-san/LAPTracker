@@ -25,6 +25,16 @@ Not changed, with the reason:
 - The desk's and /admin's filters are not public. The header's language, time and theme settings are not filters.
 - Links that open another page stay normal links: `/`'s Kills by time, the header, the ledger rows and "Alliance page".
 
+### After the UX review
+
+| Item | Cause and change | Commit and check |
+| --- | --- | --- |
+| 5. Back leaves the address and the figures out of step | A plain `#` link's history entry has no page that Next can restore. `JumpLink` uses Next's `Link` and moves the focus. | `252cfc9e`, `nav939.cjs` |
+| 6. A late answer erases newer choices | Each answer set every field. Now only the fields that are still as they were sent take it. Results name the choice they used. | `701b3f68`, `query-fields.test.ts`, `nav939.cjs` |
+| Smaller fixes | One announcement for each change, an offline change that keeps the page and offers a retry, and the first tab that has rows | their own commits, `extra939.cjs`, `mover-tabs.test.ts` |
+
+#931's review fixes are **not** merged here. #939 comes after PR D of the kills plan. Expect conflicts in `EventView.tsx`, `KillsByTime.tsx`, `LiveProgress.tsx`, the alliance and player pages, `kills-range-choice.ts` and `TopStatus.tsx`. Keep #931's versions of the live code.
+
 ## Decisions
 
 D171 has the two designs, the three agents' answers, the test's limits and the reasons. In short: a row of section links, not one "KvK summary" link.
@@ -38,6 +48,20 @@ D171 has the two designs, the three agents' answers, the test's limits and the r
 - #931's e2e test now uses the new link. No other test was added, because the task asked for checks in a real browser.
 
 ## Verified
+
+**After the UX review**, on this branch without #931's later fixes: a production build, invented data and the real clock, at 360 px in Chrome and WebKit. Each case was run once on the old build and once on the new one. The scripts are not in the repo.
+
+- **Back** (event and player page). Before: the address was right and the figures were not, in both engines, and the address opened in a new tab showed other figures. After: the address and the figures match after Back, Forward and a reload, and in a new tab. The headings land 80 px from the top, as before, and the section has the focus.
+- **Late answers, 2 to 2.5 s.** Before: the newer choice was lost in the name search, From, To, Compare, Merge, Member flow and "Through the event", in both engines. After: each is kept. For Compare, Merge and Member flow I changed one field.
+- **Two searches in a row, the first answer delayed by 3.5 s and the second by 0.6 s, then a third that was not sent.** The box keeps the third. The address and each row are those of the second. Back sets the box.
+- **Without JavaScript:** a result link and a quick range on the event page work.
+- **Announcements:** one for a range, no match, a match, a cleared search and a page, and none for a refresh with the same choice. I did not use a real screen reader, and I did not check "Through the event".
+- **Offline:** a quick range, the search and "Through the event" keep the page in both engines. "Try again" is 44 px high, stays while offline, and works in the same document after. I did not test a connection that fails while the browser still reports one.
+- **Layout** in Chrome at 360 px (light and dark), 640 and 1280 px: no sideways scroll, and each result link is at least 44 px high. The interaction checks were run in light mode only.
+- **Not tested:** real phones, a swap during a late answer, the changed `#` links on the alliance page and the "My alliance" jump, and the full e2e suite after these changes.
+
+**Before the UX review:**
+
 
 Invented data, a production build, my own Postgres and ports, playwright-core with system Chrome. The no-network preload logged no outside host when I checked; I did not check its log after every run. Screenshots are in the session's scratchpad, in `nav-939` next to `live-931`.
 
@@ -72,7 +96,9 @@ Invented data, a production build, my own Postgres and ports, playwright-core wi
 
 ## Open issues
 
-- Not tested: Safari or an iPhone (the owner's device), WebKit, real Vercel latency, and a live page at the new position (the new links were only seen on a finished event, and in the e2e test on a running one).
+- **The header's skip link** is still a plain `#` link. Back to its entry after a filter change still leaves the address and the figures out of step. The header was not changed, because #907 may affect it.
+- **The header at 200% text** scrolls sideways, as before this branch. Not changed, for the same reason.
+- Not tested: Safari or an iPhone (the owner's device), real Vercel latency, and a live page at the new position (the new links were only seen on a finished event, and in the e2e test on a running one).
 - The event was a KvK with no Kill share section, so that link was not seen on screen.
 - `dev` moved after #931's one merge. #938 changes documents only and takes D170, so this is D171. Expect a small conflict in `docs/decisions/README.md`.
 
