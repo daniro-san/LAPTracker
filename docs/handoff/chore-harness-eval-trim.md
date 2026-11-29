@@ -36,4 +36,4 @@ The owner ran `/ckl-maintainer:harness-eval` with all three tracks (A, B, C) and
 
 What was missing from the task prompt? Nothing.
 
-PR: (added by the orchestrator)
+https://github.com/daniro-san/LAPTracker/pull/1007
