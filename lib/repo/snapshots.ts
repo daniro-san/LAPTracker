@@ -3,7 +3,13 @@ import { and, eq, inArray, ne, sql } from "drizzle-orm";
 
 import type { Db } from "../db";
 import { eventWindows, snapshots } from "../schema";
-import { claimedRow, ClaimLostError, takeoverLock, type RunClaim } from "./claim";
+import {
+  claimedRow,
+  ClaimLostError,
+  guardedTakeoverLock,
+  takeoverLock,
+  type RunClaim,
+} from "./claim";
 import type { Phase, SnapshotPhase, SnapshotResult, SnapshotRow } from "./index";
 
 // INVARIANT queries.phases-not-samples (D69): the one SQL predicate for "an event's Before or After, not a
@@ -53,6 +59,7 @@ export async function startSnapshot(
   startedAt: Date,
   expected: SnapshotRow | null,
   window = 1,
+  guarded = false,
 ): Promise<number | null> {
   // INVARIANT run.single-claim: two callers that read the same row cannot both claim it.
   const rows =
@@ -82,7 +89,7 @@ export async function startSnapshot(
               eq(snapshots.status, expected.status),
               eq(snapshots.startedAt, expected.startedAt),
               // Also when the run closed normally: it may still have a write waiting to commit.
-              takeoverLock(expected.id),
+              guarded ? guardedTakeoverLock(expected.id) : takeoverLock(expected.id),
             ),
           )
           .returning({ id: snapshots.id });
