@@ -14,7 +14,7 @@ import { cache } from "react";
 import { AllianceHead } from "@/app/_ui/AllianceHead";
 import { Breadcrumbs } from "@/app/_ui/Breadcrumbs";
 import { EmptyState } from "@/app/_ui/EmptyState";
-import { allianceLabel } from "@/app/_ui/format";
+import { allianceLabel, type Clock } from "@/app/_ui/format";
 import { boardCard, cardText } from "@/app/_ui/link-card-facts";
 import { notFoundTitle, requestClock, requestCopy, requestLocale } from "@/app/_ui/locale";
 import { HISTORY_FILTERS, matchesFilter, type HistoryFilter } from "@/app/_ui/member-history";
@@ -23,6 +23,7 @@ import { cardPreview } from "@/app/_ui/preview";
 import { sharedEventAllianceIds, sharedEvents, sharedRead } from "@/app/_ui/public-reads";
 import { SiteFooter } from "@/app/_ui/SiteFooter";
 import { SiteHeader } from "@/app/_ui/SiteHeader";
+import { WindowsNote } from "@/app/_ui/WindowsNote";
 import { TextLink } from "@/lib/brand/components/TextLink";
 import type { Dictionary } from "@/lib/copy";
 import { DataUnavailableError } from "@/lib/data-unavailable";
@@ -31,7 +32,7 @@ import { getEnv } from "@/lib/env";
 import { withPageDb } from "@/lib/page";
 import { allianceStatement, homeEvent, memberHistory, memberHistoryIndex } from "@/lib/queries";
 import { allianceOnBoard, detailsState, type BoardAlliance } from "@/lib/queries/alliance-list";
-import { countsOf } from "@/lib/queries/member-history";
+import { entryOf, type MemberHistoryIndex } from "@/lib/queries/member-history";
 
 type Params = Promise<{ unionId: string }>;
 type Search = Promise<Record<string, string | string[] | undefined>>;
@@ -54,12 +55,9 @@ async function historyPage(
       name,
       badgeId,
       older,
-      entries: cards.map((c) => ({
-        at: c.at,
-        event: c.event,
-        since: c.since,
-        counts: countsOf(c),
-      })),
+      entries: cards.map(entryOf),
+      ...(show === "kills" &&
+        full.cards.some((c) => c.spansWindows) && { killsHidden: true as const }),
     };
   }
   return memberHistoryIndex(db, unionId, { before });
@@ -244,6 +242,44 @@ function Pager({
   );
 }
 
+/** The cards, or `empty`. Under Kills, when the changes of some are not shown, the windows note: `empty`
+ * would say that the page has none. */
+function Cards({
+  history,
+  show,
+  empty,
+  clock,
+  copy,
+}: {
+  history: Pick<MemberHistoryIndex, "unionId" | "entries"> & { killsHidden?: true };
+  show: HistoryFilter | null;
+  empty: string;
+  clock: Clock;
+  copy: Dictionary;
+}) {
+  const { unionId, entries, killsHidden } = history;
+  return (
+    <>
+      <WindowsNote several={killsHidden} copy={copy} />
+      {entries.length === 0 && !killsHidden && <EmptyState>{empty}</EmptyState>}
+      {entries.length > 0 && (
+        <ul>
+          {entries.map((e) => (
+            <HistoryCardView
+              key={e.at.toISOString()}
+              unionId={unionId}
+              entry={e}
+              filter={show}
+              clock={clock}
+              copy={copy}
+            />
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}
+
 export default async function MemberHistoryPage({
   params,
   searchParams,
@@ -295,22 +331,13 @@ export default async function MemberHistoryPage({
             <Filters unionId={unionId} show={show} copy={copy} />
           </>
         )}
-        {history.entries.length === 0 ? (
-          <EmptyState>{none ? copy.alliances.noRoster : copy.history.none}</EmptyState>
-        ) : (
-          <ul>
-            {history.entries.map((e) => (
-              <HistoryCardView
-                key={e.at.toISOString()}
-                unionId={unionId}
-                entry={e}
-                filter={show}
-                clock={clock}
-                copy={copy}
-              />
-            ))}
-          </ul>
-        )}
+        <Cards
+          history={history}
+          show={show}
+          empty={none ? copy.alliances.noRoster : copy.history.none}
+          clock={clock}
+          copy={copy}
+        />
         <Pager
           unionId={unionId}
           show={show}

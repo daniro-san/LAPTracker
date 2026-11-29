@@ -47,17 +47,19 @@ export interface HistoryCard {
   renamed: { uid: number; from: string; to: string }[];
   /** Members in both rosters whose kills or might changed, most kills gained first. */
   changed: HistoryChange[];
+  /** `changed` is left out (empty): see `spansWindows`. Absent on every other card. */
+  spansWindows?: true;
 }
 
 /** What a card holds under its head: loaded with the page for the open card, else on open (D60). */
 export type HistoryCardBody = Pick<
   HistoryCard,
-  "roster" | "joined" | "left" | "renamed" | "changed"
+  "roster" | "joined" | "left" | "renamed" | "changed" | "spansWindows"
 >;
 
 /** A card's head only: when, which event, since when, and how many joined, left and changed name (null on
  * the first card, which has nothing to compare with). */
-export type HistoryEntry = Pick<HistoryCard, "at" | "event" | "since"> & {
+export type HistoryEntry = Pick<HistoryCard, "at" | "event" | "since" | "spansWindows"> & {
   counts: { joined: number; left: number; renamed: number } | null;
 };
 
@@ -124,13 +126,29 @@ async function whereNow(db: Db, unionId: number, uids: number[]) {
   return found;
 }
 
+/**
+ * Whether a card's changes would read as the result of an event with several windows while they count the
+ * time between them (D60, D160): it is the event's End, or is compared with its Start. Day by day has the
+ * same rule (app/_ui/PlayerDays.tsx).
+ */
+const spansWindows = (now: Reading, was: Reading | undefined) =>
+  (now.several === true && now.event?.phase === "after") ||
+  (was?.several === true && was.event?.phase === "before");
+
 function card(
   now: Reading,
   was: Reading | undefined,
 ): Omit<HistoryCard, "left"> & {
   left: HistoryMember[];
 } {
-  const base = { at: now.at, event: now.event, since: was?.at ?? null, roster: now.members };
+  const hidden = spansWindows(now, was);
+  const base = {
+    at: now.at,
+    event: now.event,
+    since: was?.at ?? null,
+    roster: now.members,
+    ...(hidden && { spansWindows: true as const }),
+  };
   if (!was) return { ...base, joined: [], left: [], renamed: [], changed: [] };
   const diff = rosterDiff(was.members, now.members);
   const changed = diff.stayed
@@ -149,7 +167,7 @@ function card(
     joined: diff.joined,
     left: diff.left,
     renamed: diff.renamed.map((r) => ({ uid: r.after.uid, from: r.before.name, to: r.after.name })),
-    changed,
+    changed: hidden ? [] : changed,
   };
 }
 
@@ -204,16 +222,18 @@ export async function memberHistory(
   };
 }
 
-/** How many members joined, left and changed name since the previous card's roster (issue 473). */
-export const countsOf = (c: {
-  since: Date | null;
-  joined: readonly unknown[];
-  left: readonly unknown[];
-  renamed: readonly unknown[];
-}) =>
-  c.since === null
-    ? null
-    : { joined: c.joined.length, left: c.left.length, renamed: c.renamed.length };
+/** A card's head, with how many members joined, left and changed name since the previous card's roster
+ * (issue 473). */
+export const entryOf = (c: ReturnType<typeof card>): HistoryEntry => ({
+  at: c.at,
+  event: c.event,
+  since: c.since,
+  counts:
+    c.since === null
+      ? null
+      : { joined: c.joined.length, left: c.left.length, renamed: c.renamed.length },
+  ...(c.spansWindows && { spansWindows: true }),
+});
 
 /**
  * The heads of one page of member history, without member lists: the same rosters, order and paging
@@ -238,10 +258,7 @@ export async function memberHistoryIndex(
   return {
     unionId,
     ...headOf(readings[0]),
-    entries: shown.map((r, i) => {
-      const { at, event, since, joined, left, renamed } = card(r, readings[i + 1]);
-      return { at, event, since, counts: countsOf({ since, joined, left, renamed }) };
-    }),
+    entries: shown.map((r, i) => entryOf(card(r, readings[i + 1]))),
     older: readings.length > limit && last ? last.at : null,
   };
 }
@@ -256,6 +273,6 @@ export async function memberHistoryCard(
   const page = await memberHistory(db, unionId, { before: new Date(at.getTime() + 1), limit: 1 });
   const card = page?.cards[0];
   if (!card || card.at.getTime() !== at.getTime()) return null;
-  const { roster, joined, left, renamed, changed } = card;
-  return { roster, joined, left, renamed, changed };
+  const { roster, joined, left, renamed, changed, spansWindows: hidden } = card;
+  return { roster, joined, left, renamed, changed, ...(hidden && { spansWindows: hidden }) };
 }
