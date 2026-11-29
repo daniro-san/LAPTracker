@@ -5,6 +5,7 @@
 import { z } from "zod";
 
 import { authorize } from "@/lib/auth";
+import { scheduleKillsCheck } from "@/lib/kills-check";
 import { schedulePostsTick } from "@/lib/posts-tick";
 import { schedulePushTick } from "@/lib/push-tick";
 import { finishTick, startTick } from "@/lib/repo/ticks";
@@ -44,6 +45,8 @@ export function POST(request: Request): Promise<Response> {
     schedulePushTick(ctx, tick);
     // D159: the catalog posts due now (the week, the shield-up reminder, the welcome, the summary, the KvK recap).
     schedulePostsTick(ctx);
+    // Issue 929 (D173): the one-off kills check, off until its dates are set; removed by a follow-up PR.
+    scheduleKillsCheck(ctx);
     switch (tick.kind) {
       case "idle":
         return new Response(null, { status: 204 });
