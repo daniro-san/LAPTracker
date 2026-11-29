@@ -9,7 +9,7 @@ import type { KillsResult } from "./kills";
 import { bothSides, READINGS } from "./kills-check.test-helpers";
 import { compareAnswers, type SqlAnswer } from "./kills-compare";
 import { world } from "./kills-worlds.test-helpers";
-import { BLUE, GREEN, RED } from "./kills.test-helpers";
+import { BLUE, GREEN, reading, RED, row } from "./kills.test-helpers";
 import type { KillsTotals } from "./queries/kills";
 import { storeEvent } from "./queries/kills.test-helpers";
 
@@ -50,6 +50,24 @@ describe("the independent SQL", () => {
       }
     },
   );
+
+  it("agrees that overlapping readings don't compare, and that a switcher's data isn't later", async () => {
+    const { eventId } = await storeEvent(db, {
+      day: 0,
+      expected: [RED, BLUE],
+      readings: [
+        reading("start", [row(RED, 12, { 1: 100, 3: 0 }), row(BLUE, 8, { 2: 0 })]),
+        reading("end", [row(RED, 14, { 3: 5 }), row(BLUE, 11, { 1: 90, 2: 3 })]),
+      ],
+    });
+    const { answer, result, totals } = await bothSides(db, eventId, 1);
+    expect(compareAnswers(answer, result, totals)).toEqual({});
+    expect(answer.state[0]).toBe("times");
+    expect(answer.members.find((m) => m[0] === 1)).toEqual([
+      ...[1, [RED], [BLUE], "not_newer", null, 10],
+      ...[null, null],
+    ]);
+  });
 });
 
 describe("the comparison finds every kind of difference", () => {
