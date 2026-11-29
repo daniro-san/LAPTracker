@@ -23,7 +23,8 @@ export function inRange<T extends { day: string }>(points: T[], days: number): T
 }
 
 /** `+258.8M over 7 days`: the range's last value less its first, over the days between them. Null with fewer
- * than two points, so an unknown change is left out. */
+ * than two points, so an unknown change is left out, and when the last one's data is newer but its day is not
+ * (a lookup just after midnight can store data from before it, D133). */
 export function changeLine(
   points: { day: string; value: number }[],
   format: (n: number) => string,
@@ -34,6 +35,7 @@ export function changeLine(
   if (!first || !last || first === last) return null;
   const change = last.value - first.value;
   const n = daysBetween(first.day, last.day);
+  if (n < 1) return null;
   const words = copy.alliancePage;
   if (change === 0) return fill(n === 1 ? words.sameOne : words.same, { n });
   const text = `${signOf(change)}${format(Math.abs(change))}`;
