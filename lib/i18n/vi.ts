@@ -481,6 +481,8 @@ export const vi = {
     endAfter: "sau {time}",
     windowsMissing:
       "Cửa sổ {n} không có Bắt đầu hoặc Kết thúc dùng được. Các số này không bao gồm toàn bộ sự kiện.",
+    windowsPartial:
+      "Không phải liên minh nào cũng được đọc ở cửa sổ {n}. Thiếu lần đọc nào, thay đổi ở đó để trống.",
   },
   upstream: {
     title: "Dữ liệu game bị chậm",

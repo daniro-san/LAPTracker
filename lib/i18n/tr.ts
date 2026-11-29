@@ -485,6 +485,7 @@ export const tr = {
     endAfter: "{time} sonrası",
     windowsMissing:
       "Pencere {n} için kullanılabilir Başlangıç veya Bitiş yok. Bu sayılar etkinliğin tamamını kapsamaz.",
+    windowsPartial: "Pencere {n} için her ittifak okunamadı. Okuma eksikse değişim boş kalır.",
   },
   upstream: {
     title: "Oyun verileri gecikiyor",

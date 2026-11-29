@@ -472,6 +472,7 @@ export const ko = {
     endAfter: "{time} 이후",
     windowsMissing:
       "구간 {n}에 쓸 수 있는 시작 또는 종료 기록이 없어요. 이 수치는 이벤트 전체의 결과가 아니에요.",
+    windowsPartial: "구간 {n}에서 읽지 못한 연맹이 있어요. 기록이 없으면 변화는 비어 있어요.",
   },
   upstream: {
     title: "게임 데이터 지연",

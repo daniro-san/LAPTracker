@@ -14,6 +14,8 @@ export const discordCopy = {
     /** An event with several windows that lacks one's Start or End (D160 amendment, 2026-11-28c). */
     windowsMissing:
       "⚠ Window {n} has no usable Start or End. These figures do not cover the whole event.",
+    windowsPartial:
+      "⚠ Not every alliance was read in window {n}. Their changes are blank where a reading is missing.",
     might: "**Might ▲**",
     kills: "**Kills ▲**",
     /** The leading alliance by members with kills gained (#271): the picture's first figure, in the text too. */

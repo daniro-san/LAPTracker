@@ -6,6 +6,7 @@ import type { PageIndexItem } from "@/lib/brand/components/layout/PageIndex";
 import { DAILY_QUOTA } from "@/lib/budget";
 import { copy } from "@/lib/copy";
 import type { CleanupJob } from "@/lib/queries/admin-page";
+import type { WindowGaps } from "@/lib/queries/events";
 import { QUOTA_WARN_BELOW } from "@/lib/run";
 import { heartbeatBoundary } from "@/lib/tick-gate";
 import { fill } from "@/lib/words";
@@ -50,7 +51,7 @@ export interface NeedsInput {
   dailyRetry: boolean;
   /** The last two weeks' events that lack a window's Start or End (D160 amendment, 2026-11-28c): each event's
    * newest run page is under Runs. */
-  windowGaps: readonly { event: string; windows: readonly number[] }[];
+  windowGaps: readonly ({ event: string } & WindowGaps)[];
   /** Access requests with no answer yet. */
   requests: number;
   /** app_errors rows in the last 24 h. */
@@ -103,6 +104,17 @@ function tickState({ now, tick }: NeedsInput): string | null {
   return tick.lastText ? fill(t.late, { at: tick.lastText }) : t.noTick;
 }
 
+/** An event's windows that are missing, then those that lack an alliance. */
+const gapWords = (g: NeedsInput["windowGaps"][number]) =>
+  (
+    [
+      [g.missingWindows, t.windowsMissing],
+      [g.partialWindows, t.windowsPartial],
+    ] as const
+  ).flatMap(([windows, words]) =>
+    windows ? [fill(words, { event: g.event, window: windows.join(", ") })] : [],
+  );
+
 /** The rows that wait, in the order the owner acts on them (what stops runs first); empty when none does. */
 export function needsYou(input: NeedsInput): NeedRow[] {
   const needs: Need[] = [
@@ -112,9 +124,7 @@ export function needsYou(input: NeedsInput): NeedRow[] {
       "need-windows",
       "/admin/runs?show=events",
       t.windows,
-      input.windowGaps
-        .map((g) => fill(t.windowsMissing, { event: g.event, window: g.windows.join(", ") }))
-        .join(" · ") || null,
+      input.windowGaps.flatMap(gapWords).join(" · ") || null,
     ],
     ["need-requests", "#new-alliances", t.requests, counted(input.requests, t.waiting)],
     ["need-errors", "/admin/errors", t.errors, counted(input.errors24h, t.errors24h)],

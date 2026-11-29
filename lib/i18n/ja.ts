@@ -475,6 +475,7 @@ export const ja = {
     endAfter: "{time} 以降",
     windowsMissing:
       "区間{n}には使える開始または終了の記録がありません。この数字はイベント全体のものではありません。",
+    windowsPartial: "区間{n}で読み取れなかった同盟があります。記録がないところの変化は空欄です。",
   },
   upstream: {
     title: "ゲームデータが遅れています",

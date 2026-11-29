@@ -1,7 +1,7 @@
 // Read models for GET /api/events and /api/events/[id]. Columns are listed one by one: raw_json and
 // member rows are never selected, so no blocked roster key (plan §12.1) can reach a response.
 // Test events (rehearsals) are not public (plan Phase 6): /admin reads them elsewhere.
-import { and, asc, desc, eq, exists, gt, inArray, isNull, lt, ne, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, inArray, isNull, lt, ne, sql } from "drizzle-orm";
 
 import { runAbandoned } from "../compute";
 import type { Db } from "../db";
@@ -53,25 +53,61 @@ export async function eventBetweenIds(db: Db, eventId: number): Promise<{ id: nu
   return betweenWindowIds(rows).map((id) => ({ id }));
 }
 
-/**
- * Per event with several windows (D160 amendment, 2026-11-28c): the windows before its newest one that lack a
- * Start or an End with at least one alliance read, so a page never takes the windows that were read for the
- * whole event. None for a one-window event, which costs no second statement on its own page. `eventId`: only
- * that event.
- */
-export async function missingWindows(db: Db, eventId?: number): Promise<Map<number, number[]>> {
+/** An event's windows whose readings fall short (D160 amendment, 2026-11-28c); each left out when empty. */
+export interface WindowGaps {
+  /** No Start or no End with an alliance read fresh: no figure covers the whole event. */
+  missingWindows?: number[];
+  /** Both were read, but not for every alliance of the event: the changes of those alliances are blank. */
+  partialWindows?: number[];
+}
+
+interface WindowRow {
+  window: number;
+  phase: string;
+  /** The event's alliances read fresh in it, and how many the event has; 0 while it runs. */
+  read: number;
+  listed: number;
+  running: boolean;
+}
+
+/** The windows before the newest one need both their Befores and Afters. The newest needs its Before: for the
+ * changes once its After has run, and for every alliance from when it has run. The event's End is its own
+ * newest After, whose rows the pages show and mark themselves. */
+function gapsOf(rows: readonly WindowRow[]): WindowGaps {
+  const newest = Math.max(...rows.map((r) => r.window));
+  const row = (window: number, phase: string) =>
+    rows.find((r) => r.window === window && r.phase === phase && !r.running);
+  const [missing, partial]: [number[], number[]] = [[], []];
+  for (let n = 1; n <= newest; n++) {
+    const before = row(n, "before");
+    const needed =
+      n < newest ? [before, row(n, "after")] : before || row(n, "after") ? [before] : [];
+    if (needed.some((r) => !r?.read)) {
+      // The first window alone says nothing yet: its Start's own rows and status say what failed.
+      if (newest > 1) missing.push(n);
+    } else if (newest > 1 && needed.some((r) => r && r.read < r.listed)) partial.push(n);
+  }
+  return {
+    ...(missing.length > 0 && { missingWindows: missing }),
+    ...(partial.length > 0 && { partialWindows: partial }),
+  };
+}
+
+/** Each event with several windows and its `WindowGaps`; none for a one-window event. `eventId`: only it. */
+export async function windowGaps(db: Db, eventId?: number): Promise<Map<number, WindowGaps>> {
   const later = db
     .select({ id: snapshots.eventId })
     .from(snapshots)
     .where(gt(snapshots.windowN, 1));
-  const usable = db
-    .select({ one: allianceSnapshots.id })
+  const read = db
+    .select({ n: count() })
     .from(allianceSnapshots)
     .where(
       and(
         eq(allianceSnapshots.snapshotId, snapshots.id),
         eq(allianceSnapshots.isFresh, true),
         isNull(allianceSnapshots.error),
+        sql`${allianceSnapshots.unionId} = any(${events.allianceIds})`,
       ),
     );
   const rows = await db
@@ -79,33 +115,25 @@ export async function missingWindows(db: Db, eventId?: number): Promise<Map<numb
       eventId: snapshots.eventId,
       window: snapshots.windowN,
       phase: snapshots.phase,
-      read: sql<boolean>`${snapshots.status} <> 'running' and ${exists(usable)}`,
+      read: sql<number>`(${read})`.mapWith(Number),
+      listed: sql<number>`cardinality(${events.allianceIds})`.mapWith(Number),
+      running: sql<boolean>`${snapshots.status} = 'running'`,
     })
     .from(snapshots)
+    .innerJoin(events, eq(events.id, snapshots.eventId))
     .where(
       and(
         eventId === undefined ? inArray(snapshots.eventId, later) : eq(snapshots.eventId, eventId),
         ne(snapshots.phase, "sample"),
       ),
     );
-  const out = new Map<number, number[]>();
-  for (const id of new Set(rows.map((r) => r.eventId))) {
-    const own = rows.filter((r) => r.eventId === id);
-    const has = (window: number, phase: string) =>
-      own.some((r) => r.window === window && r.phase === phase && r.read);
-    const earlier = Array.from(
-      { length: Math.max(...own.map((r) => r.window)) - 1 },
-      (_, i) => i + 1,
-    );
-    const gaps = earlier.filter((n) => !has(n, "before") || !has(n, "after"));
-    if (gaps.length > 0) out.set(id, gaps);
-  }
-  return out;
+  return new Map(
+    [...new Set(rows.map((r) => r.eventId))].map((id) => [
+      id,
+      gapsOf(rows.filter((r) => r.eventId === id)),
+    ]),
+  );
 }
-
-/** An event's `missingWindows` as a field; left out when it has none, so every other event reads as before. */
-const withMissing = (windows: number[] | undefined): { missingWindows?: number[] } =>
-  windows ? { missingWindows: windows } : {};
 
 const snapshotColumns = {
   id: snapshots.id,
@@ -143,11 +171,11 @@ export async function listEvents(db: Db) {
           ),
         )
     : [];
-  const missing = await missingWindows(db);
+  const gaps = await windowGaps(db);
   return rows.map((e) => ({
     ...e,
     snapshots: phases.filter((s) => s.eventId === e.id).map(({ eventId: _, ...s }) => s),
-    ...withMissing(missing.get(e.id)),
+    ...gaps.get(e.id),
   }));
 }
 
@@ -263,8 +291,7 @@ export async function getEventDetail(db: Db, eventId: number) {
     ...(betweenIds.length > 0 && {
       between: betweenIds.map((id) => ({ id, alliances: alliancesOf(id) })),
     }),
-    ...(read.some((r) => r.window > 1) &&
-      withMissing((await missingWindows(db, eventId)).get(eventId))),
+    ...(read.some((r) => r.window > 1) && (await windowGaps(db, eventId)).get(eventId)),
   };
 }
 

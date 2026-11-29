@@ -244,6 +244,61 @@ describe("what readers are told about a missing window", () => {
     expect(await missing(c.event.id)).toEqual({ detail: expected, list: expected });
   });
 
+  /** As `run`, but at the times in `down` only the first alliance's read fails. */
+  async function runPartly(times: string[], down: string[]) {
+    const c = await chaos(db, "02:00");
+    const good = c.ctx.v1.fetchAlliance;
+    for (const time of times) {
+      c.ctx.v1.fetchAlliance = (id, ...rest) =>
+        down.includes(time) && id === IDS[0]
+          ? Promise.reject(new UpstreamError(503))
+          : good(id, ...rest);
+      await c.tickAt(time);
+    }
+    return c;
+  }
+  const gaps = async (eventId: number) => {
+    const detail = await getEventDetail(db, eventId);
+    const listed = (await listEvents(db)).find((e) => e.id === eventId);
+    expect([listed?.missingWindows, listed?.partialWindows]).toEqual([
+      detail?.missingWindows,
+      detail?.partialWindows,
+    ]);
+    return { missing: detail?.missingWindows, partial: detail?.partialWindows };
+  };
+  const ALL = ["02:00", "02:45", "14:15", "15:15"];
+
+  it.each<[string, string[], string[], number[] | undefined]>([
+    ["window 1 is incomplete when one alliance was not read at its End", ALL, ["02:45"], [1]],
+    ["window 1 is incomplete when one alliance was not read at its Start", ALL, ["02:00"], [1]],
+    ["window 2 is incomplete when one was not read at its Before", ALL, ["14:15"], [2]],
+    ["both are, when one was not read in either", ALL, ["02:45", "14:15"], [1, 2]],
+    [
+      "none is, when only the event's End lacks one: its own row says so",
+      ALL,
+      ["15:15"],
+      undefined,
+    ],
+    ["nothing is, before window 2 starts", ["02:00", "02:45"], ["02:45"], undefined],
+  ])("%s", async (_, times, down, partial) => {
+    const c = await runPartly(times, down);
+    expect(await gaps(c.event.id)).toEqual({ missing: undefined, partial });
+  });
+
+  it("window 2 is missing once its End has run without its Before, and not before that", async () => {
+    const c = await run(["02:00", "02:45"]);
+    c.clock.now = utc("15:15");
+    await c.tickAt("15:15");
+    expect(await gaps(c.event.id)).toEqual({ missing: [2], partial: undefined });
+  });
+
+  it("the End's public message says window 1 is incomplete, without calling it missing", async () => {
+    const c = await runPartly(ALL, ["02:45"]);
+    const last = [...c.posts, ...c.edits].filter((m) => m.url === PUBLIC_WEBHOOK).at(-1)?.content;
+    expect(last).toContain("window 1");
+    expect(last).not.toContain("no usable");
+  });
+
   it("the End's public message says window 1 is missing and shows no gains", async () => {
     const c = await run(["02:00", "14:15", "15:15"]);
     const texts = [...c.posts, ...c.edits]

@@ -57,11 +57,18 @@ describe("Needs you (issue 585, F11)", () => {
   it("names each event that lacks a window's Start or End, so it stays after /admin's target moves on (D160)", () => {
     const rows = needsYou({
       ...quiet,
-      windowGaps: [{ event: "Origin of Chaos 2026-12-05", windows: [1] }],
+      windowGaps: [
+        { event: "Origin of Chaos 2026-12-05", missingWindows: [1], partialWindows: [2] },
+        { event: "Origin of Chaos 2027-01-02", partialWindows: [1] },
+      ],
     });
     expect(rows.map((r) => [r.state, r.href])).toEqual([
       [
-        "Origin of Chaos 2026-12-05: window 1 has no usable Start or End",
+        [
+          "Origin of Chaos 2026-12-05: window 1 has no usable Start or End",
+          "Origin of Chaos 2026-12-05: window 2 was not read for every alliance",
+          "Origin of Chaos 2027-01-02: window 1 was not read for every alliance",
+        ].join(" · "),
         "/admin/runs?show=events",
       ],
     ]);

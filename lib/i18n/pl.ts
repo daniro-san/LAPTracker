@@ -486,6 +486,8 @@ export const pl = {
     endAfter: "po {time}",
     windowsMissing:
       "Okno {n} nie ma użytecznego Początku lub Końca. Te liczby nie obejmują całego wydarzenia.",
+    windowsPartial:
+      "Nie każdy sojusz odczytano w oknie {n}. Gdzie brakuje odczytu, zmiana jest pusta.",
   },
   upstream: {
     title: "Dane gry są opóźnione",

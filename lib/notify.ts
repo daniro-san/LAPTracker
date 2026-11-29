@@ -17,6 +17,7 @@ import {
 import { sendOrEdit as send } from "./discord-send";
 import type { Env } from "./env";
 import type { TurnoutLists } from "./queries";
+import type { WindowGaps } from "./queries/events";
 import type { Verdict } from "./rehearsal";
 import type { SnapshotPhase } from "./repo";
 import { fill } from "./words";
@@ -155,8 +156,8 @@ export interface PublicContext {
   image?: boolean;
   /** The After's members-with-kills-gained lists (#271); null or left out when the event has none. */
   turnout?: TurnoutLists | null;
-  /** The event's windows with no usable Start or End (D160); none or left out for most events. */
-  missingWindows?: readonly number[] | undefined;
+  /** The event's windows that are missing or incomplete (D160); none or left out for most events. */
+  gaps?: WindowGaps | undefined;
 }
 
 const MOVERS = 3;
@@ -206,9 +207,14 @@ function turnoutLine(ctx: PublicContext): string[] {
   ];
 }
 
-/** The windows with no usable Start or End, or nothing (D160): the End is then not the whole event's. */
-const missingLine = (windows: readonly number[] = []): string[] =>
-  windows.length > 0 ? [fill(copy.discord.public.windowsMissing, { n: windows.join(", ") })] : [];
+/** The windows that are missing, then those that lack an alliance; none for most events (D160). */
+const gapLines = ({ missingWindows, partialWindows }: WindowGaps = {}): string[] =>
+  (
+    [
+      [missingWindows, copy.discord.public.windowsMissing],
+      [partialWindows, copy.discord.public.windowsPartial],
+    ] as const
+  ).flatMap(([windows, text]) => (windows ? [fill(text, { n: windows.join(", ") })] : []));
 
 /** The public message: the status chip as the title, counts, the next update or the top gains. */
 export function publicSnapshotMessage(summary: RunSummary, ctx: PublicContext): PublicMessage {
@@ -219,7 +225,7 @@ export function publicSnapshotMessage(summary: RunSummary, ctx: PublicContext): 
   const lines: string[] = ctx.roundName
     ? [fill(t.manual, { name: escapeDiscord(ctx.roundName) })]
     : [];
-  lines.push(...missingLine(ctx.missingWindows));
+  lines.push(...gapLines(ctx.gaps));
   if (ctx.beforeAt) lines.push(fill(t.start, { time: ctx.clock.at(ctx.beforeAt) }));
   if (summary.status !== "failed" && ctx.alliances) {
     const bad = ctx.alliances.filter((a) => !usable(a));

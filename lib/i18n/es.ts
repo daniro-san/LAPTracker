@@ -486,6 +486,8 @@ export const es = {
     endAfter: "después de {time}",
     windowsMissing:
       "La ventana {n} no tiene un Inicio o un Fin utilizable. Estas cifras no cubren todo el evento.",
+    windowsPartial:
+      "No se leyeron todas las alianzas en la ventana {n}. Sin una de las lecturas, su cambio queda en blanco.",
   },
   upstream: {
     title: "Datos del juego con retraso",

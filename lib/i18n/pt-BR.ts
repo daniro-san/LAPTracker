@@ -482,6 +482,8 @@ export const ptBR = {
     endAfter: "após {time}",
     windowsMissing:
       "A janela {n} não tem Início ou Fim utilizável. Estes números não cobrem o evento inteiro.",
+    windowsPartial:
+      "Nem toda aliança foi lida na janela {n}. Onde falta uma leitura, a mudança fica em branco.",
   },
   upstream: {
     title: "Dados do jogo atrasados",

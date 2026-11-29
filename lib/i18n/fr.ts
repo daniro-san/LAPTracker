@@ -491,6 +491,8 @@ export const fr = {
     endAfter: "après {time}",
     windowsMissing:
       "La fenêtre {n} n’a pas de Début ou de Fin utilisable. Ces chiffres ne couvrent pas tout l’événement.",
+    windowsPartial:
+      "Toutes les alliances n’ont pas été relevées dans la fenêtre {n}. Sans un relevé, leur évolution reste vide.",
   },
   upstream: {
     title: "Données du jeu en retard",

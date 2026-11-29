@@ -487,6 +487,8 @@ export const itIT = {
     endAfter: "dopo {time}",
     windowsMissing:
       "La finestra {n} non ha un Inizio o una Fine utilizzabile. Questi numeri non coprono tutto l’evento.",
+    windowsPartial:
+      "Nella finestra {n} non sono state lette tutte le alleanze. Se manca una lettura, la loro variazione resta vuota.",
   },
   upstream: {
     title: "Dati del gioco in ritardo",

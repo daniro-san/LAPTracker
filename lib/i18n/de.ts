@@ -487,6 +487,8 @@ export const de = {
     endAfter: "nach {time}",
     windowsMissing:
       "Event-Fenster {n} hat keinen brauchbaren Beginn oder kein brauchbares Ende. Diese Zahlen gelten nicht für das ganze Event.",
+    windowsPartial:
+      "Im Event-Fenster {n} wurde nicht jede Allianz gelesen. Wo eine Messung fehlt, bleibt ihre Änderung leer.",
   },
   upstream: {
     title: "Spieldaten verzögert",

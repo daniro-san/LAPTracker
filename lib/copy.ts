@@ -303,6 +303,9 @@ export const en = {
     /** An event with several windows that lacks one's Start or End (D160). {n}: the windows, "1" or "1, 2". */
     windowsMissing:
       "Window {n} has no usable Start or End. These figures do not cover the whole event.",
+    /** As `windowsMissing`, for a window read without some of the event's alliances. */
+    windowsPartial:
+      "Not every alliance was read in window {n}. Their changes are blank where a reading is missing.",
   },
   /** The banner shown while the game's data service does not answer (docs/decisions/D27). */
   upstream: {

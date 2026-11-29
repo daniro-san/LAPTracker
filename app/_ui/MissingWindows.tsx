@@ -1,5 +1,6 @@
-// An event with several windows that lacks one's Start or End (D160 amendment, 2026-11-28c): every page that
-// shows the event says so, so the windows that were read are never taken for the whole event.
+// An event with several windows whose readings fall short (D160 amendment, 2026-11-28c): every page that shows
+// the event says which window is missing, so the windows that were read are never taken for the whole event,
+// and which lacks an alliance, so its blank changes have a reason.
 import type { Dictionary } from "@/lib/copy";
 import type { listEvents } from "@/lib/queries";
 import { fill } from "@/lib/words";
@@ -9,8 +10,8 @@ import type { Clock } from "./format";
 
 type Listed = Awaited<ReturnType<typeof listEvents>>[number];
 
-/** One line per event in `events` that lacks a window, with its name when `clock` is given (a page that shows
- * several events); nothing when none does. */
+/** A line per kind of gap of each event in `events`, with the event's name when `clock` is given (a page that
+ * shows several events); nothing when none has one. */
 export function MissingWindows({
   events,
   clock,
@@ -20,14 +21,21 @@ export function MissingWindows({
   clock?: Clock;
   copy: Dictionary;
 }) {
-  return events.map(
-    (e) =>
-      e.missingWindows && (
-        <p key={e.id} className="my-2 text-body-sm font-medium text-seal">
-          <span aria-hidden="true">✗ </span>
-          {clock && <bdi>{eventLabel(e, clock, copy)}: </bdi>}
-          {fill(copy.status.windowsMissing, { n: e.missingWindows.join(", ") })}
-        </p>
-      ),
+  return events.flatMap((e) =>
+    (
+      [
+        ["✗", e.missingWindows, copy.status.windowsMissing],
+        ["○", e.partialWindows, copy.status.windowsPartial],
+      ] as const
+    ).map(
+      ([mark, windows, text]) =>
+        windows && (
+          <p key={`${e.id}${mark}`} className="my-2 text-body-sm font-medium text-seal">
+            <span aria-hidden="true">{mark} </span>
+            {clock && <bdi>{eventLabel(e, clock, copy)}: </bdi>}
+            {fill(text, { n: windows.join(", ") })}
+          </p>
+        ),
+    ),
   );
 }
