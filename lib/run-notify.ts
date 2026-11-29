@@ -21,6 +21,7 @@ import {
 } from "./notify";
 import { getEventDetail, memberTurnout } from "./queries";
 import { eventMatchup } from "./queries/kvk";
+import { gapsOf } from "./queries/window-gaps";
 import { rehearsalVerdict } from "./rehearsal";
 import type { Phase } from "./repo";
 import {
@@ -170,7 +171,9 @@ async function notifyPublic(db: Db, s: Shared, ctx: Pick<AppContext, "env" | "fe
       beforeAt,
       image: image !== null,
       turnout,
-      gaps: detail ?? undefined,
+      gaps:
+        detail?.windowReads &&
+        gapsOf(detail.windowReads, s.finishedAt, ctx.env.SNAPSHOT_WINDOW_MIN),
     }),
     event.discordPublicMessageId,
     image,

@@ -10,7 +10,7 @@ import type { NameHistoryEntry } from "@/lib/compute";
 import { type Dictionary } from "@/lib/copy";
 import { getEnv } from "@/lib/env";
 import { isOn } from "@/lib/flags";
-import type { getEventDetail, listEvents, RosterChange } from "@/lib/queries";
+import type { getEventDetail, ListedEvent, RosterChange } from "@/lib/queries";
 import type { getEventPage } from "@/lib/queries/event-page";
 import { nextEvent } from "@/lib/schedule";
 import { fill } from "@/lib/words";
@@ -50,7 +50,7 @@ import { WhoFought } from "./WhoFought";
 type Page = NonNullable<Awaited<ReturnType<typeof getEventPage>>["page"]>;
 type Movers = Page["movers"];
 type Detail = NonNullable<Awaited<ReturnType<typeof getEventDetail>>>;
-type Events = Awaited<ReturnType<typeof listEvents>>;
+type Events = ListedEvent[];
 
 const fresh = (c: AllianceCell | undefined): FreshState | null =>
   c ? { isFresh: c.isFresh, updatedAt: c.sourceUpdatedAt, failed: c.failed } : null;

@@ -15,8 +15,8 @@ import {
   recentTicks,
   runningSnapshots,
 } from "./admin";
-import { windowGaps } from "./events";
 import { phaseColumn, phaseSnapshot } from "./visibility";
+import { gapsOf, readWindows } from "./window-gaps";
 
 /** The scheduled event at this time, once the scheduler has made its row (a day before its Before),
  * with the status of each snapshot it has. */
@@ -132,8 +132,10 @@ const WINDOW_GAP_DAYS = 14;
 
 /** The recent scheduled events that lack a window's Start or End, or an alliance in one (D160 amendment, 2026-11-28c), newest first.
  * Read apart from the target event, which moves on once the event's own Start and End are done. */
-export async function recentWindowGaps(db: Db, now: Date) {
-  const gaps = await windowGaps(db);
+export async function recentWindowGaps(db: Db, now: Date, windowMin: number) {
+  const gaps = new Map(
+    [...(await readWindows(db))].map(([id, reads]) => [id, gapsOf(reads, now, windowMin)]),
+  );
   const ids = [...gaps].flatMap(([id, g]) => (g.missingWindows || g.partialWindows ? [id] : []));
   if (ids.length === 0) return [];
   const rows = await db
@@ -167,7 +169,7 @@ export async function loadAdminPage(db: Db, now: Date, env: Env) {
       recentTicks(db),
       getDailyRead(db, serverDay(now, env)),
       failedCleanups(db, now),
-      recentWindowGaps(db, now),
+      recentWindowGaps(db, now, env.SNAPSHOT_WINDOW_MIN),
     ])),
   ] as const;
 }

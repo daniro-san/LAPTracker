@@ -17,7 +17,7 @@ import {
 import { sendOrEdit as send } from "./discord-send";
 import type { Env } from "./env";
 import type { TurnoutLists } from "./queries";
-import type { WindowGaps } from "./queries/events";
+import type { WindowGaps } from "./queries/window-gaps";
 import type { Verdict } from "./rehearsal";
 import type { SnapshotPhase } from "./repo";
 import { fill } from "./words";

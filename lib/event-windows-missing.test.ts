@@ -11,6 +11,7 @@ import { IDS, minutes } from "./collector.test-helpers";
 import type { Db } from "./db";
 import { openTestDb, truncateAll } from "./db.test-helpers";
 import { getEventDetail, listEvents } from "./queries";
+import { withGaps } from "./queries/window-gaps";
 import { duePhases } from "./repo/events";
 import { depsOf, listOf, newRound, ORIGIN, ROUND_IDS, setTracked } from "./rerun.test-helpers";
 import { executeSnapshot } from "./run";
@@ -36,10 +37,18 @@ const phasesOf = (eventId: number) =>
     .where(eq(snapshots.eventId, eventId))
     .orderBy(asc(snapshots.id));
 
-const missing = async (eventId: number) => ({
-  detail: (await getEventDetail(db, eventId))?.missingWindows,
-  list: (await listEvents(db)).find((e) => e.id === eventId)?.missingWindows,
-});
+/** The event's detail and its place in the list, with their gaps at the context's time. */
+async function readersOf({ event, clock }: Awaited<ReturnType<typeof chaos>>) {
+  const detail = await getEventDetail(db, event.id);
+  const listed = (await listEvents(db)).find((e) => e.id === event.id);
+  if (!detail || !listed) throw new Error("event gone");
+  return { detail: withGaps(detail, clock.now, 45), list: withGaps(listed, clock.now, 45) };
+}
+
+async function missing(c: Awaited<ReturnType<typeof chaos>>) {
+  const { detail, list } = await readersOf(c);
+  return { detail: detail.missingWindows, list: list.missingWindows };
+}
 
 describe("window 2 when window 1 never set the event's list", () => {
   it("reads its Before, its samples and its End with one list when window 1 never ran", async () => {
@@ -55,7 +64,7 @@ describe("window 2 when window 1 never set the event's list", () => {
     }
     expect(await listOf(db, c.event.id)).toEqual(IDS);
     expect(new Set(c.v1.calls)).toEqual(new Set(IDS));
-    expect(await missing(c.event.id)).toEqual({ detail: [1], list: [1] });
+    expect(await missing(c)).toEqual({ detail: [1], list: [1] });
   });
 
   it("reads it when window 1's Start was killed, or failed, before it set a list", async () => {
@@ -74,7 +83,7 @@ describe("window 2 when window 1 never set the event's list", () => {
         outcome: { summary: { phase: "before", status: "complete" } },
       });
       expect(await listOf(db, c.event.id)).toEqual(IDS);
-      expect(await missing(c.event.id)).toEqual({ detail: [1], list: [1] });
+      expect(await missing(c)).toEqual({ detail: [1], list: [1] });
     }
   });
 
@@ -242,7 +251,7 @@ describe("what readers are told about a missing window", () => {
     ["nothing yet, before window 2 starts", ["02:00"], [], undefined],
   ])("%s", async (_, times, down, expected) => {
     const c = await run(times, down);
-    expect(await missing(c.event.id)).toEqual({ detail: expected, list: expected });
+    expect(await missing(c)).toEqual({ detail: expected, list: expected });
   });
 
   /** As `run`, but at the times in `down` only the first alliance's read fails. */
@@ -258,14 +267,13 @@ describe("what readers are told about a missing window", () => {
     }
     return c;
   }
-  const gaps = async (eventId: number) => {
-    const detail = await getEventDetail(db, eventId);
-    const listed = (await listEvents(db)).find((e) => e.id === eventId);
-    expect([listed?.missingWindows, listed?.partialWindows]).toEqual([
-      detail?.missingWindows,
-      detail?.partialWindows,
+  const gaps = async (c: Awaited<ReturnType<typeof chaos>>) => {
+    const { detail, list } = await readersOf(c);
+    expect([list.missingWindows, list.partialWindows]).toEqual([
+      detail.missingWindows,
+      detail.partialWindows,
     ]);
-    return { missing: detail?.missingWindows, partial: detail?.partialWindows };
+    return { missing: detail.missingWindows, partial: detail.partialWindows };
   };
   const ALL = ["02:00", "02:45", "14:15", "15:15"];
 
@@ -283,14 +291,14 @@ describe("what readers are told about a missing window", () => {
     ["nothing is, before window 2 starts", ["02:00", "02:45"], ["02:45"], undefined],
   ])("%s", async (_, times, down, partial) => {
     const c = await runPartly(times, down);
-    expect(await gaps(c.event.id)).toEqual({ missing: undefined, partial });
+    expect(await gaps(c)).toEqual({ missing: undefined, partial });
   });
 
   it("window 2 is missing once its End has run without its Before, and not before that", async () => {
     const c = await run(["02:00", "02:45"]);
     c.clock.now = utc("15:15");
     await c.tickAt("15:15");
-    expect(await gaps(c.event.id)).toEqual({ missing: [2], partial: undefined });
+    expect(await gaps(c)).toEqual({ missing: [2], partial: undefined });
   });
 
   it("the End's public message says window 1 is incomplete, without calling it missing", async () => {
@@ -316,8 +324,8 @@ describe("what readers are told about a missing window", () => {
     await runSnapshot(r.event.id, "before", depsOf(db, r));
     await runSnapshot(r.event.id, "after", depsOf(db, r));
     const [detail] = [await getEventDetail(db, r.event.id)];
-    expect(detail).not.toHaveProperty("missingWindows");
-    expect((await listEvents(db))[0]).not.toHaveProperty("missingWindows");
+    expect(detail).not.toHaveProperty("windowReads");
+    expect((await listEvents(db))[0]).not.toHaveProperty("windowReads");
     const [row] = await db
       .select({ id: events.id })
       .from(events)

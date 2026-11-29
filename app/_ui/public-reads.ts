@@ -22,6 +22,7 @@ import { allianceList, allianceOnBoard, eventAllianceIds } from "@/lib/queries/a
 import { sampledEventIds } from "@/lib/queries/fight-clock";
 import { allianceNames } from "@/lib/queries/names";
 import { searchPlayers } from "@/lib/queries/player-search";
+import { gapsOf, mayStillRun, readWindows, withGaps } from "@/lib/queries/window-gaps";
 
 /** `load`'s value under `name` and `key`, shared by every viewer until the next write. */
 export const sharedRead = <T>(
@@ -32,12 +33,26 @@ export const sharedRead = <T>(
 
 /** The public events with their phase rows: every page's header and the home event's input. `sampled`: the
  * event has a 15-minute reading, so the header lists the fight clock (issue 473). A sample's run
- * invalidates `reads` (lib/run.ts), so the first sample shows on the next view. */
-export const sharedEvents = () =>
-  sharedRead("events", [], async (db) => {
+ * invalidates `reads` (lib/run.ts), so the first sample shows on the next view. The windows' gaps (D160) are
+ * worked out per request. A run clears the cache only when it ends, so for 150 s after a reading closes, a view
+ * that would show a gap reads the windows again: the cached rows may not have a run that began in time. */
+export async function sharedEvents() {
+  const { env, now: clock } = getAppContext();
+  const now = clock();
+  const windowMin = env.SNAPSHOT_WINDOW_MIN;
+  const events = await sharedRead("events", [], async (db) => {
     const [list, sampled] = await Promise.all([listEvents(db), sampledEventIds(db)]);
     return list.map((e) => ({ ...e, sampled: sampled.has(e.id) }));
   });
+  const unsure = events.some(
+    ({ windowReads: w }) =>
+      w && mayStillRun(w, now, windowMin) && Object.keys(gapsOf(w, now, windowMin)).length > 0,
+  );
+  const fresh = unsure ? await withOwnDb((db) => readWindows(db)) : null;
+  return events.map((e) =>
+    withGaps({ ...e, ...(fresh && { windowReads: fresh.get(e.id) }) }, now, windowMin),
+  );
+}
 
 /** /alliances: the newest board, one page of it. Kept under the page it shows (`asked` clamped to the pages
  * there are, from page 1's entry), so a made-up `?page=` adds no entry. */

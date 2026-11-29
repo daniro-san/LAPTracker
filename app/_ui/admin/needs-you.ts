@@ -6,7 +6,7 @@ import type { PageIndexItem } from "@/lib/brand/components/layout/PageIndex";
 import { DAILY_QUOTA } from "@/lib/budget";
 import { copy } from "@/lib/copy";
 import type { CleanupJob } from "@/lib/queries/admin-page";
-import type { WindowGaps } from "@/lib/queries/events";
+import type { WindowGaps } from "@/lib/queries/window-gaps";
 import { QUOTA_WARN_BELOW } from "@/lib/run";
 import { heartbeatBoundary } from "@/lib/tick-gate";
 import { fill } from "@/lib/words";
