@@ -128,6 +128,8 @@ export const en = {
     unpaired: "Not in both reads",
     /** Under the totals when some members are not counted (left or joined between the two readings). */
     notCounted: "{n} not counted: they left or joined between the two readings.",
+    /** Event with several windows: members with no known kills gained in this list. It gives no reason. */
+    left: "Not counted",
     /** Under the totals for a range other than Start to End. */
     allFights:
       "Kills gained count every fight in the chosen range, attacking or defending, including after the event's own time.",

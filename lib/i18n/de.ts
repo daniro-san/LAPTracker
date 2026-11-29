@@ -176,6 +176,7 @@ export const de = {
     unpaired: "Nicht in beiden Messungen",
     notCounted:
       "{n} nicht gezählt: Sie sind zwischen den beiden Messungen beigetreten oder ausgetreten.",
+    left: "Nicht gezählt",
     allFights:
       "Gewonnene Kills zählen jeden Kampf im gewählten Bereich, im Angriff oder in der Verteidigung, auch nach der eigenen Zeit des Events.",
     presets: "Schnellauswahl",

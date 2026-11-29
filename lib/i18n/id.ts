@@ -176,6 +176,7 @@ export const idID = {
     alliancesCounted: "Aliansi dihitung",
     unpaired: "Tidak ada di kedua pembacaan",
     notCounted: "{n} tidak dihitung: mereka keluar atau masuk di antara kedua pembacaan.",
+    left: "Tidak dihitung",
     allFights:
       "Kills didapat dihitung dari setiap pertarungan dalam rentang yang dipilih, saat menyerang atau bertahan, termasuk setelah waktu event itu sendiri.",
     presets: "Rentang cepat",

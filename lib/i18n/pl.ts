@@ -186,6 +186,7 @@ export const pl = {
     previous: "Wstecz",
     next: "Dalej",
     notCounted: "{n} nie wliczono: odeszli albo dołączyli między dwoma odczytami.",
+    left: "Nie wliczeni",
     allFights:
       "Zdobyte Kills liczą każdą walkę w wybranym zakresie, w ataku lub w obronie, także po czasie samego wydarzenia.",
     presets: "Szybkie zakresy",

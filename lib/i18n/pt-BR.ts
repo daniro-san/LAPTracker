@@ -171,6 +171,7 @@ export const ptBR = {
     alliancesCounted: "Alianças contadas",
     unpaired: "Fora das duas leituras",
     notCounted: "{n} não contados: saíram ou entraram entre as duas leituras.",
+    left: "Não contados",
     allFights:
       "Os kills ganhos contam cada luta do intervalo escolhido, de ataque ou de defesa, inclusive depois do horário do próprio evento.",
     presets: "Intervalos rápidos",

@@ -170,6 +170,7 @@ export const ja = {
     alliancesCounted: "集計した同盟",
     unpaired: "両方になし",
     notCounted: "{n}人は集計外：2つの読み取りのあいだに脱退または加入した人です。",
+    left: "集計外",
     allFights:
       "獲得 Kills は、選んだ範囲のすべての戦闘を、攻撃でも防衛でも数えます。イベント自体の時間のあとも含みます。",
     presets: "クイック範囲",

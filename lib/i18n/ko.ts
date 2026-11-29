@@ -168,6 +168,7 @@ export const ko = {
     alliancesCounted: "집계 연맹",
     unpaired: "한쪽만 있음",
     notCounted: "{n}명은 집계에서 뺐어요: 두 읽기 사이에 탈퇴하거나 가입했어요.",
+    left: "미집계",
     allFights:
       "처치 획득은 선택한 기간의 모든 전투를 세며, 공격이든 방어든, 이벤트 자체 시각 이후의 전투까지 포함해요.",
     presets: "빠른 기간",

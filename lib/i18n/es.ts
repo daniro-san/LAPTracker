@@ -186,6 +186,7 @@ export const es = {
     previous: "Anterior",
     next: "Siguiente",
     notCounted: "{n} no cuentan: salieron o entraron entre las dos lecturas.",
+    left: "No contados",
     allFights:
       "Los Kills ganados cuentan cada combate del tramo elegido, atacando o defendiendo, incluso después de la hora del evento.",
     presets: "Tramos rápidos",

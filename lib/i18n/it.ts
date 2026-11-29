@@ -187,6 +187,7 @@ export const itIT = {
     previous: "Precedente",
     next: "Successiva",
     notCounted: "{n} non conteggiati: sono usciti o entrati tra le due letture.",
+    left: "Non conteggiati",
     allFights:
       "Le Kills guadagnate contano ogni combattimento nell’intervallo scelto, in attacco o in difesa, anche dopo l’ora dell’evento stesso.",
     presets: "Intervalli rapidi",

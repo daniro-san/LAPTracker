@@ -3,7 +3,7 @@
 // The alliance page's member list while it sorts by kills over a chosen range (Kills by time, 2026-11-28):
 // compact rows, `place · name · kills gained · kills at the later reading`, the place from the list's own
 // order. Members missing from one of the two readings follow under "Not in both reads", with no number (with
-// several event windows under "No data": their kills can be unknown too).
+// several event windows under "Not counted", which gives no reason: there can be others).
 import Link from "next/link";
 
 import type { Dictionary } from "@/lib/copy";
@@ -92,9 +92,7 @@ export function RangeMembers({
       )}
       {unpaired.length > 0 && (
         <>
-          <h3 className="mt-4 font-subhead text-display-sm">
-            {several ? copy.fresh.missing : c.unpaired}
-          </h3>
+          <h3 className="mt-4 font-subhead text-display-sm">{several ? c.left : c.unpaired}</h3>
           <ul className="mt-1 divide-y divide-rule">
             {unpaired.map((m) => (
               <li key={m.uid} className="flex min-h-11 items-center justify-between gap-2">

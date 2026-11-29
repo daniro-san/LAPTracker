@@ -31,7 +31,6 @@ import { Pulse } from "./LivePulse";
 import { PlayerDays } from "./PlayerDays";
 import { PlayerThroughEvent } from "./PlayerThroughEvent";
 import { PulseSplit } from "./PulseSplit";
-import { RangeMembers } from "./RangeMembers";
 import { seedWindows, still, viewsFor, type Options } from "./window-gap.test-helpers";
 
 let db: Db;
@@ -73,18 +72,18 @@ describe("Kills by time", () => {
   };
   const noKills = times.flatMap((t) => [`${t}:11`, `${t}:12`]);
 
-  it("counts only alliances with someone ranked and names the rest, and says No data, not that people left", async () => {
+  it("counts only alliances with someone ranked and names the rest, and says Not counted, not that people left", async () => {
     const text = await server(await seed({ rosters: still, noKills }));
     expect(text).toContain(`${c.alliancesCounted} 1 1`);
     expect(text).toContain(fill(en.ledger.noTotal, { list: "[T1]" }));
-    expect(text).toContain(`${en.fresh.missing} (2)`);
+    expect(text).toContain(`${c.left} (2)`);
     expect(text).not.toContain(fill(c.notCounted, { n: 2 }));
     await truncateAll(db);
     const one = await server(
       await seed({ rosters: (t) => ({ 1: t === "02:45" ? [11] : [11, 12] }), oneWindow: true }),
     );
     expect(one).toContain(fill(c.notCounted, { n: 1 }));
-    expect(one).not.toContain(en.fresh.missing);
+    expect(one).not.toContain(c.left);
   });
 
   it.each([true, false])(
@@ -94,23 +93,6 @@ describe("Kills by time", () => {
       const keys = (await rangeReads(db, id))?.map((r) => r.key) ?? [];
       const ends = { kills_from: keys[0] ?? "", kills_to: keys[1] ?? "" };
       expect((await server(id, ends)).includes(c.allFights)).toBe(one);
-      const rows = [{ uid: 11, name: "11", kills: 1, total: 2, place: 1 }];
-      const data = { rows, unpaired: [{ uid: 12, name: "12" }], total: 1 };
-      const members = await textIn(
-        createElement(RangeMembers, {
-          data: one ? data : { ...data, several: true },
-          toLabel: "02:45",
-          sort: "kills",
-          desc: true,
-          name: "",
-          copy: en,
-        }),
-      );
-      expect(members.includes(c.allFights)).toBe(one);
-      expect(members.includes(fill(c.notCounted, { n: 1 }))).toBe(one);
-      expect(members.includes(c.unpaired)).toBe(one);
-      expect(members.includes(`${en.fresh.missing} (1)`)).toBe(!one);
-      expect(members.split(en.fresh.missing)).toHaveLength(one ? 1 : 3);
     },
   );
 });
@@ -191,15 +173,17 @@ it("counts in compare's totals every alliance its kills leave out, once", async 
   // Of 5 alliances, 3 have a total in both events. One of these has unknown kills, so 2 are in the kills.
   const event = { eventAtUtc: new Date("2026-11-28T14:00:00Z") };
   const side = { power: 1, kills: 1, members: 0, openingPower: 1, openingKills: 1 };
-  const text = (several: object, noKills: object) => {
+  const text = (several: object, noKills: object, first: object = {}) => {
     const totals = { counted: 3, of: 5, a: side, b: side, ...noKills };
-    const data = { a: event, b: { ...event, ...several }, totals };
+    const data = { a: { ...event, ...first }, b: { ...event, ...several }, totals };
     const props = { data, clock, copy: en } as unknown as ComponentProps<typeof CompareTotals>;
     return textIn(createElement(CompareTotals, props));
   };
   const out = (list: number) => fill(en.ledger.noTotal, { list });
   expect(await text({ several: true }, { noKills: 1 })).toContain(out(3));
   expect(await text({ several: true }, {})).toContain(out(2));
+  // The other way round: the first event has several windows and the second has one.
+  expect(await text({}, { noKills: 1 }, { several: true })).toContain(out(3));
   expect(await text({}, {})).not.toContain(out(2));
 });
 
@@ -228,6 +212,13 @@ describe("the alliances the live views leave out", () => {
     expect(await textIn(section)).toContain(fill(en.ledger.noTotal, { list: "[T3] Third" }));
     const rows = await progressRows(db, id);
     expect(rows.filter((r) => r.listed).length).toBe(1);
+  });
+
+  it("include one that was read but is not in the event's list", async () => {
+    // Alliance 2's kills are never known, so it is left out.
+    const id = await seed({ rosters: still, noKills: times.map((t) => `${t}:21`), listed: [1] });
+    expect((await progressOf(id, "15:30"))?.noTotal).toEqual([2]);
+    expect((await clockOf(id))?.noTotal).toEqual([2]);
   });
 
   it("are not guessed before the list is set, nor listed with one window", async () => {

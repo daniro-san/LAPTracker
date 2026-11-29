@@ -175,6 +175,7 @@ export const zhCN = {
     alliancesCounted: "计入的联盟",
     unpaired: "不在两次读取中",
     notCounted: "{n} 人未计入：他们在两次读取之间离开或加入。",
+    left: "未计入",
     allFights:
       "获得的 Kills 计入所选范围内的每一场战斗，无论进攻还是防守，包括活动自身时间之后的战斗。",
     presets: "快捷范围",

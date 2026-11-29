@@ -175,6 +175,7 @@ export const tr = {
     alliancesCounted: "Sayılan ittifaklar",
     unpaired: "İki okumanın birinde yok",
     notCounted: "{n} sayılmadı: iki okuma arasında katıldılar ya da ayrıldılar.",
+    left: "Sayılmayanlar",
     allFights:
       "Kazanılan Kills, seçilen aralıktaki her savaşı sayar, saldırırken ya da savunurken; etkinliğin kendi saatinden sonrakiler dahil.",
     presets: "Hızlı aralıklar",

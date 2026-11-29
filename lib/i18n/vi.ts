@@ -171,6 +171,7 @@ export const vi = {
     alliancesCounted: "Liên minh được tính",
     unpaired: "Không có ở cả hai lần đọc",
     notCounted: "{n} không được tính: họ rời đi hoặc vào giữa hai lần đọc.",
+    left: "Không tính",
     allFights:
       "Tiêu diệt tăng tính mọi trận trong khoảng đã chọn, dù tấn công hay phòng thủ, kể cả sau giờ của chính sự kiện.",
     presets: "Khoảng nhanh",

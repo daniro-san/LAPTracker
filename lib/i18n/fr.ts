@@ -177,6 +177,7 @@ export const fr = {
     alliancesCounted: "Alliances comptées",
     unpaired: "Pas dans les deux relevés",
     notCounted: "{n} non comptés : partis ou arrivés entre les deux relevés.",
+    left: "Non comptés",
     allFights:
       "Les Kills gagnés comptent chaque combat de la plage choisie, à l’attaque ou à la défense, y compris après l’heure de l’événement.",
     presets: "Plages rapides",

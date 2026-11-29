@@ -174,6 +174,7 @@ export const nl = {
     alliancesCounted: "Allianties geteld",
     unpaired: "Niet in beide metingen",
     notCounted: "{n} niet geteld: ze zijn weg of erbij gekomen tussen de twee metingen.",
+    left: "Niet geteld",
     allFights:
       "Kills gewonnen telt elk gevecht in het gekozen bereik, aanvallend of verdedigend, ook na het eigen tijdstip van het event.",
     presets: "Snelkeuze",

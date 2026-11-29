@@ -145,10 +145,10 @@ export function Figures({ items }: { items: readonly (readonly [string, number |
   );
 }
 
-/** How many members are not counted and why; with several windows their kills can be unknown (D15), so it
- * gives no reason. */
+/** How many members are not counted and why; with several windows there can be other reasons (D15), so it
+ * gives none. */
 export const notCountedText = (n: number, several: boolean, copy: Dictionary) =>
-  several ? `${copy.fresh.missing} (${n})` : fill(copy.killsRange.notCounted, { n });
+  several ? `${copy.killsRange.left} (${n})` : fill(copy.killsRange.notCounted, { n });
 
 /** Muted lines under the totals: how many members are not counted, and, for a range other than Start to
  * End, that its kills count every fight in it (not with several windows, where the gap does not count). */
