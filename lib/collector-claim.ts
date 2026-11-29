@@ -5,11 +5,12 @@ import type { Phase, Repo, RunClaim, SnapshotRow } from "./repo";
 
 /** The run did not start: the snapshot is complete (pass force), another run holds it, or it has
  * stale rows and the caller has not said whether to read them again (D63), or a sample's slot already
- * has its row ("taken", D69). "lost": it did start, but another run took the snapshot over (issue 951). */
+ * has its row ("taken", D69), or a forced or `stale=1` re-run waited too long for the lock and changed
+ * nothing ("waited", D43). "lost": it did start, but another run took the snapshot over (issue 951). */
 export class RunRefusedError extends Error {
   override name = "RunRefusedError";
   constructor(
-    readonly reason: "complete" | "running" | "no-event" | "stale" | "taken" | "lost",
+    readonly reason: "complete" | "running" | "no-event" | "stale" | "taken" | "lost" | "waited",
     /** For "stale": how many rows are stale. */
     readonly staleCount?: number,
   ) {
@@ -40,6 +41,31 @@ async function refuseWhileStale(
 const claimTime = (now: Date, existing: SnapshotRow | null) =>
   existing ? new Date(Math.max(now.getTime(), existing.startedAt.getTime() + 1)) : now;
 
+/** A re-run that deletes saved rows before it reads, forced or `stale=1`: refused after a long wait (D43, owner
+ * 2026-11-29). First runs and other re-runs are not. */
+const guardedRun = (
+  existing: SnapshotRow | null,
+  options: { force: boolean; stale: boolean | undefined },
+) => existing !== null && (options.force || options.stale === true);
+
+/** Why the claim's statement claimed nothing. A guarded re-run whose row is still the one it read was refused
+ * only by its wait ("waited"): every claim sets a new `started_at`, so a row that matches was never claimed
+ * since. Otherwise another run got there first ("running"). */
+async function refusedClaim(
+  deps: ClaimDeps,
+  existing: SnapshotRow | null,
+  guarded: boolean,
+  ...at: Parameters<Repo["findSnapshot"]>
+): Promise<RunRefusedError> {
+  if (!guarded || existing === null) return new RunRefusedError("running");
+  const row = await deps.repo.findSnapshot(...at);
+  const same =
+    row?.id === existing.id &&
+    row.status === existing.status &&
+    row.startedAt.getTime() === existing.startedAt.getTime();
+  return new RunRefusedError(same ? "waited" : "running");
+}
+
 /** `stale`: true reads the stale rows again, false keeps them, undefined refuses while any exist.
  * `window`: the event window whose phase this is (D160). */
 export async function claim(
@@ -57,8 +83,9 @@ export async function claim(
   if (existing?.status === "running" && live) throw new RunRefusedError("running");
   await refuseWhileStale(deps, existing, options);
   const startedAt = claimTime(now, existing);
-  const id = await deps.repo.startSnapshot(eventId, phase, startedAt, existing, window);
-  if (id === null) throw new RunRefusedError("running");
+  const guarded = guardedRun(existing, options);
+  const id = await deps.repo.startSnapshot(eventId, phase, startedAt, existing, window, guarded);
+  if (id === null) throw await refusedClaim(deps, existing, guarded, eventId, phase, window);
   const claimed = { id, startedAt };
   // A forced run reads the whole snapshot again. Any other re-run (partial, failed, or left running)
   // drops the failed rows (D62), and the stale ones when asked (D63), and reads those alliances again.

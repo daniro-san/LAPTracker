@@ -46,6 +46,18 @@ const CLAIM_LOCK = 951;
 export const takeoverLock = (snapshotId: number) =>
   sql`(select pg_advisory_xact_lock(${CLAIM_LOCK}::int, ${snapshotId}::int)) is not null`;
 
+/** The longest a forced or `stale=1` re-run may wait for the lock (D43, owner 2026-11-29). */
+export const FORCED_WAIT_MS = 40_000;
+
+/**
+ * A forced or `stale=1` takeover's condition (D43, owner 2026-11-29): `takeoverLock`, then false when it waited
+ * more than FORCED_WAIT_MS for it, so the statement changes nothing and its re-run deletes no saved row. A CASE,
+ * because Postgres promises no order between AND's terms: the time is read only after the lock. Both times are
+ * the database's: the statement's start and now. Every other check after the wait joins the THEN with AND.
+ */
+export const guardedTakeoverLock = (snapshotId: number) =>
+  sql`case when (select pg_advisory_xact_lock(${CLAIM_LOCK}::int, ${snapshotId}::int)) is not null then clock_timestamp() - statement_timestamp() <= ${FORCED_WAIT_MS}::int * interval '1 millisecond' else false end`;
+
 /** The row while `claim` holds it. */
 export const claimedRow = (claim: RunClaim) =>
   and(eq(snapshots.id, claim.id), eq(snapshots.startedAt, claim.startedAt));

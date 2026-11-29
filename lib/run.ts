@@ -59,6 +59,7 @@ const REFUSALS = {
   "event-started": { status: 409, code: "event_started" },
   taken: { status: 409, code: "sample_taken" },
   lost: { status: 409, code: "snapshot_taken_over" },
+  waited: { status: 409, code: "snapshot_waited_too_long" },
 } as const;
 
 /** The collector threw past its own handling: the claimed row is closed as failed, with 0 calls
@@ -171,9 +172,16 @@ async function collect(
   let claimedAt = ctx.now();
   const claiming: Repo = {
     ...repo,
-    startSnapshot: async (eventId, p, startedAt, expected, window) => {
+    startSnapshot: async (eventId, p, startedAt, expected, window, guarded) => {
       claimedAt = startedAt;
-      return (claimedId = await repo.startSnapshot(eventId, p, startedAt, expected, window));
+      return (claimedId = await repo.startSnapshot(
+        eventId,
+        p,
+        startedAt,
+        expected,
+        window,
+        guarded,
+      ));
     },
     startSample: async (eventId, slotAt, startedAt, window) => {
       claimedAt = startedAt;
