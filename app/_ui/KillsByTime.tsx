@@ -1,10 +1,9 @@
 // Kills by time (officers' ask, 2026-11-28): members ranked by kills gained between two of an event's
 // readings, its Start, a 15-minute sample or its End. The event page shows every tracked alliance's members
 // in one list, 50 a page with a name search (`ServerKillsByTime`); the alliance page's member list takes the
-// same range while it sorts by kills (`memberRange` in app/_ui/member-range.ts, MembersExplorer). The URL holds the range
-// (`?kills_from=…&kills_to=…`), checked against the event's readings (`pickRange`); anything else reads
-// Start to End. The lists' links are not prefetched: each choice draws new rows, and their prefetches cost
-// more reads than the choice (issue 939).
+// same range while it sorts by kills (`memberRange` in app/_ui/member-range.ts, MembersExplorer). The URL holds
+// the range (`?kills_from=…&kills_to=…`), checked against the event's readings (`pickRange`); anything else
+// reads Start to End. Links are not prefetched: their prefetches cost more reads than a choice (issue 939).
 import Link from "next/link";
 
 import { buttonClass } from "@/lib/brand/components/Button";
@@ -27,13 +26,13 @@ import { fill } from "@/lib/words";
 import { CoverageNote } from "./CoverageNote";
 import { loadSoFar } from "./event-page";
 import type { Clock } from "./format";
-import { InPlaceLink, QueryForm, SubmitDot } from "./InPlace";
+import { QueryForm, SubmitDot } from "./InPlace";
 import { lateStartNotes } from "./kills-context";
 import { choiceOf, kvkOf } from "./kills-range-choice";
 import { MEMBERS_ID } from "./member-views";
 import { MightChange, Num } from "./Num";
 import { sharedEventAllianceLabels, sharedKillsRange, sharedRangeReads } from "./public-reads";
-import { Figures, notCountedText, RangeForm, RangeNotes } from "./RangeForm";
+import { Figures, notCountedText, RangeForm, RangeNotes, RangePager } from "./RangeForm";
 import { LABEL } from "./StatTable";
 
 export const KILLS_BY_TIME_ID = "kills-by-time";
@@ -118,46 +117,6 @@ function ServerRows({
         </li>
       ))}
     </ol>
-  );
-}
-
-function Pager({
-  page,
-  pages,
-  href,
-  copy,
-}: {
-  page: number;
-  pages: number;
-  href: (n: number) => string;
-  copy: Dictionary;
-}) {
-  if (pages < 2) return null;
-  const c = copy.killsRange;
-  const step = (disabled: boolean) =>
-    `inline-flex min-h-11 min-w-11 items-center px-2 ${disabled ? "text-ink/70" : "text-link"}`;
-  return (
-    <nav className="mt-2 flex items-center justify-between gap-2 text-sm">
-      <InPlaceLink
-        href={href(Math.max(1, page - 1))}
-        disabled={page === 1}
-        className={step(page === 1)}
-      >
-        <span aria-hidden="true">‹&nbsp;</span>
-        {c.previous}
-      </InPlaceLink>
-      <span className="tabular-nums" role="status">
-        {fill(c.page, { page, pages })}
-      </span>
-      <InPlaceLink
-        href={href(Math.min(pages, page + 1))}
-        disabled={page === pages}
-        className={step(page === pages)}
-      >
-        {c.next}
-        <span aria-hidden="true">&nbsp;›</span>
-      </InPlaceLink>
-    </nav>
   );
 }
 
@@ -369,7 +328,18 @@ function ServerFigures({
   );
 }
 
-/** The event page's section: every tracked alliance's members; nothing until the event has two readings. */
+/** What a new range, search or page says to a screen reader, and the choice it is said for. */
+function saidOf(
+  { matches, page, pages }: ReturnType<typeof rangePage>,
+  of: string[],
+  span: string,
+  copy: Dictionary,
+) {
+  const c = copy.killsRange;
+  const text = pages > 1 ? `${span} · ${fill(c.page, { page, pages })}` : span;
+  return { of: of.join(" "), text: matches === 0 ? c.noMatch : text };
+}
+
 export async function ServerKillsByTime({
   eventId,
   path,
@@ -411,7 +381,12 @@ export async function ServerKillsByTime({
       </h2>
       <div className="drawn-card max-w-2xl px-3 py-3 sm:px-4">
         <p className="mb-2 text-sm">{c.intro}</p>
-        <RangeForm choice={choice} action={`${path}#${KILLS_BY_TIME_ID}`} copy={copy} />
+        <RangeForm
+          choice={choice}
+          action={`${path}#${KILLS_BY_TIME_ID}`}
+          said={saidOf(shown, [keys.from, keys.to, q, String(shown.page)], choice.span, copy)}
+          copy={copy}
+        />
         <Covered {...{ data, eventId, reads, range, path, labelOf, copy }} />
         <ServerFigures data={data} out={out} copy={copy} />
         <RangeNotes unpaired={0} isDefault={choice.isDefault} several={several} copy={copy} />
@@ -427,7 +402,7 @@ export async function ServerKillsByTime({
         ) : (
           <ServerRows rows={shown.rows} eventId={eventId} range={keys} copy={copy} />
         )}
-        <Pager page={shown.page} pages={shown.pages} href={pageHref} copy={copy} />
+        <RangePager page={shown.page} pages={shown.pages} href={pageHref} copy={copy} />
         <Unpaired data={data} several={several || data.gains !== undefined} copy={copy} />
         <Unread data={data} eventId={eventId} range={keys} copy={copy} />
       </div>

@@ -4,11 +4,13 @@
 // server-wide list (server) and the alliance page's member list (client); no hooks. `Figures` is the two
 // views' one row of totals, `RangeNotes` the lines under it. A quick range and the form's button carry
 // `data-view-control`, so a tap counts as `public_view_changed` (issue 1064; app/_ui/PostHogAnalytics.tsx).
+// `RangePager` is the server list's pages (issue 939).
 import { buttonClass } from "@/lib/brand/components/Button";
 import type { Dictionary } from "@/lib/copy";
 import { RANGE_PARAMS } from "@/lib/queries/kills-range-params";
 import { fill } from "@/lib/words";
 
+import { Announce } from "./Announce";
 import { AsOf } from "./AsOf";
 import { InPlaceLink, QueryForm, SubmitDot } from "./InPlace";
 import { Num } from "./Num";
@@ -85,9 +87,12 @@ export function RangeForm({
   choice,
   action,
   keep = {},
+  said,
   copy,
 }: {
   choice: RangeChoice;
+  /** What a change of the range says (`Announce`), by default the range. */
+  said?: { of: string; text: string };
   /** The page's path and the anchor to land on. */
   action: string;
   /** Other params the page keeps across a submit (the member list's sort). */
@@ -131,6 +136,7 @@ export function RangeForm({
           <SubmitDot />
         </button>
       </QueryForm>
+      <Announce {...(said ?? { of: `${choice.from} ${choice.to}`, text: choice.span })} />
       {choice.soFar && <SoFarLine text={choice.soFar} />}
       <p className="mt-2 text-sm tabular-nums">{choice.span}</p>
       <AsOf text={choice.tracker ?? null} />
@@ -196,5 +202,44 @@ export function RangeNotes({
         <p className="mt-1 text-sm text-ink/70">{copy.killsRange.allFights}</p>
       )}
     </>
+  );
+}
+
+/** The server list's pages: in place, and the last page's Next stays a link so it keeps the focus. */
+export function RangePager({
+  page,
+  pages,
+  href,
+  copy,
+}: {
+  page: number;
+  pages: number;
+  href: (n: number) => string;
+  copy: Dictionary;
+}) {
+  const c = copy.killsRange;
+  if (pages < 2) return null;
+  const step = (disabled: boolean) =>
+    `inline-flex min-h-11 min-w-11 items-center px-2 ${disabled ? "text-ink/70" : "text-link"}`;
+  return (
+    <nav className="mt-2 flex items-center justify-between gap-2 text-sm">
+      <InPlaceLink
+        href={href(Math.max(1, page - 1))}
+        disabled={page === 1}
+        className={step(page === 1)}
+      >
+        <span aria-hidden="true">‹&nbsp;</span>
+        {c.previous}
+      </InPlaceLink>
+      <span className="tabular-nums">{fill(c.page, { page, pages })}</span>
+      <InPlaceLink
+        href={href(Math.min(pages, page + 1))}
+        disabled={page === pages}
+        className={step(page === pages)}
+      >
+        {c.next}
+        <span aria-hidden="true">&nbsp;›</span>
+      </InPlaceLink>
+    </nav>
   );
 }

@@ -12,6 +12,7 @@ import type { ThroughLine, ThroughReading } from "@/lib/queries";
 import { trackerTimes } from "@/lib/tracker-time";
 import { fill } from "@/lib/words";
 
+import { Announce } from "./Announce";
 import { compact, signOf, type Clock } from "./format";
 import { QueryForm, SubmitDot } from "./InPlace";
 import { Delta, Num } from "./Num";
@@ -170,6 +171,32 @@ function biggestKills(lines: ThroughLine[]) {
   return best;
 }
 
+/** "Biggest rise: +1.2K kills, −30K might, 12:00 to 12:15", or nothing. */
+function Biggest({
+  lines,
+  clock,
+  locale,
+  copy,
+}: {
+  lines: ThroughLine[];
+  clock: Clock;
+  locale: string;
+  copy: Dictionary;
+}) {
+  const biggest = biggestKills(lines);
+  if (!biggest) return null;
+  return (
+    <p className="mb-2 text-sm">
+      {fill(copy.history.throughBiggest, {
+        kills: signed(biggest.dKills, locale),
+        might: signed(biggest.dMight, locale),
+        from: clock.hhmm(biggest.since),
+        to: clock.hhmm(biggest.at),
+      })}
+    </p>
+  );
+}
+
 export function PlayerThroughEvent({
   uid,
   options,
@@ -198,7 +225,7 @@ export function PlayerThroughEvent({
   copy: Dictionary;
 }) {
   const h = copy.history;
-  const biggest = biggestKills(lines);
+  const shown = options.find((o) => o.id === selected)?.label ?? "";
   return (
     <section id="through" className="mt-8 scroll-mt-20">
       <h2 className="mb-1 font-subhead text-display-md">{h.throughTitle}</h2>
@@ -207,18 +234,10 @@ export function PlayerThroughEvent({
         <EventPicker uid={uid} options={options} selected={selected} keep={keep} copy={copy} />
       )}
       {/* The picker can already hold another choice. */}
-      <p className="mb-2 font-medium">{options.find((o) => o.id === selected)?.label}</p>
+      <p className="mb-2 font-medium">{shown}</p>
+      <Announce of={String(selected)} text={shown} />
       {live}
-      {biggest && (
-        <p className="mb-2 text-sm">
-          {fill(h.throughBiggest, {
-            kills: signed(biggest.dKills, locale),
-            might: signed(biggest.dMight, locale),
-            from: clock.hhmm(biggest.since),
-            to: clock.hhmm(biggest.at),
-          })}
-        </p>
-      )}
+      <Biggest {...{ lines, clock, locale, copy }} />
       <div className="drawn-card sm:max-w-xl">
         <div className={`${ROW} border-b border-rule px-3 ${LABEL}`}>
           {/* "Time (ST)" on the server's clock, short enough not to wrap at 360 px. */}
