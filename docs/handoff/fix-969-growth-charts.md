@@ -62,4 +62,4 @@ All data is invented. No upstream or `/api/quota` call was made.
 
 What was missing from the task prompt? Whether comment item 6 (the summary) belonged to item 1; I kept to items 1–4.
 
-PR: (added by the orchestrator)
+https://github.com/daniro-san/LAPTracker/pull/1011
