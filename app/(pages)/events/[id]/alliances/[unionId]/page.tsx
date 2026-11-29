@@ -19,6 +19,7 @@ import { EventMembers } from "@/app/_ui/EventMembers";
 import { AllianceResults } from "@/app/_ui/EventResults";
 import { ExactToggle } from "@/app/_ui/ExactToggle";
 import { allianceLabel, type Clock } from "@/app/_ui/format";
+import { JumpLink } from "@/app/_ui/JumpLink";
 import { KeepPlace } from "@/app/_ui/KeepPlace";
 import {
   killsContextOf,
@@ -341,12 +342,12 @@ function Title({
         <MyAllianceToggle unionId={unionId} />
         <ExactToggle />
         {history.length > 0 && (
-          <a
-            href={`#${ACROSS_ID}`}
+          <JumpLink
+            id={ACROSS_ID}
             className="text-link inline-flex min-h-11 items-center px-2 text-sm font-medium"
           >
             {copy.ledger.acrossEvents} <span aria-hidden="true">&nbsp;↓</span>
-          </a>
+          </JumpLink>
         )}
         <AllianceLinks unionId={unionId} copy={copy} />
       </div>

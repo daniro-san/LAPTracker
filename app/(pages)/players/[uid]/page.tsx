@@ -16,6 +16,7 @@ import { ExactToggle } from "@/app/_ui/ExactToggle";
 import { allianceLabel, type Clock } from "@/app/_ui/format";
 import { rangeOf } from "@/app/_ui/growth";
 import { GrowthCard } from "@/app/_ui/GrowthCard";
+import { JumpLink } from "@/app/_ui/JumpLink";
 import { KeepPlace } from "@/app/_ui/KeepPlace";
 import { cardText, playerCard } from "@/app/_ui/link-card-facts";
 import { LivePage } from "@/app/_ui/LivePage";
@@ -305,9 +306,12 @@ function Head({ data, clock, copy }: { data: Loaded; clock: Clock; copy: Diction
 
 /** Down to "Through the event", below the growth card and the History cards (issue 939). */
 const ThroughLink = ({ copy }: { copy: Dictionary }) => (
-  <a href="#through" className="text-link inline-flex min-h-11 items-center text-sm font-medium">
+  <JumpLink
+    id="through"
+    className="text-link inline-flex min-h-11 items-center text-sm font-medium"
+  >
     {copy.history.throughTitle} <span aria-hidden="true">&nbsp;↓</span>
-  </a>
+  </JumpLink>
 );
 
 export default async function PlayerPage({

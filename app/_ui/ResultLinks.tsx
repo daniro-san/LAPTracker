@@ -3,6 +3,8 @@
 // title. A link within this page ends in ↓, one to another page in ›. Only sections the page has.
 import Link from "next/link";
 
+import { JumpLink } from "./JumpLink";
+
 export interface ResultLink {
   /** `#id` on this page; this page with another filter (`here`); or another page's address. */
   href: string;
@@ -26,10 +28,10 @@ export function ResultLinks({ title, links }: { title: string; links: readonly R
         {links.map(({ href, label, here }) => (
           <li key={href}>
             {href.startsWith("#") ? (
-              <a href={href} className={CHIP}>
+              <JumpLink id={href.slice(1)} className={CHIP}>
                 <span className="min-w-0">{label}</span>
                 <span aria-hidden="true">↓</span>
-              </a>
+              </JumpLink>
             ) : (
               <Link href={href} prefetch={false} className={CHIP}>
                 <span className="min-w-0">{label}</span>

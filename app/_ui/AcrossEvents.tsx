@@ -20,6 +20,7 @@ import {
   onTwoDays,
   type Clock,
 } from "./format";
+import { JumpLink } from "./JumpLink";
 import { requestCopy } from "./locale";
 import { LABEL, StatTable, type StatMetric, type StatRow } from "./StatTable";
 import { FreshDots } from "./Status";
@@ -201,12 +202,12 @@ export async function AcrossEvents({
     <section id={ACROSS_ID} className="mt-8 scroll-mt-20">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3">
         <h2 className="font-subhead text-display-md">{l.acrossEvents}</h2>
-        <a
-          href={`#${TITLE_ID}`}
+        <JumpLink
+          id={TITLE_ID}
           className="text-link inline-flex min-h-11 items-center px-2 text-sm font-medium"
         >
           {l.toTop} <span aria-hidden="true">&nbsp;↑</span>
-        </a>
+        </JumpLink>
       </div>
       {table(rows.slice(0, SHOWN))}
       {rows.length > SHOWN && (
