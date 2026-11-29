@@ -29,13 +29,16 @@ Size S: it restores what CLAUDE.md's privacy rules already ask for. It adds no d
 - **What reads database errors.** `databaseDown`, `codeOnly`, the two `23505` checks (`lib/repo/player-links.ts` and `lib/repo/trash.ts`), `DataUnavailableError`, `describe`, `appErrorDetail` and `push`. Before the two changed tests were updated, a run of the tests that cover most of them had 194 tests. Only those two failed, because they expected Drizzle's old text.
 - **Breaking the rules on purpose.** 19 breaks of the new rules were all caught. Each file was restored, and its SHA-256 matched.
 - **With #959 (`c8302634`).** A throwaway merge had no conflict. Its 17 Postgres tests passed (2 connections, the real driver), and so did 91 other tests.
-- **Production builds, search cost, `pnpm check` and full e2e** are reported in the PR, with the commit each one ran on.
+- **Production builds made by the e2e setup**, on dev `f54cf68e` and on `5b86af7a`, with invented values and a local database. Failed queries in pages, route handlers and background refreshes of cached reads were searched for in the server's whole output, in either letter case. On dev, the invented values appeared in Next's own lines. On the fix, none appeared, and the fixed label (`Database query failed: <operation> <tables> (<code>)`) did, in Next's line and in ours. A background refresh that hit "not kept" printed no rows on the fix, for both caches.
+- **Search cost** on those two builds, with 120,000 invented member rows. Searches that match many names: on dev, with repeated texts served from the cache, p50 14 ms with 1 at a time and 151 ms with 20 at once; on the fix, 129 ms and 766 ms. New texts that match nothing: dev 44 ms and 268 ms, fix 40 ms and 183 ms. Every search is now a database read.
+- **`pnpm check`** on the final commit; full e2e is left to CI.
 
 ## Open issues
 
 - **This covers failed queries and the two caches' own error.** Other errors can still hold text. Issue 979 covers them.
 - **Errors outside a query** (for example, when a transaction cannot open a connection) are still the driver's own.
-- **A rollback to a version before this one brings the old behaviour back.** Prefer fixing forward.
+- **A rollback to a version before this one brings the old behaviour back**: failed queries' values in the server log again, and typed searches in cache keys. Prefer fixing forward.
+- **The request address is not covered.** A host's request log can still keep a page's query string.
 - **Postgres messages are no longer in `app_errors` or PostHog for a failed query.** The operation, tables, code and stack are. Nothing changes rows that are already stored.
 - **The first failure after the release can appear as a new PostHog issue**, because its message is new.
 
