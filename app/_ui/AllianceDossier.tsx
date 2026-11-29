@@ -48,12 +48,12 @@ const membersText = (page: AlliancePage | null) => {
   return page.capacity === null ? page.members : `${page.members}/${page.capacity}`;
 };
 
-/** `#2` with the board's date under it. */
-function rankFact(board: Board, clock: Clock, copy: Dictionary): DossierFact {
+/** `#2` (`allianceHead`'s rank) with the board's date under it. */
+function rankFact(rank: number | null, board: Board, clock: Clock, copy: Dictionary): DossierFact {
   const label = copy.alliancePage.serverRank;
-  if (board?.powerRank == null) return { key: "rank", label, value: null };
+  if (rank === null || !board) return { key: "rank", label, value: null };
   const note = fill(copy.alliances.asOf, { date: clock.day(dayDate(board.day)) });
-  return { key: "rank", label, value: `#${board.powerRank}`, note };
+  return { key: "rank", label, value: `#${rank}`, note };
 }
 
 /**
@@ -74,13 +74,13 @@ export function allianceFacts(
   locale: string,
   copy: Dictionary,
 ): DossierFact[] {
-  const { might, members } = allianceHead(page, board);
+  const { might, members, rank } = allianceHead(page, board);
   return [
     { key: "server", label: copy.alliancePage.server, value: page?.server ?? null },
     leaderFact(page?.leader ?? null, locale, copy),
     { key: "might", label: copy.ledger.might, value: might === null ? null : <Num n={might} /> },
     { key: "members", label: copy.ledger.members, value: members },
-    rankFact(board, clock, copy),
+    rankFact(rank, board, clock, copy),
   ];
 }
 

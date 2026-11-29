@@ -122,7 +122,10 @@ export function alliancePageCard(
   return allianceHeadCard(label, [
     { label: copy.ledger.might, value: valueText(might, locale) },
     { label: copy.ledger.members, value: members === null ? "—" : String(members) },
-    { label: copy.alliancePage.serverRank, value: rankText(rank) },
+    {
+      label: copy.alliancePage.serverRank,
+      value: rank === null ? valueText(null, locale) : rankText(rank),
+    },
   ]);
 }
 

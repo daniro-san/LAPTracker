@@ -86,7 +86,7 @@ const load = cache(async (unionId: number) => {
   if (!rows) return null;
   const homeId = homeEvent(events, now, env.SNAPSHOT_WINDOW_MIN)?.id ?? null;
   const newest = events.find((e) => e.id === eventId);
-  return { ...rows, events, homeId, newest, details, statement, moves: moves ?? NO_MOVES };
+  return { ...rows, events, homeId, newest, details, lookup, statement, moves: moves ?? NO_MOVES };
 });
 
 const unionIdOf = async (params: Params) => {
@@ -109,7 +109,9 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const { label } = labelOf(data, unionId);
   const title = `${label} · ${copy.site.name}`;
   const facts = cardText(alliancePageCard(label, data.page, data.board, copy, locale));
-  return { title, ...cardPreview(`/img/card/alliance/${unionId}`, title, facts) };
+  // The picture's URL names today's lookup, the page's own cache key, so it shows the same read (#1010).
+  const url = `/img/card/alliance/${unionId}${data.lookup === null ? "" : `?l=${data.lookup}`}`;
+  return { title, ...cardPreview(url, title, facts) };
 }
 
 /** Might and members, one point per daily read, on one time axis. */

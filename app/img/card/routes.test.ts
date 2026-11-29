@@ -10,8 +10,9 @@ import type { Db } from "@/lib/db";
 import { openTestDb } from "@/lib/db.test-helpers";
 import type { LinkCard } from "@/lib/link-card";
 import { findBlockedKeys } from "@/lib/queries/blocked-keys";
+import { serverDay } from "@/lib/schedule";
 import { dailyRosters, events } from "@/lib/schema";
-import { allianceBoard } from "@/lib/schema-alliances";
+import { allianceBoard, allianceLookups } from "@/lib/schema-alliances";
 import { runTick } from "@/lib/tick";
 
 const holder = vi.hoisted(() => ({ ctx: null as AppContext | null, cards: [] as LinkCard[] }));
@@ -291,5 +292,39 @@ describe("each page's card shows that page's head (#1010)", () => {
     expect(cardText(event)).toMatch(
       /^Might 9\.00M \+3\.00M · Kills 300 0 · Members 3 0 · Rank #\d+$/,
     );
+  });
+
+  it("after a lookup, the alliance picture shows the lookup's read, as the head and the text do", async () => {
+    // The picture's entry is kept from before the lookup; the lookup stores a read and clears no cache.
+    holder.ctx?.publicCache.invalidate();
+    const plain = `/img/card/alliance/${unionId}`;
+    expect(lines(await drawn(routes.board(req(plain), with_({ unionId }))))[0]).toEqual([
+      "Might",
+      "7.30M",
+      undefined,
+    ]);
+    const now = new Date();
+    const today = serverDay(now, (holder.ctx as AppContext).env);
+    await dailyRead(today, now.toISOString(), 7_400_000);
+    await db.insert(allianceLookups).values({
+      unionId: UNION,
+      day: today,
+      claimedAt: new Date(now.getTime() - 5_000),
+      finishedAt: now,
+      status: "done",
+    });
+    const page = await pages.alliance({ params: Promise.resolve({ unionId }) });
+    const url = `${plain}?l=${now.getTime()}`;
+    const card = await drawn(routes.board(req(url), with_({ unionId })));
+    expect(lines(card)[0]).toEqual(["Might", "7.40M", undefined]);
+    expect(page.openGraph).toMatchObject({ images: [{ url }], description: cardText(card) });
+    // The URL without the lookup, or with a made-up one, is sent to the page's own, before anything is drawn.
+    for (const asked of [plain, `${plain}?l=123`, `${plain}?l=x`]) {
+      const res = await routes.board(req(asked), with_({ unionId }));
+      expect([res.status, res.headers.get("location")]).toEqual([
+        308,
+        `https://laptracker.test${url}`,
+      ]);
+    }
   });
 });
