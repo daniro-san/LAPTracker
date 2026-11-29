@@ -300,6 +300,12 @@ describe("Day by day", () => {
     },
   );
 
+  it("says only that a first End has nothing to compare", async () => {
+    const text = await days([end, sunday], [7]);
+    expect(text).toContain(en.history.first);
+    expect(text).not.toContain(note);
+  });
+
   it("keeps the change on another event's Start or End since this event's Start", async () => {
     const other = (at: string, phase: "before" | "after") => reading(at, 2_000_000, [8, phase]);
     const start2 = other("2026-12-12T02:00", "before");
