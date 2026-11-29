@@ -7,6 +7,7 @@ import { runAbandoned } from "../compute";
 import type { Db } from "../db";
 import { allianceSnapshots, events, snapshots } from "../schema";
 import { chainEvent, phaseColumn, phaseSnapshot, publicEvent } from "./visibility";
+import { readWindows, withGaps, type WindowReads } from "./window-gaps";
 import { unknownKills, withKnownKills } from "./windows";
 
 /**
@@ -63,6 +64,8 @@ const snapshotColumns = {
   finishedAt: snapshots.finishedAt,
 };
 
+/** The public events, newest first. `windowReads` (several windows only) is never shown or served: a page or
+ * response takes `withGaps` of it, so this list can be cached. */
 export async function listEvents(db: Db) {
   const rows = await db
     .select({
@@ -90,11 +93,20 @@ export async function listEvents(db: Db) {
           ),
         )
     : [];
+  const reads = await readWindows(db);
   return rows.map((e) => ({
     ...e,
     snapshots: phases.filter((s) => s.eventId === e.id).map(({ eventId: _, ...s }) => s),
+    ...(reads.has(e.id) && { windowReads: reads.get(e.id) as WindowReads }),
   }));
 }
+
+/** `listEvents` with each event's gaps at `now`, which is taken before the read. */
+export const listEventsAt = async (db: Db, now: Date, windowMin: number) =>
+  (await listEvents(db)).map((e) => withGaps(e, now, windowMin));
+
+/** An event as a page or response gets it. */
+export type ListedEvent = Awaited<ReturnType<typeof listEventsAt>>[number];
 
 export type EventSummary = Awaited<ReturnType<typeof listEvents>>[number];
 
@@ -170,6 +182,7 @@ export const severalWindows = (eventId: number | typeof events.id) =>
 export async function getEventDetail(db: Db, eventId: number) {
   const [found] = await db
     .select({
+      // Here, so a one-window event's detail needs no read of its windows.
       several: severalWindows(eventId),
       id: events.id,
       name: events.name,
@@ -217,6 +230,8 @@ export async function getEventDetail(db: Db, eventId: number) {
     ...(betweenIds.length > 0 && {
       between: betweenIds.map((id) => ({ id, alliances: alliancesOf(id) })),
     }),
+    // As in `listEvents`: never served.
+    ...(several && { windowReads: (await readWindows(db, eventId)).get(eventId) }),
   };
 }
 

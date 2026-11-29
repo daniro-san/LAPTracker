@@ -415,6 +415,8 @@
   "status.start": "e4bb9f1e",
   "status.end": "f4db1e48",
   "status.endAfter": "f4a97b57",
+  "status.windowsMissing": "cfa16e93",
+  "status.windowsPartial": "d7c69d9b",
   "upstream.title": "5aabd553",
   "upstream.body": "a1b85558",
   "upstream.lastFresh": "b83f68af",

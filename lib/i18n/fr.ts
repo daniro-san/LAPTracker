@@ -493,6 +493,10 @@ export const fr = {
     start: "Début",
     end: "Fin",
     endAfter: "après {time}",
+    windowsMissing:
+      "La fenêtre {n} n’a pas de Début ou de Fin utilisable. Ces chiffres ne couvrent pas tout l’événement.",
+    windowsPartial:
+      "Un relevé de la fenêtre {n} est incomplet ou a été interrompu. Certains chiffres peuvent être vides ou laisser de côté une partie de l’événement.",
   },
   upstream: {
     title: "Données du jeu en retard",

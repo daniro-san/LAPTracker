@@ -490,6 +490,10 @@ export const de = {
     start: "Beginn",
     end: "Ende",
     endAfter: "nach {time}",
+    windowsMissing:
+      "Event-Fenster {n} hat keinen brauchbaren Beginn oder kein brauchbares Ende. Diese Zahlen gelten nicht für das ganze Event.",
+    windowsPartial:
+      "Eine Messung im Event-Fenster {n} ist unvollständig oder wurde unterbrochen. Manche Zahlen können leer sein oder einen Teil des Events auslassen.",
   },
   upstream: {
     title: "Spieldaten verzögert",

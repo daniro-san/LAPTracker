@@ -18,6 +18,7 @@ import {
   type RowsOf,
 } from "@/lib/queries/fight-clock";
 import { eventProgressOf, progressRows } from "@/lib/queries/live";
+import { withGaps } from "@/lib/queries/window-gaps";
 
 import { comparisonRows } from "./event-rows";
 import { requestClock, requestCopy } from "./locale";
@@ -102,8 +103,11 @@ export const pulseOptions = (): PulseOptions => {
 /** The server fight clock's data (D86), once per request. Its rows come through the shared event cache. */
 export const loadFightClock = cache(async () => {
   const options = pulseOptions();
-  const data = await withPageDb((db) => getFightClock(db, getAppContext().now(), options));
-  return { ...data, everyMin: options.everyMin };
+  const { env, now: clock } = getAppContext();
+  const now = clock();
+  const data = await withPageDb((db) => getFightClock(db, now, options));
+  const events = data.events.map((e) => withGaps(e, now, env.SNAPSHOT_WINDOW_MIN));
+  return { ...data, events, everyMin: options.everyMin };
 });
 
 /** Events A and B of the compare page on their samples (D86), once per request. */

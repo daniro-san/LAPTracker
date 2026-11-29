@@ -140,7 +140,7 @@ function useResult() {
 /** The question a refused press asks before it is sent again: a done snapshot taken again with force
  * (D28), or a snapshot's stale rows read again, which costs a request each plus the quota check (D63).
  * The flags to send on yes; "stop" on no to the stale question; null when there is nothing to ask. */
-async function askAgain(
+export async function askAgain(
   body: Record<string, unknown>,
   ask: (text: string) => Promise<boolean>,
 ): Promise<{ force: boolean; stale: boolean } | "stop" | null> {

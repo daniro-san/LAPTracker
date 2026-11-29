@@ -111,10 +111,11 @@ export function createMemoryRepo(
   return {
     tables,
     getEvent: async (id) => tables.events.get(id) ?? null,
-    setFirstAllianceIds: async (id, ids, claim) => {
+    setFirstAllianceIds: async (id, ids, claim, window = 1) => {
       claimed(tables, claim);
       const event = tables.events.get(id);
-      if (event?.allianceIds.length === 0) event.allianceIds = [...ids];
+      const read = tables.snapshots.some((s) => s.eventId === id && rowsOf(s.id).length > 0);
+      if (event?.allianceIds.length === 0 && (window === 1 || !read)) event.allianceIds = [...ids];
       return event?.allianceIds ?? [];
     },
     // The memory repo keeps no window rows: every event is one window (D160).

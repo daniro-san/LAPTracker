@@ -492,6 +492,10 @@ export const idID = {
     start: "Awal",
     end: "Akhir",
     endAfter: "setelah {time}",
+    windowsMissing:
+      "Jendela {n} tidak punya Awal atau Akhir yang bisa dipakai. Angka ini tidak mencakup seluruh event.",
+    windowsPartial:
+      "Satu pembacaan di jendela {n} tidak lengkap atau terputus. Beberapa angka bisa kosong atau tidak mencakup sebagian event.",
   },
   upstream: {
     title: "Data game tertunda",

@@ -9,6 +9,7 @@ import {
   guardedTakeoverLock,
   takeoverLock,
   type RunClaim,
+  type TakeoverLimits,
 } from "./claim";
 import type { Phase, SnapshotPhase, SnapshotResult, SnapshotRow } from "./index";
 
@@ -59,7 +60,7 @@ export async function startSnapshot(
   startedAt: Date,
   expected: SnapshotRow | null,
   window = 1,
-  guarded = false,
+  guard?: TakeoverLimits,
 ): Promise<number | null> {
   // INVARIANT run.single-claim: two callers that read the same row cannot both claim it.
   const rows =
@@ -89,7 +90,7 @@ export async function startSnapshot(
               eq(snapshots.status, expected.status),
               eq(snapshots.startedAt, expected.startedAt),
               // Also when the run closed normally: it may still have a write waiting to commit.
-              guarded ? guardedTakeoverLock(expected.id) : takeoverLock(expected.id),
+              guard ? guardedTakeoverLock(expected.id, guard) : takeoverLock(expected.id),
             ),
           )
           .returning({ id: snapshots.id });
