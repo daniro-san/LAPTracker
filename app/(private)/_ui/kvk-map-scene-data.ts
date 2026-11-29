@@ -139,8 +139,11 @@ export function sceneWordsOf(map: KvkMap, t: WorkspaceDictionary, language: stri
   return {
     note: t["insights.map.note"],
     times: t["insights.map.times"],
-    updated: t["insights.map.updated"],
-    othersGone: t["insights.map.updated.others"],
+    notices: {
+      changed: t["insights.map.changed"],
+      notNewest: `${t["insights.map.changed"]} ${t["insights.map.changed.notNewest"]}`,
+      othersGone: `${t["insights.map.changed"]} ${t["insights.map.changed.othersGone"]}`,
+    },
     fit: t["insights.map.fit"],
     zoomIn: t["insights.map.zoomIn"],
     zoomOut: t["insights.map.zoomOut"],

@@ -13,7 +13,7 @@ import { Readout } from "@/app/_ui/charts/Readout";
 
 import { Caret } from "./InsightsSets";
 import type { CardModel, LegendRow, OpenModel, Picker } from "./kvk-map-card-data";
-import { checked, noticeOf, waitFor, whenDue, type AskPart } from "./kvk-map-live";
+import { checked, noticeOf, waitFor, whenDue, type AskPart, type Notice } from "./kvk-map-live";
 import { Castle, Group, House } from "./KvkMapArt";
 import { TimelineContext, type TimelineSource } from "./KvkMapControls";
 import { KvkMapScene } from "./KvkMapScene";
@@ -24,7 +24,7 @@ interface Live {
   model: OpenModel;
   failed: number;
   checking: boolean;
-  notice: string | null;
+  notice: Notice | null;
 }
 
 /** The model the server gave, or what a check made of it. A new one from the server (another KvK or reading
@@ -176,7 +176,7 @@ function Shown({
 }: {
   model: CardModel;
   live: Pick<TimelineSource, "check" | "checking">;
-  notice: string | null;
+  notice: Notice | null;
 }) {
   const { labels, list } = model;
   const { url, event } = model.scene.timeline;
@@ -193,7 +193,11 @@ function Shown({
           words={{ earlier: labels.stepPrev, later: labels.stepNext }}
         >
           <TimelineContext value={{ url, event, version: list.version, ...live }}>
-            <KvkMapScene data={model.scene} words={model.words} notice={notice} />
+            <KvkMapScene
+              data={model.scene}
+              words={model.words}
+              notice={notice && model.words.notices[notice]}
+            />
           </TimelineContext>
         </Readout>
       </figure>

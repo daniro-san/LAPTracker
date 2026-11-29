@@ -21,7 +21,7 @@ PR #936, issue #928, under D163 amendments 2026-11-28f (PR #938) and 2026-11-28g
   - **One reading, one set of data (N1)**: the list has a state for the KvK and for each reading (`stateOf`): its key, whether it is usable, `readAt`, the run's end and the id of its `alliance_snapshots` row. `found` says whether the reading asked for is there. The collector never changes a row; it deletes it and inserts another. So a new id also shows new data with the same time, and no full answer is read.
   - Only the list is replaced when every state is the same: the same KvK state and the same readings, in the same order (`sameStates`). Any difference loads the whole card, whichever reading is open, also when only a later reading was added (R1): an older reading's kills bands, filter words and people use the later readings too. If the card does not load, the old list, version and map all stay, so a timeline asked for from them is refused if the readings changed.
   - **What stays when the card loads again at the same reading**: the reading, zoom, layers, filter choices, the person in the readout, an open sheet and its scroll, Find and what was typed, open Filters and open lists of people with no marker, and the focus, as far as the new data allows. People are followed by uid, also when a name changes. While an open sheet's timeline is asked for again, its old rows are hidden but keep their height. Try again stays during the next request. At the KvK's End, the "Latest reading" link goes. If it had the focus, the reading picker gets it.
-  - **What cannot always stay**: a person's house if the new bands put them outside the filter (the readout and an open sheet stay); an open group list whose people no longer share one mark; and, when the open reading was the newest, the other alliances, which can also change Fit's scale. A line under the plot (`role="status"`) says these can change, and it says the alliances are gone when they are. It stays until another reading is opened. "No member on the map matches the filters" is now under the plot, because above it, it moved the plot by 72 px.
+  - **What cannot always stay**: a person's house if the new bands put them outside the filter (the readout and an open sheet stay); an open group list whose people no longer share one mark; and, when the open reading was the newest, the other alliances, which can also change Fit's scale. A line under the plot (`role="status"`) says that the map's data changed and what that can do. It is true for any change: a reading added, removed or stored again, a resumed run or the KvK's end. If the other alliances go, it also says they are no longer shown. It gives "no longer the newest reading" as the reason only when the open reading was the newest before and is not now. If the open reading becomes the newest again, that reason is removed. That the alliances are gone stays until they are shown again, another reading is opened, or the open reading goes. The rest stays until another reading is opened or the open reading goes. If that reading comes back, the line starts empty. "No member on the map matches the filters" is now under the plot, because above it, it moved the plot by 72 px.
   - When the open reading is gone, the card shows the notice and no places. When every reading is gone, the route answers 404 and the card does the same, and looks again every 5 minutes while the KvK was running. The map comes back when the reading does.
   - A timeline is asked for with the version of the list's readings (`versionOf`, a hash of the states). If the stored readings differ, the answer is 409 `changed`. The card then checks at once, also for a past KvK, and the timeline is asked for again.
   - **After a failed check (N4)**: the next one is after 60 s, then 2, 4, 8 and 15 minutes, and 15 from then on. The usual wait applies again after a check that works.
@@ -77,6 +77,14 @@ PR #936, issue #928, under D163 amendments 2026-11-28f (PR #938) and 2026-11-28g
 - At 360 px in French, the controls take two rows, because the words are longer. The map still fits.
 
 ## Verified
+
+**The status line (the short review of 2e12151a).** Where it differs from the lines below, this part is the newer one.
+
+- origin/dev (with #955 and #948) was merged in 01b28c29, with a merge commit and no conflict. The gates below ran on the merged code.
+- `noticeOf` now returns which line applies ("changed", "notNewest" or "othersGone"), and `kvk-map-scene-data.ts` makes the text. The first sentence no longer says that readings were added. The filter and group-list sentences now start with "If", because they are not used in every view, and kills groups are not shown at Start.
+- Three focused tests in `kvk-map-live.test.ts`, one per behaviour, were written first. They failed on the old code, but only because it returned text and not a value. So each old behaviour was put back on the new code: 7 of 7 cases made their test fail, and each file was put back byte for byte. These were the old first sentence in each language, the wrong reason, the reason kept after it stopped being true, the message dropped at the next update, and the message kept when the alliances were shown again.
+- Related tests: 131 files, 822 tests. `pnpm check`: 2,638 passed, 4 skipped. Both passed the first time, and no test timed out.
+- Not tested: the new text in Chrome, and the merged code in a browser or in the e2e suite. The `f936r1-notice-*` and `f936r1-pinned-*` screenshots show the old text, and the desk header before #948.
 
 **R1 (the review of 2629f0e8).** Where it differs from the lines below, this part is the newer one.
 
@@ -200,6 +208,8 @@ PR #936, issue #928, under D163 amendments 2026-11-28f (PR #938) and 2026-11-28g
 
 ## Next
 
+- **Find** shows 8 results. A new match can make the focused result the ninth one, so it is no longer shown and the focus is lost. Not fixed here.
+- **`kvkMapView`** reads the list of KvKs before the readings, in separate statements. If the End is stored in between, the card can briefly show the KvK's old state (running) with the new readings. This comes from the code and has not been reproduced. Not fixed here.
 - **Issue #929: places that must follow the new kills rule.** The kills rule is unchanged here. The review's list was checked against the code, and every name exists:
   - `lib/private/kvk-map-through.ts`: `clamped`, `changeAt`, `stepsOf`, `gainAt` and `newestGain` (both inside `throughOf`), and `medianOf`.
   - `lib/private/kvk-map.ts`: `bandOf`, and `hasGains` (a field set in `kvkMapOf`).

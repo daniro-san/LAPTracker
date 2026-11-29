@@ -377,7 +377,7 @@ describe("moving the map", () => {
     });
 
     it("says under the plot what may have changed", () => {
-      const said = t["insights.map.updated"];
+      const said = t["insights.map.changed"];
       const html = renderToStaticMarkup(
         createElement(SceneView, {
           ...after,
@@ -390,7 +390,7 @@ describe("moving the map", () => {
       expect(html.indexOf(t["insights.map.filter.none"])).toBeGreaterThan(
         html.indexOf("data-castle"),
       );
-      const line = html.indexOf(t["insights.map.updated"]);
+      const line = html.indexOf(t["insights.map.changed"]);
       expect(line).toBeGreaterThan(html.indexOf("Map squares:"));
       expect(html.slice(0, line)).toMatch(/<p role="status"[^>]*>$/);
       expect(html.indexOf("<details")).toBeGreaterThan(line);

@@ -6,7 +6,7 @@
 // open reading is gone there is no map. An answer that was replaced by a newer question is dropped.
 import type { TimelineRow } from "@/lib/private/kvk-map-words";
 
-import type { ListModel, MissingModel, OpenModel } from "./kvk-map-card-data";
+import type { CardModel, ListModel, MissingModel, OpenModel } from "./kvk-map-card-data";
 
 /** The shortest wait before a check. */
 const MIN_WAIT_MS = 15_000;
@@ -59,15 +59,24 @@ export async function checked(model: OpenModel, ask: AskPart): Promise<OpenModel
   return card === "gone" ? goneOf(model) : card;
 }
 
+/** The line under the plot: the map's data changed, and why the other alliances are not drawn any more: the
+ * open reading is no longer the newest, or a reason that is not known here. */
+export type Notice = "changed" | "notNewest" | "othersGone";
+
+const isNewest = ({ list: { readings } }: CardModel) =>
+  readings.chosen === readings.options.length - 1;
+
 /** What the page says after a check gave the open reading's map other data; null when it is not the same
- * reading. A check with nothing new keeps what was said (`said`). */
-export function noticeOf(before: OpenModel, after: OpenModel, said: string | null): string | null {
+ * reading. A check with nothing new keeps what was said (`said`). That the other alliances are gone stays
+ * until they are drawn again; its reason, only while it is true. */
+export function noticeOf(before: OpenModel, after: OpenModel, said: Notice | null): Notice | null {
   if (before.kind !== "map" || after.kind !== "map") return null;
   if (before.scene.reading !== after.scene.reading) return null;
   if (before.scene === after.scene) return said;
-  const { updated, othersGone } = after.words;
-  const gone = before.scene.clusters.length > 0 && after.scene.clusters.length === 0;
-  return gone ? `${updated} ${othersGone}` : updated;
+  if (after.scene.clusters.length > 0) return "changed";
+  if (before.scene.clusters.length > 0)
+    return isNewest(before) && !isNewest(after) ? "notNewest" : "othersGone";
+  return said === "notNewest" && isNewest(after) ? "othersGone" : (said ?? "changed");
 }
 
 /** Waits, then runs once; a hidden tab waits until it is seen. Returns the cleanup, which also stops the

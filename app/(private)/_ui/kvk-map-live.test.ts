@@ -4,6 +4,8 @@
 // The whole way through the route is in its own test.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { WORKSPACE_DICTIONARIES } from "@/lib/private/dictionary";
+
 import type { CardModel, ListModel } from "./kvk-map-card-data";
 import { askTimeline, checked, noticeOf, waitFor, whenDue, type AskPart } from "./kvk-map-live";
 
@@ -94,26 +96,55 @@ describe("a check for a new reading", () => {
 });
 
 describe("what the page says after a check", () => {
-  const shown = (reading: string, clusters: number[] = []) =>
+  /** The open reading's map: it is the newest unless a later one is stored; `others` are drawn or not. */
+  const shown = (o: { later?: number; others?: boolean; reading?: string } = {}) =>
     ({
       kind: "map",
-      scene: { reading, clusters },
-      words: { updated: "Updated.", othersGone: "No others." },
+      list: { readings: { chosen: 1, options: Array(2 + (o.later ?? 0)).fill({}) } },
+      scene: { reading: o.reading ?? "1 10:15", clusters: o.others ? [{}] : [] },
     }) as unknown as CardModel;
 
-  it("is that the open reading's map changed, and when that took the other alliances", () => {
-    expect(noticeOf(shown("1 start"), shown("1 start"), null)).toBe("Updated.");
-    expect(noticeOf(shown("1 start", [1]), shown("1 start"), null)).toBe("Updated. No others.");
+  it("is only that the data changed, whatever changed: a reading added or removed, a re-run, the End", () => {
+    for (const [before, after] of [
+      [shown({ later: 1 }), shown({ later: 2 })],
+      [shown({ later: 2 }), shown({ later: 1 })],
+      [shown({ later: 1 }), shown({ later: 1 })],
+      [shown({ others: true }), shown({ others: true })],
+    ] as const)
+      expect(noticeOf(before, after, null)).toBe("changed");
+    for (const language of ["en", "pt-BR", "fr"] as const)
+      expect(WORKSPACE_DICTIONARIES[language]["insights.map.changed"]).not.toMatch(
+        /updated|new reading|atualiza|nova leitura|novas leituras|mis à jour|nouveau/i,
+      );
   });
 
-  it("stays after a check with nothing new, and goes with another reading or no map", () => {
-    const open = shown("1 start");
+  it("says the reading is no longer the newest only when it was and is not", () => {
+    const before = shown({ others: true });
+    expect(noticeOf(before, shown({ later: 1 }), null)).toBe("notNewest");
+    // Still the newest: they are gone for another reason, which is not known here.
+    expect(noticeOf(before, shown(), null)).toBe("othersGone");
+    // A later reading went again, so the open one is the newest, and they are still not drawn.
+    expect(noticeOf(shown({ later: 1 }), shown(), "notNewest")).toBe("othersGone");
+    // It was the newest, but no other alliance was drawn: none went.
+    expect(noticeOf(shown(), shown({ later: 1 }), null)).toBe("changed");
+  });
+
+  it("keeps saying the other alliances are gone until they are shown or another reading is opened", () => {
+    const later = shown({ later: 1 });
+    expect(noticeOf(later, shown({ later: 2 }), "notNewest")).toBe("notNewest");
+    expect(noticeOf(shown(), shown(), "othersGone")).toBe("othersGone");
+    expect(noticeOf(shown(), later, "othersGone")).toBe("othersGone");
+    expect(noticeOf(later, shown({ others: true }), "notNewest")).toBe("changed");
+    expect(noticeOf(later, shown({ reading: "1 10:30" }), "notNewest")).toBeNull();
+  });
+
+  it("stays after a check with nothing new, and goes with no map", () => {
+    const open = shown();
     expect(noticeOf(open, { ...open }, null)).toBeNull();
-    expect(noticeOf(open, { ...open }, "Updated.")).toBe("Updated.");
-    expect(noticeOf(open, shown("1 end"), "Updated.")).toBeNull();
+    expect(noticeOf(open, { ...open }, "notNewest")).toBe("notNewest");
     const gone = { kind: "missing" } as Parameters<typeof noticeOf>[1];
-    expect(noticeOf(open, gone, "Updated.")).toBeNull();
-    expect(noticeOf(gone, open, "Updated.")).toBeNull();
+    expect(noticeOf(open, gone, "changed")).toBeNull();
+    expect(noticeOf(gone, open, "changed")).toBeNull();
   });
 });
 

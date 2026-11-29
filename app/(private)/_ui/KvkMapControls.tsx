@@ -13,7 +13,7 @@ import { Sheet, type SheetWords } from "@/lib/brand/components/Sheet";
 import type { TimelineRow } from "@/lib/private/kvk-map-words";
 import { fill } from "@/lib/words";
 
-import { askTimeline, type TimelineAnswer, type TimelineOf } from "./kvk-map-live";
+import { askTimeline, type Notice, type TimelineAnswer, type TimelineOf } from "./kvk-map-live";
 import {
   canZoomIn,
   everyone,
@@ -36,9 +36,8 @@ export interface SceneWords {
   note: string;
   /** The sheet's and the timeline's times are not the places'. */
   times: string;
-  /** Under the plot once a check changed the open reading's map, and when that took the other alliances. */
-  updated: string;
-  othersGone: string;
+  /** Under the plot once a check changed the open reading's map (`noticeOf`). */
+  notices: Record<Notice, string>;
   fit: string;
   zoomIn: string;
   zoomOut: string;
