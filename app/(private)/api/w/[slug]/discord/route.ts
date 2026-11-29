@@ -45,6 +45,11 @@ const STATUS = {
   not_set_up: 409,
   failed: 502,
   not_below: 422,
+  token_refused: 503,
+  busy: 503,
+  unexpected: 502,
+  no_manage_roles: 409,
+  timed_out: 409,
 } as const;
 
 /** Only what the page shows: each channel's state and name. */
@@ -60,7 +65,10 @@ const isRoleAction = (input: DiscordInput): input is RoleInput =>
   input.action === "member_role" ||
   input.action === "remove_member_role";
 
-/** Issue 868: the member role's three actions; only role names and ids are answered. */
+/**
+ * Issue 868: the member role's three actions. Answered: role names and ids, and with the list why other
+ * roles are not in it, with the names of only those an officer could change (issue 976).
+ */
 async function memberRole(
   ctx: AppContext,
   db: Db,
@@ -82,7 +90,7 @@ async function memberRole(
   }
   const listed = await memberRoleChoices(db, access, deps);
   if (!listed.ok) return privateError(STATUS[listed.code], listed.code);
-  return Response.json({ roles: listed.roles }, { headers: NO_STORE });
+  return Response.json({ roles: listed.roles, hidden: listed.hidden }, { headers: NO_STORE });
 }
 
 export async function POST(

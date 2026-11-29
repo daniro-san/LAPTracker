@@ -30,7 +30,7 @@ export const joinEn = {
   "join.declined": "Declined. Nothing was posted.",
   "join.given": "Member role given.",
   "join.giveFailed":
-    "Discord did not give the member role. Check that the bot’s role is above it, then give it by hand.",
+    "The member role was not given. In Alliance settings → Discord, tap Choose a role to check it. Give it by hand only if it is still the right role for members.",
   "join.noRole": "No member role is chosen in Alliance settings → Discord, so none was given.",
   "join.welcomed": "Welcome posted.",
   "join.welcomeFailed": "The welcome was not posted.",
@@ -55,7 +55,30 @@ export const joinEn = {
   "join.role.removed": "Member role removed.",
   "join.role.empty":
     "No role is below the bot’s role. In Discord: Server Settings → Roles, drag LAPTracker above the member role.",
-  "join.role.notBelow": "This role is not below the bot’s role any more. Choose again.",
+  // Issue 976: each line says only what Discord's answer proves.
+  "join.role.none": "LAPTracker found no role it can give.",
+  "join.role.missing": "Is a role missing from the list?",
+  "join.role.above":
+    "LAPTracker can’t give roles at or above its own. If the member role is one of them, in Discord: Server Settings → Roles, drag LAPTracker just above the member role.",
+  "join.role.powerful":
+    "Not offered, because they can manage the server or its members, or mention everyone: {names}. If one of them is the member role, turn off those of these permissions that are on for it in Discord: Administrator, Manage Server, Manage Roles, Manage Channels, Manage Webhooks, Kick Members, Ban Members, and Mention @everyone, @here and All Roles.",
+  "join.role.leadership": "Leadership roles are never offered: they open the Officers’ Desk.",
+  "join.role.managed": "Roles that Discord, a bot or another app manages can’t be given.",
+  "join.role.create":
+    "In Discord, create a member role below LAPTracker, without admin or moderation permissions, then try again.",
+  "join.role.notBelow":
+    "LAPTracker can’t give this role any more: something changed in Discord or in your leadership roles. Choose a role again.",
+  "join.role.noAccess":
+    "Discord says LAPTracker has no access to your server, so the bot may not be in it. Tap Add LAPTracker to Discord in step 1, then try again.",
+  "join.role.noManage":
+    "LAPTracker is in your server but can’t manage roles. Tap Add LAPTracker to Discord in step 1 again and allow Manage Roles, then try again.",
+  "join.role.timedOut":
+    "LAPTracker is timed out in your server, so it can’t give roles. Remove its timeout in Discord, then try again.",
+  "join.role.token": "Discord did not accept this site’s bot. Ask the site’s owner to check it.",
+  "join.role.busy": "Discord is busy or has a problem. Try again in a few minutes.",
+  "join.role.unexpected":
+    "Discord answered, but LAPTracker could not use the answer. Try again. If it happens again, tell the site’s owner.",
+  "join.role.failed": "This did not work. Try again.",
 };
 
 export const joinPt: typeof joinEn = {
@@ -85,7 +108,7 @@ export const joinPt: typeof joinEn = {
   "join.declined": "Recusado. Nada foi postado.",
   "join.given": "Cargo de membro dado.",
   "join.giveFailed":
-    "O Discord não deu o cargo de membro. Confira se o cargo do bot está acima dele e dê o cargo à mão.",
+    "O cargo de membro não foi dado. Em Configurações da aliança → Discord, toque em Escolher um cargo para verificar. Dê o cargo à mão só se ele ainda for o certo para os membros.",
   "join.noRole":
     "Nenhum cargo de membro foi escolhido em Configurações da aliança → Discord, então nenhum foi dado.",
   "join.welcomed": "Boas-vindas postadas.",
@@ -110,7 +133,33 @@ export const joinPt: typeof joinEn = {
   "join.role.removed": "Cargo de membro removido.",
   "join.role.empty":
     "Nenhum cargo está abaixo do cargo do bot. No Discord: Configurações do servidor → Cargos, arraste o LAPTracker para cima do cargo de membro.",
-  "join.role.notBelow": "Este cargo não está mais abaixo do cargo do bot. Escolha de novo.",
+  // Issue 976: not yet checked by a fluent speaker.
+  "join.role.none": "O LAPTracker não encontrou nenhum cargo que possa dar.",
+  "join.role.missing": "Falta um cargo na lista?",
+  "join.role.above":
+    "O LAPTracker não pode dar cargos no nível do dele ou acima. Se o cargo de membro for um deles, no Discord: Configurações do servidor → Cargos, arraste o LAPTracker para logo acima do cargo de membro.",
+  "join.role.powerful":
+    "Fora da lista, porque podem gerenciar o servidor ou os membros, ou mencionar todos: {names}. Se um deles for o cargo de membro, desligue no Discord as permissões desta lista que estiverem ligadas nele: Administrador, Gerenciar servidor, Gerenciar cargos, Gerenciar canais, Gerenciar webhooks, Expulsar membros, Banir membros e Mencionar @everyone, @here e todos os cargos.",
+  "join.role.leadership":
+    "Cargos da liderança nunca entram na lista: eles abrem a Mesa dos oficiais.",
+  "join.role.managed":
+    "Cargos gerenciados pelo Discord, por um bot ou por outro app não podem ser dados.",
+  "join.role.create":
+    "No Discord, crie um cargo de membro abaixo do LAPTracker, sem permissões de administração ou moderação, e tente de novo.",
+  "join.role.notBelow":
+    "O LAPTracker não pode mais dar este cargo: algo mudou no Discord ou nos cargos da liderança. Escolha um cargo de novo.",
+  "join.role.noAccess":
+    "O Discord diz que o LAPTracker não tem acesso ao seu servidor, então o bot pode não estar nele. Toque em Adicionar o LAPTracker ao Discord, no passo 1, e tente de novo.",
+  "join.role.noManage":
+    "O LAPTracker está no seu servidor, mas não pode gerenciar cargos. Toque de novo em Adicionar o LAPTracker ao Discord, no passo 1, permita Gerenciar cargos e tente de novo.",
+  "join.role.timedOut":
+    "O LAPTracker está de castigo no seu servidor e não pode dar cargos. Tire o castigo dele no Discord e tente de novo.",
+  "join.role.token":
+    "O Discord não aceitou o bot deste site. Peça ao dono do site para verificar o bot.",
+  "join.role.busy": "O Discord está ocupado ou com problema. Tente de novo em alguns minutos.",
+  "join.role.unexpected":
+    "O Discord respondeu, mas o LAPTracker não conseguiu usar a resposta. Tente de novo. Se acontecer outra vez, avise o dono do site.",
+  "join.role.failed": "Não deu certo. Tente de novo.",
 };
 
 export const joinFr: typeof joinEn = {
@@ -141,7 +190,7 @@ export const joinFr: typeof joinEn = {
   "join.declined": "Refusée. Rien n’a été publié.",
   "join.given": "Rôle de membre donné.",
   "join.giveFailed":
-    "Discord n’a pas donné le rôle de membre. Vérifiez que le rôle du bot est au-dessus, puis donnez-le à la main.",
+    "Le rôle de membre n’a pas été donné. Dans Réglages de l’alliance → Discord, touchez Choisir un rôle pour le vérifier. Donnez-le à la main seulement s’il convient toujours aux membres.",
   "join.noRole":
     "Aucun rôle de membre n’est choisi dans Réglages de l’alliance → Discord, donc aucun n’a été donné.",
   "join.welcomed": "Bienvenue publiée.",
@@ -166,5 +215,31 @@ export const joinFr: typeof joinEn = {
   "join.role.removed": "Rôle de membre retiré.",
   "join.role.empty":
     "Aucun rôle n’est sous le rôle du bot. Sur Discord : Paramètres du serveur → Rôles, glissez LAPTracker au-dessus du rôle de membre.",
-  "join.role.notBelow": "Ce rôle n’est plus sous le rôle du bot. Choisissez à nouveau.",
+  // Issue 976: not yet checked by a fluent speaker.
+  "join.role.none": "LAPTracker n’a trouvé aucun rôle qu’il peut donner.",
+  "join.role.missing": "Un rôle manque dans la liste ?",
+  "join.role.above":
+    "LAPTracker ne peut pas donner un rôle au niveau du sien ou au-dessus. Si c’est le cas du rôle de membre, sur Discord : Paramètres du serveur → Rôles, glissez LAPTracker juste au-dessus du rôle de membre.",
+  "join.role.powerful":
+    "Absents de la liste, car ils peuvent gérer le serveur ou ses membres, ou mentionner tout le monde : {names}. Si l’un d’eux est le rôle de membre, désactivez sur Discord celles de ces permissions qu’il a : Administrateur, Gérer le serveur, Gérer les rôles, Gérer les salons, Gérer les webhooks, Expulser des membres, Bannir des membres, et Mentionner @everyone, @here et tous les rôles.",
+  "join.role.leadership":
+    "Les rôles de la direction ne sont jamais proposés : ils ouvrent le Bureau des officiers.",
+  "join.role.managed":
+    "Les rôles gérés par Discord, un bot ou une autre application ne peuvent pas être donnés.",
+  "join.role.create":
+    "Sur Discord, créez un rôle de membre sous LAPTracker, sans permission d’administration ou de modération, puis réessayez.",
+  "join.role.notBelow":
+    "LAPTracker ne peut plus donner ce rôle : quelque chose a changé sur Discord ou dans les rôles de la direction. Choisissez à nouveau un rôle.",
+  "join.role.noAccess":
+    "Discord indique que LAPTracker n’a pas accès à votre serveur : le bot n’y est peut-être pas. Touchez Ajouter LAPTracker à Discord, à l’étape 1, puis réessayez.",
+  "join.role.noManage":
+    "LAPTracker est sur votre serveur, mais ne peut pas gérer les rôles. Touchez à nouveau Ajouter LAPTracker à Discord, à l’étape 1, autorisez Gérer les rôles, puis réessayez.",
+  "join.role.timedOut":
+    "LAPTracker est exclu temporairement sur votre serveur et ne peut pas donner de rôle. Retirez cette exclusion sur Discord, puis réessayez.",
+  "join.role.token":
+    "Discord n’a pas accepté le bot de ce site. Demandez au propriétaire du site de le vérifier.",
+  "join.role.busy": "Discord est occupé ou a un problème. Réessayez dans quelques minutes.",
+  "join.role.unexpected":
+    "Discord a répondu, mais LAPTracker n’a pas pu utiliser la réponse. Réessayez. Si cela se reproduit, prévenez le propriétaire du site.",
+  "join.role.failed": "Cela n’a pas marché. Réessayez.",
 };
