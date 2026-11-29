@@ -88,6 +88,13 @@ test("the home page shows the last event's ledger with the seeded figures", asyn
   await expect(page.getByRole("region", { name: "Server kills by time" })).toBeVisible();
   await noErrorOrEmpty(page);
   expect(await sideways(page)).toBe(false);
+  // ... and so is its link preview card, the one /events/<id> carries (issue 830).
+  const card = page.locator('meta[property="og:image"]');
+  const url = (await card.getAttribute("content")) ?? "";
+  const id = /\/img\/card\/event\/(\d+)$/.exec(url)?.[1];
+  expect(id).toBeTruthy();
+  await page.goto(`/events/${id}`);
+  await expect(card).toHaveAttribute("content", url);
 });
 
 test("the alliance list shows yesterday's ranks board", async ({ page }) => {
