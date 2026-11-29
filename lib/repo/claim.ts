@@ -1,6 +1,7 @@
 // A run's claim on its snapshots row, and the one way its writes are made (issue 951).
 import { and, eq, sql } from "drizzle-orm";
 
+import { RUN_STALE_AFTER_MS } from "../compute";
 import type { Db } from "../db";
 import { snapshots } from "../schema";
 
@@ -18,12 +19,29 @@ export class ClaimLostError extends Error {
   }
 }
 
-/**
- * A claimed write whose client stops between two statements is ended by the server after this long, so it
- * cannot hold its locks against the run that takes over. It is what /api/snapshot has left after the reads'
- * deadline: maxDuration 120 s less RUN_DEADLINE_MS.
- */
+/** A frozen claimed write is ended by the server at 150 s after its claim (RUN_STALE_AFTER_MS, when another
+ * run may take over), or this long after it froze when that is later. */
 export const FROZEN_WRITE_MS = 20_000;
+
+/**
+ * Sets how long the server lets this transaction sit idle, only until it ends: the time left until 150 s after
+ * the claim, so no shorter pause ends a healthy run's write, and at least FROZEN_WRITE_MS. Never more than
+ * 150 s, whatever the two clocks say. On the database's clock, because a frozen process's clock may stop.
+ */
+const idleLimit = (claim: RunClaim) =>
+  sql`set_config('idle_in_transaction_session_timeout', least(${RUN_STALE_AFTER_MS}::bigint, greatest(${FROZEN_WRITE_MS}::bigint, ${RUN_STALE_AFTER_MS}::bigint - (extract(epoch from clock_timestamp() - ${claim.startedAt.toISOString()}::timestamptz) * 1000)::bigint))::text, true)`;
+
+/** The class of the claims' advisory locks; the second key is the snapshot's id. The app's other advisory
+ * locks have one bigint key, which Postgres keeps apart from two int keys, so they cannot clash. */
+const CLAIM_LOCK = 951;
+
+/**
+ * A takeover's condition: the snapshot's exclusive lock, held until its one statement commits. It waits for
+ * every claimed write that is past its last check, then sees their rows. A scalar subquery, never EXISTS:
+ * Postgres does not run an EXISTS's select list, so the lock would not be taken.
+ */
+export const takeoverLock = (snapshotId: number) =>
+  sql`(select pg_advisory_xact_lock(${CLAIM_LOCK}::int, ${snapshotId}::int)) is not null`;
 
 /** The row while `claim` holds it. */
 export const claimedRow = (claim: RunClaim) =>
@@ -33,23 +51,30 @@ type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
 /**
  * INVARIANT run.claimed-writes-only (issue 951): `work` is stored only while `claim` holds its row, however
- * late it is. The row is locked and checked last, just before the commit: a takeover (an update of that row)
- * either came first, and everything rolls back, or it waits for this commit and then sees it. Last, not
- * first, so a slow write never holds that lock: the run can still close its own row at its deadline. The
- * first check only spares a lost run's work.
+ * late it is. Last, just before the commit, it takes the snapshot's shared lock and then, in a statement of
+ * its own, checks the claim again. A takeover takes the same lock exclusively (`takeoverLock`): it either came
+ * first, and everything rolls back, or it waits for this commit. The check needs its own statement, because a
+ * READ COMMITTED statement sees only what was committed when it began, which is before it waits for the lock.
+ * The run's own close takes no lock, so a stalled commit never delays it. The first check only spares a lost
+ * run's work.
  */
 export function claimedWrite<T>(db: Db, claim: RunClaim, work: (tx: Tx) => Promise<T>): Promise<T> {
-  return db.transaction(async (tx) => {
-    const limit = sql`set_config('idle_in_transaction_session_timeout', ${String(FROZEN_WRITE_MS)}, true)`;
-    const first = await tx.select({ limit }).from(snapshots).where(claimedRow(claim));
-    if (first.length === 0) throw new ClaimLostError();
-    const result = await work(tx);
-    const held = await tx
-      .select({ id: snapshots.id })
-      .from(snapshots)
-      .where(claimedRow(claim))
-      .for("share");
-    if (held.length === 0) throw new ClaimLostError();
-    return result;
-  });
+  return db.transaction(
+    async (tx) => {
+      const first = await tx
+        .select({ limit: idleLimit(claim) })
+        .from(snapshots)
+        .where(claimedRow(claim));
+      if (first.length === 0) throw new ClaimLostError();
+      const result = await work(tx);
+      // The limit again, after any wait for the lock: a write that began long ago still ends on time.
+      await tx.execute(
+        sql`select pg_advisory_xact_lock_shared(${CLAIM_LOCK}::int, ${claim.id}::int), ${idleLimit(claim)}`,
+      );
+      const held = await tx.select({ id: snapshots.id }).from(snapshots).where(claimedRow(claim));
+      if (held.length === 0) throw new ClaimLostError();
+      return result;
+    },
+    { isolationLevel: "read committed" },
+  );
 }

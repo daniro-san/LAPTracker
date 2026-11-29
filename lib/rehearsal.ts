@@ -22,7 +22,7 @@ export const REHEARSAL_BEFORE_MS = 15 * MINUTE;
 export const REHEARSAL_AFTER_MS = 45 * MINUTE;
 /** Plan §3.1: never within 3 h before a real event's BEFORE. */
 export const REAL_BEFORE_GUARD_MS = 3 * 60 * MINUTE;
-/** pg_advisory_xact_lock key that serialises rehearsal creation (D43); the app's only advisory lock. */
+/** pg_advisory_xact_lock key that serialises rehearsal creation (D43). One bigint key, as the other advisory locks' hashes; the claims' use two int keys (lib/repo/claim.ts). */
 const REHEARSAL_CREATE_LOCK = 1;
 /** Plan §3.6: the function limit every run must stay under. */
 const MAX_RUN_MS = 120_000;

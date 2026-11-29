@@ -11,7 +11,7 @@ import { EVENT_ID, fakeV1, makeDeps, minutes, silentLogger, T0 } from "./collect
 import { RUN_DEADLINE_MS } from "./compute";
 import type { Db } from "./db";
 import { openTestDb, truncateAll } from "./db.test-helpers";
-import { createRepo, type AllianceRow, type Repo, type RunClaim } from "./repo";
+import { createRepo, type Repo, type RunClaim } from "./repo";
 import { ClaimLostError } from "./repo/claim";
 import { findOrCreateEvent } from "./repo/events";
 import { saveOpponent } from "./repo/kvk";
@@ -23,6 +23,7 @@ import {
   ORIGIN,
   read,
   ROUND_IDS,
+  rowOf,
   START,
   stored,
   type Round,
@@ -63,16 +64,6 @@ const RESULT = {
   error: "late",
   durationMs: 1,
 };
-
-const rowOf = (unionId: number, kills: number): AllianceRow => ({
-  ...read(unionId, START, kills),
-  powerBoard: null,
-  killsBoard: null,
-  source: "v1",
-  isFresh: true,
-  error: null,
-  raw: { marker: kills },
-});
 
 /** A claim that another run has replaced by the time its writes run. */
 async function lostClaim(repo: Repo, eventId: number): Promise<RunClaim> {
@@ -331,6 +322,46 @@ describe("executeSnapshot for a run that was taken over", () => {
     expect([r.posts, r.edits]).toEqual([[], []]);
     const codes = (await db.select({ code: runLogs.code }).from(runLogs)).map((l) => l.code);
     expect(codes).toContain("run.crashed");
+  });
+
+  it("finishes late, then the newer run crashes: the newer run closes its own row as failed", async () => {
+    const r = await newRound(db);
+    const repo = createRepo(db);
+    const late = {
+      id: (await repo.startSnapshot(r.event.id, "before", START, null)) ?? 0,
+      startedAt: START,
+    };
+    r.clock.now = later(3);
+    r.script.v1 = (id, now) => ({ ...read(id, now, 100), raw: { text: "\0" } });
+    // The late run's close arrives after the newer run has claimed and crashed, before that one closes.
+    let refused: unknown = null;
+    atCrash.run = async () => {
+      refused = await repo
+        .finishSnapshot(late, { ...RESULT, status: "complete", error: null })
+        .catch((e: unknown) => e);
+    };
+
+    const outcome = await executeSnapshot(r.ctx, db, {
+      event: r.event,
+      phase: "before",
+      force: false,
+      origin: ORIGIN,
+    }).finally(() => (atCrash.run = async () => {}));
+
+    expect(refused).toBeInstanceOf(ClaimLostError);
+    expect(outcome).toMatchObject({
+      ok: false,
+      status: 500,
+      code: "run_failed",
+      snapshotId: late.id,
+    });
+    expect(await stored(db, r.event.id, "before")).toMatchObject({
+      status: "failed",
+      startedAt: later(3),
+      finishedAt: later(3),
+      rows: [],
+    });
+    expect(r.posts.length).toBeGreaterThan(0);
   });
 
   it("that closed its row but lost the answer does not then close it as failed, on either repo", async () => {

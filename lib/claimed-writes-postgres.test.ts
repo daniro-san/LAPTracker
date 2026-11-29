@@ -6,13 +6,20 @@
 import { eq, inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
+import {
+  closed,
+  members,
+  pausedBeforeCommit,
+  row,
+  signal,
+} from "./claimed-writes-postgres.test-helpers";
 import { openDb, type Db } from "./db";
 import type { RunClaim } from "./repo";
 import { insertAllianceRow, listAllianceRows } from "./repo/alliance-snapshots";
 import { claimedWrite, ClaimLostError, FROZEN_WRITE_MS } from "./repo/claim";
 import { setFirstAllianceIds } from "./repo/events";
 import { finishSnapshot, startSnapshot } from "./repo/snapshots";
-import { later, read, START } from "./rerun.test-helpers";
+import { later, START } from "./rerun.test-helpers";
 import { allianceSnapshots, events, memberSnapshots, snapshots } from "./schema";
 
 const url = process.env.CLAIM_TEST_DATABASE_URL ?? "";
@@ -20,48 +27,6 @@ const local =
   URL.canParse(url) &&
   ["localhost", "127.0.0.1"].includes(new URL(url).hostname) &&
   new URL(url).search === "";
-
-const row = (kills: number) => ({
-  ...read(7, START, kills),
-  powerBoard: null,
-  killsBoard: null,
-  source: "v1" as const,
-  isFresh: true,
-  error: null,
-});
-const members = read(7, START, 1).members;
-const closed = {
-  status: "complete" as const,
-  finishedAt: later(1),
-  callsUsed: 1,
-  quotaRemainingBefore: 1,
-  quotaRemainingAfter: 1,
-  quotaUnseenCalls: 0,
-  boardPulledAt: null,
-  error: null,
-  durationMs: 1,
-};
-
-/** `db` whose transactions wait for `gate` after their last statement, just before the commit. */
-const pausedBeforeCommit = (db: Db, reached: () => void, gate: Promise<void>) =>
-  new Proxy(db, {
-    get: (target, key) =>
-      key === "transaction"
-        ? (work: Parameters<Db["transaction"]>[0]) =>
-            target.transaction(async (tx) => {
-              const result = await work(tx);
-              reached();
-              await gate;
-              return result;
-            })
-        : Reflect.get(target, key),
-  });
-
-const signal = () => {
-  let fire = () => {};
-  const fired = new Promise<void>((resolve) => (fire = resolve));
-  return { fire, fired };
-};
 
 describe.skipIf(!local)("claimed writes on Postgres, with two connections", () => {
   vi.setConfig({ testTimeout: 4 * FROZEN_WRITE_MS });
@@ -97,8 +62,8 @@ describe.skipIf(!local)("claimed writes on Postgres, with two connections", () =
     await Promise.all([a, b, watch].map((x) => x.close()));
   });
 
-  /** A running End of a new event, claimed at START. `event_at_utc` is unique, so each has its own year. */
-  async function claimed(): Promise<RunClaim & { eventId: number }> {
+  /** A running End of a new event, claimed at `startedAt` (START is weeks ago, so its idle limit is 20 s). `event_at_utc` is unique, so each has its own year. */
+  async function claimed(startedAt = START): Promise<RunClaim & { eventId: number }> {
     const [last] = (
       await watch.db.execute(sql`select coalesce(max(event_at_utc), now()) at from events`)
     ).rows as { at: string }[];
@@ -111,8 +76,8 @@ describe.skipIf(!local)("claimed writes on Postgres, with two connections", () =
     made.push(eventId);
     return {
       eventId,
-      id: (await startSnapshot(watch.db, eventId, "after", START, null)) ?? 0,
-      startedAt: START,
+      id: (await startSnapshot(watch.db, eventId, "after", startedAt, null)) ?? 0,
+      startedAt,
     };
   }
   const takeOver = (c: RunClaim & { eventId: number }) =>
@@ -170,6 +135,39 @@ describe.skipIf(!local)("claimed writes on Postgres, with two connections", () =
     expect(await listAllianceRows(b.db, c.id)).toHaveLength(1);
   });
 
+  it("a write that waits for a takeover's lock is refused once that takeover commits", async () => {
+    const c = await claimed();
+    const [took, go] = [signal(), signal()];
+    const takeover = b.db.transaction(async (tx) => {
+      const id = await startSnapshot(tx as unknown as Db, c.eventId, "after", later(3), {
+        id: c.id,
+        status: "running",
+        startedAt: START,
+      });
+      took.fire();
+      await go.fired;
+      return id;
+    });
+    await took.fired;
+    const late = insertAllianceRow(a.db, c, row(1), members).catch((e: unknown) => e);
+    await expect
+      .poll(
+        async () =>
+          (
+            await watch.db.execute(
+              sql`select 1 from pg_locks where locktype = 'advisory' and classid = 951 and objid = ${c.id}::int and not granted`,
+            )
+          ).rows.length,
+        { timeout: 10_000 },
+      )
+      .toBe(1);
+    go.fire();
+
+    expect(await takeover).toBe(c.id);
+    expect(await late).toBeInstanceOf(ClaimLostError);
+    expect(await listAllianceRows(watch.db, c.id)).toEqual([]);
+  });
+
   it("a slow write does not keep the run from closing its own snapshot", async () => {
     const c = await claimed();
     const [inside, go] = [signal(), signal()];
@@ -208,6 +206,154 @@ describe.skipIf(!local)("claimed writes on Postgres, with two connections", () =
     expect(await listAllianceRows(watch.db, c.id)).toEqual([]);
     expect(uncaught).toEqual([]);
     expect((await a.db.execute(sql`select 1 ok`)).rows).toEqual([{ ok: 1 }]);
+  });
+
+  /** A claim made `seconds` ago, on the database's clock, which the idle limit uses. */
+  async function claimedAgo(seconds: number) {
+    const [now] = (await watch.db.execute(sql`select clock_timestamp() at`)).rows as {
+      at: string;
+    }[];
+    return claimed(new Date(new Date(now?.at ?? 0).getTime() - seconds * 1000));
+  }
+
+  it("a healthy run's write survives a commit that is 22 s late (review of #959)", async () => {
+    const c = await claimedAgo(1);
+    const [checked, go] = [signal(), signal()];
+    const write = insertAllianceRow(
+      pausedBeforeCommit(a.db, checked.fire, go.fired),
+      c,
+      row(1),
+      members,
+    );
+    await checked.fired;
+    setTimeout(go.fire, FROZEN_WRITE_MS + 2_000);
+    await write;
+    expect(await listAllianceRows(watch.db, c.id)).toHaveLength(1);
+  });
+
+  it("a stalled commit does not keep the run from closing its own snapshot (review of #959)", async () => {
+    const c = await claimedAgo(1);
+    const [checked, go] = [signal(), signal()];
+    const stalled = insertAllianceRow(
+      pausedBeforeCommit(a.db, checked.fire, go.fired),
+      c,
+      row(1),
+      members,
+    );
+    await checked.fired;
+    let done = false;
+    const close = finishSnapshot(b.db, c, closed).then(() => (done = true));
+    await expect.poll(() => done, { timeout: 3_000 }).toBe(true);
+    // As before #959: the row is stored after its run's normal close. A re-run waits for it and sees it.
+    let taken = false;
+    const again = startSnapshot(b.db, c.eventId, "after", later(3), {
+      id: c.id,
+      status: "complete",
+      startedAt: c.startedAt,
+    }).finally(() => (taken = true));
+    await waitingOnLock().toBe(1);
+    expect(taken).toBe(false);
+    go.fire();
+    await Promise.all([stalled, close]);
+    expect(await again).toBe(c.id);
+    expect(await listAllianceRows(b.db, c.id)).toHaveLength(1);
+  });
+
+  /** The idle limit, in ms, as a claimed write of a claim made `seconds` ago has it inside and at its commit. */
+  async function limitsOf(seconds: number, pauseMs = 0) {
+    const c = await claimedAgo(seconds);
+    const limit = async (db: Pick<Db, "execute">) =>
+      Number(
+        (
+          (
+            await db.execute(
+              sql`select setting::int ms from pg_settings where name = 'idle_in_transaction_session_timeout'`,
+            )
+          ).rows[0] as { ms: number }
+        ).ms,
+      );
+    let atCommit = 0;
+    const spy = new Proxy(a.db, {
+      get: (target, key) =>
+        key === "transaction"
+          ? (work: Parameters<Db["transaction"]>[0], config?: object) =>
+              target.transaction(async (tx) => {
+                const result = await work(tx);
+                atCommit = await limit(tx);
+                return result;
+              }, config)
+          : Reflect.get(target, key),
+    });
+    const inside = await claimedWrite(spy, c, async (tx) => {
+      const ms = await limit(tx);
+      await tx.execute(sql`select pg_sleep(${pauseMs / 1000})`);
+      return ms;
+    });
+    return { inside, atCommit };
+  }
+
+  it("the idle limit is the time left until 150 s after the claim, at least 20 s and at most 150 s", async () => {
+    const near = (ms: number) => [ms - 3_000, ms] as const;
+    for (const [seconds, [low, high]] of [
+      [0, near(150_000)],
+      [100, near(50_000)],
+      [140, [20_000, 20_000]],
+      [600, [20_000, 20_000]],
+      // The claiming server's clock is ahead of the database's.
+      [-600, [150_000, 150_000]],
+    ] as const) {
+      const { inside } = await limitsOf(seconds);
+      expect(inside, `${seconds} s ago`).toBeGreaterThanOrEqual(low);
+      expect(inside, `${seconds} s ago`).toBeLessThanOrEqual(high);
+    }
+  });
+
+  it("the idle limit is set again before the commit, so a write that took long ends no later", async () => {
+    const { inside, atCommit } = await limitsOf(60, 5_000);
+    expect(inside - atCommit).toBeGreaterThanOrEqual(4_900);
+  });
+
+  it("the idle limit goes back to its starting value after a commit and a rollback, on the same backend", async () => {
+    const one = openDb(url, { max: 1 });
+    try {
+      const read = async (db: Pick<Db, "execute">) =>
+        (
+          await db.execute(
+            sql`select pg_backend_pid() pid, current_setting('idle_in_transaction_session_timeout') idle`,
+          )
+        ).rows[0] as { pid: number; idle: string };
+      // Production's starting value, not local Postgres's 0.
+      await one.db.execute(sql`set idle_in_transaction_session_timeout = '5min'`);
+      const start = await read(one.db);
+      expect(start.idle).toBe("5min");
+      const c = await claimedAgo(1);
+
+      expect((await claimedWrite(one.db, c, read)).idle).not.toBe("5min");
+      expect(await read(one.db)).toEqual(start);
+      await expect(
+        claimedWrite(one.db, c, () => Promise.reject(new Error("rolled back"))),
+      ).rejects.toThrow("rolled back");
+      expect(await read(one.db)).toEqual(start);
+      expect(await one.db.transaction((tx) => read(tx))).toEqual(start);
+    } finally {
+      await one.close();
+    }
+  });
+
+  it("a claimed write checks its claim as READ COMMITTED even when the session's default is not", async () => {
+    const one = openDb(url, { max: 1 });
+    try {
+      await one.db.execute(sql`set default_transaction_isolation = 'repeatable read'`);
+      const c = await claimed();
+      const late = claimedWrite(one.db, c, async (tx) => {
+        await tx.insert(allianceSnapshots).values({ ...row(1), snapshotId: c.id });
+        expect(await takeOver(c)).toBe(c.id);
+      });
+      await expect(late).rejects.toThrow(ClaimLostError);
+      expect(await listAllianceRows(watch.db, c.id)).toEqual([]);
+    } finally {
+      await one.close();
+    }
   });
 
   it("in 100 races, the new run sees a late row exactly when its write was stored", async () => {
