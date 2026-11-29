@@ -172,7 +172,7 @@ export const sv = {
     alliancesCounted: "Allianser räknade",
     unpaired: "Inte i båda avläsningarna",
     notCounted: "{n} räknas inte: de lämnade eller gick med mellan de två avläsningarna.",
-    left: "Räknas inte",
+    left: "Inte räknade",
     allFights:
       "Kills vunna räknar varje strid i det valda intervallet, oavsett om man anfaller eller försvarar, även efter eventets egen tid.",
     presets: "Snabbintervall",
