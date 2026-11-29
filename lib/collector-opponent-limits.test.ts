@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 
 import { MAX_UPSTREAM_CALLS, runSample, runSnapshot } from "./collector";
-import { SENT } from "./collector-opponent";
+import { NOT_SENT, SENT } from "./collector-opponent";
 import { END_AT, enemy, setup, startRow } from "./collector-opponent.test-helpers";
 import { ago, EVENT_ID, minutes } from "./collector.test-helpers";
 import type { Logger } from "./logger";
@@ -30,6 +30,20 @@ describe("the KvK opponent's limits (D152)", () => {
     const summary = await runSnapshot(EVENT_ID, "before", deps);
     expect(tagCalls).toEqual([]);
     expect(summary.status).toBe("complete");
+  });
+
+  it("sends no opponent call when its claim took the run's time below 5 s left (issue 973)", async () => {
+    const { deps, repo, clock, tagCalls, rows } = setup(["AAA"], (tag) => enemy(tag));
+    // The claim is written with 100 s left and answers 96 s later.
+    const claim = repo.insertOpponentRead;
+    repo.insertOpponentRead = async (row, held) => {
+      clock.now = new Date(clock.now.getTime() + 96_000);
+      return claim(row, held);
+    };
+    const summary = await runSnapshot(EVENT_ID, "before", deps);
+    expect(tagCalls).toEqual([]);
+    expect(rows("before").map((r) => [r.tag, r.error])).toEqual([["AAA", NOT_SENT]]);
+    expect(summary).toMatchObject({ status: "complete", callsUsed: 21 });
   });
 
   it("sends no opponent call past MAX_UPSTREAM_CALLS, even with four workers checking at once", async () => {
