@@ -11,7 +11,10 @@ import { fill } from "@/lib/words";
 import { Readout } from "./Readout";
 
 export interface ChartPoint {
+  /** Its place on the time axis. */
   at: Date;
+  /** A daily read's server day (`dayDate`), shown as its date, never with a time: `at` can be the next date. */
+  day?: Date;
   value: number;
   /** Read at an event: a hollow dot off the line, never a point of it (D158). */
   mark?: boolean;
@@ -127,7 +130,7 @@ function PeakDate({
   points: ChartPoint[];
   hi: number;
   x: (d: Date) => number;
-  when: (d: Date) => string;
+  when: (p: ChartPoint) => string;
 }) {
   const peak = points.findLast((p) => p.value === hi);
   const left = peak ? x(peak.at) : 0;
@@ -138,7 +141,7 @@ function PeakDate({
         className="absolute top-0 -translate-x-1/2 whitespace-nowrap"
         style={{ left: `clamp(2.5rem, ${left}%, calc(100% - 2.5rem))` }}
       >
-        ↑ {when(peak.at)}
+        ↑ {when(peak)}
       </span>
     </div>
   );
@@ -166,6 +169,16 @@ function HollowDots({ d, small }: { d: string; small: boolean }) {
     </>
   );
 }
+
+/** A daily read is its day; another reading is its date, with its time when `timed`. */
+const dateOf = (
+  p: ChartPoint,
+  timed: boolean,
+  { date, time }: Pick<LineChartProps, "date" | "time">,
+) => {
+  if (p.day) return date(p.day);
+  return timed ? `${date(p.at)}, ${time(p.at)}` : date(p.at);
+};
 
 interface LineChartProps {
   /** Oldest first, at least two. */
@@ -214,19 +227,19 @@ function TapZones({ points, x }: { points: ChartPoint[]; x: (d: Date) => number 
 }
 
 export function LineChart(props: LineChartProps) {
-  const { points, readout, value, date, time, copy } = props;
+  const { points, readout, value, copy } = props;
   const chart = <Drawing {...props} />;
   if (!readout) return chart;
   const first = points[0];
   const last = points.at(-1);
   if (!first || !last) return null;
-  const sameDay = date(first.at) === date(last.at);
+  const sameDay = dateOf(first, false, props) === dateOf(last, false, props);
   return (
     <Readout
       id={readout.id}
       items={points.map((p) => ({
         // A daily read is its day; an event's reading, or a chart of one day, also says its time.
-        label: sameDay || p.mark ? `${date(p.at)}, ${time(p.at)}` : date(p.at),
+        label: dateOf(p, sameDay || p.mark === true, props),
         line: p.mark ? `${value(p.value)} · ${copy.ledger.readoutEventRead}` : value(p.value),
       }))}
       initial={points.length - 1}
@@ -252,14 +265,14 @@ function Drawing({
   const last = points.at(-1);
   if (!first || !last) return null;
   const { x, lo, hi, yLo, yHi, line, dots, marks } = shapes(points, first, last);
-  const sameDay = date(first.at) === date(last.at);
-  const when = (d: Date) => (sameDay ? `${date(d)}, ${time(d)}` : date(d));
+  const sameDay = dateOf(first, false, { date, time }) === dateOf(last, false, { date, time });
+  const when = (p: ChartPoint) => dateOf(p, sameDay, { date, time });
   const name = fill(copy.ledger.chart, {
     label,
     first: value(first.value),
-    from: when(first.at),
+    from: when(first),
     last: value(last.value),
-    to: when(last.at),
+    to: when(last),
   });
   const labels = valueLabels(value(hi), value(lo), yHi, yLo, small ? HEIGHT.small : HEIGHT.regular);
   return (
@@ -301,8 +314,8 @@ function Drawing({
           {readout && <TapZones points={points} x={x} />}
         </div>
         <div aria-hidden="true" className={`mt-1 flex justify-between ${MUTED}`}>
-          <span>{when(first.at)}</span>
-          <span>{when(last.at)}</span>
+          <span>{when(first)}</span>
+          <span>{when(last)}</span>
         </div>
         <PeakDate points={points} hi={hi} x={x} when={when} />
       </div>

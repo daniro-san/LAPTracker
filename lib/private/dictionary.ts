@@ -184,7 +184,7 @@ const en = {
   "howto.android": "On Android",
   "intro.1.body":
     "Who is in the alliance, with each member’s might, donations and activity, from the game. Use it instead of the spreadsheets.",
-  "intro.1.settings": "Tap your name at the top for your settings.",
+  "intro.1.settings": "Tap Account (the person at the top) for your settings.",
   "intro.only": "R4 · R5 only",
   "intro.2.more": "A dotted circle means no data yet. Missing data never counts against anyone.",
   "intro.desk.title": "Calendar, screenshots and Discord",
@@ -200,7 +200,7 @@ const en = {
   "intro.3.more":
     "Then look at anyone marked Check in. The reason is under the name. A short message in the game is often enough.",
   "intro.3.note": "The desk never messages anyone. You decide who to talk to.",
-  "intro.3.last": "EN · PT · FR at the top switches language. ? brings these cards back.",
+  "intro.3.last": "To change the language, open Account at the top. ? brings these cards back.",
   "intro.replay": "Show the tips",
   "intro.close": "Close",
   "sheet.close": "Close",

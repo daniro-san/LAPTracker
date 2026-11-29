@@ -182,7 +182,7 @@ export const pt: WorkspaceDictionary = {
   "howto.android": "No Android",
   "intro.1.body":
     "Quem está na aliança, com o might, as doações e a atividade de cada membro, vindos do jogo. Use no lugar das planilhas.",
-  "intro.1.settings": "Toque no seu nome no topo para ver suas configurações.",
+  "intro.1.settings": "Toque em Conta (a pessoa no topo) para ver suas configurações.",
   "intro.only": "Só R4 · R5",
   "intro.2.more":
     "Um círculo pontilhado quer dizer que ainda não há dados. Dados que faltam nunca contam contra ninguém.",
@@ -198,7 +198,8 @@ export const pt: WorkspaceDictionary = {
   "intro.3.more":
     "Depois veja quem está marcado com “Ver como está”. O motivo aparece abaixo do nome. Muitas vezes basta uma mensagem curta no jogo.",
   "intro.3.note": "A mesa nunca manda mensagem para ninguém. Você decide com quem falar.",
-  "intro.3.last": "EN · PT · FR no topo muda o idioma. O botão ? mostra estes cartões de novo.",
+  "intro.3.last":
+    "Para mudar o idioma, abra Conta no topo. O botão ? mostra estes cartões de novo.",
   "intro.replay": "Ver as dicas",
   "intro.close": "Fechar",
   "sheet.close": "Fechar",
@@ -268,9 +269,10 @@ export const pt: WorkspaceDictionary = {
   "src.unsaved": "desta mensagem · não salvo",
   "paste.found.one": "Encontrado {n} valor. Confira e salve.",
   "paste.found.other": "Encontrados {n} valores. Confira e salve.",
+  "account.title": "Conta",
   "profile.title": "Suas configurações",
   "profile.name": "Seu nome",
-  "profile.nameHelp": "Aparece no topo da mesa (até 32 caracteres).",
+  "profile.nameHelp": "Aparece em Conta, no topo da mesa (até 32 caracteres).",
   "profile.save": "Salvar",
   "profile.saved": "Salvo.",
   "profile.invalid": "Escreva de 1 a 32 caracteres.",

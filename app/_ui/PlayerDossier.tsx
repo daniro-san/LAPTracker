@@ -93,8 +93,8 @@ function rankFacts(own: PlayerInAlliance | null, copy: Dictionary): DossierFact[
 }
 
 /** Might and kills, one point per daily read's day (the newest reading of a day when the player was in two
- * rosters that day), oldest first, with the events' Start and End readings as marks; a series with no known
- * daily value is left out. */
+ * rosters that day), oldest data first (`source_updated_at`, as the head and Day by day order them), with the
+ * events' Start and End readings as marks; a series with no known daily value is left out. */
 export function playerGrowth(
   readings: ProgressReading[],
   locale: string,
@@ -102,13 +102,15 @@ export function playerGrowth(
 ): GrowthSeries[] {
   const byDay = new Map<string, ProgressReading>();
   for (const r of readings) if (r.day !== null) byDay.set(r.day, r);
-  const days = [...byDay].sort(([a], [b]) => a.localeCompare(b));
+  const days = [...byDay].sort(
+    ([a, x], [b, y]) => x.at.getTime() - y.at.getTime() || a.localeCompare(b),
+  );
   const series = (key: "power" | "kills", label: string): GrowthSeries => ({
     key,
     label,
     points: days.flatMap(([day, r]) => {
       const value = r[key];
-      return value === null ? [] : [{ day, value }];
+      return value === null ? [] : [{ day, value, at: r.at }];
     }),
     marks: readings.flatMap((r) => {
       const value = r[key];

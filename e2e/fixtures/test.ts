@@ -187,10 +187,22 @@ export async function noError(page: Page) {
   await expect(page.getByText(ERROR_SCREENS)).toHaveCount(0);
 }
 
-/** The desk's frame for an alliance: its tag and name under the header, and no error screen. */
-export async function deskFrame(page: Page, a: { tag: string; name: string }) {
-  // The header's alliance line comes first; Alliance settings' Branding preview repeats it (issue 462).
-  await expect(page.getByText(`${a.tag} · ${a.name}`).first()).toBeVisible();
+/** The header's account button (issue 907): its name starts with "Account". */
+export const accountButton = (page: Page) =>
+  page.getByRole("banner").getByRole("button", { name: /^Account, / });
+
+/** Opens the account sheet once its button is hydrated. */
+export async function openAccount(page: Page): Promise<Locator> {
+  await hydrated(accountButton(page));
+  await accountButton(page).click();
+  const sheet = page.getByRole("dialog", { name: "Account" });
+  await expect(sheet).toBeVisible();
+  return sheet;
+}
+
+/** The desk's frame for an alliance: its tag in the header, and no error screen. */
+export async function deskFrame(page: Page, a: { tag: string }) {
+  await expect(page.getByRole("banner").getByText(a.tag, { exact: true })).toBeVisible();
   await noError(page);
 }
 
@@ -232,7 +244,12 @@ export async function showMoreUntil(feed: Locator, item: Locator) {
 /** A figure of 1,000 or more as the pages write it (lib/compact, D78). */
 export const big = (n: number) => compactLarge(n, "en-GB");
 
-export const test = base.extend<{ guards: undefined }>({
+/** What a test can ask of the guards: `readAll` waits until every answer so far has been read. */
+export interface Guards {
+  readAll(): Promise<void>;
+}
+
+export const test = base.extend<{ guards: Guards }>({
   guards: [
     async ({ context }, use) => {
       const outbound: string[] = [];
@@ -262,7 +279,11 @@ export const test = base.extend<{ guards: undefined }>({
         );
       };
       context.on("response", scan);
-      await use(undefined);
+      await use({
+        async readAll() {
+          await Promise.all(reads);
+        },
+      });
       context.off("response", scan);
       await Promise.all(reads);
       expect(outbound, "requests that left this machine").toEqual([]);

@@ -33,7 +33,7 @@ export const brandingEn = {
   "branding.rateLimited": "Too many saves just now. Wait 15 minutes, then try again.",
   "deskLang.head": "Language",
   "deskLang.lead":
-    "The language your desk opens in for anyone who has not picked EN, PT or FR at the top. Each person can still switch for themselves.",
+    "The language your desk opens in for anyone who has not picked a language under Account at the top. Each person can still switch for themselves.",
   "deskLang.legend": "Desk language",
   "deskLang.browser": "Follow each person’s browser",
   "deskLang.saved": "Saved. The desk opens in this language now.",
@@ -75,7 +75,7 @@ export const brandingPt: typeof brandingEn = {
   "branding.rateLimited": "Muitos salvamentos agora. Espere 15 minutos e tente de novo.",
   "deskLang.head": "Idioma",
   "deskLang.lead":
-    "O idioma em que o painel abre para quem não escolheu EN, PT ou FR no topo. Cada pessoa ainda pode trocar para si.",
+    "O idioma em que o painel abre para quem não escolheu um idioma em Conta, no topo. Cada pessoa ainda pode trocar para si.",
   "deskLang.legend": "Idioma do painel",
   "deskLang.browser": "Seguir o navegador de cada pessoa",
   "deskLang.saved": "Salvo. O painel agora abre neste idioma.",
@@ -118,7 +118,7 @@ export const brandingFr: typeof brandingEn = {
     "Trop d’enregistrements à l’instant. Attendez 15 minutes, puis réessayez.",
   "deskLang.head": "Langue",
   "deskLang.lead":
-    "La langue dans laquelle le bureau s’ouvre pour qui n’a pas choisi EN, PT ou FR en haut. Chacun peut toujours changer pour soi.",
+    "La langue dans laquelle le bureau s’ouvre pour qui n’a pas choisi de langue dans Compte, en haut. Chacun peut toujours changer pour soi.",
   "deskLang.legend": "Langue du bureau",
   "deskLang.browser": "Suivre le navigateur de chacun",
   "deskLang.saved": "Enregistré. Le bureau s’ouvre maintenant dans cette langue.",
