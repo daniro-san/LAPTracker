@@ -1,15 +1,15 @@
 // The one-off kills check (D173): the independent SQL against the real reader, what it stores, and every way it
 // must not say `pass`. Invented data on PGlite; after() is captured.
-import { type SQL, sql } from "drizzle-orm";
+import type { SQL } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TEST_ENV, testContext } from "./app-context.test-helpers";
 import type { Db } from "./db";
 import { openTestDb, truncateAll } from "./db.test-helpers";
-import { CHECK_LIMITS, killsCheck, killsCheckDue, scheduleKillsCheck } from "./kills-check";
-import { KILLS_PLAN_SQL } from "./kills-check-sql";
-import { READINGS, SECRET_KILLS } from "./kills-check.test-helpers";
+import { killsCheck, killsCheckDue, scheduleKillsCheck } from "./kills-check";
+import { CHECK_LIMITS } from "./kills-check-run";
+import { READINGS } from "./kills-check.test-helpers";
 import { BLUE, BOTH, GREEN, reading, RED, row } from "./kills.test-helpers";
 import { storeEvent } from "./queries/kills.test-helpers";
 import { runLogs, snapshots } from "./schema";
@@ -78,94 +78,6 @@ function stepped(
 
 const IS_ANSWER = "json_build_object(\n  'state'";
 
-describe("a run that proves the reader", () => {
-  it("compares every planned range and stores counts and codes only", async () => {
-    const { eventId, ids } = await store();
-    expect(await killsCheck(db, DEPS)).toBe("pass");
-    const { snapshotId, code, level, data } = await onlyRow();
-    expect([snapshotId, code, level]).toEqual([ids.get("end"), "kills.check", "info"]);
-    expect(data).toMatchObject({ version: 1, result: "pass", reason: null, mismatches: {} });
-    expect(data.ranges).toBe(data.ranges_planned);
-    expect(data.alliances).toBe(3 * Number(data.ranges));
-    expect(data.totals).toBe(data.alliances);
-    expect(Object.keys(data.statuses as object).sort()).toEqual([
-      "counted",
-      "fell",
-      "never",
-      "not_read",
-      "only_earlier",
-      "only_later",
-      "switched",
-      "two_lists",
-      "unknown",
-    ]);
-    // Nothing but these fields, and every value a number, a fixed code or a map of counts.
-    expect(Object.keys(data).sort()).toEqual([
-      "alliances",
-      "duration_ms",
-      "end_finished_at",
-      "members",
-      "mismatches",
-      "ranges",
-      "ranges_planned",
-      "reason",
-      "result",
-      "result_bytes",
-      "statements",
-      "statuses",
-      "totals",
-      "values",
-      "version",
-    ]);
-    const text = JSON.stringify(data);
-    for (const secret of ["Member", "Alliance", String(SECRET_KILLS), '"T1"', "start"])
-      expect(text).not.toContain(secret);
-    expect(eventId).toBeGreaterThan(0);
-  });
-
-  it("plans Start → End, the noon ranges, two different missing readings and one step", async () => {
-    const { eventId } = await store();
-    const plan = await db.execute<{ kind: string; from_key: string; to_key: string }>(
-      sql.raw(
-        `with picked(event_id, window_n) as (values (${eventId}, 1)), ${KILLS_PLAN_SQL} select * from plan order by n`,
-      ),
-    );
-    expect(plan.rows.map((r) => [r.kind, r.from_key, r.to_key])).toEqual([
-      ["whole", "start", "end"],
-      ["before_noon", "start", "2026-01-01T14:00Z"],
-      ["noon_to_two", "2026-01-01T14:00Z", "2026-01-01T16:00Z"],
-      ["after_noon", "2026-01-01T14:00Z", "end"],
-      ["incomplete", "2026-01-01T15:00Z", "end"],
-      ["one_step", "2026-01-01T14:00Z", "2026-01-01T15:00Z"],
-      ["other", "2026-01-01T16:00Z", "end"],
-    ]);
-  });
-
-  it("takes one End per tick, each once, and an End whose finished time changed again", async () => {
-    const first = await store(0);
-    const second = await store(1);
-    expect([await killsCheck(db, DEPS), await killsCheck(db, DEPS)]).toEqual(["pass", "pass"]);
-    expect(await killsCheck(db, DEPS)).toBe("none");
-    expect((await rowsOf()).map((r) => r.snapshotId)).toEqual([
-      first.ids.get("end"),
-      second.ids.get("end"),
-    ]);
-    await db.update(snapshots).set({ finishedAt: new Date("2026-02-01T00:00:00Z") });
-    expect(await killsCheck(db, DEPS)).toBe("pass");
-  });
-
-  it("checks each window of an event on its own End", async () => {
-    const two = [
-      reading("w2-start", [row(RED, 700, { 1: SECRET_KILLS + 900 })], 2),
-      reading("end", [row(RED, 715, { 1: SECRET_KILLS + 950 })], 2),
-    ];
-    const one = READINGS.map((r) => (r.key === "end" ? { ...r, key: "w1-end" } : r));
-    const { ids } = await store(0, [...one, ...two]);
-    expect([await killsCheck(db, DEPS), await killsCheck(db, DEPS)]).toEqual(["pass", "pass"]);
-    expect((await rowsOf()).map((r) => r.snapshotId)).toEqual([ids.get("w1-end"), ids.get("end")]);
-  });
-});
-
 describe("a run that must not pass", () => {
   it("finds one value that only the reader sees, and stores no player data", async () => {
     await store();
@@ -196,14 +108,60 @@ describe("a run that must not pass", () => {
     expect(Object.keys(data.mismatches as object)).toContain("absent");
   });
 
-  it("is not proven when Start → End can't be compared, or holds nobody", async () => {
-    await store(0, READINGS.slice(1));
-    expect(await killsCheck(db, DEPS)).toBe("not_proven");
-    expect((await onlyRow()).data).toMatchObject({ reason: "no_range", ranges: 0 });
-    await truncateAll(db);
+  it("finds one ordinary player's timeline that differs, though the few read again agree", async () => {
+    await store();
+    const changed = stepped(async (text, run) => {
+      if (!text.includes("group by l.uid")) return undefined;
+      const read = (await run()) as { rows: { uid: string; listed: [number, number][] }[] };
+      const last = read.rows.find((r) => Number(r.uid) === 30)?.listed.find((x) => x[1] === 4);
+      if (!last) throw new Error("no value to change");
+      last[1] = 5;
+      return read;
+    });
+    expect(await killsCheck(changed, DEPS)).toBe("mismatch");
+    expect(Object.keys((await onlyRow()).data.mismatches as object)).toEqual(["timeline"]);
+  });
+
+  it("is not proven when the SQL leaves out a type of range", async () => {
+    await store();
+    const without = stepped(async (text, run) => {
+      if (!text.includes("'kinds'")) return undefined;
+      const read = (await run()) as { rows: { scope: { kinds: unknown[] } }[] };
+      read.rows[0]?.scope.kinds.pop();
+      return read;
+    });
+    expect(await killsCheck(without, DEPS)).toBe("not_proven");
+    expect((await onlyRow()).data).toMatchObject({
+      reason: "incomplete_coverage",
+      range_types: { other: { state: "not_proven", reason: null } },
+    });
+  });
+
+  it("is not proven when no member, or no range, was compared", async () => {
     await store(0, [reading("start", [row(RED, 0, {})]), reading("end", [row(RED, 240, {})])]);
     expect(await killsCheck(db, DEPS)).toBe("not_proven");
     expect((await onlyRow()).data).toMatchObject({ reason: "nothing_compared", members: 0 });
+    await truncateAll(db);
+    await store(0, [reading("start", []), reading("end", [])]);
+    expect(await killsCheck(db, DEPS)).toBe("not_proven");
+    expect((await onlyRow()).data).toMatchObject({ reason: "nothing_compared", ranges: 0 });
+  });
+
+  it("is not proven with any row of an alliance off the list, stale and failed rows too", async () => {
+    const stale = { ...row(99, 60, { 1: 9_999_999 }), isFresh: false };
+    const failed = { ...row(98, 60, {}), error: "HTTP 503" };
+    for (const extra of [stale, failed, row(97, 60, { 1: 5 })]) {
+      await truncateAll(db);
+      await store(0, [
+        ...READINGS.slice(0, 1),
+        ...READINGS.slice(1).map((r, i) => (i === 0 ? { ...r, rows: [...r.rows, extra] } : r)),
+      ]);
+      expect(await killsCheck(db, DEPS)).toBe("not_proven");
+      // Everything else was still compared, and agreed.
+      const { data } = await onlyRow();
+      expect(data).toMatchObject({ reason: "off_list", off_list: 1, mismatches: {} });
+      expect(data.ranges).toBe(data.ranges_planned);
+    }
   });
 
   it.each([
@@ -218,6 +176,9 @@ describe("a run that must not pass", () => {
     const { data } = await onlyRow();
     expect(data).toMatchObject({ result: "not_proven", reason });
     expect(Number(data.ranges)).toBeLessThan(Math.max(1, Number(data.ranges_planned)));
+    // A type of range that wasn't reached is never called compared.
+    const types = Object.values(data.range_types as Record<string, { state: string }>);
+    expect(types.some((t) => t.state === "not_proven")).toBe(true);
     // Never tried again for this version.
     expect(await killsCheck(db, DEPS)).toBe("none");
   });

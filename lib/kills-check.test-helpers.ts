@@ -4,7 +4,8 @@ import { sql } from "drizzle-orm";
 
 import type { Db } from "./db";
 import type { KillsReading } from "./kills";
-import { KILLS_ANSWER_SQL, KILLS_CALC_SQL, KILLS_PLAN_SQL } from "./kills-check-sql";
+import { KILLS_ANSWER_SQL, KILLS_CALC_SQL } from "./kills-calc-sql";
+import { KILLS_PLAN_SQL } from "./kills-check-sql";
 import type { SqlAnswer } from "./kills-compare";
 import { BLUE, GREEN, reading, RED, row } from "./kills.test-helpers";
 import { eventKills, killsTotals } from "./queries/kills";

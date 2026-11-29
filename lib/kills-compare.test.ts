@@ -51,6 +51,45 @@ describe("the independent SQL", () => {
     },
   );
 
+  it.each([
+    ["the first alliance's row", RED, BLUE],
+    ["the second alliance's row", BLUE, RED],
+  ])("finds a double listing in a To row with no newer data: %s", async (_name, stale, fresh) => {
+    const rows = (at: number, withNine: boolean) => [
+      row(stale, 10, { [stale]: 5, ...(withNine && { 9: 40 }) }),
+      row(fresh, at, { [100 + fresh]: 1, 9: at }),
+    ];
+    const { eventId } = await storeEvent(db, {
+      day: 0,
+      expected: [RED, BLUE],
+      readings: [reading("start", rows(10, false)), reading("end", rows(25, true))],
+    });
+    const { answer, result, totals } = await bothSides(db, eventId, 1);
+    expect(compareAnswers(answer, result, totals)).toEqual({});
+    const nine = answer.members.find((m) => m[0] === 9);
+    expect(nine?.slice(0, 5)).toEqual([9, [fresh], [RED, BLUE], "two_lists", null]);
+  });
+
+  it("agrees on every reason, and ranks no switcher in an own list of another range", async () => {
+    const { eventId } = await storeEvent(db, {
+      day: 0,
+      expected: [RED, BLUE],
+      readings: [
+        reading("start", [row(RED, 0, { 1: 1000, 3: 0 }), row(BLUE, 120, { 2: 0 })]),
+        reading("end", [row(RED, 110, { 3: 1 }), row(BLUE, 240, { 1: 5000, 2: 2000 })]),
+      ],
+    });
+    const { answer, result, totals } = await bothSides(db, eventId, 1);
+    expect(compareAnswers(answer, result, totals)).toEqual({});
+    expect(answer.state[0]).toEqual(["times_apart", "overlap"]);
+    // Everyone in a list at either reading; only these have a place.
+    const placed = answer.own.filter((r) => r[1] !== null).map((r) => r.slice(0, 3));
+    expect(placed.toSorted((a, b) => String(a[0]).localeCompare(String(b[0])))).toEqual([
+      [`${RED}:3`, 1, 1],
+      [`${BLUE}:2`, 1, 1],
+    ]);
+  });
+
   it("agrees that overlapping readings don't compare, and that a switcher's data isn't later", async () => {
     const { eventId } = await storeEvent(db, {
       day: 0,
@@ -62,7 +101,7 @@ describe("the independent SQL", () => {
     });
     const { answer, result, totals } = await bothSides(db, eventId, 1);
     expect(compareAnswers(answer, result, totals)).toEqual({});
-    expect(answer.state[0]).toBe("times");
+    expect(answer.state[0]).toEqual(["overlap"]);
     expect(answer.members.find((m) => m[0] === 1)).toEqual([
       ...[1, [RED], [BLUE], "not_newer", null, 10],
       ...[null, null],
@@ -72,6 +111,7 @@ describe("the independent SQL", () => {
 
 describe("the comparison finds every kind of difference", () => {
   type Sides = { answer: SqlAnswer; result: KillsResult; totals: KillsTotals };
+  const swapped = <T>(xs: readonly T[]): T[] => [...xs.slice(1), ...xs.slice(0, 1)];
   type Change = (s: Sides) => Partial<Sides>;
   const firstMember = (s: Sides, change: object) => ({
     result: {
@@ -114,7 +154,7 @@ describe("the comparison finds every kind of difference", () => {
       "alliance_missing",
       (s) => ({ result: { ...s.result, alliances: s.result.alliances.slice(1) } }),
     ],
-    ["why", (s) => ({ result: { ...s.result, why: "no_alliances" } })],
+    ["why", (s) => ({ result: { ...s.result, why: ["no_alliances"] } })],
     ["why", (s) => ({ result: { ...s.result, comparable: !s.result.comparable } })],
     ["state_time", (s) => ({ result: { ...s.result, fromAt: [0, 987_654] } })],
     ["absent", (s) => ({ result: { ...s.result, missing: { from: [987_654], to: [] } } })],
@@ -136,6 +176,20 @@ describe("the comparison finds every kind of difference", () => {
       }),
     ],
     ["totals_missing", (s) => ({ totals: { ...s.totals, alliances: [] } })],
+    [
+      "own_place",
+      (s) => ({ answer: { ...s.answer, own: s.answer.own.map((r) => [r[0], 1, 987_654]) } }),
+    ],
+    ["own_extra", (s) => ({ answer: { ...s.answer, own: [] } })],
+    [
+      "own_missing",
+      (s) => ({ answer: { ...s.answer, own: [...s.answer.own, ["987654:1", 1, 1]] } }),
+    ],
+    ["member_order", (s) => ({ result: { ...s.result, members: swapped(s.result.members) } })],
+    [
+      "alliance_order",
+      (s) => ({ result: { ...s.result, alliances: s.result.alliances.toReversed() } }),
+    ],
     ["bad_gain", (s) => firstMember(s, { gain: -987_654 })],
   ];
 
