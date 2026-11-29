@@ -19,8 +19,21 @@ export async function getEvent(db: Db, eventId: number): Promise<EventRow | null
   return row ?? null;
 }
 
-export async function setEventAllianceIds(db: Db, eventId: number, ids: number[]): Promise<void> {
-  await db.update(events).set({ allianceIds: ids }).where(eq(events.id, eventId));
+/**
+ * The event's alliance list, set to `ids` only while it is empty. INVARIANT event.list-written-once (issue
+ * 951): one conditional statement, so of two Starts only one sets it and both get the list that was set.
+ */
+export async function setFirstAllianceIds(
+  db: Db,
+  eventId: number,
+  ids: number[],
+): Promise<number[]> {
+  const [set] = await db
+    .update(events)
+    .set({ allianceIds: ids })
+    .where(and(eq(events.id, eventId), eq(sql`cardinality(${events.allianceIds})`, 0)))
+    .returning({ ids: events.allianceIds });
+  return set?.ids ?? (await getEvent(db, eventId))?.allianceIds ?? [];
 }
 
 /** What a run needs to know about its event. */
