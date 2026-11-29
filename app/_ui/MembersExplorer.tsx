@@ -230,20 +230,28 @@ export function MemberCount({
 const whileArrived = (f: MemberFilter, arrival: ReactNode) =>
   f.sort === "killsDelta" && f.desc ? arrival : null;
 
-/** The member table, with "Show all" while `more` members are hidden. */
+/** The member table, with "Show all" while `more` members are hidden. `windows`: how many of the event's
+ * windows its changes cover (D160). */
 function FullList({
   rows,
   more,
+  windows,
   showAll,
   copy,
 }: {
   rows: StatRow[];
   more: number;
+  windows: number;
   showAll: () => void;
   copy: Dictionary;
 }) {
   return (
     <>
+      {windows > 1 && (
+        <p className="mb-2 text-body-sm text-ink/70">
+          {fill(copy.killsRange.windows, { n: windows })}
+        </p>
+      )}
       <StatTable
         leadLabel={copy.ledger.member}
         columns={[copy.ledger.might, copy.ledger.kills, copy.ledger.level]}
@@ -327,9 +335,12 @@ export function MembersExplorer({
   initial,
   reads,
   range,
+  windows,
   arrival = null,
 }: {
   range: MemberRange | null;
+  /** How many of the event's windows the changes cover (D160); 1 with no changes. */
+  windows: number;
   /** The line saying which chart opened the list sorted by ± Kills (D158 rule 7 (d)); shown only while
    * the list keeps that sort, most first. */
   arrival?: ReactNode;
@@ -398,7 +409,7 @@ export function MembersExplorer({
           rows={shown.map((m) => toRow(m, mode, copy))}
           more={kept.length - shown.length}
           showAll={() => setAll(true)}
-          copy={copy}
+          {...{ windows, copy }}
         />
       </KillsRange>
     </div>

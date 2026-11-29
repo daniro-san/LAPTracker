@@ -180,7 +180,7 @@ async function memberGains(db: Db, eventId: number): Promise<Map<string, [number
       select id, k, union_id, kills, lag(k) over w as pk, lag(kills) over w as pkills,
         first_value(kills) over w as first
       from m
-      window w as (partition by window_n, union_id, uid order by k)
+      window w as (partition by union_id, uid, window_n order by k)
     )
     select id, union_id,
       coalesce(sum(kills - first), 0)::float8 as gained,

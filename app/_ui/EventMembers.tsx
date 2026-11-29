@@ -20,6 +20,7 @@ interface Detail {
   rolesBefore: ReadonlyMap<number, Role>;
   rolesAfter: ReadonlyMap<number, Role>;
   gaps?: ReadonlyMap<number, MemberGap | null>;
+  windows?: number;
 }
 
 /** When the Start and End member lists were read, for the Joined / Left line. */
@@ -91,6 +92,7 @@ export async function EventMembers({
         capacity={after?.capacity ?? before?.capacity ?? null}
         initial={initial}
         range={range}
+        windows={(canDelta && detail.windows) || 1}
         reads={readTimes(before, after, clock)}
       />
     </section>

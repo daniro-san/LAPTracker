@@ -81,7 +81,8 @@ async function membersOf(db: Db, allianceSnapshotIds: number[]) {
 
 /** One alliance in one event: its before and after rows and both rosters. Null for a test event. With
  * several windows (D160) and an End, `changeFrom` is the Start its change is measured from
- * (`windowedStart`), and `gaps` what changed between the windows per End member (`memberGap`). */
+ * (`windowedStart`), `windows` how many there are, and `gaps` what changed between them per End member
+ * (`memberGap`). */
 export async function getAllianceDetail(db: Db, eventId: number, unionId: number) {
   const read = await db
     .select({
@@ -103,6 +104,7 @@ export async function getAllianceDetail(db: Db, eventId: number, unionId: number
       ),
     );
   const rows = read.filter((r) => !r.between);
+  const windows = rows.find((r) => r.phase === "after")?.window ?? 1;
   if (rows.length === 0) return null;
   const alliances = rows.map(({ window: _, between: __, snapshotId: ___, ...r }) => toRow(r));
   const between = betweenRows(read);
@@ -135,7 +137,7 @@ export async function getAllianceDetail(db: Db, eventId: number, unionId: number
     /** R5 and titled R4 members by uid, as each snapshot's alliance read lists them. */
     rolesBefore: roleMapOf("before"),
     rolesAfter: roleMapOf("after"),
-    ...(changeFrom && { changeFrom, gaps: await gapsOf(db, between, membersAfter) }),
+    ...(changeFrom && { changeFrom, windows, gaps: await gapsOf(db, between, membersAfter) }),
   };
 }
 

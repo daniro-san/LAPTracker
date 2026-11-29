@@ -256,18 +256,27 @@ describe("live standings and War turnout with two windows (issue 954)", () => {
   });
 
   it("divides the busiest share by the windows' kills, the same on the event page and the fight clock", async () => {
+    const clockOf = async (id: number) => {
+      const [pulse] = await eventPulses(db, [{ id, done: false }], {
+        everyMin: 15,
+        serverTz: "Etc/GMT+2",
+        rowsOf: (eventId) => progressRows(db, eventId),
+      });
+      return pulse?.clock;
+    };
+    // Between the windows, window 1's After is the newest reading on both: 5 × 7.
+    const between = await seed({ upTo: "02:45" });
+    const early = await eventProgress(db, between, { now: utc("08:00"), everyMin: 15 });
+    expect([early?.killsTotal, (await clockOf(between))?.kills]).toEqual([35, 35]);
+    await truncateAll(db);
     const id = await seed();
     const p = await eventProgress(db, id, { now: utc("15:30"), everyMin: 15 });
-    const [pulse] = await eventPulses(db, [{ id, done: true }], {
-      everyMin: 15,
-      serverTz: "Etc/GMT+2",
-      rowsOf: (eventId) => progressRows(db, eventId),
-    });
+    const clock = await clockOf(id);
     // 5 members: 14:30–15:00 is 5 × (20 + 40), of 5 × (7 + 70).
     expect(p).toMatchObject({ killsTotal: 385, windows: 2, busiest: { kills: 300 } });
     expect(p?.busiest?.share).toBeCloseTo(300 / 385);
-    expect(pulse?.clock?.kills).toBe(385);
-    expect(pulse?.clock?.busiest?.share).toBe(p?.busiest?.share);
+    expect(clock?.kills).toBe(385);
+    expect(clock?.busiest?.share).toBe(p?.busiest?.share);
   });
 });
 
@@ -301,8 +310,8 @@ describe("the alliance page's member changes with two windows (issue 954)", () =
   });
 
   it("keeps unknown kills between the windows unknown, and orders them from 0 as War turnout counts them (D15)", async () => {
-    // 12's kills are not sent at window 1's After: from 0 there, the gap is more than 12 gained, a fall.
-    const id = await seed({ noKills: ["02:45:12"], rosters: () => ({ 1: [11, 12] }) });
+    // 11's kills are not sent at window 1's After: from 0 there, the gap is more than 11 gained, a fall.
+    const id = await seed({ noKills: ["02:45:11"], rosters: () => ({ 1: [11, 12] }) });
     const members = await views(id, 1);
     const steps = mightSteps(members);
     const sorted = filterMembers(
@@ -312,8 +321,8 @@ describe("the alliance page's member changes with two windows (issue 954)", () =
       true,
     );
     expect(sorted.map((m) => [m.uid, change(m, "kills", true), change(m, "power", true)])).toEqual([
-      [11, 77, -154],
-      [12, null, -154],
+      [12, 77, -154],
+      [11, null, -154],
     ]);
     expect(await turnoutAt(id)).toEqual({ 1: "1/2 77" });
     const unknown = sorted.map(
@@ -372,8 +381,9 @@ describe("the End's split and Movers with two windows (issue 954)", () => {
   });
 
   it("takes what joiners brought and leavers took from their own window", async () => {
-    // In window 2, 12 leaves and 23 joins (first read at 14:30).
-    const rosters = (t: string): Rosters => ({ 1: t <= "14:15" ? [11, 12] : [11, 23] });
+    // In window 2, 12 leaves and 23 joins (first read in it at 14:30; a short stay in window 1 is not counted).
+    const window1 = (t: string) => (t === "02:15" ? [11, 12, 23] : [11, 12]);
+    const rosters = (t: string): Rosters => ({ 1: t <= "14:15" ? window1(t) : [11, 23] });
     const ledger = (await ledgerOf(await seed({ rosters }))).get(1);
     expect(ledger?.split).toEqual({
       joined: { n: 1, value: killsOf(23, 1017) },
