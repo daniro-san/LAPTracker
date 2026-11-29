@@ -84,6 +84,8 @@ test("the home page shows the last event's ledger with the seeded figures", asyn
     page.getByRole("heading", { level: 1, name: "Server 325 · Event Ledger" }),
   ).toBeVisible();
   await seededLedger(page);
+  // The same page as /events/[id]: the server-wide Kills by time is on `/` too.
+  await expect(page.getByRole("region", { name: "Server kills by time" })).toBeVisible();
   await noErrorOrEmpty(page);
   expect(await sideways(page)).toBe(false);
 });
