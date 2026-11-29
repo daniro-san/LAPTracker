@@ -24,3 +24,5 @@ Why: an alliance wants its desk to look like its own. The owner kept it small: t
 **Amends.** D22: `/img/desk/[slug]` also fetches `cdn.discordapp.com`, only for the icon hash the bot read for that workspace's own server, never a URL from a request. D110: the manifest's name, icons and theme colour come from the branding.
 
 **Open points.** A site address setting so the catalog job's and the welcome post's webhook messages carry the avatar too; the board's page titles and the members' board keep their own words (out of scope: renaming words and the board's title).
+
+**Amendment 2026-11-28 (issue 907): the icon is also on the board's header.** The members' board and a member's own page have the desk's header, so the chosen icon is beside the board's name too. The desk's header and the Branding preview show the alliance's tag, not its tag and name; the account sheet shows both. The board's page titles are unchanged.

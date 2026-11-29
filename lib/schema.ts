@@ -35,6 +35,7 @@ export const events = pgTable(
     name: text("name").notNull(),
     eventAtUtc: tstz("event_at_utc").notNull(),
     // INVARIANT event.after-uses-event-copy: written by the BEFORE run, read by the AFTER run.
+    // INVARIANT event.list-written-once (issue 951): empty, then one list that never changes.
     allianceIds: big("alliance_ids").array().notNull(),
     isTest: boolean("is_test").notNull().default(false),
     // D28: created from /admin, run only by its buttons; the tick and the delta chains skip it.
@@ -170,7 +171,7 @@ export const allianceSnapshots = pgTable(
     error: text("error"),
     rawJson: jsonb("raw_json"),
     // A sample's members (D69) as D60's parallel arrays; a null power or kills stays null (D15). Null on
-    // Before and After rows, which keep member_snapshots and raw_json.
+    // Before and After rows, which keep member_snapshots. All three keep raw_json (D170).
     memberUids: big("member_uids").array(),
     memberNames: text("member_names").array(),
     memberPower: big("member_power").array(),
@@ -327,8 +328,8 @@ export const dailyReads = pgTable(
 
 /**
  * One alliance's roster from a daily read (D60), or from "Get today's details" (D133): the members as four parallel arrays (uid, name, power,
- * kills; a null power or kills stays null, D15) that the member history reads, and the trimmed response
- * in raw_json (D72), which keeps every roster field (daily_tech among them) and which no read model,
+ * kills; a null power or kills stays null, D15) that the member history reads, and the full answer
+ * in raw_json (D72, D170), which keeps every roster field (daily_tech among them) and which no read model,
  * route, page, log or message selects. Error rows and rows from before D72 have none.
  */
 export const dailyRosters = pgTable(

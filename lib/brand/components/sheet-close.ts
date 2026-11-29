@@ -4,7 +4,9 @@
 // history.state with how many sheets were open (`lapSheet`); a popstate that lands on an entry with fewer
 // closes the sheet on top; a forward step closes nothing and is stepped back off. Closing a sheet any
 // other way takes its entry off again; that back lands on an entry marked with the sheets still open, so
-// it closes nothing.
+// it closes nothing. A router.refresh() while a sheet is open writes the router's own state on the current
+// entry, without the mark, so the mark is put back before the entry is left for another sheet's or stepped
+// off (remark).
 
 /** A close was asked for (Close, Cancel, Escape, the backdrop, back): what happens. */
 export function closeStep(dirty: boolean, closable: boolean): "close" | "ask" | "stay" {
@@ -39,6 +41,7 @@ export const backdropTap = (pressedOutside: boolean, releasedOutside: boolean) =
 export interface HistoryLike {
   readonly state: unknown;
   pushState(data: unknown, unused: string): void;
+  replaceState(data: unknown, unused: string): void;
   back(): void;
 }
 
@@ -59,14 +62,25 @@ export function sheetHistory(history: HistoryLike) {
   // The router's own state is kept; only the mark is added.
   const push = (depth: number) =>
     history.pushState({ ...(history.state as object | null), [MARK]: depth }, "");
+  /**
+   * Puts back the top sheet's mark when a refresh took it off its entry, with the state there now and the
+   * address as it is. Only a missing or lower mark: right after a close the current entry can still be the
+   * closed sheet's, whose mark is higher and is what its step back and a forward step are read by.
+   */
+  const remark = () => {
+    if (sheetDepth(history.state) < open.length)
+      history.replaceState({ ...(history.state as object | null), [MARK]: open.length }, "");
+  };
   return {
     /** A sheet opened: one entry for it. Returns what to call when it closes by any other way than back. */
     open(onBack: OnBack): () => void {
+      remark();
       open.push(onBack);
       push(open.length);
       return () => {
         const at = open.indexOf(onBack);
         if (at === -1) return;
+        remark();
         open.splice(at, 1);
         // Lands on an entry marked with the sheets still open: popped() closes nothing.
         history.back();

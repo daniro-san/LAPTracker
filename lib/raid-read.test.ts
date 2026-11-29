@@ -15,7 +15,8 @@ import { setAllianceSwitch, setSwitch } from "./repo/workspace-features";
 import { storeKey } from "./repo/workspace-keys";
 import { findWorkspaceBySlug, saveWorkspace } from "./repo/workspaces";
 import { dailyReads } from "./schema";
-import { shieldSettings } from "./schema-shield";
+import { workspaceKeys } from "./schema-keys";
+import { raidReads, shieldSettings } from "./schema-shield";
 import { squadReads } from "./schema-squads";
 import type { AllianceSnapshotInput } from "./sources/types";
 import { tickMayBeDue } from "./tick-gate";
@@ -109,8 +110,8 @@ function answer(unionId: number, now: Date): AllianceSnapshotInput {
     sourceUpdatedAt: new Date(now.getTime() - 60_000),
     cached: false,
     sid: 328,
-    quota: { limit: 1000, used: 100, remaining: 900 },
-    raw: {},
+    quota: { limit: 1000, used: 129, remaining: 871 },
+    raw: { union_id: unionId, future_field: 1, quota: { remaining: 871, patron: true } },
   };
 }
 
@@ -169,6 +170,15 @@ describe("the raid opponent's reads (issue 861)", () => {
       ["start", "them", null, true],
       ["start", "us", null, true],
     ]);
+    const [key] = await db.select({ left: workspaceKeys.quotaRemaining }).from(workspaceKeys);
+    expect(key?.left).toBe(871);
+    // Each call's full answer is stored less its `quota` (D170); the read above leaves it in the database.
+    const stored = await db
+      .select({ raw: raidReads.rawJson, id: raidReads.unionId })
+      .from(raidReads);
+    expect(stored.map((r) => r.raw)).toEqual(
+      stored.map((r) => ({ union_id: r.id, future_field: 1 })),
+    );
     // 24 h of kills: +240 a member for us, +120 for them.
     expect(raidSide(reads, "us", OTHER).change).toEqual({ might: 0, kills: 720, members: 3 });
     expect(raidSide(reads, "them", ENEMY).change).toEqual({ might: 0, kills: 360, members: 3 });

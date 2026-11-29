@@ -43,6 +43,14 @@ export const REPO_URL = "https://github.com/daniro-san/LAPTracker";
 /** Steps only the owner can do, open ones first in the order they matter. */
 export const ownerTodo: OwnerTodo[] = [
   {
+    text: "PostHog → your personal API keys: give the source-map key (laptracker-sourcemaps) only the error_tracking:write scope, for project 741657 only. If its scopes can't be edited, create a new key with that scope and put it in Vercel → Production as POSTHOG_PERSONAL_API_KEY (Sensitive). The last two builds before v5.73.0 could not upload source maps because the key doesn't have that scope, so errors can't show their original lines. The key that reads the usage numbers is a different one: don't change it.",
+    issue: 979,
+  },
+  {
+    text: "Before the Origin of Chaos fixes (#970) are released, check on /admin that the Grace window is 45 minutes.",
+    issue: 951,
+  },
+  {
     text: "KvK matchup: the opponent's server is saved for the 28 Nov KvK. After the Start (12:00 ST), check each tag's outcome on /admin → KvK opponent, then turn the kvk-matchup flag on in PostHog (it exists and is still off).",
     issue: 306,
   },
@@ -74,11 +82,6 @@ export const ownerTodo: OwnerTodo[] = [
   {
     text: 'After the next KvK, check Follow-up\'s "After KvK, offer help" list and the recovery days on Insights against what officers know; both were tested on invented data only.',
     issue: 527,
-  },
-  {
-    text: "PostHog → your personal API keys: create one with only the error-tracking write scope for project 741657, then add it in Vercel → Production as POSTHOG_PERSONAL_API_KEY (Sensitive). The v5.47.0 build uploaded no source map because the key is missing, so PostHog shows minified stack traces for browser and server errors; the maps are still deleted from every deploy.",
-    issue: 592,
-    done: true,
   },
   {
     text: "Decide #634: show the Raid Shield reading on the member card? Recommendation: only from Friday's night check until KvK starts, in server time.",
@@ -247,6 +250,33 @@ export const ownerTodo: OwnerTodo[] = [
 ];
 
 export const patchNotes: PatchNote[] = [
+  {
+    version: "v5.73.0",
+    date: "2026-11-29",
+    title: "A smaller header on the desk and the board, and steadier event and player data",
+    changes: [
+      "Desk and members' board: a smaller header that looks the same on both. Tap the account button for language, theme and Sign out. On the desk, it also has Your settings and Alliance settings. The board's account sheet never has the desk's links.",
+      "Player page: on the might and kills charts, readings are in the order of their data. On a KvK day, the evening's daily update now comes after the End, so the newest figures show last.",
+      "Events: an event's list of alliances is set once and never changes. Reading the Start again can't remove or add an alliance.",
+      "Except in rare cases, such as when a run has already closed, the full answer of each accepted tracker read is now stored. This includes fields we don't use yet, so they can be studied later. It adds no tracker calls, and pages and exports show the same information as before.",
+    ],
+    prs: [934, 938, 942, 947, 948, 952, 955, 965, 966],
+    officer: [
+      {
+        title: {
+          en: "A smaller header and one account sheet",
+          "pt-BR": "Cabeçalho menor e uma tela da conta",
+          fr: "Un en-tête plus petit et un panneau de compte",
+        },
+        text: {
+          en: "Tap the account button at the top for language, theme, Your settings, Alliance settings and Sign out.",
+          "pt-BR":
+            "Toque no botão da conta, no topo, para ver o idioma, o tema, Suas configurações, Configurações da aliança e Sair.",
+          fr: "Touchez le bouton du compte, en haut, pour trouver la langue, le thème, Vos réglages, les Réglages de l’alliance et la déconnexion.",
+        },
+      },
+    ],
+  },
   {
     version: "v5.72.0",
     date: "2026-11-28",

@@ -138,7 +138,7 @@ export const squadQueue = pgTable(
 
 /**
  * Every /v1/players answer of the squads read (D132, issue 490), under the alliance whose workspace read
- * it. `raw_json` is the body less `alliance_members` (the daily roster has it, D72), cleared after 90
+ * it. `raw_json` is the full answer (D170), cleared after 90
  * days; the columns stay. x, y, online, last_online_at and avatar_url stay inside raw_json only: no column,
  * query, log or download carries them (D71, D22). `player_union_id` is the alliance the body names.
  */

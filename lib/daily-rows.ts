@@ -3,7 +3,7 @@
 // with the same dataRow.
 import { FRESH_MAX_AGE_MS } from "./collector-rows";
 import { isFresh } from "./compute";
-import { trimRaw } from "./raw-json";
+import { withoutQuota } from "./raw-json";
 import type { NewDailyRoster } from "./repo/daily-reads";
 import type { AllianceSnapshotInput } from "./sources/types";
 import { upstreamDetail } from "./upstream-errors";
@@ -31,9 +31,9 @@ export function dataRow(
     // Arrays keep a null power or kills as null (D15); Drizzle types the elements as numbers.
     memberPower: a.members.map((m) => m.power) as number[],
     memberKills: a.members.map((m) => m.kills) as number[],
-    // Every roster field, as event snapshots keep it (plan §6). A read model selects only the statement and
+    // The full answer, as event snapshots keep it (D170). A read model selects only the statement and
     // joining fields (D128); no roster field (D72).
-    rawJson: trimRaw(a.raw),
+    rawJson: withoutQuota(a.raw),
   };
 }
 

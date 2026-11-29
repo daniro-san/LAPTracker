@@ -23,3 +23,5 @@ Why: D152 has the owner type up to 15 tags of the opponent's alliances, copied f
 
 - **D133**: `fetchRanks` may also read the KvK opponent's server, from this route only, under the rules above, and it now returns the answer's `sid` (`RanksBoard.server`). Its other uses are unchanged.
 - **D152**: "discovering the opponent's tags from its server's ranks board" (Not built) is built here; "No use of `lib/sources/internal.ts`" still holds for the opponent's reads in the collector.
+
+- **Amendment 2026-11-28 ([D170](D170-store-the-full-upstream-answer.md)), storage only:** accepted upstream answers are stored complete, as D170 says. It replaces the limits here on what is stored. Limits on requests, use, display and logs stay.

@@ -7,6 +7,7 @@ import { z } from "zod";
 
 import { secretsOf } from "@/lib/app-context";
 import { authorize } from "@/lib/auth";
+import { boardKeeper } from "@/lib/board-later";
 import { retryDailyRead } from "@/lib/daily-read";
 import { databaseDown } from "@/lib/data-unavailable";
 import { opponentReserve } from "@/lib/kvk-reserve";
@@ -31,7 +32,12 @@ export function POST(request: Request): Promise<Response> {
     const secrets = secretsOf(ctx.env);
     const deps = { v1: ctx.v1, now: ctx.now, secrets, opponentCalls, eventReads };
     // D133: today's tracked set (read from the board if the tick has not yet) and the workspaces' alliances.
-    const keys = { internal: ctx.internal, now: ctx.now, secret: ctx.env.WORKSPACE_KEYS_SECRET };
+    const keys = {
+      internal: ctx.internal,
+      now: ctx.now,
+      secret: ctx.env.WORKSPACE_KEYS_SECRET,
+      keepBoard: boardKeeper(ctx),
+    };
     // INVARIANT cache.write-invalidates-reads (D143): the board, the set and the rosters it wrote, even
     // part way, are on the public pages at their first view after the press; not when the database is
     // down, when the kept pages are all the public site has.

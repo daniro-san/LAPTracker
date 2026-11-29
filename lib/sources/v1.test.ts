@@ -54,6 +54,14 @@ describe("v1.fetchAlliance parsing", () => {
     }
   });
 
+  it("keeps fields no schema knows, and replaces only the characters jsonb refuses (D170)", async () => {
+    const body = JSON.parse(readFixture(OGS)) as Record<string, unknown>;
+    // A NUL, and half of an emoji; a whole emoji stays.
+    mockFetch(respond(JSON.stringify({ ...body, future: ["a\0b", "c\ud83d", "\u{1F600}"] })));
+    const a = await fetchAlliance(67111155);
+    expect(a.raw).toEqual({ ...body, future: ["a\uFFFDb", "c\uFFFD", "\u{1F600}"] });
+  });
+
   it("keeps a null kills value on the member row (AFR)", async () => {
     mockFetch(respond(readFixture(AFR)));
     const a = await fetchAlliance(67111040);

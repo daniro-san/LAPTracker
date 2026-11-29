@@ -6,6 +6,7 @@ import type {
   MemberRow,
   OpponentInfo,
   OpponentRead,
+  OpponentWrite,
   Phase,
   Repo,
   SnapshotPhase,
@@ -30,7 +31,7 @@ export interface MemoryTables {
   rows: Map<number, { row: AllianceRow; members: MemberRow[] }[]>;
   /** The KvK opponent per event id (D152), and its rows. */
   opponents: Map<number, OpponentInfo>;
-  opponentReads: OpponentRead[];
+  opponentReads: OpponentWrite[];
 }
 
 function claim(
@@ -102,9 +103,10 @@ export function createMemoryRepo(
   return {
     tables,
     getEvent: async (id) => tables.events.get(id) ?? null,
-    setEventAllianceIds: async (id, ids) => {
+    setFirstAllianceIds: async (id, ids) => {
       const event = tables.events.get(id);
-      if (event) event.allianceIds = [...ids];
+      if (event?.allianceIds.length === 0) event.allianceIds = [...ids];
+      return event?.allianceIds ?? [];
     },
     // The memory repo keeps no window rows: every event is one window (D160).
     eventWindows: async () => [],
@@ -138,9 +140,9 @@ export function createMemoryRepo(
       tables.snapshots.push({ ...s, result: null, callsUsed: 0 });
       return id;
     },
-    // The arrays are a storage form: the memory repo keeps the members as given, without raw.
+    // The arrays are a storage form: the memory repo keeps the members as given.
     insertSampleRow: async (id, row, members) => {
-      tables.rows.set(id, [...rowsOf(id), { row: { ...row, raw: null }, members }]);
+      tables.rows.set(id, [...rowsOf(id), { row, members }]);
     },
     insertAllianceRow: async (id, row, members) => {
       if (rowsOf(id).some((r) => r.row.unionId === row.unionId)) {
