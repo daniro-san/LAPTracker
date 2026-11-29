@@ -1,6 +1,6 @@
 # fix/999-same-people-share
 
-Issue #999, based on `origin/fix/963-kill-share` 20b1bdd8 (PR #998, not merged yet). Rebase onto `origin/dev` once #998 merges.
+Issue #999, on `dev` after #998.
 
 ## Built
 
@@ -59,4 +59,4 @@ All data is invented. No upstream call, no `/api/quota` request and no Neon conn
 
 What was missing from the task prompt? Whether events with several windows should get the same bar filter (I applied it per window), and whether D173's text should change when its code does not.
 
-PR: (added by the orchestrator after open)
+https://github.com/daniro-san/LAPTracker/pull/1006
