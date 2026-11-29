@@ -22,7 +22,7 @@ import {
   type Side,
 } from "./fixtures/seed";
 import { OPPONENT } from "./fixtures/seed-kvk";
-import { big, expect, hydrated, noError, sees, test } from "./fixtures/test";
+import { answered, big, expect, hydrated, leave, noError, sees, test } from "./fixtures/test";
 
 const A = ALLIANCES.a;
 const lastEvent = calendarOf(seededAt()).events[1] as string;
@@ -78,7 +78,10 @@ async function seededLedger(page: Page) {
   await expect(page.getByRole("link", tags)).toHaveCount(5 + inKills);
 }
 
-test("the home page shows the last event's ledger with the seeded figures", async ({ page }) => {
+test("the home page shows the last event's ledger with the seeded figures", async ({
+  page,
+  guards,
+}) => {
   await page.goto("/");
   await expect(
     page.getByRole("heading", { level: 1, name: "Server 325 · Event Ledger" }),
@@ -93,7 +96,7 @@ test("the home page shows the last event's ledger with the seeded figures", asyn
   const url = (await card.getAttribute("content")) ?? "";
   const id = /\/img\/card\/event\/(\d+)$/.exec(url)?.[1];
   expect(id).toBeTruthy();
-  await page.goto(`/events/${id}`);
+  await leave(guards, () => page.goto(`/events/${id}`));
   await expect(card).toHaveAttribute("content", url);
 });
 
@@ -375,6 +378,7 @@ const stays = (page: Page, y: number) =>
 
 test("the server pulse opens an interval's kills by alliance, which add up to it, and Back keeps the place (D158 rule 7 (b))", async ({
   page,
+  guards,
 }) => {
   const b = busiestInterval();
   await page.goto("/events/1");
@@ -395,18 +399,19 @@ test("the server pulse opens an interval's kills by alliance, which add up to it
   // Back, a 44 px step on the path, gives the interval bars again at the same place.
   const back = path.getByRole("link", { name: "All intervals" });
   expect((await back.boundingBox())?.height).toBeGreaterThanOrEqual(44);
-  await back.click();
+  await answered(page, guards, "/events/1", () => back.click());
   await expect(page).toHaveURL("/events/1#live-pulse");
   await expect(path).toHaveCount(0);
   await expect(open).toBeVisible();
   await stays(page, y);
   // The address keeps the level: a link to it opens the split.
-  await page.goto(`/events/1?interval=${b.i}`);
+  await leave(guards, () => page.goto(`/events/1?interval=${b.i}`));
   await seesSplit(page.getByRole("region", { name: "Server pulse" }), b);
 });
 
 test("the fight clock opens a slot's kills by alliance under its strip, each alliance linked to its members by kills, and Close keeps the place (issue 903)", async ({
   page,
+  guards,
 }) => {
   const b = busiestInterval();
   // The slot's start on the server clock, in minutes from midnight: the strips line up on it.
@@ -434,11 +439,11 @@ test("the fight clock opens a slot's kills by alliance under its strip, each all
   ).toHaveAttribute("href", `/events/1/alliances/${top.unionId}?sort=killsDelta#members`);
   const close = row.getByRole("link", { name: "Close" });
   expect((await close.boundingBox())?.height).toBeGreaterThanOrEqual(44);
-  await close.click();
+  await answered(page, guards, "/events/fight-clock", () => close.click());
   await expect(page).toHaveURL("/events/fight-clock#clock-1");
   await expect(close).toHaveCount(0);
   await expect(open).toBeVisible();
   await stays(page, y);
-  await page.goto(`/events/fight-clock?event=1&at=${minute}`);
+  await leave(guards, () => page.goto(`/events/fight-clock?event=1&at=${minute}`));
   await seesSplit(page.locator("#clock-1"), b);
 });
