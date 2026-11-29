@@ -121,4 +121,32 @@ describe("playerInAlliance", () => {
     expect(text).not.toContain("1793807944");
     expect(await playerInAlliance(db, 99)).toBeNull();
   });
+
+  it("takes the roster with the newest data, not the newest day", async () => {
+    const roster = (unionId: number, readDay: string, at: string) => ({
+      readDay,
+      unionId,
+      tag: `T${unionId}`,
+      name: `Alliance ${unionId}`,
+      memberCount: 1,
+      totalPower: 1,
+      totalKills: 0,
+      isFresh: true,
+      sourceUpdatedAt: new Date(at),
+      memberUids: [50],
+      memberNames: ["P50"],
+      memberPower: [1],
+      memberKills: [0],
+      rawJson: { sid: 325, members: [member(50, 1, 104)] },
+    });
+    // Alliance 7's Thursday read of data from Thu 23:31 ST; alliance 9's lookup after midnight, of data from
+    // Thu 23:20 ST, is stored under Friday.
+    await db
+      .insert(dailyRosters)
+      .values([
+        roster(7, "2026-11-26", "2026-11-27T01:31:00Z"),
+        roster(9, "2026-11-27", "2026-11-27T01:20:00Z"),
+      ]);
+    expect(await playerInAlliance(db, 50)).toMatchObject({ unionId: 7, day: "2026-11-26" });
+  });
 });
