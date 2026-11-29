@@ -1,6 +1,7 @@
-// The busiest 30 minutes' share of the kills in a one-window event (issue 963), on PGlite with the real
-// readers: shown only when the bars and the total count the same people, else "—", with the bars, the busiest
-// time and its kills kept. The live page, the final page, the fight clock (and compare's pulse, which reads
+// The busiest 30 minutes' share of the kills in a one-window event (issues 963 and 999), on PGlite with the
+// real readers: the bars count only the people in the total (each alliance's members at its latest fresh
+// reading), and the share is shown unless someone's kills went unknown or down, else "—", with the bars, the
+// busiest time and its kills kept. The live page, the final page, the fight clock (and compare's pulse, which reads
 // the same `eventPulses`) and their sentences must agree. All data is invented.
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
@@ -150,7 +151,7 @@ async function views(eventId: number) {
   };
 }
 
-describe("the busiest time's share of the kills in one window (issue 963)", () => {
+describe("the busiest time's share of the kills in one window (issues 963, 999)", () => {
   it("is shown when nobody moves, over the kills since Start with a reading missed (issue 902), and the same on every view", async () => {
     const id = await seed(
       rosters({
@@ -169,7 +170,7 @@ describe("the busiest time's share of the kills in one window (issue 963)", () =
     expect(v.headline).toContain("53%");
   });
 
-  it("is — when someone left with kills, as in the issue: 3,220 in the bars against a total of 510 (above 100 %)", async () => {
+  it("is shown when someone left with kills, as in issue 963 (3,220 in the bars against 510, 100 % before): their kills leave the bars too", async () => {
     const id = await seed(
       rosters(
         {
@@ -182,15 +183,14 @@ describe("the busiest time's share of the kills in one window (issue 963)", () =
       ),
     );
     const v = await views(id);
-    // The bars, the busiest time and its kills stay.
-    expect(v.bars).toEqual([1610, 1610, 85, 85, 85, 85]);
+    expect(v.bars).toEqual([85, 85, 85, 85, 85, 85]);
     expect(v.total).toBe(510);
-    expect(v.busiest).toEqual({ from: at("12:00"), kills: 3220, share: null });
-    expect(v.text).toContain("—");
-    expect(v.headline).toContain("3.22K kills, — of");
+    expect(v.busiest).toEqual({ from: at("12:00"), kills: 170, share: 170 / 510 });
+    expect(v.text).toContain("33%");
+    expect(v.headline).toContain("170 kills, 33% of");
   });
 
-  it("is — when someone left with kills outside the busiest time (it would read 96 %, below 100 %)", async () => {
+  it("is shown when someone left with kills outside the busiest time (below 100 %)", async () => {
     const id = await seed(
       rosters(
         { 1: [member(11, 100, [0, 0, 0, 0, 300, 0]), member(12, 200, [500, 500, 10, 10, 10, 10])] },
@@ -198,12 +198,12 @@ describe("the busiest time's share of the kills in one window (issue 963)", () =
       ),
     );
     const v = await views(id);
-    expect(v.bars).toEqual([500, 500, 10, 10, 310, 10]);
+    expect(v.bars).toEqual([500, 500, 10, 10, 10, 10]);
     expect(v.total).toBe(1040);
-    expect(v.busiest).toEqual({ from: at("12:00"), kills: 1000, share: null });
+    expect(v.busiest).toEqual({ from: at("12:00"), kills: 1000, share: 1000 / 1040 });
   });
 
-  it("is — when someone switched alliance after gaining kills in the first", async () => {
+  it("is shown when someone switched alliance after gaining kills in the first: those leave the bars", async () => {
     const eleven = member(11, 100, [200, 0, 50, 50, 50, 0]);
     const id = await seed((i) => ({
       1: [
@@ -213,10 +213,10 @@ describe("the busiest time's share of the kills in one window (issue 963)", () =
       2: i >= 3 ? [row(eleven, i)] : [],
     }));
     const v = await views(id);
-    expect(v.bars).toEqual([300, 100, 100, 150, 150, 100]);
+    expect(v.bars).toEqual([100, 100, 100, 150, 150, 100]);
     // Alliance 1: 12's 600. Alliance 2: 11's 100 since joining it.
     expect(v.total).toBe(700);
-    expect(v.busiest).toEqual({ from: at("12:00"), kills: 400, share: null });
+    expect(v.busiest).toEqual({ from: at("12:45"), kills: 300, share: 300 / 700 });
   });
 
   it("is — when an alliance in the bars is not in the total: it was stale at the Start", async () => {
@@ -289,6 +289,35 @@ describe("the busiest time's share of the kills in one window (issue 963)", () =
     // A null counts as 0 in one window (D15), so 12's 240 kills fall and come back in the bars.
     expect(v.bars).toEqual([30, 30, -230, 290, 30, 30]);
     expect(v.busiest).toEqual({ from: at("12:45"), kills: 320, share: null });
+  });
+
+  it("counts the people of the latest fresh reading: a stale one after it changes nobody", async () => {
+    const id = await seed(
+      rosters(
+        { 1: [member(11, 100, [10, 10, 30, 30, 0, 0]), member(12, 200, [20, 20, 20, 20, 0, 0])] },
+        { 12: [6] },
+      ),
+      [],
+      ["6:1"],
+    );
+    const v = await views(id);
+    expect(v.bars).toEqual([30, 30, 50, 50, 0, null]);
+    expect(v.total).toBe(160);
+    expect(v.busiest).toEqual({ from: at("12:30"), kills: 100, share: 100 / 160 });
+  });
+
+  it("is shown when someone whose kills went unknown leaves: they are in neither part", async () => {
+    const twelve = member(12, 200, [20, 20, 20, 20, 20, 20]);
+    const id = await seed((i) => ({
+      1: [
+        row(member(11, 100, [10, 10, 30, 30, 10, 10]), i),
+        ...(i === 2 ? [[12, null] as const] : i < 4 ? [row(twelve, i)] : []),
+      ],
+    }));
+    const v = await views(id);
+    expect(v.bars).toEqual([10, 10, 30, 30, 10, 10]);
+    expect(v.total).toBe(100);
+    expect(v.busiest).toEqual({ from: at("12:30"), kills: 60, share: 0.6 });
   });
 
   it("is — when someone's kills go down", async () => {
