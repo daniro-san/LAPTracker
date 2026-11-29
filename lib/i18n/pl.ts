@@ -408,7 +408,7 @@ export const pl = {
     overOne: "{change} w ciągu 1 dnia",
     same: "Bez zmian przez {n} dni",
     sameOne: "Bez zmian przez 1 dzień",
-    toDaily: "{line} · ostatnia Aktualizacja dzienna",
+    toDaily: "{line}, do ostatniej aktualizacji dziennej",
     sections: "Sekcje sojuszu",
     membersTab: "Members ({n})",
     historyTab: "Historia",

@@ -45,12 +45,11 @@ All data is invented. No upstream or `/api/quota` call was made.
 | a cut wide band keeps its Start tick | the cut band |
 
 - `pnpm vitest related --run` on the changed files: 1652 passed. `pnpm check`: on the final commit (see the report).
-- Screenshots at 360 px, light and dark: no sideways scroll (`scrollWidth` 360) in any of the 6.
-- Translations: 17 languages, one key each, stamped. Each one's placeholder and glossary word were checked.
+- Screenshots of the final code at 360 px, Manila viewer: EN light after the End, EN dark after that day's daily update, PL light after the End. All 3 match the code (the change line, plain dates under the chart, "server time" in the readout) and have no sideways scroll (`scrollWidth` 360). The designer check used earlier screenshots, which showed "to" and "server time" under the chart before its advice was applied.
+- Translations: 17 languages, one key each, stamped. Each one's placeholder and glossary word were checked. The first Polish text, "{line} · ostatnia Aktualizacja dzienna", lost "up to". The review of PR 1011 found this. It was translated again with the glossary's declined form, which the glossary allows: "{line}, do ostatniej aktualizacji dziennej".
 
 ## Open issues
 
-- **Polish:** "{line} · ostatnia Aktualizacja dzienna" drops the "up to" sense. The glossary forbids the declined form. A native speaker should check it.
 - The peak date under the chart ("↑ Nov 29") can still sit left of a later daily date ("Nov 28") for viewers east of the server, because the dates under the chart stay short. The readout and the name say "server time".
 - The designer suggested a fade or chevron on a cut band, and found the peak date cryptic. Neither was built.
 - The page head and the player page compute `progress.readings.at(-1)` separately (`Head` and `PlayerPage`). #967 may share it. This PR does not touch those lines.
@@ -60,7 +59,6 @@ All data is invented. No upstream or `/api/quota` call was made.
 1. Issue 969 item 6: the summary above the chart ("You: +26.4% since 21 Nov") can start from an event Start while the change line starts from the first daily update (`summaryOf`, `lib/queries/player-progress.ts`, fallback `readings[0]`). Also check the "Typical member" comparison. The same rule as item 1 fits here: compare readings of one kind, or name the kind.
 2. Issue 969 item 7: an event can be noted without its dots when its values are missing (not reproduced).
 3. Issue 969 item 5 (e2e waits): another PR.
-4. A native check of the Polish string.
 
 What was missing from the task prompt? Whether comment item 6 (the summary) belonged to item 1; I kept to items 1–4.
 
