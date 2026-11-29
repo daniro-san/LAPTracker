@@ -52,6 +52,9 @@ export interface NeedsInput {
   /** The last two weeks' events that lack a window's Start or End (D160 amendment, 2026-11-28c): each event's
    * newest run page is under Runs. */
   windowGaps: readonly ({ event: string } & WindowGaps)[];
+  /** The next KvK is within 24 h and its opponent server has no saved tags (`kvkWithoutTags`, issue 991): the
+   * server and the war's day in words. */
+  kvkNoTags?: { server: number; dayText: string } | null;
   /** Access requests with no answer yet. */
   requests: number;
   /** app_errors rows in the last 24 h. */
@@ -124,6 +127,17 @@ export function needsYou(input: NeedsInput): NeedRow[] {
       "/admin/runs?show=events",
       t.windows,
       input.windowGaps.flatMap(gapWords).join(" · ") || null,
+    ],
+    [
+      "need-kvk",
+      "#kvk",
+      t.kvk,
+      input.kvkNoTags
+        ? fill(t.kvkNoTags, {
+            server: String(input.kvkNoTags.server),
+            day: input.kvkNoTags.dayText,
+          })
+        : null,
     ],
     ["need-requests", "#new-alliances", t.requests, counted(input.requests, t.waiting)],
     ["need-errors", "/admin/errors", t.errors, counted(input.errors24h, t.errors24h)],

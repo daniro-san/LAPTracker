@@ -38,6 +38,7 @@ import { getEnv, type Env } from "@/lib/env";
 import { withPageDb } from "@/lib/page";
 import { ownerTodo } from "@/lib/patch-notes";
 import { listRuns, type recentTicks } from "@/lib/queries/admin";
+import { kvkWithoutTags } from "@/lib/queries/admin-kvk";
 import { loadAdminPage } from "@/lib/queries/admin-page";
 import { countWaitingRequests } from "@/lib/queries/alliance-invites";
 import { isGeneratedName, lastOccurrence, nextEvent } from "@/lib/schedule";
@@ -199,6 +200,16 @@ async function Schedule({
   );
 }
 
+/** The first Before or After, of the current event and then the next, that is still ahead. */
+function nextRunOf<E extends ReturnType<typeof nextEvent>>(current: E, next: E, now: Date) {
+  return [
+    { phase: "before" as const, at: current.beforeAt, event: current },
+    { phase: "after" as const, at: current.afterAt, event: current },
+    { phase: "before" as const, at: next.beforeAt, event: next },
+    { phase: "after" as const, at: next.afterAt, event: next },
+  ].find((c) => c.at > now);
+}
+
 export default async function AdminPage() {
   // Session first (issue 218): locked, the PIN card and no database read.
   if (!(await isAdmin())) return <AdminShell section="/admin" title={t.title} />;
@@ -211,22 +222,19 @@ export default async function AdminPage() {
     ws,
     requests,
     errors,
+    kvkNoTags,
   ] = await Promise.all([
     withPageDb((db) => loadAdminPage(db, now, env)),
     requestServerClock(),
     readWorkspaces(now),
     withPageDb(countWaitingRequests),
     errorsLastDay(),
+    withPageDb((db) => kvkWithoutTags(db, now, env)),
   ]);
   // A run left running past RUN_STALE_AFTER_MS is not under "Running now", so not "running" anywhere.
   const recent = runs.map((r) => settledRun(r, now));
   const views = watchViews(running, recent[0], daily, now, clock);
-  const nextRun = [
-    { phase: "before" as const, at: current.beforeAt, event: current },
-    { phase: "after" as const, at: current.afterAt, event: current },
-    { phase: "before" as const, at: next.beforeAt, event: next },
-    { phase: "after" as const, at: next.afterAt, event: next },
-  ].find((c) => c.at > now);
+  const nextRun = nextRunOf(current, next, now);
   // No Retry that could run past the server reset (D72): the route refuses it too.
   const dailyRetry = dailyReadEndsInDay(now, env) ? dailyView(daily, now, clock) : null;
   const view = alliancesOf(ws, now);
@@ -238,6 +246,7 @@ export default async function AdminPage() {
     },
     dailyRetry: dailyRetry !== null,
     windowGaps,
+    kvkNoTags: kvkNoTags && { server: kvkNoTags.server, dayText: clock.weekday(kvkNoTags.at) },
     requests,
     errors24h: errors,
     cleanups: cleanups.map((c) => ({ ...c, dayText: clock.weekday(c.at) })),
