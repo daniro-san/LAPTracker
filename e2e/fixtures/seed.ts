@@ -2,7 +2,8 @@
 // rosters, two past Saturday events (the first with 15-minute samples), this week's Raid prep and a cheese roll call, an officer's and a member's
 // session per workspace, and a Lantern Keep member marked Needs help (issue 585). Invented names only. Dates follow the day the suite runs, in server time (UTC−2),
 // so every run sees the same week shape. Each alliance's roster rows carry its own sentinel values for the
-// private roster fields, so a test can tell a leak, and whose it is, from any page or answer.
+// private roster fields, and each member a place of their own, so a test can tell a leak, and whose it is,
+// from any page or answer.
 import { createHash } from "node:crypto";
 
 import { factRows } from "./seed-facts";
@@ -22,6 +23,7 @@ import {
   LINKED,
   LINKED_MEMBER,
   KVK_ENTRY,
+  placeOf,
   PROJECTS,
   REPEATS,
   SENTINELS,
@@ -170,8 +172,7 @@ function rawMember(side: Side, m: Member, k: number, day: string) {
     daily_honor: DAILY.honor,
     // The game sends null, never 0, for none that day (D127).
     daily_tech: idle ? null : s.tech,
-    x: s.x,
-    y: s.y,
+    ...placeOf(side, m.uid - uidOf(side, 0)),
     online: true,
     last_online_at: s.lastOnline,
     joined_at: s.joined,

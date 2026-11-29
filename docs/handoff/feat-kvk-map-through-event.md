@@ -78,13 +78,40 @@ PR #936, issue #928, under D163 amendments 2026-11-28f (PR #938) and 2026-11-28g
 
 ## Verified
 
+**The e2e privacy check (CI run 46210588797 at df4c5251).**
+
+- **It had failed on every push of this branch**, with 17 failed tests each time: 8 desk-insights tests on phone and the same 8 on wide, and the isolation test "a's desk". The two failures found first were 2629f0e8 (run 46205271528) and 2e12151a (run 46209262277). The others were 70e84eda (46184991092), de63645b (46191932755), d7c95254 (46196796950), 3912de0e (46197606711) and df4c5251 (46210588797). The `ci` workflow passed each time. Nobody looked at `e2e`. These handoffs said that e2e had not been run locally, and did not check its CI result.
+- **The reports have two causes.** The first push reported only places. The "Feb 29" report started at de63645b, so it is a separate cause. b's desk (`/w/msh`) has the same reports about a.
+- **Where each value comes from.** On a production build of df4c5251 and a local database, every member of both alliances got their own place and last online day. All 18 Insights answers that hold the map were then read: the HTML, RSC and API card of each desk, in EN, PT-BR and FR. The API list has neither kind of value.
+  - `b.x` and `b.y` (on b's desk `a.x` and `a.y`) are `scene.clusters[0].x` and `.y`: the other alliance's centre, from `mapClusters`. With the tags, they were exactly the mean of its places, (620944.5, 671353.5) for b, which is no member's place. In the old seed, every member of an alliance had the same place, so the mean was also every member's place. D163 allows this centre on the desk, for 3 or more placed members.
+  - "Feb 29" is `scene.absent[].facts[]`, the sheet's "Last seen in game": 11 people on a's desk and 8 on b's, all from that desk's own alliance (`endOfDayReads` with the workspace's own union id, its newest usable daily roster). No day of the other side was found.
+  - The centre comes from the newest server day on or before the KvK with a usable roster. It is sent only with the newest reading. Start, and a reading or KvK that is not there, sent none.
+- **What else was checked, with the same tags**: each person's timeline (the other alliance's people get 404), the other desk pages, both boards and Me in three languages, a member's session asking for the map or its API (refused), an officer asking for the other desk (refused), and the public pages and JSON answers listed in the trace, with the shared cache cleared first. This was done with no event places, and again with tagged places in the event rows. No place, name or uid of another alliance's member, and none of its members' last online days, was in Insights, the map API or the other desk and board answers. Names and uids were counted only in the API card. On the public pages and boards, which show names, only places and last online days were looked for, and none were found. Our own last online day was only in Insights and the API card. One hit on `/roll-call` was the script's mistake: "of 11 marked" matched its Portuguese month pattern, which had no boundary at its end. No tag was found in the server logs or in the tables for logs, errors, attempts, posts and feedback. In these runs, analytics and recording were off. In the open sheets of all 12 people, no tagged day, and no name in the sheet, was outside `ph-no-capture`. Each sheet was also inside `ph-mask`. No real recording was made.
+- **Why dev passes**: dev draws no map when nobody has a place, and the seeded event rows have none, so it sent neither value. With tagged event places in the same database, dev (40ff8bb1) and this branch sent the same centres, and the same number of own last online facts (11 and 8). So e2e has never read dev's map with data.
+- **Nothing was removed from the answers.** The screen uses the values that were checked: all 12 people without a place can be opened with Find, and their sheets show every fact sent. With places inside the grid, the centre is drawn and labelled. Centres are sent with their decimals, as on dev. The drawing uses them, but less detail would also do. The product code did not change.
+- **The check is stricter** (`e2e/fixtures/seed-people.ts`, `seed.ts`, `test.ts`; `isolation.spec.ts`; `desk.spec.ts` uses the opened member's own place):
+  - Every member has their own place (`placeOf`), and no centre is on a member's place. The check looks for every member's place of both alliances, not for one value. A member's place, our own included, is still a leak on the map's two answers.
+  - Centres (`centresOf`) are a new check. A centre is a leak everywhere except on the other alliance's desk, in `/w/<slug>/insights` and the API's `?part=card`.
+  - 29 February stays as the day. Its weekday now tells whose it is, because the years differ: Sunday for a, Friday for b. On the map's two answers, only our own side's exact weekday and date are allowed (`LAST_ONLINE`, in EN, PT-BR and FR). The other side's date, and 29 February with no weekday, are still leaks there. Everything is as strict as before on other answers, such as the board, public pages, other desk pages, the debrief, the API's list and timeline, and the export. The year check did not change. No field was allowed on every desk page, no pattern was made looser, and no spec was skipped. The member card's own rule did not change.
+  - New tests read both desks in three languages (HTML, RSC, card, list and one timeline). Each must have our own date. The centre must be exactly the expected one, and `x` and `y` may be only in the castle and the centre. They also check all the rules above. Seven tests were added.
+  - The new RSC test first failed for a good reason. Next redirects an RSC request, and Playwright's request client drops the session cookie on that redirect, so the test read a signed-out answer. It now asks for `?_rsc` and follows no redirect. The test that our own date is there found this.
+- **Each real leak was put into the app, built for production and caught**, and each file was put back byte for byte. Each leak used a row stored in the local database, not a made-up value:
+  1. Insights page, another alliance's member's place: 11 tests failed (a.x, a.y, b.x, b.y).
+  2. Insights page, the other side's last online: 11 failed. In its first run the build failed on the leak's own type, so no test ran. That run was not counted.
+  3. Map API, another alliance's member's place: 2 failed, both on `?part=card`.
+  4. Map API, the other side's last online: 2 failed, both on `?part=card`.
+  5. Board, our own last online: 3 failed (a's board sweep, and 2 in board.spec).
+  - These tests stop at the first language with a leak, EN. Only the rule tests prove that PT-BR and FR dates are caught.
+- **Results**: the full e2e suite, phone and wide, on a production build: 135 passed, 11 skipped, 0 failed, with no timeout. The 11 skips are the same number as in the CI runs, where 111 passed, 17 failed and 11 were skipped at df4c5251. Related tests: 1 file, 3 tests. `pnpm check`: 2,638 passed, 4 skipped. After that, only a comment in `test.ts` and this file changed.
+- **Not tested**: the iPhone (WebKit) project. e2e still has no event places, so it never reads a map with people on it. Only the local trace covers that, and our own places would need an exact rule there first.
+
 **The status line (the short review of 2e12151a).** Where it differs from the lines below, this part is the newer one.
 
 - origin/dev (with #955 and #948) was merged in 01b28c29, with a merge commit and no conflict. The gates below ran on the merged code.
 - `noticeOf` now returns which line applies ("changed", "notNewest" or "othersGone"), and `kvk-map-scene-data.ts` makes the text. The first sentence no longer says that readings were added. The filter and group-list sentences now start with "If", because they are not used in every view, and kills groups are not shown at Start.
 - Three focused tests in `kvk-map-live.test.ts`, one per behaviour, were written first. They failed on the old code, but only because it returned text and not a value. So each old behaviour was put back on the new code: 7 of 7 cases made their test fail, and each file was put back byte for byte. These were the old first sentence in each language, the wrong reason, the reason kept after it stopped being true, the message dropped at the next update, and the message kept when the alliances were shown again.
 - Related tests: 131 files, 822 tests. `pnpm check`: 2,638 passed, 4 skipped. Both passed the first time, and no test timed out.
-- Not tested: the new text in Chrome, and the merged code in a browser or in the e2e suite. The `f936r1-notice-*` and `f936r1-pinned-*` screenshots show the old text, and the desk header before #948.
+- Not tested: the new text in Chrome. The merged code then failed e2e in CI (see the part above), and has since passed the full suite. The `f936r1-notice-*` and `f936r1-pinned-*` screenshots show the old text, and the desk header before #948.
 
 **R1 (the review of 2629f0e8).** Where it differs from the lines below, this part is the newer one.
 
@@ -196,7 +223,7 @@ PR #936, issue #928, under D163 amendments 2026-11-28f (PR #938) and 2026-11-28g
 - A real collector run with a late sample or a resumed Start or End. Tests set the stored rows to those states.
 - The React effects in jsdom (the repo has none). Pure tests and Chrome cover the live check. Pure tests alone cover the late timeline answer.
 - A saved castle point in a browser. Database and route tests cover it.
-- The Playwright e2e suite, and 640 px screenshots of this version (its labels were measured at 640 px).
+- 640 px screenshots of this version (its labels were measured at 640 px).
 - The new drawing, which is not in this branch.
 
 ## Open issues
@@ -208,6 +235,9 @@ PR #936, issue #928, under D163 amendments 2026-11-28f (PR #938) and 2026-11-28g
 
 ## Next
 
+- **e2e**: give the seeded event rows invented places (a different one for each member), so e2e reads a map with people on it. Allow our own places only in Insights, its API's card and the timeline, and check that another alliance's event places fail there.
+- **Release gate**: `e2e` failed on every push of this branch while `ci` passed. Check both before a review or a merge.
+- **Centres**: a rounded centre would send less detail than its decimals. A real alliance's centre can also be equal or close to a member's place when its members have almost the same place. D163 allows centres of 3 or more. Both are for the privacy reviewer to decide, and nothing changed here.
 - **Find** shows 8 results. A new match can make the focused result the ninth one, so it is no longer shown and the focus is lost. Not fixed here.
 - **`kvkMapView`** reads the list of KvKs before the readings, in separate statements. If the End is stored in between, the card can briefly show the KvK's old state (running) with the new readings. This comes from the code and has not been reproduced. Not fixed here.
 - **Issue #929: places that must follow the new kills rule.** The kills rule is unchanged here. The review's list was checked against the code, and every name exists:

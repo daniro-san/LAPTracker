@@ -7,7 +7,10 @@
 //    A workspace's desk shows only its own alliance's: joined_at, daily quest points, coins and donations on
 //    its pages (CLAUDE.md: the desk may; the Members copy for a spreadsheet carries joined_at; D71 keeps x, y,
 //    online and last_online_at out of copies; the export ZIP holds none of the fields, D125), and the map position and last online only in an
-//    officer's member card (/api/w/<slug>/members/<uid>, read when the card opens). The member's own page
+//    officer's member card (/api/w/<slug>/members/<uid>, read when the card opens). The KvK map's two desk
+//    answers (Insights, and its API's ?part=card) may also hold two things: the other alliance's centre
+//    (D163) and the own side's last online as its sheet writes it, with its weekday. Every member's own place
+//    is a leak there too: the seeded event rows have none. The member's own page
 //    (/w/<slug>/board/me) shows their own quest points, coins and donations (D142). No answer carries the
 //    photo URL, and a private answer of one seeded workspace never names another's members. The D76
 //    exception (alliance aggregates of the daily fields on public pages) is for OWN_ALLIANCE_ID only, which
@@ -24,7 +27,17 @@ import {
 import { compactLarge } from "../../lib/compact";
 import { errorsCopy } from "../../lib/copy-errors";
 import { BASE_URL } from "../env";
-import { ALLIANCES, AVATAR_SENTINEL, SENTINELS, TOKENS, WORKSPACES, type Side } from "./seed";
+import {
+  ALLIANCES,
+  AVATAR_SENTINEL,
+  centresOf,
+  LAST_ONLINE,
+  placeOf,
+  SENTINELS,
+  TOKENS,
+  WORKSPACES,
+  type Side,
+} from "./seed";
 
 const LOCAL_HOSTS = new Set(["127.0.0.1", "localhost"]);
 const HOST = new URL(BASE_URL).hostname;
@@ -36,9 +49,11 @@ const SIDES = ["a", "b"] as const;
  * such as `\t` in a JSON string (a tab-separated copy row).
  */
 const alone = (re: string) => new RegExp(`(?<!(?<!\\\\)[\\w.])${re}(?![\\w])`);
-/** A figure as sent or as printed with thousands separators ("713,579", "713 579", "3.917"). */
-const figure = (n: number) =>
-  alone(String(n).replace(/\B(?=(\d{3})+$)/g, "[,.\\s\\u00a0\\u202f]?"));
+/** A figure as sent or as printed with thousands separators ("713,579", "713 579", "3.917"); any of `ns`. */
+const figure = (...ns: number[]) =>
+  alone(
+    `(?:${ns.map((n) => String(n).replace(/\B(?=(\d{3})+$)/g, "[,.\\s\\u00a0\\u202f]?")).join("|")})`,
+  );
 /** Both alliances' last online fall on 29 February, which the card prints without the year (EN, PT, FR). */
 const FORMATTED_LAST_ONLINE = /\bFeb 29\b|\b29 Feb\b|\b29 de fev|\b29 févr/i;
 
@@ -54,9 +69,13 @@ const KEYS: [string, RegExp][] = [
 
 function sentinelPatterns(side: Side): [string, RegExp][] {
   const s = SENTINELS[side];
+  const places = ALLIANCES[side].names.map((_, k) => placeOf(side, k));
+  // The whole squares of a centre, so it is found with or without its decimals.
+  const centres = centresOf(side).flatMap(({ x, y }) => [x, y].flatMap((n) => [Math.floor(n), Math.ceil(n)]));
   return [
-    ["x", figure(s.x)],
-    ["y", figure(s.y)],
+    ["x", figure(...places.map((p) => p.x))],
+    ["y", figure(...places.map((p) => p.y))],
+    ["centre", figure(...centres)],
     ["last_online_at", alone(s.lastOnline.slice(0, 4))],
     ["joined_at", alone(s.joined.slice(0, 4))],
     ["active", figure(s.active)],
@@ -103,6 +122,14 @@ function allowedAt(
   return null;
 }
 
+/** Whose desk's KvK map the answer holds: Insights itself, or its API's card; null for any other answer. */
+function mapAt(path: string, search: URLSearchParams): Side | null {
+  const holds = (side: Side) =>
+    path === `/w/${slugOf(side)}/insights` ||
+    (path === `/api/w/${slugOf(side)}/insights/kvk-map` && search.get("part") === "card");
+  return SIDES.find(holds) ?? null;
+}
+
 /** Every check: what it reports, its pattern, the field it stands for, and whose value it is (none: anyone's). */
 const CHECKS: { label: string; re: RegExp; field: string; side?: Side }[] = [
   ...SIDES.flatMap((side) =>
@@ -116,10 +143,18 @@ const CHECKS: { label: string; re: RegExp; field: string; side?: Side }[] = [
 export function leaksIn(url: string, body: string): string[] {
   const { pathname: path, searchParams } = new URL(url);
   const allowed = allowedAt(path, searchParams);
+  const map = mapAt(path, searchParams);
   const mayCarry = (field: string, side?: Side) =>
-    !!allowed?.fields.includes(field) &&
-    (side === undefined || allowed.side === null || side === allowed.side);
-  const found = CHECKS.filter((c) => !mayCarry(c.field, c.side) && c.re.test(body)).map((c) => c.label);
+    field === "centre"
+      ? map !== null && side !== map
+      : !!allowed?.fields.includes(field) &&
+        (side === undefined || allowed.side === null || side === allowed.side);
+  // The own side's last online day is taken out of its map only; any other 29 February left is a leak.
+  const days: readonly string[] = map ? LAST_ONLINE[map] : [];
+  const undated = days.reduce((text, day) => text.replaceAll(day, "(own day)"), body);
+  const found = CHECKS.filter(
+    (c) => !mayCarry(c.field, c.side) && c.re.test(c.re === FORMATTED_LAST_ONLINE ? undated : body),
+  ).map((c) => c.label);
   if (body.includes(AVATAR_SENTINEL)) found.unshift("avatar_url");
   return [...found, ...otherMembersIn(path, body)];
 }
