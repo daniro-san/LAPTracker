@@ -31,11 +31,13 @@ export const uk = {
     nav: "Сторінки",
     fightClock: "Годинник боїв",
     newestEvent: "Найновіша подія: {event}",
+    nextEvent: "Наступна подія: {event}",
   },
   eventIndex: {
     lead: "Кожна подія журналу, спочатку найновіші.",
     kvk: "KvK",
     originOfChaos: "Origin of Chaos",
+    upcoming: "майбутня",
   },
   ledger: {
     rank: "Місце",

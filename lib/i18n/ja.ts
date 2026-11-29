@@ -31,11 +31,13 @@ export const ja = {
     nav: "ページ",
     fightClock: "戦闘時計",
     newestEvent: "最新のイベント：{event}",
+    nextEvent: "次のイベント：{event}",
   },
   eventIndex: {
     lead: "台帳にあるすべてのイベントを、新しい順に示します。",
     kvk: "KvK",
     originOfChaos: "Origin of Chaos",
+    upcoming: "開催予定",
   },
   ledger: {
     rank: "順位",

@@ -31,11 +31,13 @@ export const sv = {
     nav: "Sidor",
     fightClock: "Stridsklocka",
     newestEvent: "Senaste event: {event}",
+    nextEvent: "Nästa event: {event}",
   },
   eventIndex: {
     lead: "Alla event i loggen, nyast först.",
     kvk: "KvK",
     originOfChaos: "Origin of Chaos",
+    upcoming: "kommande",
   },
   ledger: {
     rank: "Placering",

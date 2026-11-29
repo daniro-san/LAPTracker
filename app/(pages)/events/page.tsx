@@ -1,6 +1,6 @@
 // `/events[?page=n]` (issue 899): every public event, newest first, EVENTS_PER_PAGE a page. A row is the
 // event's title (or its date while it keeps its generated name, D49), its type and date, and the home
-// event's "latest"; the whole row links to the event's page.
+// event's "latest" or an upcoming event's "upcoming"; the whole row links to the event's page.
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -29,7 +29,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Searc
   if (events.length === 0) return <EmptyEvents />;
   const env = getEnv();
   const homeId = homeEvent(events, new Date(), env.SNAPSHOT_WINDOW_MIN)?.id ?? null;
-  const { rows, page, pages } = eventIndexPage(events, asked, env);
+  const { rows, page, pages } = eventIndexPage(events, asked, env, new Date());
   const kinds = {
     manual: copy.site.manualRound,
     kvk: copy.eventIndex.kvk,
@@ -67,6 +67,12 @@ export default async function EventsPage({ searchParams }: { searchParams: Searc
                       <>
                         <span aria-hidden="true">·</span>
                         <span>{clock.weekday(e.eventAtUtc)}</span>
+                      </>
+                    )}
+                    {e.upcoming && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className="font-medium text-ink">{copy.eventIndex.upcoming}</span>
                       </>
                     )}
                     {e.id === homeId && (

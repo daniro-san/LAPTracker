@@ -31,11 +31,13 @@ export const zhCN = {
     nav: "页面",
     fightClock: "战斗时钟",
     newestEvent: "最新活动：{event}",
+    nextEvent: "下一场活动：{event}",
   },
   eventIndex: {
     lead: "账本里的每场活动，最新的在前。",
     kvk: "KvK",
     originOfChaos: "Origin of Chaos",
+    upcoming: "即将开始",
   },
   ledger: {
     rank: "排名",

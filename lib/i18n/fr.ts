@@ -31,11 +31,13 @@ export const fr = {
     nav: "Pages",
     fightClock: "Horloge des combats",
     newestEvent: "Dernier événement : {event}",
+    nextEvent: "Prochain événement : {event}",
   },
   eventIndex: {
     lead: "Chaque événement du registre, du plus récent au plus ancien.",
     kvk: "KvK",
     originOfChaos: "Origin of Chaos",
+    upcoming: "à venir",
   },
   ledger: {
     rank: "Rang",

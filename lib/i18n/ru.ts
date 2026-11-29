@@ -31,11 +31,13 @@ export const ru = {
     nav: "Страницы",
     fightClock: "Хронология боёв",
     newestEvent: "Последнее событие: {event}",
+    nextEvent: "Следующее событие: {event}",
   },
   eventIndex: {
     lead: "Все события журнала, сначала новые.",
     kvk: "KvK",
     originOfChaos: "Origin of Chaos",
+    upcoming: "скоро",
   },
   ledger: {
     rank: "Место",

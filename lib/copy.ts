@@ -59,8 +59,11 @@ export const en = {
     nav: "Pages",
     /** The navigation's link to the server fight clock. */
     fightClock: "Fight clock",
-    /** The home page's link to the newest event when it is not the one shown: `Newest event: Sat, Dec 5`. */
+    /** The home page's link to the newest event when it is not the one shown and has readings:
+     * `Newest event: Saturday, December 5`. `{event}`: its title or long date. */
     newestEvent: "Newest event: {event}",
+    /** The same link while that event is still ahead with no reading: `Next event: Saturday, December 5`. */
+    nextEvent: "Next event: {event}",
   },
   /** `/events` (issue 899): every public event, newest first. */
   eventIndex: {
@@ -68,6 +71,8 @@ export const en = {
     /** An event's type, beside its date. */
     kvk: "KvK",
     originOfChaos: "Origin of Chaos",
+    /** Beside a future event's type while it has no reading yet. */
+    upcoming: "upcoming",
   },
   /** The words of one data row, at every depth. */
   ledger: {

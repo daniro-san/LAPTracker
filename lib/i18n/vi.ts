@@ -31,11 +31,13 @@ export const vi = {
     nav: "Các trang",
     fightClock: "Đồng hồ giao tranh",
     newestEvent: "Sự kiện mới nhất: {event}",
+    nextEvent: "Sự kiện tiếp theo: {event}",
   },
   eventIndex: {
     lead: "Mọi sự kiện trong sổ, mới nhất trước.",
     kvk: "KvK",
     originOfChaos: "Origin of Chaos",
+    upcoming: "sắp tới",
   },
   ledger: {
     rank: "Hạng",

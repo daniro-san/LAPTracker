@@ -17,6 +17,7 @@ import { fill } from "@/lib/words";
 
 import { BalanceLink, CompareLink } from "./ComparePicker";
 import { DetailTable, figureRows } from "./DetailLines";
+import { isUpcoming } from "./event-index";
 import { loadProgress } from "./event-page";
 import {
   comparisonRows,
@@ -26,7 +27,7 @@ import {
   type AllianceCell,
   type ComparisonRow,
 } from "./event-rows";
-import { eventLabel, eventTitle, ManualMark } from "./EventLabel";
+import { eventTitle, ManualMark } from "./EventLabel";
 import { ExactToggle } from "./ExactToggle";
 import { allianceLabel, rowAnchor, type Clock } from "./format";
 import { LiveSections, LiveStrip } from "./LiveProgress";
@@ -176,8 +177,9 @@ async function AllAlliancesLink({ copy }: { copy: Dictionary }) {
   );
 }
 
-/** On the home event's page, a link to the newest event when it is another one (issue 899): an upcoming
- * event, where the KvK matchup shows before the fight, has no data yet, so it does not take the home page. */
+/** On the home event's page, a link to the newest event when it is another one (issue 899): "Next event" while
+ * it is upcoming (no reading yet, so it does not take the home page; its page shows the KvK matchup before the
+ * fight), else "Newest event". Named by its title or its long date, never the generated name. */
 function NewestEventLink({
   events,
   detailId,
@@ -199,7 +201,9 @@ function NewestEventLink({
         href={`/events/${newest.id}`}
         className="inline-flex min-h-11 items-center text-sm font-medium"
       >
-        {fill(copy.site.newestEvent, { event: eventLabel(newest, clock, copy) })}
+        {fill(isUpcoming(newest, new Date()) ? copy.site.nextEvent : copy.site.newestEvent, {
+          event: eventTitle(newest) ?? clock.long(newest.eventAtUtc),
+        })}
         <span aria-hidden="true">&nbsp;→</span>
       </TextLink>
     </p>

@@ -31,11 +31,13 @@ export const th = {
     nav: "หน้า",
     fightClock: "นาฬิกาการรบ",
     newestEvent: "กิจกรรมล่าสุด: {event}",
+    nextEvent: "กิจกรรมถัดไป: {event}",
   },
   eventIndex: {
     lead: "กิจกรรมทั้งหมดในสมุด เรียงจากล่าสุด",
     kvk: "KvK",
     originOfChaos: "Origin of Chaos",
+    upcoming: "กำลังจะมา",
   },
   ledger: {
     rank: "อันดับ",

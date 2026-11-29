@@ -31,11 +31,13 @@ export const ptBR = {
     nav: "Páginas",
     fightClock: "Relógio de lutas",
     newestEvent: "Evento mais recente: {event}",
+    nextEvent: "Próximo evento: {event}",
   },
   eventIndex: {
     lead: "Cada evento do registro, do mais recente para o mais antigo.",
     kvk: "KvK",
     originOfChaos: "Origin of Chaos",
+    upcoming: "próximo",
   },
   ledger: {
     rank: "Posição",

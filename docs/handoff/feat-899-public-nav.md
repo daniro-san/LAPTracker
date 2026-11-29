@@ -6,9 +6,10 @@
 - `section` is set on the alliance pages (`alliances`), the fight clock (`fightClock`), compare and /events (`events`). An event page defaults to `ledger` for the home event and to `events` otherwise.
 - `/events` (app/(pages)/events/page.tsx): every public event from `sharedEvents` (`listEvents`, `publicEvent`), newest first, 25 to a page (`?page=`). A row shows the title (or the long date while the event keeps its generated name), its type (KvK, Origin of Chaos, Manual round) with the date when titled, and "latest" on the home event. The whole row links to `/events/<id>`. With no events it shows the empty page.
 - `app/_ui/event-index.ts`: the paging and the type. A KvK is a scheduled event on `isKvkDay`, as `kvkOf` decides it.
-- The home event's page links to the newest event when that is another event ("Newest event: …"). An upcoming event has no data yet, so it does not take `/`, but its page shows the KvK matchup when the flag is on.
+- The home event's page links to the newest event when that is another event. While that event is upcoming (still ahead, no complete reading: `isUpcoming` in app/_ui/event-index.ts) the link says "Next event: <long date>", else "Newest event: <title or long date>", never the generated "Event · …". An upcoming event has no data yet, so it does not take `/`, but its page shows the KvK matchup when the flag is on.
+- /events marks an upcoming event "upcoming" beside its type, by the same rule (coordinator review).
 - `Pager` moved from /alliances into app/_ui/Pager.tsx, so /alliances and /events share it.
-- Copy: `site.nav`, `site.fightClock`, `site.newestEvent`, `eventIndex.*`, translated into all 17 languages by the translate-copy flow, then stamped.
+- Copy: `site.nav`, `site.fightClock`, `site.newestEvent`, `site.nextEvent`, `eventIndex.*`, translated into all 17 languages by the translate-copy flow, then stamped.
 - DESIGN.md "Navigation and hierarchy": the header rule now names the navigation row.
 
 ## Decisions
@@ -19,10 +20,11 @@
 
 ## Deviations
 - None from the task.
+- Assumption: "Next event" needs the event to be still ahead as well as to have no reading. A past event with no reading (a failed one) keeps "Newest event" and gets no "upcoming" mark.
 
 ## Verified
 - `pnpm vitest related --run` on the changed files: 224 files, 1,465 tests. All passed once the new header test's regex was fixed.
-- New tests: `app/_ui/event-index.test.ts` checks visibility (no rehearsal, no admin-only round), newest-first order and types on PGlite. `SiteHeader.test.ts` was updated: the date menu has no fight clock, and the nav marks its section.
+- New tests: `app/_ui/event-index.test.ts` checks visibility (no rehearsal, no admin-only round), newest-first order, types and the upcoming mark on PGlite. `SiteHeader.test.ts` was updated: the date menu has no fight clock, and the nav marks its section.
 - Real pages (`pnpm dev:local`, invented seed, local Postgres), checked in Chrome through playwright-core:
   - 360 px EN light: /events and /.
   - 360 px EN dark: /alliances.
@@ -30,6 +32,7 @@
   - 360 px DE: /.
   - 1280 px EN: /events.
   - No page scrolls sideways; every nav link is 44 px tall.
+  - After the review fix, 360 px EN light again: "Next event: Sunday, December 6 →" on /, and "Origin of Chaos · upcoming" on /events.
 - `pnpm check` on the final commit (see the PR).
 
 ## Open issues
