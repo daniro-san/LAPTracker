@@ -57,4 +57,4 @@ All data is invented. No upstream or `/api/quota` call was made.
 
 What was missing from the task prompt? Whether the summary should stay a 7-day line or follow the chart's range. I followed the range (see Decisions).
 
-PR: (added by the orchestrator)
+https://github.com/daniro-san/LAPTracker/pull/1015
