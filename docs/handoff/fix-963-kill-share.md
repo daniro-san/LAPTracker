@@ -64,4 +64,4 @@ All data is invented. No upstream call and no `/api/quota` request was made.
 
 What was missing from the task prompt? Whether old events whose rows have only alliance totals should keep their share. I chose "—" because the issue asks for "—" whenever the page can't prove it.
 
-PR: (added by the orchestrator)
+https://github.com/daniro-san/LAPTracker/pull/998
