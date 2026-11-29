@@ -31,16 +31,16 @@ export function MemberRoleReasons(props: {
   t: WorkspaceDictionary;
 }) {
   const { hidden, empty, t } = props;
-  const lines = reasonLines(hidden, empty, t).map((line) => (
-    <p key={line} className="mt-2 break-words">
+  // With no role to give, the first line says so; the others say why and what to do.
+  const lines = reasonLines(hidden, empty, t).map((line, i) => (
+    <p
+      key={line}
+      className={`mt-2 break-words ${empty && i === 0 ? "font-semibold text-seal" : ""}`}
+    >
       {line}
     </p>
   ));
   if (lines.length === 0) return null;
   if (!empty) return <HowTo summary={t["join.role.missing"]}>{lines}</HowTo>;
-  return (
-    <div role="alert" className="font-semibold text-seal">
-      {lines}
-    </div>
-  );
+  return <div role="alert">{lines}</div>;
 }
