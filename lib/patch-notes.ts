@@ -251,6 +251,17 @@ export const ownerTodo: OwnerTodo[] = [
 
 export const patchNotes: PatchNote[] = [
   {
+    version: "v5.73.1",
+    date: "2026-11-29",
+    title: "Events with two windows count only their windows",
+    changes: [
+      "Origin of Chaos and other events with two windows: live standings, the fight clock, turnout, Compare, Kills by time, member histories and the player's timeline now add up each window on its own. Kills and might from the hours between the windows never count.",
+      'For those events, kill share isn\'t shown, because members can change alliances between windows, and changes that would include the time between windows are hidden with a note. Members with no figure are listed as "Not counted". Events with one window are unchanged.',
+      "A failed database query now reports what failed with fixed values only, and player searches are no longer cached.",
+    ],
+    prs: [957, 984],
+  },
+  {
     version: "v5.73.0",
     date: "2026-11-29",
     title: "A smaller header on the desk and the board, and steadier event and player data",
