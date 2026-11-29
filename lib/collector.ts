@@ -11,7 +11,15 @@ import { dataRow, errorRow, failedList, MAX_UPSTREAM_CALLS } from "./collector-r
 import { callOptions, SAMPLE_DEADLINE_MS } from "./collector-sample";
 import { RUN_DEADLINE_MS } from "./compute";
 import type { Logger } from "./logger";
-import type { AllianceRow, MemberRow, Phase, Repo, SnapshotPhase, SnapshotStatus } from "./repo";
+import type {
+  AllianceRow,
+  MemberRow,
+  Phase,
+  Repo,
+  RunClaim,
+  SnapshotPhase,
+  SnapshotStatus,
+} from "./repo";
 import {
   type InternalSource,
   QuotaExhaustedError,
@@ -59,6 +67,8 @@ class DeadlineError extends Error {
 interface Run {
   deps: Deps;
   snapshotId: number;
+  /** What every write of the run checks (INVARIANT run.claimed-writes-only). */
+  claim: RunClaim;
   /** A sample (D69): no ranks board, no internal fallback, members stored as arrays. */
   sample: boolean;
   /** Measured from `startedAt`: RUN_DEADLINE_MS, or SAMPLE_DEADLINE_MS for a sample. */
@@ -68,6 +78,7 @@ interface Run {
   opponentDue?: number;
   /** The later windows' Befores and Afters still due this UTC day (D160), kept in the quota rule. */
   laterReads: number;
+  /** When the run claimed its row, so a run that stalls before its reads has less time left for them. */
   startedAt: Date;
   calls: number;
   /** The lowest quota remaining seen, and run.calls then: the calls after it returned no quota. */
@@ -208,7 +219,7 @@ async function collectOne(run: Run, unionId: number): Promise<void> {
 const store = (run: Run, row: AllianceRow, members: MemberRow[]) =>
   run.sample
     ? run.deps.repo.insertSampleRow(run.snapshotId, row, members)
-    : run.deps.repo.insertAllianceRow(run.snapshotId, row, members);
+    : run.deps.repo.insertAllianceRow(run.claim, row, members);
 
 async function collectAll(run: Run, ids: number[]): Promise<void> {
   const queue = [...ids];
@@ -244,7 +255,7 @@ async function finish(run: Run, ids: number[], phase: SnapshotPhase, error: stri
         : "partial";
   const finishedAt = run.deps.now();
   const durationMs = finishedAt.getTime() - run.startedAt.getTime();
-  await run.deps.repo.finishSnapshot(run.snapshotId, {
+  await run.deps.repo.finishSnapshot(run.claim, {
     status,
     finishedAt,
     callsUsed: run.calls,
@@ -286,10 +297,14 @@ export async function runSnapshot(
   options: { force?: boolean; stale?: boolean | undefined; window?: number } = {},
 ): Promise<RunSummary> {
   const { force = false, stale, window = 1 } = options;
-  const snapshotId = await claim(deps, eventId, phase, { force, stale, window });
-  const run = newRun(deps, eventId, snapshotId, false);
+  const run = newRun(
+    deps,
+    eventId,
+    await claim(deps, eventId, phase, { force, stale, window }),
+    false,
+  );
   run.laterReads = await laterReadsOf(deps, eventId, window);
-  return collectRun(run, await allianceIds(deps, eventId, phase, window), phase);
+  return collectRun(run, await allianceIds(deps, eventId, phase, run.claim, window), phase);
 }
 
 /** The event's later windows' reads still due this UTC day (D160); 0 for a one-window event. */
@@ -306,24 +321,26 @@ export async function runSample(
   deps: Deps,
   window = 1,
 ): Promise<RunSummary> {
-  const snapshotId = await deps.repo.startSample(eventId, slotAt, deps.now(), window);
-  if (snapshotId === null) throw new RunRefusedError("taken");
-  const run = newRun(deps, eventId, snapshotId, true);
+  const startedAt = deps.now();
+  const id = await deps.repo.startSample(eventId, slotAt, startedAt, window);
+  if (id === null) throw new RunRefusedError("taken");
+  const run = newRun(deps, eventId, { id, startedAt }, true);
   run.laterReads = await laterReadsOf(deps, eventId, window);
   // INVARIANT budget.samples-yield-to-after, with the opponent's End reads in the After's reserve (D152).
   run.opponentDue = await opponentEndsDue(deps, eventId);
-  return collectRun(run, await allianceIds(deps, eventId, "sample"), "sample");
+  return collectRun(run, await allianceIds(deps, eventId, "sample", run.claim), "sample");
 }
 
-function newRun(deps: Deps, eventId: number, snapshotId: number, sample: boolean): Run {
+function newRun(deps: Deps, eventId: number, held: RunClaim, sample: boolean): Run {
   return {
     deps,
     eventId,
-    snapshotId,
+    snapshotId: held.id,
+    claim: held,
     sample,
     deadlineMs: sample ? SAMPLE_DEADLINE_MS : RUN_DEADLINE_MS,
     laterReads: 0,
-    startedAt: deps.now(),
+    startedAt: held.startedAt,
     calls: 0,
     lowest: { remaining: null, calls: 0 },
     quotaBefore: null,
@@ -350,6 +367,11 @@ async function collectRun(run: Run, ids: number[], phase: SnapshotPhase): Promis
 
   // The deadline wins the race when a read hangs; the abandoned work is cut by the abort signal.
   const work = (async () => {
+    // INVARIANT run.reads-end-by-deadline (issue 951): a run that stalled before its reads makes no call.
+    if (pastDeadline(run)) {
+      hitDeadline(run);
+      return run.abort;
+    }
     const quotaError = await checkQuota(run, ids.length);
     if (quotaError) return quotaError;
     // The ranks board (internal API) cross-checks a Before and an After only, never a sample (D5, D69).

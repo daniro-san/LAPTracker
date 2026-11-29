@@ -9,6 +9,7 @@ import {
   listAllianceRows,
 } from "./alliance-snapshots";
 import { allianceLabels, trackedAllianceIds } from "./alliances";
+import type { RunClaim } from "./claim";
 import { lastMemberUids } from "./daily-reads";
 import { getEvent, listEventWindows, setFirstAllianceIds, type EventWindow } from "./events";
 import {
@@ -92,10 +93,12 @@ export interface SnapshotResult {
   durationMs: number;
 }
 
+/** Every write that takes a RunClaim throws ClaimLostError, and stores nothing, once another run took the
+ * snapshot over (INVARIANT run.claimed-writes-only). */
 export interface Repo {
   getEvent(eventId: number): Promise<EventRow | null>;
   /** Sets the event's alliance list only while it is empty (issue 951); returns the list it has. */
-  setFirstAllianceIds(eventId: number, ids: number[]): Promise<number[]>;
+  setFirstAllianceIds(eventId: number, ids: number[], claim: RunClaim): Promise<number[]>;
   /** The event's windows in order (D160); empty when it has no window rows (one window). */
   eventWindows(eventId: number): Promise<EventWindow[]>;
   /** The Before or After of the event's window `window` (D160; 1 when left out). */
@@ -118,15 +121,15 @@ export interface Repo {
     startedAt: Date,
     window?: number,
   ): Promise<number | null>;
-  clearAllianceRows(snapshotId: number): Promise<void>;
+  clearAllianceRows(claim: RunClaim): Promise<void>;
   /** The rows with an error (D62), and with `stale` every stale row too (D63): a re-run reads them again. */
-  clearFailedAllianceRows(snapshotId: number, stale: boolean): Promise<void>;
+  clearFailedAllianceRows(claim: RunClaim, stale: boolean): Promise<void>;
   listAllianceRows(snapshotId: number): Promise<AllianceRowStatus[]>;
   /** The row and its members in one transaction. */
-  insertAllianceRow(snapshotId: number, row: AllianceRow, members: MemberRow[]): Promise<void>;
+  insertAllianceRow(claim: RunClaim, row: AllianceRow, members: MemberRow[]): Promise<void>;
   /** A sample's row (D69): the members as arrays and the full answer (D170), no member rows. */
   insertSampleRow(snapshotId: number, row: AllianceRow, members: MemberRow[]): Promise<void>;
-  finishSnapshot(snapshotId: number, result: SnapshotResult): Promise<void>;
+  finishSnapshot(claim: RunClaim, result: SnapshotResult): Promise<void>;
   /** The alliances a Before copies onto its event: the newest tracked set (D133). */
   trackedAllianceIds(): Promise<number[]>;
   /** The newest tag and name of each id that has one (D133). */
@@ -138,35 +141,35 @@ export interface Repo {
   /** The opponent's rows so far, both phases. */
   opponentReads(opponentId: number): Promise<OpponentRead[]>;
   /** Claims the row before its call (INVARIANT kvk.one-call-per-row): false when another holds it. */
-  insertOpponentRead(row: OpponentRead): Promise<boolean>;
+  insertOpponentRead(row: OpponentRead, claim: RunClaim): Promise<boolean>;
   /** The call's answer over its claim. */
   updateOpponentRead(row: OpponentWrite): Promise<void>;
 }
 
-export type { OpponentInfo, OpponentRead, OpponentWrite };
+export type { OpponentInfo, OpponentRead, OpponentWrite, RunClaim };
 
 export function createRepo(db: Db): Repo {
   return {
     getEvent: (id) => getEvent(db, id),
-    setFirstAllianceIds: (id, ids) => setFirstAllianceIds(db, id, ids),
+    setFirstAllianceIds: (id, ids, claim) => setFirstAllianceIds(db, id, ids, claim),
     eventWindows: (eventId) => listEventWindows(db, eventId),
     findSnapshot: (eventId, phase, window) => findSnapshot(db, eventId, phase, window),
     startSnapshot: (eventId, phase, startedAt, expected, window) =>
       startSnapshot(db, eventId, phase, startedAt, expected, window),
     startSample: (eventId, slotAt, startedAt, window) =>
       startSample(db, eventId, slotAt, startedAt, window),
-    clearAllianceRows: (id) => clearAllianceRows(db, id),
-    clearFailedAllianceRows: (id, stale) => clearFailedAllianceRows(db, id, stale),
+    clearAllianceRows: (claim) => clearAllianceRows(db, claim),
+    clearFailedAllianceRows: (claim, stale) => clearFailedAllianceRows(db, claim, stale),
     listAllianceRows: (id) => listAllianceRows(db, id),
-    insertAllianceRow: (id, row, members) => insertAllianceRow(db, id, row, members),
+    insertAllianceRow: (claim, row, members) => insertAllianceRow(db, claim, row, members),
     insertSampleRow: (id, row, members) => insertSampleRow(db, id, row, members),
-    finishSnapshot: (id, result) => finishSnapshot(db, id, result),
+    finishSnapshot: (claim, result) => finishSnapshot(db, claim, result),
     trackedAllianceIds: () => trackedAllianceIds(db),
     allianceLabels: (ids) => allianceLabels(db, ids),
     lastMemberUids: (ids) => lastMemberUids(db, ids),
     opponentFor: (eventId) => opponentFor(db, eventId),
     opponentReads: (id) => opponentReads(db, [id]),
-    insertOpponentRead: (row) => insertOpponentRead(db, row),
+    insertOpponentRead: (row, claim) => insertOpponentRead(db, row, claim),
     updateOpponentRead: (row) => updateOpponentRead(db, row),
   };
 }

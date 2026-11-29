@@ -21,6 +21,7 @@ Invariants (docs/IMPLEMENTATION_PLAN.md §3.4, §3.7, Phase 3, "Logging guarante
 - [ ] Retry only 502/503/504 (max 3, backoff + jitter, honour Retry-After). 429 aborts the run.
 - [ ] Every upstream call (quota checks and retries included) counts toward `MAX_UPSTREAM_CALLS = 120`.
 - [ ] A re-run fetches only alliances without a row for that snapshot. A re-run without force first drops the snapshot's failed rows (D62), so it reads those again; a forced re-run drops every row. A re-run with stale rows is refused until the caller passes `stale` (D63); `stale: true` also drops the stale rows.
+- [ ] Every write of a Start or End goes through `claimedWrite` or checks the claim in its own statement (`run.claimed-writes-only`, D43 amendment 2026-11-28, which lists the exceptions). No `/v1` read starts after the deadline, counted from the claim.
 - [ ] Adapters branch on `response.status`, never `statusText` (empty over HTTP/2 on Node 26).
 - [ ] `User-Agent: laptracker/1.0 (+https://github.com/daniro-san/LAPTracker)` on every request.
 

@@ -58,7 +58,7 @@ describe("GET /api/events/[id]", () => {
       lv: 1,
     }));
     await repo.insertAllianceRow(
-      snapshotId,
+      { id: snapshotId, startedAt: T0 },
       {
         unionId: roster.union_id,
         tag: "OGs",
@@ -142,7 +142,7 @@ describe("GET /api/events/[id]", () => {
     ] as const) {
       const snapshotId = (await repo.startSnapshot(id, phase, T0, null, window)) ?? 0;
       await repo.insertAllianceRow(
-        snapshotId,
+        { id: snapshotId, startedAt: T0 },
         {
           unionId: roster.union_id,
           tag: "OGs",

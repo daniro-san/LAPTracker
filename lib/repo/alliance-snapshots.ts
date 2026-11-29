@@ -3,6 +3,7 @@ import { and, desc, eq, inArray, isNotNull } from "drizzle-orm";
 
 import type { Db } from "../db";
 import { allianceSnapshots, memberSnapshots, playerFrames } from "../schema";
+import { claimedWrite, type RunClaim } from "./claim";
 import type { AllianceRow, AllianceRowStatus, MemberRow } from "./index";
 import { recordFrames } from "./player-frames";
 import { codeOnly } from "./write-failed";
@@ -21,16 +22,16 @@ export async function listAllianceRows(db: Db, snapshotId: number): Promise<Alli
 
 export async function insertAllianceRow(
   db: Db,
-  snapshotId: number,
+  claim: RunClaim,
   row: AllianceRow,
   members: MemberRow[],
 ): Promise<void> {
   const { raw, ...fields } = row;
   const write = () =>
-    db.transaction(async (tx) => {
+    claimedWrite(db, claim, async (tx) => {
       const [inserted] = await tx
         .insert(allianceSnapshots)
-        .values({ ...fields, snapshotId, rawJson: raw ?? null })
+        .values({ ...fields, snapshotId: claim.id, rawJson: raw ?? null })
         .returning({ id: allianceSnapshots.id });
       if (!inserted || members.length === 0) return;
       await tx
@@ -84,14 +85,14 @@ export async function insertSampleRow(
 }
 
 /** Used only by a forced re-run, which collects the whole snapshot again. */
-export async function clearAllianceRows(db: Db, snapshotId: number): Promise<void> {
-  await db.transaction(async (tx) => {
+export async function clearAllianceRows(db: Db, claim: RunClaim): Promise<void> {
+  await claimedWrite(db, claim, async (tx) => {
     const ids = tx
       .select({ id: allianceSnapshots.id })
       .from(allianceSnapshots)
-      .where(eq(allianceSnapshots.snapshotId, snapshotId));
+      .where(eq(allianceSnapshots.snapshotId, claim.id));
     await tx.delete(memberSnapshots).where(inArray(memberSnapshots.allianceSnapshotId, ids));
-    await tx.delete(allianceSnapshots).where(eq(allianceSnapshots.snapshotId, snapshotId));
+    await tx.delete(allianceSnapshots).where(eq(allianceSnapshots.snapshotId, claim.id));
   });
 }
 
@@ -116,14 +117,14 @@ export async function findPhoto(
  * no members; the delete covers them anyway. */
 export async function clearFailedAllianceRows(
   db: Db,
-  snapshotId: number,
+  claim: RunClaim,
   stale: boolean,
 ): Promise<void> {
   const failed = and(
-    eq(allianceSnapshots.snapshotId, snapshotId),
+    eq(allianceSnapshots.snapshotId, claim.id),
     stale ? eq(allianceSnapshots.isFresh, false) : isNotNull(allianceSnapshots.error),
   );
-  await db.transaction(async (tx) => {
+  await claimedWrite(db, claim, async (tx) => {
     const ids = tx.select({ id: allianceSnapshots.id }).from(allianceSnapshots).where(failed);
     await tx.delete(memberSnapshots).where(inArray(memberSnapshots.allianceSnapshotId, ids));
     await tx.delete(allianceSnapshots).where(failed);

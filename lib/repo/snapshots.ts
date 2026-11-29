@@ -3,6 +3,7 @@ import { and, eq, inArray, ne, sql } from "drizzle-orm";
 
 import type { Db } from "../db";
 import { eventWindows, snapshots } from "../schema";
+import { claimedRow, ClaimLostError, type RunClaim } from "./claim";
 import type { Phase, SnapshotPhase, SnapshotResult, SnapshotRow } from "./index";
 
 // INVARIANT queries.phases-not-samples (D69): the one SQL predicate for "an event's Before or After, not a
@@ -130,12 +131,14 @@ export async function otherShortSample(
   return row !== undefined;
 }
 
+/** Closes the run's row, only while its claim holds it and only once (INVARIANT run.claimed-writes-only):
+ * one conditional statement, so a takeover comes wholly before it or after it. */
 export async function finishSnapshot(
   db: Db,
-  snapshotId: number,
+  claim: RunClaim,
   result: SnapshotResult,
 ): Promise<void> {
-  await db
+  const closed = await db
     .update(snapshots)
     .set({
       status: result.status,
@@ -148,7 +151,9 @@ export async function finishSnapshot(
       error: result.error,
       durationMs: result.durationMs,
     })
-    .where(eq(snapshots.id, snapshotId));
+    .where(and(claimedRow(claim), eq(snapshots.status, "running")))
+    .returning({ id: snapshots.id });
+  if (closed.length === 0) throw new ClaimLostError();
 }
 
 /** A finished run of one phase, for the event's one Discord message (D31). */

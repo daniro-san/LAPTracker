@@ -12,6 +12,7 @@ import { seedEverything, seedRoster, seedWorkspace } from "../workspace-data.tes
 import { insertAllianceRow, insertSampleRow } from "./alliance-snapshots";
 import { storeBoardAnswer } from "./alliances";
 import { storeDailyRoster } from "./daily-reads";
+import { createManualEvent } from "./events";
 import { finishSuggestion, opponentReads, type OpponentRead, updateOpponentRead } from "./kvk";
 import { storePlayerRead } from "./player-reads";
 import {
@@ -22,6 +23,7 @@ import {
   saveRead,
   setOpponent,
 } from "./raid-opponents";
+import { startSnapshot } from "./snapshots";
 import { WORKSPACE_TABLES, workspaceDumps } from "./workspace-data";
 
 const NOW = new Date("2026-11-20T02:00:00Z");
@@ -54,6 +56,11 @@ async function sqlOf(read: (db: Db) => Promise<unknown>): Promise<string> {
 
 describe("the full upstream answers (D170)", () => {
   it("let every failed write carry its class and Postgres code only, never a field of the answer", async () => {
+    const event = await createManualEvent(db, "Round", NOW);
+    const held = {
+      id: (await startSnapshot(db, event.id, "before", NOW, null)) ?? 0,
+      startedAt: NOW,
+    };
     // jsonb refuses a NUL, so Postgres fails each write on the answer itself.
     const raw = { x: 98765, avatar_url: "https://avatar.example.test", nick: "Wren\0" };
     const row = { ...errorRow(1, "x"), error: null, raw };
@@ -63,7 +70,7 @@ describe("the full upstream answers (D170)", () => {
     const opponent = { server: 328, unionId: 9, tag: "ZZZ", setAt: NOW };
     const writes: Record<string, () => Promise<unknown>> = {
       sample: () => insertSampleRow(db, 1, row, []),
-      phase: () => insertAllianceRow(db, 1, row, []),
+      phase: () => insertAllianceRow(db, held, row, []),
       daily: () =>
         storeDailyRoster(
           db,

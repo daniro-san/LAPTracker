@@ -6,6 +6,7 @@ import { and, asc, eq, gt, isNull, lt, lte, or, sql } from "drizzle-orm";
 
 import type { Db } from "../db";
 import { events, eventWindows, snapshots } from "../schema";
+import { claimedWrite, type RunClaim } from "./claim";
 import type { EventRow, Phase } from "./index";
 import { findSnapshot, phaseSnapshot } from "./snapshots";
 
@@ -27,12 +28,15 @@ export async function setFirstAllianceIds(
   db: Db,
   eventId: number,
   ids: number[],
+  claim: RunClaim,
 ): Promise<number[]> {
-  const [set] = await db
-    .update(events)
-    .set({ allianceIds: ids })
-    .where(and(eq(events.id, eventId), eq(sql`cardinality(${events.allianceIds})`, 0)))
-    .returning({ ids: events.allianceIds });
+  const [set] = await claimedWrite(db, claim, (tx) =>
+    tx
+      .update(events)
+      .set({ allianceIds: ids })
+      .where(and(eq(events.id, eventId), eq(sql`cardinality(${events.allianceIds})`, 0)))
+      .returning({ ids: events.allianceIds }),
+  );
   return set?.ids ?? (await getEvent(db, eventId))?.allianceIds ?? [];
 }
 

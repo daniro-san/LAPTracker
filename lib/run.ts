@@ -9,7 +9,8 @@ import type { Db } from "./db";
 import { createRunLogger } from "./logger";
 import { quotaReportMessage, createNotifier, discordClock } from "./notify";
 import { LOST_MIGHT_PCT, MIN_DAILY_READS, mightUnchanged } from "./queries";
-import { createRepo, type Phase, type Repo, type SnapshotPhase } from "./repo";
+import { createRepo, type Phase, type Repo, type RunClaim, type SnapshotPhase } from "./repo";
+import { ClaimLostError } from "./repo/claim";
 import { databaseSizeBytes } from "./repo/database";
 import type { EventInfo } from "./repo/events";
 import { insertRunLog } from "./repo/run-logs";
@@ -57,16 +58,18 @@ const REFUSALS = {
   stale: { status: 409, code: "snapshot_stale" },
   "event-started": { status: 409, code: "event_started" },
   taken: { status: 409, code: "sample_taken" },
+  lost: { status: 409, code: "snapshot_taken_over" },
 } as const;
 
 /** The collector threw past its own handling: the claimed row is closed as failed, with 0 calls
- * added because the real count died with the run (calls_used accumulates; a guess would lie). */
+ * added because the real count died with the run (calls_used accumulates; a guess would lie). Null when the
+ * row is not this run's to close: it was taken over, or its close was stored and the answer was lost. */
 async function finaliseCrashed(
   repo: Repo,
-  claim: { id: number; startedAt: Date },
+  claim: RunClaim,
   phase: SnapshotPhase,
   ctx: AppContext,
-) {
+): Promise<RunSummary | null> {
   const finishedAt = ctx.now();
   const snapshotId = claim.id;
   const summary: RunSummary = {
@@ -81,7 +84,7 @@ async function finaliseCrashed(
     failed: [],
   };
   try {
-    await repo.finishSnapshot(snapshotId, {
+    await repo.finishSnapshot(claim, {
       ...summary,
       finishedAt,
       quotaRemainingBefore: null,
@@ -89,6 +92,7 @@ async function finaliseCrashed(
       boardPulledAt: null,
     });
   } catch (error) {
+    if (error instanceof ClaimLostError) return null;
     console.error("snapshot.finalise_failed", { snapshot_id: snapshotId });
     reportError(ctx, { route: "lib/run.ts", kind: "snapshot.finalise_failed", error });
   }
@@ -194,13 +198,17 @@ async function collect(
     summary = await start(deps);
   } catch (e) {
     if (e instanceof RunRefusedError) refused = e;
-    else {
+    else if (e instanceof ClaimLostError) {
+      refused = new RunRefusedError("lost");
+      await logger.warn("run.claim_lost");
+    } else {
       await logger.error("run.crashed", { error: e instanceof Error ? e.name : "unknown" });
       reportError(ctx, { route: "lib/run.ts", kind: "run.crashed", error: e });
     }
   } finally {
-    // INVARIANT run.finalised-in-finally: a claimed row never stays `running` past the response.
-    if (summary === null && claimedId !== null) {
+    // INVARIANT run.finalised-in-finally: a claimed row never stays `running` past the response, unless
+    // another run holds it now (INVARIANT run.claimed-writes-only): that run closes it.
+    if (summary === null && claimedId !== null && refused?.reason !== "lost") {
       summary = await finaliseCrashed(repo, { id: claimedId, startedAt: claimedAt }, phase, ctx);
     }
     await logger.shutdown();

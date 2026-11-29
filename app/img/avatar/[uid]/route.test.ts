@@ -53,7 +53,7 @@ describe("GET /img/avatar/[uid]", () => {
       avatarUrl,
     }));
     await repo.insertAllianceRow(
-      snapshotId,
+      { id: snapshotId, startedAt: T0 },
       {
         unionId: 67111155,
         tag: "OGs",

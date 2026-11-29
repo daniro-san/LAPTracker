@@ -1,9 +1,10 @@
 // Pure functions only: sums, deltas, freshness predicate, roster diff. No IO, no Date.now() (passed in).
 
 /**
- * The run lock (D43): a snapshot still `running` this long after it started was killed, and may be
- * taken over. maxDuration is 120 s on both routes that run the collector, plus margin. The collector,
- * the rehearsal guard, the upstream banner (D27 rule 1) and /admin's live list all read this one.
+ * The run lock (D43): a snapshot still `running` this long after it started may be taken over. Its run's
+ * reads ended at RUN_DEADLINE_MS. The run itself may still be alive (/api/tick has 300 s), but it can store
+ * nothing more (INVARIANT run.claimed-writes-only). The collector, the rehearsal guard, the upstream banner
+ * (D27 rule 1) and /admin's live list all read this one.
  */
 export const RUN_STALE_AFTER_MS = 150_000;
 
