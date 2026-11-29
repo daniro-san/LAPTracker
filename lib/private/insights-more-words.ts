@@ -66,7 +66,7 @@ export interface ShieldWords {
 
 const lossOf = (e: KvkEvent) => (e.before > 0 ? (e.before - e.after) / e.before : 0);
 const backOf = (e: KvkEvent) =>
-  e.before > e.after ? (e.now - e.after) / (e.before - e.after) : null;
+  e.now !== null && e.before > e.after ? (e.now - e.after) / (e.before - e.after) : null;
 
 /** "Counted: 30 members", then who was left out and why. */
 function kvkBased(e: KvkEvent, { t, language }: Formats): string[] {
@@ -96,25 +96,21 @@ function kvkBased(e: KvkEvent, { t, language }: Formats): string[] {
         ]
       : []),
   ];
+  const counted = e.now === null ? "insights.kvk.countedNoRead" : "insights.kvk.counted";
   return [
-    fill(
-      plural(
-        e.members,
-        { one: t["insights.kvk.counted.one"], other: t["insights.kvk.counted.other"] },
-        language,
-      ),
-      { n: e.members },
-    ),
+    fill(plural(e.members, { one: t[`${counted}.one`], other: t[`${counted}.other`] }, language), {
+      n: e.members,
+    }),
     ...(notCounted.length > 0
       ? [fill(t["insights.kvk.notCounted"], { list: notCounted.join(", ") })]
       : []),
   ];
 }
 
-function eventWords(e: KvkEvent, newest: string, f: Formats): KvkEventWords {
+function eventWords(e: KvkEvent, newest: string | null, f: Formats): KvkEventWords {
   const { t, language } = f;
   const dates = calendarDates(language);
-  const top = Math.max(e.before, e.after, e.now);
+  const top = Math.max(e.before, e.after, e.now ?? 0);
   const row = (label: string, n: number, note?: string): BarRow => ({
     label,
     value: compact(n, language),
@@ -128,13 +124,15 @@ function eventWords(e: KvkEvent, newest: string, f: Formats): KvkEventWords {
     day: e.day,
     label: fill(t["insights.kvk.event"], { date }),
     line:
-      back === null
-        ? fill(t["insights.kvk.eventLineNoLoss"], { date })
-        : fill(t["insights.kvk.eventLine"], {
-            date,
-            lost: percent(lost, language),
-            back: percent(back, language),
-          }),
+      e.now === null && lost > 0
+        ? fill(t["insights.kvk.eventLineNoRead"], { date, lost: percent(lost, language) })
+        : back === null
+          ? fill(t["insights.kvk.eventLineNoLoss"], { date })
+          : fill(t["insights.kvk.eventLine"], {
+              date,
+              lost: percent(lost, language),
+              back: percent(back, language),
+            }),
     based: kvkBased(e, f),
     might: [
       row(t["insights.kvk.before"], e.before),
@@ -143,15 +141,18 @@ function eventWords(e: KvkEvent, newest: string, f: Formats): KvkEventWords {
         e.after,
         lost > 0 ? fill(t["insights.kvk.lostNote"], { lost: percent(lost, language) }) : undefined,
       ),
-      row(
-        fill(t[e.nowDay === newest ? "insights.kvk.now" : "insights.kvk.by"], {
-          date: dates.dayMonth(e.nowDay),
-        }),
-        e.now,
-        back !== null
-          ? fill(t["insights.kvk.backNote"], { back: percent(back, language) })
-          : undefined,
-      ),
+      // No read before the next KvK: no "now", shown as missing (D75), never another KvK's figure (#1013).
+      e.now === null || e.nowDay === null
+        ? { label: t["insights.kvk.noRead"], value: NONE, share: null }
+        : row(
+            fill(t[e.nowDay === newest ? "insights.kvk.now" : "insights.kvk.by"], {
+              date: dates.dayMonth(e.nowDay),
+            }),
+            e.now,
+            back !== null
+              ? fill(t["insights.kvk.backNote"], { back: percent(back, language) })
+              : undefined,
+          ),
     ],
     days: back === null ? [] : recoveryDays(e.days, f),
     // A day whose read lists none of the counted members has no numbers (its column is "—"): no link (D75).
@@ -229,7 +230,7 @@ function kvkDayWords(e: KvkEvent, d: KvkDay, f: Formats): KvkDayWords {
 /** The KvK level the address asks for: the event `kvk` names, and its recovery day `kvkDay`, if any. */
 export function kvkLevelWords(
   kvk: KvkView,
-  newest: string,
+  newest: string | null,
   asked: { kvk: string | null; kvkDay: string | null },
   f: Formats,
 ): KvkLevelWords | null {
@@ -239,16 +240,27 @@ export function kvkLevelWords(
   return { event: eventWords(e, newest, f), day: day ? kvkDayWords(e, day, f) : null };
 }
 
+/** The newest event's headline: its loss, and the share back unless it has no "now" read (#1013). */
+function headlineOf(e: KvkEvent, { t, language }: Formats): string {
+  const date = calendarDates(language).short(e.day);
+  const lost = percent(lossOf(e), language);
+  const back = backOf(e);
+  if (e.now === null && lossOf(e) > 0)
+    return fill(t["insights.kvk.headlineNoRead"], { date, lost });
+  return back === null
+    ? fill(t["insights.kvk.headlineNoLoss"], { date })
+    : fill(t["insights.kvk.headline"], { date, lost, back: percent(back, language) });
+}
+
 /**
  * The KvK section's words. `time`: the daily read's server time (DAILY_ROSTER_AT). A KvK waiting for that
  * read leads; with no event shown and none waiting, one line says why.
  */
-export function kvkWords(kvk: KvkView, newest: string, f: Formats, time: string): KvkWords {
+export function kvkWords(kvk: KvkView, newest: string | null, f: Formats, time: string): KvkWords {
   const { t, language } = f;
   const dates = calendarDates(language);
   const { waiting, readsFrom } = kvk;
   const first = kvk.events[0];
-  const back = first ? backOf(first) : null;
   const based: string[] = [];
   if (waiting)
     based.push(
@@ -257,16 +269,7 @@ export function kvkWords(kvk: KvkView, newest: string, f: Formats, time: string)
         : fill(t["insights.kvk.waiting"], { date: dates.short(waiting.day), time }),
     );
   if (first) {
-    const date = dates.short(first.day);
-    based.push(
-      back === null
-        ? fill(t["insights.kvk.headlineNoLoss"], { date })
-        : fill(t["insights.kvk.headline"], {
-            date,
-            lost: percent(lossOf(first), language),
-            back: percent(back, language),
-          }),
-    );
+    based.push(headlineOf(first, f));
   } else if (!waiting)
     based.push(
       readsFrom

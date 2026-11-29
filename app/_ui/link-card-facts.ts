@@ -6,8 +6,10 @@
 import type { Dictionary } from "@/lib/copy";
 import { discordCopy } from "@/lib/copy-discord";
 import type { CardFigure, CardNote, CardRow, LinkCard } from "@/lib/link-card";
+import type { AlliancePage } from "@/lib/queries";
 import type { BoardAlliance } from "@/lib/queries/alliance-list";
 
+import { allianceHead } from "./AllianceDossier";
 import type { ComparisonRow } from "./event-rows";
 import { allianceLabel, compact, signOf } from "./format";
 import { playerNewest, type PlayerRead } from "./PlayerDossier";
@@ -100,7 +102,35 @@ export function playerCard(player: PlayerRead, copy: Dictionary, locale: string)
   };
 }
 
-/** An alliance's own page: its ranks board line, Might and Kills with their board rank; none off the board. */
+/** An alliance's own page or its history page: its label and the figures that page's head shows, which the
+ * page passes (#1010). The picture and og:description are this one card. */
+const allianceHeadCard = (label: string, figures: CardFigure[]): LinkCard => ({
+  title: label,
+  subtitle: null,
+  figures,
+});
+
+/** The alliance page (`/alliances/[unionId]`): its head's Might, Members and Server rank (`allianceHead`). */
+export function alliancePageCard(
+  label: string,
+  page: AlliancePage | null,
+  board: (BoardAlliance & { day: string }) | null,
+  copy: Dictionary,
+  locale: string,
+): LinkCard {
+  const { might, members, rank } = allianceHead(page, board);
+  return allianceHeadCard(label, [
+    { label: copy.ledger.might, value: valueText(might, locale) },
+    { label: copy.ledger.members, value: members === null ? "—" : String(members) },
+    {
+      label: copy.alliancePage.serverRank,
+      value: rank === null ? valueText(null, locale) : rankText(rank),
+    },
+  ]);
+}
+
+/** The history page (`/alliances/[unionId]/history`): its ranks board line, Might and Kills with their board
+ * rank; none off the board. */
 export function boardCard(
   label: string,
   board: BoardAlliance | null,
@@ -112,16 +142,15 @@ export function boardCard(
     value === null || rank === null
       ? []
       : [{ label: name, value: valueText(value, locale), note: { text: rankText(rank), sign: 0 } }];
-  return {
-    title: label,
-    subtitle: null,
-    figures: board
+  return allianceHeadCard(
+    label,
+    board
       ? [
           ...figure(l.might, board.power, board.powerRank),
           ...figure(l.kills, board.kills, board.killsRank),
         ]
       : [],
-  };
+  );
 }
 
 /** The card's facts as one line, for og:description: `Might 1.2B +30M · Kills 4.5M · Rank #3`, or an

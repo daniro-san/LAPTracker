@@ -8,7 +8,12 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 
 import { AllianceDetails } from "@/app/_ui/AllianceDetails";
-import { AllianceMembers, AllianceTabs, allianceFacts } from "@/app/_ui/AllianceDossier";
+import {
+  AllianceMembers,
+  AllianceTabs,
+  allianceFacts,
+  alliancePageLabel,
+} from "@/app/_ui/AllianceDossier";
 import { InEventLink } from "@/app/_ui/AllianceEventLinks";
 import {
   AllianceMovesView,
@@ -23,34 +28,28 @@ import { Breadcrumbs } from "@/app/_ui/Breadcrumbs";
 import { DossierHead } from "@/app/_ui/DossierHead";
 import { EmptyState } from "@/app/_ui/EmptyState";
 import { ExactToggle } from "@/app/_ui/ExactToggle";
-import { allianceLabel, compact, type Clock } from "@/app/_ui/format";
+import { compact, type Clock } from "@/app/_ui/format";
 import { rangeOf } from "@/app/_ui/growth";
 import { GrowthCard, type GrowthSeries } from "@/app/_ui/GrowthCard";
+import { alliancePageCard, cardText } from "@/app/_ui/link-card-facts";
 import { notFoundTitle, requestClock, requestCopy, requestLocale } from "@/app/_ui/locale";
 import { AllianceBadge } from "@/app/_ui/Pictures";
 import { cardPreview } from "@/app/_ui/preview";
-import { sharedEvents, sharedRead } from "@/app/_ui/public-reads";
+import { sharedAlliancePage, sharedEvents, sharedRead } from "@/app/_ui/public-reads";
 import { SiteFooter } from "@/app/_ui/SiteFooter";
 import { SiteHeader } from "@/app/_ui/SiteHeader";
 import type { Dictionary } from "@/lib/copy";
 import { DataUnavailableError } from "@/lib/data-unavailable";
-import type { Db } from "@/lib/db";
 import { getEnv } from "@/lib/env";
 import { withPageDb } from "@/lib/page";
 import {
   allianceMoves,
-  alliancePage,
   allianceStatement,
   homeEvent,
   NO_MOVES,
   type GrowthPoint,
 } from "@/lib/queries";
-import {
-  allianceOnBoard,
-  detailsState,
-  newestEventOf,
-  type DetailsState,
-} from "@/lib/queries/alliance-list";
+import { detailsState, newestEventOf, type DetailsState } from "@/lib/queries/alliance-list";
 import { serverDay } from "@/lib/schedule";
 
 type Params = Promise<{ unionId: string }>;
@@ -70,18 +69,11 @@ const load = cache(async (unionId: number) => {
   const env = getEnv();
   const details = await withPageDb((db) => detailsState(db, unionId, now, env)).catch(unlessDown);
   const lookup = details?.lookup?.at.getTime() ?? null;
-  const read = async (db: Db) => {
-    const [page, board] = await Promise.all([
-      alliancePage(db, unionId),
-      allianceOnBoard(db, unionId),
-    ]);
-    return page || board ? { page, board } : null;
-  };
   // Joins and leaves are keyed by the server day too: a new day drops the window that went stale. Null (no
   // usable roster in the window, an unknown id among them) is never cached.
   const today = serverDay(now, env);
   const [rows, events, statement, moves, eventId] = await Promise.all([
-    sharedRead("alliance-page", [unionId, lookup], read),
+    sharedAlliancePage(unionId, lookup),
     sharedEvents(),
     sharedRead("statement", [unionId, lookup], (db) => allianceStatement(db, unionId)).catch(
       unlessDown,
@@ -94,7 +86,7 @@ const load = cache(async (unionId: number) => {
   if (!rows) return null;
   const homeId = homeEvent(events, now, env.SNAPSHOT_WINDOW_MIN)?.id ?? null;
   const newest = events.find((e) => e.id === eventId);
-  return { ...rows, events, homeId, newest, details, statement, moves: moves ?? NO_MOVES };
+  return { ...rows, events, homeId, newest, details, lookup, statement, moves: moves ?? NO_MOVES };
 });
 
 const unionIdOf = async (params: Params) => {
@@ -103,22 +95,23 @@ const unionIdOf = async (params: Params) => {
 };
 
 /** The label from the newest roster, else the board's row. */
-const labelOf = (data: NonNullable<Awaited<ReturnType<typeof load>>>, unionId: number) => {
-  const named = data.page ?? data.board;
-  return {
-    label: allianceLabel(named?.tag ?? String(unionId), named?.name ?? null),
-    badgeId: named?.badgeId ?? null,
-  };
-};
+const labelOf = (data: NonNullable<Awaited<ReturnType<typeof load>>>, unionId: number) => ({
+  label: alliancePageLabel(data.page, data.board, unionId),
+  badgeId: (data.page ?? data.board)?.badgeId ?? null,
+});
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const unionId = await unionIdOf(params);
   const data = unionId === null ? null : await load(unionId);
   if (!data || unionId === null) return notFoundTitle();
   const copy = await requestCopy();
+  const locale = await requestLocale();
   const { label } = labelOf(data, unionId);
   const title = `${label} · ${copy.site.name}`;
-  return { title, ...cardPreview(`/img/card/alliance/${unionId}`, title, label) };
+  const facts = cardText(alliancePageCard(label, data.page, data.board, copy, locale));
+  // The picture's URL names today's lookup, the page's own cache key, so it shows the same read (#1010).
+  const url = `/img/card/alliance/${unionId}${data.lookup === null ? "" : `?l=${data.lookup}`}`;
+  return { title, ...cardPreview(url, title, facts) };
 }
 
 /** Might and members, one point per daily read, on one time axis. */

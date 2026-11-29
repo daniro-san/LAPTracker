@@ -163,7 +163,7 @@ export async function generateMetadata({
   const label = allianceLabel(tag ?? String(unionId), name);
   const title = `${label} · ${copy.history.title} · ${copy.site.name}`;
   const facts = cardText(boardCard(label, data.board, copy, locale));
-  return { title, ...cardPreview(`/img/card/alliance/${unionId}`, title, facts) };
+  return { title, ...cardPreview(`/img/card/alliance/${unionId}/history`, title, facts) };
 }
 
 function Filters({

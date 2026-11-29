@@ -138,6 +138,36 @@ describe("KvK cost and recovery (issue 489)", () => {
     expect([before?.nowDay, before?.now, before?.days]).toEqual(["2026-11-07", 70, []]);
   });
 
+  it('gives an older event with no read before the next event no "now", never the next one\'s (#1013)', () => {
+    const older = event("2026-11-07", [[1, 100]], [[1, 60]]);
+    const next = event("2026-11-14", [[1, 100]], [[1, 50]]);
+    // Read on 6 Nov, before the first KvK, and on 14 Nov, after the second: 55 is the second KvK's.
+    const reads = [read("2026-11-06", [member(1, 100)]), read("2026-11-14", [member(1, 55)])];
+    const view = kvkOf([older, next], reads, ZONE, new Set(), SAT_EVENING);
+    const [, before] = view.events;
+    expect([before?.nowDay, before?.now, before?.days]).toEqual([null, null, []]);
+    expect([before?.members, before?.before, before?.after]).toEqual([1, 100, 60]);
+    // The page and the debrief (which passes this event alone) show the loss and the "now" as missing.
+    const f = { t: WORKSPACE_DICTIONARIES.en, language: "en" } as const;
+    const words = kvkWords(view, "2026-11-14", f, "23:30").events[1];
+    expect(words?.line).toBe("KvK Sat, Nov 7 · lost 40% · recovery not known");
+    expect(words?.might.at(-1)).toEqual({
+      label: "No daily update before the next KvK",
+      value: "—",
+      share: null,
+    });
+    expect(words?.days).toEqual([]);
+    const alone = kvkWords(
+      { events: before ? [before] : [], waiting: null, readsFrom: null },
+      null,
+      f,
+      "",
+    );
+    expect(alone.based[0]).toBe(
+      "Last KvK, Sat, Nov 7: the alliance lost 40% of its might. No daily update came before the next KvK, so its recovery is not known.",
+    );
+  });
+
   // The server is at UTC−2: KvK Saturday's Start at 12:00 ST, its End at 16:15 ST, the daily read at 23:30 ST.
   const f = { t: WORKSPACE_DICTIONARIES.en, language: "en" } as const;
   const nightRead = (day: string, members: RosterMember[]): RosterRead => ({
