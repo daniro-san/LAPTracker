@@ -15,6 +15,7 @@ import { MEMBER_MARK, signOf } from "./format";
 import { useCopy } from "./LocaleProvider";
 import { drillHref } from "./member-views";
 import { Num } from "./Num";
+import { WindowsNote } from "./WindowsNote";
 
 /** `joined.value`: what the joiners brought into the total; `left.value`: what the leavers took out of it. */
 export interface MetricSplit {
@@ -94,33 +95,36 @@ export function SplitMark({
           {s.open}, {name}
         </span>
       </summary>
-      <dl className="absolute inset-x-2 z-30 mt-1 border border-rule bg-paper p-3 text-left text-sm font-normal text-ink shadow-[0_8px_24px_var(--sheet-shadow)] sm:left-auto sm:w-72">
-        {lines.map(([label, n, show], i) => (
-          <div
-            key={label}
-            className={`flex items-baseline justify-between gap-3 py-0.5 ${i === lines.length - 1 ? "mt-1 border-t border-rule pt-1.5 font-medium" : ""}`}
-          >
-            <dt>
-              {page && show && !split.perWindow ? (
-                <DrilldownLink
-                  href={drillHref(page, { show })}
-                  surface="split"
-                  kind={show}
-                  count={split[show].n}
-                  className="text-link inline-flex min-h-11 items-center"
-                >
-                  {label}
-                </DrilldownLink>
-              ) : (
-                label
-              )}
-            </dt>
-            <dd className="tabular-nums">
-              <Signed n={n} />
-            </dd>
-          </div>
-        ))}
-      </dl>
+      <div className="absolute inset-x-2 z-30 mt-1 border border-rule bg-paper p-3 text-left text-sm font-normal text-ink shadow-[0_8px_24px_var(--sheet-shadow)] sm:left-auto sm:w-72">
+        <dl>
+          {lines.map(([label, n, show], i) => (
+            <div
+              key={label}
+              className={`flex items-baseline justify-between gap-3 py-0.5 ${i === lines.length - 1 ? "mt-1 border-t border-rule pt-1.5 font-medium" : ""}`}
+            >
+              <dt>
+                {page && show && !split.perWindow ? (
+                  <DrilldownLink
+                    href={drillHref(page, { show })}
+                    surface="split"
+                    kind={show}
+                    count={split[show].n}
+                    className="text-link inline-flex min-h-11 items-center"
+                  >
+                    {label}
+                  </DrilldownLink>
+                ) : (
+                  label
+                )}
+              </dt>
+              <dd className="tabular-nums">
+                <Signed n={n} />
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <WindowsNote several={split.perWindow} copy={copy} className="mt-2" />
+      </div>
     </details>
   );
 }

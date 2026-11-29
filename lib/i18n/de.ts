@@ -76,7 +76,7 @@ export const de = {
     livePulseHelp: "Von den Mitgliedern von {n} Allianzen gewonnene Kills in jeweils {min} Minuten",
     liveBusiest: "Aktivste {span} Minuten bisher: {from}–{to} · {share} aller Kills",
     liveBusiestDone: "Aktivste {span} Minuten: {from}–{to} · {share} aller Kills",
-    noTotal: "Allianzen ohne Event-Gesamtwert, hier nicht gezählt: {list}",
+    noTotal: "Allianzen mit fehlenden oder unbekannten Werten, hier nicht gezählt: {list}",
     liveNoUpdate: "Kein Update vom Spiel",
     liveNoReading: "Keine Messung",
     liveInterval: "Intervall",
@@ -188,7 +188,8 @@ export const de = {
     unread: "Allianzen ohne Messung zu dieser Zeit",
     missing: "Diese Allianz hat um {time} keine Messung.",
     nearest: "Auf {time} wechseln, die nächste Messung",
-    windows: "Dieser Bereich umfasst {n} Event-Fenster; die Zeit dazwischen wird nicht gezählt.",
+    windows:
+      "Änderungen bei Might und Kills zählen nur innerhalb jedes Event-Fensters. Unbekannte Kills werden nicht gezählt, daher können Gesamtwerte unvollständig sein.",
     gap: "Für diese Allianz fehlt eine Messung zwischen den Event-Fenstern, daher hat dieser Bereich keine Zahlen.",
     search: "Members suchen",
     searchAction: "Suchen",

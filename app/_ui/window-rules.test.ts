@@ -1,6 +1,7 @@
 // Events with two windows, on PGlite with the real readers (D160, D15 and D69 amendments of 2026-11-28, issue
-// 954): unknown kills and missing readings give the same figure in every view, live and final; shares only
-// count alliances with a total; the split's people are its amounts' people. Figures: window-gap.test-helpers.
+// 954): unknown kills and missing readings give the same figure in every view, live and final, never a 0; the
+// pulse only counts alliances with a total and has no share; the split's people are its amounts' people.
+// Figures: window-gap.test-helpers.
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -11,24 +12,29 @@ import type { Db } from "@/lib/db";
 import { openTestDb, truncateAll } from "@/lib/db.test-helpers";
 import { textOf } from "@/lib/html.test-helpers";
 import { topGains } from "@/lib/notify";
-import { allianceHistory, getAllianceDetail, playerHistory } from "@/lib/queries";
+import { allianceHistory, playerHistory } from "@/lib/queries";
 import { compareEvents } from "@/lib/queries/compare";
 import { comparePlayer } from "@/lib/queries/compare-player";
-import { getEventPage } from "@/lib/queries/event-page";
-import { eventPulses } from "@/lib/queries/fight-clock";
 import { killsRange, rangeReads } from "@/lib/queries/kills-range";
-import { eventProgress, progressRows } from "@/lib/queries/live";
 import { playerEventReadings, throughEvent } from "@/lib/queries/player-event";
 import { memberTurnoutSoFar } from "@/lib/queries/turnout";
 import { fill } from "@/lib/words";
 
-import { canChange, totalsMetrics } from "./alliance-totals";
-import { comparisonRows } from "./event-rows";
+import { totalsMetrics } from "./alliance-totals";
 import { makeClock } from "./format";
 import { LiveSections } from "./LiveProgress";
-import { change, viewsOf } from "./member-views";
+import { change } from "./member-views";
+import { busiestText, clockHeadline } from "./PulseStrip";
 import { SplitMark } from "./SplitMark";
-import { killsOf, seedWindows, utc, type Options, type Rosters } from "./window-gap.test-helpers";
+import {
+  killsOf,
+  seedWindows,
+  still,
+  utc,
+  viewsFor,
+  type Options,
+  type Rosters,
+} from "./window-gap.test-helpers";
 
 vi.mock("@/lib/flags", () => ({ isOn: async () => false }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => undefined }) }));
@@ -39,32 +45,9 @@ beforeAll(async () => {
 });
 beforeEach(() => truncateAll(db));
 
+const clock = makeClock("en-GB", "Etc/GMT+2");
 const seed = (o?: Options) => seedWindows(db, o);
-/** Alliance 1 is 11 and 12, alliance 2 is 21: nobody moves, so every view counts the same people. */
-const still = (): Rosters => ({ 1: [11, 12], 2: [21] });
-
-const progressOf = (id: number, now: string) =>
-  eventProgress(db, id, { now: utc(now), everyMin: 15 });
-
-async function clockOf(id: number) {
-  const [pulse] = await eventPulses(db, [{ id, done: false }], {
-    everyMin: 15,
-    serverTz: "Etc/GMT+2",
-    rowsOf: (eventId) => progressRows(db, eventId),
-  });
-  return pulse;
-}
-
-async function pageOf(id: number) {
-  const { page } = await getEventPage(db, id, 45);
-  if (!page) throw new Error("no event page");
-  return page;
-}
-
-async function rowsOf(id: number) {
-  const { detail, changes, names, ranks } = await pageOf(id);
-  return comparisonRows(detail.snapshots, changes, names, ranks, en, detail.between);
-}
+const { progressOf, clockOf, pageOf, rowsOf, allianceOf } = viewsFor(() => db);
 
 /** Alliance 1's kills gained in the standings and War turnout, live. */
 async function liveKills(id: number, now: string) {
@@ -81,18 +64,16 @@ const moved = <R>(
   is: (row: R) => boolean,
 ) => list?.find((m) => is(m.row))?.delta;
 
+/** The known figures added up; null when none is known. */
+const knownSum = (xs: (number | null)[]) =>
+  xs.reduce((sum, x) => (x === null ? sum : (sum ?? 0) + x), null);
+
 /** The whole event's Kills by time for alliance 1. */
 async function killsByTime(id: number) {
   const reads = (await rangeReads(db, id)) ?? [];
   const [first, last] = [reads[0], reads.at(-1)];
   if (!first || !last) throw new Error("no readings");
   return killsRange(db, id, first, last, 1);
-}
-
-async function allianceOf(id: number) {
-  const detail = await getAllianceDetail(db, id, 1);
-  if (!detail) throw new Error("no alliance");
-  return { detail, can: canChange(detail), views: viewsOf(detail) };
 }
 
 /** Alliance 1's kills gained in every view that reads the event page's detail, with an End. */
@@ -106,7 +87,7 @@ async function pageKills(id: number) {
     discord: moved(topGains(side("after"), from, "kills"), (r) => r.a.unionId === 1),
     turnout: turnout?.withKills.find((t) => t.unionId === 1)?.gained,
     // Kill share gives the alliances' sum: less alliance 2's 77.
-    killShare: carried && carried.totals.killsGained - 77,
+    killShare: carried?.rows.some((r) => r.unionId === 1) ? carried.totals.killsGained - 77 : null,
   };
 }
 
@@ -120,9 +101,24 @@ async function finalKills(id: number) {
     summary: totalsMetrics(detail, can, undefined, en)[1]?.delta,
     compare: compared?.alliances.find((a) => a.unionId === 1)?.b?.change?.kills,
     history: (await allianceHistory(db, 1))[0]?.inEvent?.kills,
-    members: views.reduce((sum, m) => sum + (change(m, "kills", can) ?? 0), 0),
+    members: knownSum(views.map((m) => change(m, "kills", can))),
     killsByTime: (await killsByTime(id)).total,
     during: during?.standings.find((s) => s.unionId === 1)?.change?.kills,
+  };
+}
+
+/** Alliance 1's might change in the same views, where they have one; the standings' is apart. */
+async function finalMight(id: number) {
+  const isOne = (a: { unionId: number }) => a.unionId === 1;
+  const { detail, can } = await allianceOf(id);
+  const [row] = (await rowsOf(id)).filter(isOne);
+  const [compared] = (await compareEvents(db, id, id))?.alliances.filter(isOne) ?? [];
+  return {
+    ledger: row?.metrics[0]?.delta,
+    summary: totalsMetrics(detail, can, undefined, en)[0]?.delta,
+    compare: compared?.b?.change?.power,
+    history: (await allianceHistory(db, 1))[0]?.inEvent?.power,
+    movers: moved((await pageOf(id)).movers.alliances?.mightLosses, isOne),
   };
 }
 
@@ -194,6 +190,51 @@ describe("unknown kills (D15)", () => {
     });
     expect((await finalKills(id)).during).toBe(7 + 77);
   });
+
+  it("take nothing off Without them for a joiner with no kills at the window's After", async () => {
+    const rosters = (t: string): Rosters => ({ 1: t <= "14:15" ? [11, 12] : [11, 12, 13] });
+    const id = await seed({ rosters, noKills: ["15:15:13"] });
+    const kills = (await rowsOf(id)).find((r) => r.unionId === 1)?.metrics[1];
+    const joined = kills?.split?.joined.value ?? 0;
+    expect([kills?.delta, joined]).toEqual([2 * 77, 0]);
+  });
+
+  const times = ["02:00", "02:15", "02:30", "02:45", "14:15", "14:30", "14:45", "15:00", "15:15"];
+  it.each<[string, string[]]>([
+    ["ever", times],
+    ["at either reading between the windows", ["02:45", "14:15"]],
+  ])("are never a 0 when nobody's are known %s: the might stays", async (_, unknown) => {
+    const noKills = unknown.flatMap((t) => [`${t}:11`, `${t}:12`]);
+    const id = await seed({ rosters: still, noKills });
+    // Alliance 1 is also in no kills bar and not in the kill share: both say so.
+    expect([...new Set(Object.values(await finalKills(id)).map((n) => n ?? null))]).toEqual([null]);
+    expect((await clockOf(id))?.noTotal).toEqual([1]);
+    const during = await progressOf(id, "15:30");
+    expect(during?.noTotal).toEqual([1]);
+    expect(during?.pulse.flatMap((p) => p.parts.map((x) => x.unionId))).toEqual([2, 2, 2, 2]);
+    const { carried } = await pageOf(id);
+    expect(carried?.noTotal?.map((a) => a.unionId)).toEqual([1]);
+    expect(allOf(await finalMight(id))).toEqual([-308]);
+    expect(during?.standings.map((x) => x.change?.power)).toEqual([-154, -308]);
+    // Alliance 2 alone in both events' kills, both alliances in their might.
+    const compared = await compareEvents(db, id, id);
+    expect(compared?.totals.b).toMatchObject({ kills: 77, power: -308 - 154 });
+  });
+
+  it("make a live slot no reading, not one the game sent no update for", async () => {
+    const noKills = times.flatMap((t) => [`${t}:11`, `${t}:21`]);
+    const only = (): Rosters => ({ 1: [11], 2: [21, 22] });
+    const id = await seed({ rosters: only, noKills: [...noKills, "02:15:22"], upTo: "02:45" });
+    const p = await progressOf(id, "08:00");
+    expect(p?.pulse.map((x) => x.state)).toEqual(["missing", "missing"]);
+  });
+
+  it("keep a real 0 when at least one gain is known", async () => {
+    const id = await seed({ rosters: still, idle: [11], noKills: times.map((t) => `${t}:12`) });
+    // Movers and Discord list gains only, so they are not checked.
+    const figures = { ...(await finalKills(id)), movers: 0, discord: 0 };
+    expect(allOf(figures)).toEqual([0]);
+  });
 });
 
 describe("a missing reading between the windows", () => {
@@ -208,13 +249,9 @@ describe("a missing reading between the windows", () => {
     expect(allOf(await liveKills(live, "14:50"))).toEqual([undefined]);
     await truncateAll(db);
     const id = await seed(options);
-    // No change: "—" in each view, and nothing in the two sums of members.
-    const figures = Object.entries(await finalKills(id)).map(([view, n]) => [view, n ?? null]);
-    expect(Object.fromEntries(figures)).toEqual({
-      ...Object.fromEntries(figures.map(([view]) => [view, null])),
-      members: 0,
-      killsByTime: 0,
-    });
+    // No change: "—" in each view.
+    const figures = Object.values(await finalKills(id)).map((n) => n ?? null);
+    expect([...new Set(figures)]).toEqual([null]);
     expect(allOf(await finalKillsOf11(id))).toEqual([null]);
     expect((await clockOf(id))?.clock?.kills).toBe(0);
     const lines = throughEvent((await playerEventReadings(db, id, 11)) ?? []);
@@ -253,57 +290,79 @@ describe("a missing reading between the windows", () => {
   });
 });
 
-describe("shares with an alliance that has no total", () => {
+describe("the pulse", () => {
   const noBefore: Options = { rosters: still, failed: ["14:15:1"] };
 
-  it("leave its kills out of the pulse, the busiest span and every slot's share, and name it", async () => {
+  it("leaves out and names an alliance with no total, and has no share", async () => {
     const id = await seed(noBefore);
     // Alliance 2 alone, one member: 20 + 40 of its 77.
-    const busiest = { kills: 60, share: 60 / 77 };
+    const busiest = { kills: 60, share: null };
     const p = await progressOf(id, "15:30");
     expect(p).toMatchObject({ noTotal: [1], killsTotal: 77, busiest });
     expect(p?.pulse.flatMap((s) => s.parts.map((x) => x.unionId))).toEqual([2, 2, 2, 2]);
     const pulse = await clockOf(id);
     expect(pulse).toMatchObject({ noTotal: [1], clock: { kills: 77, busiest } });
-    const shares = pulse?.clock?.slots.flatMap((s) => s.share ?? []);
-    expect(shares).toEqual([1 / 77, 2 / 77, 20 / 77, 40 / 77]);
+    expect(new Set(pulse?.clock?.slots.map((s) => s.share))).toEqual(new Set([null]));
   });
 
-  it("say on the page which alliance is left out, and why a fresh one has no change", async () => {
-    const id = await seed(noBefore);
+  it("leaves out an alliance missing only from the Start, in an event with several windows", async () => {
+    const options: Options = { rosters: still, failed: ["02:00:1"], upTo: "02:30" };
+    const several = await progressOf(await seed(options), "02:40");
+    expect(several).toMatchObject({ noTotal: [1], killsTotal: 3 });
+    const bars = (p: typeof several) => p?.pulse.map((x) => x.parts.map((part) => part.unionId));
+    expect(bars(several)).toEqual([[2], [2]]);
+    await truncateAll(db);
+    // One window: its bars keep every alliance, as before.
+    const one = await progressOf(await seed({ ...options, oneWindow: true }), "02:40");
+    expect(one).not.toHaveProperty("noTotal");
+    expect(bars(one)).toEqual([[2], [1, 2]]);
+  });
+
+  /** The live section's text, with the pulse or an interval's split. */
+  async function textAt(id: number, interval: string | undefined) {
     const progress = await progressOf(id, "15:30");
     if (!progress) throw new Error("no progress");
-    const rows = await rowsOf(id);
-    const textAt = async (interval: string | undefined) => {
-      const section = await LiveSections({
-        progress,
-        eventId: id,
-        rows,
-        endAt: utc("15:15"),
-        clock: makeClock("en-GB", "Etc/GMT+2"),
-        copy: en,
-        locale: "en-GB",
-        placement: "below",
-        drill: { path: `/events/${id}`, interval },
-      });
-      return textOf(renderToStaticMarkup(section));
-    };
+    const section = await LiveSections({
+      progress,
+      eventId: id,
+      rows: await rowsOf(id),
+      endAt: utc("15:15"),
+      clock,
+      copy: en,
+      locale: "en-GB",
+      placement: "below",
+      drill: { path: `/events/${id}`, interval },
+    });
+    return textOf(renderToStaticMarkup(section));
+  }
+
+  it("shows no percentage and no word for one, on any of its three pages", async () => {
+    const id = await seed({ rosters: still });
+    const own = (await clockOf(id))?.clock;
+    if (!own) throw new Error("no clock");
+    const words = [clockHeadline, busiestText].map((f) => f(own, 15, clock, en, "en-GB"));
+    // Up to the standings, where each change has its percent of the Start.
+    const section = async (interval?: string) =>
+      (await textAt(id, interval)).split(en.ledger.liveStandingsDone)[0];
+    const [pulse, split] = [await section(), await section(String(own.slots.length - 1))];
+    for (const text of [...words, pulse, split]) expect(text).not.toMatch(/%|share/i);
+    for (const text of [...words, pulse]) expect(text).toMatch(/12:30–13:00.*— of the/);
+    expect(words[0]).toContain("180 kills");
+    expect(split).toContain("Biggest: [T1], 80 kills (—)");
+  });
+
+  it("says on the page which alliance is left out, and why a fresh one has no change", async () => {
+    const id = await seed(noBefore);
     const left = fill(en.ledger.noTotal, { list: "[T1]" });
     // An interval's split names it for the same reason, not as one it has no update for.
-    const split = await textAt("0");
+    const split = await textAt(id, "0");
     expect(split).toContain(left);
     expect(split).not.toContain(fill(en.ledger.splitLeftOut, { names: "[T1]" }));
-    const text = await textAt(undefined);
+    const text = await textAt(id, undefined);
     expect(text).toContain(left);
     expect(text).toContain(en.killsRange.gap);
     expect(text).not.toContain(en.fresh.stale);
   });
-});
-
-it("marks no fall in might as member changes when members left between the windows only", async () => {
-  // 22 and 24 leave alliance 2 there, and its might falls in the windows.
-  const might = (await rowsOf(await seed())).find((r) => r.unionId === 2)?.metrics[0];
-  expect(might).toMatchObject({ delta: -322, memberMark: false });
 });
 
 it("opens no member list from the split of an event with several windows", () => {

@@ -53,8 +53,8 @@ export function percent(delta: number | null, base: number | null): number | nul
 }
 
 /** A share of a whole, 0..1, as a whole percent in the locale: `14%` (en), `14 %` (de). */
-export const shareText = (share: number, locale: string): string =>
-  numberFormat(locale, "share").format(share);
+export const shareText = (share: number | null, locale: string): string =>
+  share === null ? "—" : numberFormat(locale, "share").format(share);
 
 /** A share with one decimal (`4.1%`): the shares of a whole kingdom are small. */
 export const sharePreciseText = (share: number, locale: string): string =>

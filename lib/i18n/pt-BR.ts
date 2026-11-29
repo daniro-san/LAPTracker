@@ -76,7 +76,7 @@ export const ptBR = {
     livePulseHelp: "kills ganhos pelos membros de {n} alianças a cada {min} minutos",
     liveBusiest: "Os {span} minutos mais movimentados até agora: {from}–{to} · {share} dos kills",
     liveBusiestDone: "Os {span} minutos mais movimentados: {from}–{to} · {share} dos kills",
-    noTotal: "Alianças sem total do evento, não contadas aqui: {list}",
+    noTotal: "Alianças com números ausentes ou desconhecidos, não contadas aqui: {list}",
     liveNoUpdate: "Sem atualização do jogo",
     liveNoReading: "Sem leitura",
     liveInterval: "Intervalo",
@@ -183,7 +183,8 @@ export const ptBR = {
     unread: "Alianças sem leitura nesse horário",
     missing: "Esta aliança não tem leitura às {time}.",
     nearest: "Usar {time}, a leitura mais próxima",
-    windows: "Este intervalo cobre {n} janelas do evento; o tempo entre elas não é contado.",
+    windows:
+      "As mudanças de Might e Kills só contam dentro de cada janela do evento. Kills desconhecidos não são contados, então os totais podem estar incompletos.",
     gap: "Falta uma leitura entre as janelas deste evento para esta aliança, então este intervalo não tem números.",
     search: "Buscar membros",
     searchAction: "Buscar",

@@ -139,7 +139,7 @@ describe("live standings and War turnout with two windows (issue 954)", () => {
     expect(await turnoutAt(ended)).toEqual(turnout);
   });
 
-  it("divides the busiest share by the windows' kills, the same on the event page and the fight clock", async () => {
+  it("counts the windows' kills alone, with no share, the same on the event page and the fight clock", async () => {
     const clockOf = async (id: number) => {
       const [pulse] = await eventPulses(db, [{ id, done: false }], {
         everyMin: 15,
@@ -156,11 +156,10 @@ describe("live standings and War turnout with two windows (issue 954)", () => {
     const id = await seed();
     const p = await eventProgress(db, id, { now: utc("15:30"), everyMin: 15 });
     const clock = await clockOf(id);
-    // 5 members: 14:30–15:00 is 5 × (20 + 40), of 5 × (7 + 70).
-    expect(p).toMatchObject({ killsTotal: 385, windows: 2, busiest: { kills: 300 } });
-    expect(p?.busiest?.share).toBeCloseTo(300 / 385);
-    expect(clock?.kills).toBe(385);
-    expect(clock?.busiest?.share).toBe(p?.busiest?.share);
+    // 5 members: 14:30–15:00 is 5 × (20 + 40), and the total 5 × (7 + 70).
+    const busiest = { kills: 300, share: null };
+    expect(p).toMatchObject({ killsTotal: 385, windows: 2, busiest });
+    expect(clock).toMatchObject({ kills: 385, busiest });
   });
 });
 

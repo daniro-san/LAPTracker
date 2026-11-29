@@ -76,7 +76,7 @@ export const itIT = {
     livePulseHelp: "Kills guadagnate dai membri di {n} alleanze ogni {min} minuti",
     liveBusiest: "I {span} minuti più intensi finora: {from}–{to} · {share} dei Kills",
     liveBusiestDone: "I {span} minuti più intensi: {from}–{to} · {share} dei Kills",
-    noTotal: "Alleanze senza totale dell’evento, non conteggiate qui: {list}",
+    noTotal: "Alleanze con numeri mancanti o sconosciuti, non conteggiate qui: {list}",
     liveNoUpdate: "Nessun aggiornamento dal gioco",
     liveNoReading: "Nessuna lettura",
     liveInterval: "Intervallo",
@@ -176,7 +176,7 @@ export const itIT = {
     missing: "Questa alleanza non ha una lettura alle {time}.",
     nearest: "Usa {time}, la lettura più vicina",
     windows:
-      "Questo intervallo copre {n} finestre dell’evento; il tempo tra l’una e l’altra non viene conteggiato.",
+      "Le variazioni di Might e Kills contano solo all’interno di ogni finestra dell’evento. Le Kills sconosciute non vengono conteggiate, quindi i totali possono essere incompleti.",
     gap: "Manca una lettura tra le finestre di questo evento per questa alleanza, quindi questo intervallo non ha numeri.",
     search: "Cerca membri",
     searchAction: "Cerca",

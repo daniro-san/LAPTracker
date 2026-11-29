@@ -52,6 +52,8 @@ export interface AllianceTurnout extends Omit<KillsTurnout, "gainerUids"> {
 export interface TurnoutLists {
   /** The figures are as of each alliance's latest reading: the event has no End yet (#307). */
   soFar?: boolean;
+  /** The event has several windows (D160); absent with one. */
+  several?: true;
   /** Alliances by the share of their members who gained kills. */
   withKills: AllianceTurnout[];
   /**
@@ -70,12 +72,17 @@ const byFigure =
     figure(q) - figure(p) || q.n - p.n || p.unionId - q.unionId;
 
 /** The two lists from the alliances' figures; null when none gained kills. */
-function turnoutLists(all: AllianceTurnout[], soFar: boolean): TurnoutLists | null {
+function turnoutLists(
+  all: AllianceTurnout[],
+  soFar: boolean,
+  several: boolean,
+): TurnoutLists | null {
   if (!all.some((t) => t.gainers > 0)) return null;
   const share = all.filter((t) => t.gained > 0).sort(byFigure((t) => t.top / t.gained));
   const ranked = (t: AllianceTurnout) => t.gainers >= TURNOUT_MIN_GAINERS;
   return {
     soFar,
+    ...(several && { several: true }),
     withKills: [...all].sort(byFigure((t) => t.gainers / t.n)),
     topShare: [...share.filter(ranked), ...share.filter((t) => !ranked(t))],
   };
@@ -124,7 +131,7 @@ export async function memberTurnout(
     const { unionId, tag, name, badgeId } = end;
     return figures.n === 0 ? [] : [{ ...figures, unionId, tag, name, badgeId }];
   });
-  return turnoutLists(all, false);
+  return turnoutLists(all, false, slots.length > 0);
 }
 
 /** One row per alliance, in SQL: its newest usable sample or After between windows (D160); a window's After
@@ -218,5 +225,5 @@ export async function memberTurnoutSoFar(
     const figures = countsOf(turnoutOf(was, now, before, windows.length > 1));
     return figures.n === 0 ? [] : [{ ...figures, unionId, tag, name, badgeId }];
   });
-  return turnoutLists(all, true);
+  return turnoutLists(all, true, windows.length > 1);
 }

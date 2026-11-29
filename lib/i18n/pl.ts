@@ -76,7 +76,7 @@ export const pl = {
     livePulseHelp: "Przyrost Kills członków sojuszy ({n}) w każdych {min} minutach",
     liveBusiest: "Najaktywniejsze {span} minut dotąd: {from}–{to} · {share} wszystkich Kills",
     liveBusiestDone: "Najaktywniejsze {span} minut: {from}–{to} · {share} wszystkich Kills",
-    noTotal: "Sojusze bez sumy wydarzenia, tu niewliczone: {list}",
+    noTotal: "Sojusze z brakującymi lub nieznanymi liczbami, tu niewliczone: {list}",
     liveNoUpdate: "Brak aktualizacji z gry",
     liveNoReading: "Brak odczytu",
     liveInterval: "Odstęp",
@@ -174,7 +174,8 @@ export const pl = {
     unread: "Sojusze bez odczytu o tej porze",
     missing: "Ten sojusz nie ma odczytu o {time}.",
     nearest: "Użyj {time}, najbliższego odczytu",
-    windows: "Ten zakres obejmuje {n} okien wydarzenia; czas między nimi nie jest liczony.",
+    windows:
+      "Zmiany Might i Kills liczą się tylko w obrębie każdego okna wydarzenia. Nieznane Kills nie są liczone, więc sumy mogą być niepełne.",
     gap: "Dla tego sojuszu brakuje odczytu między oknami tego wydarzenia, więc ten zakres nie ma liczb.",
     search: "Szukaj członka",
     searchAction: "Szukaj",

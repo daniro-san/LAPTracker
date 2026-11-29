@@ -76,7 +76,7 @@ export const es = {
     livePulseHelp: "Kills ganados por los miembros de {n} alianzas en cada {min} minutos",
     liveBusiest: "Los {span} minutos más intensos hasta ahora: {from}–{to} · {share} de los Kills",
     liveBusiestDone: "Los {span} minutos más intensos: {from}–{to} · {share} de los Kills",
-    noTotal: "Alianzas sin total del evento, no se cuentan aquí: {list}",
+    noTotal: "Alianzas con cifras que faltan o desconocidas, no se cuentan aquí: {list}",
     liveNoUpdate: "Sin actualización del juego",
     liveNoReading: "Sin lectura",
     liveInterval: "Intervalo",
@@ -174,7 +174,8 @@ export const es = {
     unread: "Alianzas sin lectura a esa hora",
     missing: "Esta alianza no tiene lectura a las {time}.",
     nearest: "Usar {time}, la lectura más cercana",
-    windows: "Este rango abarca {n} ventanas del evento; el tiempo entre ellas no se cuenta.",
+    windows:
+      "Los cambios de Might y Kills solo cuentan dentro de cada ventana del evento. Los Kills desconocidos no se cuentan, así que los totales pueden estar incompletos.",
     gap: "Falta una lectura entre las ventanas de este evento para esta alianza, así que este rango no tiene cifras.",
     search: "Buscar Members",
     searchAction: "Buscar",

@@ -77,7 +77,8 @@ export const idID = {
     livePulseHelp: "Kills didapat anggota {n} aliansi tiap {min} menit",
     liveBusiest: "{span} menit paling ramai sejauh ini: {from}–{to} · {share} dari Kills",
     liveBusiestDone: "{span} menit paling ramai: {from}–{to} · {share} dari Kills",
-    noTotal: "Aliansi tanpa total event, tidak dihitung di sini: {list}",
+    noTotal:
+      "Aliansi dengan angka yang tidak ada atau tidak diketahui, tidak dihitung di sini: {list}",
     liveNoUpdate: "Tidak ada pembaruan dari game",
     liveNoReading: "Belum ada pembacaan",
     liveInterval: "Interval",
@@ -187,7 +188,8 @@ export const idID = {
     unread: "Aliansi tidak terbaca pada waktu itu",
     missing: "Aliansi ini tidak punya pembacaan pada {time}.",
     nearest: "Pakai {time}, pembacaan terdekat",
-    windows: "Rentang ini mencakup {n} jendela event; waktu di antaranya tidak dihitung.",
+    windows:
+      "Perubahan Might dan Kills hanya dihitung di dalam setiap jendela event. Kills yang tidak diketahui tidak dihitung, jadi totalnya mungkin tidak lengkap.",
     gap: "Pembacaan di antara jendela event ini tidak ada untuk aliansi ini, jadi rentang ini tidak punya angka.",
     search: "Cari anggota",
     searchAction: "Cari",

@@ -33,6 +33,8 @@ export const discordCopy = {
     turnout: "Members with kills gained",
     /** One line under the bars: the alliance whose top 5 made the largest share of its kills gained. */
     topShare: "Highest top 5's share of kills",
+    /** With several windows (D15): the pictures' short form of copy.killsRange.windows, also on link cards. */
+    knownKills: "Known kills only",
     stale: "○ stale",
     /** The KvK block (D152): `vs server 326 · 14 v 12 alliances`, then each side's sums. */
     kvk: "vs server {server} · {a} v {b} alliances",

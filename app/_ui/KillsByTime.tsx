@@ -55,8 +55,9 @@ const rangeHref = (
 const allianceHref = (eventId: number, unionId: number, range: { from: string; to: string }) =>
   rangeHref(`/events/${eventId}/alliances/${unionId}`, range, { sort: "killsDelta" }, MEMBERS_ID);
 
-const windowsNote = (data: KillsRange, copy: Dictionary) =>
-  data.windows > 1 ? [{ text: fill(copy.killsRange.windows, { n: data.windows }) }] : [];
+/** The windows note under the picker, in an event with several windows (as `WindowsNote`). */
+const windowsNote = (read: { several?: true }, copy: Dictionary) =>
+  read.several ? [{ text: copy.killsRange.windows }] : [];
 
 /** What the alliance page's member list needs for a range: the picker, and, for a range other than Start
  * to End, each member's kills gained and kills at the later reading (null: no figures for this range). */
@@ -68,7 +69,7 @@ export interface MemberRange {
   data: {
     rows: Pick<RangedMember, "uid" | "name" | "kills" | "total" | "place">[];
     unpaired: { uid: number; name: string }[];
-    total: number;
+    total: KillsRange["total"];
   } | null;
 }
 
@@ -96,7 +97,7 @@ export async function memberRange(
     choice.notes = [{ text: copy.killsRange.gap }];
     return { choice, action, isDefault, data: null };
   }
-  choice.notes = windowsNote(data, copy);
+  choice.notes = windowsNote(range.from, copy);
   return {
     choice,
     action,
@@ -308,7 +309,7 @@ export async function ServerKillsByTime({
   const c = copy.killsRange;
   const data = await sharedKillsRange(eventId, range.from, range.to, null);
   const { choice } = choiceOf(reads, range, await kvkOf(eventId), clock, copy);
-  choice.notes = windowsNote(data, copy);
+  choice.notes = windowsNote(range.from, copy);
   const keys = { from: range.from.key, to: range.to.key };
   const q = typeof search[SEARCH] === "string" ? search[SEARCH].slice(0, 40) : "";
   const shown = rangePage(data.ranked, q, Number(search[PAGE]) || 1);

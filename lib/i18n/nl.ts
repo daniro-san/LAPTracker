@@ -76,7 +76,7 @@ export const nl = {
     livePulseHelp: "Kills gewonnen door de leden van {n} allianties in elke {min} minuten",
     liveBusiest: "Drukste {span} minuten tot nu toe: {from}–{to} · {share} van de kills",
     liveBusiestDone: "Drukste {span} minuten: {from}–{to} · {share} van de kills",
-    noTotal: "Allianties zonder eventtotaal, hier niet meegeteld: {list}",
+    noTotal: "Allianties met ontbrekende of onbekende cijfers, hier niet meegeteld: {list}",
     liveNoUpdate: "Geen update van het spel",
     liveNoReading: "Geen meting",
     liveInterval: "Interval",
@@ -186,7 +186,8 @@ export const nl = {
     unread: "Allianties niet gemeten op dat moment",
     missing: "Deze alliantie heeft geen meting om {time}.",
     nearest: "Gebruik {time}, de dichtstbijzijnde meting",
-    windows: "Dit bereik beslaat {n} eventvensters; de tijd ertussen telt niet mee.",
+    windows:
+      "Verschillen in Might en Kills tellen alleen binnen elk eventvenster. Onbekende Kills tellen niet mee, dus totalen kunnen onvolledig zijn.",
     gap: "Er ontbreekt een meting tussen de eventvensters van deze alliantie, dus dit bereik heeft geen cijfers.",
     search: "Zoek leden",
     searchAction: "Zoek",

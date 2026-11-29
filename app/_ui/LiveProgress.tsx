@@ -17,6 +17,7 @@ import { LiveRefresh } from "./LiveRefresh";
 import { LiveStandings } from "./LiveStandings";
 import { AllianceBadge } from "./Pictures";
 import type { StatRow } from "./StatTable";
+import { WindowsNote } from "./WindowsNote";
 
 type Progress = EventProgress;
 
@@ -92,9 +93,12 @@ export function LiveStrip({
         />
       </div>
       {top && (
-        <p className="mt-2 font-medium tabular-nums">
-          {fill(copy.ledger.liveKillsSoFar, { kills: top })}
-        </p>
+        <>
+          <p className="mt-2 font-medium tabular-nums">
+            {fill(copy.ledger.liveKillsSoFar, { kills: top })}
+          </p>
+          <WindowsNote several={progress.several} copy={copy} />
+        </>
       )}
     </div>
   );
@@ -153,7 +157,7 @@ function Standings({
       {
         key: String(s.unionId),
         href: `/events/${eventId}/alliances/${s.unionId}`,
-        rank: { n: s.change ? i + 1 : null },
+        rank: { n: s.change && s.change.kills !== null ? i + 1 : null },
         lead: allianceLabel(r.tag, r.name),
         icon: <AllianceBadge badgeId={r.after?.badgeId ?? r.before?.badgeId} />,
         sub: standingNote(s, progress, clock, copy),
@@ -188,11 +192,7 @@ function Standings({
         {progress.live ? copy.ledger.liveStandings : copy.ledger.liveStandingsDone}
       </h3>
       <p className="mb-2 text-body-sm text-ink/70">{help}</p>
-      {progress.windows > 1 && (
-        <p className="mb-2 text-body-sm text-ink/70">
-          {fill(copy.killsRange.windows, { n: progress.windows })}
-        </p>
-      )}
+      <WindowsNote several={progress.several} copy={copy} />
       <LiveStandings rows={statRows} />
     </section>
   );

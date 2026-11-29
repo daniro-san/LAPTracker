@@ -18,6 +18,7 @@ import { Num } from "./Num";
 import { PulseSplit } from "./PulseSplit";
 import { FIGHT_CLOCK_PATH } from "./PulseStrip";
 import { LABEL, MoreBar } from "./StatTable";
+import { WindowsNote } from "./WindowsNote";
 
 type Progress = EventProgress;
 
@@ -149,6 +150,7 @@ function IntervalSplit(props: {
   slot: Progress["pulse"][number];
   read: number[];
   noTotal: number[] | undefined;
+  several: boolean | undefined;
   drill: PulseDrill;
   labels: ReadonlyMap<number, string>;
   clock: Clock;
@@ -171,6 +173,7 @@ function IntervalSplit(props: {
         kills={slot.kills ?? 0}
         read={props.read}
         noTotal={props.noTotal}
+        several={props.several}
         times={times}
         labels={props.labels}
         copy={copy}
@@ -292,6 +295,7 @@ export function Pulse({
         {fill(copy.ledger.livePulseHelp, { n: alliances, min: progress.everyMin })}
       </p>
       <PulseSummary {...{ progress, clock, copy, locale }} />
+      <WindowsNote several={progress.several} copy={copy} className="mt-1" />
       {split === null && note}
       {split === null ? (
         <>
@@ -303,6 +307,7 @@ export function Pulse({
           slot={pulse[split] as Progress["pulse"][number]}
           read={progress.standings.map((s) => s.unionId)}
           noTotal={progress.noTotal}
+          several={progress.several}
           {...{ drill, labels, clock, copy, locale }}
         />
       )}

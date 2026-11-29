@@ -12,6 +12,7 @@ import { Bar } from "./charts/Bar";
 import { allianceLabel, type Clock } from "./format";
 import { Num } from "./Num";
 import { LABEL } from "./StatTable";
+import { WindowsNote } from "./WindowsNote";
 
 /**
  * A bar against `scale` on a rule-coloured track (Bar, D158), with the cap's tick when `marker` is given.
@@ -206,6 +207,7 @@ function Turnout({ sides, clock, copy }: { sides: MergeSide[]; clock: Clock; cop
                 ? `${fill(m.turnout, { gainers: s.turnout.gainers, n: s.turnout.n })} · ${clock.day(s.turnout.eventAt)}`
                 : m.noTurnout}
             </span>
+            <WindowsNote several={s.turnout?.several} copy={copy} className="mt-1" />
           </li>
         ))}
       </ul>

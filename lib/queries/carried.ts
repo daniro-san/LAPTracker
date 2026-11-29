@@ -32,6 +32,10 @@ export interface CarriedRow {
 export interface Carried {
   /** Biggest gap first (kill share minus might share), then the lower id. */
   rows: CarriedRow[];
+  /** The event has several windows; absent with one, as is `noTotal`. */
+  several?: true;
+  /** The alliances not counted: no known gain in any window, or a reading is missing. */
+  noTotal?: { unionId: number; tag: string | null; name: string | null; badgeId: number | null }[];
   /** Totals of the alliances counted. */
   totals: { alliances: number; killsGained: number; might: number };
 }
@@ -45,9 +49,9 @@ const usable = (a: Totals) => a.isFresh && !a.failed;
 /**
  * Per event and alliance (`eventId:unionId`), the kills its members in both the Start and the End roster
  * gained, a fall counting as none and a null kills as 0, as #271's `gained` (`killsTurnout`); in an event with
- * several windows, a member with a null kills at either has no gain in that window (D15). Each window's
- * Before is paired with its own After (D160): an event of several windows sums its windows' gains, and an
- * alliance without a usable (fresh, no error) Before and After in every window up to the End has no figure
+ * several windows, a member with a null kills at either has no known gain in that window, and an alliance
+ * where nobody has one has no figure (D15). Each window's Before is paired with its own After (D160): an
+ * event of several windows sums its windows' gains, and an alliance without a usable (fresh, no error) Before and After in every window up to the End has no figure
  * (INVARIANT freshness.no-stale-delta).
  */
 async function stayedGains(db: Db, eventIds: readonly number[]): Promise<Map<string, number>> {
@@ -55,7 +59,7 @@ async function stayedGains(db: Db, eventIds: readonly number[]): Promise<Map<str
   const result = await db.execute<{
     event_id: number;
     union_id: string;
-    gained: number;
+    gained: number | null;
     windows: number;
     expected: number;
   }>(sql`
@@ -71,24 +75,27 @@ async function stayedGains(db: Db, eventIds: readonly number[]): Promise<Map<str
         sql`, `,
       )})
     )
-    select p.event_id, p.union_id, sum(m.g)::float8 as gained,
+    select p.event_id, p.union_id,
+      case when bool_or(m.known) then sum(m.g) end::float8 as gained,
       count(distinct p.window_n)::int as windows,
       (select max(x.window_n) from snapshots x
         where x.event_id = p.event_id and x.phase = 'after')::int as expected
     from pairs p
     join lateral (
-      select case when (em.kills is null or bm.kills is null) and (
-          select count(*) > 1 from event_windows w where w.event_id = p.event_id
-        ) then 0 else greatest(coalesce(em.kills, 0) - coalesce(bm.kills, 0), 0) end as g
+      select k.known, case when k.known
+          then greatest(coalesce(em.kills, 0) - coalesce(bm.kills, 0), 0) else 0 end as g
       from member_snapshots em
       join member_snapshots bm on bm.alliance_snapshot_id = p.ba_id and bm.uid = em.uid
+      cross join lateral (select (em.kills is not null and bm.kills is not null) or not (
+          select count(*) > 1 from event_windows w where w.event_id = p.event_id
+        ) as known) k
       where em.alliance_snapshot_id = p.ea_id
     ) m on true
     group by p.event_id, p.union_id`);
   // INVARIANT freshness.no-stale-delta: the sum of every window's gains, or no figure.
   return new Map(
     result.rows
-      .filter((r) => Number(r.windows) === Number(r.expected))
+      .filter((r) => r.gained !== null && Number(r.windows) === Number(r.expected))
       .map((r) => [`${r.event_id}:${Number(r.union_id)}`, Number(r.gained)]),
   );
 }
@@ -196,8 +203,13 @@ export async function whoCarried(
   const counted = new Set(shares.map((s) => s.key));
   const sum = (pick: (i: CarriedInput) => number) =>
     inputs.filter((i) => counted.has(i.key)).reduce((t, i) => t + pick(i), 0);
+  const left = after.alliances.filter((a) => !counted.has(a.unionId));
   return {
     rows,
+    ...(detail.several && {
+      several: true as const,
+      noTotal: left.map(({ unionId, tag, name, badgeId }) => ({ unionId, tag, name, badgeId })),
+    }),
     totals: {
       alliances: shares.length,
       killsGained: sum((i) => Math.max(0, i.gained ?? 0)),

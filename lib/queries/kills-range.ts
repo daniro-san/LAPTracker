@@ -12,7 +12,7 @@ import { knownKills, rankBy } from "../compute";
 import type { Db } from "../db";
 import type { SnapshotPhase } from "../repo";
 import { allianceSnapshots, events, memberSnapshots, snapshots } from "../schema";
-import { betweenPairs } from "./events";
+import { betweenPairs, severalWindows } from "./events";
 import { numbers } from "./history-readings";
 import { RANGE_PARAMS } from "./kills-range-params";
 import { publicEvent } from "./visibility";
@@ -28,6 +28,8 @@ export interface RangeRead {
   window: number;
   /** With an alliance: it has a fresh row that was read here. Without: at least one alliance has. */
   usable: boolean;
+  /** The event is configured with several windows; absent with one. */
+  several?: true;
 }
 
 const slotKey = (at: Date) => `${at.toISOString().slice(0, 16)}Z`;
@@ -41,10 +43,15 @@ export async function rangeReads(
   unionId?: number,
 ): Promise<RangeRead[] | null> {
   const [event] = await db
-    .select({ beforeAt: events.beforeAt, afterAt: events.afterAt })
+    .select({
+      beforeAt: events.beforeAt,
+      afterAt: events.afterAt,
+      several: severalWindows(eventId),
+    })
     .from(events)
     .where(and(eq(events.id, eventId), publicEvent));
   if (!event) return null;
+  const several = event.several ? { several: true as const } : {};
   const rows = await db
     .select({
       id: snapshots.id,
@@ -76,7 +83,15 @@ export async function rangeReads(
         r.phase === "before" ? event.beforeAt : r.phase === "after" ? event.afterAt : r.slotAt;
       const key =
         r.phase === "before" ? "start" : r.phase === "after" ? "end" : slotKey(at as Date);
-      return { key, id: r.id, kind: r.phase, at: at as Date, window: r.window, usable: r.usable };
+      return {
+        key,
+        id: r.id,
+        kind: r.phase,
+        at: at as Date,
+        window: r.window,
+        usable: r.usable,
+        ...several,
+      };
     })
     .sort((a, b) => ORDER[a.kind] - ORDER[b.kind] || a.at.getTime() - b.at.getTime());
 }
@@ -152,7 +167,8 @@ export interface KillsRange {
   alliances: RangeAlliance[];
   /** The alliances with no usable row at one of the readings: left out, so the totals stay honest. */
   unread: RangeAlliance[];
-  total: number;
+  /** The ranked members' kills gained; null when nobody has a known one in an event with several windows. */
+  total: number | null;
   /** How many of the event's windows the range touches; above 1, the time between them is not counted. */
   windows: number;
 }
@@ -343,7 +359,7 @@ function gainsOf(was: Map<number, Seen>, now: Map<number, Seen>, gapMaps: [GapKi
 export async function killsRange(
   db: Db,
   eventId: number,
-  from: Pick<RangeRead, "id" | "kind" | "window">,
+  from: Pick<RangeRead, "id" | "kind" | "window" | "several">,
   to: Pick<RangeRead, "id" | "kind" | "window">,
   unionId?: number,
 ): Promise<KillsRange> {
@@ -363,7 +379,7 @@ export async function killsRange(
     unpaired: unpaired.sort((x, y) => x.name.localeCompare(y.name) || x.uid - y.uid),
     alliances,
     unread,
-    total: ranked.reduce((s, m) => s + m.kills, 0),
+    total: from.several && ranked.length === 0 ? null : ranked.reduce((s, m) => s + m.kills, 0),
     windows: to.window - from.window + 1,
   };
 }

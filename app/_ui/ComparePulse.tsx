@@ -21,6 +21,7 @@ import {
   stripsReadout,
 } from "./PulseStrip";
 import { LABEL } from "./StatTable";
+import { WindowsNote } from "./WindowsNote";
 
 type Side = "a" | "b";
 const LETTER: Record<Side, string> = { a: "A", b: "B" };
@@ -77,6 +78,7 @@ function Strips(props: {
   own: Record<Side, EventClock>;
   /** Each event's line on the alliances its slots and shares leave out. */
   notes: Record<Side, string | null>;
+  pulses: Record<Side, EventPulse>;
   columns: ReturnType<typeof clockColumns>;
   /** One scale for both: the most kills either event gained in a slot. */
   peak: number;
@@ -108,6 +110,7 @@ function Strips(props: {
               {busiestText(own[k], everyMin, clock, copy, locale)}
               {props.notes[k] && <span className="block">{props.notes[k]}</span>}
             </p>
+            <WindowsNote several={props.pulses[k].several} copy={copy} />
             <PulseStrip
               columns={columns}
               clock={own[k]}
@@ -166,7 +169,7 @@ export function ComparePulse({
         {fill(l.comparePulseHelp, { min: everyMin, span })}
       </p>
       <p className={`mt-1 ${LABEL}`}>{clock.zone}</p>
-      <Strips {...{ own, notes, columns, peak, everyMin, clock, copy, locale, label }} />
+      <Strips {...{ own, notes, pulses, columns, peak, everyMin, clock, copy, locale, label }} />
       <div className="mt-2 text-body-sm text-ink/70">
         <PulseLegend pulse={all.flatMap((c) => c.slots)} copy={copy} />
       </div>

@@ -22,5 +22,6 @@ export async function GET(
   const day = discordClock(getAppContext().env.SERVER_TZ).day(read.detail.eventAtUtc);
   // The page's rank: the End's by might, else the Start's (its summary band and og:description).
   const rank = row.ranks.might.after ?? row.ranks.might.before;
-  return linkCardResponse(allianceCard({ ...row, rank }, day, copy, CARD_LOCALE));
+  const known = read.detail.several && copy.discord.image.knownKills;
+  return linkCardResponse(allianceCard({ ...row, rank }, day, copy, CARD_LOCALE, known));
 }

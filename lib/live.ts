@@ -3,7 +3,7 @@
 // alliance totals only (no rosters). The game moves an alliance's numbers in steps of about 10-13 minutes
 // (measured 2026-11-16), so an interval at the default 15-minute cadence holds 0, 1 or 2 game updates: the
 // section reads cumulative changes, and the busiest span is two intervals (`2 × SAMPLE_EVERY_MIN` minutes).
-import { delta, type Measured } from "./compute";
+import { delta, type Change, type Measured } from "./compute";
 import { slotOf } from "./schedule";
 
 const MINUTE = 60_000;
@@ -21,9 +21,10 @@ export const OVERDUE_MS = 3 * MINUTE;
  * member who joins mid-event does not bring their lifetime kills into the event: `gained`, the kills its
  * members gained since their first reading of its event window (D160) in the alliance (the window's Before,
  * or later for one who joined); `step`, the kills gained by the members also in the alliance's previous
- * reading of that window. Absent when the row has no members: the totals are compared then.
+ * reading of that window. Absent when the row has no members: the totals are compared then. Null, only in
+ * an event with several windows, when none of them has a known gain (D15).
  */
-export type Reading = Measured & { gained?: number; step?: number };
+export type Reading = Measured & { gained?: number | null; step?: number | null };
 
 /** One reading: its time and every alliance that was read (a failed alliance is absent). */
 export interface Slice {
@@ -47,28 +48,27 @@ export interface Standing {
   latest: Measured;
   /** The sum of its windows' changes (D160) up to its latest usable reading (kills: its members' `gained`);
    * null when no reading of the alliance is usable, or one of the Befores and Afters the sum needs is not. */
-  change: { power: number; kills: number } | null;
+  change: Change | null;
 }
 
-type Change = Standing["change"];
-
 /** An alliance's change from a window's Before to a reading of the same window. */
-function windowChange(from: Reading | undefined, to: Reading | undefined): Change {
+function windowChange(from: Reading | undefined, to: Reading | undefined): Change | null {
   const d = from && to ? delta(from, to) : null;
-  return d && to ? { power: d.power, kills: to.gained ?? d.kills } : null;
+  return d && to ? { power: d.power, kills: to.gained === undefined ? d.kills : to.gained } : null;
 }
 
 /** An alliance's change up to `to`, window by window (D160): After less Before in each window before
  * `to`'s, then `to` less its window's Before. Null when one of them is, so the time between two windows is
- * never counted. */
-function changeTo(unionId: number, start: Slice, to: Slice, between: BetweenSlices): Change {
+ * never counted; its kills are the windows' known ones, null with none. */
+function changeTo(unionId: number, start: Slice, to: Slice, between: BetweenSlices): Change | null {
   let from: Slice | undefined = start;
-  let [power, kills] = [0, 0];
+  let power = 0;
+  let kills: number | null = null;
   for (const [end, next] of [...between.slice(0, windowOf(to) - 1), [to, undefined] as const]) {
     const change = windowChange(from?.alliances.get(unionId), end?.alliances.get(unionId));
     if (!change) return null;
     power += change.power;
-    kills += change.kills;
+    if (change.kills !== null) kills = (kills ?? 0) + change.kills;
     from = next;
   }
   return { power, kills };
@@ -148,7 +148,9 @@ function compared(prev: Slice, cur: Slice) {
     const now = cur.alliances.get(unionId);
     const d = delta(was, now ?? { ...was, isFresh: false });
     if (!d) continue;
-    const gained = now?.step ?? d.kills;
+    const gained = now?.step === undefined ? d.kills : now.step;
+    // No known gain in this interval (D15): not a quiet 0.
+    if (gained === null) continue;
     kills += gained;
     parts.push({ unionId, kills: gained });
     changed ||= gained !== 0 || d.power !== 0;
@@ -208,8 +210,9 @@ export interface Busiest {
   from: Date;
   to: Date;
   kills: number;
-  /** This span's kills over all the kills gained since Start, 0..1. */
-  share: number;
+  /** This span's kills over all the kills gained since Start, 0..1; null in an event with several windows,
+   * where the bars and the total can be about different people's kills (D69). */
+  share: number | null;
   /** Index of its first interval in the pulse. */
   index: number;
 }
@@ -218,17 +221,19 @@ export interface Busiest {
  * The two consecutive intervals with the most kills: a rolling `2 × SAMPLE_EVERY_MIN` minutes (30 at the
  * default 15-minute cadence), which holds about the same number of game updates whatever the phase. Needs
  * both intervals compared and a gain; null otherwise. The first such span wins a tie. `total` is
- * `killsSinceStart`, the one denominator of the event page and the fight clock. An interval whose
- * alliances lost kills on balance counts as 0 (a loss is no gain), as its column draws it on both views.
+ * `killsSinceStart`, the one denominator of the event page and the fight clock; null gives no share. An
+ * interval whose alliances lost kills on balance counts as 0 (a loss is no gain), as its column draws it on
+ * both views.
  */
-export function busiestSpan(slots: readonly PulseSlot[], total: number): Busiest | null {
+export function busiestSpan(slots: readonly PulseSlot[], total: number | null): Busiest | null {
   let best: Busiest | null = null;
   for (let i = 0; i + 1 < slots.length; i++) {
     const [a, b] = [slots[i] as PulseSlot, slots[i + 1] as PulseSlot];
     if (a.kills === null || b.kills === null) continue;
     const kills = Math.max(0, a.kills) + Math.max(0, b.kills);
-    if (kills > 0 && total > 0 && (!best || kills > best.kills))
-      best = { from: a.from, to: b.to, kills, share: Math.min(1, kills / total), index: i };
+    const share = total === null ? null : Math.min(1, kills / total);
+    if (kills > 0 && (total === null || total > 0) && (!best || kills > best.kills))
+      best = { from: a.from, to: b.to, kills, share, index: i };
   }
   return best;
 }

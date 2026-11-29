@@ -5,9 +5,11 @@ import { and, asc, eq, inArray, ne } from "drizzle-orm";
 import {
   comparable,
   delta,
+  leftInWindows,
   rosterDiff,
   seriesDeltas,
   windowedStart,
+  type Change,
   type SeriesStep,
 } from "../compute";
 import type { Db } from "../db";
@@ -194,14 +196,16 @@ export interface HistoryRow {
   joined: number | null;
   left: number | null;
   previous: { tag: string | null; name: string | null } | null;
-  /** The event's before → after change, with when the before was read and how many of its members left;
-   * null unless both rows exist, are fresh and did not fail (INVARIANT freshness.no-stale-delta). */
+  /** The event has several windows (D160); absent with one. */
+  several?: true;
+  /** The event's before → after change, with when the before was read and how many of its members left
+   * (inside its windows, D160); kills are null when unknown (`Change`). Null unless both rows exist, are fresh and did not fail (INVARIANT freshness.no-stale-delta). */
   inEvent: {
     fromAt: Date | null;
     fromPower: number;
     fromKills: number;
     power: number;
-    kills: number;
+    kills: number | null;
     members: number | null;
     left: number;
   } | null;
@@ -213,7 +217,8 @@ const fresh = (row: AllianceRow | undefined) => ({
   totalKills: row?.totalKills ?? null,
 });
 
-type Pair = { b: AllianceRow; a: AllianceRow; change: { power: number; kills: number } };
+/** `rosters`: the rows whose rosters are compared, each window's Before and After in order. */
+type Pair = { b: AllianceRow; a: AllianceRow; change: Change; rosters: AllianceRow[] };
 
 /** Each event's before and after rows with their change, when both are usable. `between`: an event's rows
  * between its windows (D160), whose change is then the sum of its windows' changes. */
@@ -227,25 +232,28 @@ function inEventPairs(
   return new Map(
     eventIds.flatMap((eventId) => {
       const [b, a] = [sideOf(eventId, "before"), sideOf(eventId, "after")];
-      const change = delta(windowedStart(fresh(b), between(eventId).map(fresh)), fresh(a));
-      return b && a && change ? [[eventId, { b, a, change }] as const] : [];
+      const inner = between(eventId);
+      const change = delta(windowedStart(fresh(b), inner.map(fresh)), fresh(a));
+      if (!b || !a || !change) return [];
+      const rosters = [b, ...inner.flatMap((r) => r ?? []), a];
+      return [[eventId, { b, a, change, rosters }] as const];
     }),
   );
 }
 
 function inEventOf(
-  { b, a, change }: Pair,
+  { b, a, change, rosters }: Pair,
   rosterOf: (id: number) => { uid: number; name: string }[],
 ): HistoryRow["inEvent"] {
   return {
     fromAt: b.sourceUpdatedAt,
-    // delta() gave a change, so both totals are non-null.
+    // delta() gave a change, so both totals are non-null (a stored total always is).
     fromPower: b.totalPower as number,
     fromKills: b.totalKills as number,
     ...change,
     members:
       a.memberCount !== null && b.memberCount !== null ? a.memberCount - b.memberCount : null,
-    left: rosterDiff(rosterOf(b.id), rosterOf(a.id)).left.length,
+    left: leftInWindows(rosters.map((r) => rosterOf(r.id))),
   };
 }
 
@@ -306,7 +314,12 @@ export async function allianceHistory(db: Db, unionId: number): Promise<HistoryR
       (meta.get(a)?.eventAtUtc.getTime() ?? 0) - (meta.get(b)?.eventAtUtc.getTime() ?? 0),
   );
   const [rosters, ranks] = await Promise.all([
-    membersOf(db, [...ordered.map(([, p]) => p.row.id), ...[...pairs.values()].map((p) => p.b.id)]),
+    membersOf(db, [
+      ...new Set([
+        ...ordered.map(([, p]) => p.row.id),
+        ...[...pairs.values()].flatMap((p) => p.rosters.map((r) => r.id)),
+      ]),
+    ]),
     historyRanks(db),
   ]);
   const steps = seriesDeltas(
@@ -351,6 +364,7 @@ export async function allianceHistory(db: Db, unionId: number): Promise<HistoryR
         joined: diff?.joined.length ?? null,
         left: diff?.left.length ?? null,
         previous: prev ? { tag: prev[1].row.tag, name: prev[1].row.name } : null,
+        ...(endWindow(eventId) > 1 && { several: true as const }),
         inEvent: pair ? inEventOf(pair, rosterOfRow) : null,
       },
     ];

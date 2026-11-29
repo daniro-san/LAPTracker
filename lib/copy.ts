@@ -153,8 +153,10 @@ export const en = {
     missing: "This alliance has no reading at {time}.",
     /** A link to the same range with the nearest reading the alliance has instead. */
     nearest: "Use {time}, the nearest reading",
-    /** A range across an event's windows (D160). */
-    windows: "This range covers {n} event windows; the time between them is not counted.",
+    /** Beside every total of an event with several windows (D15, D160), and in its link previews and
+     * Discord message. True whether or not a gain is unknown. */
+    windows:
+      "Changes in Might and Kills count only inside each event window. Unknown kills are left out, so totals may be incomplete.",
     /** A reading between the event's windows is missing for the alliance. */
     gap: "A reading between this event's windows is missing for this alliance, so this range has no figures.",
     search: "Search members",

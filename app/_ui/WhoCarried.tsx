@@ -27,6 +27,7 @@ import { drillHref } from "./member-views";
 import { useMyAlliance } from "./MyAlliance";
 import { AllianceBadge } from "./Pictures";
 import { ShowAllButton } from "./ShowFirst";
+import { WindowsNote } from "./WindowsNote";
 
 /** Rows shown besides the viewer's own. */
 const TOP = 5;
@@ -137,7 +138,7 @@ export function WhoCarried({ eventId, carried }: { eventId: number; carried: Car
   const [all, setAll] = useState(false);
   const shown = visibleRows(carried.rows, mine, all);
   const axis = gapAxis(carried.rows);
-  const { totals } = carried;
+  const { totals, noTotal = [] } = carried;
   return (
     <section aria-labelledby="who-carried-h" className="mt-8">
       <h2 id="who-carried-h" className="font-subhead text-display-md">
@@ -145,6 +146,7 @@ export function WhoCarried({ eventId, carried }: { eventId: number; carried: Car
       </h2>
       <p className="text-body-sm text-ink/70">{l.carriedHelp}</p>
       <p className="mb-2 mt-1 text-body-sm text-ink/70">{l.carriedRatioHelp}</p>
+      <WindowsNote several={carried.several} copy={copy} />
       <div className="drawn-card px-3 py-2">
         <p className="text-body-sm">
           {fill(l.carriedTotal, {
@@ -169,6 +171,22 @@ export function WhoCarried({ eventId, carried }: { eventId: number; carried: Car
         </ol>
         {shown.length < carried.rows.length && (
           <ShowAllButton n={carried.rows.length} onClick={() => setAll(true)} />
+        )}
+        {noTotal.length > 0 && (
+          <>
+            <p className="mt-2 border-t border-rule pt-2 text-body-sm text-ink/70">
+              {fill(l.noTotal, { list: noTotal.length })}
+            </p>
+            <ul>
+              {noTotal.map((a) => (
+                <li key={a.unionId} className="flex items-center gap-2 px-1 py-1.5">
+                  <AllianceBadge badgeId={a.badgeId} />
+                  <span className="min-w-0 flex-1 truncate">{allianceLabel(a.tag, a.name)}</span>
+                  <span className="text-sm">—</span>
+                </li>
+              ))}
+            </ul>
+          </>
         )}
       </div>
     </section>

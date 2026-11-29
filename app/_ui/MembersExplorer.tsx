@@ -36,6 +36,7 @@ import { RangeForm } from "./RangeForm";
 import { RangeMembers } from "./RangeMembers";
 import { ShowAllButton } from "./ShowFirst";
 import { LABEL, StatTable, type StatMetric, type StatRow } from "./StatTable";
+import { WindowsNote } from "./WindowsNote";
 
 const TOP = 20;
 
@@ -247,11 +248,7 @@ function FullList({
 }) {
   return (
     <>
-      {windows > 1 && (
-        <p className="mb-2 text-body-sm text-ink/70">
-          {fill(copy.killsRange.windows, { n: windows })}
-        </p>
-      )}
+      <WindowsNote several={windows > 1} copy={copy} />
       <StatTable
         leadLabel={copy.ledger.member}
         columns={[copy.ledger.might, copy.ledger.kills, copy.ledger.level]}

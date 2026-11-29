@@ -1,8 +1,17 @@
 // Test-only: an invented event with two windows for the tests of D160 (issue 954). Each member gains
 // 1 + 2 + 4 = 7 kills in window 1, 1,000 between the windows and 10 + 20 + 40 = 70 in window 2, and loses 2
 // might per kill in the windows but gains 50,000 between them: a wrong sum says which period it counted.
+import { en } from "@/lib/copy";
 import type { Db } from "@/lib/db";
+import { getAllianceDetail } from "@/lib/queries";
+import { getEventPage } from "@/lib/queries/event-page";
+import { eventPulses } from "@/lib/queries/fight-clock";
+import { eventProgress, progressRows } from "@/lib/queries/live";
 import { allianceSnapshots, events, eventWindows, memberSnapshots, snapshots } from "@/lib/schema";
+
+import { canChange } from "./alliance-totals";
+import { comparisonRows } from "./event-rows";
+import { viewsOf } from "./member-views";
 
 // Origin of Chaos: windows 00:00–00:45 and 12:15–13:15 ST, in UTC (server time is UTC−2).
 export const utc = (hhmm: string) => new Date(`2026-12-05T${hhmm}:00Z`);
@@ -43,10 +52,16 @@ export interface Options {
   running?: { time: string; without: number[] };
   /** `time:uid`: kills not sent. */
   noKills?: string[];
+  /** Members who never gain kills. */
+  idle?: number[];
+  /** Window 1 alone: a one-window event, whose End is at 02:45. */
+  oneWindow?: boolean;
   /** When the End ran, if not at its own time. */
   endAt?: string;
   rosters?: (time: string) => Rosters;
 }
+
+type Reading = Omit<(typeof READINGS)[number], "between"> & { between: boolean };
 
 const sum = (xs: (number | null)[]) => xs.reduce<number>((t, x) => t + (x ?? 0), 0);
 
@@ -55,11 +70,13 @@ async function storeAlliance(
   snapshotId: number,
   unionId: number,
   uids: number[],
-  { time, phase, gained }: (typeof READINGS)[number],
+  { time, phase, gained }: Reading,
   o: Options,
 ) {
   const failed = o.failed?.includes(`${time}:${unionId}`) === true;
-  const kills = uids.map((u) => (o.noKills?.includes(`${time}:${u}`) ? null : killsOf(u, gained)));
+  const kills = uids.map((u) =>
+    o.noKills?.includes(`${time}:${u}`) ? null : killsOf(u, o.idle?.includes(u) ? 0 : gained),
+  );
   const might = uids.map((u) => mightOf(u, gained));
   const [row] = await db
     .insert(allianceSnapshots)
@@ -94,7 +111,7 @@ async function storeAlliance(
 }
 
 /** One reading, with the alliances it has read. */
-async function storeReading(db: Db, eventId: number, r: (typeof READINGS)[number], o: Options) {
+async function storeReading(db: Db, eventId: number, r: Reading, o: Options) {
   const ranAt = utc(r.time === "15:15" ? (o.endAt ?? r.time) : r.time);
   const unread = o.running?.time === r.time ? o.running.without : null;
   const [snap] = await db
@@ -117,6 +134,7 @@ async function storeReading(db: Db, eventId: number, r: (typeof READINGS)[number
 
 /** The event with its readings up to `upTo`; its id. */
 export async function seedWindows(db: Db, o: Options = {}) {
+  const end = o.oneWindow ? "02:45" : "15:15";
   const [ev] = await db
     .insert(events)
     .values({
@@ -124,15 +142,53 @@ export async function seedWindows(db: Db, o: Options = {}) {
       eventAtUtc: utc("02:10"),
       allianceIds: [1, 2],
       beforeAt: utc("02:00"),
-      afterAt: utc("15:15"),
+      afterAt: utc(end),
     })
     .returning({ id: events.id });
   const eventId = (ev as { id: number }).id;
-  await db.insert(eventWindows).values([
+  const windows = [
     { eventId, n: 1, beforeAt: utc("02:00"), afterAt: utc("02:45") },
     { eventId, n: 2, beforeAt: utc("14:15"), afterAt: utc("15:15") },
-  ]);
-  const stored = READINGS.filter((r) => r.time <= (o.upTo ?? "15:15") && !o.skip?.includes(r.time));
-  for (const r of stored) await storeReading(db, eventId, r, o);
+  ];
+  await db.insert(eventWindows).values(windows.slice(0, o.oneWindow ? 1 : 2));
+  const stored = READINGS.filter((r) => r.time <= (o.upTo ?? end) && !o.skip?.includes(r.time));
+  for (const r of stored)
+    await storeReading(db, eventId, { ...r, between: r.between && !o.oneWindow }, o);
   return eventId;
+}
+
+/** Alliance 1 is 11 and 12, alliance 2 is 21: nobody moves, so every view counts the same people. */
+export const still = (): Rosters => ({ 1: [11, 12], 2: [21] });
+
+/** The views' data, read as the pages do; `allianceOf` is alliance 1's page. */
+export function viewsFor(db: () => Db) {
+  const progressOf = (id: number, now: string) =>
+    eventProgress(db(), id, { now: utc(now), everyMin: 15 });
+
+  async function clockOf(id: number) {
+    const [pulse] = await eventPulses(db(), [{ id, done: false }], {
+      everyMin: 15,
+      serverTz: "Etc/GMT+2",
+      rowsOf: (eventId) => progressRows(db(), eventId),
+    });
+    return pulse;
+  }
+
+  async function pageOf(id: number) {
+    const { page } = await getEventPage(db(), id, 45);
+    if (!page) throw new Error("no event page");
+    return page;
+  }
+
+  async function rowsOf(id: number) {
+    const { detail, changes, names, ranks } = await pageOf(id);
+    return comparisonRows(detail.snapshots, changes, names, ranks, en, detail.between);
+  }
+
+  async function allianceOf(id: number) {
+    const detail = await getAllianceDetail(db(), id, 1);
+    if (!detail) throw new Error("no alliance");
+    return { detail, can: canChange(detail), views: viewsOf(detail) };
+  }
+  return { progressOf, clockOf, pageOf, rowsOf, allianceOf };
 }

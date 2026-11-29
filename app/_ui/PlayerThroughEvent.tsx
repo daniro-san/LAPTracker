@@ -13,6 +13,7 @@ import { compact, signOf, type Clock } from "./format";
 import { Delta, Num } from "./Num";
 import { LABEL } from "./StatTable";
 import { FreshDots } from "./Status";
+import { WindowsNote } from "./WindowsNote";
 
 const MUTED = "text-ink/70";
 const ROW = "grid grid-cols-[4.5rem_minmax(0,1fr)_minmax(0,1fr)] items-baseline gap-x-3 py-2";
@@ -218,9 +219,7 @@ export function PlayerThroughEvent({
         </ul>
       </div>
       <p className={`mt-2 text-sm ${MUTED}`}>{h.throughNote}</p>
-      {windows > 1 && (
-        <p className={`mt-1 text-sm ${MUTED}`}>{fill(copy.killsRange.windows, { n: windows })}</p>
-      )}
+      <WindowsNote several={windows > 1} copy={copy} className="mt-1" />
       {lines.some((l) => l.kind === "reading" && l.reading.read && !l.reading.isFresh) && (
         <p className={`mt-1 text-sm ${MUTED}`}>{h.throughStale}</p>
       )}

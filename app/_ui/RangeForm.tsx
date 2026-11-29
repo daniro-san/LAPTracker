@@ -130,7 +130,7 @@ export function RangeForm({
 }
 
 /** The range's figures above its list: label over a compact number, side by side. */
-export function Figures({ items }: { items: readonly (readonly [string, number])[] }) {
+export function Figures({ items }: { items: readonly (readonly [string, number | null])[] }) {
   return (
     <dl className="my-3 flex flex-wrap gap-x-6 gap-y-1">
       {items.map(([label, n]) => (

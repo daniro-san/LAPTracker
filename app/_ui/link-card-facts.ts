@@ -33,18 +33,22 @@ const figuresOf = (metrics: StatMetric[], locale: string): CardFigure[] =>
     note: changeNote(m.delta, locale),
   }));
 
-/** One alliance in one event: its three totals with their change, then its rank by might. */
+/** One alliance in one event: its three totals with their change, then its rank by might. `known`: the
+ * picture's label under a kills change, when the event has several windows (D15). */
 export function allianceCard(
   a: { tag: string; name: string; metrics: StatMetric[]; rank: number | null },
   subtitle: string | null,
   copy: Dictionary,
   locale: string,
+  known?: string,
 ): LinkCard {
   return {
     title: allianceLabel(a.tag, a.name),
     subtitle,
     figures: [
-      ...figuresOf(a.metrics, locale),
+      ...figuresOf(a.metrics, locale).map((f) =>
+        known && f.note && f.label === copy.ledger.kills ? { ...f, only: known } : f,
+      ),
       { label: copy.ledger.rank, value: rankText(a.rank) },
     ],
   };

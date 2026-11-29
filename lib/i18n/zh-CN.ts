@@ -76,7 +76,7 @@ export const zhCN = {
     livePulseHelp: "{n} 个联盟的成员在每 {min} 分钟内获得的 Kills",
     liveBusiest: "截至目前最热闹的 {span} 分钟：{from}–{to} · 占 Kills 总数的 {share}",
     liveBusiestDone: "最热闹的 {span} 分钟：{from}–{to} · 占 Kills 总数的 {share}",
-    noTotal: "没有活动总计、此处未计入的联盟：{list}",
+    noTotal: "数字缺失或未知、此处未计入的联盟：{list}",
     liveNoUpdate: "游戏没有更新",
     liveNoReading: "没有读取",
     liveInterval: "间隔",
@@ -188,7 +188,8 @@ export const zhCN = {
     unread: "这一时刻未读取的联盟",
     missing: "此联盟在 {time} 没有读取记录。",
     nearest: "改用 {time}，最近的读取",
-    windows: "此范围涵盖 {n} 个活动时段；时段之间的时间不计入。",
+    windows:
+      "Might 和 Kills 的变化只计入各活动时段之内的部分。未知的 Kills 不计入，因此总计可能不完整。",
     gap: "此联盟在本活动各时段之间缺少一次读取，因此此范围没有数字。",
     search: "搜索成员",
     searchAction: "搜索",

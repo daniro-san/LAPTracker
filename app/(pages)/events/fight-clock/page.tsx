@@ -32,6 +32,7 @@ import {
 import { SiteFooter } from "@/app/_ui/SiteFooter";
 import { SiteHeader } from "@/app/_ui/SiteHeader";
 import { LABEL } from "@/app/_ui/StatTable";
+import { WindowsNote } from "@/app/_ui/WindowsNote";
 import { type Dictionary } from "@/lib/copy";
 import { getEnv } from "@/lib/env";
 import { clockColumns, type ClockSlot, type OffReason } from "@/lib/fight-clock";
@@ -129,6 +130,7 @@ function SlotDetail({ event, split, v }: { event: FightClockEvent; split: Split;
         kills={split.slot.kills ?? 0}
         read={event.pulse.allianceIds}
         noTotal={event.pulse.noTotal}
+        several={event.pulse.several}
         times={times}
         labels={split.labels}
         copy={v.copy}
@@ -202,6 +204,7 @@ function SampledRow({ event, columns, v }: { event: FightClockEvent; columns: Co
           {clockHeadline(own, everyMin, clock, copy, locale)}
         </p>
       )}
+      <WindowsNote several={event.pulse.several} copy={copy} className="mb-2 px-1" />
       {noTotal && <p className="mb-2 px-1 text-body-sm text-ink/70">{noTotal}</p>}
       {own.slots.length > 0 ? (
         <>

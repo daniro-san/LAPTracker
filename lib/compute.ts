@@ -89,15 +89,22 @@ export function knownKills(kills: readonly (number | null)[]): number | null {
   return sum;
 }
 
+/** What changed in an event. `kills` is null only with several windows, when no window has a known gain
+ * (D15): shown as `—`, never as 0, beside the might. */
+export interface Change {
+  power: number;
+  kills: number | null;
+}
+
 /**
  * after − before for one alliance, roster vs roster; from a `windowedStart`, its kills are `knownKills`.
  * INVARIANT freshness.no-stale-delta: null when either side is stale or has no data.
  */
-export function delta(before: Measured, after: Measured): { power: number; kills: number } | null {
+export function delta(before: Measured, after: Measured): Change | null {
   if (!before.isFresh || !after.isFresh) return null;
   if (before.totalPower === null || after.totalPower === null) return null;
   const kills = knownKills([...(before.windowKills ?? [before.totalKills]), after.totalKills]);
-  if (kills === null) return null;
+  if (kills === null && !before.windowKills) return null;
   return { power: after.totalPower - before.totalPower, kills };
 }
 
@@ -171,6 +178,13 @@ export function rosterDiff<M extends Member>(before: readonly M[], after: readon
     renamed: stayed.filter((s) => s.before.name !== s.after.name),
   };
 }
+
+/** How many left in each window, added up (D160): `rosters` holds each window's Before and After in order. */
+export const leftInWindows = (rosters: readonly (readonly Member[])[]): number =>
+  rosters.reduce(
+    (sum, before, i) => (i % 2 ? sum : sum + rosterDiff(before, rosters[i + 1] ?? []).left.length),
+    0,
+  );
 
 export interface NameSighting {
   tag: string;
@@ -457,8 +471,8 @@ export function topMovers<R extends MoverInput>(
   const moved = rows
     .flatMap((row) => {
       if (!row.before || !row.after) return [];
-      const d = delta(row.before, row.after)?.[metric];
-      if (d === undefined || d * sign <= 0) return [];
+      const d = delta(row.before, row.after)?.[metric] ?? null;
+      if (d === null || d * sign <= 0) return [];
       const own = row.before.unshifted ?? row.before;
       const base = metric === "power" ? own.totalPower : own.totalKills;
       return [{ row, delta: d, base }];

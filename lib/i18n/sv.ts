@@ -76,7 +76,7 @@ export const sv = {
     livePulseHelp: "Kills som medlemmarna i {n} allianser fått under varje {min} minuter",
     liveBusiest: "Mest aktiva {span} minuterna hittills: {from}–{to} · {share} av Kills",
     liveBusiestDone: "Mest aktiva {span} minuterna: {from}–{to} · {share} av Kills",
-    noTotal: "Allianser utan eventtotal, räknas inte här: {list}",
+    noTotal: "Allianser med siffror som saknas eller är okända, räknas inte här: {list}",
     liveNoUpdate: "Ingen uppdatering från spelet",
     liveNoReading: "Ingen avläsning",
     liveInterval: "Intervall",
@@ -184,7 +184,8 @@ export const sv = {
     unread: "Allianser som inte lästes vid den tiden",
     missing: "Den här alliansen har ingen avläsning vid {time}.",
     nearest: "Använd {time}, den närmaste avläsningen",
-    windows: "Intervallet omfattar {n} eventfönster; tiden mellan dem räknas inte.",
+    windows:
+      "Förändringar av Might och Kills räknas bara inom varje eventfönster. Okända Kills räknas inte, så summorna kan vara ofullständiga.",
     gap: "En avläsning mellan eventfönstren saknas för den här alliansen, så intervallet har inga siffror.",
     search: "Sök medlemsnamn",
     searchAction: "Sök",

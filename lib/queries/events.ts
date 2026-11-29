@@ -1,7 +1,7 @@
 // Read models for GET /api/events and /api/events/[id]. Columns are listed one by one: raw_json and
 // member rows are never selected, so no blocked roster key (plan §12.1) can reach a response.
 // Test events (rehearsals) are not public (plan Phase 6): /admin reads them elsewhere.
-import { and, asc, desc, eq, inArray, isNull, lt, ne } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, lt, ne, sql } from "drizzle-orm";
 
 import { runAbandoned } from "../compute";
 import type { Db } from "../db";
@@ -163,9 +163,14 @@ async function allianceRows(db: Db, snapshotIds: number[]) {
   return rows.map(({ error, ...row }) => ({ ...row, failed: error !== null }));
 }
 
+/** Whether the event is configured with several windows (D160), for a select on `events`. */
+export const severalWindows = (eventId: number) =>
+  sql<boolean>`(select count(*) > 1 from event_windows w where w.event_id = ${eventId})`;
+
 export async function getEventDetail(db: Db, eventId: number) {
-  const [event] = await db
+  const [found] = await db
     .select({
+      several: severalWindows(eventId),
       id: events.id,
       name: events.name,
       eventAtUtc: events.eventAtUtc,
@@ -176,7 +181,8 @@ export async function getEventDetail(db: Db, eventId: number) {
     })
     .from(events)
     .where(and(eq(events.id, eventId), publicEvent));
-  if (!event) return null;
+  if (!found) return null;
+  const { several, ...event } = found;
   // One read of the Befores and Afters: the Start and End (`phaseSnapshot`) and the rows between windows.
   const read = await db
     .select({
@@ -204,6 +210,7 @@ export async function getEventDetail(db: Db, eventId: number) {
     rows.filter((r) => r.snapshotId === id).map(({ snapshotId: _, ...r }) => r);
   return {
     ...event,
+    ...(several && { several: true as const }),
     snapshots: phases.map(({ eventId: _, ...s }) => ({ ...s, alliances: alliancesOf(s.id) })),
     // D160: the rows between windows, for the sum of the windows' changes (`windowedStartRows`), with their
     // kills as `unknownKills` corrects them, so never shown; left out for a one-window event.

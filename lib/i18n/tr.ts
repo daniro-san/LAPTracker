@@ -77,7 +77,7 @@ export const tr = {
     livePulseHelp: "Her {min} dakikada {n} ittifakın üyelerinin kazandığı Kills",
     liveBusiest: "Şimdiye kadarki en yoğun {span} dakika: {from}–{to} · Kills payı {share}",
     liveBusiestDone: "En yoğun {span} dakika: {from}–{to} · Kills payı {share}",
-    noTotal: "Etkinlik toplamı olmayan, burada sayılmayan ittifaklar: {list}",
+    noTotal: "Rakamları eksik veya bilinmeyen, burada sayılmayan ittifaklar: {list}",
     liveNoUpdate: "Oyundan güncelleme yok",
     liveNoReading: "Okuma yok",
     liveInterval: "Aralık",
@@ -187,7 +187,8 @@ export const tr = {
     unread: "Bu saatte okunmayan ittifaklar",
     missing: "Bu ittifakın {time} okuması yok.",
     nearest: "{time} kullan, en yakın okuma",
-    windows: "Bu aralık {n} etkinlik penceresini kapsıyor; aradaki zaman sayılmaz.",
+    windows:
+      "Might ve Kills değişimleri yalnızca her etkinlik penceresinin içinde sayılır. Bilinmeyen Kills sayılmaz, bu yüzden toplamlar eksik olabilir.",
     gap: "Bu etkinliğin pencereleri arasında bu ittifak için bir okuma eksik, bu yüzden bu aralıkta rakam yok.",
     search: "Members’ta ara",
     searchAction: "Ara",

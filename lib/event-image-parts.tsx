@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { cloneElement, type ReactElement } from "react";
 
 import type { Token } from "./brand/palette";
+import { copy } from "./copy";
 import type { PublicAlliance } from "./notify";
 
 export const U = 2;
@@ -54,6 +55,26 @@ const mark = (el: ReactElement, color: string) =>
     height: u(18),
     style: { color },
   });
+
+/** The height of `KnownKills`. */
+export const KNOWN = 22;
+
+/** Under a section's heading, in an event with several windows (D15): what its kills count. */
+export function KnownKills({ c }: { c: Colors }) {
+  return (
+    <div
+      style={{
+        display: "flex",
+        height: u(KNOWN),
+        fontFamily: "Source Sans 3",
+        fontSize: u(16),
+        color: c.ink,
+      }}
+    >
+      {copy.discord.image.knownKills}
+    </div>
+  );
+}
 
 export function Section({
   c,

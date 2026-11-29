@@ -49,6 +49,8 @@ export interface PlayerFresh {
 
 export interface PlayerEventRow {
   eventId: number;
+  /** The event has several windows (D160); absent with one. */
+  several?: true;
   eventName: string;
   eventAtUtc: Date;
   /** `before` marks the fallback: the player is missing from the after roster (Phase 5e). */
@@ -223,6 +225,7 @@ function eventRow(
     previous: null,
     before: freshOf(before),
     after: freshOf(after),
+    ...(between.length > 0 && { several: true as const }),
   };
 }
 

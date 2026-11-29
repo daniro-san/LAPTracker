@@ -21,6 +21,7 @@ import { requestCopy } from "./locale";
 import { Delta, Num, Rank } from "./Num";
 import { LABEL, MoreBar } from "./StatTable";
 import { FreshDots, SideHead } from "./Status";
+import { WindowsNote } from "./WindowsNote";
 
 const SHOWN = 12;
 const MUTED = "text-ink/70";
@@ -247,6 +248,7 @@ function EventRow(props: RowProps) {
           base={(f) => baseOf(r[f], r.step[f])}
         />
       )}
+      <WindowsNote several={r.several} copy={copy} className="col-span-full" />
       {throughHref && (
         // Above the card's stretched link, so it takes its own tap.
         <TextLink

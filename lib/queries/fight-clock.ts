@@ -69,6 +69,8 @@ export interface EventPulse {
   allianceIds: number[];
   /** The alliances left out of its slots and shares (`EventProgress.noTotal`); absent when there is none. */
   noTotal?: number[];
+  /** The event is configured with several windows: no shares (D69), and the windows note. */
+  several?: true;
 }
 
 /**
@@ -105,9 +107,11 @@ export async function eventPulses(
         everyMin,
         (at) => serverMinuteOfDay(at, { SERVER_TZ: serverTz }),
         total,
+        !read.several,
       ),
       allianceIds: [...(start?.alliances.keys() ?? [])],
       ...(noTotal && { noTotal }),
+      ...(read.several && { several: true }),
     });
   }
   return out;
