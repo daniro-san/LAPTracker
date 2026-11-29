@@ -175,6 +175,14 @@ describe("finishSourceMaps (D115)", () => {
     asBuilt();
   });
 
+  it("(c) a CLI that cuts a chunk short after its header, deletes its map and exits 0 changes nothing", async () => {
+    const said = await finishSourceMaps(KEY, built(), cli("cut-clean"));
+    expect(said).toContain(
+      ".next/static upload not used (chunks/a.js is not its chunk plus a chunk id); no chunk changed",
+    );
+    asBuilt();
+  });
+
   it("(d) a CLI past its time limit is stopped with its child that ignores SIGTERM; nothing changes after", async () => {
     const said = await finishSourceMaps(KEY, built(), cli("hang"), 500);
     expect(said).toContain(".next/static upload stopped after 0.5 s; no chunk changed");

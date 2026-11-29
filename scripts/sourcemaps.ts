@@ -72,14 +72,31 @@ function cliEnv(env: Record<string, string | undefined>, key: string): Record<st
 }
 
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
-/** Is any process of the group left? Signal 0 only asks; EPERM means one is there. */
+/**
+ * Is any process of the group still running? Signal 0 only asks; EPERM means one is there. A zombie also answers
+ * signal 0, and on Linux one handed to a PID 1 that does not reap stays one; it can write nothing, so where
+ * /proc exists (Vercel's Linux) the group counts only members whose state is not Z (zombie) or X (dead).
+ */
 function groupAlive(group: number): boolean {
   try {
     process.kill(-group, 0);
-    return true;
   } catch (error) {
     return (error as NodeJS.ErrnoException).code !== "ESRCH";
   }
+  if (!existsSync("/proc/self/stat")) return true;
+  return readdirSync("/proc")
+    .filter((pid) => /^\d+$/.test(pid))
+    .some((pid) => {
+      let stat: string;
+      try {
+        stat = readFileSync(`/proc/${pid}/stat`, "utf8");
+      } catch {
+        return false; // it ended while we looked
+      }
+      // "pid (name) state ppid pgrp …"; the name may hold spaces and brackets, so read after the last ")".
+      const [state, , pgrp] = stat.slice(stat.lastIndexOf(")") + 2).split(" ");
+      return Number(pgrp) === group && state !== "Z" && state !== "X";
+    });
 }
 /** SIGTERM, then SIGKILL, to the whole group we started; true once none of it is left. */
 async function stopGroup(group: number): Promise<boolean> {

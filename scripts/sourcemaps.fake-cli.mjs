@@ -17,11 +17,12 @@ import { setTimeout as sleep } from "node:timers/promises";
 const [mode, log, ...args] = process.argv.slice(2);
 const dir = args[args.indexOf("--directory") + 1] ?? "";
 
-// A child in the CLI's group that ignores SIGTERM and keeps writing a script of the copy.
+// A child in the CLI's group that ignores SIGTERM and keeps writing a script of the copy, for 5 s at most, so
+// a broken stop never leaves it running.
 if (mode === "late-child") {
   process.on("SIGTERM", () => {});
   appendFileSync(log, `child ${process.pid}\n`);
-  for (;;) {
+  for (let i = 0; i < 250; i++) {
     try {
       writeFileSync(args[0] ?? "", "LATE WRITE");
     } catch {
@@ -29,6 +30,7 @@ if (mode === "late-child") {
     }
     await sleep(20);
   }
+  process.exit(0);
 }
 
 appendFileSync(log, `${JSON.stringify({ args, env: process.env })}\n`);
@@ -62,11 +64,14 @@ if (mode === "hang") {
   spawn(process.execPath, [import.meta.filename, "late-child", log, pairs[0].file], {
     stdio: "ignore",
   });
-  for (;;) await sleep(1000);
+  await sleep(10_000); // past any time limit of the tests, and then gone
+  process.exit(0);
 }
-pairs.forEach((p, i) =>
-  writeFileSync(p.file, injected[i].replace(/\/\/# sourceMappingURL=.*\n(?=\/\/# chunkId=)/, "")),
-);
+pairs.forEach((p, i) => {
+  const done = injected[i].replace(/\/\/# sourceMappingURL=.*\n(?=\/\/# chunkId=)/, "");
+  // Header intact, body cut short, map deleted below, exit 0: only the exact-bytes check can catch it.
+  writeFileSync(p.file, mode === "cut-clean" && i === pairs.length - 1 ? done.slice(0, -40) : done);
+});
 for (const p of pairs) {
   const staged = join(dirname(p.map), `${basename(p.map)}.${process.pid}.posthog-delete`);
   renameSync(p.map, staged);
