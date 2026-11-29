@@ -99,6 +99,8 @@ PR #936, issue #928, under D163 amendments 2026-11-28f (PR #938) and 2026-11-28g
   - The RSC type check: when the request gets the HTML page, both map tests fail on its type. Without the type check, both pass. The spec was put back byte for byte.
   - Each part of the fix was undone on its own before the stop, and a scan test failed each time. This was not run again after the exponent pattern was changed to the reviewer's.
 
+**The merge of dev at a568605e (#965 and #966).** There were no conflicts, and every file that dev changed is the same as on dev. #966's growth charts and this branch's `Readout` both keep their rules. The growth charts' readings have no id, so they still use their position and the `#at-…` address. The map's members have an id, so the choice follows the member and the address does not change. The related tests (15 files, 89 tests) pass. The later checks on the final commit are in the orchestrator's report, so that no commit follows the one they ran on.
+
 **The privacy check after the review of fdd4e1ff (T1, T2 and the RSC type).** Where it differs from the lines below, this part is the newer one. Only the e2e seed and tests changed, not the app.
 
 - **T1, averages**: fdd4e1ff looked for each member's place and for full rosters' centres, so it missed averages of other groups. In the old seed (dev 40ff8bb1), all members of an alliance had one place, so any average was that place. Now every place of an alliance is in one thousand: 713,579,xxx for a and 824,681,xxx for b, with X from 100 to 499 and Y from 500 to 899 (`SQUARES`, `placeOf`). (P1 above has the present ranges.) The scan flags **any** number from 100 to 999 in that thousand, also with decimals or thousands separators. An average is never outside its members, so this covers every group. Values rounded to 10 or 100 stay in the range too.
@@ -304,7 +306,6 @@ PR #936, issue #928, under D163 amendments 2026-11-28f (PR #938) and 2026-11-28g
 - **`public.spec.ts:367`** had an unreadable answer on phone in the reviewer's full run, then passed alone. Its test follow-up is in #969. The cause is not proven.
 - **The other alliance's uids**: the new tests look for them in the map API's card only. Also look in the Insights HTML and RSC.
 - **Two older tests fail on some dates** (see T2 above): desk.spec:69 (Home) and desk-insights:508 (KvK recovery day). Issue #968 has both. The reviewer found the same errors on dev (33fcf447), so this branch does not cause them.
-- **public.spec:140** fails on Sundays. A separate PR fixes the player chart on dev. When it merges, merge dev here once and run the full suite.
 - **Release gate**: `e2e` failed on every push of this branch while `ci` passed. Check both before a review or a merge.
 - **Centres**: how exact a centre may be, and centres close to a member's place. The orchestrator is handling this and D163 separately. Nothing changed here.
 - **Find** shows 8 results. A new match can make the focused result the ninth one, so it is no longer shown and the focus is lost. Not fixed here.
