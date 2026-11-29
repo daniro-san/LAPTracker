@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm";
+import { DrizzleQueryError } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
@@ -160,12 +160,10 @@ describe("app errors", () => {
     const { ctx, posts } = testContext(db, ON);
     // An officer's text of two lines: the second starts like a stack frame.
     const text = "Invented Bramble wrote this notice\nat 8pm in the hall";
-    // A real Drizzle failure: "Failed query: … values (now(), $1, null)\nparams: <text>".
-    const error = await db
-      .execute(sql`insert into app_errors (at, route, message) values (now(), ${text}, null)`)
-      .then(() => null)
-      .catch((e: unknown) => e);
-    expect(String((error as Error).message)).toContain(`params: ${text}`);
+    // Drizzle's own error, should one get past lib/query-errors.ts: the redactor still holds.
+    const query = "insert into app_errors (at, route, message) values (now(), $1, null)";
+    const error = new DrizzleQueryError(query, [text], new Error("null value"));
+    expect(error.message).toContain(`params: ${text}`);
     await recordAppError(ctx, {
       route: "/api/w/[slug]/notices",
       kind: "route",

@@ -4,6 +4,8 @@ import { Pool } from "@neondatabase/serverless";
 import { drizzle, type NeonDatabase } from "drizzle-orm/neon-serverless";
 
 import { getEnv } from "./env";
+// A failed query throws a QueryError (D115): replaced before the first query.
+import "./query-errors";
 import * as schema from "./schema";
 
 export type Db = NeonDatabase<typeof schema>;
