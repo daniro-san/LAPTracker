@@ -183,7 +183,7 @@ export const fr: WorkspaceDictionary = {
   "howto.android": "Sur Android",
   "intro.1.body":
     "Qui est dans l’alliance, avec le Might, les dons et l’activité de chaque membre, tirés du jeu. Utilisez-le à la place des tableurs.",
-  "intro.1.settings": "Touchez votre nom en haut pour vos réglages.",
+  "intro.1.settings": "Touchez Compte (la personne en haut) pour vos réglages.",
   "intro.only": "R4 · R5 uniquement",
   "intro.2.more":
     "Un cercle en pointillés veut dire pas encore de données. Les données manquantes ne comptent jamais contre personne.",
@@ -200,7 +200,7 @@ export const fr: WorkspaceDictionary = {
   "intro.3.more":
     "Regardez ensuite qui est marqué « À contacter ». La raison est sous le nom. Un court message dans le jeu suffit souvent.",
   "intro.3.note": "Le bureau n’envoie jamais de message. Vous décidez à qui parler.",
-  "intro.3.last": "EN · PT · FR en haut change la langue. Le ? fait revenir ces cartes.",
+  "intro.3.last": "Pour changer la langue, ouvrez Compte en haut. Le ? fait revenir ces cartes.",
   "intro.replay": "Revoir les conseils",
   "intro.close": "Fermer",
   "sheet.close": "Fermer",
@@ -270,9 +270,10 @@ export const fr: WorkspaceDictionary = {
   "src.unsaved": "de ce message · non enregistré",
   "paste.found.one": "{n} valeur trouvée. Vérifiez-la, puis enregistrez.",
   "paste.found.other": "{n} valeurs trouvées. Vérifiez-les, puis enregistrez.",
+  "account.title": "Compte",
   "profile.title": "Vos réglages",
   "profile.name": "Votre nom",
-  "profile.nameHelp": "Affiché en haut du bureau (32 caractères au plus).",
+  "profile.nameHelp": "Affiché dans Compte, en haut du bureau (32 caractères au plus).",
   "profile.save": "Enregistrer",
   "profile.saved": "Enregistré.",
   "profile.invalid": "Écrivez de 1 à 32 caractères.",

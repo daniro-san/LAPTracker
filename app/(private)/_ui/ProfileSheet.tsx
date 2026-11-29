@@ -1,18 +1,16 @@
 "use client";
 
-// The header's "Signed in as …" (issue 334) opens the officer's own settings: the name the desk shows,
-// "This is me" (their player in the alliance, suggested by the name matcher, D74) and the theme (the public
-// site's `theme` cookie, so one choice applies everywhere) and which time comes first (issue 337: server
-// time or the officer's own, this browser only). The profile is read when the sheet opens.
+// "Your settings" in the account sheet (issue 334, 907) opens the officer's own settings over it: the name
+// the desk shows, "This is me" (their player in the alliance, suggested by the name matcher, D74) and which
+// time comes first (issue 337: server time or the officer's own, this browser only). The profile is read when
+// the sheet opens.
 // Nothing in it is logged or tracked; /w is masked in session replay (D77).
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 
 import { buttonClass } from "@/lib/brand/components/Button";
-import { Gear } from "@/lib/brand/components/Gear";
 import { RadioField } from "@/lib/brand/components/RadioField";
 import { Sheet } from "@/lib/brand/components/Sheet";
-import { Moon, setTheme, Sun, useThemeChoice } from "@/lib/brand/components/ThemeSwitch";
 import { clockIn } from "@/lib/private/calendar-time";
 import type { WorkspaceDictionary, WorkspaceLanguage } from "@/lib/private/dictionary";
 import type { Profile } from "@/lib/private/profile";
@@ -88,38 +86,6 @@ function NameForm(props: {
         </p>
       )}
     </form>
-  );
-}
-
-/** Light, dark, or the device's own setting (no cookie). */
-function ThemeChoice({ t }: { t: Words }) {
-  const choice = useThemeChoice();
-  const options = [
-    { mode: null, label: t["profile.theme.system"], wide: true },
-    { mode: "light", label: t["profile.theme.light"], icon: <Sun /> },
-    { mode: "dark", label: t["profile.theme.dark"], icon: <Moon /> },
-  ] as const;
-  return (
-    <div className="mt-4 border-t border-rule pt-4">
-      <fieldset className="grid grid-cols-2 gap-1.5">
-        <legend className="mb-1 font-semibold">{t["profile.theme"]}</legend>
-        {options.map((o) => (
-          <div key={o.mode ?? "system"} className={"wide" in o ? "col-span-2" : undefined}>
-            <RadioField
-              name="ws-theme"
-              checked={choice === o.mode}
-              onChange={() => setTheme(o.mode)}
-              label={
-                <span className="inline-flex items-center gap-1.5">
-                  {"icon" in o && o.icon}
-                  {o.label}
-                </span>
-              }
-            />
-          </div>
-        ))}
-      </fieldset>
-    </div>
   );
 }
 
@@ -227,7 +193,6 @@ function Settings(props: {
         />
         {note?.at === "me" && <RefusalLine text={note.text} className="mt-1 text-body-sm" />}
       </section>
-      <ThemeChoice t={t} />
       <ClockChoiceField t={t} />
     </Sheet>
   );
@@ -239,27 +204,28 @@ export function ProfileSheet(props: {
   language: WorkspaceLanguage;
   /** The name the header shows. */
   name: string;
-  /** "Signed in as …", made on the server. */
-  label: string;
 }) {
-  const { slug, t, language, name, label } = props;
+  const { slug, t, language, name } = props;
   const [open, setOpen] = useState(false);
   return (
     <>
       <button
         type="button"
         aria-haspopup="dialog"
-        aria-label={`${label} · ${t["profile.title"]}`}
-        onClick={() => setOpen(true)}
-        className="flex min-h-11 min-w-0 items-center gap-2 text-left"
+        onClick={(e) => {
+          // As the account button: Safari does not focus a tapped button.
+          e.currentTarget.focus();
+          setOpen(true);
+        }}
+        className="tint-button flex min-h-11 w-full items-center justify-between gap-3 px-2 py-2 text-left"
       >
-        <span className="min-w-0 truncate underline decoration-dotted underline-offset-4">
-          {label}
+        <span>
+          <span className="block font-medium">{t["profile.title"]}</span>
+          <span className="block text-body-sm text-ink/75">
+            {[t["profile.name"], t["profile.me"], t["clock.head"]].join(" · ")}
+          </span>
         </span>
-        {/* The tap cue: the settings gear after the name. */}
-        <span className="shrink-0">
-          <Gear />
-        </span>
+        <span aria-hidden="true">›</span>
       </button>
       {open && (
         <Settings
