@@ -289,7 +289,8 @@ describe("Day by day", () => {
       for (const change of hidden) expect(text).not.toContain(change);
       for (const change of kept) expect(text).toContain(change);
       expect(text.split(note)).toHaveLength(2);
-      expect(text.split("2.45M").length + text.split("2.40M").length).toBeGreaterThan(2);
+      // Every reading's might: no change has the same figure.
+      for (const r of readings) expect(text).toContain(r.power?.toLocaleString("en"));
       // A one-window event keeps every change.
       const one = shown(await days(readings, []));
       for (const change of [...hidden, ...kept]) expect(one).toContain(change);
