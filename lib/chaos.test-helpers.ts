@@ -10,6 +10,9 @@ import { executeSnapshot } from "./run";
 import { eventsAround } from "./schedule";
 import { runTick } from "./tick";
 
+/** SNAPSHOT_WINDOW_MIN without the 45-minute limits, to test the rule of window 2's Before (12:15) alone. */
+export const NO_LATE_LIMIT = 24 * 60;
+
 const CFG = { ...TEST_ENV, SAMPLE_EVERY_MIN: 15 };
 /** A time on Saturday 2026-12-05, UTC: "02:00" is 00:00 ST. */
 export const utc = (hhmm: string) => new Date(`2026-12-05T${hhmm}:00Z`);
@@ -17,7 +20,7 @@ export const W1_END = utc("02:45"); // 00:45 ST
 export const W2_START = utc("14:15"); // 12:15 ST
 
 /** The scheduled event of 2026-12-05 from the real schedule, and a context at `hhmm` UTC. `lateMin` is
- * SNAPSHOT_WINDOW_MIN: a large one tests the rule of window 2's Before (12:15) without the 45-minute limits. */
+ * SNAPSHOT_WINDOW_MIN. */
 export async function chaos(db: Db, hhmm: string, lateMin = 45) {
   const t = testContext(db, { ...CFG, SNAPSHOT_WINDOW_MIN: lateMin });
   t.clock.now = utc(hhmm);

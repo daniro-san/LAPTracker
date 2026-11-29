@@ -1,5 +1,5 @@
-// The owner's 45-minute limits of 2026-11-28 on an event with several windows (D62 amendment 2026-11-29, issue
-// 951), through the real tick, presses and collector on PGlite. They do not change one-window events.
+// The owner's 45-minute limits of 2026-11-28 on an event with several windows (D62 and D160 amendments 2026-11-29,
+// issue 951), through the real tick, presses and collector on PGlite. They do not change one-window events.
 import { and, asc, eq } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -9,7 +9,7 @@ import { IDS, minutes } from "./collector.test-helpers";
 import type { Db } from "./db";
 import { openTestDb, truncateAll } from "./db.test-helpers";
 import type { Phase } from "./repo";
-import { findOrCreateEvent, getEventInfo } from "./repo/events";
+import { duePhases, findOrCreateEvent, getEventInfo } from "./repo/events";
 import { startSnapshot } from "./repo/snapshots";
 import { newRound, ORIGIN, setTracked } from "./rerun.test-helpers";
 import { executeSnapshot } from "./run";
@@ -55,6 +55,15 @@ async function upTo(r: Reading) {
   const c = await chaos(db, "02:00");
   for (const earlier of READINGS.slice(0, READINGS.indexOf(r))) await c.tickAt(earlier.due);
   return c;
+}
+
+/** Moves the clock to `at` once the tick has chosen its run, as when it is delayed before its claim. */
+function claimAt(c: Chaos, at: Date) {
+  let clockReads = 0;
+  c.ctx.now = () => {
+    if (++clockReads === 2) c.clock.now = at;
+    return c.clock.now;
+  };
 }
 
 /** Everything a refused run could change or spend: the rows, each kind of upstream call and the messages. */
@@ -173,6 +182,86 @@ describe("a retry or a forced run in an event with several windows", () => {
     };
     expect(await runTick(c.ctx, db, ORIGIN)).toEqual({ kind: "idle" });
     expect(await taken).toEqual(expect.any(Number));
+  });
+});
+
+describe("a first run in an event with several windows", () => {
+  describe.each(READINGS)("of $name", (r) => {
+    // From 12:15 on, window 1's first End would get its own answer; its limit (01:30) is long before that.
+    it("is refused more than 45 minutes after it is due, and changes and spends nothing", async () => {
+      const c = await upTo(r);
+      const { before, state } = await watch(c);
+      for (const ms of [LIMIT + 1, LIMIT + minutes(20)]) {
+        c.clock.now = afterDue(r, ms);
+        for (const options of [{}, { force: true }])
+          expect(await c.press(r.phase, { window: r.window, ...options })).toMatchObject(
+            tooLate("run_too_late"),
+          );
+      }
+      expect(await state()).toEqual(before);
+    });
+
+    it("is chosen by ticks only before 45 minutes, not at exactly 45 (unchanged)", async () => {
+      const c = await upTo(r);
+      for (const [ms, chosen] of [
+        [LIMIT - 1, true],
+        [LIMIT, false],
+      ] as const) {
+        const due = await duePhases(db, afterDue(r, ms), LIMIT);
+        const own = due.filter(
+          (d) => d.event.id === c.event.id && d.phase === r.phase && d.window === r.window,
+        );
+        expect(own).toHaveLength(chosen ? 1 : 0);
+      }
+    });
+
+    it("runs at exactly 45 minutes when pressed", async () => {
+      const c = await upTo(r);
+      c.clock.now = afterDue(r, LIMIT);
+      expect(await c.press(r.phase, { window: r.window })).toMatchObject({
+        ok: true,
+        summary: { status: "complete" },
+      });
+    });
+
+    it("runs from a tick that is on time, or arrives just before 45 minutes and claims at exactly 45", async () => {
+      for (const ms of [0, LIMIT - 1]) {
+        await truncateAll(db);
+        await setTracked(db, "2026-12-04", IDS);
+        const c = await upTo(r);
+        c.clock.now = afterDue(r, ms);
+        if (ms > 0) claimAt(c, afterDue(r, LIMIT));
+        expect(await runTick(c.ctx, db, ORIGIN)).toMatchObject({
+          kind: "run",
+          outcome: { ok: true, summary: { phase: r.phase, status: "complete" } },
+        });
+      }
+    });
+
+    it("is refused, and not idle, from a tick that arrives in time but claims later, and changes and spends nothing", async () => {
+      const c = await upTo(r);
+      c.clock.now = afterDue(r, LIMIT - 1);
+      const { before, state } = await watch(c);
+      claimAt(c, afterDue(r, LIMIT + 1));
+      expect(await runTick(c.ctx, db, ORIGIN)).toEqual({
+        kind: "run",
+        outcome: { ...tooLate("run_too_late"), snapshotId: null },
+      });
+      expect(await state()).toEqual(before);
+    });
+  });
+
+  it("is never saved as another window's: a press means window 1, whatever the time", async () => {
+    const c = await chaos(db, "02:00");
+    const { before, state } = await watch(c);
+    for (const [phase, time, code] of [
+      ["before", "14:20", "run_too_late"],
+      ["after", "15:20", "window_over"],
+    ] as const) {
+      c.clock.now = utc(time);
+      expect(await c.press(phase)).toMatchObject(tooLate(code));
+    }
+    expect(await state()).toEqual(before);
   });
 });
 

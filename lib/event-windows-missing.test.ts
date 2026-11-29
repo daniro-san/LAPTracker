@@ -5,7 +5,7 @@ import { and, asc, eq } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PUBLIC_WEBHOOK } from "./app-context.test-helpers";
-import { chaos, utc, W1_END, W2_START } from "./chaos.test-helpers";
+import { chaos, NO_LATE_LIMIT, utc, W1_END, W2_START } from "./chaos.test-helpers";
 import { runSample, runSnapshot } from "./collector";
 import { IDS, minutes } from "./collector.test-helpers";
 import type { Db } from "./db";
@@ -147,13 +147,14 @@ describe("window 2 when window 1 never set the event's list", () => {
   });
 });
 
-describe("a first End of window 1", () => {
+// Without the 45-minute limits (lib/late-run-limit.test.ts), which normally come first.
+describe("a first End of window 1 and the rule of window 2's Before", () => {
   it.each([
     ["early", "02:20"],
     ["on time", "02:45"],
     ["late, one millisecond before window 2's Before is due", "14:14:59.999"],
   ])("still runs %s", async (_, at) => {
-    const c = await chaos(db, "02:00");
+    const c = await chaos(db, "02:00", NO_LATE_LIMIT);
     await c.tickAt("02:00");
     c.clock.now = new Date(`2026-12-05T${at.length > 5 ? at : `${at}:00`}Z`);
     expect(await c.press("after")).toMatchObject({ ok: true, summary: { status: "complete" } });
@@ -189,8 +190,8 @@ describe("a first End of window 1", () => {
     expect(await due(W2_START)).toEqual([]);
   });
 
-  it("does not limit a first Start of window 1 (a late one is saved, as today)", async () => {
-    const c = await chaos(db, "14:20");
+  it("does not limit a first Start of window 1, which only the 45-minute limits cover", async () => {
+    const c = await chaos(db, "14:20", NO_LATE_LIMIT);
     expect(await c.press("before")).toMatchObject({ ok: true, summary: { status: "complete" } });
   });
 

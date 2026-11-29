@@ -60,6 +60,7 @@ const REFUSALS = {
   "window-over": { status: 409, code: "window_over" },
   "window-closed": { status: 409, code: "window_closed" },
   "late-retry": { status: 409, code: "retry_too_late" },
+  "late-first": { status: 409, code: "run_too_late" },
 } as const;
 
 /** The collector threw past its own handling: the claimed row is closed as failed, with 0 calls

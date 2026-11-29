@@ -8,7 +8,8 @@ import type { EventWindow } from "./repo/events";
  * the caller has not said whether to read them again (D63), or a sample's slot already has its row ("taken",
  * D69). Or it is window 1's After and window 2's Before is due: "window-over" for its first run,
  * "window-closed" for a retry or a forced run (D62 amendment, 2026-11-28). Or, in an event with several
- * windows, it is too late for a retry or a forced run: "late-retry" (D62 amendment, 2026-11-29). */
+ * windows, it is too late: "late-retry" for a retry or a forced run (D62 amendment,
+ * 2026-11-29), "late-first" for a first run (D160 amendment, 2026-11-29). */
 export class RunRefusedError extends Error {
   override name = "RunRefusedError";
   constructor(
@@ -20,7 +21,8 @@ export class RunRefusedError extends Error {
       | "taken"
       | "window-over"
       | "window-closed"
-      | "late-retry",
+      | "late-retry"
+      | "late-first",
     /** For "stale": how many rows are stale. */
     readonly staleCount?: number,
   ) {
@@ -67,10 +69,10 @@ function refuseLateAfter(existing: SnapshotRow | null, limit: Date | null, now: 
   if (limit && now >= limit) throw new RunRefusedError(existing ? "window-closed" : "window-over");
 }
 
-/** INVARIANT event.no-late-run: in an event with several windows, a retry or a forced run (`stale` included)
- * is refused when it begins more than `lateAfterMs` after its phase is due, from the stored windows: it would
- * count time outside its window (the owner's limit, D28, D62 and D63 amendments, 2026-11-29). It looks only at when
- * a run begins, which is the time its claim stores. It comes before "complete" and "stale", because /admin
+/** INVARIANT event.no-late-run: in an event with several windows, a run (first, retry or forced; `stale`
+ * included; a tick's or an admin's) is refused when it begins more than `lateAfterMs` after its phase is due, from the stored windows: it would
+ * count time outside its window (the owner's limits, D28, D62, D63 and D160 amendments, 2026-11-29). It looks only at when
+ * a run begins, which is the time its claim stores, so a tick delayed before its claim is refused too. It comes before "complete" and "stale", because /admin
  * answers those by offering a run that would be refused too. */
 function refuseLateRun(
   deps: ClaimDeps,
@@ -80,9 +82,10 @@ function refuseLateRun(
   now: Date,
 ): void {
   const own = windows.length > 1 ? windows.find((w) => w.n === window) : undefined;
-  if (!own || !existing) return;
+  if (!own) return;
   const due = phase === "before" ? own.beforeAt : own.afterAt;
-  if (now.getTime() - due.getTime() > deps.lateAfterMs) throw new RunRefusedError("late-retry");
+  if (now.getTime() - due.getTime() > deps.lateAfterMs)
+    throw new RunRefusedError(existing ? "late-retry" : "late-first");
 }
 
 /** `stale`: true reads the stale rows again, false keeps them, undefined refuses while any exist.

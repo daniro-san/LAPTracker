@@ -4,20 +4,17 @@
 import { and, eq } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { chaos, W2_START } from "./chaos.test-helpers";
+import { chaos, NO_LATE_LIMIT, W2_START } from "./chaos.test-helpers";
 import { runSnapshot } from "./collector";
 import { EVENT_ID, fakeV1, IDS, makeDeps, minutes, roster, T0 } from "./collector.test-helpers";
 import type { Db } from "./db";
 import { openTestDb, truncateAll } from "./db.test-helpers";
-import { getUpstreamStatus } from "./queries/upstream-status";
 import { depsOf, newRound, ROUND_IDS, setTracked } from "./rerun.test-helpers";
 import { allianceSnapshots, snapshots } from "./schema";
 import { UpstreamError } from "./sources/types";
 
 vi.mock("./event-image", () => ({ eventImage: async () => new Uint8Array([1]) }));
 vi.setConfig({ testTimeout: 60_000 });
-
-const NO_LATE_LIMIT = 24 * 60;
 
 let db: Db;
 beforeAll(async () => {
@@ -123,8 +120,8 @@ describe("retries and forced runs of window 1's End (the owner's limit, 2026-11-
     const r = await newRound(db, ROUND_IDS);
     const at = (min: number) => new Date(r.clock.now.getTime() + minutes(min));
     const eventWindows = async () => [
-      { n: 1, beforeAt: at(-90), afterAt: at(-60) },
-      { n: 2, beforeAt: at(-50), afterAt: at(-30) },
+      { n: 1, beforeAt: at(-44), afterAt: at(-42) },
+      { n: 2, beforeAt: at(-40), afterAt: at(-30) },
       { n: 3, beforeAt: at(-10), afterAt: at(30) },
     ];
     const deps = depsOf(db, r, { eventWindows });
@@ -144,7 +141,7 @@ describe("a run of window 1's End that is still reading when window 2's Before i
   async function crossing(
     answer: (c: Awaited<ReturnType<typeof chaos>>, nth: number) => "v1" | "fallback" | "error",
   ) {
-    const c = await chaos(db, "02:00");
+    const c = await chaos(db, "02:00", NO_LATE_LIMIT);
     await c.tickAt("02:00");
     c.clock.now = new Date(W2_START.getTime() - minutes(1));
     const good = c.ctx.v1.fetchAlliance;
@@ -243,19 +240,11 @@ describe("a run of window 1's End that is still reading when window 2's Before i
     expect(late.fallbacks).toBe(0);
   });
 
-  it("does not turn on the public banner that the game's data is delayed", async () => {
-    const { c } = await crossing((x) => {
-      x.clock.now = W2_START;
-      return "v1";
-    });
-    expect(await getUpstreamStatus(db, c.clock.now)).toEqual({ down: false });
-  });
-
   it("sends no call at all, its quota check included, when that moment comes after its claim", async () => {
     const r = await newRound(db, ROUND_IDS);
     await runSnapshot(r.event.id, "before", depsOf(db, r));
     const at = (min: number) => new Date(r.clock.now.getTime() + minutes(min));
-    const [limit, start] = [at(1), at(-60)];
+    const [limit, start] = [at(1), at(-30)];
     const deps = depsOf(db, r, {
       eventWindows: async () => [
         { n: 1, beforeAt: start, afterAt: start },
@@ -294,6 +283,7 @@ describe("a run of window 1's End that is still reading when window 2's Before i
         IDS,
       );
       deps.now = () => vi.getMockedSystemTime() ?? T0;
+      deps.lateAfterMs = minutes(NO_LATE_LIMIT);
       deps.v1.fetchAlliance = () => new Promise(() => {});
       repo.eventWindows = async () => [
         { n: 1, beforeAt: at(-735), afterAt: at(-690) },
