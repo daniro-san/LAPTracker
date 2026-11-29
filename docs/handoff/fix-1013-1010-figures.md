@@ -42,4 +42,4 @@ Closes #1013. Closes #1010.
 
 What was missing from the task prompt? Which figures the alliance page's card should show. Its head has Might, Members and Server rank but no Kills. I followed D164's rule that a card shows only what its page shows.
 
-PR: (added by the orchestrator)
+https://github.com/daniro-san/LAPTracker/pull/1016
