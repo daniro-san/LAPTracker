@@ -2,7 +2,7 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import type { Db } from "../db";
 import { openTestDb, truncateAll } from "../db.test-helpers";
-import { allianceSnapshots, events, memberSnapshots, snapshots } from "../schema";
+import { allianceSnapshots, events, eventWindows, memberSnapshots, snapshots } from "../schema";
 import { findBlockedKeys } from "./blocked-keys";
 import { whoCarried } from "./carried";
 import { getEventPage } from "./event-page";
@@ -142,6 +142,39 @@ describe("whoCarried (#280)", () => {
     expect(third?.rows.find((r) => r.unionId === 1)).toMatchObject({
       spread: { n: 4, low: 1, high: 3 },
     });
+  });
+});
+
+describe("the ratio's range and events with several windows (D83)", () => {
+  const spreadOf = async (id: number) =>
+    (await carriedOf(id))?.rows.map((r) => [r.unionId, r.spread]);
+  const even = (): Side[] => [
+    { unionId: 1, might: 100, kills: 100 },
+    { unionId: 2, might: 300, kills: 300 },
+  ];
+  /** Gives the event `n` windows, as the tick stores them. */
+  const windows = (eventId: number, n: number) => {
+    const at = { beforeAt: new Date(0), afterAt: new Date(1) };
+    return db
+      .insert(eventWindows)
+      .values(Array.from({ length: n }, (_, i) => ({ eventId, n: i + 1, ...at })));
+  };
+
+  it("leaves them out of a later event's range, where they take no place, and changes no earlier one", async () => {
+    // The oldest event alone has ratio 1. The later event reads the 12 before it, whatever is between.
+    const ids = [await seedEvent(start(), even())];
+    for (let i = 0; i < 11; i++) ids.push(await seedEvent(start(), end()));
+    for (const id of ids) await windows(id, 1);
+    const earlier = await Promise.all(ids.map(spreadOf));
+    const several = await seedEvent(start(), [
+      { unionId: 1, might: 100, kills: 900 },
+      { unionId: 2, might: 300, kills: 1 },
+    ]);
+    await windows(several, 2);
+    const later = await spreadOf(await seedEvent(start(), end()));
+    expect(later?.[0]).toEqual([1, { n: 13, low: 1, high: 3 }]);
+    expect(await carriedOf(several)).toBeNull();
+    expect(await Promise.all(ids.map(spreadOf))).toEqual(earlier);
   });
 });
 

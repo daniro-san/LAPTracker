@@ -155,6 +155,8 @@ export interface PublicContext {
   image?: boolean;
   /** The After's members-with-kills-gained lists (#271); null or left out when the event has none. */
   turnout?: TurnoutLists | null;
+  /** The event has several windows: the message says what its turnout and gains count (D15). */
+  several?: boolean | undefined;
 }
 
 const MOVERS = 3;
@@ -204,6 +206,16 @@ function turnoutLine(ctx: PublicContext): string[] {
   ];
 }
 
+/** The turnout and, without a picture, the top gains, with what they count when the event has several
+ * windows (D15). */
+function gainLines(ctx: PublicContext): string[] {
+  const t = copy.discord.public;
+  const lines = turnoutLine(ctx);
+  if (ctx.before && !ctx.image)
+    lines.push(...moverBlock(ctx, t.might, "power"), ...moverBlock(ctx, t.kills, "kills"));
+  return ctx.several && lines.length > 0 ? [...lines, copy.killsRange.windows] : lines;
+}
+
 /** The public message: the status chip as the title, counts, the next update or the top gains. */
 export function publicSnapshotMessage(summary: RunSummary, ctx: PublicContext): PublicMessage {
   const t = copy.discord.public;
@@ -222,9 +234,7 @@ export function publicSnapshotMessage(summary: RunSummary, ctx: PublicContext): 
     if (bad.length > 0) {
       lines.push(fill(t.stale, { n: bad.length, list: bad.map(allianceLabel).join(", ") }));
     }
-    lines.push(...turnoutLine(ctx));
-    if (ctx.before && !ctx.image)
-      lines.push(...moverBlock(ctx, t.might, "power"), ...moverBlock(ctx, t.kills, "kills"));
+    lines.push(...gainLines(ctx));
   }
   if (ctx.nextAt) lines.push(fill(copy.status.next, { time: ctx.clock.at(ctx.nextAt) }));
   return {

@@ -252,9 +252,7 @@ describe("the deferred flow", () => {
       properties: {
         kind: "w.import.discord_failed",
         route: "lib/private/import-discord.ts",
-        $exception_list: [
-          { value: expect.stringMatching(/^Failed query: insert into .*\nparams: …$/s) },
-        ],
+        $exception_list: [{ value: "Database query failed: insert screenshot_drafts (#)" }],
       },
     });
     expect(JSON.stringify(sent)).not.toContain("InventedBramble");

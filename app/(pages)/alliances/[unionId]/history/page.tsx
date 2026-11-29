@@ -31,7 +31,7 @@ import { getEnv } from "@/lib/env";
 import { withPageDb } from "@/lib/page";
 import { allianceStatement, homeEvent, memberHistory, memberHistoryIndex } from "@/lib/queries";
 import { allianceOnBoard, detailsState, type BoardAlliance } from "@/lib/queries/alliance-list";
-import { countsOf } from "@/lib/queries/member-history";
+import { entryOf } from "@/lib/queries/member-history";
 
 type Params = Promise<{ unionId: string }>;
 type Search = Promise<Record<string, string | string[] | undefined>>;
@@ -54,12 +54,7 @@ async function historyPage(
       name,
       badgeId,
       older,
-      entries: cards.map((c) => ({
-        at: c.at,
-        event: c.event,
-        since: c.since,
-        counts: countsOf(c),
-      })),
+      entries: cards.map(entryOf),
     };
   }
   return memberHistoryIndex(db, unionId, { before });

@@ -13,20 +13,24 @@ import { LazyCardBody } from "./MemberHistoryBody";
 
 const MUTED = "text-ink/70";
 
-/** `+3 joined · −2 left · 1 renamed`, the kinds with none left out; "No member changes." for none (issue 473). */
-function countsText(c: NonNullable<HistoryEntry["counts"]>, copy: Dictionary) {
+/** `+3 joined · −2 left · 1 renamed`, the kinds with none left out; for none "No member changes." (issue
+ * 473), or nothing when the card's changes are not shown. Null for the first card. */
+function countsText({ counts: c, spansWindows }: HistoryEntry, copy: Dictionary) {
+  if (!c) return null;
   const parts = [
     c.joined > 0 && joinedText(c.joined, copy),
     c.left > 0 && leftText(c.left, copy),
     c.renamed > 0 && fill(copy.history.renamedCount, { n: c.renamed }),
   ].filter(Boolean);
-  return parts.length > 0 ? parts.join(" · ") : copy.history.noChange;
+  if (parts.length > 0) return parts.join(" · ");
+  return spansWindows ? null : copy.history.noChange;
 }
 
 /** The card's summary: when the data was read (a daily read, or an event's Start or End) and since when,
  * with the ▾ that opens and closes it. The whole row is the 44 px control. */
 function CardHead({ entry, clock, copy }: { entry: HistoryEntry; clock: Clock; copy: Dictionary }) {
   const h = copy.history;
+  const counts = countsText(entry, copy);
   return (
     <summary className="tint-button flex min-h-11 items-center justify-between gap-3 px-3 py-2 [&::-webkit-details-marker]:hidden">
       <div className="min-w-0">
@@ -44,7 +48,7 @@ function CardHead({ entry, clock, copy }: { entry: HistoryEntry; clock: Clock; c
           {clock.at(entry.at)}
           {entry.since && <> · {fill(h.since, { time: clock.at(entry.since) })}</>}
         </p>
-        {entry.counts && <p className="text-sm">{countsText(entry.counts, copy)}</p>}
+        {counts && <p className="text-sm">{counts}</p>}
       </div>
       <span
         aria-hidden="true"
@@ -79,6 +83,8 @@ export function HistoryCardView({
           at={entry.at.toISOString()}
           filter={filter}
           first={entry.since === null}
+          // Left out, not undefined, of the other cards: their page data does not change.
+          {...(entry.spansWindows && { spansWindows: true })}
         />
       </details>
     </li>

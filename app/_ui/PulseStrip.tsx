@@ -72,6 +72,10 @@ export function busiestText(
     : fill(copy.ledger.fightClockNoBusiest, { span });
 }
 
+/** How many alliances an event's slots and shares leave out (`EventPulse.noTotal`); null with none. */
+export const noTotalText = (noTotal: readonly number[] | undefined, copy: Dictionary) =>
+  noTotal ? fill(copy.ledger.noTotal, { list: noTotal.length }) : null;
+
 /** The kills the strip's top line stands for, in HTML above it. */
 function TopLine({ peak, copy, locale }: { peak: number; copy: Dictionary; locale: string }) {
   return (
