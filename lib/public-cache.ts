@@ -18,7 +18,10 @@ export interface PublicCache {
     key: readonly (string | number | boolean | null)[],
     load: () => Promise<T>,
   ): Promise<T>;
-  /** Forgets every value. Only inside a route handler or server action (Next's rule for `revalidateTag`). */
+  /** `load`'s value for the callers who ask for the same key while it is on its way: it is never kept. A read
+   * older than JOIN_MAX_MS takes no more callers, so a slow one holds up only those who already joined it. */
+  join<T>(name: string, key: readonly number[], load: () => Promise<T>): Promise<T>;
+  /** Forgets every value, and lets no one join a read that is on its way. Only inside a route handler or server action (Next's rule for `revalidateTag`). */
   invalidate(): void;
 }
 
@@ -27,6 +30,9 @@ export const READS_TAG = "reads";
 /** The safety net: an entry is read again after an hour even if an invalidation was missed. An expired
  * entry is served once while Next reads it again, and kept if that read fails (the database is down). */
 export const PUBLIC_MAX_AGE_S = 60 * 60;
+
+/** How long a read on its way takes more callers (`join`). A healthy one takes milliseconds. */
+export const JOIN_MAX_MS = 5_000;
 
 /** Next's data cache outlives a deployment on Vercel: an entry of an older build may hold an older shape. */
 const BUILD = process.env.VERCEL_DEPLOYMENT_ID ?? "local";
@@ -61,6 +67,26 @@ class NotKept extends Error {
   }
 }
 
+/** One cache's reads on their way (`PublicCache.join`). */
+export function joins() {
+  const reads = new Map<string, { since: number; read: Promise<unknown> }>();
+  return {
+    join<T>(name: string, key: readonly number[], load: () => Promise<T>): Promise<T> {
+      const id = JSON.stringify([name, ...key]);
+      const pending = reads.get(id);
+      if (pending && performance.now() - pending.since < JOIN_MAX_MS)
+        return pending.read as Promise<T>;
+      const read = load().finally(() => {
+        // A newer read, or one after an `invalidate`, may have the key.
+        if (reads.get(id)?.read === read) reads.delete(id);
+      });
+      reads.set(id, { since: performance.now(), read });
+      return read;
+    },
+    clear: () => reads.clear(),
+  };
+}
+
 /**
  * This server instance's state, on `globalThis`: Next bundles route handlers and pages apart, each with its
  * own copy of this module, and an invalidation in a route must reach the pages' reads.
@@ -68,14 +94,22 @@ class NotKept extends Error {
  *   so it is served once and not kept.
  * - `inFlight`: reads of one key already on their way: the viewers who miss the same key at the same moment
  *   share one database read, which Next's cache alone does not do (lib/event-cache.ts).
+ * - `joined`: the reads that are only shared, never kept (`join`).
  */
 const state = ((
-  globalThis as { __publicReads?: { generation: number; inFlight: Map<string, Promise<unknown>> } }
+  globalThis as {
+    __publicReads?: {
+      generation: number;
+      inFlight: Map<string, Promise<unknown>>;
+      joined: ReturnType<typeof joins>;
+    };
+  }
 ).__publicReads ??= {
   generation: 0,
   inFlight: new Map(),
+  joined: joins(),
 });
-const { inFlight } = state;
+const { inFlight, joined } = state;
 
 export const nextPublicCache: PublicCache = {
   read<T>(
@@ -111,10 +145,12 @@ export const nextPublicCache: PublicCache = {
     inFlight.set(id, read);
     return read;
   },
+  join: (name, key, load) => joined.join(name, key, load),
   invalidate() {
     // A read that began before the write must not be joined by a view after it, nor be kept.
     state.generation += 1;
     inFlight.clear();
+    joined.clear();
     // expire 0: the first view after a write waits for fresh rows instead of being served the old ones once.
     revalidateTag(READS_TAG, { expire: 0 });
   },
