@@ -189,7 +189,7 @@ export const idID = {
     missing: "Aliansi ini tidak punya pembacaan pada {time}.",
     nearest: "Pakai {time}, pembacaan terdekat",
     windows:
-      "Perubahan Might dan Kills hanya dihitung di dalam setiap jendela event. Kills yang tidak diketahui tidak dihitung, jadi totalnya mungkin tidak lengkap.",
+      "Perubahan Might dan Kills selama event hanya dihitung di dalam jendela event. Kills yang tidak diketahui tidak dihitung, jadi totalnya mungkin tidak lengkap.",
     gap: "Pembacaan di antara jendela event ini tidak ada untuk aliansi ini, jadi rentang ini tidak punya angka.",
     search: "Cari anggota",
     searchAction: "Cari",

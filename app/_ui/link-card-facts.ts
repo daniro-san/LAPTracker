@@ -4,6 +4,7 @@
 // ledger rows. The pictures are drawn in English ("en", the copy any viewer without a choice gets), since one
 // picture serves every viewer; the text follows the page's language.
 import type { Dictionary } from "@/lib/copy";
+import { discordCopy } from "@/lib/copy-discord";
 import type { CardFigure, CardNote, CardRow, LinkCard } from "@/lib/link-card";
 import type { PlayerHistory } from "@/lib/queries";
 import type { BoardAlliance } from "@/lib/queries/alliance-list";
@@ -33,21 +34,29 @@ const figuresOf = (metrics: StatMetric[], locale: string): CardFigure[] =>
     note: changeNote(m.delta, locale),
   }));
 
-/** One alliance in one event: its three totals with their change, then its rank by might. `known`: the
- * picture's label under a kills change, when the event has several windows (D15). */
+/** With several windows (D15): a kills change has its label on the picture, and an unknown one beside a might
+ * change is `—`. */
+const killsFigure = (f: CardFigure): CardFigure =>
+  f.note
+    ? { ...f, only: discordCopy.image.knownKills }
+    : { ...f, note: { text: valueText(null, CARD_LOCALE), sign: 0 } };
+
+/** One alliance in one event: its three totals with their change, then its rank by might. `several`: the
+ * event has several windows. */
 export function allianceCard(
   a: { tag: string; name: string; metrics: StatMetric[]; rank: number | null },
   subtitle: string | null,
   copy: Dictionary,
   locale: string,
-  known?: string,
+  several = false,
 ): LinkCard {
+  const changed = several && a.metrics[0]?.delta != null;
   return {
     title: allianceLabel(a.tag, a.name),
     subtitle,
     figures: [
       ...figuresOf(a.metrics, locale).map((f) =>
-        known && f.note && f.label === copy.ledger.kills ? { ...f, only: known } : f,
+        changed && f.label === copy.ledger.kills ? killsFigure(f) : f,
       ),
       { label: copy.ledger.rank, value: rankText(a.rank) },
     ],

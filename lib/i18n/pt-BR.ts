@@ -184,7 +184,7 @@ export const ptBR = {
     missing: "Esta aliança não tem leitura às {time}.",
     nearest: "Usar {time}, a leitura mais próxima",
     windows:
-      "As mudanças de Might e Kills só contam dentro de cada janela do evento. Kills desconhecidos não são contados, então os totais podem estar incompletos.",
+      "As mudanças de Might e Kills durante o evento só contam dentro das janelas do evento. Kills desconhecidos não são contados, então os totais podem estar incompletos.",
     gap: "Falta uma leitura entre as janelas deste evento para esta aliança, então este intervalo não tem números.",
     search: "Buscar membros",
     searchAction: "Buscar",

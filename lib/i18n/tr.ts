@@ -188,7 +188,7 @@ export const tr = {
     missing: "Bu ittifakın {time} okuması yok.",
     nearest: "{time} kullan, en yakın okuma",
     windows:
-      "Might ve Kills değişimleri yalnızca her etkinlik penceresinin içinde sayılır. Bilinmeyen Kills sayılmaz, bu yüzden toplamlar eksik olabilir.",
+      "Etkinlik sırasındaki Might ve Kills değişimleri yalnızca etkinlik pencereleri içinde sayılır. Bilinmeyen Kills sayılmaz, bu yüzden toplamlar eksik olabilir.",
     gap: "Bu etkinliğin pencereleri arasında bu ittifak için bir okuma eksik, bu yüzden bu aralıkta rakam yok.",
     search: "Members’ta ara",
     searchAction: "Ara",

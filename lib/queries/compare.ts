@@ -259,7 +259,8 @@ function membersOf(a: Detail, b: Detail, rosters: RosterRow[], unionId: number) 
 /** Sums over the alliances with a change in BOTH events (owner, 2026-11-08), so A and B cover one set. */
 export function compareTotals(alliances: AllianceComparison[]) {
   const both = alliances.filter((r) => r.a?.change && r.b?.change);
-  // An unknown kills change (several windows, D15) is left out of both events' kills; null with none known.
+  // An unknown kills change (several windows, D15) is left out of both events' kills, which are null with none
+  // known; `noKills` says how many are, when any.
   const known = both.filter((r) => r.a?.change?.kills != null && r.b?.change?.kills != null);
   const sum = (pick: (f: AllianceEventFigures) => number | null, k: "a" | "b", of = both) =>
     of.reduce((t, r) => t + (pick(r[k] as AllianceEventFigures) ?? 0), 0);
@@ -271,7 +272,14 @@ export function compareTotals(alliances: AllianceComparison[]) {
     openingPower: sum((f) => f.opening.power, k),
     openingKills: sum((f) => f.opening.kills, k, known),
   });
-  return { counted: both.length, of: alliances.length, a: side("a"), b: side("b") };
+  const noKills = both.length - known.length;
+  return {
+    counted: both.length,
+    of: alliances.length,
+    ...(noKills > 0 && { noKills }),
+    a: side("a"),
+    b: side("b"),
+  };
 }
 
 async function rostersOf(db: Db, snapshotIds: number[], unionId?: number): Promise<RosterRow[]> {

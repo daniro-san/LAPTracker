@@ -176,7 +176,7 @@ export const itIT = {
     missing: "Questa alleanza non ha una lettura alle {time}.",
     nearest: "Usa {time}, la lettura più vicina",
     windows:
-      "Le variazioni di Might e Kills contano solo all’interno di ogni finestra dell’evento. Le Kills sconosciute non vengono conteggiate, quindi i totali possono essere incompleti.",
+      "Le variazioni di Might e Kills durante l’evento contano solo all’interno delle finestre dell’evento. Le Kills sconosciute non vengono conteggiate, quindi i totali possono essere incompleti.",
     gap: "Manca una lettura tra le finestre di questo evento per questa alleanza, quindi questo intervallo non ha numeri.",
     search: "Cerca membri",
     searchAction: "Cerca",

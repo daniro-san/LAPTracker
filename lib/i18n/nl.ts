@@ -187,7 +187,7 @@ export const nl = {
     missing: "Deze alliantie heeft geen meting om {time}.",
     nearest: "Gebruik {time}, de dichtstbijzijnde meting",
     windows:
-      "Verschillen in Might en Kills tellen alleen binnen elk eventvenster. Onbekende Kills tellen niet mee, dus totalen kunnen onvolledig zijn.",
+      "Verschillen in Might en Kills tijdens het event tellen alleen binnen de eventvensters. Onbekende Kills tellen niet mee, dus totalen kunnen onvolledig zijn.",
     gap: "Er ontbreekt een meting tussen de eventvensters van deze alliantie, dus dit bereik heeft geen cijfers.",
     search: "Zoek leden",
     searchAction: "Zoek",

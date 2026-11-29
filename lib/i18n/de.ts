@@ -189,7 +189,7 @@ export const de = {
     missing: "Diese Allianz hat um {time} keine Messung.",
     nearest: "Auf {time} wechseln, die nächste Messung",
     windows:
-      "Änderungen bei Might und Kills zählen nur innerhalb jedes Event-Fensters. Unbekannte Kills werden nicht gezählt, daher können Gesamtwerte unvollständig sein.",
+      "Änderungen bei Might und Kills während des Events zählen nur innerhalb der Event-Fenster. Unbekannte Kills werden nicht gezählt, daher können Gesamtwerte unvollständig sein.",
     gap: "Für diese Allianz fehlt eine Messung zwischen den Event-Fenstern, daher hat dieser Bereich keine Zahlen.",
     search: "Members suchen",
     searchAction: "Suchen",

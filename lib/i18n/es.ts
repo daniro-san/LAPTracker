@@ -175,7 +175,7 @@ export const es = {
     missing: "Esta alianza no tiene lectura a las {time}.",
     nearest: "Usar {time}, la lectura más cercana",
     windows:
-      "Los cambios de Might y Kills solo cuentan dentro de cada ventana del evento. Los Kills desconocidos no se cuentan, así que los totales pueden estar incompletos.",
+      "Los cambios de Might y Kills durante el evento solo cuentan dentro de las ventanas del evento. Los Kills desconocidos no se cuentan, así que los totales pueden estar incompletos.",
     gap: "Falta una lectura entre las ventanas de este evento para esta alianza, así que este rango no tiene cifras.",
     search: "Buscar Members",
     searchAction: "Buscar",

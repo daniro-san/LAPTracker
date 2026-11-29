@@ -190,7 +190,7 @@ export const fr = {
     missing: "Cette alliance n’a pas de relevé à {time}.",
     nearest: "Utiliser {time}, le relevé le plus proche",
     windows:
-      "Les évolutions de Might et de Kills ne comptent que pendant chaque fenêtre de l’événement. Les Kills inconnus ne sont pas comptés, donc les totaux peuvent être incomplets.",
+      "Les évolutions de Might et de Kills pendant l’événement ne comptent que dans les fenêtres de l’événement. Les Kills inconnus ne sont pas comptés, donc les totaux peuvent être incomplets.",
     gap: "Il manque un relevé entre les fenêtres de cet événement pour cette alliance, donc cette plage n’a pas de chiffres.",
     search: "Nom du membre",
     searchAction: "Chercher",

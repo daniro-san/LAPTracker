@@ -184,7 +184,7 @@ export const vi = {
     missing: "Liên minh này không có lần đọc lúc {time}.",
     nearest: "Dùng {time}, lần đọc gần nhất",
     windows:
-      "Thay đổi về Lực Chiến và Tiêu diệt chỉ tính trong từng cửa sổ sự kiện. Số tiêu diệt chưa rõ không được tính, nên tổng có thể chưa đầy đủ.",
+      "Thay đổi về Lực Chiến và Tiêu diệt trong sự kiện chỉ tính trong các cửa sổ sự kiện. Số tiêu diệt chưa rõ không được tính, nên tổng có thể chưa đầy đủ.",
     gap: "Liên minh này thiếu một lần đọc giữa các cửa sổ của sự kiện, nên khoảng này không có số liệu.",
     search: "Tìm thành viên",
     searchAction: "Tìm",

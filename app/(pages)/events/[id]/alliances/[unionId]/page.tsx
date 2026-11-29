@@ -236,8 +236,10 @@ type Loaded = NonNullable<Awaited<ReturnType<typeof loadAlliance>>>;
 function summaryText({ detail, ledger, change }: Loaded, copy: Dictionary, locale: string) {
   const metrics = totalsMetrics(detail, canChange(detail), change, copy);
   const rank = ledger?.after?.might ?? ledger?.before?.might ?? null;
-  const text = cardText(allianceCard({ tag: "", name: "", metrics, rank }, null, copy, locale));
-  return severalOf(detail) ? `${text} · ${copy.killsRange.windows}` : text;
+  const several = severalOf(detail);
+  const facts = { tag: "", name: "", metrics, rank };
+  const text = cardText(allianceCard(facts, null, copy, locale, several));
+  return several ? `${text} · ${copy.killsRange.windows}` : text;
 }
 
 /** `Ledger · Sat, Oct 31 › [TAG] Name`: back to the event (`/` when it is the home event), then this page. */

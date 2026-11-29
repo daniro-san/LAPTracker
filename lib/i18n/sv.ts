@@ -185,7 +185,7 @@ export const sv = {
     missing: "Den här alliansen har ingen avläsning vid {time}.",
     nearest: "Använd {time}, den närmaste avläsningen",
     windows:
-      "Förändringar av Might och Kills räknas bara inom varje eventfönster. Okända Kills räknas inte, så summorna kan vara ofullständiga.",
+      "Förändringar av Might och Kills under eventet räknas bara inom eventfönstren. Okända Kills räknas inte, så summorna kan vara ofullständiga.",
     gap: "En avläsning mellan eventfönstren saknas för den här alliansen, så intervallet har inga siffror.",
     search: "Sök medlemsnamn",
     searchAction: "Sök",

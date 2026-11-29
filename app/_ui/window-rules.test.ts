@@ -219,6 +219,7 @@ describe("unknown kills (D15)", () => {
     // Alliance 2 alone in both events' kills, both alliances in their might.
     const one = await seed({ rosters: still, oneWindow: true });
     expect((await compareEvents(db, one, id))?.totals).toMatchObject({
+      noKills: 1,
       a: { kills: 7, power: -28 - 14 },
       b: { kills: 77, power: -308 - 154 },
     });

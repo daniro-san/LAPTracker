@@ -156,7 +156,7 @@ export const en = {
     /** Beside every total of an event with several windows (D15, D160), and in its link previews and
      * Discord message. True whether or not a gain is unknown. */
     windows:
-      "Changes in Might and Kills count only inside each event window. Unknown kills are left out, so totals may be incomplete.",
+      "Changes in Might and Kills during the event count only inside its windows. Unknown kills are left out, so totals may be incomplete.",
     /** A reading between the event's windows is missing for the alliance. */
     gap: "A reading between this event's windows is missing for this alliance, so this range has no figures.",
     search: "Search members",

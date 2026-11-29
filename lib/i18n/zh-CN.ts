@@ -189,7 +189,7 @@ export const zhCN = {
     missing: "此联盟在 {time} 没有读取记录。",
     nearest: "改用 {time}，最近的读取",
     windows:
-      "Might 和 Kills 的变化只计入各活动时段之内的部分。未知的 Kills 不计入，因此总计可能不完整。",
+      "活动期间 Might 和 Kills 的变化只计入活动时段之内的部分。未知的 Kills 不计入，因此总计可能不完整。",
     gap: "此联盟在本活动各时段之间缺少一次读取，因此此范围没有数字。",
     search: "搜索成员",
     searchAction: "搜索",

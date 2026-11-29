@@ -175,7 +175,7 @@ export const pl = {
     missing: "Ten sojusz nie ma odczytu o {time}.",
     nearest: "Użyj {time}, najbliższego odczytu",
     windows:
-      "Zmiany Might i Kills liczą się tylko w obrębie każdego okna wydarzenia. Nieznane Kills nie są liczone, więc sumy mogą być niepełne.",
+      "Zmiany Might i Kills podczas wydarzenia liczą się tylko w oknach wydarzenia. Nieznane Kills nie są liczone, więc sumy mogą być niepełne.",
     gap: "Dla tego sojuszu brakuje odczytu między oknami tego wydarzenia, więc ten zakres nie ma liczb.",
     search: "Szukaj członka",
     searchAction: "Szukaj",

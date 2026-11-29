@@ -55,6 +55,11 @@ export function CompareTotals({
       </div>
       <p className={`mt-2 text-xs ${MUTED}`}>
         {fill(copy.compare.counted, { n: t.counted, total: t.of })}
+        {t.noKills && (
+          <span className="block">
+            {copy.ledger.kills}: {fill(copy.ledger.noTotal, { list: t.noKills })}
+          </span>
+        )}
       </p>
     </section>
   );

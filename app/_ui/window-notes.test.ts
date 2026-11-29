@@ -142,6 +142,12 @@ it("says beside every total, text and picture of several windows that it may be 
 
   const metrics = (await rowsOf(id))[0]?.metrics ?? [];
   const label = discordCopy.image.knownKills;
-  const card = allianceCard({ tag: "T1", name: "", metrics, rank: 1 }, null, en, "en", label);
-  expect(card.figures.map((f) => f.only)).toEqual([undefined, label, undefined, undefined]);
+  const cardOf = (m: StatMetric[]) =>
+    allianceCard({ tag: "T1", name: "", metrics: m, rank: 1 }, null, en, "en", true);
+  const labels = cardOf(metrics).figures.map((f) => f.only);
+  expect(labels).toEqual([undefined, label, undefined, undefined]);
+  // An unknown kills change beside the might's is "—", with nothing to label.
+  const unknown = cardOf(metrics.map((m, i) => (i === 1 ? { ...m, delta: null } : m)));
+  expect(unknown.figures[1]).toMatchObject({ note: { text: "—" } });
+  expect(unknown.figures[1]).not.toHaveProperty("only");
 });
