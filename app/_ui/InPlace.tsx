@@ -6,8 +6,9 @@
 // it shows no pending state for a GET form, and its fields keep their old values after Back.
 import Link, { useLinkStatus } from "next/link";
 import { useRouter } from "next/navigation";
-import { type MouseEvent, type ReactNode, useEffect, useRef, useTransition } from "react";
+import { type MouseEvent, type ReactNode, useEffect, useRef, useState, useTransition } from "react";
 
+import { OfflineNotice } from "./OfflineNotice";
 import { fieldsToSet } from "./query-fields";
 
 /** A fixed-size dot that shows while the new figures load, so nothing moves. */
@@ -16,6 +17,21 @@ const DOT = "ml-1.5 inline-block size-2 shrink-0 rounded-full bg-current motion-
 function LinkDot() {
   const { pending } = useLinkStatus();
   return <span aria-hidden="true" className={`${DOT} ${pending ? "" : "invisible"}`} />;
+}
+
+/** A change of the same page. Offline it does nothing and asks to try again (`notice`). */
+function useChange() {
+  const [failed, setFailed] = useState<(() => void) | null>(null);
+  const change = (go: () => void) => {
+    const run = () => {
+      if (!navigator.onLine) return;
+      setFailed(null);
+      go();
+    };
+    if (navigator.onLine) run();
+    else setFailed(() => run);
+  };
+  return { change, notice: failed && <OfflineNotice retry={failed} /> };
 }
 
 /** A link to the same page with another choice. Never prefetched: each address is a server read. */
@@ -39,21 +55,33 @@ export function InPlaceLink({
   /** A public view control's name, for the tap count (issue 1064). */
   "data-view-control"?: string;
 }) {
+  const router = useRouter();
+  const { change, notice } = useChange();
+  const onClick = (event: MouseEvent) => {
+    if (disabled) event.preventDefault();
+    else if (!navigator.onLine) {
+      event.preventDefault();
+      change(() => router.push(href, { scroll: false }));
+    }
+  };
   return (
-    <Link
-      href={href}
-      scroll={false}
-      prefetch={false}
-      aria-label={label}
-      aria-current={current ? "true" : undefined}
-      aria-disabled={disabled || undefined}
-      {...(disabled && { onClick: (e: MouseEvent) => e.preventDefault() })}
-      className={className}
-      {...data}
-    >
-      {children}
-      <LinkDot />
-    </Link>
+    <>
+      <Link
+        href={href}
+        scroll={false}
+        prefetch={false}
+        aria-label={label}
+        aria-current={current ? "true" : undefined}
+        aria-disabled={disabled || undefined}
+        onClick={onClick}
+        className={className}
+        {...data}
+      >
+        {children}
+        <LinkDot />
+      </Link>
+      {notice}
+    </>
   );
 }
 
@@ -87,6 +115,7 @@ export function QueryForm({
   children: ReactNode;
 }) {
   const router = useRouter();
+  const { change, notice } = useChange();
   const form = useRef<HTMLFormElement>(null);
   const [pending, startTransition] = useTransition();
   const wanted = JSON.stringify(values);
@@ -131,15 +160,18 @@ export function QueryForm({
         const [path, anchor] = action.split("#");
         const fields = textFields(event.currentTarget);
         const query = new URLSearchParams(fields);
-        sent.current.set(`${path}?${query}`, fields);
         const href = `${path}?${query}${anchor ? `#${anchor}` : ""}`;
         const { pathname, search, hash } = window.location;
         // The same address again adds no step to Back, as in a browser's own form.
         const go = href === `${pathname}${search}${hash}` ? router.replace : router.push;
-        startTransition(() => go(href, { scroll: false }));
+        change(() => {
+          sent.current.set(`${path}?${query}`, fields);
+          startTransition(() => go(href, { scroll: false }));
+        });
       }}
     >
       {children}
+      {notice}
     </form>
   );
 }
