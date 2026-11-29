@@ -51,4 +51,4 @@
 
 What was missing from the task prompt? Nothing blocked the work. The issue's full comparison (HTTP response, lost connection, killed run) does not fit the budget rule, and the prompt did not say which part to drop.
 
-PR: (added by the orchestrator)
+https://github.com/daniro-san/LAPTracker/pull/1002
