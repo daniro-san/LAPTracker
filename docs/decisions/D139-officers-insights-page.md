@@ -177,4 +177,4 @@ The issue's "74 of 98 at the coin cap" left out the members with no coin count. 
 - Bars: Before and After as usual; the third bar reads "No daily update before the next KvK" with "—" and no bar.
 - Counted line: "Counted over the 1 member in its Start and End reads." (no "who is still with us": no read says who is), and no "Not counted" line.
 - Debrief, when it is the debrief's KvK: "Last KvK, Sat, Nov 7: the alliance lost 40% of its might. No daily update came before the next KvK, so its recovery is not known."
-  PT and FR say the same. Test: `lib/private/insights-kvk.test.ts`, with reads on 6 and 14 Nov and KvKs on 7 and 14 Nov.
+- PT and FR say the same. Test: `lib/private/insights-kvk.test.ts`, with reads on 6 and 14 Nov and KvKs on 7 and 14 Nov.
