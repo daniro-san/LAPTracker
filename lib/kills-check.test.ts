@@ -1,38 +1,30 @@
 // The one-off kills check (D173): the independent SQL against the real reader, what it stores, and every way it
-// must not say `pass`. Invented data on PGlite; after() is captured.
+// must not say `pass`. Invented data on PGlite.
 import type { SQL } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { TEST_ENV, testContext } from "./app-context.test-helpers";
+import { TEST_ENV } from "./app-context.test-helpers";
 import type { Db } from "./db";
 import { openTestDb, truncateAll } from "./db.test-helpers";
-import { killsCheck, killsCheckDue, scheduleKillsCheck } from "./kills-check";
+import { killsCheck } from "./kills-check";
 import { CHECK_LIMITS } from "./kills-check-run";
 import { READINGS } from "./kills-check.test-helpers";
-import { BLUE, BOTH, GREEN, reading, RED, row } from "./kills.test-helpers";
+import { BLUE, GREEN, reading, RED, row } from "./kills.test-helpers";
 import { storeEvent } from "./queries/kills.test-helpers";
-import { runLogs, snapshots } from "./schema";
-
-const afterTasks = vi.hoisted(() => [] as (() => Promise<void>)[]);
-vi.mock("next/server", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("next/server")>()),
-  after: (task: () => Promise<void>) => afterTasks.push(task),
-}));
+import { runLogs } from "./schema";
 
 let db: Db;
 beforeAll(async () => {
   db = await openTestDb();
 });
 beforeEach(async () => {
-  afterTasks.length = 0;
   await truncateAll(db);
 });
 
 // Tue 2026-12-08 10:00 ST, with no event near; the stored events are in January.
 const NOW = new Date("2026-12-08T12:00:00Z");
-const DEPS = { now: () => NOW, env: TEST_ENV };
-const OPEN = { from: "2026-12-07T00:00:00Z", to: "2026-12-09T00:00:00Z" };
+const DEPS = { now: () => NOW, env: TEST_ENV, ends: 9 };
 
 const store = (day = 0, readings = READINGS) =>
   storeEvent(db, { day, expected: [RED, BLUE, GREEN], readings });
@@ -122,6 +114,44 @@ describe("a run that must not pass", () => {
     expect(Object.keys((await onlyRow()).data.mismatches as object)).toEqual(["timeline"]);
   });
 
+  it("finds a player's timeline that only the SQL has", async () => {
+    await store();
+    const without = stepped(async (text, run) => {
+      if (!text.includes("group by l.uid")) return undefined;
+      const read = (await run()) as { rows: { uid: string }[] };
+      return { ...read, rows: read.rows.filter((r) => Number(r.uid) !== 30) };
+    });
+    expect(await killsCheck(without, DEPS)).toBe("mismatch");
+    expect(Object.keys((await onlyRow()).data.mismatches as object)).toEqual(["timeline_missing"]);
+  });
+
+  it("finds a window whose readings the reader gives otherwise", async () => {
+    await store();
+    const failed = stepped(async (text, run) => {
+      if (!text.includes("as found")) return undefined;
+      const read = (await run()) as { rows: { found: { reads: { slot: number | null }[] } }[] };
+      for (const r of read.rows[0]?.found.reads ?? []) if (r.slot !== null) r.slot += 1;
+      return read;
+    });
+    expect(await killsCheck(failed, DEPS)).toBe("mismatch");
+    expect(Object.keys((await onlyRow()).data.mismatches as object)).toContain("reading_slot");
+  });
+
+  it("is not proven when its time ran out on the last answer, though both sides agree", async () => {
+    await store();
+    const clock = vi.spyOn(performance, "now");
+    let asked = 0;
+    const late = stepped(async (text, run) => {
+      if (!text.includes("pg_current_snapshot") || ++asked < 2) return undefined;
+      const read = await run();
+      clock.mockReturnValue(Number.MAX_SAFE_INTEGER);
+      return read;
+    });
+    expect(await killsCheck(late, DEPS)).toBe("not_proven");
+    clock.mockRestore();
+    expect((await onlyRow()).data).toMatchObject({ reason: "timeout", mismatches: {} });
+  });
+
   it("is not proven when the SQL leaves out a type of range", async () => {
     await store();
     const without = stepped(async (text, run) => {
@@ -141,10 +171,65 @@ describe("a run that must not pass", () => {
     await store(0, [reading("start", [row(RED, 0, {})]), reading("end", [row(RED, 240, {})])]);
     expect(await killsCheck(db, DEPS)).toBe("not_proven");
     expect((await onlyRow()).data).toMatchObject({ reason: "nothing_compared", members: 0 });
+    // Something usable, but no two readings to compare.
     await truncateAll(db);
-    await store(0, [reading("start", []), reading("end", [])]);
+    await store(0, [reading("2026-01-01T14:00Z", [row(RED, 60, { 1: 1 })]), reading("end", [])]);
     expect(await killsCheck(db, DEPS)).toBe("not_proven");
-    expect((await onlyRow()).data).toMatchObject({ reason: "nothing_compared", ranges: 0 });
+    expect((await onlyRow()).data).toMatchObject({
+      ...{ reason: "nothing_compared", ranges: 0, nothing_usable: false },
+    });
+  });
+
+  const usedNothing = [READINGS[0] ?? reading("start", []), reading("end", [])];
+
+  it.each([
+    ["the separate SQL finds a usable row", "as usable_rows", { usable_rows: 1 }],
+    ["the separate SQL gives no answer", "as usable_rows", null],
+  ])("can't pass with nothing usable when %s", async (_name, at, answer) => {
+    await store(0, usedNothing);
+    const changed = stepped(async (text) =>
+      text.includes(at) ? { rows: answer ? [answer] : [] } : undefined,
+    );
+    expect(await killsCheck(changed, DEPS)).toBe("not_proven");
+    expect((await onlyRow()).data).toMatchObject({
+      ...{ reason: "nothing_compared", nothing_usable: false },
+    });
+  });
+
+  type Scope = { kinds: [string, number | null, string | null][]; after: unknown; readings: [] };
+  it.each<[string, (s: Scope) => void]>([
+    ["a type of range has no reason", (s) => void (s.kinds[0] = ["whole", null, null])],
+    ["a type of range is left out", (s) => void s.kinds.pop()],
+    ["its End isn't the one it took", (s) => void (s.after = [987_654, "end"])],
+    ["its End isn't one of the readings", (s) => void (s.after = [...[s.after].flat(), "x"])],
+  ])("can't pass with nothing usable when %s", async (_name, change) => {
+    const { ids } = await store(0, usedNothing);
+    const changed = stepped(async (text, run) => {
+      if (!text.includes("'kinds'")) return undefined;
+      const read = (await run()) as { rows: { scope: Scope }[] };
+      const scope = read.rows[0]?.scope;
+      if (!scope) throw new Error("no scope");
+      change(scope);
+      if (Array.isArray(scope.after) && scope.after.length === 3)
+        scope.after = [ids.get("end"), "x"];
+      return read;
+    });
+    expect(await killsCheck(changed, DEPS)).toBe("not_proven");
+    expect((await onlyRow()).data.result).toBe("not_proven");
+  });
+
+  it("can't pass with nothing usable when the reader gives a result, or with a row off the list", async () => {
+    // Between windows this End has its own key, and the reader answers it with no figure at all.
+    const between = [usedNothing[0] ?? reading("start", []), reading("w1-end", [])];
+    await store(0, between);
+    expect(await killsCheck(db, DEPS)).toBe("not_proven");
+    expect((await onlyRow()).data).toMatchObject({
+      ...{ reason: "nothing_compared", nothing_usable: false },
+    });
+    await truncateAll(db);
+    await store(0, [usedNothing[0] ?? reading("start", []), reading("end", [row(99, 60, {})])]);
+    expect(await killsCheck(db, DEPS)).toBe("not_proven");
+    expect((await onlyRow()).data).toMatchObject({ reason: "off_list", off_list: 1 });
   });
 
   it("is not proven with any row of an alliance off the list, stale and failed rows too", async () => {
@@ -222,33 +307,6 @@ describe("a run that must not pass", () => {
     expect((await onlyRow()).data.reason).toBe("not_one_state");
   });
 
-  it("leaves `started` after a crash, never tries that End again, and waits before the next one", async () => {
-    const first = await store(0);
-    const second = await store(1);
-    const crashing = new Proxy(db, {
-      get(t, k) {
-        if (k === "update")
-          return () => {
-            throw new Error("killed");
-          };
-        return Reflect.get(t, k);
-      },
-    });
-    await expect(killsCheck(crashing, DEPS)).rejects.toThrow("killed");
-    expect((await onlyRow()).data).toMatchObject({ result: "not_proven", reason: "started" });
-    // It may still be running, as far as another tick can tell.
-    const minutes = (n: number) => ({ ...DEPS, now: () => new Date(NOW.getTime() + n * 60_000) });
-    expect(await killsCheck(db, minutes(4))).toBe("none");
-    expect([await killsCheck(db, minutes(6)), await killsCheck(db, minutes(6))]).toEqual([
-      "pass",
-      "none",
-    ]);
-    expect((await rowsOf()).map((r) => [r.snapshotId, r.data.reason])).toEqual([
-      [first.ids.get("end"), "started"],
-      [second.ids.get("end"), null],
-    ]);
-  });
-
   it("stores nothing when its claimed row is gone", async () => {
     await store();
     const gone = stepped(async (text) => {
@@ -284,66 +342,5 @@ describe("a run that must not pass", () => {
     const failed = { ...row(RED, 240, { 1: 1 }), error: "HTTP 503" };
     await store(0, [...READINGS.slice(0, 4), reading("end", [failed])]);
     expect(await killsCheck(db, DEPS)).toBe("pass");
-  });
-});
-
-describe("when it runs", () => {
-  it("is off without dates, and never runs outside them or during an event window", () => {
-    expect(killsCheckDue(NOW, TEST_ENV)).toBe(false);
-    expect(killsCheckDue(NOW, TEST_ENV, OPEN)).toBe(true);
-    expect(killsCheckDue(new Date(OPEN.to), TEST_ENV, OPEN)).toBe(false);
-    expect(killsCheckDue(new Date("2026-12-06T23:59:59Z"), TEST_ENV, OPEN)).toBe(false);
-    // Sat 2026-12-12 12:00 ST, inside the KvK.
-    const all = { from: "2026-12-01T00:00:00Z", to: "2027-01-01T00:00:00Z" };
-    expect(killsCheckDue(new Date("2026-12-12T14:00:00Z"), TEST_ENV, all)).toBe(false);
-  });
-
-  it("waits while a reading runs, a stored event is on, or one is about to start", async () => {
-    await store();
-    const soon = new Date(NOW.getTime() + 4 * 60_000);
-    const later = new Date(NOW.getTime() + 3_600_000);
-    const values = { beforeAt: soon, afterAt: later, isTest: true };
-    await storeEvent(db, { day: 5, expected: BOTH, readings: [], values });
-    expect(await killsCheck(db, DEPS)).toBe("none");
-    // Six minutes before it, the check may start; the next one waits for the reading that is running.
-    const at = (now: Date) => ({ ...DEPS, now: () => now });
-    expect(await killsCheck(db, at(new Date(soon.getTime() - 6 * 60_000)))).toBe("pass");
-    await truncateAll(db);
-    const { eventId } = await store();
-    await db.insert(snapshots).values({
-      eventId,
-      phase: "sample",
-      slotAt: NOW,
-      startedAt: new Date(NOW.getTime() - 20_000),
-      status: "running",
-    });
-    expect(await killsCheck(db, DEPS)).toBe("none");
-    expect(await rowsOf()).toEqual([]);
-  });
-
-  it("runs in its own after(), on one connection, and a failure is one fixed code", async () => {
-    const { ctx, clock } = testContext(db);
-    clock.now = NOW;
-    expect(scheduleKillsCheck(ctx)).toBe(false);
-    expect(afterTasks).toEqual([]);
-    await store();
-    const closed = vi.fn(async () => undefined);
-    const openDb = vi.fn<typeof ctx.openDb>(() => ({ db, close: closed }));
-    expect(scheduleKillsCheck({ ...ctx, openDb }, OPEN)).toBe(true);
-    expect(await rowsOf()).toEqual([]);
-    const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
-    await afterTasks[0]?.();
-    expect(openDb.mock.calls[0]?.[0]).toMatchObject({ max: 1, query_timeout: 31_000 });
-    expect(closed).toHaveBeenCalledOnce();
-    expect(info.mock.calls).toEqual([["kills.check", { result: "pass" }]]);
-
-    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
-    const down = () => {
-      throw new Error("postgres://user:secret@host");
-    };
-    expect(scheduleKillsCheck({ ...ctx, openDb: down }, OPEN)).toBe(true);
-    await afterTasks[1]?.();
-    expect(error.mock.calls).toEqual([["kills.check_failed"]]);
-    vi.restoreAllMocks();
   });
 });

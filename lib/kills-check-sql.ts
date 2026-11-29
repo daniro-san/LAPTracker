@@ -165,7 +165,9 @@ export const KILLS_SCOPE_SQL = `select json_build_object(
   ),
   'readings', (
     select coalesce(json_agg(json_build_array(r.key, x.ids, x.lo, x.hi,
-      x.n > 0 and x.n = (select count(*) from expected) and x.hi - x.lo <= 300000)), '[]')
+      x.n > 0 and x.n = (select count(*) from expected) and x.hi - x.lo <= 300000, r.phase,
+      (select trunc(extract(epoch from s.slot_at) * 1000)::bigint from snapshots s where s.id = r.reading)
+    ) order by r.pos), '[]')
     from readings r
     cross join lateral (
       select coalesce(json_agg(u.union_id order by u.union_id), '[]') as ids, count(*) as n,
@@ -174,6 +176,11 @@ export const KILLS_SCOPE_SQL = `select json_build_object(
     ) x
   ),
   'end', (select r.key from closing c join readings r on r.reading = c.last_id),
+  'after', (select json_build_array(r.reading, r.key) from readings r where r.phase = 'after'),
+  'end_failed', exists (
+    select from readings r
+    where r.phase = 'after' and r.reading not in (select u.reading from usable u)
+  ),
   'newest', not exists (
     select from picked p
     join snapshots s on s.event_id = p.event_id and s.window_n > p.window_n and s.status <> 'running'
@@ -189,3 +196,18 @@ export const KILLS_SCOPE_SQL = `select json_build_object(
 export const KILLS_PAIRS_SQL = `select a.event_id, a.window_n, a.reading as from_id, b.reading as to_id
   from readings a
   join readings b on b.event_id = a.event_id and b.window_n = a.window_n and b.pos = a.pos + 1`;
+
+/**
+ * For an End with no planned range: how many usable rows its window's finished samples and After have. It
+ * stands alone and reads the stored tables itself, so a mistake in the plan can't hide a row from it.
+ */
+export const killsUsableSql = (
+  eventId: number,
+  window: number,
+) => `select count(*)::int as usable_rows
+  from events e
+  join snapshots s on s.event_id = e.id
+  join alliance_snapshots a on a.snapshot_id = s.id
+  where e.id = ${eventId} and s.window_n = ${window} and s.phase <> 'before' and s.status <> 'running'
+    and a.union_id = any(e.alliance_ids)
+    and a.error is null and a.is_fresh and a.source_updated_at is not null`;

@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import type { PGlite } from "@electric-sql/pglite";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { TEST_ENV } from "./app-context.test-helpers";
@@ -17,7 +17,7 @@ import { READINGS } from "./kills-check.test-helpers";
 import { BLUE, GREEN, reading, RED, row } from "./kills.test-helpers";
 import { eventKills } from "./queries/kills";
 import { storeEvent } from "./queries/kills.test-helpers";
-import { snapshots } from "./schema";
+import { events, runLogs, snapshots } from "./schema";
 
 const PROOF = readFileSync(join(import.meta.dirname, "../scripts/kills-proof.sql"), "utf8");
 
@@ -37,7 +37,7 @@ async function proof(): Promise<ReportRow[]> {
 const part = (rows: ReportRow[], name: string) => rows.filter((r) => r.part === name);
 const overall = (rows: ReportRow[]) => part(rows, "proof")[0]?.detail;
 
-const DEPS = { now: () => new Date("2026-12-08T12:00:00Z"), env: TEST_ENV };
+const DEPS = { now: () => new Date("2026-12-08T12:00:00Z"), env: TEST_ENV, ends: 9 };
 const store = (day = 0, readings = READINGS) =>
   storeEvent(db, { day, expected: [RED, BLUE, GREEN], readings });
 
@@ -90,6 +90,70 @@ describe("scripts/kills-proof.sql", () => {
     );
     expect(await killsCheck(db, DEPS)).toBe("not_proven");
     expect(overall(await proof())).toMatchObject({ ends: 1, proven: 0, off_list: 1 });
+  });
+
+  it.each([
+    ["never ran", "no reading"],
+    ["is running", "running"],
+  ])("isn't ready while a public window with figures has an End that %s", async (_name, end) => {
+    await store(0);
+    expect(await killsCheck(db, DEPS)).toBe("pass");
+    expect(overall(await proof())).toMatchObject({ ends: 1, proven: 1, no_end: 0, off_list: 0 });
+    const extra = row(99, 60, { 5: 1 });
+    const { eventId } = await storeEvent(db, {
+      day: 1,
+      expected: [RED, BLUE, GREEN],
+      readings: [
+        ...READINGS.slice(0, 2).map((r, i) => (i === 1 ? { ...r, rows: [...r.rows, extra] } : r)),
+        ...(end === "running" ? READINGS.slice(4) : []),
+      ],
+      status: { end: "running" },
+    });
+    expect((await eventKills(db, eventId, "start", "end"))?.to).toBe("2026-01-01T14:00Z");
+    const rows = await proof();
+    expect(overall(rows)).toMatchObject({ ends: 1, proven: 1, no_end: 1, off_list: 1 });
+    expect(part(rows, "no_end")).toEqual([
+      { part: "no_end", item: `${eventId} w1`, detail: { end, off_list: 1 } },
+    ]);
+    // An event that isn't public isn't in it.
+    await db.update(events).set({ visibility: "admin" }).where(eq(events.id, eventId));
+    expect(overall(await proof())).toMatchObject({ no_end: 0, off_list: 0 });
+  });
+
+  it("isn't ready between two windows, while a public event is on", async () => {
+    const hours = (n: number) => new Date(Date.now() + n * 3_600_000);
+    const one = READINGS.map((r) => (r.key === "end" ? { ...r, key: "w1-end" } : r));
+    await storeEvent(db, {
+      day: 0,
+      expected: [RED, BLUE, GREEN],
+      readings: one,
+      values: { beforeAt: hours(-1), afterAt: hours(1) },
+    });
+    expect(overall(await proof())).toMatchObject({ ends: 1, no_end: 0, events_on: 1 });
+    await db.update(events).set({ afterAt: hours(-0.5) });
+    expect(overall(await proof())).toMatchObject({ events_on: 0 });
+  });
+
+  it("counts an End with nothing usable only when the check proved that", async () => {
+    await store(0, [READINGS[0] ?? reading("start", []), reading("end", [])]);
+    expect(await killsCheck(db, DEPS)).toBe("pass");
+    expect(overall(await proof())).toMatchObject({ ends: 1, proven: 1 });
+    // The same row without that proof, or with none of its work done, is not a pass.
+    const set = (change: object) =>
+      db.update(runLogs).set({ data: sql`${runLogs.data} || ${JSON.stringify(change)}::jsonb` });
+    for (const change of [{ nothing_usable: false }, { nothing_usable: true, readings: 0 }]) {
+      await set(change);
+      expect(overall(await proof())).toMatchObject({ ends: 1, proven: 0 });
+    }
+    await truncateAll(db);
+    await store();
+    expect(await killsCheck(db, DEPS)).toBe("pass");
+    for (const name of ["alliances", "members", "timelines"]) {
+      await set({ [name]: 0 });
+      expect(overall(await proof()), name).toMatchObject({ ends: 1, proven: 0 });
+      await set({ [name]: 1 });
+    }
+    expect(overall(await proof())).toMatchObject({ ends: 1, proven: 1 });
   });
 
   it("counts a never-sent member whose kills another stored row has", async () => {

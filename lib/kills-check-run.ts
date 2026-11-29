@@ -6,7 +6,12 @@ import { sql, type SQL } from "drizzle-orm";
 import type { Db } from "./db";
 import type { KillsResult } from "./kills";
 import { KILLS_ANSWER_SQL, KILLS_CALC_SQL } from "./kills-calc-sql";
-import { KILLS_PAIRS_SQL, KILLS_PLAN_SQL, KILLS_SCOPE_SQL } from "./kills-check-sql";
+import {
+  KILLS_PAIRS_SQL,
+  KILLS_PLAN_SQL,
+  KILLS_SCOPE_SQL,
+  killsUsableSql,
+} from "./kills-check-sql";
 import {
   compareAnswers,
   compareReadings,
@@ -23,11 +28,12 @@ import {
   type KillsTotals,
   playerEventKills,
   windowTimelines,
+  type KillsReadings,
 } from "./queries/kills";
 import type { KillsCheckEnd } from "./repo/kills-checks";
 
 export const CHECK_LIMITS = {
-  ms: 30_000,
+  ms: 120_000,
   /** 12 for each of at most 8 ranges, and 13 around them. */
   statements: 120,
   /** Stored kills values in the window: the biggest event expected has about 52,000. */
@@ -70,6 +76,10 @@ export interface Counts {
   ranges: number;
   /** For each type of range, whether it was compared, or the SQL's reason why it doesn't exist. */
   range_types: Record<string, RangeType>;
+  /** The window's readings that both sides have. */
+  readings: number;
+  /** Proved, not assumed: no range could be compared, because no sample and no End has a usable row. */
+  nothing_usable: boolean;
   alliances: number;
   members: number;
   totals: number;
@@ -100,6 +110,8 @@ export const noCounts = (): Counts => ({
       ...["whole", "before_noon", "noon_to_two", "after_noon", "incomplete", "one_step", "other"],
     ].map((kind) => [kind, { state: "not_proven", reason: null }]),
   ),
+  readings: 0,
+  nothing_usable: false,
   alliances: 0,
   members: 0,
   totals: 0,
@@ -321,6 +333,26 @@ function markTypes({ counts }: Run, scope: SqlScope, n: number) {
     if (plan === n) counts.range_types[kind] = { state: "compared", reason: null };
 }
 
+/**
+ * With no planned range: whether that is because nothing is usable. The separate SQL finds no usable row in
+ * any sample or After, the reader gives no result for Start → End, and the End taken is one of the readings
+ * both sides have. Anything else leaves it unproven.
+ */
+async function proveNothing({ db, end, counts }: Run, scope: SqlScope, info: KillsReadings) {
+  const { rows } = await stopping("sql_failed", () =>
+    db.execute<{ usable_rows: number }>(sql.raw(killsUsableSql(end.eventId, end.window))),
+  );
+  const [afterId, afterKey] = scope.after ?? [];
+  const ours = info.readings.find((r) => r.key === afterKey);
+  const taken = afterId === end.snapshotId && ours?.kind === "after" && ours.window === end.window;
+  if (!taken || rows[0]?.usable_rows !== 0) return;
+  const start = end.window === 1 ? "start" : `w${end.window}-start`;
+  const result = await stopping("reader_failed", () =>
+    eventKills(db, end.eventId, start, ours.key),
+  );
+  counts.nothing_usable = result === null;
+}
+
 async function comparePlan(run: Run, scope: SqlScope) {
   const { db, end, counts } = run;
   const info = await stopping("reader_failed", () => killsReadings(db, end.eventId));
@@ -329,6 +361,9 @@ async function comparePlan(run: Run, scope: SqlScope) {
   );
   if (!info || !timelines) throw new Stop("reader_failed");
   addAll(counts.mismatches, compareReadings(scope, info, end.window));
+  const keys = new Set(info.readings.filter((r) => r.window === end.window).map((r) => r.key));
+  counts.readings = scope.readings.filter((r) => keys.has(String(r[0]))).length;
+  if (scope.plan.length === 0) await proveNothing(run, scope, info);
   const plan = scope.plan.map(([, from, to]) => ({ from, to }));
   const totals = await stopping("reader_failed", () => killsTotals(db, end.eventId, plan));
   for (const [i, [n, from, to]] of scope.plan.entries()) {
@@ -385,4 +420,6 @@ export async function compareEnd(
     },
     { isolationLevel: "repeatable read", accessMode: "read only" },
   );
+  // The last answer can arrive late: a timeout is never a pass.
+  if (performance.now() > deadline) throw new Stop("timeout");
 }

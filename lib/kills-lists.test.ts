@@ -7,6 +7,7 @@ import {
   BLUE,
   BOTH,
   every15,
+  GREEN,
   member,
   MIN,
   reading,
@@ -25,6 +26,57 @@ describe("orders, places and lists", () => {
       [2, [1, 1]],
       [9, null],
     ]);
+  });
+
+  it("without places, orders alliances by tag, then id, with the newest label of their own", () => {
+    // GREEN isn't read at the second reading, so there are no places. BLUE's tag changed.
+    const readings = [
+      reading(slot(0), [
+        row(RED, 0, { 1: 0 }, "ZED"),
+        row(BLUE, 0, { 2: 0 }, "OLD"),
+        row(GREEN, 0, {}, "AAA"),
+      ]),
+      reading(slot(1), [row(RED, 15, { 1: 90 }, "ZED"), row(BLUE, 15, { 2: 1 }, "NEW")]),
+    ];
+    const result = between(readings, [RED, BLUE, GREEN], slot(0), slot(1));
+    expect(result.comparable).toBe(false);
+    // The labels given (T1, T2, T3) are only for an alliance with no row of its own.
+    expect(result.alliances.map((a) => [a.unionId, a.tag])).toEqual([
+      [GREEN, "AAA"],
+      [BLUE, "NEW"],
+      [RED, "ZED"],
+    ]);
+  });
+
+  it("adds up the five highest gains of an alliance, not the sixth", () => {
+    const gains = { 1: 1, 2: 10, 3: 100, 4: 1_000, 5: 10_000, 6: 100_000 };
+    const none = Object.fromEntries(Object.keys(gains).map((uid) => [uid, 0]));
+    const readings = every15([none], [gains]);
+    const result = between(readings, [RED], slot(0), slot(1));
+    expect(result.alliances[0]).toMatchObject({ gain: 111_111, top5: 111_110 });
+  });
+
+  it("gives a switcher's times from the alliance they were in at each reading", () => {
+    const readings = [
+      reading(slot(0), [row(RED, 0, { 1: 5 }), row(BLUE, 1, { 2: 0 })]),
+      reading(slot(1), [row(RED, 62, {}), row(BLUE, 60, { 1: 9, 2: 3 })]),
+    ];
+    const own = ownMembers(between(readings, BOTH, slot(0), slot(1)), BLUE);
+    expect(own.members.map((m) => [m.uid, m.fromAt, m.toAt])).toEqual([
+      [1, 0, 60 * MIN],
+      [2, MIN, 60 * MIN],
+    ]);
+  });
+
+  it("rounds a step's minutes to the nearest one", () => {
+    const steps = [1.4, 1.5, 1.6].map((at) => {
+      const readings = [
+        reading(slot(0), [row(RED, 0, { 1: 5 })]),
+        reading(slot(1), [row(RED, at, { 1: 9 })]),
+      ];
+      return playerSteps({ uid: 1, expected: [RED], readings, shown: [slot(0), slot(1)] });
+    });
+    expect(steps.map((s) => s[0]?.minutes)).toEqual([1, 2, 2]);
   });
 
   it("orders by place, then tag or name; without places, by alliance, then gain inside it", () => {

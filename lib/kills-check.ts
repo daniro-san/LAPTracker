@@ -1,16 +1,19 @@
 // The one-off check of kills gained (D173, issue 929, part V2): before any page uses the new figures, the real
 // readers run in production on stored public events, and their answers are compared with an independent SQL's
 // in memory (lib/kills-check-run.ts). Off until KILLS_CHECK_WINDOW has dates.
-// - When: in its own `after`, only on a tick that opened the database anyway, never during an event window or a
-//   reading. Each tick takes at most one window's finished End, once per version and End (a crash included).
+// - When: in its own `after`, only on a tick that opened the database anyway, Monday to Friday in server time,
+//   never during an event window, a reading, the daily read or a squads queue. Each tick takes at most one
+//   window's finished End, once per version and End (a crash included), and no more Ends than the release
+//   allows. A crash, a timeout or a check over 90 s stops every End until the version changes.
 // - What: the window's readings; and on the ranges KILLS_PLAN_SQL picks (at most 8) every alliance, member,
 //   status, figure, place and list order, the totals, and every player's timeline. Both sides read one
 //   database state: the readers run inside this check's read-only repeatable-read transaction.
 // - What it stores: one `kills.check` row in run_logs, with counts, fixed codes, the code version, and the id,
 //   state and finish time of each reading it used. Never a figure, a name, a player's uid, a tag, a digest or
-//   an error's text. `pass` means the two agree on everything that must be checked, also on an incomplete End.
+//   an error's text. `pass` means the two agree on everything that must be checked, also on an incomplete End;
+//   with nothing at all to compare, only when that is proved (`nothing_usable`).
 //   A difference is `mismatch`; a missing or empty check, or a row off the event's list, is `not_proven`.
-// - Cost: no upstream call, cache or secret. It stops at 30 s, 120 statements, 120,000 stored values or a 1 MB
+// - Cost: no upstream call, cache or secret. It stops at 120 s, 120 statements, 120,000 stored values or a 1 MB
 //   result, and at the first failure.
 // REMOVE (PR G): this file, lib/kills-check-run.ts, lib/kills-check-sql.ts, lib/kills-calc-sql.ts,
 // lib/kills-steps-sql.ts, lib/kills-compare.ts, lib/repo/kills-checks.ts, scripts/kills-proof.sql, `windowTimelines` in
@@ -33,22 +36,43 @@ import {
 } from "./kills-check-run";
 import { redact } from "./redact";
 import { claimKillsCheck, finishKillsCheck, type KillsCheckEnd } from "./repo/kills-checks";
-import { inEventWindow, type ScheduleConfig } from "./schedule";
+import { dailyReadDue, inEventWindow, serverWeekday, type ScheduleConfig } from "./schedule";
 
 /** Raise it to check every End again: after any change to a rule, a query, or how rows are saved. */
-export const KILLS_CHECK_VERSION = 1;
+export const KILLS_CHECK_VERSION = 2;
 
-/** When the check may run, as UTC instants (`2026-12-08T10:00:00Z`). Null: it is off. Set by the release. */
-export const KILLS_CHECK_WINDOW: { from: string; to: string } | null = null;
+/**
+ * When the check may run, as UTC instants (`2026-12-08T10:00:00Z`), and how many Ends this version may check
+ * in all: 1 first, then the rest once that one was looked at. Null: it is off. Set by the release.
+ */
+export const KILLS_CHECK_WINDOW: { from: string; to: string; ends: number } | null = null;
 
 /** No check starts this close to an event, or this soon after one that hasn't finished. */
 const QUIET_MS = 5 * 60_000;
 
-/** Every type of range was compared or doesn't exist, and something was compared at all. */
+/** A row that still says `started` can be another tick's running check: twice the tick's maxDuration, 300 s,
+ * so that two servers' clocks can't make it look finished. */
+const BUSY_MS = 10 * 60_000;
+
+/** A check that took longer stops the rest: someone has to decide again. */
+const SLOW_MS = 90_000;
+
+/**
+ * The tick stops waiting for a check this long after it began, whatever its connection does. `query_timeout`
+ * can't do it: it has to allow one statement all of CHECK_LIMITS.ms, and the rollback waits for it again.
+ */
+const ABANDON_MS = CHECK_LIMITS.ms + 10_000;
+
+/** Every type of range was compared or doesn't exist, and something was compared at all, or it is proved that
+ * nothing could be. */
 function coverage(counts: Counts): Reason | null {
+  const types = Object.values(counts.range_types);
+  if (counts.nothing_usable) {
+    const none = types.every((t) => t.state === "does_not_exist" && t.reason !== null);
+    return none && counts.readings > 0 ? null : "incomplete_coverage";
+  }
   const compared = [counts.ranges, counts.alliances, counts.members, counts.timelines];
   if (Math.min(...compared) === 0) return "nothing_compared";
-  const types = Object.values(counts.range_types);
   const missing = types.some((t) => t.state === "not_proven");
   return missing || counts.ranges < counts.ranges_planned ? "incomplete_coverage" : null;
 }
@@ -68,6 +92,8 @@ function verdict(counts: Counts, stopped: Reason | null) {
 export interface KillsCheckDeps {
   now: () => Date;
   env: Pick<ScheduleConfig, "SNAPSHOT_WINDOW_MIN"> & Pick<Env, "VERCEL_GIT_COMMIT_SHA">;
+  /** KILLS_CHECK_WINDOW's. */
+  ends: number;
 }
 
 /** Checks the next End, if any: "none" when there is nothing to do, else what its row now says. */
@@ -84,8 +110,10 @@ export async function killsCheck(
   });
   const rules = {
     version: KILLS_CHECK_VERSION,
+    ends: deps.ends,
     quietMs: QUIET_MS,
-    busyMs: QUIET_MS,
+    busyMs: BUSY_MS,
+    slowMs: SLOW_MS,
     windowMs: deps.env.SNAPSHOT_WINDOW_MIN * 60_000,
   };
   const claim = await claimKillsCheck(db, deps.now(), rules, (end) => ({
@@ -111,14 +139,40 @@ export async function killsCheck(
   return saved ? outcome.result : "row_gone";
 }
 
-/** Whether the check may run now: inside its dates and outside every event window. */
+/** Whether the check may start now: inside its dates and, until it ends, on a weekday in server time and
+ * outside every event window and the daily read's. */
 export function killsCheckDue(
   now: Date,
   env: ScheduleConfig,
   window: typeof KILLS_CHECK_WINDOW = KILLS_CHECK_WINDOW,
 ): boolean {
   if (!window || now < new Date(window.from) || now >= new Date(window.to)) return false;
-  return !inEventWindow(now, env);
+  // When it starts, and when the tick stops waiting for it.
+  return [now, new Date(now.getTime() + ABANDON_MS)].every((at) => {
+    const day = serverWeekday(at, env);
+    return day >= 1 && day <= 5 && !inEventWindow(at, env) && dailyReadDue(at, env) === null;
+  });
+}
+
+/** The check on its own connection. */
+async function runKillsCheck(ctx: AppContext, ends: number): Promise<void> {
+  try {
+    const { db, close } = ctx.openDb({
+      max: 1,
+      connectionTimeoutMillis: 5_000,
+      query_timeout: CHECK_LIMITS.ms + 1_000,
+    });
+    try {
+      console.info("kills.check", {
+        result: await killsCheck(db, { now: ctx.now, env: ctx.env, ends }),
+      });
+    } finally {
+      await close();
+    }
+  } catch {
+    // A code only: an error's text can quote a query's values. The claimed row still says `started`.
+    console.error("kills.check_failed");
+  }
 }
 
 /**
@@ -129,23 +183,19 @@ export function scheduleKillsCheck(
   ctx: AppContext,
   window: typeof KILLS_CHECK_WINDOW = KILLS_CHECK_WINDOW,
 ): boolean {
-  if (!killsCheckDue(ctx.now(), ctx.env, window)) return false;
+  if (!window || !killsCheckDue(ctx.now(), ctx.env, window)) return false;
   after(async () => {
-    try {
-      const { db, close } = ctx.openDb({
-        max: 1,
-        connectionTimeoutMillis: 5_000,
-        query_timeout: CHECK_LIMITS.ms + 1_000,
-      });
-      try {
-        console.info("kills.check", { result: await killsCheck(db, ctx) });
-      } finally {
-        await close();
-      }
-    } catch {
-      // A code only: an error's text can quote a query's values. The claimed row still says `started`.
-      console.error("kills.check_failed");
-    }
+    let timer: NodeJS.Timeout | undefined;
+    const abandoned = new Promise<void>((resolve) => {
+      timer = setTimeout(() => {
+        // Its row says `started` unless it still ends by itself. If it hadn't finished comparing in time,
+        // it can only be `timeout`.
+        console.error("kills.check_abandoned");
+        resolve();
+      }, ABANDON_MS);
+    });
+    await Promise.race([runKillsCheck(ctx, window.ends), abandoned]);
+    clearTimeout(timer);
   });
   return true;
 }

@@ -7,10 +7,10 @@ import type { Db } from "./db";
 import { openTestDb, truncateAll } from "./db.test-helpers";
 import type { KillsResult } from "./kills";
 import { bothSides, READINGS } from "./kills-check.test-helpers";
-import { compareAnswers, type SqlAnswer } from "./kills-compare";
+import { compareAnswers, compareReadings, type SqlAnswer, type SqlScope } from "./kills-compare";
 import { world } from "./kills-worlds.test-helpers";
 import { BLUE, GREEN, reading, RED, row } from "./kills.test-helpers";
-import type { KillsTotals } from "./queries/kills";
+import type { KillsReadings, KillsTotals } from "./queries/kills";
 import { storeEvent } from "./queries/kills.test-helpers";
 
 let db: Db;
@@ -68,6 +68,23 @@ describe("the independent SQL", () => {
     expect(compareAnswers(answer, result, totals)).toEqual({});
     const nine = answer.members.find((m) => m[0] === 9);
     expect(nine?.slice(0, 5)).toEqual([9, [fresh], [RED, BLUE], "two_lists", null]);
+  });
+
+  it("limits a gain from before a removed row's time, when only that row is so early", async () => {
+    // BLUE's To row, at minute 8, has no newer data; it also lists member 9, at 4 kills.
+    const { eventId } = await storeEvent(db, {
+      day: 0,
+      expected: [RED, BLUE],
+      readings: [
+        reading("start", [row(RED, 10, { 9: 5 }), row(BLUE, 10, { 2: 1 })]),
+        reading("end", [row(RED, 25, { 9: 9 }), row(BLUE, 8, { 2: 1, 9: 4 })]),
+      ],
+    });
+    const { answer, result, totals } = await bothSides(db, eventId, 1);
+    expect(compareAnswers(answer, result, totals)).toEqual({});
+    // 9 − 4, not 9 − 5.
+    const nine = answer.members.find((m) => m[0] === 9);
+    expect(nine?.slice(3, 6)).toEqual(["two_lists", null, 5]);
   });
 
   it("agrees on every reason, and ranks no switcher in an own list of another range", async () => {
@@ -191,6 +208,29 @@ describe("the comparison finds every kind of difference", () => {
       (s) => ({ result: { ...s.result, alliances: s.result.alliances.toReversed() } }),
     ],
     ["bad_gain", (s) => firstMember(s, { gain: -987_654 })],
+    [
+      "member_gain",
+      (s) => ({
+        result: {
+          ...s.result,
+          members: s.result.members.map((m) => ({ ...m, gain: m.gain ?? 0 })),
+        },
+      }),
+    ],
+    [
+      "own_order",
+      (s) => ({
+        answer: {
+          ...s.answer,
+          own: s.answer.own.map((r) => [...r.slice(0, 3), ...r.slice(3).map((x) => -Number(x))]),
+        },
+      }),
+    ],
+    ["totals_reason", (s) => ({ totals: { ...s.totals, why: ["overlap"] } })],
+    [
+      "totals_server",
+      (s) => ({ totals: { ...s.totals, server: { ...s.totals.server, gain: 987_654 } } }),
+    ],
   ];
 
   it.each(cases)("%s", async (code, change) => {
@@ -206,5 +246,49 @@ describe("the comparison finds every kind of difference", () => {
     expect(found[code]).toBeGreaterThan(0);
     // Codes and counts only: the changed value, and any name, stays out.
     expect(JSON.stringify(found)).not.toMatch(/987654|Member/);
+  });
+});
+
+describe("the comparison of readings", () => {
+  const scope: SqlScope = {
+    ...{ kinds: [], plan: [], off_list: 0, snapshots: [], newest: true, matchup: false },
+    ...{ end: "end", end_failed: false, after: [3, "end"] },
+    readings: [
+      ["start", [RED], 5, 5, true, "before", null],
+      ["2026-01-01T14:00Z", [RED], 60, 60, true, "sample", 7_200],
+      ["end", [RED], 90, 90, true, "after", null],
+    ],
+  };
+  const info: KillsReadings = {
+    ...{ expected: [RED], complete: ["start", "2026-01-01T14:00Z", "end"], end: "end" },
+    ...{ endFailed: false, unfinished: [], windows: [] },
+    readings: [
+      { key: "start", kind: "before", window: 1, slotAt: null, at: [5, 5], usable: [RED] },
+      ...[
+        { key: "2026-01-01T14:00Z", kind: "sample" as const, window: 1, slotAt: 7_200 },
+        { key: "end", kind: "after" as const, window: 1, slotAt: null },
+      ].map((r, i) => ({ ...r, at: [60 + 30 * i, 60 + 30 * i] as const, usable: [RED] })),
+    ],
+  };
+  const sample = (change: object) => ({
+    readings: info.readings.map((r) => (r.kind === "sample" ? { ...r, ...change } : r)),
+  });
+  const cases: [code: string, change: Partial<KillsReadings>][] = [
+    ["reading_rows", sample({ usable: [BLUE] })],
+    ["reading_time", sample({ at: [60, 61] })],
+    ["reading_kind", sample({ kind: "after" })],
+    ["reading_slot", sample({ slotAt: 8_100 })],
+    ["reading_slot", sample({ slotAt: null })],
+    ["reading_order", { readings: info.readings.toReversed() }],
+    ["reading_missing", { readings: info.readings.slice(1) }],
+    ["reading_extra", sample({ key: "2026-01-01T15:00Z" })],
+    ["complete", { complete: [] }],
+    ["end", { end: "2026-01-01T14:00Z" }],
+    ["end_failed", { endFailed: true }],
+  ];
+
+  it.each(cases)("finds %s", (code, change) => {
+    expect(compareReadings(scope, info, 1)).toEqual({});
+    expect(compareReadings(scope, { ...info, ...change }, 1)[code]).toBeGreaterThan(0);
   });
 });

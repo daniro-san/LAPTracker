@@ -1,11 +1,19 @@
 // The rows the kills reader (D173) uses, where using a wrong one could hide a wrong value. Invented data, PGlite.
+import { eq } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
+import { memoryPublicCache } from "../app-context.test-helpers";
 import type { Db } from "../db";
 import { openTestDb, truncateAll } from "../db.test-helpers";
 import { between, BLUE, BOTH, member, reading, RED, row, slot } from "../kills.test-helpers";
-import { eventWindows, snapshots } from "../schema";
-import { eventKills, killsReadings, killsTotals, playerEventKills } from "./kills";
+import { allianceSnapshots, eventWindows, snapshots } from "../schema";
+import {
+  cachedEventKills,
+  eventKills,
+  killsReadings,
+  killsTotals,
+  playerEventKills,
+} from "./kills";
 import { storeEvent } from "./kills.test-helpers";
 
 let db: Db;
@@ -94,6 +102,23 @@ describe("what can't hide a wrong value", () => {
   });
 });
 
+describe("the newest window", () => {
+  it("never uses another window's reading, even before its own first usable row", async () => {
+    const { eventId } = await storeEvent(db, {
+      day: 0,
+      expected: [RED],
+      readings: [
+        reading("start", [row(RED, 0, { 1: 1 })]),
+        reading(slot(1), [row(RED, 15, { 1: 4 })]),
+        reading("w1-end", [row(RED, 30, { 1: 8 })]),
+        reading("w2-start", [], 2),
+      ],
+    });
+    expect(await killsReadings(db, eventId)).toMatchObject({ end: null, endFailed: false });
+    expect(await eventKills(db, eventId, "start", "end")).toBeNull();
+  });
+});
+
 describe("what the reader says about time", () => {
   const readings = [
     reading("start", [row(RED, 0, { 1: 1 }), row(BLUE, 4, { 2: 0 })]),
@@ -148,5 +173,51 @@ describe("what the reader says about time", () => {
     expect(totals).toMatchObject({ why: result.why, server: result.server });
     expect(result.server).toEqual({ gain: null, alliances: 2, expected: 2 });
     expect(found(totals).alliances.map((a) => a.gain)).toEqual([7, 5]);
+  });
+});
+
+describe("the cache", () => {
+  const readings = [
+    reading("start", [row(RED, 0, { 1: 0 }), row(BLUE, 0, { 2: 0 })]),
+    reading(slot(1), [row(RED, 60, { 1: 5 }), row(BLUE, 60, { 2: 5 })]),
+    reading("end", [row(RED, 120, { 1: 90 }), row(BLUE, 120, { 2: 9 })]),
+  ];
+
+  it.each(["is being read again", "has no usable row any more"])(
+    "keeps no sample as the End when its readings are older and the End %s",
+    async (change) => {
+      const { eventId, ids } = await storeEvent(db, { day: 0, expected: BOTH, readings });
+      const cache = memoryPublicCache();
+      const ask = (to: string) => cachedEventKills(cache, (read) => read(db), eventId, "start", to);
+      const id = ids.get("end") ?? -1;
+      const set = (off: boolean) =>
+        change === "is being read again"
+          ? db
+              .update(snapshots)
+              .set({ status: off ? "running" : "complete" })
+              .where(eq(snapshots.id, id))
+          : db
+              .update(allianceSnapshots)
+              .set({ isFresh: !off })
+              .where(eq(allianceSnapshots.snapshotId, id));
+      // The cache has the readings, and the End isn't a reading when its figures are asked for.
+      expect((await ask(slot(1)))?.server.gain).toBe(10);
+      await set(true);
+      expect((await eventKills(db, eventId, "start", "end"))?.to).toBe(slot(1));
+      expect(await ask("end")).toBeNull();
+      await set(false);
+      expect(await ask("end")).toMatchObject({ to: "end", server: { gain: 99 } });
+    },
+  );
+
+  it("keeps a range with another From apart", async () => {
+    const { eventId } = await storeEvent(db, { day: 0, expected: BOTH, readings });
+    const cache = memoryPublicCache();
+    const gains = [];
+    for (const from of ["start", slot(1)])
+      gains.push(
+        (await cachedEventKills(cache, (read) => read(db), eventId, from, "end"))?.server.gain,
+      );
+    expect(gains).toEqual([99, 89]);
   });
 });

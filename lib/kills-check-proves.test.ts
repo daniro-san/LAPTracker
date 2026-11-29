@@ -6,12 +6,13 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { TEST_ENV } from "./app-context.test-helpers";
 import type { Db } from "./db";
 import { openTestDb, truncateAll } from "./db.test-helpers";
-import { killsCheck } from "./kills-check";
+import { KILLS_CHECK_VERSION, killsCheck } from "./kills-check";
 import { KILLS_PLAN_SQL } from "./kills-check-sql";
 import { READINGS, SECRET_KILLS } from "./kills-check.test-helpers";
 import { BLUE, BOTH, GREEN, reading, RED, row } from "./kills.test-helpers";
 import { storeEvent } from "./queries/kills.test-helpers";
-import { runLogs, snapshots } from "./schema";
+import { events, runLogs, snapshots } from "./schema";
+import { kvkOpponents } from "./schema-kvk";
 
 let db: Db;
 beforeAll(async () => {
@@ -23,7 +24,7 @@ beforeEach(async () => {
 
 // Tue 2026-12-08 10:00 ST, with no event near; the stored events are in January.
 const NOW = new Date("2026-12-08T12:00:00Z");
-const DEPS = { now: () => NOW, env: TEST_ENV };
+const DEPS = { now: () => NOW, env: TEST_ENV, ends: 9 };
 
 const store = (day = 0, readings = READINGS) =>
   storeEvent(db, { day, expected: [RED, BLUE, GREEN], readings });
@@ -48,7 +49,8 @@ describe("a run that proves the reader", () => {
     expect(await killsCheck(db, DEPS)).toBe("pass");
     const { snapshotId, code, level, data } = await onlyRow();
     expect([snapshotId, code, level]).toEqual([ids.get("end"), "kills.check", "info"]);
-    expect(data).toMatchObject({ version: 1, result: "pass", reason: null, mismatches: {} });
+    expect(data).toMatchObject({ result: "pass", reason: null, mismatches: {} });
+    expect(data).toMatchObject({ version: KILLS_CHECK_VERSION, readings: READINGS.length });
     expect(data.off_list).toBe(0);
     expect(data.ranges).toBe(data.ranges_planned);
     expect(data.alliances).toBe(3 * Number(data.ranges));
@@ -67,7 +69,8 @@ describe("a run that proves the reader", () => {
     // Nothing but these fields, and every value a number, a fixed code or a map of counts.
     expect(Object.keys(data).sort()).toEqual([
       ...["alliances", "code_version", "duration_ms", "end_finished_at", "hidden", "members"],
-      ...["mismatches", "off_list", "range_types", "ranges", "ranges_planned", "reason"],
+      ...["mismatches", "nothing_usable", "off_list", "range_types", "ranges", "ranges_planned"],
+      ...["readings", "reason"],
       ...["reasons", "result", "result_bytes", "snapshots", "statements", "statuses", "steps"],
       ...["timelines", "timelines_read", "totals", "values", "version"],
     ]);
@@ -183,6 +186,70 @@ describe("a run that proves the reader", () => {
       whole: { state: "does_not_exist", reason: "no_start" },
       after_noon: { state: "compared", reason: null },
     });
+  });
+
+  it("proves an End with nothing usable in any sample or End, and says so", async () => {
+    const start = READINGS.slice(0, 1);
+    const failed = { ...row(RED, 240, { 1: 1 }), error: "HTTP 503" };
+    const ends = [[], [failed], [{ ...row(RED, 240, { 1: 1 }), isFresh: false }]];
+    for (const rows of ends)
+      for (const readings of [start, []]) {
+        await truncateAll(db);
+        await store(0, [...readings, reading("2026-01-01T15:00Z", []), reading("end", rows)]);
+        expect(await killsCheck(db, DEPS)).toBe("pass");
+        const { data } = await onlyRow();
+        expect(data).toMatchObject({
+          ...{ nothing_usable: true, readings: readings.length + 2, ranges: 0, mismatches: {} },
+        });
+        const types = Object.values(data.range_types as Record<string, object>);
+        expect(types).toHaveLength(7);
+        for (const type of types)
+          expect(type).toEqual({ state: "does_not_exist", reason: expect.any(String) });
+      }
+  });
+
+  it("counts our side's hidden total of a matchup, on Start → End only", async () => {
+    const { eventId } = await storeEvent(db, {
+      day: 0,
+      expected: BOTH,
+      readings: [
+        reading("start", [row(RED, 0, { 1: 1 }), row(BLUE, 4, { 2: 1 })]),
+        reading("2026-01-01T15:00Z", [row(RED, 10, { 1: 4 }), row(BLUE, 14, { 2: 9 })]),
+        reading("2026-01-01T15:15Z", [row(RED, 12, { 1: 4 }), row(BLUE, 16, { 2: 9 })]),
+        reading("end", [row(RED, 14, { 1: 6 }), row(BLUE, 18, { 2: 9 })]),
+      ],
+    });
+    const [event] = await db.select().from(events);
+    if (event?.id !== eventId) throw new Error("no event");
+    await db.insert(kvkOpponents).values({ eventAt: event.eventAtUtc, server: 1 });
+    expect(await killsCheck(db, DEPS)).toBe("pass");
+    // 10 of 18 minutes are shared. The step between the two samples is hidden too, but isn't Start → End.
+    expect((await onlyRow()).data.hidden).toMatchObject({
+      ...{ server: 2, matchup: 1, matchup_overlap_only: 1 },
+    });
+  });
+
+  it("plans a second reading with another missing alliance, with no null anywhere", async () => {
+    const all = (at: number) => [row(RED, at, { 1: at }), row(BLUE, at, { 2: at })];
+    const { eventId } = await storeEvent(db, {
+      day: 0,
+      expected: BOTH,
+      readings: [
+        reading("start", all(0)),
+        reading("2026-01-01T15:00Z", all(60).slice(1)),
+        reading("2026-01-01T15:15Z", all(75).slice(0, 1)),
+        reading("end", all(120)),
+      ],
+    });
+    const plan = await db.execute<{ kind: string; from_key: string }>(
+      sql.raw(
+        `with picked(event_id, window_n) as (values (${eventId}, 1)), ${KILLS_PLAN_SQL} select * from plan order by n`,
+      ),
+    );
+    expect(plan.rows.map((r) => [r.kind, r.from_key])).toContainEqual([
+      "other",
+      "2026-01-01T15:15Z",
+    ]);
   });
 
   it("plans Start → End, the noon ranges, two different missing readings and one step", async () => {

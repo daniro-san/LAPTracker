@@ -22,6 +22,9 @@ export interface SqlScope {
   snapshots: [id: number, status: string, finishedAt: number | null][];
   readings: Row[];
   end: string | null;
+  /** The window's finished After, usable or not: its id and key. */
+  after: [id: number, key: string] | null;
+  end_failed: boolean;
   newest: boolean;
   matchup: boolean;
 }
@@ -191,17 +194,27 @@ export function compareAnswers(
   return found;
 }
 
-const READING = ["reading", "reading_rows", "reading_time", "reading_time", "complete"] as const;
+const READING = [
+  ...["reading", "reading_rows", "reading_time", "reading_time", "complete"],
+  ...["reading_kind", "reading_slot"],
+] as const;
 
-/** The window's readings as the reader gives them, and its End when no later window has begun. */
+/** The window's readings as the reader gives them, in order; and what `end` means and whether the End failed
+ * when no later window has begun. */
 export function compareReadings(sql: SqlScope, info: KillsReadings, window: number): Mismatches {
   const found: Mismatches = {};
   const own = info.readings.filter((r) => r.window === window);
-  const rows = own.map(({ key, usable, at }) => {
-    return [key, usable, at?.[0] ?? null, at?.[1] ?? null, info.complete.includes(key)];
+  const rows = own.map(({ key, usable, at, kind, slotAt }) => {
+    const complete = info.complete.includes(key);
+    return [key, usable, at?.[0] ?? null, at?.[1] ?? null, complete, kind, slotAt];
   });
   compareRows(found, READING, sql.readings, rows);
-  if (sql.newest) add(found, "end", sql.end === info.end ? 0 : 1);
+  const keysOf = (list: Row[]) => list.map((r) => r[0]);
+  add(found, "reading_order", same(keysOf(sql.readings), keysOf(rows)) ? 0 : 1);
+  if (sql.newest) {
+    add(found, "end", sql.end === info.end ? 0 : 1);
+    add(found, "end_failed", sql.end_failed === info.endFailed ? 0 : 1);
+  }
   return found;
 }
 

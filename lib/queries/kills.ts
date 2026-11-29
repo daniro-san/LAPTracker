@@ -116,6 +116,15 @@ function rangeOf<T extends Ranged>(
 const rangeIn = (index: Index, from: string, to: string) =>
   rangeOf({ readings: index.readings, end: endOf(index.readings).end }, from, to);
 
+/** The two readings these stored keys name: `end` is only the End itself, never a sample in its place, and
+ * the End is not a reading without a usable row (D173). */
+const exactRangeIn = ({ readings }: Index, from: string, to: string) =>
+  rangeOf(
+    { readings: readings.filter((r) => r.key !== "end" || r.rows.length > 0), end: "end" },
+    from,
+    to,
+  );
+
 /** A reading with the members `membersOf` gives each row. */
 const withMembers = (
   { key, window, rows }: Found,
@@ -160,9 +169,15 @@ function rowsNeeded(index: Index, range: { from: Found; to: Found }): number[] {
 }
 
 /** Three selects: the result, and the index and history it came from; null for a range that isn't one. */
-async function readResult(tx: Tx, eventId: number, from: string, to: string) {
+async function readResult(
+  tx: Tx,
+  eventId: number,
+  from: string,
+  to: string,
+  rangeFor: typeof rangeIn = rangeIn,
+) {
   const index = await readIndex(tx, eventId);
-  const range = index && rangeIn(index, from, to);
+  const range = index && rangeFor(index, from, to);
   if (!index || !range) return null;
   const members = await readMembers(tx, rowsNeeded(index, range));
   const own = index.readings.filter((r) => r.window === range.from.window);
@@ -194,8 +209,12 @@ export const eventKills = (
 ): Promise<KillsResult | null> =>
   inOneState(db, async (tx) => (await readResult(tx, eventId, from, to))?.result ?? null);
 
-/** `eventKills` kept once per event and stored range (D143), in its compact form: a bad key makes no entry.
- * At most four selects. */
+/**
+ * `eventKills` kept once per event and stored range (D143), in its compact form: a bad key makes no entry.
+ * The readings can be older than the figures, so `end` is resolved once, from the readings. When a key no
+ * longer names the same reading, the answer is null and nothing is kept: a sample is never kept as the End.
+ * At most four selects.
+ */
 export async function cachedEventKills(
   cache: PublicCache,
   load: <T>(read: (db: Db) => Promise<T>) => Promise<T>,
@@ -210,8 +229,11 @@ export async function cachedEventKills(
   if (!range) return null;
   const keys = [range.from.key, range.to.key] as const;
   const packed = await cache.read("kills", [eventId, ...keys], async () => {
-    const result = await load((db) => eventKills(db, eventId, ...keys));
-    return result && packKills(result);
+    const read = await load((db) =>
+      inOneState(db, (tx) => readResult(tx, eventId, ...keys, exactRangeIn)),
+    );
+    const result = read?.result;
+    return result?.from === keys[0] && result.to === keys[1] ? packKills(result) : null;
   });
   return packed && unpackKills(packed);
 }

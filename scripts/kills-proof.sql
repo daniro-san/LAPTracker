@@ -5,8 +5,12 @@
 --
 -- The 'proof' row says if the new figures are proven. D may be released only when:
 --   ends = proven, and above 0. An End is proven when its row is a full pass, for this version and this finish
---     time, and its readings still have the ids, states and finish times the check used;
---   off_list = 0. Any other count stops D until its cause is known;
+--     time, and its readings still have the ids, states and finish times the check used. It compared ranges,
+--     alliances, members and timelines, or it proved that nothing is usable, which this query checks again;
+--   no_end = 0: no public window has a finished Start or sample but no finished After. Pages show its figures,
+--     and no check can have proved them. The 'no_end' rows name each one, and say if its End is being read;
+--   events_on = 0: no public event is on now. Between two windows nothing else says so;
+--   off_list = 0, in every public window, finished or not. Any other count stops D until its cause is known;
 --   stopped = 0: no member whose kills were never sent in a window has more than 1,000 kills stored elsewhere.
 -- Changed old figures don't need an explanation (owner, 2026-11-28).
 --
@@ -24,7 +28,7 @@ set local enable_nestloop = off;
 
 with recursive
 -- KILLS_CHECK_VERSION in lib/kills-check.ts.
-settings(version) as (values (1)),
+settings(version) as (values (2)),
 picked(event_id, window_n) as (
   select distinct s.event_id, s.window_n
   from snapshots s join events e on e.id = s.event_id
@@ -412,6 +416,22 @@ places as materialized (
   ) q
   group by 1, 2, 3, 4 having bool_or(known)
 ),
+public_windows as (
+  select s.event_id, s.window_n,
+    bool_or(s.phase <> 'after' and s.status <> 'running') as has_figures,
+    bool_or(s.phase = 'after' and s.status <> 'running') as has_end,
+    bool_or(s.phase = 'after' and s.status = 'running') as end_running,
+    coalesce(sum((
+      select count(*) from alliance_snapshots a
+      where a.snapshot_id = s.id and (a.union_id = any(e.alliance_ids)) is not true
+    )), 0)::int as off_list
+  from events e join snapshots s on s.event_id = e.id
+  where not e.is_test and e.visibility in ('standalone', 'history')
+  group by s.event_id, s.window_n
+),
+no_end as (
+  select * from public_windows where has_figures and not has_end
+),
 ends as (
   select r.event_id, r.window_n, r.reading, trunc(extract(epoch from r.done_at) * 1000)::bigint as done_ms,
     (
@@ -425,7 +445,14 @@ ends as (
   from readings r where r.phase = 'after'
 ),
 checked as (
-  select e.*, l.data, l.data -> 'snapshots' = e.used as same_snapshots
+  select e.*, l.data, l.data -> 'snapshots' = e.used as same_snapshots,
+    case when (l.data ->> 'nothing_usable')::boolean then
+      e.planned = 0 and (l.data ->> 'readings')::int > 0 and not exists (
+        select from usable u
+        where u.event_id = e.event_id and u.window_n = e.window_n and u.phase <> 'before'
+      )
+    else least((l.data ->> 'ranges')::int, (l.data ->> 'alliances')::int, (l.data ->> 'members')::int,
+      (l.data ->> 'timelines')::int) > 0 end as did_its_work
   from ends e
   left join run_logs l on l.snapshot_id = e.reading and l.code = 'kills.check'
     and (l.data ->> 'version')::int = (select version from settings)
@@ -452,10 +479,17 @@ report as (
     'ends', (select count(*) from ends),
     'proven', (
       select count(*) from checked
-      where data ->> 'result' = 'pass' and same_snapshots and (data ->> 'off_list')::int = 0
+      where data ->> 'result' = 'pass' and same_snapshots and did_its_work
+        and (data ->> 'off_list')::int = 0
         and (data ->> 'ranges')::int = planned and (data ->> 'ranges_planned')::int = planned
     ),
-    'off_list', (select count(*) from off_list),
+    'no_end', (select count(*) from no_end),
+    'events_on', (
+      select count(*) from events e
+      where not e.is_test and e.visibility in ('standalone', 'history')
+        and now() >= e.before_at and now() < e.after_at
+    ),
+    'off_list', (select coalesce(sum(w.off_list), 0)::int from public_windows w),
     'never_sent_members', (select count(*) from never_sent),
     'never_sent_with_kills_elsewhere', (select count(distinct uid) from elsewhere),
     'never_sent_above_1000_elsewhere', (select count(distinct uid) from elsewhere where kills > 1000),
@@ -465,11 +499,16 @@ report as (
   select 2, 'check', c.event_id || ' w' || c.window_n, json_build_object(
     'result', coalesce(c.data ->> 'result', 'no row'), 'reason', c.data ->> 'reason',
     'code_version', c.data ->> 'code_version', 'same_snapshots', coalesce(c.same_snapshots, false),
-    'planned_now', c.planned, 'ranges', (c.data ->> 'ranges')::int, 'range_types', c.data -> 'range_types',
+    'nothing_usable', (c.data ->> 'nothing_usable')::boolean, 'did_its_work', coalesce(c.did_its_work, false),
+    'readings', (c.data ->> 'readings')::int, 'planned_now', c.planned, 'ranges', (c.data ->> 'ranges')::int, 'range_types', c.data -> 'range_types',
     'members', (c.data ->> 'members')::int, 'timelines', (c.data ->> 'timelines')::int,
     'timelines_read', (c.data ->> 'timelines_read')::int, 'statuses', c.data -> 'statuses',
     'mismatches', c.data -> 'mismatches')
   from checked c
+  union all
+  select 2, 'no_end', n.event_id || ' w' || n.window_n, json_build_object(
+    'end', case when n.end_running then 'running' else 'no reading' end, 'off_list', n.off_list)
+  from no_end n
   union all
   select 3, 'counts', 'all', json_object_agg(k.name, k.n)
   from (
