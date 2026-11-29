@@ -1,5 +1,5 @@
-// INVARIANT run.claimed-writes-only (issue 951) with two connections: two pauses in one write, and two takeovers
-// of one running row (second review of #959). Skipped unless CLAIM_TEST_DATABASE_URL names a local Postgres:
+// INVARIANT run.claimed-writes-only (issue 951) with two connections: pauses around a write's last check, and two
+// takeovers of one running row (second review of #959). Skipped unless CLAIM_TEST_DATABASE_URL names a local Postgres:
 // lib/claimed-writes-postgres.test.ts says how to run both files.
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -56,7 +56,7 @@ describe.skipIf(!local)("claimed writes on Postgres: pauses and takeovers", () =
     const takeovers = [a.db, b.db].map((db, i) =>
       startSnapshot(db, c.eventId, "after", times[i] as Date, expected),
     );
-    await takeoversWaiting(watch.db).toBe(2);
+    await takeoversWaiting(watch.db, c.id).toBe(2);
     go.fire();
 
     await write;
@@ -161,6 +161,47 @@ describe.skipIf(!local)("claimed writes on Postgres: pauses and takeovers", () =
       ]);
       // Three times each in the first check, with the lock and in the last check.
       expect(shortened).toBe(9);
+    }
+  });
+
+  it("the lock sets the limit again, so a pause before the last check is not given the time slow work used", async () => {
+    const c = await newClaimAgo(watch.db, made, 9);
+    const one = openDb(url, { max: 1 });
+    const [locked, go] = [signal(), signal()];
+    const sent: string[] = [];
+    tenTimesFaster(one.db, async (text) => {
+      sent.push(text);
+      if (text.includes("pg_advisory_xact_lock_shared"))
+        await new Promise((resume) => setTimeout(resume, 3_500));
+      else if (sent.at(-2)?.includes("pg_advisory_xact_lock_shared")) {
+        locked.fire();
+        await go.fired;
+      }
+    });
+    try {
+      const write = insertAllianceRow(one.db, c, row(1), members).then(
+        () => "stored",
+        () => "refused",
+      );
+      await locked.fired;
+      const from = performance.now();
+      const taken = await startSnapshot(
+        b.db,
+        c.eventId,
+        "after",
+        new Date(c.startedAt.getTime() + 1),
+        { id: c.id, status: "running", startedAt: c.startedAt },
+      );
+      const waited = performance.now() - from;
+      go.fire();
+      expect([taken, await write]).toEqual([c.id, "refused"]);
+      expect(await listAllianceRows(watch.db, c.id)).toEqual([]);
+      // 2.5 s left (25 s, ten times shorter) when it gets the lock, not the first check's 6 s.
+      expect(waited).toBeGreaterThan(1_500);
+      expect(waited).toBeLessThan(4_500);
+    } finally {
+      go.fire();
+      await one.close();
     }
   });
 });

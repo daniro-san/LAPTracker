@@ -84,7 +84,7 @@ export const signal = () => {
 };
 
 /** A running End of a new event, claimed at `startedAt`; its id joins `made`. `event_at_utc` is unique, so each
- * event has its own day after the newest one. */
+ * event has its own random time after the newest one, also when another file adds one at the same moment. */
 export async function newClaim(
   db: Db,
   made: number[],
@@ -92,7 +92,7 @@ export async function newClaim(
 ): Promise<RunClaim & { eventId: number }> {
   const [last] = (await db.execute(sql`select coalesce(max(event_at_utc), now()) at from events`))
     .rows as { at: string }[];
-  const at = new Date(new Date(last?.at ?? 0).getTime() + 86_400_000);
+  const at = new Date(new Date(last?.at ?? 0).getTime() + Math.ceil(Math.random() * 86_400_000));
   const [event] = await db
     .insert(events)
     .values({ name: "Claim test", eventAtUtc: at, beforeAt: at, afterAt: at, allianceIds: [] })
@@ -112,13 +112,14 @@ export async function newClaimAgo(db: Db, made: number[], seconds: number) {
   return newClaim(db, made, new Date(new Date(now?.at ?? 0).getTime() - seconds * 1000));
 }
 
-/** How many takeovers are waiting for a lock; checked until the next matcher passes, for up to 10 s. */
-export const takeoversWaiting = (db: Db) =>
+/** How many takeovers of this snapshot wait for its lock; checked until the next matcher passes, for up to 10 s.
+ * Only its own: the two Postgres files run at the same time in one database. */
+export const takeoversWaiting = (db: Db, snapshotId: number) =>
   expect.poll(
     async () =>
       (
         await db.execute(
-          sql`select 1 from pg_stat_activity where wait_event_type = 'Lock' and datname = current_database() and query like 'update "snapshots"%'`,
+          sql`select 1 from pg_locks where classid = 951 and objid = ${snapshotId}::int and mode = 'ExclusiveLock' and not granted`,
         )
       ).rows.length,
     { timeout: 10_000 },

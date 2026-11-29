@@ -63,7 +63,7 @@ describe.skipIf(!local)("claimed writes on Postgres, with two connections", () =
       status: "running",
       startedAt: START,
     });
-  const waitingOnLock = () => takeoversWaiting(watch.db);
+  const waitingOnLock = (c: RunClaim) => takeoversWaiting(watch.db, c.id);
 
   it("a takeover during a write does not wait, and the write rolls back whole", async () => {
     const c = await claimed();
@@ -94,7 +94,7 @@ describe.skipIf(!local)("claimed writes on Postgres, with two connections", () =
     await checked.fired;
     let taken = false;
     const takeover = takeOver(c).finally(() => (taken = true));
-    await waitingOnLock().toBe(1);
+    await waitingOnLock(c).toBe(1);
     expect(taken).toBe(false);
     go.fire();
 
@@ -213,7 +213,7 @@ describe.skipIf(!local)("claimed writes on Postgres, with two connections", () =
       status: "complete",
       startedAt: c.startedAt,
     }).finally(() => (taken = true));
-    await waitingOnLock().toBe(1);
+    await waitingOnLock(c).toBe(1);
     expect(taken).toBe(false);
     go.fire();
     await Promise.all([stalled, close]);
