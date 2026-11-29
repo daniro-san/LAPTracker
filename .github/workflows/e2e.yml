@@ -116,6 +116,60 @@ jobs:
         with:
           path: .next/cache
           key: next-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.run_id }}
+      # The Postgres tests (issue 961): every `*-postgres*.test.ts` file needs two connections, which PGlite cannot
+      # have, so `pnpm check` skips them. Here they run on their own database and bridge, never e2e's. The step
+      # fails if fewer than POSTGRES_TEST_FILES files have that name, if a test file that reads
+      # CLAIM_TEST_DATABASE_URL has another name, or if any test in them fails, is skipped or does not run.
+      # Raise POSTGRES_TEST_FILES in the PR that adds a file. Every command has a time limit.
+      - name: Postgres tests
+        if: steps.changes.outputs.app == 'true'
+        timeout-minutes: 6
+        shell: bash
+        env:
+          POSTGRES_TEST_FILES: "2"
+          DATABASE_URL: postgres://lap:lap@127.0.0.1:54320/claim_test
+          CLAIM_TEST_DATABASE_URL: postgres://lap:lap@127.0.0.1:54320/claim_test
+          DB_LOCAL_BRIDGE_PORT: "54378"
+          PGCONNECT_TIMEOUT: "10"
+        run: |
+          files=()
+          while IFS= read -r f; do files+=("$f"); done < <(git ls-files '*-postgres*.test.ts')
+          if [ "${#files[@]}" -lt "$POSTGRES_TEST_FILES" ]; then
+            echo "::error::Found ${#files[@]} *-postgres*.test.ts files, expected at least $POSTGRES_TEST_FILES."; exit 1
+          fi
+          for f in $(git grep -l CLAIM_TEST_DATABASE_URL -- '*.test.ts'); do
+            if ! printf '%s\n' "${files[@]}" | grep -qxF "$f"; then
+              echo "::error::$f reads CLAIM_TEST_DATABASE_URL but its name does not match *-postgres*.test.ts."; exit 1
+            fi
+          done
+          admin="${DATABASE_URL%/*}/postgres"
+          timeout -k 5 30 psql "$admin" -X -q -v ON_ERROR_STOP=1 -c 'drop database if exists claim_test' -c 'create database claim_test'
+          timeout -k 5 60 node scripts/db-local.mjs migrate
+          timeout -k 5 300 node scripts/db-local-bridge.mjs &
+          bridge=$!
+          trap 'kill "$bridge" 2>/dev/null || true; wait "$bridge" 2>/dev/null || true' EXIT
+          ready=
+          for _ in $(seq 20); do
+            if timeout -k 1 5 node scripts/db-local.mjs check 2>/dev/null; then ready=1; break; fi
+            sleep 0.5
+          done
+          if [ -z "$ready" ] || ! kill -0 "$bridge"; then echo "::error::The bridge did not start."; exit 1; fi
+          report="${RUNNER_TEMP:?}/postgres-tests.json"
+          NODE_OPTIONS="--import ./scripts/db-local-preload.mjs" timeout -k 10 240 \
+            pnpm exec vitest run "${files[@]}" --reporter=default --reporter=json --outputFile.json="$report"
+          node -e '
+            const r = JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"));
+            const want = process.argv.slice(2);
+            const bad = want.filter((f) => {
+              const t = r.testResults.find((x) => x.name.endsWith("/" + f));
+              return !t || t.assertionResults.length === 0 || t.assertionResults.some((a) => a.status !== "passed");
+            });
+            console.log(`${r.numPassedTests} of ${r.numTotalTests} tests passed, in ${want.length} files`);
+            if (bad.length > 0 || r.numPassedTests !== r.numTotalTests) {
+              console.log(`::error::Every test in these files must run and pass: ${bad.join(", ") || "(see above)"}`);
+              process.exit(1);
+            }
+          ' "$report" "${files[@]}"
       - if: steps.changes.outputs.app == 'true'
         run: pnpm test:e2e
         env:
