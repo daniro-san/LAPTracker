@@ -103,9 +103,9 @@ export const adminCopy = {
     confirmAfter: "Take the after snapshot now? About 21 API calls, up to a minute.",
     /** Both re-reads delete first (`clearAllianceRows`, `clearFailedAllianceRows`), in every event. */
     again:
-      "This snapshot is already done. Before taking it again, everything saved in it is deleted: every alliance and its members. If the new read fails, it may not be possible to recover that data, because a later try may be refused or too late. If any of it is usable, don't accept. Take it again?",
+      "This snapshot is already done. Before taking it again, everything saved in it is deleted: every alliance and its members. If the new read fails, it may not be possible to recover that data, because a later try may be refused or too late. Accept only if this data is wrong and you can lose it. Take it again?",
     staleAgain:
-      "{count} alliances in this snapshot are stale. Before they are read again, their saved data is deleted, members included. So is the data of alliances that failed, which are read again too. Fresh alliances are kept. If the new read fails, it may not be possible to recover the deleted data, because a later try may be refused or too late. If any of it is usable, don't accept. Read them again? About {calls} API calls.",
+      "{count} alliances in this snapshot are stale. Before they are read again, their saved data is deleted, members included. So is the data of alliances that failed, which are read again too. Fresh alliances are kept. If the new read fails, it may not be possible to recover the deleted data, because a later try may be refused or too late. Stale and failed data can't be used to work out changes. Accept only if you can lose the stale numbers and there is time for the new read to finish. For a Start, it must finish before the event begins. Read them again? About {calls} API calls.",
     live: {
       title: "A run is in progress",
       line: "{phase}, {event}. Started {at}.",
