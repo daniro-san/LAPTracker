@@ -20,7 +20,7 @@ describe("what the Start does with the saved tags (issue 991)", () => {
   const base = {
     server: 324 as number | null,
     tags: [] as string[],
-    starts: [] as { error: string | null }[],
+    starts: [] as { tag: string; error: string | null }[],
     readsExist: false,
     startAt: new Date("2026-11-28T12:00:00Z"),
     startText: "10:00",
@@ -42,12 +42,28 @@ describe("what the Start does with the saved tags (issue 991)", () => {
     expect(readsNote({ ...base, tags })?.text).toBe(
       "2 tags saved. The Start reads them at 10:00 ST.",
     );
-    const starts = [{ error: null }, { error: "not found" }];
+    const starts = [
+      { tag: "AAA", error: null },
+      { tag: "BBB", error: "not found" },
+    ];
     expect(readsNote({ ...base, tags, starts, readsExist: true, now: after })).toEqual({
       tone: "ok",
       text: "2 tags saved. The Start read 1 of them.",
     });
     expect(readsNote({ ...base, tags, now: after })?.tone).toBe("fail");
+  });
+
+  it("counts only the tags still saved when they changed after the Start", () => {
+    const starts = [
+      { tag: "AAA", error: null },
+      { tag: "CCC", error: null },
+    ];
+    expect(
+      readsNote({ ...base, tags: ["BBB"], starts, readsExist: true, now: after }),
+    ).toMatchObject({ tone: "fail" });
+    expect(
+      readsNote({ ...base, tags: ["AAA", "BBB"], starts, readsExist: true, now: after })?.text,
+    ).toBe("2 tags saved. The Start read 1 of them.");
   });
 
   it("says nothing with no server saved", () => {

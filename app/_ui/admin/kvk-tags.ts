@@ -35,8 +35,11 @@ export interface ReadsNote {
 export function readsNote(a: {
   server: number | null;
   tags: readonly string[];
-  /** The stored Start readings of the tags (`phase: "before"`), with their error when there is one. */
-  starts: readonly { error: string | null }[];
+  /**
+   * The stored Start readings (`phase: "before"`), with their error when there is one. Only the tags still
+   * saved count: tags can change after the Start.
+   */
+  starts: readonly { tag: string; error: string | null }[];
   readsExist: boolean;
   startAt: Date;
   startText: string;
@@ -58,7 +61,7 @@ export function readsNote(a: {
         time: a.startText,
       }),
     };
-  const read = a.starts.filter((r) => r.error === null).length;
+  const read = a.starts.filter((r) => r.error === null && a.tags.includes(r.tag)).length;
   const count = `${n} ${a.tags.length === 1 ? "tag" : "tags"}`;
   return read > 0
     ? { tone: "ok", text: fill(t.note.readSome, { n: count, read: read.toLocaleString("en") }) }
