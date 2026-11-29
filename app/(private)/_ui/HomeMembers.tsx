@@ -39,7 +39,9 @@ function SayThanks(props: {
       {groups.length > 0 && (
         <>
           <h3 className="text-body-sm font-semibold text-ink/75">{t["thanks.progress"]}</h3>
-          <ul className="max-w-sm space-y-1 text-body-sm">
+          {/* ph-no-capture (issue 549): names grouped by their coins, quests or progress, and each group's
+              reason, never reach session replay. */}
+          <ul className="ph-no-capture max-w-sm space-y-1 text-body-sm">
             {groups.map((g) => (
               <li key={g.label}>
                 {g.label}
