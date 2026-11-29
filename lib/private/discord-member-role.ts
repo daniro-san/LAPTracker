@@ -27,16 +27,24 @@ const TIMEOUT_MS = 10_000;
 /** A role id as officers send it back: a Discord id. */
 export const roleId = z.string().regex(/^\d{17,20}$/);
 
-const rolesSchema = z.array(
-  z.object({
-    id: z.string(),
-    name: z.string(),
-    position: z.number(),
-    /** The role's permission bits, as Discord sends them (a decimal string). */
-    permissions: z.string().regex(/^\d+$/),
-    managed: z.boolean().optional(),
-  }),
-);
+const roleSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  position: z.number(),
+  /**
+   * All the role's permission bits, as text. Never a number: v6's leaves out the newer permissions, and JSON
+   * rounds one past 2^53, so either could make a powerful role look safe (issue 976).
+   */
+  permissions: z
+    .string()
+    .regex(/^\d+$/)
+    .transform((bits) => BigInt(bits)),
+  managed: z.boolean().optional(),
+});
+type DiscordRole = z.infer<typeof roleSchema>;
+
+const ADMINISTRATOR = 1n << 3n;
+const MANAGE_ROLES = 1n << 28n;
 
 /**
  * Permissions a role handed to anyone approved must never carry: Kick Members, Ban Members, Administrator,
@@ -51,20 +59,117 @@ const POWERFUL =
   (1n << 17n) |
   (1n << 28n) |
   (1n << 29n);
-const memberSchema = z.object({ roles: z.array(z.string()) });
+const memberSchema = z.object({
+  roles: z.array(z.string()),
+  communication_disabled_until: z.string().nullish(),
+});
+type DiscordMember = z.infer<typeof memberSchema>;
 
 export interface Role {
   id: string;
   name: string;
 }
 
+/**
+ * Why roles are not offered, for the page's explanation. `above`: some are at or above the bot's highest
+ * role. Of the ones below it: `powerful`, the names of those with a POWERFUL permission, the only ones an
+ * officer could change; and whether some are `leadership` roles or `managed` by an integration.
+ */
+export interface HiddenRoles {
+  above: boolean;
+  powerful: string[];
+  leadership: boolean;
+  managed: boolean;
+}
+
+/**
+ * bot_missing: Discord says the server is unknown to the bot, or closed to it. token_refused: Discord did not
+ * accept the bot token. busy: Discord's own limit or an error there. unreachable: no answer. unexpected: an
+ * answer that proves none of these. no_manage_roles and timed_out: the bot can't give any role now.
+ */
+export type RolesRefusal =
+  | "bot_off"
+  | "rate_limited"
+  | "bot_missing"
+  | "token_refused"
+  | "busy"
+  | "unreachable"
+  | "unexpected"
+  | "no_manage_roles"
+  | "timed_out";
+
 export type RolesResult =
-  | { ok: true; roles: Role[] }
-  | { ok: false; code: "bot_off" | "rate_limited" | "bot_missing" | "unreachable" };
+  { ok: true; roles: Role[]; hidden: HiddenRoles } | { ok: false; code: RolesRefusal };
 
-const base = (env: RoleEnv) => env.DISCORD_API_BASE_URL.replace(/\/$/, "");
+/**
+ * These calls' address, always on API v10, instead of any version the configured base ends with. Discord
+ * answers an address with no version as v6, which sends permissions as numbers (issue 976).
+ */
+const base = (env: RoleEnv) => `${env.DISCORD_API_BASE_URL.replace(/(\/v\d+)?\/?$/, "")}/v10`;
 
-function botGet(deps: Omit<RoleDeps, "now">, path: string) {
+/** Discord's "Unknown guild" and "Missing access": the only refusals that are about the server. */
+const NO_SERVER: unknown[] = [10004, 50001];
+
+/** Why Discord did not answer a read with its data; null when it did. */
+async function refusalOf(res: Response | null): Promise<RolesRefusal | null> {
+  if (!res) return "unreachable";
+  if (res.ok) return null;
+  if (res.status === 401) return "token_refused";
+  if (res.status === 429 || res.status >= 500) return "busy";
+  const body = (await res.json().catch(() => null)) as { code?: unknown } | null;
+  return NO_SERVER.includes(body?.code) ? "bot_missing" : "unexpected";
+}
+
+/**
+ * Why the bot can't give roles, worked out as Discord does: @everyone's permissions (its id is the server's)
+ * and those of every role the bot has; Administrator allows everything; a timeout takes Manage Roles away
+ * from anyone else. An app can't own a server. "unexpected" when a role that counts could not be read, so
+ * nothing is proven. Not known from these answers: in a server that requires 2FA, Discord also wants it on
+ * the account that owns the app.
+ */
+function cannotGive(
+  roles: DiscordRole[],
+  bot: DiscordMember,
+  guildId: string,
+  now: Date,
+): RolesRefusal | null {
+  const ids = [...new Set([guildId, ...bot.roles])];
+  const held = roles.filter((r) => ids.includes(r.id));
+  const can = held.reduce((bits, r) => bits | r.permissions, 0n);
+  if ((can & ADMINISTRATOR) !== 0n) return null;
+  const timedOut = Date.parse(bot.communication_disabled_until ?? "") > now.getTime();
+  if (!timedOut && (can & MANAGE_ROLES) !== 0n) return null;
+  if (held.length < ids.length) return "unexpected";
+  return timedOut ? "timed_out" : "no_manage_roles";
+}
+
+/** The roles the bot may give (`givableRoles`' rule), highest first, and why the others are not offered. */
+function sortRoles(
+  all: DiscordRole[],
+  bot: DiscordMember,
+  workspace: { discordGuildId: string; leaderRoleIds: readonly string[] },
+): { roles: Role[]; hidden: HiddenRoles } {
+  const top = Math.max(0, ...all.filter((r) => bot.roles.includes(r.id)).map((r) => r.position));
+  const leads = (r: DiscordRole) => workspace.leaderRoleIds.includes(r.id);
+  const powerful = (r: DiscordRole) => (r.permissions & POWERFUL) !== 0n;
+  const others = all.filter((r) => r.id !== workspace.discordGuildId);
+  const below = others.filter((r) => r.position < top);
+  const plain = below.filter((r) => !r.managed && !leads(r));
+  return {
+    roles: plain
+      .filter((r) => !powerful(r))
+      .sort((a, b) => b.position - a.position)
+      .map((r) => ({ id: r.id, name: r.name })),
+    hidden: {
+      above: others.some((r) => r.position >= top && !r.managed && !leads(r)),
+      powerful: plain.filter(powerful).map((r) => r.name),
+      leadership: below.some((r) => !r.managed && leads(r)),
+      managed: below.some((r) => r.managed),
+    },
+  };
+}
+
+function botGet(deps: RoleDeps, path: string) {
   return deps
     .fetch(`${base(deps.env)}${path}`, {
       headers: { authorization: `Bot ${deps.env.DISCORD_BOT_TOKEN}` },
@@ -77,10 +182,11 @@ function botGet(deps: Omit<RoleDeps, "now">, path: string) {
  * The server's roles the bot may give, highest first: below the bot's own highest role (the bot's user id is
  * the app's id), less @everyone (its id is the server's), roles an integration manages, the workspace's
  * leadership roles (holding one makes a person an officer on the desk, D71) and roles with a POWERFUL
- * permission. Read again before every give, since the role or its permissions may have changed since saved.
+ * permission. A role that can't be read is never offered, and none is when the bot can't give roles
+ * (`cannotGive`). Read again before every give, since the role or its permissions may have changed since saved.
  */
 export async function givableRoles(
-  deps: Omit<RoleDeps, "now">,
+  deps: RoleDeps,
   workspace: { discordGuildId: string; leaderRoleIds: readonly string[] },
 ): Promise<RolesResult> {
   const guildId = workspace.discordGuildId;
@@ -88,29 +194,19 @@ export async function givableRoles(
     botGet(deps, `/guilds/${guildId}/roles`),
     botGet(deps, `/guilds/${guildId}/members/${deps.env.DISCORD_CLIENT_ID}`),
   ]);
-  if ([rolesRes, botRes].some((r) => r?.status === 403 || r?.status === 404))
-    return { ok: false, code: "bot_missing" };
-  const roles = rolesRes?.ok
-    ? rolesSchema.safeParse(await rolesRes.json().catch(() => null))
-    : null;
-  const bot = botRes?.ok ? memberSchema.safeParse(await botRes.json().catch(() => null)) : null;
-  if (!roles?.success || !bot?.success) return { ok: false, code: "unreachable" };
-  const top = Math.max(
-    0,
-    ...roles.data.filter((r) => bot.data.roles.includes(r.id)).map((r) => r.position),
-  );
-  const below = roles.data
-    .filter(
-      (r) =>
-        r.position < top &&
-        r.id !== guildId &&
-        !r.managed &&
-        !workspace.leaderRoleIds.includes(r.id) &&
-        (BigInt(r.permissions) & POWERFUL) === 0n,
-    )
-    .sort((a, b) => b.position - a.position)
-    .map((r) => ({ id: r.id, name: r.name }));
-  return { ok: true, roles: below };
+  const refused = (await refusalOf(rolesRes)) ?? (await refusalOf(botRes));
+  if (refused) return { ok: false, code: refused };
+  const list = z.array(z.unknown()).safeParse(await rolesRes?.json().catch(() => null));
+  const bot = memberSchema.safeParse(await botRes?.json().catch(() => null));
+  if (!list.success || !bot.success) return { ok: false, code: "unexpected" };
+  const roles = list.data.flatMap((r) => roleSchema.safeParse(r).data ?? []);
+  const cannot = cannotGive(roles, bot.data, guildId, deps.now);
+  if (cannot) return { ok: false, code: cannot };
+  const offer = sortRoles(roles, bot.data, workspace);
+  // Nothing to offer, and a role that could not be read may be the reason.
+  if (offer.roles.length === 0 && roles.length < list.data.length)
+    return { ok: false, code: "unexpected" };
+  return { ok: true, ...offer };
 }
 
 /** The workspace's server, after the per-workspace limit; or why not. */

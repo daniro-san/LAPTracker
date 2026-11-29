@@ -45,6 +45,16 @@ let db: Db;
 const sessions: Record<string, string> = {};
 const ids: Record<string, number> = {};
 let calls: { method: string; url: string; auth: string; body: string }[] = [];
+/** The server's member role and the bot's own, as Discord answers them. */
+const MEMBER_ROLE = { id: ROLE, name: "Member", position: 1, permissions: "1024" };
+const BOTS_ROLE = {
+  id: BOT_ROLE,
+  name: "LAPTracker",
+  position: 5,
+  permissions: "268435456",
+  managed: true,
+};
+let guildRoles: { permissions: unknown }[] = [];
 
 function stubDiscord(): typeof fetch {
   return async (input, init) => {
@@ -56,12 +66,13 @@ function stubDiscord(): typeof fetch {
       body: typeof init?.body === "string" ? init.body : "",
     });
     if (init?.method === "PUT") return new Response(null, { status: 204 });
-    // The give's re-check: the member role sits below the bot's own, with no powerful permission.
+    // With no version in the address, Discord answers as API v6: permissions as numbers (issue 976).
     if (String(input).endsWith(`/guilds/${GUILD}/roles`))
-      return Response.json([
-        { id: ROLE, name: "Member", position: 1, permissions: "1024" },
-        { id: BOT_ROLE, name: "LAPTracker", position: 5, permissions: "268435456", managed: true },
-      ]);
+      return Response.json(
+        String(input).includes("/api/v10/")
+          ? guildRoles
+          : guildRoles.map((r) => ({ ...r, permissions: Number(r.permissions) })),
+      );
     if (String(input).endsWith(`/members/${ENV.DISCORD_CLIENT_ID}`))
       return Response.json({ roles: [BOT_ROLE] });
     return Response.json({ id: "1" });
@@ -101,6 +112,8 @@ beforeEach(async () => {
   ctx.fetch = stubDiscord();
   holder.ctx = ctx;
   calls = [];
+  // The give's re-check: the member role sits below the bot's own, with no powerful permission.
+  guildRoles = [MEMBER_ROLE, BOTS_ROLE];
   await db.insert(dailyReads).values({ day: "2026-11-06", startedAt: T0, status: "complete" });
   await seedWorkspace("alpha", 67109944, GUILD);
   await seedWorkspace("bravo", 67109945, "900000000000000202");
@@ -166,11 +179,39 @@ describe("POST /api/w/[slug]/join-requests (issue 868)", () => {
     expect(await db.select().from(joinRequests)).toEqual([]);
     const put = calls.find((c) => c.method === "PUT");
     expect(put).toMatchObject({
-      url: `https://discord.test/api/guilds/${GUILD}/members/${JOINER}/roles/${ROLE}`,
+      url: `https://discord.test/api/v10/guilds/${GUILD}/members/${JOINER}/roles/${ROLE}`,
       auth: `Bot ${ENV.DISCORD_BOT_TOKEN}`,
     });
     const welcome = calls.find((c) => c.url.startsWith(MEMBERS_HOOK));
     expect(welcome?.body).toContain("Moss Invented");
+  });
+
+  it.each<[string, object, string[]]>([
+    ["reached the bot's highest role", { position: 5 }, []],
+    ["moved above it", { position: 6 }, []],
+    ["became managed", { managed: true }, []],
+    ["became a leadership role", {}, [ROLE]],
+    ["comes with its permissions as a number", { permissions: 1024 }, []],
+    ...[1, 2, 3, 4, 5, 17, 28, 29].map((bit): [string, object, string[]] => [
+      `gained permission bit ${bit}`,
+      { permissions: String(1 << bit) },
+      [],
+    ]),
+  ])("never gives a saved role that %s (discord.role-below-bot)", async (_, change, leaders) => {
+    await db
+      .insert(workspaceDiscord)
+      .values({ workspaceId: ids.alpha ?? 0, memberRoleId: ROLE, memberRoleName: "Member" });
+    await db.update(workspaces).set({ leaderRoleIds: leaders }).where(eq(workspaces.slug, "alpha"));
+    guildRoles = [{ ...MEMBER_ROLE, ...change }, BOTS_ROLE];
+    const res = await post("alpha", { action: "approve", id: await requestId(), uid: UID });
+    expect(await res.json()).toMatchObject({ role: "failed" });
+    expect(calls.filter((c) => c.method === "PUT")).toEqual([]);
+    // The approval itself stands: answered once, with the player linked.
+    expect(await db.select().from(joinRequests)).toEqual([]);
+    const linked = eq(workspaceUsers.discordUserId, JOINER);
+    expect(await db.select().from(workspaceUsers).where(linked)).toMatchObject([
+      { playerUid: UID, playerLink: "approved" },
+    ]);
   });
 
   it("two officers approving at once: one goes on, the other finds it gone, and one role is given", async () => {
