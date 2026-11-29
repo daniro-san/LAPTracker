@@ -54,7 +54,7 @@ export interface Options {
   noKills?: string[];
   /** Members who never gain kills. */
   idle?: number[];
-  /** Window 1 alone: a one-window event, whose End is at 02:45. */
+  /** Window 1 alone: a one-window event, whose End is at 02:45, which can be stored beside the other. */
   oneWindow?: boolean;
   /** When the End ran, if not at its own time. */
   endAt?: string;
@@ -139,7 +139,7 @@ export async function seedWindows(db: Db, o: Options = {}) {
     .insert(events)
     .values({
       name: "Origin of Chaos 2026-12-05",
-      eventAtUtc: utc("02:10"),
+      eventAtUtc: utc(o.oneWindow ? "02:11" : "02:10"),
       allianceIds: [1, 2],
       beforeAt: utc("02:00"),
       afterAt: utc(end),

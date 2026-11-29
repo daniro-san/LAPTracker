@@ -217,16 +217,39 @@ describe("unknown kills (D15)", () => {
     expect(allOf(await finalMight(id))).toEqual([-308]);
     expect(during?.standings.map((x) => x.change?.power)).toEqual([-154, -308]);
     // Alliance 2 alone in both events' kills, both alliances in their might.
-    const compared = await compareEvents(db, id, id);
-    expect(compared?.totals.b).toMatchObject({ kills: 77, power: -308 - 154 });
+    const one = await seed({ rosters: still, oneWindow: true });
+    expect((await compareEvents(db, one, id))?.totals).toMatchObject({
+      a: { kills: 7, power: -28 - 14 },
+      b: { kills: 77, power: -308 - 154 },
+    });
+  });
+
+  it("leave the known gain of someone who joined in a window, and the split's amounts in the other", async () => {
+    // 11's kills are never known. 12 leaves in window 1, and 13 joins in window 2.
+    const rosters = (t: string): Rosters => {
+      if (t > "14:15") return { 1: [11, 13] };
+      return { 1: t < "02:45" ? [11, 12] : [11] };
+    };
+    const id = await seed({ rosters, noKills: times.map((t) => `${t}:11`) });
+    const kills = (await rowsOf(id)).find((r) => r.unionId === 1)?.metrics[1];
+    expect(kills?.delta).toBe(killsOf(13, 1077) - killsOf(12, 0));
+    expect(kills?.split).toMatchObject({
+      joined: { n: 1, value: killsOf(13, 1017) },
+      left: { n: 1, value: killsOf(12, 0) },
+    });
   });
 
   it("make a live slot no reading, not one the game sent no update for", async () => {
     const noKills = times.flatMap((t) => [`${t}:11`, `${t}:21`]);
-    const only = (): Rosters => ({ 1: [11], 2: [21, 22] });
-    const id = await seed({ rosters: only, noKills: [...noKills, "02:15:22"], upTo: "02:45" });
-    const p = await progressOf(id, "08:00");
+    // 22's are known at the Start and 02:30. 13 has one reading, which is no gain.
+    const only = (t: string): Rosters => ({ 1: t === "02:30" ? [11, 13] : [11], 2: [21, 22] });
+    const id = await seed({ rosters: only, noKills: [...noKills, "02:15:22"], upTo: "02:30" });
+    const p = await progressOf(id, "02:40");
     expect(p?.pulse.map((x) => x.state)).toEqual(["missing", "missing"]);
+    expect(p?.standings.map((x) => [x.unionId, x.change?.kills])).toEqual([
+      [2, 3],
+      [1, null],
+    ]);
   });
 
   it("keep a real 0 when at least one gain is known", async () => {

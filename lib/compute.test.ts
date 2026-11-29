@@ -93,6 +93,7 @@ describe("delta", () => {
 });
 
 describe("windowedStart (D160)", () => {
+  const unknown: Measured = { isFresh: true, totalPower: 5, totalKills: null };
   it("sums the windows' changes: null when one is stale or lacks might, without a window whose kills are unknown, and with kills null beside the might when none is known (D15)", () => {
     fc.assert(
       fc.property(fc.array(fc.tuple(measured, measured), { minLength: 1, maxLength: 4 }), (ws) => {
@@ -112,6 +113,18 @@ describe("windowedStart (D160)", () => {
             : null,
         );
       }),
+      // Two windows and one, all fresh with might and no kills: too rare to be drawn every time.
+      {
+        examples: [
+          [
+            [
+              [unknown, unknown],
+              [unknown, unknown],
+            ],
+          ],
+          [[[unknown, unknown]]],
+        ],
+      },
     );
   });
 });
