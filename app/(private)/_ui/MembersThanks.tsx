@@ -97,7 +97,8 @@ export function MembersThanks(props: {
           {view.thanks.progress.length > 0 && (
             <>
               <h3 className="font-semibold">{t["thanks.progress"]}</h3>
-              <ul className="text-body-sm">
+              {/* ph-no-capture: each name with their progress never reaches session replay. */}
+              <ul className="ph-no-capture text-body-sm">
                 {view.thanks.progress.map((p) => (
                   <li key={p.uid}>
                     <bdi translate="no" className="font-semibold">

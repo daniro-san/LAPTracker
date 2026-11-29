@@ -63,6 +63,34 @@ function NoteField(props: {
   );
 }
 
+/** The members whose names match what was typed, each an "Add {name}" button. */
+export function Matches(props: {
+  found: ShareThanksProps["roster"];
+  words: ShareThanksProps["words"];
+  onPick: (m: { uid: number; name: string }) => void;
+}) {
+  // "Add {name}": the name in its own isolate, wherever the language puts it.
+  const [before, after] = props.words["share.add.button"].split("{name}");
+  return (
+    // ph-no-capture (issue 549): the roster's order puts the members to check in with first.
+    <ul className="ph-no-capture mt-1">
+      {props.found.map((m) => (
+        <li key={m.uid}>
+          <button
+            type="button"
+            onClick={() => props.onPick(m)}
+            className="flex min-h-11 w-full items-center border-t border-rule text-left font-semibold text-plum"
+          >
+            {before}
+            <bdi translate="no">{m.name}</bdi>
+            {after}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** Add someone the week's list does not hold: type part of a name, tap one of the matches. */
 function AddSomeone(props: {
   roster: ShareThanksProps["roster"];
@@ -72,8 +100,6 @@ function AddSomeone(props: {
   const { words } = props;
   const [query, setQuery] = useState("");
   const found = query.trim() === "" ? [] : searchRoster(query, props.roster);
-  // "Add {name}": the name in its own isolate, wherever the language puts it.
-  const [before, after] = words["share.add.button"].split("{name}");
   return (
     <div className="mt-4">
       <label htmlFor="share-add" className="font-semibold">
@@ -90,24 +116,14 @@ function AddSomeone(props: {
       {query.trim() !== "" && found.length === 0 && (
         <p className="mt-1 text-body-sm">{words["share.add.none"]}</p>
       )}
-      <ul className="mt-1">
-        {found.map((m) => (
-          <li key={m.uid}>
-            <button
-              type="button"
-              onClick={() => {
-                props.onAdd(m);
-                setQuery("");
-              }}
-              className="flex min-h-11 w-full items-center border-t border-rule text-left font-semibold text-plum"
-            >
-              {before}
-              <bdi translate="no">{m.name}</bdi>
-              {after}
-            </button>
-          </li>
-        ))}
-      </ul>
+      <Matches
+        found={found}
+        words={words}
+        onPick={(m) => {
+          props.onAdd(m);
+          setQuery("");
+        }}
+      />
     </div>
   );
 }
@@ -126,7 +142,8 @@ export function PickStep(props: {
         <p className="text-body-sm text-ink/80">
           {pick.people.length === 0 ? words["share.pick.none"] : words["share.pick.help"]}
         </p>
-        <ul className="mt-2 space-y-3">
+        {/* ph-no-capture (issue 549): each name with what they did never reaches session replay. */}
+        <ul className="ph-no-capture mt-2 space-y-3">
           {pick.people.map((p) => (
             <li key={p.uid}>
               <CheckField

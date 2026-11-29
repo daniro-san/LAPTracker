@@ -60,21 +60,25 @@ export function EffortCard(props: {
         </div>
       ))}
       <div className="mt-4 border-t-2 border-rule pt-2">
-        <h3 className="font-semibold">{t["insights.quiet.head"]}</h3>
-        <p className="text-body-sm text-ink/80">{t["insights.quiet.lead"]}</p>
-        {effort.quiet.length > 0 ? (
-          <ul className="mt-1 text-body-sm">
-            {effort.quiet.map((q) => (
-              <li key={q.uid} className="border-t border-rule py-2">
-                <bdi translate="no" className="font-semibold">
-                  {q.name}
-                </bdi>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="mt-1 text-body-sm">{t["insights.quiet.none"]}</p>
-        )}
+        {/* ph-no-capture (issue 549): who is above the median in quests and donations, and the title and
+            lead that say so, never reach session replay. */}
+        <div className="ph-no-capture">
+          <h3 className="font-semibold">{t["insights.quiet.head"]}</h3>
+          <p className="text-body-sm text-ink/80">{t["insights.quiet.lead"]}</p>
+          {effort.quiet.length > 0 ? (
+            <ul className="mt-1 text-body-sm">
+              {effort.quiet.map((q) => (
+                <li key={q.uid} className="border-t border-rule py-2">
+                  <bdi translate="no" className="font-semibold">
+                    {q.name}
+                  </bdi>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-1 text-body-sm">{t["insights.quiet.none"]}</p>
+          )}
+        </div>
         {props.share && effort.quiet.length > 0 && <ShareThanks {...props.share} />}
       </div>
     </Card>
