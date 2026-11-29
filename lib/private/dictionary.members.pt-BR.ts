@@ -100,6 +100,9 @@ export const membersPt: MembersWords = {
   "thanks.squadUp": "aumentou o esquadrão principal",
   "thanks.improved": "Mais evoluíram no Alliance Duel na semana passada",
   "thanks.improvedWhy": "Pelo menos 10% mais pontos na semana passada que na anterior.",
+  "thanks.peopleOne": "{n} pessoa",
+  "thanks.people": "{n} pessoas",
+  "thanks.inThanks": "Pessoas no agradecimento da semana · {n}",
   "thanks.both": "terminou o AD Tech e aumentou o esquadrão principal",
   "thanks.help": "Ajudaram a aliança todos os dias esta semana",
   "thanks.helpWhy":
