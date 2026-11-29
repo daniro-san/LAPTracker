@@ -96,9 +96,9 @@ export async function eventPulses(
     const read = readingsOf(await rowsOf(id, done));
     const { start } = read;
     // The event page's pulse and denominator (issue 902): the same share of the kills on both views.
-    const { pulse, total, noTotal } = start
+    const { pulse, total, noTotal, shares } = start
       ? pulseOf(start, read, everyMin)
-      : { pulse: [], total: 0, noTotal: undefined };
+      : { pulse: [], total: 0, noTotal: undefined, shares: false };
     out.push({
       id,
       sampled: true,
@@ -107,7 +107,7 @@ export async function eventPulses(
         everyMin,
         (at) => serverMinuteOfDay(at, { SERVER_TZ: serverTz }),
         total,
-        !read.several,
+        shares,
       ),
       allianceIds: [...(start?.alliances.keys() ?? [])],
       ...(noTotal && { noTotal }),

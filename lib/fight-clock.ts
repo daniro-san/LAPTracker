@@ -22,7 +22,7 @@ export interface ClockSlot {
   /** Kills the alliances gained in the slot (a loss counts 0); null unless `moved`. */
   kills: number | null;
   /** The slot's kills over the event's kills since Start (`EventClock.kills`), 0..1; null unless `moved`,
-   * and in an event with several windows (`Busiest.share`). */
+   * and whenever `Busiest.share` is (several windows, or bars and total not proven to count the same people). */
   share: number | null;
   /** `moved`, `still` (no update from the game) or `missing` (no reading), as on the event page. */
   state: PulseState;
@@ -72,7 +72,8 @@ const busiestOf = (pulse: readonly PulseSlot[], total: number | null) =>
  * one cadence before the next: the first interval, from the off-grid Start, is the slot that holds it.
  * `total` is `killsSinceStart` of the event's readings: every share divides by it (issue 902), so a missed
  * reading leaves the shares below 1 in sum rather than inflating them. Each share is clamped to 0..1. With
- * `shares` false (an event with several windows) there is none.
+ * `shares` false (`pulseOf`: several windows, or the bars and the total may count different people) there is
+ * none.
  */
 export function eventClock(
   pulse: readonly PulseSlot[],
