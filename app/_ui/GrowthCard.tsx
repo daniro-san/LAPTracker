@@ -26,9 +26,6 @@ export interface GrowthSeries {
   format: (n: number) => string;
 }
 
-/** `dayDate` is noon of the day: a mark or window from the range's first day on is in the range. */
-const HALF_DAY_MS = 12 * 3_600_000;
-
 function Ranges({
   range,
   hrefOf,
@@ -82,7 +79,8 @@ export function GrowthCard({
 }) {
   const shown = series.map((s) => {
     const points = inRange(s.points, range);
-    const from = points[0] ? dayDate(points[0].day).getTime() - HALF_DAY_MS : Infinity;
+    // From the first daily read on, so the chart starts where its change line does.
+    const from = points[0]?.at?.getTime() ?? Infinity;
     const marks = (s.marks ?? []).filter((m) => m.at.getTime() >= from);
     return { ...s, points, marks };
   });

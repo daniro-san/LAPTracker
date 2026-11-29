@@ -9,10 +9,11 @@ For the PR body: Closes #962. Size S: it restores intended behaviour, with no ne
   - `playerGrowth` passes each daily read's `at` (`source_updated_at`) and orders the reads by it, then by day when two times are equal.
   - `GrowthCard` places each daily read at that time.
   - `LineChart` points can have a separate `day`, which is what their date shows. A read from 23:37 ST keeps its own day on a viewer's clock where that time is already the next date. A daily read never shows a time.
-- **Effects of the new places.**
-  - The first reading in a range can now be an event's reading from the first day. An event window that starts before the first reading is drawn from that reading, so it does not go past the chart's left edge. A window that ends before the first reading is not drawn.
+- **Where the chart starts (second commit, after the review of `b172e18b`).** The chart now starts at the range's first daily read, where the change line starts. `GrowthCard` draws an event reading only when its data is from that read's time or later. Before, it drew them from 00:00 UTC of the first day. Once that day's read moved to its real time, the event's Start came first.
+  - Event readings from before the first daily read are not drawn and are not steps. A window that began before that read starts there, and one that ended before it is not drawn. The text under the chart still lists the event's date. The orchestrator accepted this.
+  - Only the player page passes event readings (`marks`) and windows (`bands`).
   - `changeLine` (`app/_ui/growth.ts`) leaves its line out when the last reading's day is not later than the first one's. Ordering by time could otherwise write "over -1 days".
-- **Tests.** `PlayerDossier.test.ts` draws a daily read before the Start, between the Start and the End, and after the End. It checks the drawn order, the readout, the accessible name and the day label. `growth.test.ts` checks the omitted change line.
+- **Tests.** None depends on today's date. "Verified" lists what each one catches.
 
 ## Decisions
 
@@ -22,14 +23,13 @@ For the PR body: Closes #962. Size S: it restores intended behaviour, with no ne
 - **Cases.**
   - Stale rows stay out, as before.
   - A roster kept from an earlier read stays at its own time, even when that is before the End.
-  - Events across midnight, and days with several events, use the same time order. They have no test of their own.
+  - Events across midnight, and days with several events, use the same time order. An event across midnight is tested only at the chart's start; a day with several events has no test of its own.
   - When a daily read and an event reading have the same time, the event reading comes last, as in `playerProgress`.
 - **The alliance growth chart is unchanged.** It has only daily reads, one per day, and the rest of its page also goes by `read_day`. Placing its points by data time while its head goes by day could make them disagree.
 - **No decision changes**, so no decision note. D158 rule 4 does not set the order.
 
 ## Deviations
 
-- The handoff reports the 7-day range below instead of changing which event readings it includes.
 - Saturday and Monday used a temporary clock shift that is not committed (see Verified).
 
 ## Verified
@@ -49,10 +49,10 @@ All data is invented. No upstream call was made.
 | Change lines (30d)            | +650K and +39.0K over 13 days                           | the same                         |
 | Alliance chart                | 28 Nov · 297M                                           | the same                         |
 
-- **Screenshots** were taken on production builds at 360 and 1280 px, light and dark, for the player page (30d and 7d) and the alliance page. The after run measured no sideways scroll on any of its 12 page views. Five player images were opened and looked at: before at 360 light; after at 360 light, 1280 light, 360 dark (7d) and 1280 dark (7d). The charts are drawn correctly. The four alliance images are byte-identical before and after. They were compared by hash, not looked at.
-- **The new test catches the old order.** With noon put back in `GrowthCard`, the new `PlayerDossier` test failed on the read between the Start and the End. The test stops at its first failed check, so the case after the End was not reached in that run; the e2e failure on `dev` covers it. The file was restored, and its SHA-256 matched (`fb982076…`). The `growth.test.ts` test was not checked this way.
-- `pnpm vitest related --run <changed files>`: 26 passed. `pnpm check`: exit 0.
-- **Full e2e, phone and wide, production build of this fix:**
+- **Screenshots of `b172e18b`** were replaced by the second commit's, below.
+- **The order test on `b172e18b`.** With noon put back, it failed on the read between the Start and the End, and the file's hash matched after it was restored. The second commit's checks, below, cover every test.
+- On `b172e18b`, `pnpm vitest related --run <changed files>`: 26 passed. `pnpm check`: exit 0.
+- **Full e2e, phone and wide, production build of `b172e18b`:**
 
 | Server date  | Clock          | Result                             | `public.spec.ts:140` |
 | ------------ | -------------- | ---------------------------------- | -------------------- |
@@ -63,10 +63,47 @@ All data is invented. No upstream call was made.
 - **The two Saturday failures**, both on phone: `public.spec.ts:367` and `self-report.spec.ts:21`. In each, the guard that checks answers for private fields could not read one answer ("unreadable answer"): `/events/1/alliances/900404?_rsc=…` and `/api/w/irt/members/9003032`. It found no private field.
   - Each passed when run alone on the Saturday clock with this fix.
   - The full Saturday suite on unchanged `dev` passed (128 passed, 11 skipped), so these failures were **not** seen on `dev`.
-  - By import search, no file in `app` outside the player, alliance, balance and Me pages uses the changed components, and the two answers come from other routes. This was not traced further. The load average was about 28, but load is not proven to be the cause: the traces were overwritten by later runs. The full Saturday run was not repeated with the fix.
+  - By import search, no file in `app` outside the player, alliance, balance and Me pages uses the changed components, and the two answers come from other routes. This was not traced further. The full Saturday run was not repeated by this agent.
+  - **From the independent review, not repeated here:** leaving a page before its answer finishes gives the same "unreadable answer" error, on `dev` too (10 of 10 times). All 10 answers that had finished first could be read. In the reviewer's full Saturday runs, these two tests did not fail. This PR and `dev` each had the same single timeout ("a's desk"). It passed alone on this PR, and was not run alone on `dev`. `docs/handoff/feat-907-desk-header.md` (#948) records the first one: `public.spec.ts:367` could not read `/events/1/alliances/900404` once in its 600-test mixed run, and passed 10 of 10 alone.
+  - The load average was about 28 in the failed run. The original traces were overwritten, so nothing proves what caused these two failures: neither load nor leaving the page early. The review found that they do not block the merge.
 - **On unchanged `dev`, `public.spec.ts:140` also passes on the Saturday and Monday clocks**, so the old failure showed only on the Sunday run.
 - **How the clocks were moved.** A preload moved `Date` in the Playwright runner, its workers and the seed, and in `next start`. A page script moved it in the browser. In this agent's own Postgres cluster, `public.now()` was placed ahead of `pg_catalog.now()`. A probe on the Monday clock found the runner, seed, browser and database within one minute of each other. A log written inside `next-server` showed the moved date on Monday and Saturday. The probe's first version failed on both clocks because it compared the HTTP `Date` header, which stayed on the real date. That check was replaced with the seed's time, and the server was checked with the log instead. The new probe was not run on Saturday. The moved runs used the same build as Sunday.
 - **Cost:** no new query or column. The cached player entry already had each reading's `at`. Cache keys include the deployment id, so an old entry is not read by a new deployment.
+
+### Second commit: the chart and its change line start together
+
+- **Reproduced first.** On the `b172e18b` build on Sunday 2026-11-29, the 7-day player page had the values below. The new tests for Sunday's 7-day, Tuesday's 30-day and Saturday's 90-day pages also failed before the fix. The steps had the same difference as the accessible name.
+
+| 7-day player page, Sunday     | `dev`                                    | `b172e18b`                               | Now                                      |
+| ----------------------------- | ---------------------------------------- | ---------------------------------------- | ---------------------------------------- |
+| Might chart's accessible name | 40.3M on 21 Nov, 37.0M on 28 Nov         | 40.0M on 21 Nov, 40.7M on 28 Nov         | 40.3M on 21 Nov, 40.7M on 28 Nov         |
+| Might change line             | +350K over 7 days                        | +350K over 7 days                        | +350K over 7 days                        |
+| Might chart's oldest step     | 21 Nov · 40.3M                           | 21 Nov, 10:00 · 40.0M · event reading    | 21 Nov · 40.3M                           |
+| Kills chart's accessible name | 1.02M on 21 Nov, 1.09M on 28 Nov         | 1.00M on 21 Nov, 1.04M on 28 Nov         | 1.02M on 21 Nov, 1.04M on 28 Nov         |
+
+  The 30-day page is the same as on `b172e18b`: its seeded range starts on 15 Nov, with a daily read.
+- **All combinations.** A temporary test tried 7 weekdays, 3 ranges, Starts at 09:40, 10:00 and 10:20 ST, and 3 time zones (189 cases, with Saturday events). It compared the accessible name, the change line, the first date under the chart and the line's left end. With `b172e18b`'s rule, 27 did not match: every case whose range starts on an event day. With the fix, none. The oldest step was checked in the browser.
+- **What each test catches.** Each rule was broken on its own, the three test files were run, and the file was restored. The SHA-256 matched every time.
+
+| Rule broken                                             | Tests that failed                                                   |
+| ------------------------------------------------------- | ------------------------------------------------------------------- |
+| each read placed at noon                                | the order around an event; the chart's start                        |
+| event readings from 00:00 UTC of the first day (`b172e18b`) | name and change line on all three days; the chart's start       |
+| every event reading drawn                               | the same four                                                       |
+| ended windows drawn                                     | the chart's start                                                   |
+| an open window not cut at the chart's start             | the chart's start                                                   |
+| day order instead of data time                          | daily reads by their data's time                                    |
+| the daily read last on equal times                      | the event reading after a daily read of the same time               |
+| a daily label with a time                               | the daily label (`LineChart.test.ts`)                               |
+| a daily label from its data's date                      | the daily label; the order around an event; name and change line on all three days |
+| a change line over -1 days                              | the omitted change line (`growth.test.ts`)                          |
+
+  At first, no test failed when ended windows were drawn: the test did not read a negative width. The test was corrected, and all ten breaks were run again. The table is from that second run. The Saturday, Sunday and Tuesday tests use Starts at 09:59, 10:00 and 10:01 ST.
+- `tsc` first failed on a type in the new `LineChart` test helper. It was corrected. Then `pnpm vitest related --run <changed files>` passed (33), and `pnpm check` exited 0 (2525 passed, 4 skipped).
+- **Full e2e once, real date (Sunday 2026-11-29), phone and wide, a new production build:** 128 passed, 11 skipped, no timeouts. `public.spec.ts:113`, `:130` and `:140`, the player page's tests, passed on both. No e2e test changed, so none was run on its own. No Saturday or Monday run was made for this commit; its unit tests cover Saturday, Sunday and Tuesday. Before these runs, the `now()` override was removed from this agent's cluster.
+- **Screenshots** of the player page's growth card, 7d and 30d, at 360, 640 and 1280 px, light and dark: all 12 were opened and looked at, and are drawn correctly. None of the 12 page views scrolls sideways. The recorded texts are the same at every width and theme.
+- **Other charts.** On the `dev` (`40ff8bb1`) and new builds, with the same seed, the HTML of the alliance growth card (7d, 30d and 90d), the balance trend and the Me progress section is byte-identical. The balance page's flag (`server-balance`) was turned on through a temporary config, because the suite leaves it off. The first try stopped at that page's 404.
+- `origin/dev` (`33fcf447`, docs only) was merged with a merge commit.
 
 ### Places checked
 
@@ -74,7 +111,7 @@ Except where "Verified" says so, these were checked by reading the code. They us
 
 | Place                                                                                       | Order it uses                                         | Result                  |
 | ------------------------------------------------------------------------------------------- | ----------------------------------------------------- | ----------------------- |
-| Player growth charts: line, dots, steps, `#at-growth-…` links, accessible names, peak date (`GrowthCard.tsx:103`, `PlayerDossier.tsx:105`) | noon UTC of the day before this fix | **fixed** |
+| Player growth charts: line, dots, steps, `#at-growth-…` links, accessible names, peak date (`GrowthCard.tsx:101`, `PlayerDossier.tsx:105`) | noon UTC of the day before this fix | **fixed** |
 | Player head, 7-day summary and Day by day (`player-progress.ts:159`)                        | data time                                             | not affected            |
 | Member history list and cards (`member-history.ts:193`, `:233`)                             | data time                                             | not affected            |
 | Merge simulator (`merge.ts:66`)                                                             | data time; the daily read on a tie                    | not affected            |
@@ -94,16 +131,20 @@ Files that use both `daily_rosters` and event snapshot tables were found with a 
 ## Open issues
 
 - **The player link preview can show a different newest value from the page.** On the seeded Sunday, the page says Might 40.7M and Kills 1.04M, and its `og:description` says Might 37.0M and Kills 1.09M. It reads only event data (`history.current`), so this fix does not change it. D164 says the card shows "only what the page shows". The picture uses the same facts in the code, but was not opened. This is the most important follow-up.
-- **The 7-day range can start with an event reading.** When its first day is an event day, the first point is now that day's Start, and the accessible name starts with it (before: 40.3M, the daily read; after: 40.0M, the Start). The change line still compares daily reads (+350K over 7 days). Both follow their own rules, but they start from different readings.
-- **A date may need a time.** A daily read shows only its server day. In some viewer time zones, an End labelled 29 Nov can come just before a daily read labelled 28 Nov. Their order is right, but the dates look reversed. No time was added to the label.
+- **Dates can look reversed.** A daily read shows only its server day. In some viewer time zones, an End labelled 29 Nov can come just before a daily read labelled 28 Nov. The order is right. No time was added to the label.
+- **The End before that day's daily read arrives.** Until then, the End is the newest reading, so the accessible name and the steps end with it, while the change line ends at the last daily read. This PR does not change that.
+- **A cut-off window's left edge.** A window that began before the chart's first reading is drawn from there. Its dashed left edge is the chart's start, not the event's Start.
+- **The event dates under the chart** list the player's last six events, whatever the range. They can name an event whose dots are not drawn, such as 21 Nov on Sunday's 7-day page.
+- **Rare midnight cases.** A lookup just after midnight can store older data under the new day, which can put two daily reads in the opposite order to their days. They are drawn by data time, and the change line is left out when its last day is not later than its first. Other rare cases around midnight are unchanged.
+- **e2e waits.** The guard's "unreadable answer" when a test leaves a page early is unchanged.
 
 ## Next
 
 1. Make the player link preview use the page's newest reading, or say which event its figures are from (D164).
-2. Decide whether a daily read's label needs a time, and whether the 7-day range should include event readings from before its first daily read.
+2. The orchestrator is opening an issue for the dates that can look reversed and the End before that day's daily read arrives. The other items in Open issues have no issue yet.
 3. `playerInAlliance` (`alliance-page.ts:211`) picks the newest row by `read_day`, but the head's newest reading goes by data time. A post-midnight lookup in one alliance with older data could make them disagree about a player who moved. This was found by reading, not reproduced.
 4. The KvK recovery views leave out the KvK day's own read. The comment at `insights-kvk.ts` says it "only repeats the End read", but a read at 23:37 ST can have newer data. Check whether leaving it out is still wanted.
-5. Find out why the two phone tests could not read an answer in the Saturday run, if it happens again.
+5. Make the e2e tests wait for an answer before they leave a page, if "unreadable answer" happens again.
 
 What was missing from the task prompt? The e2e harness has no date option, and the seed's sessions use the database's `now()`, so moving only the app's clock is not enough.
 
