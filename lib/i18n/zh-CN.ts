@@ -76,6 +76,7 @@ export const zhCN = {
     livePulseHelp: "{n} 个联盟的成员在每 {min} 分钟内获得的 Kills",
     liveBusiest: "截至目前最热闹的 {span} 分钟：{from}–{to} · 占 Kills 总数的 {share}",
     liveBusiestDone: "最热闹的 {span} 分钟：{from}–{to} · 占 Kills 总数的 {share}",
+    noTotal: "没有活动总计、此处未计入的联盟：{list}",
     liveNoUpdate: "游戏没有更新",
     liveNoReading: "没有读取",
     liveInterval: "间隔",

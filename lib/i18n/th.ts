@@ -76,6 +76,7 @@ export const th = {
     livePulseHelp: "สมาชิกของพันธมิตร {n} แห่งได้ Kills เพิ่มในทุก {min} นาที",
     liveBusiest: "ช่วง {span} นาทีที่คึกที่สุดจนถึงตอนนี้: {from}–{to} · {share} ของ Kills",
     liveBusiestDone: "ช่วง {span} นาทีที่คึกที่สุด: {from}–{to} · {share} ของ Kills",
+    noTotal: "พันธมิตรที่ไม่มียอดรวมของกิจกรรม ไม่นับที่นี่: {list}",
     liveNoUpdate: "เกมไม่ส่งการอัปเดตมา",
     liveNoReading: "ไม่มีการอ่าน",
     liveInterval: "ช่วงเวลา",

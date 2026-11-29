@@ -23,7 +23,10 @@ export function rangeRows(data: Data, sort: "kills" | "killsDelta", desc: boolea
   const sign = desc ? -1 : 1;
   return data.rows
     .filter((m) => m.name.toLowerCase().includes(text))
-    .sort((a, b) => sign * (a[key] - b[key]) || a.name.localeCompare(b.name) || a.uid - b.uid)
+    .sort(
+      (a, b) =>
+        sign * ((a[key] ?? -1) - (b[key] ?? -1)) || a.name.localeCompare(b.name) || a.uid - b.uid,
+    )
     .map((m, i) => ({ ...m, place: sort === "killsDelta" && desc ? m.place : i + 1 }));
 }
 

@@ -77,6 +77,7 @@ export const idID = {
     livePulseHelp: "Kills didapat anggota {n} aliansi tiap {min} menit",
     liveBusiest: "{span} menit paling ramai sejauh ini: {from}–{to} · {share} dari Kills",
     liveBusiestDone: "{span} menit paling ramai: {from}–{to} · {share} dari Kills",
+    noTotal: "Aliansi tanpa total event, tidak dihitung di sini: {list}",
     liveNoUpdate: "Tidak ada pembaruan dari game",
     liveNoReading: "Belum ada pembacaan",
     liveInterval: "Interval",

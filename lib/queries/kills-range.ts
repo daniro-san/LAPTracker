@@ -8,7 +8,7 @@
 import { and, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 
-import { rankBy } from "../compute";
+import { knownKills, rankBy } from "../compute";
 import type { Db } from "../db";
 import type { SnapshotPhase } from "../repo";
 import { allianceSnapshots, events, memberSnapshots, snapshots } from "../schema";
@@ -130,8 +130,8 @@ export interface RangedMember {
   tag: string | null;
   /** Kills gained in the range. */
   kills: number;
-  /** Kills at the later reading. */
-  total: number;
+  /** Kills at the later reading; null when unknown there but known in an earlier window. */
+  total: number | null;
   place: number;
 }
 
@@ -146,7 +146,7 @@ export interface RangeAlliance {
 export interface KillsRange {
   /** Members read in both readings (and between the windows the range spans), most kills first. */
   ranked: RangedMember[];
-  /** Members missing from one of those reads, or with no kills figure there, by name. */
+  /** Members missing from one of those reads, or with no known gain in any window (D15), by name. */
   unpaired: { uid: number; name: string; unionId: number; tag: string | null }[];
   /** The alliances counted. */
   alliances: RangeAlliance[];
@@ -306,19 +306,14 @@ function split(rows: Map<string, Side>, from: number, to: number, pairs: (number
   return { alliances, unread, was, now, gapMaps };
 }
 
-/** What a member's kills changed by between the windows (D160), or null when a figure is missing. */
-function skippedOf(gapMaps: readonly [GapKills, GapKills][], uid: number): number | null {
-  let sum = 0;
-  for (const [x, y] of gapMaps) {
-    const [k0, k1] = [x.get(uid), y.get(uid)];
-    if (k0 == null || k1 == null) return null;
-    sum += k1 - k0;
-  }
-  return sum;
+/** A member's kills at the rows between the windows in order, or null when one of them lacks the member. */
+function innerKills(gapMaps: readonly [GapKills, GapKills][], uid: number) {
+  const kills = gapMaps.flat().map((m) => m.get(uid));
+  return kills.includes(undefined) ? null : kills.map((k) => k ?? null);
 }
 
-/** Each member's kills gained, from `was` to `now` less what changed between windows (D160); a member with
- * no figure on one of those reads is unpaired. */
+/** Each member's kills gained, from `was` to `now`, window by window (D160, `knownKills`); a member missing
+ * from one of those reads, or with no known gain, is unpaired. */
 function gainsOf(was: Map<number, Seen>, now: Map<number, Seen>, gapMaps: [GapKills, GapKills][]) {
   const gains: Omit<RangedMember, "place">[] = [];
   const unpaired: KillsRange["unpaired"] = [];
@@ -331,10 +326,10 @@ function gainsOf(was: Map<number, Seen>, now: Map<number, Seen>, gapMaps: [GapKi
       unionId: seen.union.unionId,
       tag: seen.union.tag,
     };
-    const skipped = skippedOf(gapMaps, uid);
-    const [k0, k1] = [w?.kills, n?.kills];
-    if (k0 == null || k1 == null || skipped === null) unpaired.push(row);
-    else gains.push({ ...row, kills: k1 - k0 - skipped, total: k1 });
+    const inner = innerKills(gapMaps, uid);
+    const kills = w && n && inner ? knownKills([w.kills, ...inner, n.kills]) : null;
+    if (kills === null) unpaired.push(row);
+    else gains.push({ ...row, kills, total: n?.kills ?? null });
   }
   return { gains, unpaired };
 }

@@ -77,6 +77,7 @@ export const tr = {
     livePulseHelp: "Her {min} dakikada {n} ittifakın üyelerinin kazandığı Kills",
     liveBusiest: "Şimdiye kadarki en yoğun {span} dakika: {from}–{to} · Kills payı {share}",
     liveBusiestDone: "En yoğun {span} dakika: {from}–{to} · Kills payı {share}",
+    noTotal: "Etkinlik toplamı olmayan, burada sayılmayan ittifaklar: {list}",
     liveNoUpdate: "Oyundan güncelleme yok",
     liveNoReading: "Okuma yok",
     liveInterval: "Aralık",

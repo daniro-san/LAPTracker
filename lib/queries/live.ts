@@ -50,6 +50,8 @@ export interface EventProgress {
   /** Kills gained since Start at the latest reading, over the alliances with a change. */
   killsTotal: number;
   pulse: PulseSlot[];
+  /** The alliances left out of the pulse and its shares, with no total in an event with several windows. */
+  noTotal?: number[];
   /** Null before 4 intervals are compared. */
   busiest: Busiest | null;
   /** The interval between samples, in minutes. */
@@ -78,6 +80,8 @@ export type ProgressRow = {
    * not between. */
   window?: number;
   between?: boolean;
+  /** The event is configured with several windows (`event_windows`); absent with one. */
+  several?: boolean;
 };
 
 /** A Before or After between two windows (D160): not the event's Start or End. */
@@ -113,6 +117,8 @@ export function readingsOf(rows: readonly ProgressRow[]): {
   samples: Slice[];
   readings: Slice[];
   between: BetweenSlices;
+  /** The event is configured with several windows. */
+  several: boolean;
 } {
   const slices = readSlices(rows);
   const phaseOf = new Map(rows.filter((r) => !isBetween(r)).map((r) => [r.snapshotId, r.phase]));
@@ -138,7 +144,33 @@ export function readingsOf(rows: readonly ProgressRow[]): {
     .filter((r) => r.phase === "after" && r.status !== "running")
     .flatMap((r) => sliceOf(r.snapshotId) ?? []);
   const readings = [...samples, ...ends].sort((a, b) => (a.window ?? 1) - (b.window ?? 1));
-  return { start, samples, readings, between };
+  return { start, samples, readings, between, several: rows[0]?.several === true };
+}
+
+/**
+ * The standings, their kills total and the pulse, for the event page and the views across events (D86), so
+ * a share means the same on all of them. In an event with several windows the pulse has only the alliances
+ * with a change (D69, amendment of 2026-11-28): `noTotal` lists the others, whose kills are not in the
+ * total either. It is absent when there is none. No pulse when no alliance has a change.
+ */
+export function pulseOf(
+  start: Slice,
+  { samples, readings, between, several }: ReturnType<typeof readingsOf>,
+  everyMin: number,
+) {
+  const rank = samples.length > 0 ? standings(start, readings, between) : [];
+  const total = killsSinceStart(rank);
+  const all = [start, ...samples];
+  const counted = new Set(rank.flatMap((s) => (s.change ? [s.unionId] : [])));
+  const read = new Set(all.flatMap((s) => [...s.alliances.keys()]));
+  const noTotal = several && rank.length > 0 ? [...read].filter((id) => !counted.has(id)) : [];
+  if (noTotal.length === 0) return { rank, total, pulse: serverPulse(all, everyMin * 60_000) };
+  const kept = all.map((s) => ({
+    ...s,
+    alliances: new Map([...s.alliances].filter(([id]) => counted.has(id))),
+  }));
+  const pulse = counted.size > 0 ? serverPulse(kept, everyMin * 60_000) : [];
+  return { rank, total, pulse, noTotal };
 }
 
 /**
@@ -146,16 +178,22 @@ export function readingsOf(rows: readonly ProgressRow[]): {
  * 2026-11-21), in SQL so only two numbers per row leave the database, each within one event window (D160):
  * `gained`, each member's kills minus their kills at their first reading of the window in the alliance;
  * `step`, over the members also in the alliance's row of the reading just before. A null kills counts as 0
- * (D15, as #271's `killsTurnout`). Keyed `snapshotId:unionId`.
+ * (D15, as #271's `killsTurnout`), but in an event configured with several windows (`several`) a member with
+ * one at either reading has no known gain between them (D15, amendment of 2026-11-28). Keyed
+ * `snapshotId:unionId`.
  */
-async function memberGains(db: Db, eventId: number): Promise<Map<string, [number, number]>> {
+async function memberGains(db: Db, eventId: number) {
   const result = await db.execute<{
+    several: boolean;
     id: number;
     union_id: string;
     gained: number;
     step: number;
   }>(sql`
-    with reads as (
+    with config as (
+      select count(*) > 1 as several from event_windows where event_id = ${eventId}
+    ),
+    reads as (
       select id, phase, window_n, row_number() over (
         order by window_n, phase <> 'before', phase = 'after', slot_at
       ) as k
@@ -164,13 +202,13 @@ async function memberGains(db: Db, eventId: number): Promise<Map<string, [number
         and (between_windows or (phase in ('before', 'sample') and status <> 'running'))
     ),
     m as (
-      select r.id, r.k, r.window_n, a.union_id, ms.uid, coalesce(ms.kills, 0) as kills
+      select r.id, r.k, r.window_n, a.union_id, ms.uid, ms.kills
       from reads r
       join alliance_snapshots a on a.snapshot_id = r.id and a.error is null
       join member_snapshots ms on ms.alliance_snapshot_id = a.id
       where r.phase <> 'sample'
       union all
-      select r.id, r.k, r.window_n, a.union_id, u.uid, coalesce(u.kills, 0)
+      select r.id, r.k, r.window_n, a.union_id, u.uid, u.kills
       from reads r
       join alliance_snapshots a on a.snapshot_id = r.id and a.error is null
       cross join lateral unnest(a.member_uids, a.member_kills) as u(uid, kills)
@@ -182,13 +220,18 @@ async function memberGains(db: Db, eventId: number): Promise<Map<string, [number
       from m
       window w as (partition by union_id, uid, window_n order by k)
     )
-    select id, union_id,
-      coalesce(sum(kills - first), 0)::float8 as gained,
-      coalesce(sum(kills - pkills) filter (where pk = k - 1), 0)::float8 as step
-    from seq group by id, union_id`);
-  return new Map(
-    result.rows.map((r) => [`${r.id}:${Number(r.union_id)}`, [Number(r.gained), Number(r.step)]]),
-  );
+    select several, id, union_id,
+      coalesce(sum(coalesce(kills, 0) - coalesce(first, 0))
+        filter (where not several or (kills is not null and first is not null)), 0)::float8 as gained,
+      coalesce(sum(coalesce(kills, 0) - coalesce(pkills, 0)) filter (where pk = k - 1
+        and (not several or (kills is not null and pkills is not null))), 0)::float8 as step
+    from seq cross join config group by several, id, union_id`);
+  return {
+    several: result.rows[0]?.several === true,
+    gains: new Map(
+      result.rows.map((r) => [`${r.id}:${Number(r.union_id)}`, [Number(r.gained), Number(r.step)]]),
+    ),
+  };
 }
 
 /** The public event's Start and sample rows and its rows between windows (D160), each with its alliance
@@ -223,7 +266,8 @@ export async function progressRows(db: Db, eventId: number): Promise<ProgressRow
     )
     .where(and(eq(events.id, eventId), publicEvent))
     .orderBy(asc(snapshots.slotAt), asc(allianceSnapshots.unionId));
-  const gains = rows.length > 0 ? await memberGains(db, eventId) : new Map();
+  if (rows.length === 0) return [];
+  const { several, gains } = await memberGains(db, eventId);
   return rows.map((r) => {
     const g = gains.get(`${r.snapshotId}:${r.unionId}`);
     return {
@@ -232,7 +276,8 @@ export async function progressRows(db: Db, eventId: number): Promise<ProgressRow
       startedAt: r.startedAt.getTime(),
       finishedAt: r.finishedAt?.getTime() ?? null,
       afterAt: r.afterAt.getTime(),
-      ...(g && { gained: g[0], step: g[1] }),
+      ...(g && { gained: g[0] as number, step: g[1] as number }),
+      ...(several && { several }),
     };
   });
 }
@@ -298,7 +343,7 @@ export async function eventProgress(
 /** The figures of the readings so far; the pulse and the standings are empty before the first one. */
 function progressOf(
   start: Slice,
-  { samples, readings, between }: ReturnType<typeof readingsOf>,
+  read: ReturnType<typeof readingsOf>,
   next: EventProgress["next"],
   {
     now,
@@ -307,10 +352,9 @@ function progressOf(
     sinceAt,
   }: { now: Date; everyMin: number; afterAt: Date; sinceAt: Date },
 ): EventProgress {
-  const latest = samples.length > 0 ? readings.at(-1) : undefined;
-  const pulse = serverPulse([start, ...samples], everyMin * 60_000);
-  const rank = latest ? standings(start, readings, between) : [];
-  const killsTotal = killsSinceStart(rank);
+  const { samples } = read;
+  const latest = samples.length > 0 ? read.readings.at(-1) : undefined;
+  const { rank, total: killsTotal, pulse, noTotal } = pulseOf(start, read, everyMin);
   const compared = pulse.filter((s) => s.kills !== null).length;
   return {
     live: next !== null,
@@ -324,6 +368,7 @@ function progressOf(
     windows: latest?.window ?? 1,
     killsTotal,
     pulse,
+    ...(noTotal && { noTotal }),
     busiest: compared >= BUSIEST_MIN_INTERVALS ? busiestSpan(pulse, killsTotal) : null,
     everyMin,
   };

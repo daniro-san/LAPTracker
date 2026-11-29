@@ -58,11 +58,11 @@ type Mode = { canDelta: boolean; compared: boolean; sort: SortKey };
  * list, which counts the unknown figure as 0 (D15 amendment, #692). */
 function unknownKills(m: MemberView, mode: Mode, copy: Dictionary): Pick<StatMetric, "unknown"> {
   const side = killsUnknownAt(m, mode.canDelta);
-  // Unknown between the event's windows (D160): the order counts it as 0 too, as War turnout does.
-  const inGap = mode.canDelta && m.gap?.kills === null && mode.sort === "killsDelta";
-  if (!side) return inGap ? { unknown: copy.members.countedAsZero } : {};
+  if (!side) return {};
   const text = side === "start" ? copy.members.startUnknown : copy.members.endUnknown;
-  return { unknown: mode.sort === "killsDelta" ? `${text} · ${copy.members.countedAsZero}` : text };
+  // With several windows no unknown counts as 0 (D15, amendment of 2026-11-28).
+  const asZero = mode.sort === "killsDelta" && m.gap === undefined;
+  return { unknown: asZero ? `${text} · ${copy.members.countedAsZero}` : text };
 }
 
 function metric(m: MemberView, label: string, field: Field, mode: Mode): StatMetric {

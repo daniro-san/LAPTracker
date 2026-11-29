@@ -1,6 +1,6 @@
 // The members of an event's Befores and Afters between its windows (D160), for the member-level readers
 // that sum an event's windows' changes (movers, turnout). Fields: uid, power and kills only.
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 
 import { windowedStart, type Measured } from "../compute";
 import type { Db } from "../db";
@@ -74,25 +74,66 @@ export const memberStart = <M extends Measured>(
     between.map((m) => m.get(uid)),
   );
 
-/** What changed for a member between the event's windows, which is not the event's (D160): null where a
- * figure is unknown. `killsFromZero` counts a null kills as 0 (D15), as War turnout does. */
+/** A member's readings between the event's windows (D160): what their might changed by there, null when
+ * unknown, and their kills at each of them in order, for `knownKills`. */
 export interface MemberGap {
   power: number | null;
-  kills: number | null;
-  killsFromZero: number;
+  kills: (number | null)[];
 }
 
 /** A member's gap, or null when a row between the windows lacks them or was not read fresh. */
 export function memberGap(uid: number, between: readonly BetweenMembers[]): MemberGap | null {
-  const gap: MemberGap = { power: 0, kills: 0, killsFromZero: 0 };
-  const add = (sum: number | null, from: number | null, to: number | null) =>
-    sum === null || from === null || to === null ? null : sum + to - from;
-  for (let i = 0; i + 1 < between.length; i += 2) {
-    const [after, next] = [between[i]?.get(uid), between[i + 1]?.get(uid)];
-    if (!after?.isFresh || !next?.isFresh) return null;
-    gap.power = add(gap.power, after.totalPower, next.totalPower);
-    gap.kills = add(gap.kills, after.totalKills, next.totalKills);
-    gap.killsFromZero += (next.totalKills ?? 0) - (after.totalKills ?? 0);
-  }
-  return gap;
+  const sides = between.flatMap((m) => m.get(uid) ?? []);
+  if (sides.length < between.length || sides.some((s) => !s.isFresh)) return null;
+  const power = sides.reduce<number | null>(
+    (sum, s, i) =>
+      sum === null || s.totalPower === null ? null : sum + (i % 2 ? s.totalPower : -s.totalPower),
+    0,
+  );
+  return { power, kills: sides.map((s) => s.totalKills) };
 }
+
+/**
+ * For the totals of alliance rows between windows (D15, amendment of 2026-11-28): what to add to a row's
+ * kills so that, in its window, a member listed in both the Before and the After with exactly one unknown
+ * kills adds nothing to After − Before. A stored total counts that unknown as 0, so it would hold their
+ * lifetime kills. Each window's correction is on its row between windows (an After, else the last window's
+ * Before), whose total is used for changes only and never shown. Give it only events with rows between
+ * windows. Keyed `snapshotId:unionId`.
+ */
+export async function unknownKills(
+  db: Db,
+  eventIds: readonly number[],
+  unionId?: number,
+): Promise<Map<string, number>> {
+  if (eventIds.length === 0) return new Map();
+  const result = await db.execute<{ id: number; union_id: string; fix: number }>(sql`
+    select case when sa.between_windows then sa.id else sb.id end as id, b.union_id,
+      sum(case when sa.between_windows then coalesce(bm.kills, -am.kills)
+        else coalesce(am.kills, -bm.kills) end)::float8 as fix
+    from snapshots sb
+    join snapshots sa on sa.event_id = sb.event_id and sa.window_n = sb.window_n and sa.phase = 'after'
+    join alliance_snapshots b on b.snapshot_id = sb.id and b.error is null
+      and ${unionId === undefined ? sql`true` : sql`b.union_id = ${unionId}`}
+    join alliance_snapshots a on a.snapshot_id = sa.id and a.union_id = b.union_id and a.error is null
+    join member_snapshots bm on bm.alliance_snapshot_id = b.id
+    join member_snapshots am on am.alliance_snapshot_id = a.id and am.uid = bm.uid
+    where ${inArray(sql`sb.event_id`, [...eventIds])} and sb.phase = 'before'
+      and (sa.between_windows or sb.between_windows)
+      and (bm.kills is null) <> (am.kills is null)
+    group by 1, 2`);
+  return new Map(result.rows.map((r) => [`${r.id}:${Number(r.union_id)}`, Number(r.fix)]));
+}
+
+/** A row between windows with its kills corrected by `unknownKills`. */
+export const withKnownKills = <R extends { totalKills: number | null }>(
+  row: R,
+  key: { snapshotId: number; unionId: number },
+  fixes: ReadonlyMap<string, number>,
+): R => ({
+  ...row,
+  totalKills:
+    row.totalKills === null
+      ? null
+      : row.totalKills + (fixes.get(`${key.snapshotId}:${key.unionId}`) ?? 0),
+});

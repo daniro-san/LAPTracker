@@ -76,6 +76,7 @@ export const nl = {
     livePulseHelp: "Kills gewonnen door de leden van {n} allianties in elke {min} minuten",
     liveBusiest: "Drukste {span} minuten tot nu toe: {from}–{to} · {share} van de kills",
     liveBusiestDone: "Drukste {span} minuten: {from}–{to} · {share} van de kills",
+    noTotal: "Allianties zonder eventtotaal, hier niet meegeteld: {list}",
     liveNoUpdate: "Geen update van het spel",
     liveNoReading: "Geen meting",
     liveInterval: "Interval",

@@ -77,6 +77,7 @@ export const ko = {
     livePulseHelp: "{min}분마다 {n}개 연맹의 멤버가 획득한 처치",
     liveBusiest: "지금까지 가장 바쁜 {span}분: {from}–{to} · 처치의 {share}",
     liveBusiestDone: "가장 바쁜 {span}분: {from}–{to} · 처치의 {share}",
+    noTotal: "이벤트 합계가 없어 여기서 집계에서 뺀 연맹: {list}",
     liveNoUpdate: "게임에서 온 업데이트 없음",
     liveNoReading: "읽기 없음",
     liveInterval: "간격",

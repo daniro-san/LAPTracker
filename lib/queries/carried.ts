@@ -44,7 +44,8 @@ const usable = (a: Totals) => a.isFresh && !a.failed;
 
 /**
  * Per event and alliance (`eventId:unionId`), the kills its members in both the Start and the End roster
- * gained, a fall counting as none and a null kills as 0, as #271's `gained` (`killsTurnout`). Each window's
+ * gained, a fall counting as none and a null kills as 0, as #271's `gained` (`killsTurnout`); in an event with
+ * several windows, a member with a null kills at either has no gain in that window (D15). Each window's
  * Before is paired with its own After (D160): an event of several windows sums its windows' gains, and an
  * alliance without a usable (fresh, no error) Before and After in every window up to the End has no figure
  * (INVARIANT freshness.no-stale-delta).
@@ -76,7 +77,9 @@ async function stayedGains(db: Db, eventIds: readonly number[]): Promise<Map<str
         where x.event_id = p.event_id and x.phase = 'after')::int as expected
     from pairs p
     join lateral (
-      select greatest(coalesce(em.kills, 0) - coalesce(bm.kills, 0), 0) as g
+      select case when (em.kills is null or bm.kills is null) and (
+          select count(*) > 1 from event_windows w where w.event_id = p.event_id
+        ) then 0 else greatest(coalesce(em.kills, 0) - coalesce(bm.kills, 0), 0) end as g
       from member_snapshots em
       join member_snapshots bm on bm.alliance_snapshot_id = p.ba_id and bm.uid = em.uid
       where em.alliance_snapshot_id = p.ea_id

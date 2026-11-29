@@ -106,11 +106,16 @@ type StandingOf = Progress["standings"][number];
  * from an older reading than the newest one says which reading it is from. */
 function standingNote(
   s: StandingOf,
-  latestAt: Date | null,
+  { latestAt, windows }: Pick<Progress, "latestAt" | "windows">,
   clock: Clock,
   copy: Dictionary,
 ): string | null {
-  if (!s.change) return s.latest === s.start ? copy.fresh.missing : `○ ${copy.fresh.stale}`;
+  if (!s.change) {
+    if (s.latest === s.start) return copy.fresh.missing;
+    // Both readings are fresh: a reading between the windows is what the change lacks (D160).
+    const gap = windows > 1 && s.start.isFresh && s.latest.isFresh;
+    return gap ? copy.killsRange.gap : `○ ${copy.fresh.stale}`;
+  }
   return s.at && latestAt && s.at < latestAt
     ? fill(copy.status.lastUpdated, { time: clock.time(s.at) })
     : null;
@@ -151,7 +156,7 @@ function Standings({
         rank: { n: s.change ? i + 1 : null },
         lead: allianceLabel(r.tag, r.name),
         icon: <AllianceBadge badgeId={r.after?.badgeId ?? r.before?.badgeId} />,
-        sub: standingNote(s, progress.latestAt, clock, copy),
+        sub: standingNote(s, progress, clock, copy),
         metrics: [
           metric(
             copy.ledger.kills,

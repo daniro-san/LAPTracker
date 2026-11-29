@@ -12,11 +12,11 @@ import { getEventPage } from "@/lib/queries/event-page";
 import { eventPulses } from "@/lib/queries/fight-clock";
 import { eventProgress, progressRows } from "@/lib/queries/live";
 import { playerEventReadings, throughEvent } from "@/lib/queries/player-event";
-import { allianceSnapshots, events, memberSnapshots, snapshots } from "@/lib/schema";
 
 import { comparisonRows } from "./event-rows";
 import { change, filterMembers, mightSteps, plainFilter, viewsOf } from "./member-views";
 import { toRow } from "./MembersExplorer";
+import { killsOf, seedWindows, utc, type Options, type Rosters } from "./window-gap.test-helpers";
 
 let db: Db;
 beforeAll(async () => {
@@ -24,123 +24,7 @@ beforeAll(async () => {
 });
 beforeEach(() => truncateAll(db));
 
-// Origin of Chaos: windows 00:00–00:45 and 12:15–13:15 ST, in UTC (server time is UTC−2).
-const utc = (hhmm: string) => new Date(`2026-12-05T${hhmm}:00Z`);
-const READINGS = [
-  { time: "02:00", phase: "before", window: 1, between: false, gained: 0 },
-  { time: "02:15", phase: "sample", window: 1, between: false, gained: 1 },
-  { time: "02:30", phase: "sample", window: 1, between: false, gained: 3 },
-  { time: "02:45", phase: "after", window: 1, between: true, gained: 7 },
-  { time: "14:15", phase: "before", window: 2, between: true, gained: 1007 },
-  { time: "14:30", phase: "sample", window: 2, between: false, gained: 1017 },
-  { time: "14:45", phase: "sample", window: 2, between: false, gained: 1037 },
-  { time: "15:00", phase: "sample", window: 2, between: false, gained: 1077 },
-  // The same data as the last sample, so the figures so far and the End's must agree.
-  { time: "15:15", phase: "after", window: 2, between: false, gained: 1077 },
-] as const;
-
-type Rosters = Record<number, number[]>;
-
-/** Between the windows, 24 switches from alliance 2 to 1, 22 leaves and 23 joins with 5M lifetime kills. */
-const rostersOf = (time: string): Rosters =>
-  time < "14:00" ? { 1: [11, 12], 2: [21, 22, 24] } : { 1: [11, 12, 24], 2: [21, 23] };
-
-const killsOf = (uid: number, gained: number) => (uid === 23 ? 5_000_000 : uid * 100) + gained;
-const mightOf = (uid: number, gained: number) =>
-  uid * 1_000_000 - 2 * gained + (gained >= 1007 ? 50_000 + 2000 : 0);
-
-interface Options {
-  /** The newest reading stored. */
-  upTo?: string;
-  /** Readings never taken. */
-  skip?: string[];
-  /** `time:alliance`: a failed read. */
-  failed?: string[];
-  /** `time:uid`: kills not sent. */
-  noKills?: string[];
-  /** When the End ran, if not at its own time. */
-  endAt?: string;
-  rosters?: (time: string) => Rosters;
-}
-
-const sum = (xs: (number | null)[]) => xs.reduce<number>((t, x) => t + (x ?? 0), 0);
-
-async function storeAlliance(
-  snapshotId: number,
-  unionId: number,
-  uids: number[],
-  { time, phase, gained }: (typeof READINGS)[number],
-  o: Options,
-) {
-  const failed = o.failed?.includes(`${time}:${unionId}`) === true;
-  const kills = uids.map((u) => (o.noKills?.includes(`${time}:${u}`) ? null : killsOf(u, gained)));
-  const might = uids.map((u) => mightOf(u, gained));
-  const [row] = await db
-    .insert(allianceSnapshots)
-    .values({
-      snapshotId,
-      unionId,
-      tag: `T${unionId}`,
-      source: "v1",
-      isFresh: !failed,
-      error: failed ? "v1 503" : null,
-      memberCount: uids.length,
-      ...(!failed && { totalKills: sum(kills), totalPower: sum(might) }),
-      ...(phase === "sample" &&
-        !failed && {
-          memberUids: uids,
-          memberNames: uids.map(String),
-          memberKills: kills as number[],
-          memberPower: might,
-        }),
-    })
-    .returning({ id: allianceSnapshots.id });
-  if (phase === "sample" || failed) return;
-  await db.insert(memberSnapshots).values(
-    uids.map((uid, i) => ({
-      allianceSnapshotId: (row as { id: number }).id,
-      uid,
-      name: String(uid),
-      power: might[i] ?? null,
-      kills: kills[i] ?? null,
-    })),
-  );
-}
-
-/** The event with its readings up to `upTo`; its id. */
-async function seed(o: Options = {}) {
-  const [ev] = await db
-    .insert(events)
-    .values({
-      name: "Origin of Chaos 2026-12-05",
-      eventAtUtc: utc("02:10"),
-      allianceIds: [1, 2],
-      beforeAt: utc("02:00"),
-      afterAt: utc("15:15"),
-    })
-    .returning({ id: events.id });
-  const eventId = (ev as { id: number }).id;
-  for (const r of READINGS) {
-    if (o.skip?.includes(r.time) || (o.upTo !== undefined && r.time > o.upTo)) continue;
-    const ranAt = utc(r.time === "15:15" ? (o.endAt ?? r.time) : r.time);
-    const [snap] = await db
-      .insert(snapshots)
-      .values({
-        eventId,
-        phase: r.phase,
-        windowN: r.window,
-        betweenWindows: r.between,
-        slotAt: r.phase === "sample" ? utc(r.time) : null,
-        startedAt: ranAt,
-        finishedAt: ranAt,
-        status: "complete",
-      })
-      .returning({ id: snapshots.id });
-    for (const [union, uids] of Object.entries((o.rosters ?? rostersOf)(r.time)))
-      await storeAlliance((snap as { id: number }).id, Number(union), uids, r, o);
-  }
-  return eventId;
-}
+const seed = (o?: Options) => seedWindows(db, o);
 
 /** Each alliance's change so far, as `[kills, might]`. */
 async function standingsAt(eventId: number, now: string) {
@@ -309,8 +193,8 @@ describe("the alliance page's member changes with two windows (issue 954)", () =
     expect(await turnoutAt(id)).toEqual({ 1: "1/1 77" });
   });
 
-  it("keeps unknown kills between the windows unknown, and orders them from 0 as War turnout counts them (D15)", async () => {
-    // 11's kills are not sent at window 1's After: from 0 there, the gap is more than 11 gained, a fall.
+  it("leaves out only the window with unknown kills, in the change and its order, and counts nothing as 0 (D15)", async () => {
+    // 11's kills are not sent at window 1's After: only window 2's 70 are known.
     const id = await seed({ noKills: ["02:45:11"], rosters: () => ({ 1: [11, 12] }) });
     const members = await views(id, 1);
     const steps = mightSteps(members);
@@ -322,14 +206,14 @@ describe("the alliance page's member changes with two windows (issue 954)", () =
     );
     expect(sorted.map((m) => [m.uid, change(m, "kills", true), change(m, "power", true)])).toEqual([
       [12, 77, -154],
-      [11, null, -154],
+      [11, 70, -154],
     ]);
-    expect(await turnoutAt(id)).toEqual({ 1: "1/2 77" });
+    expect(await turnoutAt(id)).toEqual({ 1: "2/2 147" });
     const unknown = sorted.map(
       (m) =>
         toRow(m, { canDelta: true, compared: true, sort: "killsDelta" }, en).metrics[1]?.unknown,
     );
-    expect(unknown).toEqual([undefined, en.members.countedAsZero]);
+    expect(unknown).toEqual([undefined, undefined]);
   });
 });
 
@@ -388,15 +272,22 @@ describe("the End's split and Movers with two windows (issue 954)", () => {
     expect(ledger?.split).toEqual({
       joined: { n: 1, value: killsOf(23, 1017) },
       left: { n: 1, value: killsOf(12, 1007) },
+      perWindow: true,
     });
     // 11's 77, 12's 7 in window 1, and 23's 60 after joining.
     expect(ledger?.without).toBe(77 + 7 + 60);
   });
 
-  it("shows no split when someone who moved the total is not counted Start to End", async () => {
-    // 23 joins in window 1 and leaves between the windows: neither joined nor left from Start to End.
-    const rosters = (t: string): Rosters => ({ 1: t === "02:45" ? [11, 23] : [11] });
-    expect((await ledgerOf(await seed({ rosters }))).get(1)?.split).toBeUndefined();
+  it("counts the people its amounts are about: each window's joiners, whoever is in the End's list", async () => {
+    // 23 joins in window 1 and leaves between the windows; 24 joins between them and stays; 13 in window 2.
+    const rosters = (t: string): Rosters => {
+      if (t < "14:00") return { 1: t === "02:45" ? [11, 23] : [11] };
+      return { 1: t === "14:15" ? [11, 24] : [11, 24, 13] };
+    };
+    const ledger = (await ledgerOf(await seed({ rosters }))).get(1);
+    expect(ledger?.split?.joined).toEqual({ n: 2, value: killsOf(23, 7) + killsOf(13, 1017) });
+    // 11's 77, 24's 70 and 13's 60 after joining.
+    expect(ledger?.without).toBe(77 + 70 + 60);
   });
 
   it("takes Movers' percent of the real Start, not of the Start with the gap added", async () => {

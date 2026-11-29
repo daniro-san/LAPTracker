@@ -148,6 +148,7 @@ function PulseReadout(props: {
 function IntervalSplit(props: {
   slot: Progress["pulse"][number];
   read: number[];
+  noTotal: number[] | undefined;
   drill: PulseDrill;
   labels: ReadonlyMap<number, string>;
   clock: Clock;
@@ -169,6 +170,7 @@ function IntervalSplit(props: {
         parts={slot.parts}
         kills={slot.kills ?? 0}
         read={props.read}
+        noTotal={props.noTotal}
         times={times}
         labels={props.labels}
         copy={copy}
@@ -273,8 +275,12 @@ export function Pulse({
   /** Each alliance's "[TAG] Name", for an interval's split. */
   labels: ReadonlyMap<number, string>;
 }) {
-  const { pulse } = progress;
-  if (pulse.length === 0) return null;
+  const { pulse, noTotal = [] } = progress;
+  const left = noTotal.map((id) => labels.get(id) ?? String(id)).join(", ");
+  const note = left && (
+    <p className="mt-1 text-body-sm text-ink/70">{fill(copy.ledger.noTotal, { list: left })}</p>
+  );
+  if (pulse.length === 0) return note || null;
   const split = splitOf(pulse, drill.interval);
   const alliances = Math.max(...pulse.map((s) => s.alliances));
   return (
@@ -286,6 +292,7 @@ export function Pulse({
         {fill(copy.ledger.livePulseHelp, { n: alliances, min: progress.everyMin })}
       </p>
       <PulseSummary {...{ progress, clock, copy, locale }} />
+      {split === null && note}
       {split === null ? (
         <>
           <PulseReadout {...{ progress, clock, copy, locale }} path={drill.path} />
@@ -295,6 +302,7 @@ export function Pulse({
         <IntervalSplit
           slot={pulse[split] as Progress["pulse"][number]}
           read={progress.standings.map((s) => s.unionId)}
+          noTotal={progress.noTotal}
           {...{ drill, labels, clock, copy, locale }}
         />
       )}

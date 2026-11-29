@@ -76,6 +76,7 @@ export const ru = {
     livePulseHelp: "Убийства, набранные участниками {n} альянсов за каждые {min} мин.",
     liveBusiest: "Пик за {span} минут пока: {from}–{to} · {share} от всех убийств",
     liveBusiestDone: "Пик за {span} минут: {from}–{to} · {share} от всех убийств",
+    noTotal: "Альянсы без итога события, здесь не учтены: {list}",
     liveNoUpdate: "От игры обновлений нет",
     liveNoReading: "Чтения нет",
     liveInterval: "Интервал",

@@ -16,7 +16,14 @@ import { rolesOf, type Role } from "./leadership";
 import { type Photo, photoColumns } from "./photo";
 import { historyRanks, type Ranks } from "./ranks";
 import { chainEvent, phaseColumn, publicEvent } from "./visibility";
-import { betweenMembers, betweenSlots, memberGap, type MemberGap } from "./windows";
+import {
+  betweenMembers,
+  betweenSlots,
+  memberGap,
+  unknownKills,
+  withKnownKills,
+  type MemberGap,
+} from "./windows";
 
 export interface AllianceRow {
   id: number;
@@ -108,12 +115,13 @@ export async function getAllianceDetail(db: Db, eventId: number, unionId: number
   if (rows.length === 0) return null;
   const alliances = rows.map(({ window: _, between: __, snapshotId: ___, ...r }) => toRow(r));
   const between = betweenRows(read);
+  const fixes = await unknownKills(db, between.length > 0 ? [eventId] : [], unionId);
   const start = alliances.find((a) => a.phase === "before");
   const changeFrom =
     start && between.length > 0
       ? windowedStart(
           start,
-          between.map((r) => r && toRow(r)),
+          between.map((r) => r && withKnownKills(toRow(r), { ...r, unionId }, fixes)),
         )
       : undefined;
   const ids = alliances.map((a) => a.id);
@@ -260,6 +268,7 @@ const chainRows = (db: Db, unionId: number) =>
   db
     .select({
       ...allianceColumns,
+      snapshotId: allianceSnapshots.snapshotId,
       phase: phaseColumn,
       window: snapshots.windowN,
       between: snapshots.betweenWindows,
@@ -277,7 +286,9 @@ const chainRows = (db: Db, unionId: number) =>
 export async function allianceHistory(db: Db, unionId: number): Promise<HistoryRow[]> {
   const read = await chainRows(db, unionId);
   const found = read.filter((r) => !r.between);
-  const inner = read.filter((r) => r.between);
+  const stored = read.filter((r) => r.between);
+  const fixes = await unknownKills(db, [...new Set(stored.map((r) => r.eventId))], unionId);
+  const inner = stored.map((r) => withKnownKills(r, { ...r, unionId }, fixes));
   const meta = new Map(found.map((r) => [r.eventId, r]));
   const rows = found.map((r) => ({ eventId: r.eventId, phase: r.phase, row: toRow(r) }));
   const picked = pickReferences(rows);

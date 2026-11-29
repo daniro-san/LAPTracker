@@ -76,6 +76,7 @@ export const sv = {
     livePulseHelp: "Kills som medlemmarna i {n} allianser fått under varje {min} minuter",
     liveBusiest: "Mest aktiva {span} minuterna hittills: {from}–{to} · {share} av Kills",
     liveBusiestDone: "Mest aktiva {span} minuterna: {from}–{to} · {share} av Kills",
+    noTotal: "Allianser utan eventtotal, räknas inte här: {list}",
     liveNoUpdate: "Ingen uppdatering från spelet",
     liveNoReading: "Ingen avläsning",
     liveInterval: "Intervall",

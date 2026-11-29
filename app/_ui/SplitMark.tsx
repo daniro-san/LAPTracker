@@ -20,6 +20,9 @@ import { Num } from "./Num";
 export interface MetricSplit {
   joined: { n: number; value: number };
   left: { n: number; value: number };
+  /** The people moved inside one of the event's several windows (D160): not the Start-to-End member list, so
+   * the lines do not open it. */
+  perWindow?: boolean;
 }
 
 function Signed({ n }: { n: number }) {
@@ -98,7 +101,7 @@ export function SplitMark({
             className={`flex items-baseline justify-between gap-3 py-0.5 ${i === lines.length - 1 ? "mt-1 border-t border-rule pt-1.5 font-medium" : ""}`}
           >
             <dt>
-              {page && show ? (
+              {page && show && !split.perWindow ? (
                 <DrilldownLink
                   href={drillHref(page, { show })}
                   surface="split"

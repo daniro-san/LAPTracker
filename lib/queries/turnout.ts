@@ -4,28 +4,41 @@
 // badge, and each member's uid and kills; nothing per member is returned.
 import { and, desc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 
-import { killsTurnout, TURNOUT_MIN_GAINERS, type KillsTurnout } from "../compute";
+import { killsTurnout, knownKills, TURNOUT_MIN_GAINERS, type KillsTurnout } from "../compute";
 import type { Db } from "../db";
+import { listEventWindows } from "../repo/events";
 import { allianceSnapshots, memberSnapshots, snapshots } from "../schema";
 import { numbers } from "./history-readings";
 import { betweenIds } from "./kills-range";
 import { betweenWindows } from "./visibility";
 import { betweenMembers, memberGap, type BetweenMembers } from "./windows";
 
+type Kills = { uid: number; kills: number | null };
+
 /**
- * A member's Start kills plus what they gained between the event's windows (D160), so End − Start is the sum
- * of the windows' gains; a member not read fresh in every row between windows is left out. A null counts
- * as 0 (D15).
+ * An alliance's figures from its Start roster to a later one. With several event windows (`several`, from the
+ * event's configured windows), `between` holds the rows between the windows before that roster. Each
+ * member's gain is then `knownKills`. A member with none, or not read fresh in every row between, is not
+ * counted (D160; D15, amendment of 2026-11-28). With one window a null counts as 0 (D15).
  */
-function windowedKills<R extends { uid: number; kills: number | null }>(
-  rows: readonly R[],
+function turnoutOf(
+  start: readonly Kills[],
+  end: readonly Kills[],
   between: readonly BetweenMembers[],
-): R[] {
-  if (between.length === 0) return [...rows];
-  return rows.flatMap((r) => {
-    const gap = memberGap(r.uid, between);
-    return gap ? [{ ...r, kills: (r.kills ?? 0) + gap.killsFromZero }] : [];
+  several: boolean,
+): KillsTurnout {
+  if (!several) return killsTurnout(start, end);
+  const was = new Map(start.map((m) => [m.uid, m.kills]));
+  const known = end.flatMap(({ uid, kills }) => {
+    const from = was.get(uid);
+    const gap = memberGap(uid, between);
+    const gain = from === undefined || !gap ? null : knownKills([from, ...gap.kills, kills]);
+    return gain === null ? [] : [{ uid, kills: gain }];
   });
+  return killsTurnout(
+    known.map(({ uid }) => ({ uid, kills: 0 })),
+    known,
+  );
 }
 
 /** The counts only: the gainers' uids stay here, out of the shared entry and the page (D143). */
@@ -106,8 +119,8 @@ export async function memberTurnout(
   const ends = usable.filter((r) => r.snapshotId === a.id);
   const alliances = [...new Map(ends.map((r) => [r.unionId, r])).values()];
   const all = alliances.flatMap((end) => {
-    const start = windowedKills(side(b.id, end.unionId), slots);
-    const figures = countsOf(killsTurnout(start, side(a.id, end.unionId)));
+    const [start, now] = [side(b.id, end.unionId), side(a.id, end.unionId)];
+    const figures = countsOf(turnoutOf(start, now, slots, slots.length > 0));
     const { unionId, tag, name, badgeId } = end;
     return figures.n === 0 ? [] : [{ ...figures, unionId, tag, name, badgeId }];
   });
@@ -165,7 +178,8 @@ export async function memberTurnoutSoFar(
     eq(allianceSnapshots.isFresh, true),
     isNull(allianceSnapshots.error),
   );
-  const [slots, arrays, rosters] = await Promise.all([
+  const [windows, slots, arrays, rosters] = await Promise.all([
+    listEventWindows(db, eventId),
     betweenMembers(db, pairs.flat()),
     db
       .select({
@@ -200,9 +214,8 @@ export async function memberTurnoutSoFar(
       ? rosters.filter((r) => r.id === id)
       : (row?.uids ?? []).map((uid, i) => ({ uid, kills: kills[i] ?? null }));
     const was = rosters.filter((r) => r.unionId === unionId && !ends.has(r.id));
-    const figures = countsOf(
-      killsTurnout(windowedKills(was, slots.slice(0, 2 * (window - 1))), now),
-    );
+    const before = slots.slice(0, 2 * (window - 1));
+    const figures = countsOf(turnoutOf(was, now, before, windows.length > 1));
     return figures.n === 0 ? [] : [{ ...figures, unionId, tag, name, badgeId }];
   });
   return turnoutLists(all, true);

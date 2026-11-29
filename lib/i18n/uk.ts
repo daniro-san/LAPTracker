@@ -76,6 +76,7 @@ export const uk = {
     livePulseHelp: "Набрані Kills учасниками альянсів ({n}) за кожні {min} хв",
     liveBusiest: "Найжвавіші {span} хв поки що: {from}–{to} · {share} від усіх Kills",
     liveBusiestDone: "Найжвавіші {span} хв: {from}–{to} · {share} від усіх Kills",
+    noTotal: "Альянси без підсумку події, тут не враховані: {list}",
     liveNoUpdate: "Оновлень від гри немає",
     liveNoReading: "Знімка немає",
     liveInterval: "Інтервал",

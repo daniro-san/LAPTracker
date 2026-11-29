@@ -76,6 +76,7 @@ export const vi = {
     livePulseHelp: "Thành viên của {n} liên minh tăng tiêu diệt trong mỗi {min} phút",
     liveBusiest: "{span} phút sôi động nhất đến nay: {from}–{to} · {share} tổng tiêu diệt",
     liveBusiestDone: "{span} phút sôi động nhất: {from}–{to} · {share} tổng tiêu diệt",
+    noTotal: "Liên minh không có tổng của sự kiện, không tính ở đây: {list}",
     liveNoUpdate: "Game chưa gửi cập nhật",
     liveNoReading: "Chưa đọc",
     liveInterval: "Chu kỳ",

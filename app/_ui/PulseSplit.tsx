@@ -4,8 +4,8 @@
 // gains, the kills written beside it, most first, the row a link to that alliance's members by kills when
 // `href` is given. The parts are the ones `serverPulse` added up for the interval (`PulseSlot.parts`), so the
 // total is the interval's own figure; the lines under the list say how many of the event's alliances it
-// counts, name the ones it leaves out (no fresh update at both times), and say when the fight clock counted
-// a loss as 0. Server-rendered, every number in HTML (D68).
+// counts, name the ones it leaves out (no fresh update at both times, or no event total), and say when the
+// fight clock counted a loss as 0. Server-rendered, every number in HTML (D68).
 import Link from "next/link";
 
 import type { Dictionary } from "@/lib/copy";
@@ -68,6 +68,7 @@ export function PulseSplit({
   parts,
   kills,
   read,
+  noTotal = [],
   times,
   labels,
   copy,
@@ -79,6 +80,8 @@ export function PulseSplit({
   kills: number;
   /** The alliances the event's Start read: the ones not in `parts` were left out of this interval. */
   read: readonly number[];
+  /** The alliances left out of every interval (`EventProgress.noTotal`). */
+  noTotal?: readonly number[] | undefined;
   /** Its two updates, "10:45" and "11:00". */
   times: { from: string; to: string };
   /** Each alliance's "[TAG] Name". */
@@ -97,7 +100,7 @@ export function PulseSplit({
   const rows = [...parts].sort((a, b) => b.kills - a.kills || a.unionId - b.unionId);
   const name = (id: number) => labels.get(id) ?? String(id);
   const counted = new Set(parts.map((p) => p.unionId));
-  const out = read.filter((id) => !counted.has(id));
+  const out = read.filter((id) => !counted.has(id) && !noTotal.includes(id));
   const lost = rows.filter((p) => p.kills < 0).map((p) => name(p.unionId));
   const top = rows[0];
   return (
@@ -134,6 +137,7 @@ export function PulseSplit({
         counted={fill(l.splitCounted, { n: parts.length, total: read.length })}
         notes={[
           out.length > 0 && fill(l.splitLeftOut, { names: out.map(name).join(", ") }),
+          noTotal.length > 0 && fill(l.noTotal, { list: noTotal.map(name).join(", ") }),
           lost.length > 0 && fill(l.splitLossPart, { names: lost.join(", ") }),
           sum !== kills && l.splitLoss,
         ]}

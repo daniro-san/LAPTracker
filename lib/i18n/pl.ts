@@ -76,6 +76,7 @@ export const pl = {
     livePulseHelp: "Przyrost Kills członków sojuszy ({n}) w każdych {min} minutach",
     liveBusiest: "Najaktywniejsze {span} minut dotąd: {from}–{to} · {share} wszystkich Kills",
     liveBusiestDone: "Najaktywniejsze {span} minut: {from}–{to} · {share} wszystkich Kills",
+    noTotal: "Sojusze bez sumy wydarzenia, tu niewliczone: {list}",
     liveNoUpdate: "Brak aktualizacji z gry",
     liveNoReading: "Brak odczytu",
     liveInterval: "Odstęp",

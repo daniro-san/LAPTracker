@@ -76,6 +76,7 @@ export const ja = {
     livePulseHelp: "{min}分ごとに{n}同盟のメンバーが獲得した Kills",
     liveBusiest: "ここまでで最も忙しかった{span}分：{from}–{to} · Kills 全体の{share}",
     liveBusiestDone: "最も忙しかった{span}分：{from}–{to} · Kills 全体の{share}",
+    noTotal: "イベントの合計がなく、ここでは集計外の同盟：{list}",
     liveNoUpdate: "ゲームからの更新なし",
     liveNoReading: "読み取りなし",
     liveInterval: "間隔",

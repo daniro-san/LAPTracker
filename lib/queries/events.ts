@@ -7,6 +7,7 @@ import { runAbandoned } from "../compute";
 import type { Db } from "../db";
 import { allianceSnapshots, events, snapshots } from "../schema";
 import { chainEvent, phaseColumn, phaseSnapshot, publicEvent } from "./visibility";
+import { unknownKills, withKnownKills } from "./windows";
 
 /**
  * The ids of an event's Befores and Afters between its windows (D160), from its non-sample rows, in the order
@@ -193,17 +194,19 @@ export async function getEventDetail(db: Db, eventId: number) {
     .where(and(eq(snapshots.eventId, eventId), ne(snapshots.phase, "sample")));
   const phases = read.filter((r) => !r.between).map(({ window: _, between: __, ...s }) => s);
   const betweenIds = betweenWindowIds(read);
-  const rows = await allianceRows(db, [
-    ...phases.map((s) => s.id),
-    ...betweenIds.filter((id) => id !== null),
+  const inner = betweenIds.filter((id) => id !== null);
+  const [stored, fixes] = await Promise.all([
+    allianceRows(db, [...phases.map((s) => s.id), ...inner]),
+    unknownKills(db, inner.length > 0 ? [eventId] : []),
   ]);
+  const rows = stored.map((r) => (inner.includes(r.snapshotId) ? withKnownKills(r, r, fixes) : r));
   const alliancesOf = (id: number | null) =>
     rows.filter((r) => r.snapshotId === id).map(({ snapshotId: _, ...r }) => r);
   return {
     ...event,
     snapshots: phases.map(({ eventId: _, ...s }) => ({ ...s, alliances: alliancesOf(s.id) })),
-    // D160: the rows between windows, for the sum of the windows' changes (`windowedStartRows`); left out
-    // for a one-window event, whose detail is as before.
+    // D160: the rows between windows, for the sum of the windows' changes (`windowedStartRows`), with their
+    // kills as `unknownKills` corrects them, so never shown; left out for a one-window event.
     ...(betweenIds.length > 0 && {
       between: betweenIds.map((id) => ({ id, alliances: alliancesOf(id) })),
     }),

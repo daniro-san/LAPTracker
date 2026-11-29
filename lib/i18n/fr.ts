@@ -76,6 +76,7 @@ export const fr = {
     livePulseHelp: "Kills gagnés par les membres de {n} alliances, par tranches de {min} minutes",
     liveBusiest: "{span} minutes les plus actives pour l’instant, {from}–{to} · {share} des Kills",
     liveBusiestDone: "{span} minutes les plus actives, {from}–{to} · {share} des Kills",
+    noTotal: "Alliances sans total pour l’événement, non comptées ici : {list}",
     liveNoUpdate: "Aucune mise à jour du jeu",
     liveNoReading: "Aucun relevé",
     liveInterval: "Intervalle",

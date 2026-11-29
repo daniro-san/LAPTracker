@@ -76,6 +76,7 @@ export const ptBR = {
     livePulseHelp: "kills ganhos pelos membros de {n} alianças a cada {min} minutos",
     liveBusiest: "Os {span} minutos mais movimentados até agora: {from}–{to} · {share} dos kills",
     liveBusiestDone: "Os {span} minutos mais movimentados: {from}–{to} · {share} dos kills",
+    noTotal: "Alianças sem total do evento, não contadas aqui: {list}",
     liveNoUpdate: "Sem atualização do jogo",
     liveNoReading: "Sem leitura",
     liveInterval: "Intervalo",
