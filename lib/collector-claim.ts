@@ -4,10 +4,10 @@ import { RUN_STALE_AFTER_MS } from "./compute";
 import type { Phase, Repo, SnapshotPhase, SnapshotRow } from "./repo";
 import type { EventWindow } from "./repo/events";
 
-/** The run did not start: the snapshot is complete (pass force), another run holds it, or it has
- * stale rows and the caller has not said whether to read them again (D63), or a sample's slot already
- * has its row ("taken", D69), or it is window 1's After and window 2 has begun ("window-over" for its first run, "window-closed" for a
- * later one ("window-over"). */
+/** The run did not start: the snapshot is complete (pass force), another run holds it, it has stale rows and
+ * the caller has not said whether to read them again (D63), or a sample's slot already has its row ("taken",
+ * D69). Or it is window 1's After and window 2's Before is due: "window-over" for its first run,
+ * "window-closed" for a retry or a forced run (D62 amendment, 2026-11-28). */
 export class RunRefusedError extends Error {
   override name = "RunRefusedError";
   constructor(
