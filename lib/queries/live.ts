@@ -25,6 +25,7 @@ import {
   type Standing,
 } from "../live";
 import { allianceSnapshots, events, snapshots } from "../schema";
+import { eventAllianceIds } from "./alliance-list";
 import { betweenPairs } from "./events";
 import { publicEvent } from "./visibility";
 
@@ -250,15 +251,6 @@ async function memberGains(db: Db, eventId: number) {
   };
 }
 
-/** The event's fixed alliance list (INVARIANT event.list-written-once); empty until its Start sets it. */
-async function eventList(db: Db, eventId: number): Promise<number[]> {
-  const [row] = await db
-    .select({ ids: events.allianceIds })
-    .from(events)
-    .where(eq(events.id, eventId));
-  return row?.ids ?? [];
-}
-
 const numberOrNull = (n: number | null) => (n === null ? null : Number(n));
 
 /** The public event's Start and sample rows and its rows between windows (D160), each with its alliance
@@ -295,7 +287,7 @@ export async function progressRows(db: Db, eventId: number): Promise<ProgressRow
     .orderBy(asc(snapshots.slotAt), asc(allianceSnapshots.unionId));
   if (rows.length === 0) return [];
   const { several, gains } = await memberGains(db, eventId);
-  const listed = several ? await eventList(db, eventId) : [];
+  const listed = several ? await eventAllianceIds(db, eventId) : [];
   return rows.map((r, i) => {
     // With several windows a row with no members has no known gain; with one its totals are compared.
     const none = several && r.unionId !== null ? { gained: null, step: null } : {};

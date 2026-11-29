@@ -16,6 +16,7 @@ import { Pulse, type PulseDrill } from "./LivePulse";
 import { LiveRefresh } from "./LiveRefresh";
 import { LiveStandings } from "./LiveStandings";
 import { AllianceBadge } from "./Pictures";
+import { sharedEventAllianceLabels } from "./public-reads";
 import type { StatRow } from "./StatTable";
 import { WindowsNote } from "./WindowsNote";
 
@@ -198,6 +199,16 @@ function Standings({
   );
 }
 
+/** Each alliance's "[TAG] Name". One left out of the pulse that no row of the page has gets its newest name,
+ * as on the fight clock. */
+async function labelsOf(eventId: number, rows: ComparisonRow[], { noTotal = [] }: Progress) {
+  const own = rows.map((r) => [r.unionId, allianceLabel(r.tag, r.name)] as const);
+  const known = new Set(rows.map((r) => r.unionId));
+  if (noTotal.every((id) => known.has(id))) return new Map(own);
+  const listed = await sharedEventAllianceLabels(eventId);
+  return new Map([...listed.map((a) => [a.id, allianceLabel(a.tag, a.name)] as const), ...own]);
+}
+
 /** The pulse and the standings, once there is a reading. Live: they sit above the ledger under their own
  * titles. After the End: under one "During the event" title below it. The pulse's Details table follows
  * the `chart-details` flag (D91). */
@@ -239,7 +250,7 @@ export async function LiveSections({
       )}
       <Pulse
         {...{ progress, details, clock, copy, locale, drill }}
-        labels={new Map(rows.map((r) => [r.unionId, allianceLabel(r.tag, r.name)]))}
+        labels={await labelsOf(eventId, rows, progress)}
       />
       <Standings
         progress={progress}

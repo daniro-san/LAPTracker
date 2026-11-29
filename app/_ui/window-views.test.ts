@@ -26,6 +26,7 @@ import { EventMembers } from "./EventMembers";
 import { NoKillShare } from "./EventView";
 import { makeClock } from "./format";
 import { ServerKillsByTime } from "./KillsByTime";
+import { LiveSections } from "./LiveProgress";
 import { Pulse } from "./LivePulse";
 import { PlayerDays } from "./PlayerDays";
 import { PlayerThroughEvent } from "./PlayerThroughEvent";
@@ -46,6 +47,7 @@ vi.mock("next/headers", () => ({
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams() }));
 vi.mock("./public-reads", () => ({
   sharedEvents: async () => [],
+  sharedEventAllianceLabels: async () => [{ id: 3, tag: "T3", name: "Third" }],
   sharedRangeReads: (id: number, union: number | null) => rangeReads(db, id, union ?? undefined),
   sharedKillsRange: (id: number, from: RangeRead, to: RangeRead, union: number | null) =>
     killsRange(db, id, from, to, union ?? undefined),
@@ -59,7 +61,7 @@ beforeEach(() => truncateAll(db));
 const clock = makeClock("en-GB", "Etc/GMT+2");
 const c = en.killsRange;
 const seed = (o?: Options) => seedWindows(db, o);
-const { progressOf, clockOf, pageOf, allianceOf } = viewsFor(() => db);
+const { progressOf, clockOf, pageOf, rowsOf, allianceOf } = viewsFor(() => db);
 const textIn = async (node: Parameters<typeof prerender>[0]) =>
   textOf(await new Response((await prerender(node)).prelude).text());
 const times = ["02:00", "02:15", "02:30", "02:45", "14:15", "14:30", "14:45", "15:00", "15:15"];
@@ -215,6 +217,15 @@ describe("the alliances the live views leave out", () => {
     expect(text).toContain(fill(en.ledger.noTotal, { list: "[T3]" }));
     // The readout counts what the bar does, of every alliance of the event.
     expect(text).toContain(fill(en.ledger.splitCounted, { n: 2, total: 3 }));
+    // The page has no row of it, so its name is the event list's, not its id.
+    const section = await LiveSections({
+      ...props,
+      eventId: id,
+      rows: await rowsOf(id),
+      endAt: null,
+      placement: "below",
+    });
+    expect(await textIn(section)).toContain(fill(en.ledger.noTotal, { list: "[T3] Third" }));
     const rows = await progressRows(db, id);
     expect(rows.filter((r) => r.listed).length).toBe(1);
   });
