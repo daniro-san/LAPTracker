@@ -5,6 +5,7 @@ import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import {
+  closed,
   members,
   newClaim,
   newClaimAgo,
@@ -15,9 +16,11 @@ import {
   takeoversWaiting,
   tenTimesFaster,
 } from "./claimed-writes-postgres.test-helpers";
+import { claim, RunRefusedError } from "./collector-claim";
 import { openDb } from "./db";
+import { createRepo } from "./repo";
 import { insertAllianceRow, listAllianceRows } from "./repo/alliance-snapshots";
-import { startSnapshot } from "./repo/snapshots";
+import { finishSnapshot, startSnapshot } from "./repo/snapshots";
 import { later, START } from "./rerun.test-helpers";
 import { snapshots } from "./schema";
 
@@ -203,5 +206,78 @@ describe.skipIf(!local)("claimed writes on Postgres: pauses and takeovers", () =
       go.fire();
       await one.close();
     }
+  });
+
+  /**
+   * A re-run of an End with one saved row, closed `status`, while a write whose client broke still holds the
+   * snapshot's shared lock, as when Postgres keeps its side of a broken connection open (D43). The lock is let go
+   * `ms` after the re-run starts to wait for it; the 40 s limit is sent ten times shorter (4 s).
+   */
+  async function rerunWhileLocked(
+    ms: number,
+    status: "complete" | "partial",
+    options: { force: boolean; stale: boolean | undefined },
+  ) {
+    const c = await newClaim(watch.db, made, START);
+    await insertAllianceRow(watch.db, c, row(1), members);
+    await finishSnapshot(watch.db, c, { ...closed, status });
+    const read = async () => ({
+      snapshot: (await watch.db.select().from(snapshots).where(eq(snapshots.id, c.id)))[0],
+      rows: await listAllianceRows(watch.db, c.id),
+    });
+    const before = await read();
+    const one = openDb(url, { max: 1 });
+    tenTimesFaster(one.db, () => {});
+    const [locked, go] = [signal(), signal()];
+    const stuck = a.db.transaction(async (tx) => {
+      await tx.execute(sql`select pg_advisory_xact_lock_shared(951, ${c.id}::int)`);
+      locked.fire();
+      await go.fired;
+    });
+    try {
+      await locked.fired;
+      const deps = { repo: createRepo(one.db), now: () => new Date() };
+      const rerun = claim(deps, c.eventId, "after", { ...options, window: 1 }).catch(
+        (e: unknown) => e,
+      );
+      await takeoversWaiting(watch.db, c.id).toBe(1);
+      setTimeout(go.fire, ms);
+      const result = await rerun;
+      await stuck;
+      return { c, result, before, after: await read() };
+    } finally {
+      go.fire();
+      await one.close();
+    }
+  }
+
+  it("a forced or stale=1 re-run that waited longer than its limit is refused and changes nothing", async () => {
+    for (const [status, options] of [
+      ["complete", { force: true, stale: undefined }],
+      ["partial", { force: false, stale: true }],
+    ] as const) {
+      const late = await rerunWhileLocked(5_000, status, options);
+      expect(late.result).toBeInstanceOf(RunRefusedError);
+      expect(late.result).toMatchObject({ reason: "waited" });
+      expect(late.after).toEqual(late.before);
+      expect(late.before.rows).toHaveLength(1);
+    }
+    // Under the limit, the forced run claims its row and drops the saved rows it reads again.
+    const soon = await rerunWhileLocked(500, "complete", { force: true, stale: undefined });
+    expect(soon.result).toMatchObject({ id: soon.c.id });
+    expect(soon.after).toMatchObject({ snapshot: { status: "running" }, rows: [] });
+  });
+
+  it("an ordinary retry and a first run have no limit on the wait", async () => {
+    const retry = await rerunWhileLocked(5_000, "partial", { force: false, stale: false });
+    expect(retry.result).toMatchObject({ id: retry.c.id });
+    expect(retry.after).toMatchObject({ snapshot: { status: "running" } });
+    expect(retry.after.rows).toEqual(retry.before.rows);
+    // A first run inserts its row and never takes the lock.
+    const deps = { repo: createRepo(b.db), now: () => new Date() };
+    const options = { force: true, stale: true, window: 1 };
+    expect(await claim(deps, retry.c.eventId, "before", options)).toMatchObject({
+      id: expect.any(Number),
+    });
   });
 });

@@ -5,7 +5,7 @@ import { expect, onTestFinished } from "vitest";
 import { RUN_STALE_AFTER_MS } from "./compute";
 import type { Db } from "./db";
 import type { RunClaim } from "./repo";
-import { FROZEN_WRITE_MS } from "./repo/claim";
+import { FORCED_WAIT_MS, FROZEN_WRITE_MS } from "./repo/claim";
 import { startSnapshot } from "./repo/snapshots";
 import { later, read, START } from "./rerun.test-helpers";
 import { allianceSnapshots, events, memberSnapshots, snapshots } from "./schema";
@@ -53,12 +53,17 @@ interface Client {
 /**
  * Watches every statement the driver sends on the connections `db`'s pool opens from now on. `before` can hold
  * one back: it is not sent until `before` returns, as when a client freezes. The idle limit's two times (150 s
- * and 20 s) are sent ten times shorter, so a real pause takes seconds. `shortened` counts them.
+ * and 20 s) and a forced re-run's longest wait (40 s) are sent ten times shorter, so a real pause takes
+ * seconds. `shortened` counts them.
  */
 export function tenTimesFaster(db: Db, before: (text: string) => Promise<void> | void) {
   const seen = { shortened: 0 };
   const shorter = (value: unknown) => {
-    if (value !== RUN_STALE_AFTER_MS && value !== FROZEN_WRITE_MS) return value;
+    if (
+      typeof value !== "number" ||
+      ![RUN_STALE_AFTER_MS, FROZEN_WRITE_MS, FORCED_WAIT_MS].includes(value)
+    )
+      return value;
     seen.shortened++;
     return value / 10;
   };
