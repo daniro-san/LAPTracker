@@ -402,6 +402,7 @@ export const vi = {
     overOne: "{change} trong 1 ngày",
     same: "Không đổi trong {n} ngày",
     sameOne: "Không đổi trong 1 ngày",
+    toDaily: "{line}, tính đến lần đọc hằng ngày gần nhất",
     sections: "Mục của liên minh",
     membersTab: "Thành viên ({n})",
     historyTab: "Lịch sử",

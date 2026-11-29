@@ -402,6 +402,7 @@ export const uk = {
     overOne: "{change} за 1 день",
     same: "Без змін за {n} дн.",
     sameOne: "Без змін за 1 день",
+    toDaily: "{line}, до останнього щоденного оновлення",
     sections: "Розділи альянсу",
     membersTab: "Members ({n})",
     historyTab: "Історія",

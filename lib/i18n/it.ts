@@ -408,6 +408,7 @@ export const itIT = {
     overOne: "{change} in 1 giorno",
     same: "Nessuna variazione in {n} giorni",
     sameOne: "Nessuna variazione in 1 giorno",
+    toDaily: "{line}, fino all’ultimo aggiornamento giornaliero",
     sections: "Sezioni dell’alleanza",
     membersTab: "Members ({n})",
     historyTab: "Storico",

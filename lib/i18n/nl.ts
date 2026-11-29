@@ -407,6 +407,7 @@ export const nl = {
     overOne: "{change} in 1 dag",
     same: "Geen verschil in {n} dagen",
     sameOne: "Geen verschil in 1 dag",
+    toDaily: "{line}, tot de laatste dagelijkse meting",
     sections: "Onderdelen van de alliantie",
     membersTab: "Members ({n})",
     historyTab: "Geschiedenis",

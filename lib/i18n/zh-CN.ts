@@ -371,6 +371,7 @@ export const zhCN = {
     overOne: "过去 1 天：{change}",
     same: "过去 {n} 天没有变化",
     sameOne: "过去 1 天没有变化",
+    toDaily: "{line}，截至最后一次每日更新",
     sections: "联盟分区",
     membersTab: "成员（{n}）",
     historyTab: "历史",

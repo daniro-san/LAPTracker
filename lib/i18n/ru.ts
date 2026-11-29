@@ -403,6 +403,7 @@ export const ru = {
     overOne: "{change} за 1 день",
     same: "Без изменений за {n} дн.",
     sameOne: "Без изменений за 1 день",
+    toDaily: "{line}, до последнего ежедневного обновления",
     sections: "Разделы альянса",
     membersTab: "Участники ({n})",
     historyTab: "История",

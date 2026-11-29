@@ -388,6 +388,7 @@ export const th = {
     overOne: "{change} ใน 1 วัน",
     same: "ไม่เปลี่ยนแปลงใน {n} วัน",
     sameOne: "ไม่เปลี่ยนแปลงใน 1 วัน",
+    toDaily: "{line} จนถึงการอัปเดตรายวันครั้งล่าสุด",
     sections: "ส่วนพันธมิตร",
     membersTab: "Members ({n})",
     historyTab: "ประวัติ",

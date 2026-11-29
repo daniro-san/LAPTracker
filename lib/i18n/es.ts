@@ -408,6 +408,7 @@ export const es = {
     overOne: "{change} en 1 día",
     same: "Sin cambios en {n} días",
     sameOne: "Sin cambios en 1 día",
+    toDaily: "{line}, hasta la última actualización diaria",
     sections: "Secciones de la alianza",
     membersTab: "Members ({n})",
     historyTab: "Historial",

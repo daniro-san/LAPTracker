@@ -395,6 +395,7 @@ export const ko = {
     overOne: "1일 동안 {change}",
     same: "{n}일 동안 변화 없음",
     sameOne: "1일 동안 변화 없음",
+    toDaily: "{line}, 마지막 일일 업데이트까지",
     sections: "연맹 구분",
     membersTab: "인원 ({n})",
     historyTab: "이력",
