@@ -2,16 +2,20 @@
 // CLAIM_TEST_DATABASE_URL names a local Postgres (never a hosted one). It adds its own events and deletes them.
 // With `pnpm db:local:start`, `db:local:migrate` and `db:local:bridge` (CONTRIBUTING.md), set DATABASE_URL and
 // CLAIM_TEST_DATABASE_URL to the local database, then run:
-//   NODE_OPTIONS="--import ./scripts/db-local-preload.mjs" pnpm vitest run lib/claimed-writes-postgres.test.ts
-import { eq, inArray, sql } from "drizzle-orm";
+//   NODE_OPTIONS="--import ./scripts/db-local-preload.mjs" pnpm vitest run lib/claimed-writes-postgres
+import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import {
   closed,
   members,
+  newClaim,
+  newClaimAgo,
   pausedBeforeCommit,
+  removeEvents,
   row,
   signal,
+  takeoversWaiting,
 } from "./claimed-writes-postgres.test-helpers";
 import { openDb, type Db } from "./db";
 import type { RunClaim } from "./repo";
@@ -20,7 +24,7 @@ import { claimedWrite, ClaimLostError, FROZEN_WRITE_MS } from "./repo/claim";
 import { setFirstAllianceIds } from "./repo/events";
 import { finishSnapshot, startSnapshot } from "./repo/snapshots";
 import { later, START } from "./rerun.test-helpers";
-import { allianceSnapshots, events, memberSnapshots, snapshots } from "./schema";
+import { allianceSnapshots, events, snapshots } from "./schema";
 
 const url = process.env.CLAIM_TEST_DATABASE_URL ?? "";
 const local =
@@ -47,55 +51,19 @@ describe.skipIf(!local)("claimed writes on Postgres, with two connections", () =
   });
   afterAll(async () => {
     process.off("uncaughtException", onUncaught);
-    const own = watch.db
-      .select({ id: snapshots.id })
-      .from(snapshots)
-      .where(inArray(snapshots.eventId, made));
-    const rows = watch.db
-      .select({ id: allianceSnapshots.id })
-      .from(allianceSnapshots)
-      .where(inArray(allianceSnapshots.snapshotId, own));
-    await watch.db.delete(memberSnapshots).where(inArray(memberSnapshots.allianceSnapshotId, rows));
-    await watch.db.delete(allianceSnapshots).where(inArray(allianceSnapshots.snapshotId, own));
-    await watch.db.delete(snapshots).where(inArray(snapshots.eventId, made));
-    await watch.db.delete(events).where(inArray(events.id, made));
+    await removeEvents(watch.db, made);
     await Promise.all([a, b, watch].map((x) => x.close()));
   });
 
-  /** A running End of a new event, claimed at `startedAt` (START is weeks ago, so its idle limit is 20 s). `event_at_utc` is unique, so each has its own year. */
-  async function claimed(startedAt = START): Promise<RunClaim & { eventId: number }> {
-    const [last] = (
-      await watch.db.execute(sql`select coalesce(max(event_at_utc), now()) at from events`)
-    ).rows as { at: string }[];
-    const at = new Date(new Date(last?.at ?? 0).getTime() + 86_400_000);
-    const [event] = await watch.db
-      .insert(events)
-      .values({ name: "Claim test", eventAtUtc: at, beforeAt: at, afterAt: at, allianceIds: [] })
-      .returning({ id: events.id });
-    const eventId = event?.id ?? 0;
-    made.push(eventId);
-    return {
-      eventId,
-      id: (await startSnapshot(watch.db, eventId, "after", startedAt, null)) ?? 0,
-      startedAt,
-    };
-  }
+  /** A running End of a new event, claimed at `startedAt` (START is weeks ago, so its idle limit is 20 s). */
+  const claimed = (startedAt = START) => newClaim(watch.db, made, startedAt);
   const takeOver = (c: RunClaim & { eventId: number }) =>
     startSnapshot(b.db, c.eventId, "after", later(3), {
       id: c.id,
       status: "running",
       startedAt: START,
     });
-  const waitingOnLock = () =>
-    expect.poll(
-      async () =>
-        (
-          await watch.db.execute(
-            sql`select 1 from pg_stat_activity where wait_event_type = 'Lock' and datname = current_database() and query like 'update "snapshots"%'`,
-          )
-        ).rows.length,
-      { timeout: 10_000 },
-    );
+  const waitingOnLock = () => takeoversWaiting(watch.db);
 
   it("a takeover during a write does not wait, and the write rolls back whole", async () => {
     const c = await claimed();
@@ -208,13 +176,7 @@ describe.skipIf(!local)("claimed writes on Postgres, with two connections", () =
     expect((await a.db.execute(sql`select 1 ok`)).rows).toEqual([{ ok: 1 }]);
   });
 
-  /** A claim made `seconds` ago, on the database's clock, which the idle limit uses. */
-  async function claimedAgo(seconds: number) {
-    const [now] = (await watch.db.execute(sql`select clock_timestamp() at`)).rows as {
-      at: string;
-    }[];
-    return claimed(new Date(new Date(now?.at ?? 0).getTime() - seconds * 1000));
-  }
+  const claimedAgo = (seconds: number) => newClaimAgo(watch.db, made, seconds);
 
   it("a healthy run's write survives a commit that is 22 s late (review of #959)", async () => {
     const c = await claimedAgo(1);

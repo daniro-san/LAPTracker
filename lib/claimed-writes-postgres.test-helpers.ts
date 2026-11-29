@@ -1,8 +1,14 @@
 // What claimed-writes-postgres.test.ts writes, and how it stops a write just before its commit.
-import { onTestFinished } from "vitest";
+import { inArray, sql } from "drizzle-orm";
+import { expect, onTestFinished } from "vitest";
 
+import { RUN_STALE_AFTER_MS } from "./compute";
 import type { Db } from "./db";
+import type { RunClaim } from "./repo";
+import { FROZEN_WRITE_MS } from "./repo/claim";
+import { startSnapshot } from "./repo/snapshots";
 import { later, read, START } from "./rerun.test-helpers";
+import { allianceSnapshots, events, memberSnapshots, snapshots } from "./schema";
 
 export const row = (kills: number) => ({
   ...read(7, START, kills),
@@ -40,6 +46,35 @@ export const pausedBeforeCommit = (db: Db, reached: () => void, gate: Promise<vo
         : Reflect.get(target, key),
   });
 
+interface Client {
+  query(query: string | { text: string }, params?: unknown[], ...rest: unknown[]): Promise<unknown>;
+}
+
+/**
+ * Watches every statement the driver sends on the connections `db`'s pool opens from now on. `before` can hold
+ * one back: it is not sent until `before` returns, as when a client freezes. The idle limit's two times (150 s
+ * and 20 s) are sent ten times shorter, so a real pause takes seconds. `shortened` counts them.
+ */
+export function tenTimesFaster(db: Db, before: (text: string) => Promise<void> | void) {
+  const seen = { shortened: 0 };
+  const shorter = (value: unknown) => {
+    if (value !== RUN_STALE_AFTER_MS && value !== FROZEN_WRITE_MS) return value;
+    seen.shortened++;
+    return value / 10;
+  };
+  const { $client } = db as unknown as {
+    $client: { on: (event: "connect", listener: (client: Client) => void) => void };
+  };
+  $client.on("connect", (client) => {
+    const send = client.query.bind(client);
+    client.query = async (query, params, ...rest) => {
+      await before(typeof query === "string" ? query : query.text);
+      return send(query, params?.map(shorter), ...rest);
+    };
+  });
+  return seen;
+}
+
 /** A gate that also opens when its test ends, so a failed test leaves no transaction open for the next ones. */
 export const signal = () => {
   let fire = () => {};
@@ -47,3 +82,60 @@ export const signal = () => {
   onTestFinished(() => fire());
   return { fire, fired };
 };
+
+/** A running End of a new event, claimed at `startedAt`; its id joins `made`. `event_at_utc` is unique, so each
+ * event has its own day after the newest one. */
+export async function newClaim(
+  db: Db,
+  made: number[],
+  startedAt: Date,
+): Promise<RunClaim & { eventId: number }> {
+  const [last] = (await db.execute(sql`select coalesce(max(event_at_utc), now()) at from events`))
+    .rows as { at: string }[];
+  const at = new Date(new Date(last?.at ?? 0).getTime() + 86_400_000);
+  const [event] = await db
+    .insert(events)
+    .values({ name: "Claim test", eventAtUtc: at, beforeAt: at, afterAt: at, allianceIds: [] })
+    .returning({ id: events.id });
+  const eventId = event?.id ?? 0;
+  made.push(eventId);
+  return {
+    eventId,
+    id: (await startSnapshot(db, eventId, "after", startedAt, null)) ?? 0,
+    startedAt,
+  };
+}
+
+/** `newClaim` made `seconds` ago, on the database's clock, which the idle limit uses. */
+export async function newClaimAgo(db: Db, made: number[], seconds: number) {
+  const [now] = (await db.execute(sql`select clock_timestamp() at`)).rows as { at: string }[];
+  return newClaim(db, made, new Date(new Date(now?.at ?? 0).getTime() - seconds * 1000));
+}
+
+/** How many takeovers are waiting for a lock; checked until the next matcher passes, for up to 10 s. */
+export const takeoversWaiting = (db: Db) =>
+  expect.poll(
+    async () =>
+      (
+        await db.execute(
+          sql`select 1 from pg_stat_activity where wait_event_type = 'Lock' and datname = current_database() and query like 'update "snapshots"%'`,
+        )
+      ).rows.length,
+    { timeout: 10_000 },
+  );
+
+/** Deletes the events a test file made, with everything under them. */
+export async function removeEvents(db: Db, made: number[]) {
+  const own = db
+    .select({ id: snapshots.id })
+    .from(snapshots)
+    .where(inArray(snapshots.eventId, made));
+  const rows = db
+    .select({ id: allianceSnapshots.id })
+    .from(allianceSnapshots)
+    .where(inArray(allianceSnapshots.snapshotId, own));
+  await db.delete(memberSnapshots).where(inArray(memberSnapshots.allianceSnapshotId, rows));
+  await db.delete(allianceSnapshots).where(inArray(allianceSnapshots.snapshotId, own));
+  await db.delete(snapshots).where(inArray(snapshots.eventId, made));
+  await db.delete(events).where(inArray(events.id, made));
+}

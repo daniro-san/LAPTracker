@@ -26,7 +26,8 @@ export const FROZEN_WRITE_MS = 20_000;
 /**
  * Sets how long the server lets this transaction sit idle, only until it ends: the time left until 150 s after
  * the claim, so no shorter pause ends a healthy run's write, and at least FROZEN_WRITE_MS. Never more than
- * 150 s, whatever the two clocks say. On the database's clock, because a frozen process's clock may stop.
+ * 150 s, whatever the two clocks say. On the database's clock, because a frozen process's clock may stop. Each
+ * pause has its own limit, so each check sets it again: D43 says how long a takeover can wait.
  */
 const idleLimit = (claim: RunClaim) =>
   sql`set_config('idle_in_transaction_session_timeout', least(${RUN_STALE_AFTER_MS}::bigint, greatest(${FROZEN_WRITE_MS}::bigint, ${RUN_STALE_AFTER_MS}::bigint - (extract(epoch from clock_timestamp() - ${claim.startedAt.toISOString()}::timestamptz) * 1000)::bigint))::text, true)`;
@@ -39,6 +40,8 @@ const CLAIM_LOCK = 951;
  * A takeover's condition: the snapshot's exclusive lock, held until its one statement commits. It waits for
  * every claimed write that is past its last check, then sees their rows. A scalar subquery, never EXISTS:
  * Postgres does not run an EXISTS's select list, so the lock would not be taken.
+ * Never read another table in the takeover's statement: its view of the database can be from before its wait. It
+ * is safe only because Postgres checks its own snapshot row again (EvalPlanQual). Later statements read the rest.
  */
 export const takeoverLock = (snapshotId: number) =>
   sql`(select pg_advisory_xact_lock(${CLAIM_LOCK}::int, ${snapshotId}::int)) is not null`;
@@ -71,7 +74,12 @@ export function claimedWrite<T>(db: Db, claim: RunClaim, work: (tx: Tx) => Promi
       await tx.execute(
         sql`select pg_advisory_xact_lock_shared(${CLAIM_LOCK}::int, ${claim.id}::int), ${idleLimit(claim)}`,
       );
-      const held = await tx.select({ id: snapshots.id }).from(snapshots).where(claimedRow(claim));
+      // It returns the limit it sets, so a row here proves that it was set: Postgres promises no order within a
+      // SELECT. A pause before this check therefore uses up some of the time a pause before the commit can have.
+      const held = await tx
+        .select({ limit: idleLimit(claim) })
+        .from(snapshots)
+        .where(claimedRow(claim));
       if (held.length === 0) throw new ClaimLostError();
       return result;
     },
