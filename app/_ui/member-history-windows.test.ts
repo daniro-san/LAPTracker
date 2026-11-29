@@ -28,15 +28,26 @@ import {
   type Options,
 } from "./window-gap.test-helpers";
 
-// The props a card gives its lazy contents, which load only in a browser.
-const lazy = vi.hoisted(() => ({ props: [] as object[] }));
-vi.mock("./MemberHistoryBody", async (original) => ({
-  ...(await original<typeof import("./MemberHistoryBody")>()),
-  LazyCardBody: (props: object) => {
+// The props a card gives its lazy contents, which load only in a browser. With `loaded`, the real contents
+// start with that response instead of waiting for it.
+const lazy = vi.hoisted(() => ({ props: [] as object[], loaded: null as object | null }));
+vi.mock("react", async (original) => {
+  const real = await original<typeof import("react")>();
+  const useState = (first: unknown) => {
+    const state = real.useState(first);
+    const waiting = (first as { kind?: string } | null)?.kind === "waiting";
+    return waiting && lazy.loaded ? [{ kind: "loaded", body: lazy.loaded }, state[1]] : state;
+  };
+  return { ...real, useState };
+});
+vi.mock("./MemberHistoryBody", async (original) => {
+  const real = await original<typeof import("./MemberHistoryBody")>();
+  const LazyCardBody = (props: ComponentProps<typeof real.LazyCardBody>) => {
     lazy.props.push(props);
-    return null;
-  },
-}));
+    return lazy.loaded ? createElement(real.LazyCardBody, props) : null;
+  };
+  return { ...real, LazyCardBody };
+});
 vi.mock("./LocaleProvider", async (original) => ({
   ...(await original<typeof import("./LocaleProvider")>()),
   useCopy: () => en,
@@ -283,6 +294,21 @@ describe("a member history card", () => {
     expect(hidden).not.toContain("m11");
     expect(hidden).not.toContain(noChange);
     expect(await bodyText(props)).toContain("m11");
+    // The whole card, from the page's data to its loaded contents.
+    await seed([]);
+    const whole = async () => {
+      lazy.loaded = old;
+      const { text } = await headOf((await cardAt(END)).entry).finally(() => {
+        lazy.loaded = null;
+      });
+      return text;
+    };
+    const flagged = await whole();
+    expect(flagged).toContain(note);
+    expect(flagged).not.toContain("m11");
+    expect(flagged).not.toContain(noChange);
+    await db.delete(eventWindows).where(eq(eventWindows.n, 2));
+    expect(await whole()).toContain("m11");
     // A late Start can change what a card compares with after its page was made: the response says so too.
     const fresh = { ...old, changed: [], spansWindows: true as const };
     const late = await bodyText({ ...props, body: fresh });
