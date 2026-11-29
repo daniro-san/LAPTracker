@@ -206,6 +206,9 @@ function timesOf(clock: Clock, eventAt: Date, dataAt: Date | null, beforeAt: Dat
   };
 }
 
+/** The windows note: once the event has the player's End, so a change. */
+const noted = (r: PlayerEventRow) => r.several && r.after !== null;
+
 function EventRow(props: RowProps) {
   const { r, prev, clock, throughHref, copy } = props;
   const ranks = rankPairs(r, prev);
@@ -248,7 +251,7 @@ function EventRow(props: RowProps) {
           base={(f) => baseOf(r[f], r.step[f])}
         />
       )}
-      <WindowsNote several={r.several} copy={copy} className="col-span-full" />
+      <WindowsNote several={noted(r)} copy={copy} className="col-span-full" />
       {throughHref && (
         // Above the card's stretched link, so it takes its own tap.
         <TextLink

@@ -77,7 +77,7 @@ export const ko = {
     livePulseHelp: "{min}분마다 {n}개 연맹의 멤버가 획득한 처치",
     liveBusiest: "지금까지 가장 바쁜 {span}분: {from}–{to} · 처치의 {share}",
     liveBusiestDone: "가장 바쁜 {span}분: {from}–{to} · 처치의 {share}",
-    noTotal: "숫자가 없거나 미상이라 여기서 집계에서 뺀 연맹: {list}",
+    noTotal: "숫자가 없거나 미상이라 여기 집계에서 뺀 연맹: {list}",
     liveNoUpdate: "게임에서 온 업데이트 없음",
     liveNoReading: "읽기 없음",
     liveInterval: "간격",
@@ -126,6 +126,8 @@ export const ko = {
     carriedTotal: "전체 {n}개 연맹: 획득 처치 {kills}, 시작 때 전투력 {might}",
     carriedGapKey:
       "막대: 처치 몫에서 전투력 몫을 뺀 값, %p 단위. 0 오른쪽: 처치 몫이 더 높다는 뜻입니다.",
+    carriedWindows:
+      "구간이 여러 개인 이벤트에서는 멤버가 구간 사이에 연맹을 옮길 수 있어서 처치 몫을 표시하지 않아요.",
     carriedShares: "전투력 {might} · 처치 {kills}",
     carriedTurnout: "처치가 늘어난 인원 {share}",
     carriedSpread: "{n}개 이벤트, {low}–{high}",
@@ -181,7 +183,7 @@ export const ko = {
     missing: "이 연맹은 {time}에 읽은 값이 없어요.",
     nearest: "가장 가까운 읽기 {time} 사용",
     windows:
-      "이벤트 중 전투력과 처치의 변화는 이벤트 구간 안에서만 세요. 미상인 처치는 세지 않으므로 합계가 완전하지 않을 수 있어요.",
+      "이벤트 중 전투력과 처치의 변화는 각 이벤트 구간 안에서만 집계해요. 처치 수가 미상이면 집계하지 않으므로 합계가 완전하지 않을 수 있어요.",
     gap: "이 연맹은 이 이벤트 구간들 사이의 읽기가 빠져서, 이 기간에는 숫자가 없어요.",
     search: "멤버 검색",
     searchAction: "검색",

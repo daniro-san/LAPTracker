@@ -180,6 +180,7 @@ function History({
       <PlayerDays
         uid={history.uid}
         steps={progressSteps(progress.readings)}
+        several={new Set(history.rows.flatMap((r) => (r.several ? [r.eventId] : [])))}
         before={before}
         clock={clock}
         copy={copy}

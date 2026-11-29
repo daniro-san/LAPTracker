@@ -131,6 +131,8 @@ export const tr = {
     carriedTotal: "Tüm {n} ittifak: {kills} Kills kazanıldı, Başlangıç’ta {might} Might",
     carriedGapKey:
       "Çubuk: Kills payı eksi Might payı, yüzde puan cinsinden. 0’ın sağı: Kills payı daha yüksek.",
+    carriedWindows:
+      "Birden fazla penceresi olan etkinliklerde Kills payı gösterilmez, çünkü üyeler pencereler arasında ittifak değiştirebilir.",
     carriedShares: "Might {might} · Kills {kills}",
     carriedTurnout: "Kills kazanan {share}",
     carriedSpread: "{low}–{high}, {n} etkinlik üzerinden",

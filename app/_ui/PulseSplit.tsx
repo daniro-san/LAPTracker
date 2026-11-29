@@ -108,7 +108,8 @@ export function PulseSplit({
   const rows = [...parts].sort((a, b) => b.kills - a.kills || a.unionId - b.unionId);
   const name = (id: number) => labels.get(id) ?? String(id);
   const counted = new Set(parts.map((p) => p.unionId));
-  const out = read.filter((id) => !counted.has(id) && !noTotal.includes(id));
+  const all = new Set([...read, ...noTotal]);
+  const out = [...all].flatMap((id) => (counted.has(id) ? [] : name(id))).join(", ");
   const lost = rows.filter((p) => p.kills < 0).map((p) => name(p.unionId));
   const top = rows[0];
   return (
@@ -145,10 +146,10 @@ export function PulseSplit({
         ))}
       </ul>
       <SplitNotes
-        counted={fill(l.splitCounted, { n: parts.length, total: read.length })}
+        counted={fill(l.splitCounted, { n: parts.length, total: all.size })}
         notes={[
-          out.length > 0 && fill(l.splitLeftOut, { names: out.map(name).join(", ") }),
-          noTotal.length > 0 && fill(l.noTotal, { list: noTotal.map(name).join(", ") }),
+          // With several windows an alliance left out can have been read: its kills are unknown (D15).
+          out !== "" && fill(several ? l.noTotal : l.splitLeftOut, { list: out, names: out }),
           !several && lost.length > 0 && fill(l.splitLossPart, { names: lost.join(", ") }),
           sum !== kills && l.splitLoss,
         ]}

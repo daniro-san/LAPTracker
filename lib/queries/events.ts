@@ -164,7 +164,7 @@ async function allianceRows(db: Db, snapshotIds: number[]) {
 }
 
 /** Whether the event is configured with several windows (D160), for a select on `events`. */
-export const severalWindows = (eventId: number) =>
+export const severalWindows = (eventId: number | typeof events.id) =>
   sql<boolean>`(select count(*) > 1 from event_windows w where w.event_id = ${eventId})`;
 
 export async function getEventDetail(db: Db, eventId: number) {

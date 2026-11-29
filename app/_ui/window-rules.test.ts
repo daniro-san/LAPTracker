@@ -78,7 +78,7 @@ async function killsByTime(id: number) {
 
 /** Alliance 1's kills gained in every view that reads the event page's detail, with an End. */
 async function pageKills(id: number) {
-  const { detail, movers, turnout, carried } = await pageOf(id);
+  const { detail, movers, turnout } = await pageOf(id);
   const side = (phase: string) => detail.snapshots.find((s) => s.phase === phase)?.alliances ?? [];
   const from = windowedStartRows(side("before"), detail.between ?? []);
   return {
@@ -86,8 +86,6 @@ async function pageKills(id: number) {
     movers: moved(movers.alliances?.killsGains, (r) => r.unionId === 1),
     discord: moved(topGains(side("after"), from, "kills"), (r) => r.a.unionId === 1),
     turnout: turnout?.withKills.find((t) => t.unionId === 1)?.gained,
-    // Kill share gives the alliances' sum: less alliance 2's 77.
-    killShare: carried?.rows.some((r) => r.unionId === 1) ? carried.totals.killsGained - 77 : null,
   };
 }
 
@@ -206,14 +204,12 @@ describe("unknown kills (D15)", () => {
   ])("are never a 0 when nobody's are known %s: the might stays", async (_, unknown) => {
     const noKills = unknown.flatMap((t) => [`${t}:11`, `${t}:12`]);
     const id = await seed({ rosters: still, noKills });
-    // Alliance 1 is also in no kills bar and not in the kill share: both say so.
+    // Alliance 1 is also in no kills bar, and the views say so.
     expect([...new Set(Object.values(await finalKills(id)).map((n) => n ?? null))]).toEqual([null]);
     expect((await clockOf(id))?.noTotal).toEqual([1]);
     const during = await progressOf(id, "15:30");
     expect(during?.noTotal).toEqual([1]);
     expect(during?.pulse.flatMap((p) => p.parts.map((x) => x.unionId))).toEqual([2, 2, 2, 2]);
-    const { carried } = await pageOf(id);
-    expect(carried?.noTotal?.map((a) => a.unionId)).toEqual([1]);
     expect(allOf(await finalMight(id))).toEqual([-308]);
     expect(during?.standings.map((x) => x.change?.power)).toEqual([-154, -308]);
     // Alliance 2 alone in both events' kills, both alliances in their might.
@@ -238,6 +234,32 @@ describe("unknown kills (D15)", () => {
       joined: { n: 1, value: killsOf(13, 1017) },
       left: { n: 1, value: killsOf(12, 0) },
     });
+  });
+
+  // 11's and 12's kills are never known, so only 13's could be: they join in window 2.
+  const joins = (t: string) => t > "14:15";
+  it.each<[string, (t: string) => boolean, string[]]>([
+    ["is unknown at the End", joins, ["15:15:13"]],
+    ["is unknown at their first reading only", joins, ["14:30:13"]],
+    [
+      "is first read at the End, after a stay in window 1",
+      (t) => ["02:15", "02:30", "15:15"].includes(t),
+      [],
+    ],
+  ])("leave no known gain when a joiner's figure %s", async (_, is13, unknown) => {
+    const rosters = (t: string): Rosters => ({ 1: is13(t) ? [11, 12, 13] : [11, 12] });
+    const noKills = [...times.flatMap((t) => [`${t}:11`, `${t}:12`]), ...unknown];
+    const id = await seed({ rosters, noKills });
+    const ledger = (await rowsOf(id)).find((r) => r.unionId === 1);
+    expect(ledger?.metrics.slice(0, 2).map((m) => m.delta !== null)).toEqual([true, false]);
+  });
+
+  it("never compare the totals of a fresh live reading with no members", async () => {
+    const rosters = (t: string): Rosters => ({ 1: t === "14:45" ? [] : [11, 12], 2: [21] });
+    const p = await progressOf(await seed({ rosters, upTo: "14:45" }), "14:50");
+    // Window 1's 2 × 7, with nothing known in window 2.
+    expect(p?.standings.find((x) => x.unionId === 1)?.change?.kills).toBe(14);
+    expect(p?.pulse.at(-1)?.parts.map((x) => x.unionId)).toEqual([2]);
   });
 
   it("make a live slot no reading, not one the game sent no update for", async () => {

@@ -218,7 +218,7 @@ export function PlayerThroughEvent({
           )}
         </ul>
       </div>
-      <p className={`mt-2 text-sm ${MUTED}`}>{h.throughNote}</p>
+      {windows <= 1 && <p className={`mt-2 text-sm ${MUTED}`}>{h.throughNote}</p>}
       <WindowsNote several={windows > 1} copy={copy} className="mt-1" />
       {lines.some((l) => l.kind === "reading" && l.reading.read && !l.reading.isFresh) && (
         <p className={`mt-1 text-sm ${MUTED}`}>{h.throughStale}</p>

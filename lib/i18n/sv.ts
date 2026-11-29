@@ -76,7 +76,7 @@ export const sv = {
     livePulseHelp: "Kills som medlemmarna i {n} allianser fått under varje {min} minuter",
     liveBusiest: "Mest aktiva {span} minuterna hittills: {from}–{to} · {share} av Kills",
     liveBusiestDone: "Mest aktiva {span} minuterna: {from}–{to} · {share} av Kills",
-    noTotal: "Allianser med siffror som saknas eller är okända, räknas inte här: {list}",
+    noTotal: "Allianser med siffror som saknas eller är okända räknas inte här: {list}",
     liveNoUpdate: "Ingen uppdatering från spelet",
     liveNoReading: "Ingen avläsning",
     liveInterval: "Intervall",
@@ -128,6 +128,8 @@ export const sv = {
     carriedTotal: "Alla {n} allianser: {kills} Kills vunna, {might} Might vid Början",
     carriedGapKey:
       "Stapel: Kills-andel minus Might-andel, i %-enh. Till höger om 0: Kills-andelen är högre.",
+    carriedWindows:
+      "Kills-andelen visas inte för event med flera eventfönster, eftersom medlemmar kan byta allians mellan dem.",
     carriedShares: "Might {might} · Kills {kills}",
     carriedTurnout: "{share} med Kills",
     carriedSpread: "{low}–{high} över {n} event",

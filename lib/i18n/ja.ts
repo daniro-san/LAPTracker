@@ -129,6 +129,8 @@ export const ja = {
     carriedTotal: "全{n}同盟：獲得 Kills {kills}、開始時の Might {might}",
     carriedGapKey:
       "棒：Kills の割合から Might の割合を引いた差（パーセントポイント）。0より右は、Kills の割合が高いことを示します。",
+    carriedWindows:
+      "イベント区間が複数あるイベントでは、区間のあいだにメンバーが同盟を移れるため、Kills の割合は表示しません。",
     carriedShares: "Might {might} · Kills {kills}",
     carriedTurnout: "Kills を得た {share}",
     carriedSpread: "{n} イベントで {low}–{high}",
@@ -183,7 +185,7 @@ export const ja = {
     missing: "この同盟には{time}の読み取りがありません。",
     nearest: "最も近い読み取りの{time}を使う",
     windows:
-      "イベント中の Might と Kills の変化は、イベント区間の中だけを数えます。不明な Kills は数えないため、合計が不完全な場合があります。",
+      "イベント中の Might と Kills の変化は、各イベント区間内の分だけを数えます。不明な Kills は数えないため、合計が不完全な場合があります。",
     gap: "この同盟では、このイベントの区間のあいだの読み取りがないため、この範囲の数字はありません。",
     search: "メンバーを検索",
     searchAction: "検索",

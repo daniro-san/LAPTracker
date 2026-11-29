@@ -83,18 +83,28 @@ function Bars({ progress, clock, copy }: { progress: Progress; clock: Clock; cop
   );
 }
 
-/** Each interval as the readout says it: "11:00–11:15 · 10.2K kills gained · 5 alliances read". */
+/** Each interval as the readout says it: "11:00–11:15 · 10.2K kills gained · 5 alliances read". With several
+ * windows "· 5 of 6 alliances counted": one that was read can have unknown kills (D15). */
 function pulseReadout(
   progress: Progress,
   clock: Clock,
   copy: Dictionary,
   locale: string,
 ): ReadoutItem[] {
+  const l = copy.ledger;
+  const { standings, noTotal = [], several } = progress;
+  const total = new Set([...standings.map((s) => s.unionId), ...noTotal]).size;
+  const moved = (kills: number, n: number) => {
+    const figure = compact(kills, locale);
+    return several
+      ? `${fill(l.readoutKills, { kills: figure })} · ${fill(l.splitCounted, { n, total })}`
+      : fill(l.readoutPulse, { kills: figure, n });
+  };
   return progress.pulse.map((s) => ({
     label: `${clock.hhmm(s.from)}–${clock.hhmm(s.to)}`,
     line:
       s.state === "moved" && s.kills !== null
-        ? fill(copy.ledger.readoutPulse, { kills: compact(s.kills, locale), n: s.alliances })
+        ? moved(s.kills, s.alliances)
         : s.state === "still"
           ? copy.ledger.liveNoUpdate
           : copy.ledger.liveNoReading,

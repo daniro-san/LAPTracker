@@ -128,6 +128,8 @@ export const pl = {
     carriedHelp:
       "Udział każdego sojuszu w Kills zdobytych od Początku do Końca przez członków obecnych na obu listach, obok jego udziału w Might na Początku. Kills liczą się w ataku, obronie i wzmocnieniu.",
     carriedTotal: "Razem ({n}): {kills} zdobytych Kills, {might} Might na Początku",
+    carriedWindows:
+      "Udział w Kills nie jest pokazywany dla wydarzeń z kilkoma oknami, bo członkowie mogą między nimi zmienić sojusz.",
     carriedShares: "Might {might} · Kills {kills}",
     carriedTurnout: "{share} ze zdobytymi Kills",
     carriedSpread: "{low}–{high} · wydarzeń: {n}",

@@ -24,7 +24,6 @@ import { allianceScope } from "./mover-lists";
 import { Movers } from "./Movers";
 import { SplitMark } from "./SplitMark";
 import type { StatMetric } from "./StatTable";
-import { WhoCarried } from "./WhoCarried";
 import { WhoFought } from "./WhoFought";
 import {
   seedWindows,
@@ -92,13 +91,12 @@ it.each<[string, Rosters, boolean]>([
 
 it("says beside every total, text and picture of several windows that it may be incomplete, and never with one", async () => {
   const flags = async (id: number) => {
-    const { detail, turnout, carried } = await pageOf(id);
+    const { detail, turnout } = await pageOf(id);
     const reads = await rangeReads(db, id);
     return {
       detail: detail.several,
       compare: (await compareEvents(db, id, id))?.b.several,
       turnout: turnout?.several,
-      killShare: carried?.several,
       progress: (await progressOf(id, "15:30"))?.several,
       clock: (await clockOf(id))?.several,
       killsByTime: reads?.[0]?.several,
@@ -114,12 +112,11 @@ it("says beside every total, text and picture of several windows that it may be 
   expect(allOf(await flags(id))).toEqual([true]);
 
   const note = en.killsRange.windows;
-  const { carried, turnout, detail } = await pageOf(id);
+  const { turnout, detail } = await pageOf(id);
   const compared = await compareEvents(db, id, id);
-  if (!carried || !turnout || !compared) throw new Error("no sections");
+  if (!turnout || !compared) throw new Error("no sections");
   const split = { joined: { n: 1, value: 1 }, left: { n: 0, value: 0 }, perWindow: true };
   const sections = [
-    createElement(WhoCarried, { eventId: id, carried }),
     createElement(WhoFought, { eventId: id, lists: turnout }),
     createElement(Movers, { scopes: [], several: true }),
     createElement(SplitMark, { total: 1, split, name: "Kills" }),

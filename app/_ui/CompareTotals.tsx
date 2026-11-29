@@ -21,6 +21,8 @@ export function CompareTotals({
   copy: Dictionary;
 }) {
   const t = data.totals;
+  // With several windows: the alliances out of both totals, and those whose kills alone are unknown.
+  const noKills = data.a.several || data.b.several ? t.of - t.counted + (t.noKills ?? 0) : 0;
   const column = (label: string, pick: (s: typeof t.a) => [number | null, number | null]) => {
     const diff = t.counted > 0 ? changeDifference(pick(t.a)[0], pick(t.b)[0]) : null;
     return (
@@ -55,9 +57,9 @@ export function CompareTotals({
       </div>
       <p className={`mt-2 text-xs ${MUTED}`}>
         {fill(copy.compare.counted, { n: t.counted, total: t.of })}
-        {t.noKills && (
+        {noKills > 0 && (
           <span className="block">
-            {copy.ledger.kills}: {fill(copy.ledger.noTotal, { list: t.noKills })}
+            {copy.ledger.kills}: {fill(copy.ledger.noTotal, { list: noKills })}
           </span>
         )}
       </p>

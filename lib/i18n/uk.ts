@@ -76,7 +76,7 @@ export const uk = {
     livePulseHelp: "Набрані Kills учасниками альянсів ({n}) за кожні {min} хв",
     liveBusiest: "Найжвавіші {span} хв поки що: {from}–{to} · {share} від усіх Kills",
     liveBusiestDone: "Найжвавіші {span} хв: {from}–{to} · {share} від усіх Kills",
-    noTotal: "Альянси, у яких цифр бракує або вони невідомі, тут не враховані: {list}",
+    noTotal: "Тут не враховано альянси з відсутніми або невідомими цифрами: {list}",
     liveNoUpdate: "Оновлень від гри немає",
     liveNoReading: "Знімка немає",
     liveInterval: "Інтервал",
@@ -128,6 +128,8 @@ export const uk = {
     carriedTotal: "Усі альянси ({n}): набрано {kills} Kills, {might} Might на «Початку»",
     carriedGapKey:
       "Смуга: частка Kills мінус частка Might, у відсоткових пунктах. Праворуч від 0: частка Kills вища.",
+    carriedWindows:
+      "Частка Kills не показується для подій із кількома вікнами, бо між ними учасники можуть змінити альянс.",
     carriedShares: "Might {might} · Kills {kills}",
     carriedTurnout: "{share} з Kills",
     carriedSpread: "{low}–{high} за {n} подіями",

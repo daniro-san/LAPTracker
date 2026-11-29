@@ -131,6 +131,8 @@ export const nl = {
     carriedTotal: "Alle {n} allianties: {kills} Kills gewonnen, {might} Might bij Begin",
     carriedGapKey:
       "Balk: aandeel Kills min aandeel Might, in procentpunten. Rechts van 0: het aandeel Kills is hoger.",
+    carriedWindows:
+      "Het aandeel Kills wordt niet getoond bij events met meerdere eventvensters, omdat leden daartussen van alliantie kunnen wisselen.",
     carriedShares: "Might {might} · Kills {kills}",
     carriedTurnout: "{share} met Kills",
     carriedSpread: "{low}–{high} over {n} events",

@@ -32,6 +32,13 @@ function readTimes(before: AllianceRow | null, after: AllianceRow | null, clock:
   };
 }
 
+/** Where the address says the list was opened from. An event with several windows has no kill share (D83),
+ * so one that says so gets no line. */
+function arrivalIn({ windows = 1 }: Detail, raw: Parameters<typeof arrivalOf>[0]) {
+  const from = arrivalOf(raw);
+  return from === "kill_share" && windows > 1 ? null : from;
+}
+
 export async function EventMembers({
   detail,
   canDelta,
@@ -58,7 +65,7 @@ export async function EventMembers({
   const members = viewsOf(detail);
   const initial = filterFromUrl(params, { canDelta, compared }, members);
   // A War turnout or Kill share row opened the list sorted by ± Kills: one line says why (D158 rule 7 (d)).
-  const arrival = initial.sort === "killsDelta" ? arrivalOf(params.from) : null;
+  const arrival = initial.sort === "killsDelta" ? arrivalIn(detail, params.from) : null;
   return (
     <section aria-labelledby={MEMBERS_ID}>
       <h2 id={MEMBERS_ID} className="mb-2 mt-8 scroll-mt-20 font-subhead text-display-md">

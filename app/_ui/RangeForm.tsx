@@ -145,22 +145,31 @@ export function Figures({ items }: { items: readonly (readonly [string, number |
   );
 }
 
-/** Muted lines under the totals: why some members are not counted, and, for a range other than Start to
- * End, that its kills count every fight in it. */
+/** How many members are not counted and why; with several windows their kills can be unknown (D15), so it
+ * gives no reason. */
+export const notCountedText = (n: number, several: boolean, copy: Dictionary) =>
+  several ? `${copy.fresh.missing} (${n})` : fill(copy.killsRange.notCounted, { n });
+
+/** Muted lines under the totals: how many members are not counted, and, for a range other than Start to
+ * End, that its kills count every fight in it (not with several windows, where the gap does not count). */
 export function RangeNotes({
   unpaired,
   isDefault,
+  several = false,
   copy,
 }: {
   unpaired: number;
   isDefault: boolean;
+  several?: boolean | undefined;
   copy: Dictionary;
 }) {
-  const c = copy.killsRange;
+  const text = notCountedText(unpaired, several, copy);
   return (
     <>
-      {unpaired > 0 && <p className="text-sm text-ink/70">{fill(c.notCounted, { n: unpaired })}</p>}
-      {!isDefault && <p className="mt-1 text-sm text-ink/70">{c.allFights}</p>}
+      {unpaired > 0 && <p className="text-sm text-ink/70">{text}</p>}
+      {!isDefault && !several && (
+        <p className="mt-1 text-sm text-ink/70">{copy.killsRange.allFights}</p>
+      )}
     </>
   );
 }

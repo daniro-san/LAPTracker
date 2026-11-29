@@ -76,7 +76,7 @@ export const es = {
     livePulseHelp: "Kills ganados por los miembros de {n} alianzas en cada {min} minutos",
     liveBusiest: "Los {span} minutos más intensos hasta ahora: {from}–{to} · {share} de los Kills",
     liveBusiestDone: "Los {span} minutos más intensos: {from}–{to} · {share} de los Kills",
-    noTotal: "Alianzas con cifras que faltan o desconocidas, no se cuentan aquí: {list}",
+    noTotal: "Alianzas con cifras que faltan o se desconocen, no contadas aquí: {list}",
     liveNoUpdate: "Sin actualización del juego",
     liveNoReading: "Sin lectura",
     liveInterval: "Intervalo",
@@ -130,6 +130,8 @@ export const es = {
     carriedTotal: "Todas las {n} alianzas: {kills} Kills ganados, {might} de Might al Inicio",
     carriedGapKey:
       "Barra: parte de Kills menos parte de Might, en puntos porcentuales. A la derecha de 0: la parte de Kills es mayor.",
+    carriedWindows:
+      "La parte de Kills no se muestra en eventos con varias ventanas, porque los miembros pueden cambiar de alianza entre ellas.",
     carriedShares: "Might {might} · Kills {kills}",
     carriedTurnout: "{share} con Kills",
     carriedSpread: "{low}–{high} en {n} eventos",

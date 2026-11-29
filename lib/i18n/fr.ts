@@ -132,6 +132,8 @@ export const fr = {
     carriedTotal: "Toutes les {n} alliances : {kills} Kills gagnés, {might} de Might au Début",
     carriedGapKey:
       "Barre : part des Kills moins part du Might, en points de pourcentage. À droite de 0 : la part des Kills est plus élevée.",
+    carriedWindows:
+      "La part des Kills n’est pas affichée pour les événements à plusieurs fenêtres, car les membres peuvent changer d’alliance entre elles.",
     carriedShares: "Might {might} · Kills {kills}",
     carriedTurnout: "{share} ont gagné des Kills",
     carriedSpread: "{low}–{high} sur {n} événements",

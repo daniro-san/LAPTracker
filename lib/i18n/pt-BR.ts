@@ -127,6 +127,8 @@ export const ptBR = {
     carriedTotal: "Todas as {n} alianças: {kills} kills ganhos, {might} de might no Início",
     carriedGapKey:
       "Barra: fatia de Kills menos fatia de Might, em pontos percentuais. À direita de 0: a fatia de Kills é maior.",
+    carriedWindows:
+      "A fatia de kills não aparece em eventos com mais de uma janela, porque os membros podem mudar de aliança entre elas.",
     carriedShares: "Might {might} · Kills {kills}",
     carriedTurnout: "{share} com kills",
     carriedSpread: "{low}–{high} em {n} eventos",

@@ -84,6 +84,8 @@ export type ProgressRow = {
   between?: boolean;
   /** The event is configured with several windows (`event_windows`); absent with one. */
   several?: boolean;
+  /** On the first row of an event with several windows: its fixed alliance list (#951), for `noTotal`. */
+  listed?: number[];
 };
 
 /** A Before or After between two windows (D160): not the event's Start or End. */
@@ -121,6 +123,8 @@ export function readingsOf(rows: readonly ProgressRow[]): {
   between: BetweenSlices;
   /** The event is configured with several windows. */
   several: boolean;
+  /** Its alliance list (`ProgressRow.listed`); empty with one window or before the list is set. */
+  listed: number[];
 } {
   const slices = readSlices(rows);
   const phaseOf = new Map(rows.filter((r) => !isBetween(r)).map((r) => [r.snapshotId, r.phase]));
@@ -146,18 +150,20 @@ export function readingsOf(rows: readonly ProgressRow[]): {
     .filter((r) => r.phase === "after" && r.status !== "running")
     .flatMap((r) => sliceOf(r.snapshotId) ?? []);
   const readings = [...samples, ...ends].sort((a, b) => (a.window ?? 1) - (b.window ?? 1));
-  return { start, samples, readings, between, several: rows[0]?.several === true };
+  const { several = false, listed = [] } = rows[0] ?? {};
+  return { start, samples, readings, between, several, listed };
 }
 
 /**
  * The standings, their kills total and the pulse, for the event page and the views across events (D86), so
  * a share means the same on all of them. In an event with several windows the pulse has only the alliances
  * with a known kills change (D69, amendment of 2026-11-28): `noTotal` lists the others, whose kills are not
- * in the total either. It is absent when there is none. No pulse when no alliance has one.
+ * in the total either: of the event's alliance list, so also one no reading has, and of those read. It is
+ * absent when there is none. No pulse when no alliance has one.
  */
 export function pulseOf(
   start: Slice,
-  { samples, readings, between, several }: ReturnType<typeof readingsOf>,
+  { samples, readings, between, several, listed }: ReturnType<typeof readingsOf>,
   everyMin: number,
 ) {
   const rank = samples.length > 0 ? standings(start, readings, between) : [];
@@ -166,7 +172,7 @@ export function pulseOf(
   const counted = new Set(
     rank.flatMap((s) => (s.change && s.change.kills !== null ? [s.unionId] : [])),
   );
-  const read = new Set(all.flatMap((s) => [...s.alliances.keys()]));
+  const read = new Set([...listed, ...all.flatMap((s) => [...s.alliances.keys()])]);
   const noTotal = several && rank.length > 0 ? [...read].filter((id) => !counted.has(id)) : [];
   if (noTotal.length === 0) return { rank, total, pulse: serverPulse(all, everyMin * 60_000) };
   const kept = all.map((s) => ({
@@ -244,6 +250,15 @@ async function memberGains(db: Db, eventId: number) {
   };
 }
 
+/** The event's fixed alliance list (INVARIANT event.list-written-once); empty until its Start sets it. */
+async function eventList(db: Db, eventId: number): Promise<number[]> {
+  const [row] = await db
+    .select({ ids: events.allianceIds })
+    .from(events)
+    .where(eq(events.id, eventId));
+  return row?.ids ?? [];
+}
+
 const numberOrNull = (n: number | null) => (n === null ? null : Number(n));
 
 /** The public event's Start and sample rows and its rows between windows (D160), each with its alliance
@@ -280,7 +295,8 @@ export async function progressRows(db: Db, eventId: number): Promise<ProgressRow
     .orderBy(asc(snapshots.slotAt), asc(allianceSnapshots.unionId));
   if (rows.length === 0) return [];
   const { several, gains } = await memberGains(db, eventId);
-  return rows.map((r) => {
+  const listed = several ? await eventList(db, eventId) : [];
+  return rows.map((r, i) => {
     // With several windows a row with no members has no known gain; with one its totals are compared.
     const none = several && r.unionId !== null ? { gained: null, step: null } : {};
     return {
@@ -291,6 +307,7 @@ export async function progressRows(db: Db, eventId: number): Promise<ProgressRow
       afterAt: r.afterAt.getTime(),
       ...(gains.get(`${r.snapshotId}:${r.unionId}`) ?? none),
       ...(several && { several }),
+      ...(several && i === 0 && { listed }),
     };
   });
 }

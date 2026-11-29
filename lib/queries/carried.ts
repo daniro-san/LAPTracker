@@ -2,12 +2,12 @@
 // its share of the might at Start, and, once the alliance has `CARRIED_MIN_EVENTS` events, the range of the
 // ratio of the two. The might is the alliance total; the kills are those its members in both rosters gained
 // (D69 amendment, 2026-11-21), summed in SQL: no member row or roster field leaves the database.
-import { and, desc, eq, inArray, isNull, lt, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, lt, not, sql } from "drizzle-orm";
 
 import { carriedShares, ratioSpread, type CarriedInput, type CarriedShare } from "../compute";
 import type { Db } from "../db";
 import { allianceSnapshots, events, snapshots } from "../schema";
-import type { getEventDetail } from "./events";
+import { severalWindows, type getEventDetail } from "./events";
 import type { TurnoutLists } from "./turnout";
 import { chainEvent, phaseColumn, phaseSnapshot } from "./visibility";
 
@@ -32,10 +32,6 @@ export interface CarriedRow {
 export interface Carried {
   /** Biggest gap first (kill share minus might share), then the lower id. */
   rows: CarriedRow[];
-  /** The event has several windows; absent with one, as is `noTotal`. */
-  several?: true;
-  /** The alliances not counted: no known gain in any window, or a reading is missing. */
-  noTotal?: { unionId: number; tag: string | null; name: string | null; badgeId: number | null }[];
   /** Totals of the alliances counted. */
   totals: { alliances: number; killsGained: number; might: number };
 }
@@ -116,12 +112,13 @@ function inputsOf(
     }));
 }
 
-/** The ratio of each alliance in each of the earlier events: unionId to its ratios. */
+/** The ratio of each alliance in each of the earlier events: unionId to its ratios. An event with several
+ * windows has none (D83, amendment of 2026-11-29) and takes none of the places read. */
 async function earlierRatios(db: Db, before: Date): Promise<Map<number, number[]>> {
   const earlier = await db
     .select({ id: events.id })
     .from(events)
-    .where(and(chainEvent, lt(events.eventAtUtc, before)))
+    .where(and(chainEvent, lt(events.eventAtUtc, before), not(severalWindows(events.id))))
     .orderBy(desc(events.eventAtUtc))
     .limit(HISTORY_EVENTS);
   if (earlier.length === 0) return new Map();
@@ -161,8 +158,9 @@ async function earlierRatios(db: Db, before: Date): Promise<Map<number, number[]
 }
 
 /**
- * The section's figures for an event; null until it has both a Start and an End, and when no alliance with
- * a usable Start and End gained kills. An alliance whose Start or End row is stale or failed has no figure
+ * The section's figures for an event; null until it has both a Start and an End, when it has several windows
+ * (D83, amendment of 2026-11-29: its members' gains and the might at Start are of different people), and when
+ * no alliance with a usable Start and End gained kills. An alliance whose Start or End row is stale or failed has no figure
  * (INVARIANT freshness.no-stale-delta) and is not in the totals. `turnout` is the event's #271 lists, or
  * their read still on its way: the earlier events are read meanwhile, since they do not depend on it.
  */
@@ -173,7 +171,7 @@ export async function whoCarried(
 ): Promise<Carried | null> {
   const before = detail.snapshots.find((s) => s.phase === "before");
   const after = detail.snapshots.find((s) => s.phase === "after");
-  if (!before || !after) return null;
+  if (detail.several || !before || !after) return null;
   const gains = await stayedGains(db, [detail.id]);
   const inputs = inputsOf(before.alliances, after.alliances, (u) => gains.get(`${detail.id}:${u}`));
   const shares = carriedShares(inputs);
@@ -203,13 +201,8 @@ export async function whoCarried(
   const counted = new Set(shares.map((s) => s.key));
   const sum = (pick: (i: CarriedInput) => number) =>
     inputs.filter((i) => counted.has(i.key)).reduce((t, i) => t + pick(i), 0);
-  const left = after.alliances.filter((a) => !counted.has(a.unionId));
   return {
     rows,
-    ...(detail.several && {
-      several: true as const,
-      noTotal: left.map(({ unionId, tag, name, badgeId }) => ({ unionId, tag, name, badgeId })),
-    }),
     totals: {
       alliances: shares.length,
       killsGained: sum((i) => Math.max(0, i.gained ?? 0)),

@@ -127,6 +127,8 @@ export const vi = {
     carriedTotal: "Cả {n} liên minh: {kills} tiêu diệt tăng, {might} Lực Chiến lúc Bắt đầu",
     carriedGapKey:
       "Thanh: phần tiêu diệt trừ phần Lực Chiến, tính bằng điểm %. Bên phải 0: phần tiêu diệt cao hơn.",
+    carriedWindows:
+      "Không hiển thị phần tiêu diệt cho sự kiện có nhiều cửa sổ sự kiện, vì thành viên có thể đổi liên minh giữa các cửa sổ.",
     carriedShares: "Lực Chiến {might} · Tiêu diệt {kills}",
     carriedTurnout: "{share} có tiêu diệt tăng",
     carriedSpread: "{low}–{high} qua {n} sự kiện",

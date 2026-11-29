@@ -131,6 +131,8 @@ export const itIT = {
     carriedTotal: "Tutte le {n} alleanze: {kills} Kills guadagnate, {might} di Might a Inizio",
     carriedGapKey:
       "Barra: quota Kills meno quota Might, in punti percentuali. A destra dello 0: la quota Kills è più alta.",
+    carriedWindows:
+      "La quota Kills non viene mostrata per gli eventi con più finestre, perché tra l’una e l’altra i membri possono cambiare alleanza.",
     carriedShares: "Might {might} · Kills {kills}",
     carriedTurnout: "{share} con Kills",
     carriedSpread: "{low}–{high} su {n} eventi",

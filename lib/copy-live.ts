@@ -16,7 +16,7 @@ export const liveCopy = {
   liveBusiest: "Busiest {span} minutes so far: {from}–{to} · {share} of the kills",
   liveBusiestDone: "Busiest {span} minutes: {from}–{to} · {share} of the kills",
   /** In an event with several windows: the alliances whose kills change is unknown or lacks a reading, so
-   * they are in no bar or busiest span, nor in the kill share. `{list}`: their names, or how many they are. */
+   * they are in no bar, busiest span or total here. `{list}`: their names, or how many they are. */
   noTotal: "Alliances with missing or unknown figures, not counted here: {list}",
   liveNoUpdate: "No update from the game",
   liveNoReading: "No reading",

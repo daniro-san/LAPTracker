@@ -121,6 +121,7 @@ export const zhCN = {
       "每个联盟的 Kills 占比，与其 Might 占比并列。Kills 为两份名单中都在的成员从开始到结束获得的，Might 取开始时的数值。Kills 计入进攻、防守和增援。",
     carriedTotal: "全部 {n} 个联盟：共获得 {kills} Kills，开始时 Might 共 {might}。",
     carriedGapKey: "柱条：Kills 占比减 Might 占比，以百分点计。位于 0 右侧：Kills 占比更高。",
+    carriedWindows: "有多个活动时段的活动不显示 Kills 占比，因为成员可能在时段之间更换联盟。",
     carriedShares: "Might {might} · Kills {kills}",
     carriedTurnout: "{share} 的 Members 获得 Kills",
     carriedSpread: "{low}–{high}，共 {n} 次活动",
@@ -189,7 +190,7 @@ export const zhCN = {
     missing: "此联盟在 {time} 没有读取记录。",
     nearest: "改用 {time}，最近的读取",
     windows:
-      "活动期间 Might 和 Kills 的变化只计入活动时段之内的部分。未知的 Kills 不计入，因此总计可能不完整。",
+      "活动期间 Might 和 Kills 的变化，只计入各活动时段之内的部分。未知的 Kills 不计入，因此合计可能不完整。",
     gap: "此联盟在本活动各时段之间缺少一次读取，因此此范围没有数字。",
     search: "搜索成员",
     searchAction: "搜索",
