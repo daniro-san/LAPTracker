@@ -8,7 +8,9 @@ export {
   getEventDetail,
   homeEvent,
   listEvents,
+  listEventsAt,
   type EventSummary,
+  type ListedEvent,
 } from "./events";
 export {
   memberHistory,

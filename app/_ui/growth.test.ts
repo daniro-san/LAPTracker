@@ -45,4 +45,13 @@ describe("changeLine", () => {
     expect(changeLine(flat, String, en)).toBe("No change over 7 days");
     expect(changeLine(points.slice(-1), String, en)).toBeNull();
   });
+
+  it("leaves the line out when the newer data was stored under the earlier day", () => {
+    // Fri 00:05 ST's lookup in one alliance held data from Thu 23:20 ST; another's Thu read came at 23:31 ST.
+    const crossed = [
+      { day: "2026-11-27", value: 4 },
+      { day: "2026-11-26", value: 5 },
+    ];
+    expect(changeLine(crossed, String, en)).toBeNull();
+  });
 });

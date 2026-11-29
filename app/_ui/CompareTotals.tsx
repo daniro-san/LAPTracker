@@ -5,7 +5,7 @@ import { type Dictionary } from "@/lib/copy";
 import type { EventComparison } from "@/lib/queries";
 import { fill } from "@/lib/words";
 
-import { dash, Difference, eventHead, MUTED, versus } from "./EventCompare";
+import { CompareWindowsNote, dash, Difference, eventHead, MUTED, versus } from "./EventCompare";
 import type { Clock } from "./format";
 import { Delta } from "./Num";
 import { LABEL } from "./StatTable";
@@ -21,7 +21,9 @@ export function CompareTotals({
   copy: Dictionary;
 }) {
   const t = data.totals;
-  const column = (label: string, pick: (s: typeof t.a) => [number, number | null]) => {
+  // With several windows: the alliances out of both totals, and those whose kills alone are unknown.
+  const noKills = data.a.several || data.b.several ? t.of - t.counted + (t.noKills ?? 0) : 0;
+  const column = (label: string, pick: (s: typeof t.a) => [number | null, number | null]) => {
     const diff = t.counted > 0 ? changeDifference(pick(t.a)[0], pick(t.b)[0]) : null;
     return (
       <div className="min-w-0">
@@ -47,6 +49,7 @@ export function CompareTotals({
   return (
     <section className="mb-4 border-y border-rule py-3">
       <h2 className="font-subhead text-display-sm">{copy.compare.allAlliances}</h2>
+      <CompareWindowsNote {...{ data, clock, copy }} />
       <div className="mt-2 grid grid-cols-3 gap-3">
         {column(copy.ledger.might, (s) => [s.power, s.openingPower])}
         {column(copy.ledger.kills, (s) => [s.kills, s.openingKills])}
@@ -54,6 +57,11 @@ export function CompareTotals({
       </div>
       <p className={`mt-2 text-xs ${MUTED}`}>
         {fill(copy.compare.counted, { n: t.counted, total: t.of })}
+        {noKills > 0 && (
+          <span className="block">
+            {copy.ledger.kills}: {fill(copy.ledger.noTotal, { list: noKills })}
+          </span>
+        )}
       </p>
     </section>
   );

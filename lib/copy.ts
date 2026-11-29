@@ -128,6 +128,8 @@ export const en = {
     unpaired: "Not in both reads",
     /** Under the totals when some members are not counted (left or joined between the two readings). */
     notCounted: "{n} not counted: they left or joined between the two readings.",
+    /** Event with several windows: members with no known kills gained in this list. It gives no reason. */
+    left: "Not counted",
     /** Under the totals for a range other than Start to End. */
     allFights:
       "Kills gained count every fight in the chosen range, attacking or defending, including after the event's own time.",
@@ -153,8 +155,10 @@ export const en = {
     missing: "This alliance has no reading at {time}.",
     /** A link to the same range with the nearest reading the alliance has instead. */
     nearest: "Use {time}, the nearest reading",
-    /** A range across an event's windows (D160). */
-    windows: "This range covers {n} event windows; the time between them is not counted.",
+    /** Beside every total of an event with several windows (D15, D160), and in its link previews and
+     * Discord message. True whether or not a gain is unknown. */
+    windows:
+      "Changes in Might and Kills during the event count only inside its windows. Unknown kills are left out, so totals may be incomplete.",
     /** A reading between the event's windows is missing for the alliance. */
     gap: "A reading between this event's windows is missing for this alliance, so this range has no figures.",
     search: "Search members",
@@ -300,6 +304,13 @@ export const en = {
     end: "End",
     /** The End's side of the capture window while the event runs: `END after 16:31 server time`. */
     endAfter: "after {time}",
+    /** An event with several windows that lacks one's Start or End (D160). {n}: the windows, "1" or "1, 2". */
+    windowsMissing:
+      "Window {n} has no usable Start or End. These figures do not cover the whole event.",
+    /** A window with a reading that lacks an alliance, or whose run was killed (D160). {n}: one window; each
+     * has its own line. */
+    windowsPartial:
+      "A reading in window {n} is incomplete or was interrupted. Some figures can be blank or leave out part of the event.",
   },
   /** The banner shown while the game's data service does not answer (docs/decisions/D27). */
   upstream: {

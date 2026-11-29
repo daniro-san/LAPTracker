@@ -206,7 +206,7 @@ export default async function AdminPage() {
   const now = new Date();
   const next = nextEvent(now, env);
   const [
-    [current, rehearsal, quota, manual, running, runs, row, ticks, daily, cleanups],
+    [current, rehearsal, quota, manual, running, runs, row, ticks, daily, cleanups, windowGaps],
     clock,
     ws,
     requests,
@@ -230,7 +230,6 @@ export default async function AdminPage() {
   // No Retry that could run past the server reset (D72): the route refuses it too.
   const dailyRetry = dailyReadEndsInDay(now, env) ? dailyView(daily, now, clock) : null;
   const view = alliancesOf(ws, now);
-  const { alliances } = view;
   const needs = needsYou({
     now,
     tick: {
@@ -238,10 +237,11 @@ export default async function AdminPage() {
       lastText: ticks[0] ? clock.stamp(ticks[0].startedAt) : null,
     },
     dailyRetry: dailyRetry !== null,
+    windowGaps,
     requests,
     errors24h: errors,
     cleanups: cleanups.map((c) => ({ ...c, dayText: clock.weekday(c.at) })),
-    workspaces: alliances,
+    workspaces: view.alliances,
     deletions: ws.rows.filter((w) => w.deletion).length,
     morningQuota: quota.morning,
     todos: ownerTodo.filter((x) => !x.done).length,

@@ -23,6 +23,7 @@ import {
 import { requestCopy } from "./locale";
 import { LABEL, StatTable, type StatMetric, type StatRow } from "./StatTable";
 import { FreshDots } from "./Status";
+import { WindowsNote } from "./WindowsNote";
 
 const SHOWN = 12;
 
@@ -150,6 +151,7 @@ function toRow(
       <>
         {allianceLabel(r.tag, r.name)}
         {change && <span className="block text-xs">{change}</span>}
+        <WindowsNote several={r.several} copy={copy} className="mt-1" />
       </>
     ),
     metrics: metrics(r, clock, copy),

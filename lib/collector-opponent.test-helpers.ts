@@ -13,7 +13,9 @@ import {
   roster,
   T0,
 } from "./collector.test-helpers";
+import type { Db } from "./db";
 import type { OpponentRead } from "./repo";
+import { kvkReads } from "./schema-kvk";
 import type { AllianceSnapshotInput, OnAttempt } from "./sources/types";
 
 // T0 is Saturday 2026-11-07 12:00 UTC: 10:00 ST, the Start. The war is at 12:00 ST.
@@ -79,3 +81,13 @@ export const startRow = (tag: string, extra: Partial<OpponentRead> = {}): Oppone
   readAt: T0,
   ...extra,
 });
+
+/** A stored read of the opponent, for tests of its readers: no run and no claim. */
+export async function seedOpponentRead(db: Db, row: OpponentRead): Promise<void> {
+  // Drizzle types the elements as numbers; a null stays null in the array (D15).
+  const arrays = {
+    memberPower: row.memberPower as number[] | null,
+    memberKills: row.memberKills as number[] | null,
+  };
+  await db.insert(kvkReads).values({ ...row, ...arrays });
+}

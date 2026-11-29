@@ -12,11 +12,17 @@ import { ComparePulse } from "@/app/_ui/ComparePulse";
 import { CompareTotals } from "@/app/_ui/CompareTotals";
 import { EmptyState } from "@/app/_ui/EmptyState";
 import { loadComparePulses } from "@/app/_ui/event-page";
-import { AllianceCompareCard, CompareHeader, eventHead } from "@/app/_ui/EventCompare";
+import {
+  AllianceCompareCard,
+  CompareHeader,
+  CompareWindowsNote,
+  eventHead,
+} from "@/app/_ui/EventCompare";
 import { ExactToggle } from "@/app/_ui/ExactToggle";
 import { allianceLabel, type Clock } from "@/app/_ui/format";
 import { notFoundTitle, requestClock, requestCopy, requestLocale } from "@/app/_ui/locale";
 import { MemberCompareCard } from "@/app/_ui/MemberCompare";
+import { MissingWindows } from "@/app/_ui/MissingWindows";
 import { PlayerCompareCard, PlayerCompareTitle } from "@/app/_ui/PlayerCompare";
 import { sharedEvents } from "@/app/_ui/public-reads";
 import { ShowFirst } from "@/app/_ui/ShowFirst";
@@ -99,7 +105,8 @@ export async function generateMetadata({
 const anyMemberMark = (c: EventComparison) =>
   c.alliances.some((r) =>
     [r.a, r.b].some(
-      (f) => f?.change && (f.members.left ?? 0) > 0 && (f.change.power < 0 || f.change.kills < 0),
+      (f) =>
+        f?.change && (f.members.left ?? 0) > 0 && (f.change.power < 0 || (f.change.kills ?? 0) < 0),
     ),
   );
 
@@ -124,6 +131,7 @@ function Results({
       <Legend memberMark={anyMemberMark(c)} copy={copy} />
       {!one && <CompareTotals data={c} clock={clock} copy={copy} />}
       {!one && pulse}
+      <CompareWindowsNote data={c} clock={clock} copy={copy} />
       <CompareHeader lead={l.alliance} columns={[l.might, l.kills, l.members]} />
       <ul>
         {c.alliances.map((r) => (
@@ -140,6 +148,7 @@ function Results({
       {one && c.members && (
         <section className="mt-6">
           <h2 className="mb-3 font-subhead text-display-md">{l.members}</h2>
+          <CompareWindowsNote data={c} clock={clock} copy={copy} />
           <CompareHeader lead={l.member} columns={[l.might, l.kills]} />
           <ShowFirst top={TOP_MEMBERS}>
             {c.members.map((m) => (
@@ -195,6 +204,7 @@ function PlayerResults({
   return (
     <>
       <Legend copy={copy} />
+      <CompareWindowsNote data={p} clock={clock} copy={copy} />
       <CompareHeader lead={l.player} columns={[l.might, l.kills]} />
       <ul>
         <PlayerCompareCard data={p} clock={clock} copy={copy} />
@@ -268,6 +278,11 @@ export default async function ComparePage({ searchParams }: { searchParams: Sear
           b={page.b}
           unionId={unionId}
           uid={page.uid}
+          clock={clock}
+          copy={copy}
+        />
+        <MissingWindows
+          events={listed.filter((e) => e.id === page.a || e.id === page.b)}
           clock={clock}
           copy={copy}
         />

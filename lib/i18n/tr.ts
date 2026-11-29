@@ -77,6 +77,7 @@ export const tr = {
     livePulseHelp: "Her {min} dakikada {n} ittifakın üyelerinin kazandığı Kills",
     liveBusiest: "Şimdiye kadarki en yoğun {span} dakika: {from}–{to} · Kills payı {share}",
     liveBusiestDone: "En yoğun {span} dakika: {from}–{to} · Kills payı {share}",
+    noTotal: "Rakamları eksik veya bilinmeyen, burada sayılmayan ittifaklar: {list}",
     liveNoUpdate: "Oyundan güncelleme yok",
     liveNoReading: "Okuma yok",
     liveInterval: "Aralık",
@@ -130,6 +131,8 @@ export const tr = {
     carriedTotal: "Tüm {n} ittifak: {kills} Kills kazanıldı, Başlangıç’ta {might} Might",
     carriedGapKey:
       "Çubuk: Kills payı eksi Might payı, yüzde puan cinsinden. 0’ın sağı: Kills payı daha yüksek.",
+    carriedWindows:
+      "Birden fazla penceresi olan etkinliklerde Kills payı gösterilmez, çünkü üyeler pencereler arasında ittifak değiştirebilir.",
     carriedShares: "Might {might} · Kills {kills}",
     carriedTurnout: "Kills kazanan {share}",
     carriedSpread: "{low}–{high}, {n} etkinlik üzerinden",
@@ -172,6 +175,7 @@ export const tr = {
     alliancesCounted: "Sayılan ittifaklar",
     unpaired: "İki okumanın birinde yok",
     notCounted: "{n} sayılmadı: iki okuma arasında katıldılar ya da ayrıldılar.",
+    left: "Sayılmayanlar",
     allFights:
       "Kazanılan Kills, seçilen aralıktaki her savaşı sayar, saldırırken ya da savunurken; etkinliğin kendi saatinden sonrakiler dahil.",
     presets: "Hızlı aralıklar",
@@ -186,7 +190,8 @@ export const tr = {
     unread: "Bu saatte okunmayan ittifaklar",
     missing: "Bu ittifakın {time} okuması yok.",
     nearest: "{time} kullan, en yakın okuma",
-    windows: "Bu aralık {n} etkinlik penceresini kapsıyor; aradaki zaman sayılmaz.",
+    windows:
+      "Etkinlik sırasındaki Might ve Kills değişimleri yalnızca etkinlik pencereleri içinde sayılır. Bilinmeyen Kills sayılmaz, bu yüzden toplamlar eksik olabilir.",
     gap: "Bu etkinliğin pencereleri arasında bu ittifak için bir okuma eksik, bu yüzden bu aralıkta rakam yok.",
     search: "Members’ta ara",
     searchAction: "Ara",
@@ -483,6 +488,10 @@ export const tr = {
     start: "Başlangıç",
     end: "Bitiş",
     endAfter: "{time} sonrası",
+    windowsMissing:
+      "Pencere {n} için kullanılabilir Başlangıç veya Bitiş yok. Bu sayılar etkinliğin tamamını kapsamaz.",
+    windowsPartial:
+      "Pencere {n} içindeki bir okuma eksik veya yarıda kaldı. Bazı sayılar boş olabilir ya da etkinliğin bir kısmını içermeyebilir.",
   },
   upstream: {
     title: "Oyun verileri gecikiyor",

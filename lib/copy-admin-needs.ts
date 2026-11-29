@@ -10,6 +10,12 @@ export const needsAdminCopy = {
   noTick: "No tick recorded yet",
   daily: "Daily read",
   retry: "Did not finish: Retry",
+  windows: "Event windows",
+  /** An event that lacks a window's Start or End (D160); `window` is "1" or "1, 2". */
+  windowsMissing: "{event}: window {window} has no usable Start or End",
+  /** The pages' sentence (copy.status.windowsPartial); `window` is one window. */
+  windowsPartial:
+    "{event}: A reading in window {window} is incomplete or was interrupted. Some figures can be blank or leave out part of the event.",
   requests: "Access requests",
   waiting: "{n} waiting",
   errors: "App errors",

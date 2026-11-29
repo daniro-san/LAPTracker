@@ -35,6 +35,8 @@ export interface CardFigure {
   label: string;
   value: string;
   note?: CardNote | null;
+  /** What the change counts, under it. */
+  only?: string;
 }
 
 export interface CardRow {
@@ -85,6 +87,9 @@ function Figure({ f }: { f: CardFigure }) {
         >
           {f.note.text}
         </div>
+      )}
+      {f.only && (
+        <div style={{ fontFamily: "Source Sans 3", fontSize: 36, lineHeight: 1.1 }}>{f.only}</div>
       )}
     </div>
   );

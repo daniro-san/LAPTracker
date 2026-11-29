@@ -1,9 +1,10 @@
 // Pure functions only: sums, deltas, freshness predicate, roster diff. No IO, no Date.now() (passed in).
 
 /**
- * The run lock (D43): a snapshot still `running` this long after it started was killed, and may be
- * taken over. maxDuration is 120 s on both routes that run the collector, plus margin. The collector,
- * the rehearsal guard, the upstream banner (D27 rule 1) and /admin's live list all read this one.
+ * The run lock (D43): a snapshot still `running` this long after it started may be taken over. Its run's
+ * reads ended at RUN_DEADLINE_MS. The run itself may still be alive (/api/tick has 300 s), but it can store
+ * nothing more (INVARIANT run.claimed-writes-only). The collector, the rehearsal guard, the upstream banner
+ * (D27 rule 1) and /admin's live list all read this one.
  */
 export const RUN_STALE_AFTER_MS = 150_000;
 
@@ -69,20 +70,43 @@ export interface Measured {
   isFresh: boolean;
   totalPower: number | null;
   totalKills: number | null;
+  /** On a Start `windowedStart` shifted: its own figures, which a percent is of. */
+  unshifted?: { totalPower: number | null; totalKills: number | null };
+  /** On the same Start: the kills at the Start and at each row between windows, for `knownKills`. */
+  windowKills?: readonly (number | null)[];
 }
 
 /**
- * after − before for one alliance, roster vs roster.
+ * The kills gained in an event with several windows (D15, amendment of 2026-11-28), from the kills at each
+ * window's Before and After in order: a window with an unknown one has no known gain, so it adds nothing.
+ * Null when no window has a known gain.
+ */
+export function knownKills(kills: readonly (number | null)[]): number | null {
+  let sum: number | null = null;
+  for (let i = 0; i + 1 < kills.length; i += 2) {
+    const [from, to] = [kills[i] ?? null, kills[i + 1] ?? null];
+    if (from !== null && to !== null) sum = (sum ?? 0) + to - from;
+  }
+  return sum;
+}
+
+/** What changed in an event. `kills` is null only with several windows, when no window has a known gain
+ * (D15): shown as `—`, never as 0, beside the might. */
+export interface Change {
+  power: number;
+  kills: number | null;
+}
+
+/**
+ * after − before for one alliance, roster vs roster; from a `windowedStart`, its kills are `knownKills`.
  * INVARIANT freshness.no-stale-delta: null when either side is stale or has no data.
  */
-export function delta(before: Measured, after: Measured): { power: number; kills: number } | null {
+export function delta(before: Measured, after: Measured): Change | null {
   if (!before.isFresh || !after.isFresh) return null;
   if (before.totalPower === null || after.totalPower === null) return null;
-  if (before.totalKills === null || after.totalKills === null) return null;
-  return {
-    power: after.totalPower - before.totalPower,
-    kills: after.totalKills - before.totalKills,
-  };
+  const kills = knownKills([...(before.windowKills ?? [before.totalKills]), after.totalKills]);
+  if (kills === null && !before.windowKills) return null;
+  return { power: after.totalPower - before.totalPower, kills };
 }
 
 /** A row a change is measured on: `failed` (an error row) counts as stale. */
@@ -94,24 +118,31 @@ type Side = Measured & { failed?: boolean };
  * windows in order (window 1's After, window 2's Before, window 2's After, …). With none (a one-window event)
  * it is `start` itself. Otherwise the Start shifted by what changed between the windows, which is not the
  * event's; a missing, stale or failed side makes it stale, so the change is null
- * (INVARIANT freshness.no-stale-delta). Used for changes only, never shown.
+ * (INVARIANT freshness.no-stale-delta). Unknown kills do not: `delta` leaves out that window's gain, and the
+ * shifted kills are null. Used for changes only, never shown.
  */
 export function windowedStart<M extends Side>(start: M, between: readonly (Side | undefined)[]): M {
   if (between.length === 0) return start;
-  let gap: { power: number; kills: number } | null = { power: 0, kills: 0 };
+  let [power, kills] = [start.totalPower, start.totalKills];
   for (let i = 0; i + 1 < between.length; i += 2) {
     const [after, next] = [between[i], between[i + 1]];
-    const d = after && next && !after.failed && !next.failed ? delta(after, next) : null;
-    gap = gap && d && { power: gap.power + d.power, kills: gap.kills + d.kills };
+    if (!after?.isFresh || !next?.isFresh || after.failed || next.failed)
+      return { ...start, isFresh: false };
+    power = shifted(power, after.totalPower, next.totalPower);
+    kills = shifted(kills, after.totalKills, next.totalKills);
   }
-  if (!gap || start.totalPower === null || start.totalKills === null)
-    return { ...start, isFresh: false };
+  if (power === null) return { ...start, isFresh: false };
   return {
     ...start,
-    totalPower: start.totalPower + gap.power,
-    totalKills: start.totalKills + gap.kills,
+    totalPower: power,
+    totalKills: kills,
+    unshifted: { totalPower: start.totalPower, totalKills: start.totalKills },
+    windowKills: [start.totalKills, ...between.map((b) => b?.totalKills ?? null)],
   };
 }
+
+const shifted = (n: number | null, from: number | null, to: number | null) =>
+  n === null || from === null || to === null ? null : n + to - from;
 
 /** `windowedStart` for each alliance of an event's Start rows, matched by `unionId` with the rows between
  * windows (D160). */
@@ -148,6 +179,13 @@ export function rosterDiff<M extends Member>(before: readonly M[], after: readon
     renamed: stayed.filter((s) => s.before.name !== s.after.name),
   };
 }
+
+/** How many left in each window, added up (D160): `rosters` holds each window's Before and After in order. */
+export const leftInWindows = (rosters: readonly (readonly Member[])[]): number =>
+  rosters.reduce(
+    (sum, before, i) => (i % 2 ? sum : sum + rosterDiff(before, rosters[i + 1] ?? []).left.length),
+    0,
+  );
 
 export interface NameSighting {
   tag: string;
@@ -434,9 +472,10 @@ export function topMovers<R extends MoverInput>(
   const moved = rows
     .flatMap((row) => {
       if (!row.before || !row.after) return [];
-      const d = delta(row.before, row.after)?.[metric];
-      if (d === undefined || d * sign <= 0) return [];
-      const base = metric === "power" ? row.before.totalPower : row.before.totalKills;
+      const d = delta(row.before, row.after)?.[metric] ?? null;
+      if (d === null || d * sign <= 0) return [];
+      const own = row.before.unshifted ?? row.before;
+      const base = metric === "power" ? own.totalPower : own.totalKills;
       return [{ row, delta: d, base }];
     })
     .sort((x, y) => (y.delta - x.delta) * sign);

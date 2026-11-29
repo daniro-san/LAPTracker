@@ -13,7 +13,7 @@ import {
   shown,
   usDay,
 } from "./fixtures/seed";
-import { big, expect, noError, sees, signIn, test } from "./fixtures/test";
+import { big, expect, noError, openAccount, sees, signIn, test } from "./fixtures/test";
 
 const A = ALLIANCES.a;
 const linked = A.names[LINKED_MEMBER] as string;
@@ -84,4 +84,30 @@ test("a member's session opens the board, not the desk", async ({ page }) => {
   // The desk's Members list is not there: no member's might, no other member's name.
   await expect(page.getByRole("heading", { name: "Members", level: 1 })).toHaveCount(0);
   await expect(page.getByText(A.names[0] as string)).toHaveCount(0);
+});
+
+test("a member's account sheet has Sign out and none of the officers' rows, and Alliance settings is closed", async ({
+  page,
+}) => {
+  for (const [path, title] of [
+    ["board", "Next 7 days in the alliance"],
+    ["board/me", "Your page"],
+  ] as const) {
+    const res = await page.goto(`/w/${A.slug}/${path}`);
+    await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+    // Not in the answer at all, not only hidden.
+    expect(await res?.text()).not.toContain(`/w/${A.slug}/settings`);
+    const sheet = await openAccount(page);
+    await expect(sheet.getByRole("radio", { name: "English" })).toBeChecked();
+    await expect(sheet.getByRole("radio", { name: "Dark" })).toBeVisible();
+    await expect(sheet.getByRole("button", { name: "Sign out" })).toBeVisible();
+    await expect(sheet.getByRole("link")).toHaveCount(0);
+    await expect(sheet.getByRole("button", { name: /Your settings/ })).toHaveCount(0);
+  }
+  await page.goto(`/w/${A.slug}/settings`);
+  await expect(page).toHaveURL(new RegExp(`/w/${A.slug}/board$`));
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Next 7 days in the alliance" }),
+  ).toBeVisible();
+  await expect(page.getByText("Alliance settings")).toHaveCount(0);
 });

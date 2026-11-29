@@ -10,7 +10,7 @@ import type { NameHistoryEntry } from "@/lib/compute";
 import { type Dictionary } from "@/lib/copy";
 import { getEnv } from "@/lib/env";
 import { isOn } from "@/lib/flags";
-import type { getEventDetail, listEvents, RosterChange } from "@/lib/queries";
+import type { getEventDetail, ListedEvent, RosterChange } from "@/lib/queries";
 import type { getEventPage } from "@/lib/queries/event-page";
 import { nextEvent } from "@/lib/schedule";
 import { fill } from "@/lib/words";
@@ -33,6 +33,7 @@ import { LiveSections, LiveStrip } from "./LiveProgress";
 import type { PulseDrill } from "./LivePulse";
 import { requestClock, requestCopy, requestLocale } from "./locale";
 import { Matchup } from "./Matchup";
+import { MissingWindows } from "./MissingWindows";
 import { allianceScope, memberScope } from "./mover-lists";
 import { Movers } from "./Movers";
 import { MyAllianceJump } from "./MyAlliance";
@@ -45,11 +46,12 @@ import { FreshDots, Legend, NextUpdate, SideHead, worstOf, type FreshState } fro
 import { TopStatus } from "./TopStatus";
 import { WhoCarried } from "./WhoCarried";
 import { WhoFought } from "./WhoFought";
+import { WindowsNote } from "./WindowsNote";
 
 type Page = NonNullable<Awaited<ReturnType<typeof getEventPage>>["page"]>;
 type Movers = Page["movers"];
 type Detail = NonNullable<Awaited<ReturnType<typeof getEventDetail>>>;
-type Events = Awaited<ReturnType<typeof listEvents>>;
+type Events = ListedEvent[];
 
 const fresh = (c: AllianceCell | undefined): FreshState | null =>
   c ? { isFresh: c.isFresh, updatedAt: c.sourceUpdatedAt, failed: c.failed } : null;
@@ -217,6 +219,19 @@ function moverScopesOf(
   ];
 }
 
+/** Kill share's place for an event with several windows, while its flag is on: why there is none (D83). */
+export async function NoKillShare({ detail, copy }: { detail: Detail; copy: Dictionary }) {
+  if (!detail.several || !endTime(detail) || !(await isOn("kill-vs-might"))) return null;
+  return (
+    <section aria-labelledby="who-carried-h" className="mt-8">
+      <h2 id="who-carried-h" className="font-subhead text-display-md">
+        {copy.ledger.carried}
+      </h2>
+      <p className="text-body-sm text-ink/70">{copy.ledger.carriedWindows}</p>
+    </section>
+  );
+}
+
 /** When the End ran; null until it has. */
 function endTime(detail: Detail): Date | null {
   const end = detail.snapshots.find((s) => s.phase === "after");
@@ -261,6 +276,7 @@ export async function EventView({ events, homeId, drill, belowMovers, ...page }:
       <main id="main" className="scroll-mt-20 mx-auto max-w-[960px] px-4 py-4 sm:px-6">
         <TitleBand copy={copy} />
         <EventHead detail={detail} events={events} clock={clock} copy={copy} />
+        <MissingWindows events={events.filter((e) => e.id === detail.id)} copy={copy} />
         {progress && <LiveStrip {...liveProps} progress={progress} />}
         <TopStatus
           detail={detail}
@@ -279,6 +295,7 @@ export async function EventView({ events, homeId, drill, belowMovers, ...page }:
         />
         <MyAllianceJump tags={Object.fromEntries(rows.map((r) => [r.unionId, r.tag]))} />
         {progress && <LiveSections {...liveProps} progress={progress} placement="above" />}
+        <WindowsNote several={detail.several && liveProps.endAt !== null} copy={copy} />
         <StatTable
           leadLabel={copy.ledger.alliance}
           columns={[copy.ledger.might, copy.ledger.kills, copy.ledger.members]}
@@ -299,11 +316,12 @@ export async function EventView({ events, homeId, drill, belowMovers, ...page }:
           copy={copy}
         />
         {matchup && <Matchup data={matchup} endAt={detail.afterAt} />}
-        <Movers scopes={moverScopes} />
+        <Movers scopes={moverScopes} several={detail.several} />
         {belowMovers}
         {progress && <LiveSections {...liveProps} progress={progress} placement="below" />}
         {turnout && <WhoFought eventId={detail.id} lists={turnout} />}
         {carried && <WhoCarried eventId={detail.id} carried={carried} />}
+        <NoKillShare detail={detail} copy={copy} />
       </main>
       <SiteFooter copy={copy} />
     </>

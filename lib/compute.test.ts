@@ -93,20 +93,38 @@ describe("delta", () => {
 });
 
 describe("windowedStart (D160)", () => {
-  it("makes an event's change the sum of its windows' changes, and null when any window's is null", () => {
+  const unknown: Measured = { isFresh: true, totalPower: 5, totalKills: null };
+  it("sums the windows' changes: null when one is stale or lacks might, without a window whose kills are unknown, and with kills null beside the might when none is known (D15)", () => {
     fc.assert(
       fc.property(fc.array(fc.tuple(measured, measured), { minLength: 1, maxLength: 4 }), (ws) => {
         const sides = ws.flat();
         const [start, end] = [sides[0] as Measured, sides.at(-1) as Measured];
-        const sum = ws.reduce<{ power: number; kills: number } | null>(
-          (t, [b, a]) => {
-            const c = delta(b, a);
-            return t && c && { power: t.power + c.power, kills: t.kills + c.kills };
-          },
-          { power: 0, kills: 0 },
+        const usable = sides.every((s) => s.isFresh && s.totalPower !== null);
+        const known = ws.filter(([b, a]) => b.totalKills !== null && a.totalKills !== null);
+        const sum = (of: typeof ws, field: "totalPower" | "totalKills") =>
+          of.reduce((t, [b, a]) => t + Number(a[field]) - Number(b[field]), 0);
+        expect(delta(windowedStart(start, sides.slice(1, -1)), end)).toEqual(
+          // One window: a null leaves no change at all, as before.
+          usable && (known.length > 0 || ws.length > 1)
+            ? {
+                power: sum(ws, "totalPower"),
+                kills: known.length > 0 ? sum(known, "totalKills") : null,
+              }
+            : null,
         );
-        expect(delta(windowedStart(start, sides.slice(1, -1)), end)).toEqual(sum);
       }),
+      // Two windows and one, all fresh with might and no kills: too rare to be drawn every time.
+      {
+        examples: [
+          [
+            [
+              [unknown, unknown],
+              [unknown, unknown],
+            ],
+          ],
+          [[[unknown, unknown]]],
+        ],
+      },
     );
   });
 });

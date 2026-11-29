@@ -58,7 +58,7 @@ describe("GET /api/events/[id]", () => {
       lv: 1,
     }));
     await repo.insertAllianceRow(
-      snapshotId,
+      { id: snapshotId, startedAt: T0 },
       {
         unionId: roster.union_id,
         tag: "OGs",
@@ -142,7 +142,7 @@ describe("GET /api/events/[id]", () => {
     ] as const) {
       const snapshotId = (await repo.startSnapshot(id, phase, T0, null, window)) ?? 0;
       await repo.insertAllianceRow(
-        snapshotId,
+        { id: snapshotId, startedAt: T0 },
         {
           unionId: roster.union_id,
           tag: "OGs",
@@ -168,7 +168,7 @@ describe("GET /api/events/[id]", () => {
 
     const body = (await (await get(id)).json()) as { event: Record<string, unknown> };
 
-    expect(body.event).not.toHaveProperty("between");
+    for (const key of ["between", "several"]) expect(body.event).not.toHaveProperty(key);
     expect((body.event.snapshots as unknown[]).length).toBe(2);
     const served = JSON.stringify(body);
     for (const key of ["powerBoard", "killsBoard", "source", "cached"])

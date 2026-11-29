@@ -63,6 +63,7 @@ const summary = await runSnapshot(1, phase, {
   logger: consoleLogger,
   now: () => new Date(),
   keepBoard: () => {},
+  lateAfterMs: 45 * 60_000,
 });
 
 console.log("\nsummary", summary);

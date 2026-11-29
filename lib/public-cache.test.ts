@@ -3,17 +3,26 @@
 // a route or page only through a module that calls `publicCache.invalidate()`.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
+import { inspect } from "node:util";
 
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { decode, encode, nextPublicCache } from "./public-cache";
+import { nextEventCache } from "./event-cache";
+import { decode, encode, JOIN_MAX_MS, joins, nextPublicCache } from "./public-cache";
 
 // Next's data cache needs a Next request: a stand-in that keeps what a loader returns and forgets on a tag.
 const kept = vi.hoisted(() => new Map<string, unknown>());
+/** What the cached loaders threw, as Next's cache gets it. */
+const thrown = vi.hoisted((): unknown[] => []);
 vi.mock("next/cache", () => ({
   unstable_cache: (load: () => Promise<unknown>, key: string[]) => async () => {
     const id = key.join("|");
-    if (!kept.has(id)) kept.set(id, await load());
+    const loaded = () =>
+      load().catch((error: unknown) => {
+        thrown.push(error);
+        throw error;
+      });
+    if (!kept.has(id)) kept.set(id, await loaded());
     return kept.get(id);
   },
   revalidateTag: () => kept.clear(),
@@ -50,6 +59,96 @@ describe("a read across an invalidation (D143)", () => {
 
     expect(await across).toBe("before");
     expect(await nextPublicCache.read("race", [], load)).toBe("after");
+  });
+
+  it("serves its rows, or a null, but the error it throws holds none of them, in both caches (D115)", async () => {
+    const rows = [{ name: "Bramble of Lantern Keep" }];
+    const across = (invalidate: () => void) => async () => {
+      invalidate();
+      return rows;
+    };
+    thrown.length = 0;
+
+    const shared = across(() => nextPublicCache.invalidate());
+    const event = across(() => nextEventCache.invalidate(7));
+    expect(await nextPublicCache.read("rows", [], shared)).toBe(rows);
+    expect(await nextEventCache.read(7, "rows", 60, event)).toBe(rows);
+    expect(await nextPublicCache.read("none", [], async () => null)).toBeNull();
+
+    expect(thrown).toHaveLength(3);
+    for (const error of thrown) {
+      const keys = Reflect.ownKeys(error as Error).filter((k) => k !== "stack" && k !== "message");
+      expect(keys).toEqual([]);
+      const text = inspect(error, { depth: Infinity, getters: true, showHidden: true });
+      expect(text).toContain("not kept");
+      expect(text + JSON.stringify(error)).not.toMatch(/Bramble|Lantern/);
+    }
+  });
+});
+
+describe("a read that is only shared while it is on its way (D160)", () => {
+  afterEach(() => void vi.useRealTimers());
+  /** A read that ends when it is told to, and how many began. */
+  function slowRead() {
+    const ends: ((value: string | Error) => void)[] = [];
+    const load = () =>
+      new Promise<string>((done, fail) =>
+        ends.push((v) => (v instanceof Error ? fail(v) : done(v))),
+      );
+    return { ends, load };
+  }
+
+  it("is joined until it ends, never kept, and not joined under another key, name or cache", async () => {
+    const { ends, load } = slowRead();
+    const [one, other] = [joins(), joins()];
+    const same = [one.join("w", [1], load), one.join("w", [1], load)];
+    const apart = [one.join("w", [2], load), one.join("x", [1], load), other.join("w", [1], load)];
+    expect(ends).toHaveLength(4);
+    ends.forEach((end, i) => end(`read ${i}`));
+    expect(await Promise.all(same)).toEqual(["read 0", "read 0"]);
+    expect(await Promise.all(apart)).toEqual(["read 1", "read 2", "read 3"]);
+    void one.join("w", [1], load);
+    expect(ends).toHaveLength(5);
+  });
+
+  it("fails only those who joined it: the next one reads again", async () => {
+    const { ends, load } = slowRead();
+    const { join } = joins();
+    const failed = Promise.allSettled([join("w", [1], load), join("w", [1], load)]);
+    ends[0]?.(new Error("down"));
+    expect((await failed).map((r) => r.status)).toEqual(["rejected", "rejected"]);
+    const next = join("w", [1], load);
+    ends[1]?.("up");
+    expect(await next).toBe("up");
+  });
+
+  it("takes no one once it is slow, and its late end leaves the newer read in place", async () => {
+    vi.useFakeTimers({ toFake: ["performance"] });
+    const { ends, load } = slowRead();
+    const { join } = joins();
+    const slow = join("w", [1], load);
+    vi.advanceTimersByTime(JOIN_MAX_MS - 1);
+    void join("w", [1], load);
+    expect(ends).toHaveLength(1);
+    vi.advanceTimersByTime(1);
+    const newer = join("w", [1], load);
+    expect(ends).toHaveLength(2);
+    ends[0]?.("late");
+    expect(await slow).toBe("late");
+    void join("w", [1], load);
+    expect(ends).toHaveLength(2);
+    ends[1]?.("new");
+    expect(await newer).toBe("new");
+  });
+
+  it("is not joined across an invalidation", async () => {
+    const { ends, load } = slowRead();
+    const before = nextPublicCache.join("w", [1], load);
+    nextPublicCache.invalidate();
+    const after = nextPublicCache.join("w", [1], load);
+    expect(ends).toHaveLength(2);
+    ends.forEach((end, i) => end(`read ${i}`));
+    expect(await Promise.all([before, after])).toEqual(["read 0", "read 1"]);
   });
 });
 
