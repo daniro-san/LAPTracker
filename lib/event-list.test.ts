@@ -1,5 +1,6 @@
 // INVARIANT event.list-written-once (issue 951): an event's first alliance list is its only one, whatever its
 // Starts do later and whatever the tracked set is. The real collector, on PGlite and on the in-memory repo.
+import { eq } from "drizzle-orm";
 import fc from "fast-check";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -7,6 +8,7 @@ import { runSample, runSnapshot, type Deps } from "./collector";
 import { EVENT_ID, fakeInternal, fakeV1, minutes, silentLogger } from "./collector.test-helpers";
 import type { Db } from "./db";
 import { openTestDb, truncateAll } from "./db.test-helpers";
+import { ClaimLostError } from "./repo/claim";
 import { createMemoryRepo } from "./repo/memory";
 import {
   depsOf,
@@ -20,6 +22,7 @@ import {
   stored,
   type Round,
 } from "./rerun.test-helpers";
+import { events } from "./schema";
 import { UpstreamError } from "./sources/types";
 
 vi.setConfig({ testTimeout: 60_000 });
@@ -89,7 +92,7 @@ describe("an event's alliance list", () => {
     expect(await listOf(db, r.event.id)).toEqual(ROUND_IDS);
   });
 
-  it("is the same for a Start that is taken over and the run that took it, whichever sets it first", async () => {
+  it("is the newer run's when a Start was taken over: the late Start is refused before it gets a list", async () => {
     const r = await newRound(db);
     let release = (_: number[]) => {};
     const slow = new Promise<number[]>((resolve) => (release = resolve));
@@ -109,10 +112,23 @@ describe("an event's alliance list", () => {
     r.clock.now = later(3);
     await runSnapshot(r.event.id, "before", watch({}));
     release(NEWER);
-    await late;
 
-    expect(seen).toEqual([ROUND_IDS, ROUND_IDS]);
+    await expect(late).rejects.toThrow(ClaimLostError);
+    expect(seen).toEqual([ROUND_IDS]);
     expect(await listOf(db, r.event.id)).toEqual(ROUND_IDS);
+  });
+
+  it("is read by a Start even when another writer set it while the Start was choosing its own", async () => {
+    const r = await newRound(db);
+    const tracked = async () => {
+      await db.update(events).set({ allianceIds: ROUND_IDS }).where(eq(events.id, r.event.id));
+      return NEWER;
+    };
+
+    await runSnapshot(r.event.id, "before", depsOf(db, r, { trackedAllianceIds: tracked }));
+
+    expect(await listOf(db, r.event.id)).toEqual(ROUND_IDS);
+    expect([...r.v1.calls].sort()).toEqual(ROUND_IDS);
   });
 
   it("is never set by a later window's Start or by a sample: with no list they fail and make no read", async () => {

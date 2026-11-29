@@ -3,6 +3,7 @@ import { and, eq, inArray, ne, sql } from "drizzle-orm";
 
 import type { Db } from "../db";
 import { eventWindows, snapshots } from "../schema";
+import { claimedRow, ClaimLostError, takeoverLock, type RunClaim } from "./claim";
 import type { Phase, SnapshotPhase, SnapshotResult, SnapshotRow } from "./index";
 
 // INVARIANT queries.phases-not-samples (D69): the one SQL predicate for "an event's Before or After, not a
@@ -80,6 +81,8 @@ export async function startSnapshot(
               eq(snapshots.id, expected.id),
               eq(snapshots.status, expected.status),
               eq(snapshots.startedAt, expected.startedAt),
+              // Also when the run closed normally: it may still have a write waiting to commit.
+              takeoverLock(expected.id),
             ),
           )
           .returning({ id: snapshots.id });
@@ -130,12 +133,15 @@ export async function otherShortSample(
   return row !== undefined;
 }
 
+/** Closes the run's row, only while its claim holds it and only once (INVARIANT run.claimed-writes-only). It
+ * takes no advisory lock, so no stalled write delays it. It and a takeover update the same row, each in one
+ * conditional statement: whichever is second waits for the row, checks it again and changes nothing. */
 export async function finishSnapshot(
   db: Db,
-  snapshotId: number,
+  claim: RunClaim,
   result: SnapshotResult,
 ): Promise<void> {
-  await db
+  const closed = await db
     .update(snapshots)
     .set({
       status: result.status,
@@ -148,7 +154,9 @@ export async function finishSnapshot(
       error: result.error,
       durationMs: result.durationMs,
     })
-    .where(eq(snapshots.id, snapshotId));
+    .where(and(claimedRow(claim), eq(snapshots.status, "running")))
+    .returning({ id: snapshots.id });
+  if (closed.length === 0) throw new ClaimLostError();
 }
 
 /** A finished run of one phase, for the event's one Discord message (D31). */

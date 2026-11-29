@@ -9,7 +9,14 @@ import { FRESH_MAX_AGE_MS, MAX_UPSTREAM_CALLS } from "./collector-rows";
 import { isFresh } from "./compute";
 import { opponentDue } from "./kvk";
 import { withoutQuota } from "./raw-json";
-import type { OpponentInfo, OpponentRead, OpponentWrite, Phase, SnapshotPhase } from "./repo";
+import type {
+  OpponentInfo,
+  OpponentRead,
+  OpponentWrite,
+  Phase,
+  RunClaim,
+  SnapshotPhase,
+} from "./repo";
 import {
   type AllianceSnapshotInput,
   NotFoundError,
@@ -34,6 +41,7 @@ const CONCURRENCY = 4;
 export interface OpponentRun {
   deps: Deps;
   snapshotId: number;
+  claim: RunClaim;
   startedAt: Date;
   deadlineMs: number;
   calls: number;
@@ -167,7 +175,7 @@ async function readOne(p: Pass, due: Due): Promise<void> {
   const { deps } = p.run;
   const sent = { ...emptyRow(p.o, p.run, p.phase, due, deps.now()), error: SENT };
   // INVARIANT kvk.one-call-per-row: the row exists before the call is sent.
-  const claimed = await deps.repo.insertOpponentRead(sent).catch((e: unknown) => {
+  const claimed = await deps.repo.insertOpponentRead(sent, p.run.claim).catch((e: unknown) => {
     p.run.calls--;
     throw e;
   });

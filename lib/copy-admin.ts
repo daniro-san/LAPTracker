@@ -120,6 +120,8 @@ export const adminCopy = {
       "{mark} {phase} {status}. API calls used: {calls}. Stale: {stale}. Failed: {failed}. Snapshot {id}.",
     refusals: {
       snapshot_running: "A run is already in progress.",
+      snapshot_taken_over:
+        "This run took too long and another run took over its snapshot. Check the newer run on the Runs page before you press again.",
       event_started:
         "The event has started: a before snapshot read now would count the event's own kills.",
       event_not_found: "That manual event no longer exists.",

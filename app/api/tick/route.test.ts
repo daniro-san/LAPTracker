@@ -54,6 +54,26 @@ beforeEach(async () => {
 });
 
 describe("POST /api/tick", () => {
+  it("answers 204 and sends nothing when another run takes its snapshot over while it reads", async () => {
+    const { ctx, clock, posts, edits, v1 } = testContext(db);
+    holder.ctx = ctx;
+    clock.now = new Date("2026-11-07T12:05:00Z"); // Sat 10:05 ST: the Before is due
+    const taken = new Date("2026-11-07T12:08:00Z");
+    const quota = v1.fetchQuota;
+    v1.fetchQuota = async (...args) => {
+      await db.update(snapshots).set({ startedAt: taken });
+      return quota(...args);
+    };
+
+    expect((await tick()).status).toBe(204);
+
+    expect(await db.select().from(snapshots)).toMatchObject([
+      { status: "running", startedAt: taken, finishedAt: null },
+    ]);
+    expect([posts, edits]).toEqual([[], []]);
+    expect((await db.select().from(tickLog)).at(-1)).toMatchObject({ outcome: "idle" });
+  });
+
   it("runs BEFORE exactly once across three ticks inside its window and never outside it", async () => {
     // Server is UTC−2: BEFORE 10:00 server = 12:00 UTC, window 45 min → [12:00, 12:45) UTC.
     const { ctx, clock, v1 } = testContext(db);

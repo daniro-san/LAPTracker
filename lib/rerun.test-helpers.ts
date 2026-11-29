@@ -8,7 +8,7 @@ import { ago, fakeInternal, fakeV1, minutes, roster, silentLogger } from "./coll
 import type { Db } from "./db";
 import { eventSamples, getEventDetail } from "./queries";
 import { rangeReads } from "./queries/kills-range";
-import { createRepo, type Phase } from "./repo";
+import { createRepo, type AllianceRow, type Phase } from "./repo";
 import { createManualEvent } from "./repo/events";
 import { allianceSnapshots, events, snapshots } from "./schema";
 import { trackedSets } from "./schema-alliances";
@@ -36,6 +36,16 @@ export function read(id: number, now: Date, kills: number, ageMin = 1): Alliance
     raw: { union_id: id, marker: kills, members },
   });
 }
+
+export const rowOf = (unionId: number, kills: number): AllianceRow => ({
+  ...read(unionId, START, kills),
+  powerBoard: null,
+  killsBoard: null,
+  source: "v1",
+  isFresh: true,
+  error: null,
+  raw: { marker: kills },
+});
 
 export type Answer = (id: number, now: Date) => AllianceSnapshotInput | Error;
 
