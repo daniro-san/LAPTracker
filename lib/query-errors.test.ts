@@ -23,7 +23,7 @@ const VALUE = `Bramble.map("x") of 'Lantern'\nKeep \u{1F9D9} ‮שלום 48213,9
 const TRACES =
   /Bramble|Lantern|Keep|\u{1F9D9}|1f9d9|שלום|48213|90577|long long|::integer|\$1|syntax for type|already exists/iu;
 
-/** Everything a logger, an inspector or a serializer can read from `thrown`, and what both of Next's print. */
+/** Everything `thrown` shows when it is printed, inspected or serialised. */
 function printed(thrown: unknown): string {
   const out: string[] = [];
   const write = (chunk: unknown) => {

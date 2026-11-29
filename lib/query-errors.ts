@@ -1,8 +1,8 @@
 // A failed query leaves the database layer as a QueryError (D115): what failed, from fixed or
 // checked values only, with no link to the driver's error. Drizzle makes its own error in one place,
 // `PgPreparedQuery.queryWithCache`, which every query of both drivers goes through; it is replaced
-// there. lib/query-errors.test.ts fails on a drizzle-orm version
-// where a query no longer goes through it. Every module that opens a database imports this one.
+// there. lib/query-errors.test.ts fails on a drizzle-orm version where a query no longer goes through it.
+// Every module that opens a database imports this one.
 import { getTableName, is } from "drizzle-orm";
 import { PgPreparedQuery, PgTable } from "drizzle-orm/pg-core";
 
