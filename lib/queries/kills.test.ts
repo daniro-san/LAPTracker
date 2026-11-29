@@ -1,7 +1,7 @@
 // The kills reader (D173) against lib/kills.ts, through stored rows. "The pure answer" is `killsBetween` on
 // the same invented readings, with the history worked out in JavaScript (lib/kills.test-helpers.ts).
 import fc from "fast-check";
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { memoryPublicCache } from "../app-context.test-helpers";
 import type { Db } from "../db";
@@ -328,6 +328,24 @@ describe("cost, cache and privacy", () => {
     seen.selects = 0;
     await playerEventKills(counted, eventId, 1, { from: "start", to: "end" });
     expect(seen.selects).toBeLessThanOrEqual(4);
+  });
+
+  it("reads every answer in one read-only, repeatable-read state of the database", async () => {
+    const { eventId } = await storeEvent(db, { day: 0, expected: BOTH, readings });
+    const range = { from: "start", to: "end" };
+    for (const read of [
+      (d: Db) => killsReadings(d, eventId),
+      (d: Db) => eventKills(d, eventId, "start", "end"),
+      (d: Db) => killsTotals(d, eventId, [range]),
+      (d: Db) => playerEventKills(d, eventId, 1, range),
+    ]) {
+      const transactions = vi.spyOn(db, "transaction");
+      const { db: own, seen } = watched(db);
+      expect(await read(own)).not.toBeNull();
+      expect([...seen.states]).toEqual(["repeatable read, read only on"]);
+      expect(transactions).toHaveBeenCalledOnce();
+      transactions.mockRestore();
+    }
   });
 
   it("gives `end` and the sample it means one entry while the event runs", async () => {

@@ -39,6 +39,7 @@ export async function storeRow(db: Db, snapshotId: number, sample: boolean, r: S
       tag: r.tag,
       name: r.name,
       totalKills: r.totalKills,
+      totalPower: r.members.length,
       source: "v1",
       sourceUpdatedAt: new Date(r.at),
       isFresh: r.isFresh ?? true,
@@ -48,6 +49,7 @@ export async function storeRow(db: Db, snapshotId: number, sample: boolean, r: S
         memberUids: bigints(r.members.map((m) => m.uid)) as unknown as number[],
         memberNames: r.members.map((m) => m.name),
         memberKills: bigints(r.members.map((m) => m.kills)) as unknown as number[],
+        memberPower: r.members.map(() => 1),
         memberX: r.members.map(() => 77_777),
         memberY: r.members.map(() => 88_888),
       }),
@@ -61,6 +63,7 @@ export async function storeRow(db: Db, snapshotId: number, sample: boolean, r: S
         uid,
         name,
         kills,
+        power: 1,
         avatarUrl: "https://photos.test/secret",
       })),
     );
@@ -105,14 +108,18 @@ export async function storeEvent(db: Db, e: StoredEvent) {
   return { eventId, ids };
 }
 
-/** `db` with every select inside its transactions counted; `between` runs before each one after the first. */
-export function watched(db: Db, between: () => Promise<unknown> = async () => undefined) {
-  const seen = { selects: 0 };
+/** `db` with every select inside its transactions counted, and the isolation it ran in. */
+export function watched(db: Db) {
+  const seen = { selects: 0, states: new Set<string>() };
   type Transaction = Db["transaction"];
   const transaction: Transaction = (run, config) =>
     db.transaction((tx) => {
       const execute = async (query: SQL) => {
-        if (seen.selects++ > 0) await between();
+        seen.selects++;
+        const { rows } = await tx.execute<{ state: string }>(sql`
+          select current_setting('transaction_isolation') || ', read only '
+            || current_setting('transaction_read_only') as state`);
+        seen.states.add(rows[0]?.state ?? "");
         return tx.execute(query);
       };
       return run(new Proxy(tx, { get: (t, k) => (k === "execute" ? execute : Reflect.get(t, k)) }));
