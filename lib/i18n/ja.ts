@@ -420,6 +420,7 @@ export const ja = {
     active: "クエストポイント",
     coins: "ヘルプコイン",
     tech: "寄付した科学",
+    toDaily: "{line}、最後の毎日の更新まで",
   },
   history: {
     title: "メンバー履歴",

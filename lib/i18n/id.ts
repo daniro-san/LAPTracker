@@ -411,6 +411,7 @@ export const idID = {
     overOne: "{change} selama 1 hari",
     same: "Tidak ada perubahan selama {n} hari",
     sameOne: "Tidak ada perubahan selama 1 hari",
+    toDaily: "{line}, sampai pembacaan harian terakhir",
     sections: "Bagian aliansi",
     membersTab: "Members ({n})",
     historyTab: "Riwayat",

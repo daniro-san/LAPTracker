@@ -409,6 +409,7 @@ export const de = {
     overOne: "{change} in 1 Tag",
     same: "Keine Änderung in {n} Tagen",
     sameOne: "Keine Änderung in 1 Tag",
+    toDaily: "{line}, bis zum letzten Tagesabruf",
     sections: "Abschnitte der Allianz",
     membersTab: "Members ({n})",
     historyTab: "Verlauf",

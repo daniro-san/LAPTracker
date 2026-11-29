@@ -412,6 +412,7 @@ export const fr = {
     overOne: "{change} sur 1 jour",
     same: "Pas d’évolution sur {n} jours",
     sameOne: "Pas d’évolution sur 1 jour",
+    toDaily: "{line}, jusqu’à la dernière mise à jour quotidienne",
     sections: "Sections de l’alliance",
     membersTab: "Membres ({n})",
     historyTab: "Historique",

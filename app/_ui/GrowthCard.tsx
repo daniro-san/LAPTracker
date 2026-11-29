@@ -97,7 +97,7 @@ export function GrowthCard({
         <div className="drawn-card p-3">
           {lead && <p className="mb-3">{lead}</p>}
           {shown.map((s, i) => {
-            const line = changeLine(s.points, s.format, copy);
+            // One list for the accessible name, the readout, its steps and links, and the change line's end.
             const readings: ChartPoint[] = [
               ...s.points.map((p) => {
                 const day = dayDate(p.day);
@@ -105,7 +105,14 @@ export function GrowthCard({
               }),
               ...s.marks.map((m) => ({ ...m, mark: true })),
             ].sort((a, b) => a.at.getTime() - b.at.getTime());
-            // A window that began before the first reading is drawn from that reading on.
+            // The line joins daily reads only (D158 rule 4): when an event's reading is the newest, the change
+            // line says it ends before it.
+            const change = changeLine(s.points, s.format, copy);
+            const line =
+              change && readings.at(-1)?.mark
+                ? fill(copy.alliancePage.toDaily, { line: change })
+                : change;
+            // A window that began before the first reading is drawn from that reading on, open there.
             const start = (readings[0] as ChartPoint).at;
             const drawn = bands.filter((b) => b.to >= start);
             return (
@@ -114,7 +121,7 @@ export function GrowthCard({
                 {line && <p className="mb-1 tabular-nums">{line}</p>}
                 <LineChart
                   points={readings}
-                  bands={drawn.map((b) => (b.from < start ? { ...b, from: start } : b))}
+                  bands={drawn.map((b) => (b.from < start ? { ...b, from: start, cut: true } : b))}
                   label={s.label}
                   value={s.format}
                   date={clock.day}

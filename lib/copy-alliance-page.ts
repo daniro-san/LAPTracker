@@ -22,6 +22,9 @@ export const alliancePageCopy = {
   /** The same when nothing changed. */
   same: "No change over {n} days",
   sameOne: "No change over 1 day",
+  /** The change line when the chart's newest reading is an event's, newer than the line's last daily update:
+   * `+300K over 6 days, up to the last daily update`. */
+  toDaily: "{line}, up to the last daily update",
   /** The tabs' group label. */
   sections: "Alliance sections",
   /** The member list's tab: `Members (97)`. */

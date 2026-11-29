@@ -348,6 +348,7 @@ export const sv = {
     overOne: "{change} under 1 dag",
     same: "Ingen förändring under {n} dagar",
     sameOne: "Ingen förändring under 1 dag",
+    toDaily: "{line}, fram till den senaste dagliga uppdateringen",
     sections: "Allianssektioner",
     membersTab: "Medlemmar ({n})",
     historyTab: "Historik",

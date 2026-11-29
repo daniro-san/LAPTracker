@@ -13,7 +13,8 @@ import { Readout } from "./Readout";
 export interface ChartPoint {
   /** Its place on the time axis. */
   at: Date;
-  /** A daily read's server day (`dayDate`), shown as its date, never with a time: `at` can be the next date. */
+  /** A daily read's server day (`dayDate`), shown as its date, never with a time. Where `at` is on another date
+   * of the viewer's clock, the date says it is the server's, so it does not look out of order. */
   day?: Date;
   value: number;
   /** Read at an event: a hollow dot off the line, never a point of it (D158). */
@@ -91,23 +92,20 @@ function valueLabels(hi: string, lo: string, yHi: number, yLo: number, height: n
 
 /**
  * Each event from its Start to its End (in chart %): a light band with dashed edges, so the hollow dots of
- * its readings show inside it; a wide event is a tick at each end instead.
+ * its readings show inside it; a wide event is a tick at each end instead. A band `cut` at the chart's start
+ * has no edge there, which would look like its Start.
  */
-function EventMarks({ bands, x }: { bands: { from: Date; to: Date }[]; x: (d: Date) => number }) {
+function EventMarks({ bands, x }: { bands: Band[]; x: (d: Date) => number }) {
   const marks = bands.flatMap((b) => {
     const [from, to] = [x(b.from), x(b.to)];
-    return to - from > WIDE_EVENT
-      ? [
-          { from, to: from },
-          { from: to, to },
-        ]
-      : [{ from, to }];
+    if (to - from <= WIDE_EVENT) return [{ from, to, open: b.cut === true }];
+    return [...(b.cut ? [] : [{ from, to: from, open: false }]), { from: to, to, open: false }];
   });
   return marks.map((m) => (
     <div
       key={`${m.from}|${m.to}`}
       aria-hidden="true"
-      className="absolute inset-y-0 border-x border-dashed border-ink/50 bg-ink/10"
+      className={`absolute inset-y-0 ${m.open ? "border-r" : "border-x"} border-dashed border-ink/50 bg-ink/10`}
       style={{
         left: `calc(${(m.from + m.to) / 2}% - max(${(m.to - m.from) / 2}%, ${MARK_PX / 2}px))`,
         width: `max(${m.to - m.from}%, ${MARK_PX}px)`,
@@ -170,21 +168,32 @@ function HollowDots({ d, small }: { d: string; small: boolean }) {
   );
 }
 
-/** A daily read is its day; another reading is its date, with its time when `timed`. */
+/** A daily read is its day; another reading is its date, with its time when `timed`. With `server` (the
+ * readout and the accessible name, not the dates under the chart), a daily read whose data is on another
+ * date of the viewer's clock says that its day is the server's, so the steps do not look out of order. */
 const dateOf = (
   p: ChartPoint,
   timed: boolean,
   { date, time }: Pick<LineChartProps, "date" | "time">,
+  server?: string,
 ) => {
-  if (p.day) return date(p.day);
-  return timed ? `${date(p.at)}, ${time(p.at)}` : date(p.at);
+  const day = date(p.day ?? p.at);
+  if (p.day) return server && day !== date(p.at) ? `${day} ${server}` : day;
+  return timed ? `${day}, ${time(p.at)}` : day;
 };
+
+/** An event's time window, from its Start to its End reading; `cut` when it began before the chart. */
+interface Band {
+  from: Date;
+  to: Date;
+  cut?: boolean;
+}
 
 interface LineChartProps {
   /** Oldest first, at least two. */
   points: ChartPoint[];
-  /** An event's time window, from its Start to its End reading; each is marked on the chart. */
-  bands?: { from: Date; to: Date }[];
+  /** Each is marked on the chart. */
+  bands?: Band[];
   /** What the line is, e.g. "Might": the start of the accessible name. */
   label: string;
   value: (n: number) => string;
@@ -239,7 +248,7 @@ export function LineChart(props: LineChartProps) {
       id={readout.id}
       items={points.map((p) => ({
         // A daily read is its day; an event's reading, or a chart of one day, also says its time.
-        label: dateOf(p, sameDay || p.mark === true, props),
+        label: dateOf(p, sameDay || p.mark === true, props, copy.time.serverTime),
         line: p.mark ? `${value(p.value)} · ${copy.ledger.readoutEventRead}` : value(p.value),
       }))}
       initial={points.length - 1}
@@ -266,13 +275,13 @@ function Drawing({
   if (!first || !last) return null;
   const { x, lo, hi, yLo, yHi, line, dots, marks } = shapes(points, first, last);
   const sameDay = dateOf(first, false, { date, time }) === dateOf(last, false, { date, time });
-  const when = (p: ChartPoint) => dateOf(p, sameDay, { date, time });
+  const when = (p: ChartPoint, server?: string) => dateOf(p, sameDay, { date, time }, server);
   const name = fill(copy.ledger.chart, {
     label,
     first: value(first.value),
-    from: when(first),
+    from: when(first, copy.time.serverTime),
     last: value(last.value),
-    to: when(last),
+    to: when(last, copy.time.serverTime),
   });
   const labels = valueLabels(value(hi), value(lo), yHi, yLo, small ? HEIGHT.small : HEIGHT.regular);
   return (

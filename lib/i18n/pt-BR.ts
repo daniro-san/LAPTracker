@@ -404,6 +404,7 @@ export const ptBR = {
     overOne: "{change} em 1 dia",
     same: "Sem mudança em {n} dias",
     sameOne: "Sem mudança em 1 dia",
+    toDaily: "{line}, até a última atualização diária",
     sections: "Seções da aliança",
     membersTab: "Membros ({n})",
     historyTab: "Histórico",

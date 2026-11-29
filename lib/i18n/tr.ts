@@ -407,6 +407,7 @@ export const tr = {
     overOne: "{change}, 1 günde",
     same: "{n} günde değişim yok",
     sameOne: "1 günde değişim yok",
+    toDaily: "{line}, son günlük okumaya kadar",
     sections: "İttifak bölümleri",
     membersTab: "Members ({n})",
     historyTab: "Geçmiş",

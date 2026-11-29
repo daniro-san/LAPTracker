@@ -184,7 +184,7 @@ describe("playerGrowth", () => {
   it("draws a daily read before the Start, between it and the End, or after the End by its data's time, under its own day", () => {
     /** An event on Sat 10:00–14:00 ST, with Saturday's daily read of data from `at`. */
     const chart = (at: string) => {
-      const { html, newest, name } = mightChart(
+      const { html, newest, name, change } = mightChart(
         [
           reading("2026-11-27", { at: new Date("2026-11-28T01:31:00Z"), power: 41_000_000 }), // Fri 23:31 ST
           reading("2026-11-28", { at: new Date(at), power: 40_700_000 }),
@@ -198,31 +198,46 @@ describe("playerGrowth", () => {
       const drawn = Object.entries({ daily, start, end })
         .sort(([, x], [, y]) => Number(x) - Number(y))
         .map(([key]) => key);
-      return [drawn.join(" "), newest, name];
+      return [drawn.join(" "), newest, name, change];
     };
+    // The End is the newest reading: the change line says it ends before it (issue 969).
     const endNewest = [
       "Nov 28, 16:00 · 37.0M · event reading",
-      "Might: 41.0M on Nov 27, 37.0M on Nov 28",
+      "Might: 41.0M on Nov 27 server time, 37.0M on Nov 28",
+      "−300K over 1 day, up to the last daily update",
     ];
     // Sat 09:00 ST, 12:00 ST and 23:31 ST.
     expect(chart("2026-11-28T11:00:00Z")).toEqual(["daily start end", ...endNewest]);
     expect(chart("2026-11-28T14:00:00Z")).toEqual(["start daily end", ...endNewest]);
     expect(chart("2026-11-29T01:31:00Z")).toEqual([
       "start end daily",
-      "Nov 28 · 40.7M",
-      "Might: 41.0M on Nov 27, 40.7M on Nov 28",
+      "Nov 28 server time · 40.7M",
+      "Might: 41.0M on Nov 27 server time, 40.7M on Nov 28 server time",
+      "−300K over 1 day",
     ]);
   });
 
   it.each([
     // The page's day, its range, the range's first day (a KvK Saturday) and its newest read's day.
-    ["Sunday", 7, "2026-11-21", "Might: 40.0M on Nov 21, 41.4M on Nov 28", "+1.40M over 7 days"],
-    ["Tuesday", 30, "2026-10-31", "Might: 40.0M on Oct 31, 46.0M on Nov 30", "+6.00M over 30 days"],
+    [
+      "Sunday",
+      7,
+      "2026-11-21",
+      "Might: 40.0M on Nov 21 server time, 41.4M on Nov 28 server time",
+      "+1.40M over 7 days",
+    ],
+    [
+      "Tuesday",
+      30,
+      "2026-10-31",
+      "Might: 40.0M on Oct 31 server time, 46.0M on Nov 30 server time",
+      "+6.00M over 30 days",
+    ],
     [
       "Saturday",
       90,
       "2026-08-29",
-      "Might: 40.0M on Aug 29, 58.0M on Nov 27",
+      "Might: 40.0M on Aug 29 server time, 58.0M on Nov 27 server time",
       "+18.0M over 90 days",
     ],
   ] as const)(
