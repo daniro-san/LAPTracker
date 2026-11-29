@@ -176,16 +176,9 @@ async function collect(
   let claimedAt = ctx.now();
   const claiming: Repo = {
     ...repo,
-    startSnapshot: async (eventId, p, startedAt, expected, window, guarded) => {
+    startSnapshot: async (eventId, p, startedAt, expected, window, guard) => {
       claimedAt = startedAt;
-      return (claimedId = await repo.startSnapshot(
-        eventId,
-        p,
-        startedAt,
-        expected,
-        window,
-        guarded,
-      ));
+      return (claimedId = await repo.startSnapshot(eventId, p, startedAt, expected, window, guard));
     },
     startSample: async (eventId, slotAt, startedAt, window) => {
       claimedAt = startedAt;

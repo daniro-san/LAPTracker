@@ -9,7 +9,7 @@ import {
   listAllianceRows,
 } from "./alliance-snapshots";
 import { allianceLabels, trackedAllianceIds } from "./alliances";
-import type { RunClaim } from "./claim";
+import type { RunClaim, TakeoverLimits } from "./claim";
 import { lastMemberUids } from "./daily-reads";
 import { getEvent, listEventWindows, setFirstAllianceIds, type EventWindow } from "./events";
 import {
@@ -112,7 +112,8 @@ export interface Repo {
   /**
    * Compare-and-set claim: inserts a running snapshot when `expected` is null, else restarts the
    * row only if it still equals `expected`. Returns the id, or null when another run got there first, or when
-   * `guarded` (a forced or `stale=1` re-run) and it waited too long for the lock (D43): then nothing changed.
+   * `guard` is given (a forced or `stale=1` re-run) and it waited too long for the lock or got it past one of
+   * the limits (D43): then nothing changed.
    */
   startSnapshot(
     eventId: number,
@@ -120,7 +121,7 @@ export interface Repo {
     startedAt: Date,
     expected: SnapshotRow | null,
     window?: number,
-    guarded?: boolean,
+    guard?: TakeoverLimits,
   ): Promise<number | null>;
   /** A sample's claim (D69): inserts a running row for (event, slot), or null when the slot is taken. */
   startSample(
@@ -163,8 +164,8 @@ export function createRepo(db: Db): Repo {
       setFirstAllianceIds(db, id, ids, claim, window),
     eventWindows: (eventId) => listEventWindows(db, eventId),
     findSnapshot: (eventId, phase, window) => findSnapshot(db, eventId, phase, window),
-    startSnapshot: (eventId, phase, startedAt, expected, window, guarded) =>
-      startSnapshot(db, eventId, phase, startedAt, expected, window, guarded),
+    startSnapshot: (eventId, phase, startedAt, expected, window, guard) =>
+      startSnapshot(db, eventId, phase, startedAt, expected, window, guard),
     startSample: (eventId, slotAt, startedAt, window) =>
       startSample(db, eventId, slotAt, startedAt, window),
     clearAllianceRows: (claim) => clearAllianceRows(db, claim),

@@ -49,14 +49,31 @@ export const takeoverLock = (snapshotId: number) =>
 /** The longest a forced or `stale=1` re-run may wait for the lock (D43, owner 2026-11-29). */
 export const FORCED_WAIT_MS = 40_000;
 
+/** The approved limits of a forced or `stale=1` re-run in an event with several windows (owner 2026-11-29,
+ * D43 and D160 amendments): refused after `lateAfter` (45:00 after its phase is due) and from `closesAt` (window
+ * 1's End: when window 2's Start is due). Null where a limit does not apply. */
+export interface TakeoverLimits {
+  lateAfter: Date | null;
+  closesAt: Date | null;
+}
+
 /**
  * A forced or `stale=1` takeover's condition (D43, owner 2026-11-29): `takeoverLock`, then false when it waited
- * more than FORCED_WAIT_MS for it, so the statement changes nothing and its re-run deletes no saved row. A CASE,
- * because Postgres promises no order between AND's terms: the time is read only after the lock. Both times are
- * the database's: the statement's start and now. Every other check after the wait joins the THEN with AND.
+ * more than FORCED_WAIT_MS for it, or when the database's clock is past one of `limits`, so the statement changes
+ * nothing and its re-run deletes no saved row. A CASE, because Postgres promises no order between AND's terms:
+ * the times are read only after the lock. The limits are bound values computed before the statement: it reads no
+ * other table. With no limit, the condition is the 40 s check alone.
  */
-export const guardedTakeoverLock = (snapshotId: number) =>
-  sql`case when (select pg_advisory_xact_lock(${CLAIM_LOCK}::int, ${snapshotId}::int)) is not null then clock_timestamp() - statement_timestamp() <= ${FORCED_WAIT_MS}::int * interval '1 millisecond' else false end`;
+export const guardedTakeoverLock = (snapshotId: number, limits?: TakeoverLimits) => {
+  const checks = [
+    sql`clock_timestamp() - statement_timestamp() <= ${FORCED_WAIT_MS}::int * interval '1 millisecond'`,
+  ];
+  if (limits?.lateAfter)
+    checks.push(sql`clock_timestamp() <= ${limits.lateAfter.toISOString()}::timestamptz`);
+  if (limits?.closesAt)
+    checks.push(sql`clock_timestamp() < ${limits.closesAt.toISOString()}::timestamptz`);
+  return sql`case when (select pg_advisory_xact_lock(${CLAIM_LOCK}::int, ${snapshotId}::int)) is not null then ${sql.join(checks, sql` and `)} else false end`;
+};
 
 /** The row while `claim` holds it. */
 export const claimedRow = (claim: RunClaim) =>

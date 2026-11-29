@@ -160,6 +160,27 @@ The code uses the stored times and `SNAPSHOT_WINDOW_MIN`, not this table.
 
 **Analytics plan:** no change. No event, property or funnel step was added or changed.
 
+## Limits after the wait (merge of dev with #959 and #987, 2026-11-29)
+
+Owner's answer on #951, point 2 of "1 sim 2 sim 3 sim": "for Origin of Chaos, forced and `stale=1` runs also check the approved limits again after the wait (45:00 for every window, and 12:15 for window 1's End)."
+
+- **Merge of `origin/dev` at 0482e7b5** (#959, #987, #957, #984, #985), commit 782bd9fd. 13 conflicts; both sides kept in each: `.claude/rules/collector.md` (both rules), `app/_ui/public-reads.ts` (#984 dropped `searchPlayers`; the window-gaps import stays), `lib/collector-claim.ts` (all reasons: `lost`, `waited` and the four window reasons; the claim returns a `RunClaim` and takes the windows), `lib/collector.ts` (the windows read before the claim, then `newRun` with the claim), `lib/collector-ids.ts`, `lib/repo/events.ts`, `lib/repo/index.ts`, `lib/repo/memory.ts` (`setFirstAllianceIds` takes the claim, then the window, and writes inside `claimedWrite`), `lib/run.ts` and `lib/copy-admin.ts` (all codes and texts), `lib/tick.ts` (idle for `snapshot_taken_over` and `retry_too_late`), `lib/event-list.test.ts` (dev's new test, this branch's two window tests; the in-memory test passes a claim), `lib/public-cache.test.ts` (both imports). #987's two Postgres tests got `lateAfterMs` and `windows: []`.
+- **The check** (`lib/repo/claim.ts` `guardedTakeoverLock(id, limits)`, called only for forced and `stale=1` re-runs). The limits are computed in `lib/collector-claim.ts` `lateLimits` from the stored windows, before the statement, and bound as parameters; a limit that does not apply is left out, so a one-window event gets #987's SQL unchanged:
+
+  ```sql
+  case when (select pg_advisory_xact_lock(951::int, $id::int)) is not null
+    then clock_timestamp() - statement_timestamp() <= $40000::int * interval '1 millisecond'
+     and clock_timestamp() <= $lateAfter::timestamptz   -- due time + SNAPSHOT_WINDOW_MIN; only with several windows
+     and clock_timestamp() < $closesAt::timestamptz     -- window 2's Start; only for window 1's End
+    else false end
+  ```
+
+- **Refusal reason:** `refusedClaim`'s extra read, when the row is unchanged, compares this server's clock with the same limits: `window_closed` from 12:15, `retry_too_late` after 45:00, else `snapshot_waited_too_long`. Existing /admin texts. The check before the statement now uses the same `lateRefusal`, with the same boundaries as before (exactly 45:00 allowed, 12:15 refused).
+- **Tests** (`lib/claimed-writes-postgres-pauses.test.ts`, real clock, a write's shared lock held, the 40 s limit sent as 4 s): a forced re-run whose 45:00 falls 1.5 s after the claim and that gets the lock at 3 s is refused as `late-retry` and the snapshot row and saved row are deeply equal before and after; with 10 s left it claims and drops the rows; an event with one window, 5 hours after its End, with the same wait, claims. A `stale=1` re-run of window 1's End whose 12:15 falls 1.5 s after the claim is refused as `window-closed` and changes nothing; with 10 s left it claims.
+- **Results:** the Postgres claim files on local Postgres 18 with the Neon driver through the bridge: 21 of 21 passed, none skipped (14 + 7, 3 of them new). Deliberate breaks, each restored and its SHA-256 checked: no 45:00 check in the statement (1 test failed), no 12:15 check in the statement (1 failed), the late refusal labelled `waited` (2 failed). Related tests: 1,970 passed, 21 skipped (the Postgres files, which need `CLAIM_TEST_DATABASE_URL`), 1 failed and then fixed: `lib/window-one-end-limit.test.ts` "decide nothing for a third window" forced a re-run on a fake clock of 2026-11-07 while PGlite's `clock_timestamp()` is real, so the new check saw it hours late. The test now starts its clock at the real time. Any later test that forces a re-run in an event with several windows on a fake clock needs the same. Local e2e not run (CI runs it).
+- **Not proven:** the label uses this server's clock and the statement the database's; a clock difference larger than the statement's round trip can label a late refusal `snapshot_waited_too_long` (nothing stored differs). Neon and its pooler are not tested. Between this check and the reads there is still no new limit (#987's open issue), so a re-run that got the lock at 44:59 reads after 45:00.
+- **PR #970 body lines that need changing:** line 5 and line 6 (add: forced and `stale=1` re-runs are checked again after the lock wait, in the takeover statement); line 10 ("one check in the claim" is now two for forced and `stale=1` re-runs); line 15 (the 40 s guard and the limits after the wait are in; deletion before reading remains); lines 20 to 23 and 25 (new results on the merge commit: the Postgres claim tests, the breaks and `pnpm check` below; the test merge with `42b8fb66` is replaced by the real merge of dev); line 28 (#959 and #966 are merged; only the merge order with nothing else remains). Add a line: "Part of #987's release condition: the limits joined the guard" and the merge commit.
+
 What was missing from the task prompt? It did not say that a window's readings between windows are on no page, so a partial one left blank changes with no reason.
 
 PR: (added by the orchestrator)

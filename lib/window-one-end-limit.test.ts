@@ -119,6 +119,9 @@ describe("retries and forced runs of window 1's End (the owner's limit, 2026-11-
 
   it("decide nothing for a third window: window 2's End still runs after window 3's Before is due", async () => {
     const r = await newRound(db, ROUND_IDS);
+    // A forced run checks its limits again on the database's clock (D43 amendment 2026-11-29b), so this test's
+    // times are the real ones.
+    r.clock.now = new Date();
     const at = (min: number) => new Date(r.clock.now.getTime() + minutes(min));
     const eventWindows = async () => [
       { n: 1, beforeAt: at(-44), afterAt: at(-42) },
