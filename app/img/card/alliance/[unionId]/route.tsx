@@ -1,8 +1,8 @@
-// GET /img/card/alliance/[unionId]: an alliance page's link preview card (issue 830, D164): its name and its
-// ranks board line's Might and Kills with their rank, from a shared read.
-import { allianceLabel } from "@/app/_ui/format";
-import { boardCard, CARD_LOCALE } from "@/app/_ui/link-card-facts";
-import { sharedAllianceCard } from "@/app/_ui/public-reads";
+// GET /img/card/alliance/[unionId]: the alliance page's link preview card (issue 830, D164, #1010): its name
+// and its head's Might, Members and Server rank, from the page's shared read.
+import { alliancePageLabel } from "@/app/_ui/AllianceDossier";
+import { alliancePageCard, CARD_LOCALE } from "@/app/_ui/link-card-facts";
+import { sharedAlliancePage } from "@/app/_ui/public-reads";
 import { copy } from "@/lib/copy";
 import { notFoundImage } from "@/lib/images";
 import { canonicalRedirect, linkCardResponse } from "@/lib/link-card";
@@ -15,8 +15,9 @@ export async function GET(
   if (canonical) return canonical;
   const { unionId } = await params;
   if (!/^\d{1,15}$/.test(unionId)) return notFoundImage();
-  const read = await sharedAllianceCard(Number(unionId));
+  // The page's entry without today's lookup: the picture has no database read of its own (D164).
+  const read = await sharedAlliancePage(Number(unionId), null);
   if (!read) return notFoundImage();
-  const label = allianceLabel(read.tag ?? unionId, read.name);
-  return linkCardResponse(boardCard(label, read.board, copy, CARD_LOCALE));
+  const label = alliancePageLabel(read.page, read.board, Number(unionId));
+  return linkCardResponse(alliancePageCard(label, read.page, read.board, copy, CARD_LOCALE));
 }

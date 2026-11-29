@@ -6,6 +6,7 @@ import { getAppContext } from "@/lib/app-context";
 import type { Db } from "@/lib/db";
 import { withOwnDb } from "@/lib/page";
 import {
+  alliancePage,
   killsRange,
   listEvents,
   playerHistory,
@@ -118,8 +119,19 @@ export const sharedPlayer = (uid: number) =>
 export const sharedPlayerEvent = (uid: number, eventId: number) =>
   sharedRead("player-event", [uid, eventId], (db) => playerEventReadings(db, eventId, uid));
 
-/** An alliance page's link preview card (issue 830): its newest tag and name and its ranks board row; null
- * (never kept) for an alliance with neither. */
+/** The alliance page's rows and its ranks board line, for the page and its link preview (#1010); null (never
+ * kept) for an alliance with neither. `lookup`: the time of today's lookup, so its answer shows at once. */
+export const sharedAlliancePage = (unionId: number, lookup: number | null) =>
+  sharedRead("alliance-page", [unionId, lookup], async (db) => {
+    const [page, board] = await Promise.all([
+      alliancePage(db, unionId),
+      allianceOnBoard(db, unionId),
+    ]);
+    return page || board ? { page, board } : null;
+  });
+
+/** The alliance history page's link preview card (issue 830): its newest tag and name and its ranks board
+ * row; null (never kept) for an alliance with neither. */
 export const sharedAllianceCard = (unionId: number) =>
   sharedRead("alliance-card", [unionId], async (db) => {
     const [board, names] = await Promise.all([

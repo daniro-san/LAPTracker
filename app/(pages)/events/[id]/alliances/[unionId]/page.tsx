@@ -12,12 +12,13 @@ import { AllianceLinks } from "@/app/_ui/AllianceLinks";
 import { AllianceStatementCard } from "@/app/_ui/AllianceStatement";
 import { Breadcrumbs } from "@/app/_ui/Breadcrumbs";
 import { DetailTable, figureRows, type RankPair } from "@/app/_ui/DetailLines";
+import { eventAllianceCard } from "@/app/_ui/event-page";
 import { EventMembers } from "@/app/_ui/EventMembers";
 import { ExactToggle } from "@/app/_ui/ExactToggle";
 import { allianceLabel, type Clock } from "@/app/_ui/format";
 import { killsRangeIn } from "@/app/_ui/KillsByTime";
 import { Leadership } from "@/app/_ui/Leadership";
-import { allianceCard, cardText } from "@/app/_ui/link-card-facts";
+import { cardText } from "@/app/_ui/link-card-facts";
 import { notFoundTitle, requestClock, requestCopy, requestLocale } from "@/app/_ui/locale";
 import { leadership, viewsOf } from "@/app/_ui/member-views";
 import { MissingWindows } from "@/app/_ui/MissingWindows";
@@ -228,20 +229,24 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
     .filter(Boolean)
     .join(" · ");
   const url = `/img/card/event/${ids.eventId}/alliance/${ids.unionId}`;
-  return { title, ...cardPreview(url, title, summaryText(data, copy, locale)), ...noIndex(sp) };
+  const facts = (await cardFacts(ids, copy, locale)) ?? label;
+  return { title, ...cardPreview(url, title, facts), ...noIndex(sp) };
+}
+
+/** The picture's card as one line in the page's language: its summary band's figures and rank (issue 830,
+ * #1010); null when the event page's shared read does not list the alliance yet. */
+async function cardFacts(
+  ids: { eventId: number; unionId: number },
+  copy: Dictionary,
+  locale: string,
+) {
+  const read = await eventAllianceCard(ids.eventId, ids.unionId, copy, locale);
+  if (!read) return null;
+  const text = cardText(read.card);
+  return read.several ? `${text} · ${copy.killsRange.windows}` : text;
 }
 
 type Loaded = NonNullable<Awaited<ReturnType<typeof loadAlliance>>>;
-
-/** The summary band's figures and rank, as the page shows them: the link preview's text (issue 830). */
-function summaryText({ detail, ledger, change }: Loaded, copy: Dictionary, locale: string) {
-  const metrics = totalsMetrics(detail, canChange(detail), change, copy);
-  const rank = ledger?.after?.might ?? ledger?.before?.might ?? null;
-  const several = severalOf(detail);
-  const facts = { tag: "", name: "", metrics, rank };
-  const text = cardText(allianceCard(facts, null, copy, locale, several));
-  return several ? `${text} · ${copy.killsRange.windows}` : text;
-}
 
 /** `Ledger · Sat, Oct 31 › [TAG] Name`: back to the event (`/` when it is the home event), then this page. */
 function crumbsFor(data: Loaded, eventId: number, label: string, clock: Clock, copy: Dictionary) {

@@ -12,7 +12,7 @@ import { fill } from "@/lib/words";
 
 import { CopyRoster } from "./CopyRoster";
 import type { DossierFact } from "./DossierHead";
-import { compact, dayDate, type Clock } from "./format";
+import { allianceLabel, compact, dayDate, type Clock } from "./format";
 import { cell } from "./member-history";
 import { Num } from "./Num";
 
@@ -20,6 +20,12 @@ const MUTED = "text-ink/70";
 const TAB = "inline-flex min-h-11 items-center px-3 font-medium";
 
 type Board = (BoardAlliance & { day: string }) | null;
+
+/** The page's label: from the newest roster, else the board's row. */
+export const alliancePageLabel = (page: AlliancePage | null, board: Board, unionId: number) => {
+  const named = page ?? board;
+  return allianceLabel(named?.tag ?? String(unionId), named?.name ?? null);
+};
 
 /** The R5, linked to their page, with their might under the name. */
 function leaderFact(leader: AlliancePage["leader"], locale: string, copy: Dictionary): DossierFact {
@@ -50,6 +56,16 @@ function rankFact(board: Board, clock: Clock, copy: Dictionary): DossierFact {
   return { key: "rank", label, value: `#${board.powerRank}`, note };
 }
 
+/**
+ * The head's figures, which its link preview shows too (#1010): might from the newest daily read, else the
+ * board's; members of capacity; the board's rank by might. Unknown ones are null.
+ */
+export const allianceHead = (page: AlliancePage | null, board: Board) => ({
+  might: page?.might ?? board?.power ?? null,
+  members: membersText(page),
+  rank: board?.powerRank ?? null,
+});
+
 /** The head's facts: server, leader, might, members of capacity and server rank; unknown ones are null. */
 export function allianceFacts(
   page: AlliancePage | null,
@@ -58,12 +74,12 @@ export function allianceFacts(
   locale: string,
   copy: Dictionary,
 ): DossierFact[] {
-  const might = page?.might ?? board?.power ?? null;
+  const { might, members } = allianceHead(page, board);
   return [
     { key: "server", label: copy.alliancePage.server, value: page?.server ?? null },
     leaderFact(page?.leader ?? null, locale, copy),
     { key: "might", label: copy.ledger.might, value: might === null ? null : <Num n={might} /> },
-    { key: "members", label: copy.ledger.members, value: membersText(page) },
+    { key: "members", label: copy.ledger.members, value: members },
     rankFact(board, clock, copy),
   ];
 }
