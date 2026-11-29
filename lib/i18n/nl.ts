@@ -486,7 +486,7 @@ export const nl = {
     windowsMissing:
       "Venster {n} heeft geen bruikbaar Begin of Einde. Deze cijfers gaan niet over het hele event.",
     windowsPartial:
-      "Niet elke alliantie is gelezen in venster {n}. Waar een meting ontbreekt, blijft de verandering leeg.",
+      "Een meting in venster {n} is onvolledig of werd onderbroken. Sommige cijfers kunnen leeg zijn of een deel van het event weglaten.",
   },
   upstream: {
     title: "Spelgegevens vertraagd",

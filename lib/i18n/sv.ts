@@ -427,7 +427,7 @@ export const sv = {
     windowsMissing:
       "Fönster {n} saknar en användbar Början eller ett användbart Slut. Siffrorna gäller inte hela eventet.",
     windowsPartial:
-      "Alla allianser lästes inte i fönster {n}. Där en avläsning saknas är ändringen tom.",
+      "En avläsning i fönster {n} är ofullständig eller avbröts. Vissa siffror kan vara tomma eller utelämna en del av eventet.",
   },
   upstream: {
     title: "Speldata är försenad",

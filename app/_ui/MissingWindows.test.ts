@@ -1,25 +1,40 @@
 // A reading that can't be taken any more is reported everywhere, at the right moment, also from a cache filled
 // before it (issue 951, D160 amendment 2026-11-29b). The real tick, collector, readers, pages and routes on
 // PGlite, with the in-memory public cache, which keeps its values until a run ends.
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { createElement } from "react";
-import { prerender } from "react-dom/static";
+import type { prerender } from "react-dom/static";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { AppContext } from "@/lib/app-context";
-import { request } from "@/lib/app-context.test-helpers";
-import { chaos, utc } from "@/lib/chaos.test-helpers";
+import { utc } from "@/lib/chaos.test-helpers";
 import { IDS, minutes } from "@/lib/collector.test-helpers";
 import { RUN_STALE_AFTER_MS } from "@/lib/compute";
 import { en } from "@/lib/copy";
 import type { Db } from "@/lib/db";
-import { openTestDb, truncateAll } from "@/lib/db.test-helpers";
-import { recentWindowGaps } from "@/lib/queries/admin-page";
-import { setTracked } from "@/lib/rerun.test-helpers";
-import { allianceSnapshots, events, eventWindows, snapshots } from "@/lib/schema";
+import { allianceSnapshots, events, eventWindows, memberSnapshots, snapshots } from "@/lib/schema";
 import { fill } from "@/lib/words";
 
-const holder = vi.hoisted(() => ({ ctx: null as AppContext | null }));
+import {
+  down,
+  gapsAt,
+  gapsIn,
+  getEvent,
+  getList,
+  holder,
+  htmlOf,
+  later,
+  leaveRunning,
+  LIMIT,
+  NEXT_DAY,
+  ownRow,
+  pageHtml,
+  ran,
+  READINGS,
+  resetEvents,
+  useTestDb,
+  type Gaps,
+} from "./missing-windows.test-helpers";
+
 vi.mock("@/lib/app-context", async (original) => ({
   ...(await original<typeof import("@/lib/app-context")>()),
   getAppContext: () => holder.ctx,
@@ -41,99 +56,33 @@ vi.mock("next/headers", () => ({
   cookies: async () => ({ get: () => undefined }),
   headers: async () => new Headers({ "accept-language": "en-GB" }),
 }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: () => {} }),
+  useSearchParams: () => new URLSearchParams(),
+  usePathname: () => "/",
+  notFound: () => {
+    throw new Error("not found");
+  },
+}));
 vi.mock("./LiveRefresh", () => ({
   LiveRefresh: (p: { at: string }) => createElement("i", null, `refresh ${p.at}`),
 }));
 
-const { loadEventPage, loadFightClock } = await import("./event-page");
-const { EventView } = await import("./EventView");
 const { sharedEvents } = await import("./public-reads");
-const { GET: listRoute } = await import("@/app/api/events/route");
-const { GET: eventRoute } = await import("@/app/api/events/[id]/route");
+const { MissingWindows } = await import("./MissingWindows");
+const { default: AlliancePage } =
+  await import("@/app/(pages)/events/[id]/alliances/[unionId]/page");
+const { default: HistoryPage } = await import("@/app/(pages)/alliances/[unionId]/history/page");
+const { default: PlayerPage } = await import("@/app/(pages)/players/[uid]/page");
+const { default: FightClockPage } = await import("@/app/(pages)/events/fight-clock/page");
 
 vi.setConfig({ testTimeout: 60_000 });
 
 let db: Db;
 beforeAll(async () => {
-  db = await openTestDb();
+  db = await useTestDb();
 });
-beforeEach(async () => {
-  await truncateAll(db);
-  await setTracked(db, "2026-12-04", IDS);
-});
-
-type Chaos = Awaited<ReturnType<typeof chaos>>;
-type Gaps = { missingWindows?: number[]; partialWindows?: number[] };
-const LIMIT = minutes(45);
-const READINGS = ["02:00", "02:45", "14:15", "15:15"];
-const NEXT_DAY = new Date(utc("15:15").getTime() + minutes(24 * 60));
-const down = () => Promise.reject(new Error("down"));
-const later = (hhmm: string, ms: number) => new Date(utc(hhmm).getTime() + ms);
-const gapsIn = ({ missingWindows, partialWindows }: Gaps): Gaps => ({
-  ...(missingWindows && { missingWindows }),
-  ...(partialWindows && { partialWindows }),
-});
-
-/** The event after a tick at each time; at the times in `fails`, every read (or `only`'s) fails. */
-async function ran(times: string[], fails: string[] = [], only?: number) {
-  const c = await chaos(db, "02:00");
-  holder.ctx = c.ctx;
-  const good = c.ctx.v1.fetchAlliance;
-  for (const time of times) {
-    c.ctx.v1.fetchAlliance = (id, ...rest) =>
-      fails.includes(time) && (only === undefined || id === only) ? down() : good(id, ...rest);
-    await c.tickAt(time);
-  }
-  c.ctx.v1.fetchAlliance = good;
-  return c;
-}
-
-const getList = () => listRoute(request("/api/events", { method: "GET" }));
-const getEvent = (id: number) =>
-  eventRoute(request(`/api/events/${id}`, { method: "GET" }), {
-    params: Promise.resolve({ id: String(id) }),
-  });
-
-/** The event page, from its cached reads. */
-async function pageHtml(id: number) {
-  const { events: listed, homeId, page } = await loadEventPage(id);
-  if (!page) throw new Error("no page");
-  const drill = { path: `/events/${id}`, interval: undefined };
-  const view = await EventView({ events: listed, homeId, drill, ...page });
-  return new Response((await prerender(view)).prelude).text();
-}
-
-/** What every reader says at `now`: they must agree. */
-async function gapsAt(c: Chaos, now: Date): Promise<Gaps> {
-  c.clock.now = now;
-  const { id } = c.event;
-  const pick = (list: readonly ({ id: number } & Gaps)[]) => {
-    const found = list.find((e) => e.id === id);
-    if (!found) throw new Error("event not listed");
-    return gapsIn(found);
-  };
-  const cached = pick(await sharedEvents());
-  const html = await pageHtml(id);
-  const [admin] = await recentWindowGaps(db, now, c.ctx.env.SNAPSHOT_WINDOW_MIN);
-  const list = (await (await getList()).json()) as { events: ({ id: number } & Gaps)[] };
-  const one = (await (await getEvent(id)).json()) as { event: Gaps };
-  expect(JSON.stringify([list, one])).not.toMatch(/windowReads|gapsChangeAt/);
-  expect({
-    admin: gapsIn(admin ?? {}),
-    clock: pick((await loadFightClock()).events),
-    list: pick(list.events),
-    one: gapsIn(one.event),
-  }).toEqual({ admin: cached, clock: cached, list: cached, one: cached });
-  for (const [windows, text] of [
-    [cached.missingWindows, en.status.windowsMissing],
-    [cached.partialWindows, en.status.windowsPartial],
-  ] as const) {
-    if (windows) expect(html).toContain(fill(text, { n: windows.join(", ") }));
-    else expect(html).not.toContain(text.split("{n}")[1]);
-  }
-  return cached;
-}
+beforeEach(resetEvents);
 
 describe("a reading that did not run", () => {
   it.each<[string, string[], string, "before" | "after", number]>([
@@ -170,16 +119,19 @@ describe("a reading that did not run", () => {
     expect(await gapsAt(c, later("15:15", LIMIT + 1))).toEqual({ missingWindows: [2] });
   });
 
-  it.each(["stale rows", "a killed run's rows"])("is also missing with only %s", async (what) => {
+  it.each<[string, Partial<typeof allianceSnapshots.$inferInsert>]>([
+    ["stale rows", { isFresh: false }],
+    ["failed rows", { error: "v1 http 503" }],
+  ])("is also missing with only %s, finished or killed", async (_, row) => {
     const c = await ran(READINGS);
-    const own = and(eq(snapshots.phase, "after"), eq(snapshots.windowN, 2));
-    const [end] = await db.select().from(snapshots).where(own);
-    if (what === "stale rows")
-      await db
-        .update(allianceSnapshots)
-        .set({ isFresh: false })
-        .where(eq(allianceSnapshots.snapshotId, end?.id as number));
-    else await db.update(snapshots).set({ status: "running" }).where(own);
+    const [end] = await db.select().from(snapshots).where(ownRow("after", 2));
+    await db
+      .update(allianceSnapshots)
+      .set(row)
+      .where(eq(allianceSnapshots.snapshotId, end?.id as number));
+    expect(await gapsAt(c, NEXT_DAY)).toEqual({ missingWindows: [2] });
+    await leaveRunning("after", 2, utc("15:15"));
+    c.ctx.publicCache.invalidate();
     expect(await gapsAt(c, NEXT_DAY)).toEqual({ missingWindows: [2] });
   });
 
@@ -226,6 +178,43 @@ describe("a late run that began in time, after a cached view", () => {
     expect(await c.press("after", { window: 2 })).toMatchObject({ summary: { status: "failed" } });
     expect(await Promise.all(seen)).toEqual([{}]);
     expect(await gapsAt(c, new Date(limit.getTime() + 31_000))).toEqual({ missingWindows: [2] });
+  });
+
+  it("is missing once it ends with nothing, even before its run clears the cache", async () => {
+    const c = await ran(["02:00", "02:45", "14:15"]);
+    expect(await gapsAt(c, later("15:15", LIMIT))).toEqual({});
+    await db.insert(snapshots).values({
+      eventId: c.event.id,
+      phase: "after",
+      windowN: 2,
+      startedAt: later("15:15", LIMIT),
+      status: "running",
+    });
+    expect(await gapsAt(c, later("15:15", LIMIT + 60_000))).toEqual({});
+    await db.update(snapshots).set({ status: "failed" }).where(ownRow("after", 2));
+    expect(await gapsAt(c, later("15:15", LIMIT + 61_000))).toEqual({ missingWindows: [2] });
+  });
+
+  it("also takes back an incomplete note, when only that one showed", async () => {
+    const c = await ran(["02:00", "02:45"], ["02:45"], IDS[0]);
+    expect(await gapsAt(c, later("02:45", LIMIT))).toEqual({});
+    // A retry that began at the limit. Window 1's Start keeps its rows, so nothing is missing.
+    c.clock.now = later("02:45", LIMIT + 1);
+    expect(gapsIn((await sharedEvents())[0] ?? {})).toEqual({ partialWindows: [1] });
+    await leaveRunning("after", 1, later("02:45", LIMIT));
+    expect(await gapsAt(c, later("02:45", LIMIT + 2))).toEqual({});
+  });
+
+  it("takes its time before its reads, so a limit that passes during them says nothing yet", async () => {
+    const c = await ran(["02:00", "02:45", "14:15"]);
+    const read = c.ctx.publicCache.read;
+    c.clock.now = later("15:15", LIMIT);
+    c.ctx.publicCache.read = async (name, key, load) => {
+      const value = await read(name, key, load);
+      c.clock.now = later("15:15", LIMIT + 1);
+      return value;
+    };
+    expect(gapsIn((await sharedEvents())[0] ?? {})).toEqual({});
   });
 
   it("is never missing when it stores its rows", async () => {
@@ -275,7 +264,8 @@ describe("a reading without some alliances", () => {
 });
 
 describe("what it costs, and the copies that stay", () => {
-  it("adds a read to a view only in the 150 s after a lost reading closes", async () => {
+  // At each change (a reading closes, and 150 s later) the first view fills that moment's shared read.
+  it("adds a read to every view only in the 150 s after a lost reading closes", async () => {
     const c = await ran(["02:00", "02:45"]);
     c.clock.now = utc("14:15");
     await sharedEvents();
@@ -292,8 +282,61 @@ describe("what it costs, and the copies that stay", () => {
       await readsAt(closes),
       await readsAt(closes + RUN_STALE_AFTER_MS - 1),
       await readsAt(closes + RUN_STALE_AFTER_MS),
-    ]).toEqual([0, 1, 1, 0]);
+      await readsAt(closes + RUN_STALE_AFTER_MS + 1),
+    ]).toEqual([0, 2, 1, 1, 0]);
     selects.mockRestore();
+  });
+
+  it("shares the reread between views at the same time, and keeps none of it", async () => {
+    const c = await ran(["02:00", "02:45"]);
+    c.clock.now = later("14:15", LIMIT + 1);
+    await sharedEvents();
+    const opened = vi.spyOn(c.ctx, "openDb");
+    await Promise.all(Array.from({ length: 50 }, () => sharedEvents()));
+    expect(opened).toHaveBeenCalledTimes(1);
+    await sharedEvents();
+    expect(opened).toHaveBeenCalledTimes(2);
+  });
+
+  it("joins no read that began before another reading closed", async () => {
+    const c = await ran(["02:00"]);
+    c.ctx.env = { ...c.ctx.env, SNAPSHOT_WINDOW_MIN: 20 };
+    // Window 2's Before closes 1 minute after window 1's After.
+    await db
+      .update(eventWindows)
+      .set({ beforeAt: later("02:45", minutes(1)) })
+      .where(eq(eventWindows.n, 2));
+    c.ctx.publicCache.invalidate();
+    const keys: (readonly number[])[] = [];
+    const { join } = c.ctx.publicCache;
+    c.ctx.publicCache.join = (name, key, load) => (keys.push(key), join(name, key, load));
+    const closes = [
+      later("02:45", minutes(1)).getTime(),
+      later("02:45", minutes(21) + 1).getTime(),
+    ];
+    for (const at of closes) {
+      c.clock.now = new Date(at);
+      await sharedEvents();
+    }
+    expect(keys).toEqual(closes.map((at) => [at]));
+  });
+
+  it("refreshes an open page at the next change, not the last, of the events it shows", async () => {
+    const [event] = await (async () => {
+      const c = await ran(["02:00"]);
+      c.clock.now = utc("02:10");
+      return sharedEvents();
+    })();
+    if (!event) throw new Error("no event");
+    const at = (hhmm: string) => ({ ...event, gapsChangeAt: utc(hhmm) });
+    for (const list of [
+      [at("09:00"), at("08:00")],
+      [at("08:00"), at("09:00")],
+    ]) {
+      const html = await htmlOf(createElement(MissingWindows, { events: list, copy: en }));
+      expect(html).toContain(`refresh ${utc("08:00").toISOString()}`);
+      expect(html.split("refresh ")).toHaveLength(2);
+    }
   });
 
   it("keeps no API copy that could outlive a change, and an open page refreshes at each one", async () => {
@@ -323,5 +366,42 @@ describe("what it costs, and the copies that stay", () => {
     expect(await db.select().from(events)).toHaveLength(1);
     c.ctx.publicCache.invalidate();
     expect(await gapsAt(c, NEXT_DAY)).toEqual({});
+  });
+});
+
+describe("every other page that shows the event", () => {
+  it.each<[string, (eventId: number, uid: number) => Promise<Parameters<typeof prerender>[0]>]>([
+    [
+      "alliance in event",
+      (id) =>
+        AlliancePage({
+          params: Promise.resolve({ id: String(id), unionId: String(IDS[0]) }),
+          searchParams: Promise.resolve({}),
+        }),
+    ],
+    [
+      "alliance history",
+      () =>
+        HistoryPage({
+          params: Promise.resolve({ unionId: String(IDS[0]) }),
+          searchParams: Promise.resolve({}),
+        }),
+    ],
+    [
+      "player",
+      (_, uid) =>
+        PlayerPage({
+          params: Promise.resolve({ uid: String(uid) }),
+          searchParams: Promise.resolve({}),
+        }),
+    ],
+    ["fight clock", () => FightClockPage({ searchParams: Promise.resolve({}) })],
+  ])("%s says it", async (_, page) => {
+    const c = await ran(["02:00", "02:45"], ["02:45"], IDS[0]);
+    c.clock.now = NEXT_DAY;
+    const [member] = await db.select({ uid: memberSnapshots.uid }).from(memberSnapshots);
+    const html = await htmlOf(await page(c.event.id, member?.uid as number));
+    expect(html).toContain(fill(en.status.windowsMissing, { n: "2" }));
+    expect(html).toContain(fill(en.status.windowsPartial, { n: 1 }));
   });
 });

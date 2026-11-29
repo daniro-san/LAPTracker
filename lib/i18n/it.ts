@@ -488,7 +488,7 @@ export const itIT = {
     windowsMissing:
       "La finestra {n} non ha un Inizio o una Fine utilizzabile. Questi numeri non coprono tutto l’evento.",
     windowsPartial:
-      "Nella finestra {n} non sono state lette tutte le alleanze. Se manca una lettura, la loro variazione resta vuota.",
+      "Una lettura nella finestra {n} è incompleta o è stata interrotta. Alcuni numeri possono essere vuoti o escludere una parte dell’evento.",
   },
   upstream: {
     title: "Dati del gioco in ritardo",

@@ -304,7 +304,7 @@ describe("what readers are told about a missing window", () => {
   it("the End's public message says window 1 is incomplete, without calling it missing", async () => {
     const c = await runPartly(ALL, ["02:45"]);
     const last = [...c.posts, ...c.edits].filter((m) => m.url === PUBLIC_WEBHOOK).at(-1)?.content;
-    expect(last).toContain("window 1");
+    expect(last).toContain("⚠ A reading in window 1 is incomplete or was interrupted.");
     expect(last).not.toContain("no usable");
   });
 

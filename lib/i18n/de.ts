@@ -488,7 +488,7 @@ export const de = {
     windowsMissing:
       "Event-Fenster {n} hat keinen brauchbaren Beginn oder kein brauchbares Ende. Diese Zahlen gelten nicht für das ganze Event.",
     windowsPartial:
-      "Im Event-Fenster {n} wurde nicht jede Allianz gelesen. Wo eine Messung fehlt, bleibt ihre Änderung leer.",
+      "Eine Messung im Event-Fenster {n} ist unvollständig oder wurde unterbrochen. Manche Zahlen können leer sein oder einen Teil des Events auslassen.",
   },
   upstream: {
     title: "Spieldaten verzögert",

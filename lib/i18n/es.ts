@@ -487,7 +487,7 @@ export const es = {
     windowsMissing:
       "La ventana {n} no tiene un Inicio o un Fin utilizable. Estas cifras no cubren todo el evento.",
     windowsPartial:
-      "No se leyeron todas las alianzas en la ventana {n}. Sin una de las lecturas, su cambio queda en blanco.",
+      "Una lectura de la ventana {n} está incompleta o se interrumpió. Algunas cifras pueden quedar en blanco o dejar fuera parte del evento.",
   },
   upstream: {
     title: "Datos del juego con retraso",

@@ -207,14 +207,11 @@ function turnoutLine(ctx: PublicContext): string[] {
   ];
 }
 
-/** The windows that are missing, then those that lack an alliance; none for most events (D160). */
-const gapLines = ({ missingWindows, partialWindows }: WindowGaps = {}): string[] =>
-  (
-    [
-      [missingWindows, copy.discord.public.windowsMissing],
-      [partialWindows, copy.discord.public.windowsPartial],
-    ] as const
-  ).flatMap(([windows, text]) => (windows ? [fill(text, { n: windows.join(", ") })] : []));
+/** The missing windows, then each incomplete or interrupted one; none for most events (D160). */
+const gapLines = ({ missingWindows: lost, partialWindows }: WindowGaps = {}): string[] => [
+  ...(lost ? [fill(copy.discord.public.windowsMissing, { n: lost.join(", ") })] : []),
+  ...(partialWindows ?? []).map((n) => fill(copy.discord.public.windowsPartial, { n })),
+];
 
 /** The public message: the status chip as the title, counts, the next update or the top gains. */
 export function publicSnapshotMessage(summary: RunSummary, ctx: PublicContext): PublicMessage {

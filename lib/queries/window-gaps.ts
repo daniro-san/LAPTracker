@@ -15,7 +15,7 @@ export interface WindowGaps {
   /** Its Start or its End is lost: it has no alliance read fresh and can't be taken any more. No figure covers
    * the whole event. */
   missingWindows?: number[];
-  /** A reading lacks some of the event's alliances: their changes are blank. */
+  /** A reading lacks some of the event's alliances, or its run was killed after it saved some or all of them. */
   partialWindows?: number[];
 }
 
@@ -112,22 +112,28 @@ const readingsOf = ({ windows, rows }: WindowReads, windowMin: number) =>
     })),
   );
 type Reading = ReturnType<typeof readingsOf>[number];
+type WindowRow = WindowReads["rows"][number];
 
 /** Missing: the reading has closed, no live run holds it (INVARIANT run.stale-after-150s, as in the claim and
- * the status chips) and it has no alliance read fresh. A run left `running` counts as not read. */
+ * the status chips) and it has no alliance read fresh. */
 const isMissing = ({ row, closes }: Reading, now: Date) =>
   now.getTime() >= closes &&
-  (!row || (row.status === "running" ? runAbandoned(row, now) : row.read === 0));
+  (!row || (row.read === 0 && (row.status !== "running" || runAbandoned(row, now))));
 
-/** Incomplete: a finished reading lacks an alliance, from when it closes (`laterBefore`: at once). Not the
- * event's End, whose rows the pages show and mark. */
-const isPartial = ({ row, closes, laterBefore, eventEnd }: Reading, now: Date) =>
-  row !== undefined &&
-  row.status !== "running" &&
-  row.read > 0 &&
-  row.read < row.listed &&
-  !eventEnd &&
-  (laterBefore || now.getTime() >= closes);
+/** A finished reading that lacks an alliance, from when it closes (`laterBefore`: at once). Not the event's
+ * End, whose rows the pages show and mark. */
+const isIncomplete = (row: WindowRow, { closes, laterBefore, eventEnd }: Reading, now: Date) =>
+  row.read < row.listed && !eventEnd && (laterBefore || now.getTime() >= closes);
+
+/** Incomplete, or interrupted: a closed reading whose run was killed after it saved an alliance, the event's
+ * End too. Some readers use its rows and some leave out every run still `running`. */
+const isPartial = (reading: Reading, now: Date) => {
+  const { row, closes } = reading;
+  if (!row || row.read === 0) return false;
+  return row.status === "running"
+    ? now.getTime() >= closes && runAbandoned(row, now)
+    : isIncomplete(row, reading, now);
+};
 
 /** The windows that are missing or incomplete at `now`. `windowMin` is SNAPSHOT_WINDOW_MIN. */
 export function gapsOf(reads: WindowReads, now: Date, windowMin: number): WindowGaps {
@@ -143,21 +149,32 @@ export function gapsOf(reads: WindowReads, now: Date, windowMin: number): Window
   };
 }
 
-/** Whether a reading closed so recently that a run which began in time may still be live: rows cached before
- * it closed may not have that run. Later, such a run has finished (which clears the cache) or was killed. */
-export const mayStillRun = (reads: WindowReads, now: Date, windowMin: number): boolean =>
-  readingsOf(reads, windowMin).some(
+/** Whether cached rows can't be trusted at `now`, so the view reads them again: a reading closed less than
+ * 150 s ago, and either the rows show a gap or its run is still `running`. A run that began in time may be
+ * missing from them (its row can be written late), and one they show as live may have ended. */
+export const needsFreshRead = (reads: WindowReads, now: Date, windowMin: number): boolean => {
+  const recent = readingsOf(reads, windowMin).filter(
     ({ closes }) => closes <= now.getTime() && now.getTime() < closes + RUN_STALE_AFTER_MS,
   );
-
-/** The next moment when time alone can change the answer: a reading closes, or the last run that could have
- * begun in time stops being live; null when none is left. */
-function nextChange(reads: WindowReads, now: Date, windowMin: number): Date | null {
-  const next = Math.min(
-    ...readingsOf(reads, windowMin)
-      .flatMap(({ closes }) => [closes, closes + RUN_STALE_AFTER_MS])
-      .filter((t) => t > now.getTime()),
+  return (
+    recent.some(({ row }) => row?.status === "running") ||
+    (recent.length > 0 && Object.keys(gapsOf(reads, now, windowMin)).length > 0)
   );
+};
+
+/** The moments when time alone can change the answer: a reading closes, and 150 s later the last run that
+ * could have begun in time stops being live. */
+const changesOf = (reads: WindowReads, windowMin: number) =>
+  readingsOf(reads, windowMin).flatMap(({ closes }) => [closes, closes + RUN_STALE_AFTER_MS]);
+
+/** The newest of those moments up to `now`; 0 before the first. A killed run clears no cache, so rows read
+ * before this moment may still be from before that run. */
+export const lastChange = (reads: WindowReads, now: Date, windowMin: number): number =>
+  Math.max(0, ...changesOf(reads, windowMin).filter((t) => t <= now.getTime()));
+
+/** The next of those moments; null when none is left. */
+function nextChange(reads: WindowReads, now: Date, windowMin: number): Date | null {
+  const next = Math.min(...changesOf(reads, windowMin).filter((t) => t > now.getTime()));
   return Number.isFinite(next) ? new Date(next) : null;
 }
 

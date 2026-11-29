@@ -489,7 +489,7 @@ export const idID = {
     windowsMissing:
       "Jendela {n} tidak punya Awal atau Akhir yang bisa dipakai. Angka ini tidak mencakup seluruh event.",
     windowsPartial:
-      "Tidak semua aliansi terbaca di jendela {n}. Jika ada bacaan yang hilang, perubahannya kosong.",
+      "Satu pembacaan di jendela {n} tidak lengkap atau terputus. Beberapa angka bisa kosong atau tidak mencakup sebagian event.",
   },
   upstream: {
     title: "Data game tertunda",

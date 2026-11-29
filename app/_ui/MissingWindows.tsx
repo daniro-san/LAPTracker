@@ -11,7 +11,7 @@ import { eventLabel } from "./EventLabel";
 import type { Clock } from "./format";
 import { LiveRefresh } from "./LiveRefresh";
 
-/** A line per kind of gap of each event in `events`, with the event's name when `clock` is given (a page that
+/** Each event's line for its missing windows, and one for each of its incomplete or interrupted ones, with the event's name when `clock` is given (a page that
  * shows several events); nothing when none has one. */
 export function MissingWindows({
   events,
@@ -26,18 +26,17 @@ export function MissingWindows({
   const notes = events.flatMap((e) =>
     (
       [
-        ["✗", e.missingWindows, copy.status.windowsMissing],
-        ["○", e.partialWindows, copy.status.windowsPartial],
+        ["✗", e.missingWindows ? [e.missingWindows.join(", ")] : [], copy.status.windowsMissing],
+        ["○", e.partialWindows ?? [], copy.status.windowsPartial],
       ] as const
-    ).map(
-      ([mark, windows, text]) =>
-        windows && (
-          <p key={`${e.id}${mark}`} className="my-2 text-body-sm font-medium text-seal">
-            <span aria-hidden="true">{mark} </span>
-            {clock && <bdi>{eventLabel(e, clock, copy)}: </bdi>}
-            {fill(text, { n: windows.join(", ") })}
-          </p>
-        ),
+    ).flatMap(([mark, windows, text]) =>
+      windows.map((n) => (
+        <p key={`${e.id}${mark}${n}`} className="my-2 text-body-sm font-medium text-seal">
+          <span aria-hidden="true">{mark} </span>
+          {clock && <bdi>{eventLabel(e, clock, copy)}: </bdi>}
+          {fill(text, { n })}
+        </p>
+      )),
     ),
   );
   return (

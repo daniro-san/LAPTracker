@@ -104,16 +104,15 @@ function tickState({ now, tick }: NeedsInput): string | null {
   return tick.lastText ? fill(t.late, { at: tick.lastText }) : t.noTick;
 }
 
-/** An event's windows that are missing, then those that lack an alliance. */
-const gapWords = (g: NeedsInput["windowGaps"][number]) =>
-  (
-    [
-      [g.missingWindows, t.windowsMissing],
-      [g.partialWindows, t.windowsPartial],
-    ] as const
-  ).flatMap(([windows, words]) =>
-    windows ? [fill(words, { event: g.event, window: windows.join(", ") })] : [],
-  );
+/** An event's missing windows, then each incomplete or interrupted one. */
+const gapWords = ({
+  event,
+  missingWindows: lost,
+  partialWindows,
+}: NeedsInput["windowGaps"][number]) => [
+  ...(lost ? [fill(t.windowsMissing, { event, window: lost.join(", ") })] : []),
+  ...(partialWindows ?? []).map((window) => fill(t.windowsPartial, { event, window })),
+];
 
 /** The rows that wait, in the order the owner acts on them (what stops runs first); empty when none does. */
 export function needsYou(input: NeedsInput): NeedRow[] {

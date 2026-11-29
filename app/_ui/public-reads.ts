@@ -22,7 +22,7 @@ import { allianceList, allianceOnBoard, eventAllianceIds } from "@/lib/queries/a
 import { sampledEventIds } from "@/lib/queries/fight-clock";
 import { allianceNames } from "@/lib/queries/names";
 import { searchPlayers } from "@/lib/queries/player-search";
-import { gapsOf, mayStillRun, readWindows, withGaps } from "@/lib/queries/window-gaps";
+import { lastChange, needsFreshRead, readWindows, withGaps } from "@/lib/queries/window-gaps";
 
 /** `load`'s value under `name` and `key`, shared by every viewer until the next write. */
 export const sharedRead = <T>(
@@ -34,24 +34,38 @@ export const sharedRead = <T>(
 /** The public events with their phase rows: every page's header and the home event's input. `sampled`: the
  * event has a 15-minute reading, so the header lists the fight clock (issue 473). A sample's run
  * invalidates `reads` (lib/run.ts), so the first sample shows on the next view. The windows' gaps (D160) are
- * worked out per request. A run clears the cache only when it ends, so for 150 s after a reading closes, a view
- * that would show a gap reads the windows again: the cached rows may not have a run that began in time. */
+ * worked out per request, from a `now` taken before its reads. Only a run that ends clears the cache, so:
+ * - A list read before the last moment when time alone changes the answer (`lastChange`) may be from before a
+ *   killed run. The windows then come from their own shared read, whose key is that moment.
+ * - For 150 s after a reading closes, even that read may be out of date (`needsFreshRead`). The view then reads
+ *   the windows again, without keeping them; views at the same time share the read. Its key is that moment
+ *   too, so no view joins a read that began before the last reading closed. */
 export async function sharedEvents() {
-  const { env, now: clock } = getAppContext();
+  const { env, now: clock, publicCache } = getAppContext();
   const now = clock();
   const windowMin = env.SNAPSHOT_WINDOW_MIN;
-  const events = await sharedRead("events", [], async (db) => {
-    const [list, sampled] = await Promise.all([listEvents(db), sampledEventIds(db)]);
-    return list.map((e) => ({ ...e, sampled: sampled.has(e.id) }));
+  const { at, list } = await sharedRead("events", [], async (db) => {
+    const readAt = clock();
+    const [events, sampled] = await Promise.all([listEvents(db), sampledEventIds(db)]);
+    return { at: readAt, list: events.map((e) => ({ ...e, sampled: sampled.has(e.id) })) };
   });
-  const unsure = events.some(
-    ({ windowReads: w }) =>
-      w && mayStillRun(w, now, windowMin) && Object.keys(gapsOf(w, now, windowMin)).length > 0,
+  const changed = Math.max(
+    0,
+    ...list.map(({ windowReads: w }) => (w ? lastChange(w, now, windowMin) : 0)),
   );
-  const fresh = unsure ? await withOwnDb((db) => readWindows(db)) : null;
-  return events.map((e) =>
-    withGaps({ ...e, ...(fresh && { windowReads: fresh.get(e.id) }) }, now, windowMin),
-  );
+  // Its entries, not the Map: the cache keeps JSON.
+  const load = async () => withOwnDb(async (db) => [...(await readWindows(db))]);
+  const withReads = (reads: Awaited<ReturnType<typeof load>>) => {
+    const byId = new Map(reads);
+    return list.map((e) => ({ ...e, windowReads: byId.get(e.id) }));
+  };
+  const events =
+    changed > at.getTime()
+      ? withReads(await publicCache.read("window-reads", [changed], load))
+      : list;
+  const unsure = events.some(({ windowReads: w }) => w && needsFreshRead(w, now, windowMin));
+  const sure = unsure ? withReads(await publicCache.join("window-reads", [changed], load)) : events;
+  return sure.map((e) => withGaps(e, now, windowMin));
 }
 
 /** /alliances: the newest board, one page of it. Kept under the page it shows (`asked` clamped to the pages

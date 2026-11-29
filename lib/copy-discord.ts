@@ -15,7 +15,7 @@ export const discordCopy = {
     windowsMissing:
       "⚠ Window {n} has no usable Start or End. These figures do not cover the whole event.",
     windowsPartial:
-      "⚠ Not every alliance was read in window {n}. Their changes are blank where a reading is missing.",
+      "⚠ A reading in window {n} is incomplete or was interrupted. Some figures can be blank or leave out part of the event.",
     might: "**Might ▲**",
     kills: "**Kills ▲**",
     /** The leading alliance by members with kills gained (#271): the picture's first figure, in the text too. */
