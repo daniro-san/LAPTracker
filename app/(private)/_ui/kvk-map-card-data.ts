@@ -5,7 +5,7 @@ import type { WorkspaceDictionary, WorkspaceLanguage } from "@/lib/private/dicti
 import { levelHref, type InsightsLevels } from "@/lib/private/insights-days-words";
 import { compact, whole } from "@/lib/private/insights-format";
 import type { KvkMapAbsent, KvkMapDot, KvkMapList, KvkMapView } from "@/lib/private/kvk-map";
-import { stateOf, versionOf } from "@/lib/private/kvk-map-through";
+import { stateOf, versionOf, type Unplaced } from "@/lib/private/kvk-map-through";
 import { readingLabel, whenIn } from "@/lib/private/kvk-map-words";
 import { fill, plural } from "@/lib/words";
 
@@ -38,7 +38,7 @@ export interface Picker {
   chosen: number;
 }
 
-/** The pickers and the next check: what a stored reading changes when another one is open. */
+/** The pickers, the readings' states and the next check, with no member. */
 export interface ListModel {
   events: Picker | null;
   readings: Picker;
@@ -51,8 +51,6 @@ export interface ListModel {
   version: string;
   /** False when the address names a reading the KvK does not have. */
   found: boolean;
-  /** The newest reading is followed: a new one replaces the one shown. */
-  follows: boolean;
   /** While the KvK runs: how long to wait before the next check. */
   waitMs: number | null;
 }
@@ -93,7 +91,8 @@ export interface CardModel extends Omit<MissingModel, "kind"> {
   items: { id: number; label: string; line: string }[];
   scene: SceneData;
   words: SceneWords;
-  absent: { title: string; members: { uid: number; name: string }[] }[];
+  /** `why` stays the same while its title's count changes. */
+  absent: { why: Unplaced; title: string; members: { uid: number; name: string }[] }[];
   legend: LegendRow[];
 }
 
@@ -141,7 +140,6 @@ export function listModel(list: KvkMapList, ctx: CardContext): ListModel {
     states: [JSON.stringify([event.id, event.live]), ...readings.map(stateOf)],
     version: versionOf(readings),
     found,
-    follows,
     waitMs: refresh && refresh.at.getTime() - refresh.renderedAt.getTime(),
   };
 }
@@ -258,7 +256,7 @@ const absentOf = ({ map, t, language }: Ctx): CardModel["absent"] =>
     const members = map.absent.filter((m) => m.why === why);
     if (members.length === 0) return [];
     const title = fill(t[`insights.map.list.${why}`], { n: whole(members.length, language) });
-    return [{ title, members: members.map(({ uid, name }) => ({ uid, name })) }];
+    return [{ why, title, members: members.map(({ uid, name }) => ({ uid, name })) }];
   });
 
 /** "96 members with a last known place." */

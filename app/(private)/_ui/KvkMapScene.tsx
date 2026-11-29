@@ -291,7 +291,8 @@ function Plot({ data, state, dispatch }: Omit<Props, "words">) {
   );
 }
 
-/** Says when the filters leave nobody on the map, with the way to clear them. */
+/** Says when the filters leave nobody on the map, with the way to clear them. It is under the plot, so
+ * the plot does not move when a check changes whom they hide. */
 function NoMatch({ data, words, state, dispatch }: Props) {
   if (data.dots.length === 0) return null;
   if (markersOf(data, frameIn({ level: "fit" }, data), state.filters).length > 0) return null;
@@ -309,8 +310,9 @@ function NoMatch({ data, words, state, dispatch }: Props) {
   );
 }
 
-/** The scene for a given state: what the client component draws, and what tests render. */
-export function SceneView(props: Props) {
+/** The scene for a given state: what the client component draws, and what tests render. `notice` says
+ * what may have changed under the reader. */
+export function SceneView({ notice = null, ...props }: Props & { notice?: string | null }) {
   const { data, words, state, dispatch } = props;
   return (
     <>
@@ -323,10 +325,13 @@ export function SceneView(props: Props) {
         </p>
         <div className="w-full max-w-md">
           <Controls {...props} />
-          <NoMatch {...props} />
           <Plot data={data} state={state} dispatch={dispatch} />
+          <NoMatch {...props} />
           <p className="mt-1 text-body-sm text-ink/80 tabular-nums">
             {fill(words.axes, edgesOf(frameIn(state.view, data)))}
+          </p>
+          <p role="status" className="text-body-sm font-medium">
+            {notice}
           </p>
         </div>
       </div>
@@ -336,12 +341,13 @@ export function SceneView(props: Props) {
   );
 }
 
-export function KvkMapScene({ data, words }: { data: SceneData; words: SceneWords }) {
+export function KvkMapScene(props: { data: SceneData; words: SceneWords; notice: string | null }) {
+  const { data, words, notice } = props;
   const [state, dispatch] = useReducer(
     (s: SceneState, a: SceneAction) => sceneStep(data, s, a),
     START,
   );
   // A group that no longer holds is forgotten, so its list never opens again by itself.
   if (state.group && !groupOf(data, state)) dispatch({ type: "close" });
-  return <SceneView data={data} words={words} state={state} dispatch={dispatch} />;
+  return <SceneView {...{ data, words, notice, state, dispatch }} />;
 }

@@ -21,6 +21,7 @@ import {
   findOf,
   fitOf,
   frameIn,
+  groupOf,
   HIT,
   markersOf,
   panned,
@@ -72,9 +73,10 @@ function at(
   key: string | null,
   scans: "yes" | null = "yes",
   language: keyof typeof WORKSPACE_DICTIONARIES = "en",
+  later: typeof readings = [],
 ) {
   const through = throughOf(
-    readings.map((r) => readingOf(r.kind, r.at, r.members)),
+    [...readings, ...later].map((r) => readingOf(r.kind, r.at, r.members)),
     key,
   );
   if (!through) throw new Error("no reading");
@@ -338,6 +340,61 @@ describe("moving the map", () => {
     };
     expect(render(cedar, gone)).toMatch(/<dialog[^]*Cedar/);
     expect(cedar.filters.band).toEqual(["more"]);
+  });
+
+  describe("when a later reading is stored and the same one stays open", () => {
+    const key = "2026-11-21T12:15:00.000Z";
+    const before = at(key);
+    const after = at(key, "yes", "en", [
+      {
+        kind: "sample" as const,
+        at: new Date("2026-11-21T12:30:00Z"),
+        members: [m(2, "Aspen", 437, 110), m(3, "Cedar", 452, 200), m(7, "Ash", 440, 5)],
+      },
+    ]);
+    it("keeps the zoom, filters, person, sheet and group, also when names and bands change", () => {
+      const cedar = step(START, { type: "band", value: "more" }, { type: "find", i: 2 });
+      expect(before.data.dots.find((d) => d.uid === 3)?.band).toBe("more");
+      expect(after.data.dots.find((d) => d.uid === 3)?.band).toBe("fewer");
+      for (const { data: scene } of [before, after]) {
+        const html = render(cedar, scene);
+        expect(html).toMatch(/data-level="city"[^]*<dialog[^]*Cedar/);
+        expect(html).toMatch(/aria-pressed="true"[^>]*>More than/);
+      }
+      // At one place, so only the names and bands change.
+      const [one, then] = [before, after].map(({ data: scene }) => ({
+        ...scene,
+        dots: scene.dots.map((d) => ({ ...d, x: 500, y: 500 })),
+      })) as [SceneData, SceneData];
+      const all = one.dots.map((_, i) => i);
+      const group = sceneStep(one, START, { type: "group", members: all });
+      expect(then.reading).toBe(one.reading);
+      // Birch is now Aspen: the list has the same people, whatever their place in name order.
+      const uids = (scene: SceneData, list: number[] | null) =>
+        list?.map((i) => scene.dots[i]?.uid).sort();
+      expect(uids(one, groupOf(one, group))).toEqual([1, 2, 3, 4]);
+      expect(uids(then, groupOf(then, group))).toEqual([1, 2, 3, 4]);
+    });
+
+    it("says under the plot what may have changed", () => {
+      const said = t["insights.map.updated"];
+      const html = renderToStaticMarkup(
+        createElement(SceneView, {
+          ...after,
+          state: step(START, { type: "shield", value: "not_seen" }),
+          dispatch: () => undefined,
+          notice: said,
+        }),
+      );
+      // Nothing that a check can add is over the plot: it would push the plot down.
+      expect(html.indexOf(t["insights.map.filter.none"])).toBeGreaterThan(
+        html.indexOf("data-castle"),
+      );
+      const line = html.indexOf(t["insights.map.updated"]);
+      expect(line).toBeGreaterThan(html.indexOf("Map squares:"));
+      expect(html.slice(0, line)).toMatch(/<p role="status"[^>]*>$/);
+      expect(html.indexOf("<details")).toBeGreaterThan(line);
+    });
   });
 
   it("opens with nobody selected, and marks whoever is, alone or in a group, with two rings and no red", () => {

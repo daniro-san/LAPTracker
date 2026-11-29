@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { CardModel } from "@/app/(private)/_ui/kvk-map-card-data";
 import { checked, type AskPart } from "@/app/(private)/_ui/kvk-map-live";
+import { everyone, findOf } from "@/app/(private)/_ui/kvk-map-view";
 import type { AppContext } from "@/lib/app-context";
 import { testContext } from "@/lib/app-context.test-helpers";
 import { T0 } from "@/lib/collector.test-helpers";
@@ -194,12 +195,70 @@ describe("a map open on an older reading", () => {
     model.scene.dots[0]?.x,
   ];
 
-  it("keeps its map, and takes the longer list, when only a later reading is stored", async () => {
+  /** A later reading: every gain is 30 or more (10 and 20 before it), and only it has member 3. */
+  const later = (time: string, kills = [130, 140, 500]) =>
+    sample(event, time, [[OURS, [1, 2, 3]]], { memberKills: kills });
+  const bandOf2 = (model: CardModel) => model.scene.dots.find((d) => d.uid === 2)?.band;
+  const found = (model: CardModel) =>
+    findOf(everyone(model.scene), "invented 3").map((i) => everyone(model.scene)[i]);
+
+  it("keeps its reading, and takes the new median, member and list, when a later one is stored", async () => {
     expect(shown(open)).toEqual(["08:15", "08:15", 501]);
-    await sample(event, "10:45", [[OURS, [1, 2]]]);
+    expect([bandOf2(open), found(open)]).toEqual(["more", []]);
+    await later("10:45");
     const next = (await checked(open, ask)) as CardModel;
-    expect(next.scene).toBe(open.scene);
+    expect(shown(next)).toEqual(["08:15", "08:15", 501]);
+    expect(next.scene.reading).toBe(open.scene.reading);
     expect(next.list.readings.options).toHaveLength(4);
+    expect(bandOf2(next)).toBe("fewer");
+    expect(next.words.bands.more).toBe("More than 30 kills gained");
+    expect(next.legend.map((row) => row.label)).toContain("1 to 30 kills gained");
+    // Find, the readout and the list under the map have the new member, with why there is no place.
+    expect(found(next)).toMatchObject([{ uid: 3, why: "not in this reading" }]);
+    expect(next.items.map((item) => item.id)).toEqual([1, 2, 3]);
+    expect(next.absent).toMatchObject([{ title: "Not in this reading (1)" }]);
+  });
+
+  it("is the same as on a desk that opens the reading now, after one new reading and after the next", async () => {
+    let model = open;
+    for (const [time, kills] of [
+      ["10:45", [130, 140, 500]],
+      ["11:00", [110, 115, 510]],
+    ] as const) {
+      await later(time, [...kills]);
+      model = (await checked(model, ask)) as CardModel;
+      expect(model).toEqual(await ask("card"));
+      expect(bandOf2(model)).toBe(time === "10:45" ? "fewer" : "more");
+    }
+    expect(model.list.readings.options).toHaveLength(5);
+  });
+
+  it("comes from one read when another reading is stored between the list and the map", async () => {
+    await later("10:45");
+    const between = (async (part: "card") => {
+      if (part === "card") await later("11:00");
+      return ask(part);
+    }) as AskPart;
+    const model = (await checked(open, between)) as CardModel;
+    expect(model.list.readings.options).toHaveLength(5);
+    expect(model).toEqual(await ask("card"));
+    expect((await post({ event, uid: 3, version: model.list.version })).status).toBe(200);
+  });
+
+  it("never has the new list or timeline beside the old map, also when the map does not load", async () => {
+    await later("10:45");
+    const noCard = ((part: "list") => (part === "list" ? ask(part) : null)) as AskPart;
+    expect(await checked(open, noCard)).toBeNull();
+    const asked = { event, uid: 2, version: open.list.version };
+    expect(await said(await post(asked))).toEqual([409, { code: "changed" }]);
+    const next = (await checked(open, ask)) as CardModel;
+    expect(next.list.version).not.toBe(open.list.version);
+    const { rows } = (await (await post({ ...asked, version: next.list.version })).json()) as {
+      rows: string[][];
+    };
+    expect(rows.map(([reading]) => reading)).toEqual(
+      next.list.readings.options.map((option) => option.label),
+    );
   });
 
   it("shows the new time and places together when its reading is stored again", async () => {

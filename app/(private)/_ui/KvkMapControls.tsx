@@ -10,6 +10,7 @@ import { createContext, use, useEffect, useEffectEvent, useState, type Dispatch 
 import { useReadoutGo } from "@/app/_ui/charts/Readout";
 import { chip } from "@/lib/brand/components/controls";
 import { Sheet, type SheetWords } from "@/lib/brand/components/Sheet";
+import type { TimelineRow } from "@/lib/private/kvk-map-words";
 import { fill } from "@/lib/words";
 
 import { askTimeline, type TimelineAnswer, type TimelineOf } from "./kvk-map-live";
@@ -35,6 +36,9 @@ export interface SceneWords {
   note: string;
   /** The sheet's and the timeline's times are not the places'. */
   times: string;
+  /** Under the plot once a check changed the open reading's map, and when that took the other alliances. */
+  updated: string;
+  othersGone: string;
   fit: string;
   zoomIn: string;
   zoomOut: string;
@@ -240,51 +244,18 @@ export const TimelineContext = createContext<TimelineSource>({
   checking: false,
 });
 
-type Timeline = { key: string; answer: TimelineAnswer };
-
-/** The member's timeline: asked for when the sheet opens, and again when the card's readings change. An
- * answer from other readings is never shown: the card checks, and the timeline is then asked for again. */
-function MemberTimeline({ words, uid }: Pick<Props, "words"> & { uid: number }) {
-  const { url, event, version, check, checking } = use(TimelineContext);
-  const [tries, setTries] = useState(0);
-  const [got, setGot] = useState<Timeline | null>(null);
-  const key = [event, uid, version, tries].join("|");
-  const take = useEffectEvent((answer: TimelineAnswer) => {
-    setGot({ key, answer });
-    if (answer === "changed") check();
-  });
-  useEffect(
-    () => askTimeline({ url, event, version }, uid, (answer) => take(answer)),
-    [url, event, version, uid, key],
-  );
-  const w = words.timeline;
-  const changed = got?.answer === "changed";
-  if (got?.key !== key || (changed && checking))
-    return <p className="mt-1 text-body-sm">{w.loading}</p>;
-  if (!got.answer || got.answer === "changed")
-    return (
-      <p role="status" className="mt-1 text-body-sm">
-        {w.failed}{" "}
-        <button
-          type="button"
-          className="tint-button inline-flex min-h-11 items-center px-2 font-semibold underline"
-          onClick={() => setTries(tries + 1)}
-        >
-          {w.retry}
-        </button>
-      </p>
-    );
+function TimelineTable({ rows, words }: { rows: TimelineRow[]; words: SceneWords["timeline"] }) {
   return (
     <>
       <table className="mt-1 w-full text-body-sm tabular-nums">
         <thead>
           <tr className="text-left align-bottom">
-            {[w.reading, w.place].map((head) => (
+            {[words.reading, words.place].map((head) => (
               <th key={head} scope="col" className="py-1 pe-2 font-medium">
                 {head}
               </th>
             ))}
-            {[w.kills, w.might].map((head) => (
+            {[words.kills, words.might].map((head) => (
               <th
                 key={head}
                 scope="col"
@@ -296,7 +267,7 @@ function MemberTimeline({ words, uid }: Pick<Props, "words"> & { uid: number }) 
           </tr>
         </thead>
         <tbody>
-          {got.answer.map(([reading, place, kills, might], i) => (
+          {rows.map(([reading, place, kills, might], i) => (
             <tr key={i} className="border-t border-rule align-top">
               <th scope="row" className="py-1 pe-2 text-left font-normal whitespace-nowrap">
                 {reading}
@@ -308,8 +279,79 @@ function MemberTimeline({ words, uid }: Pick<Props, "words"> & { uid: number }) 
           ))}
         </tbody>
       </table>
-      <p className="mt-1 text-body-sm text-ink/80">{w.note}</p>
+      <p className="mt-1 text-body-sm text-ink/80">{words.note}</p>
     </>
+  );
+}
+
+/** The rows, or what is said over the room the old ones keep. */
+function TimelineView(props: {
+  words: SceneWords["timeline"];
+  rows: TimelineRow[] | null;
+  shown: boolean;
+  loading: boolean;
+  failed: boolean;
+  onRetry: () => void;
+}) {
+  const { words, rows, shown, loading, failed, onRetry } = props;
+  return (
+    <div className="grid">
+      {!shown && (
+        <p
+          role="status"
+          className="sticky top-20 col-start-1 row-start-1 mt-1 self-start text-body-sm"
+        >
+          {loading ? words.loading : words.failed}{" "}
+          {failed && (
+            <button
+              type="button"
+              className="tint-button inline-flex min-h-11 items-center px-2 font-semibold underline"
+              onClick={onRetry}
+            >
+              {words.retry}
+            </button>
+          )}
+        </p>
+      )}
+      {rows && (
+        <div className={`col-start-1 row-start-1 ${shown ? "" : "invisible"}`}>
+          <TimelineTable rows={rows} words={words} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The newest answer, and the newest rows, which only keep their room while others are asked for. */
+type Timeline = { key: string; answer: TimelineAnswer; rows: TimelineRow[] | null };
+
+/** The member's timeline: asked for when the sheet opens, and again when the card's readings change. An
+ * answer from other readings is never shown: the card checks, and the timeline is then asked for again.
+ * Until it comes, the old rows are hidden but keep their height, so the sheet does not scroll by itself;
+ * Try again stays too, so it keeps the focus. */
+function MemberTimeline({ words, uid }: Pick<Props, "words"> & { uid: number }) {
+  const { url, event, version, check, checking } = use(TimelineContext);
+  const [tries, setTries] = useState(0);
+  const [got, setGot] = useState<Timeline | null>(null);
+  const key = [event, uid, version, tries].join("|");
+  const take = useEffectEvent((answer: TimelineAnswer) => {
+    setGot((was) => ({ key, answer, rows: Array.isArray(answer) ? answer : (was?.rows ?? null) }));
+    if (answer === "changed") check();
+  });
+  useEffect(
+    () => askTimeline({ url, event, version }, uid, (answer) => take(answer)),
+    [url, event, version, uid, key],
+  );
+  const loading = got?.key !== key || (got.answer === "changed" && checking);
+  const rows = got?.rows ?? null;
+  const shown = !loading && Array.isArray(got?.answer);
+  const failed = got !== null && !Array.isArray(got.answer);
+  return (
+    <TimelineView
+      {...{ rows, shown, loading, failed }}
+      words={words.timeline}
+      onRetry={() => setTries(tries + 1)}
+    />
   );
 }
 

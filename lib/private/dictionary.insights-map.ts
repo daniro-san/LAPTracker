@@ -9,6 +9,10 @@ export const insightsMapEn = {
   "insights.map.note":
     "Last known places: each is the last one the tracker returned. It may come from an older map scan, can be hours old, can repeat from one reading to the next and may be on another server. It does not show where the member was at that time, where a kill happened or whether the member fought.",
   "insights.map.times": "No time here is the time of a place.",
+  "insights.map.updated":
+    "Updated with new readings. Kills groups, names and lists may have changed, so a filter may hide other members and an open group list may have closed.",
+  "insights.map.updated.others":
+    "This is no longer the newest reading, so other alliances are not shown, and Fit may show less of the map.",
   "insights.map.read":
     "Tracker data from {date}, {time} ST: its last update for this alliance. This is not the time of the places.",
   "insights.map.event.label": "KvK",
@@ -132,6 +136,10 @@ export const insightsMapPt: MapWords = {
   "insights.map.note":
     "Últimos lugares conhecidos: cada um é o último que o rastreador devolveu. Pode vir de uma varredura mais antiga do mapa, ter horas, repetir-se de uma leitura para outra e ser em outro servidor. Não mostra onde o membro estava naquela hora, onde houve um abate nem se o membro lutou.",
   "insights.map.times": "Nenhuma hora aqui é a hora de um lugar.",
+  "insights.map.updated":
+    "Atualizado com novas leituras. Grupos de abates, nomes e listas podem ter mudado. Por isso, um filtro pode esconder outros membros, e uma lista de grupo aberta pode ter sido fechada.",
+  "insights.map.updated.others":
+    "Esta não é mais a leitura mais recente. Por isso, as outras alianças não aparecem, e Ver tudo pode mostrar uma parte menor do mapa.",
   "insights.map.read":
     "Dados do rastreador de {date}, {time} ST: a última atualização desta aliança. Não é a hora dos lugares.",
   "insights.map.event.label": "KvK",
@@ -254,6 +262,10 @@ export const insightsMapFr: MapWords = {
   "insights.map.note":
     "Derniers lieux connus : chacun est le dernier renvoyé par le tracker. Il peut venir d’un scan plus ancien de la carte, dater de plusieurs heures, se répéter d’un relevé à l’autre et être sur un autre serveur. Il ne montre ni où était le membre à ce moment, ni où une élimination a eu lieu, ni si le membre a combattu.",
   "insights.map.times": "Aucune heure ici n’est celle d’un lieu.",
+  "insights.map.updated":
+    "Mis à jour avec de nouveaux relevés. Les groupes d’éliminations, les noms et les listes ont pu changer : un filtre peut masquer d’autres membres et une liste de groupe ouverte a pu se fermer.",
+  "insights.map.updated.others":
+    "Ce relevé n’est plus le plus récent : les autres alliances ne sont pas affichées et Tout voir peut montrer une plus petite partie de la carte.",
   "insights.map.read":
     "Données du tracker du {date} à {time} ST : sa dernière mise à jour pour cette alliance. Ce n’est pas l’heure des lieux.",
   "insights.map.event.label": "KvK",

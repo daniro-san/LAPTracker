@@ -1,10 +1,9 @@
 // The open KvK map's own requests, with no React: the check of the stored readings, and one member's
 // timeline. Neither reloads Insights. A check asks for the list of readings (no member), which has each
-// one's state, the row it came from included. It replaces only the list when nothing changed or, with an
-// older reading open, when later readings were only added after the ones the map has. Anything else (a
-// reading that changed or went, one stored in between, the KvK's end) loads the whole map again, so the
-// pickers and the map never come from different data. When the open reading is gone there is no map. An
-// answer that was replaced by a newer question is dropped.
+// one's state, the row it came from included. Any difference loads the whole map again, whichever reading is
+// open: an older one's kills bands and members use the later readings too. So the pickers, the map and the
+// timeline never come from different data: if the map does not load, the old list stays with it. When the
+// open reading is gone there is no map. An answer that was replaced by a newer question is dropped.
 import type { TimelineRow } from "@/lib/private/kvk-map-words";
 
 import type { ListModel, MissingModel, OpenModel } from "./kvk-map-card-data";
@@ -45,17 +44,30 @@ const goneOf = (model: OpenModel): MissingModel => {
   return missingOf(model, { ...model.list, readings, latest: null, found: false, waitMs });
 };
 
+/** Exactly the same KvK state and readings, in the same order: the map was made from all of them. */
+const sameStates = (a: ListModel, b: ListModel) =>
+  a.states.length === b.states.length && a.states.every((state, i) => state === b.states[i]);
+
 /** The card after one check; null when the check failed. */
 export async function checked(model: OpenModel, ask: AskPart): Promise<OpenModel | null> {
   const list = await ask("list");
   if (!list) return null;
   if (list === "gone") return goneOf(model);
   if (!list.found) return missingOf(model, list);
-  const had = model.list.states;
-  const kept = model.kind === "map" && had.every((state, i) => state === list.states[i]);
-  if (kept && (!list.follows || had.length === list.states.length)) return { ...model, list };
+  if (model.kind === "map" && sameStates(model.list, list)) return { ...model, list };
   const card = await ask("card");
   return card === "gone" ? goneOf(model) : card;
+}
+
+/** What the page says after a check gave the open reading's map other data; null when it is not the same
+ * reading. A check with nothing new keeps what was said (`said`). */
+export function noticeOf(before: OpenModel, after: OpenModel, said: string | null): string | null {
+  if (before.kind !== "map" || after.kind !== "map") return null;
+  if (before.scene.reading !== after.scene.reading) return null;
+  if (before.scene === after.scene) return said;
+  const { updated, othersGone } = after.words;
+  const gone = before.scene.clusters.length > 0 && after.scene.clusters.length === 0;
+  return gone ? `${updated} ${othersGone}` : updated;
 }
 
 /** Waits, then runs once; a hidden tab waits until it is seen. Returns the cleanup, which also stops the
