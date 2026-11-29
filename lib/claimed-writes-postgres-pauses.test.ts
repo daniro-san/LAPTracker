@@ -20,6 +20,7 @@ import { claim, RunRefusedError } from "./collector-claim";
 import { openDb } from "./db";
 import { createRepo } from "./repo";
 import { insertAllianceRow, listAllianceRows } from "./repo/alliance-snapshots";
+import type { EventWindow } from "./repo/events";
 import { finishSnapshot, startSnapshot } from "./repo/snapshots";
 import { later, START } from "./rerun.test-helpers";
 import { snapshots } from "./schema";
@@ -211,12 +212,14 @@ describe.skipIf(!local)("claimed writes on Postgres: pauses and takeovers", () =
   /**
    * A re-run of an End with one saved row, closed `status`, while a write whose client broke still holds the
    * snapshot's shared lock, as when Postgres keeps its side of a broken connection open (D43). The lock is let go
-   * `ms` after the re-run starts to wait for it; the 40 s limit is sent ten times shorter (4 s).
+   * `ms` after the re-run starts to wait for it; the 40 s limit is sent ten times shorter (4 s). `windows` gives
+   * the event's windows from the time just before the claim (none: one window).
    */
   async function rerunWhileLocked(
     ms: number,
     status: "complete" | "partial",
     options: { force: boolean; stale: boolean | undefined },
+    windows: (now: number) => EventWindow[] = () => [],
   ) {
     const c = await newClaim(watch.db, made, START);
     await insertAllianceRow(watch.db, c, row(1), members);
@@ -236,10 +239,12 @@ describe.skipIf(!local)("claimed writes on Postgres: pauses and takeovers", () =
     });
     try {
       await locked.fired;
-      const deps = { repo: createRepo(one.db), now: () => new Date() };
-      const rerun = claim(deps, c.eventId, "after", { ...options, window: 1 }).catch(
-        (e: unknown) => e,
-      );
+      const deps = { repo: createRepo(one.db), now: () => new Date(), lateAfterMs: 45 * 60_000 };
+      const rerun = claim(deps, c.eventId, "after", {
+        ...options,
+        window: 1,
+        windows: windows(Date.now()),
+      }).catch((e: unknown) => e);
       await takeoversWaiting(watch.db, c.id).toBe(1);
       setTimeout(go.fire, ms);
       const result = await rerun;
@@ -268,14 +273,62 @@ describe.skipIf(!local)("claimed writes on Postgres: pauses and takeovers", () =
     expect(soon.after).toMatchObject({ snapshot: { status: "running" }, rows: [] });
   });
 
+  // Window 1's End, in an event with two windows (owner 2026-11-29: the limits are checked again after the wait).
+  const twoWindows = (endAt: number, window2At: number): EventWindow[] => [
+    { n: 1, beforeAt: new Date(endAt - 12 * 3_600_000), afterAt: new Date(endAt) },
+    { n: 2, beforeAt: new Date(window2At), afterAt: new Date(window2At + 3_600_000) },
+  ];
+  const minutes45 = 45 * 60_000;
+
+  it("a forced re-run that gets the lock after its 45-minute limit is refused as late and changes nothing", async () => {
+    // The limit is 1.5 s after the claim begins, and the lock is let go after 3 s, inside the 4 s wait limit.
+    const late = await rerunWhileLocked(
+      3_000,
+      "complete",
+      { force: true, stale: undefined },
+      (now) => twoWindows(now - minutes45 + 1_500, now + 3_600_000),
+    );
+    expect(late.result).toMatchObject({ reason: "late-retry" });
+    expect(late.after).toEqual(late.before);
+    expect(late.before.rows).toHaveLength(1);
+    // With 10 s left when the lock is let go, it claims and drops the rows it reads again.
+    const soon = await rerunWhileLocked(500, "complete", { force: true, stale: undefined }, (now) =>
+      twoWindows(now - minutes45 + 10_000, now + 3_600_000),
+    );
+    expect(soon.result).toMatchObject({ id: soon.c.id });
+    expect(soon.after).toMatchObject({ snapshot: { status: "running" }, rows: [] });
+    // An event with one window has no such limit: hours late, the same wait still claims.
+    const one = await rerunWhileLocked(
+      3_000,
+      "complete",
+      { force: true, stale: undefined },
+      (now) => [
+        { n: 1, beforeAt: new Date(now - 10 * 3_600_000), afterAt: new Date(now - 5 * 3_600_000) },
+      ],
+    );
+    expect(one.result).toMatchObject({ id: one.c.id });
+  });
+
+  it("a stale=1 re-run of window 1's End that gets the lock once window 2's Start is due is refused and changes nothing", async () => {
+    const late = await rerunWhileLocked(3_000, "partial", { force: false, stale: true }, (now) =>
+      twoWindows(now - 60_000, now + 1_500),
+    );
+    expect(late.result).toMatchObject({ reason: "window-closed" });
+    expect(late.after).toEqual(late.before);
+    const soon = await rerunWhileLocked(500, "partial", { force: false, stale: true }, (now) =>
+      twoWindows(now - 60_000, now + 10_000),
+    );
+    expect(soon.result).toMatchObject({ id: soon.c.id });
+  });
+
   it("an ordinary retry and a first run have no limit on the wait", async () => {
     const retry = await rerunWhileLocked(5_000, "partial", { force: false, stale: false });
     expect(retry.result).toMatchObject({ id: retry.c.id });
     expect(retry.after).toMatchObject({ snapshot: { status: "running" } });
     expect(retry.after.rows).toEqual(retry.before.rows);
     // A first run inserts its row and never takes the lock.
-    const deps = { repo: createRepo(b.db), now: () => new Date() };
-    const options = { force: true, stale: true, window: 1 };
+    const deps = { repo: createRepo(b.db), now: () => new Date(), lateAfterMs: 45 * 60_000 };
+    const options = { force: true, stale: true, window: 1, windows: [] };
     expect(await claim(deps, retry.c.eventId, "before", options)).toMatchObject({
       id: expect.any(Number),
     });

@@ -499,6 +499,10 @@ export const pl = {
     start: "Początek",
     end: "Koniec",
     endAfter: "po {time}",
+    windowsMissing:
+      "Okno {n} nie ma użytecznego Początku lub Końca. Te liczby nie obejmują całego wydarzenia.",
+    windowsPartial:
+      "Odczyt w oknie {n} jest niepełny lub został przerwany. Niektóre liczby mogą być puste lub pomijać część wydarzenia.",
   },
   upstream: {
     title: "Dane gry są opóźnione",

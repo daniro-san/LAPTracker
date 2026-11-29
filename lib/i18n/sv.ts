@@ -439,6 +439,10 @@ export const sv = {
     start: "Början",
     end: "Slut",
     endAfter: "efter {time}",
+    windowsMissing:
+      "Fönster {n} saknar en användbar Början eller ett användbart Slut. Siffrorna gäller inte hela eventet.",
+    windowsPartial:
+      "En avläsning i fönster {n} är ofullständig eller avbröts. Vissa siffror kan vara tomma eller utelämna en del av eventet.",
   },
   upstream: {
     title: "Speldata är försenad",

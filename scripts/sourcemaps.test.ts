@@ -1,32 +1,72 @@
-// The build's source-map step (D115), with a stand-in for posthog-cli: nothing is sent to PostHog.
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+// The build's source-map step (D115), with a stand-in for posthog-cli (sourcemaps.fake-cli.mjs): nothing is sent
+// to PostHog. After every run the shipped scripts are byte for byte what Next built, or the whole checked set.
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
-import { finishSourceMaps, MAP_DIRS, POSTHOG_PROJECT_ID, type Runner } from "./sourcemaps";
+import { finishSourceMaps, MAP_DIRS, POSTHOG_PROJECT_ID } from "./sourcemaps";
 
 let root = "";
 const home = process.cwd();
+const fake = join(import.meta.dirname, "sourcemaps.fake-cli.mjs");
+const KEY = { POSTHOG_PERSONAL_API_KEY: "phx_test" };
+
+/** The CLI stand-in, going wrong as `mode` says; it logs to `log`. */
+const cli = (mode: string) => [process.execPath, fake, mode, join(root, "log")];
+const logged = () =>
+  readFileSync(join(root, "log"), "utf8")
+    .trim()
+    .split("\n")
+    .filter((l) => l.startsWith("{"))
+    .map((l) => JSON.parse(l) as { args: string[]; env: Record<string, string> });
 
 /**
- * A project after `next build`, as the build's working directory: the browser's .next/static/chunks and the
- * server's .next/server/chunks/ssr, a chunk and its map in each, and a server manifest with no map.
- * Returns the directories the step reads by default.
+ * A project after `next build`, as the build's working directory: a browser chunk whose map has another name
+ * (Turbopack links it by its comment), a stylesheet with a map, a server chunk with its map beside it, and a
+ * server manifest with no map.
  */
+const SCRIPTS = {
+  ".next/static/chunks/a.js":
+    "self.TURBOPACK.push([1, () => {}]);\n//# sourceMappingURL=a-0f3e.js.map",
+  ".next/server/chunks/ssr/b.js":
+    'module.exports=[1,a=>{"use strict";a.s([])}];\n//# sourceMappingURL=b.js.map',
+};
 function built(): readonly string[] {
   root = mkdtempSync(join(tmpdir(), "maps-"));
-  for (const chunks of [".next/static/chunks", ".next/server/chunks/ssr"]) {
-    mkdirSync(join(root, chunks), { recursive: true });
-    writeFileSync(join(root, chunks, "a.js"), "x");
-    writeFileSync(join(root, chunks, "a.js.map"), "{}");
-  }
-  writeFileSync(join(root, ".next/server/pages-manifest.json"), "{}");
   process.chdir(root);
+  mkdirSync(".next/static/chunks", { recursive: true });
+  mkdirSync(".next/server/chunks/ssr", { recursive: true });
+  for (const [file, text] of Object.entries(SCRIPTS)) writeFileSync(file, text);
+  writeFileSync(".next/static/chunks/a-0f3e.js.map", "{}");
+  writeFileSync(".next/static/chunks/c.css", "a{}\n/*# sourceMappingURL=c.css.map */");
+  writeFileSync(".next/static/chunks/c.css.map", "{}");
+  writeFileSync(".next/server/chunks/ssr/b.js.map", "{}");
+  writeFileSync(".next/server/pages-manifest.json", "{}");
   return MAP_DIRS;
 }
-const left = (chunks: string) => existsSync(join(root, ".next", chunks, "a.js.map"));
+const maps = () =>
+  MAP_DIRS.flatMap((d) => readdirSync(d, { recursive: true }).map(String)).filter((f) =>
+    /\.map\b/.test(f),
+  );
+/** Every shipped script is exactly as Next built it, and no map is left. */
+function asBuilt() {
+  for (const [file, text] of Object.entries(SCRIPTS)) expect(readFileSync(file, "utf8")).toBe(text);
+  expect(readFileSync(".next/static/chunks/c.css", "utf8")).toBe(
+    "a{}\n/*# sourceMappingURL=c.css.map */",
+  );
+  expect(maps()).toEqual([]);
+}
 
 afterEach(() => {
   process.chdir(home);
@@ -34,89 +74,60 @@ afterEach(() => {
 });
 
 describe("finishSourceMaps (D115)", () => {
-  it("uploads the server's maps after the browser's, then leaves no map in .next/server", () => {
-    const run = vi.fn<Runner>(() => 0);
-    built();
-    const said = finishSourceMaps({ POSTHOG_PERSONAL_API_KEY: "phx_test" }, undefined, run);
-    expect(run.mock.calls.map(([args]) => args[args.indexOf("--directory") + 1])).toEqual([
-      ".next/static",
-      ".next/server",
-    ]);
+  it("(f) a finished upload ships both directories' scripts with their chunk ids, and no map", async () => {
+    const said = await finishSourceMaps(KEY, built(), cli("ok"));
     expect(said).toBe(
-      "source maps: .next/static uploaded, .next/server uploaded; 2 left-over map files deleted",
+      "source maps: .next/static and .next/server uploaded, 2 chunks got ids; 3 left-over map files deleted",
     );
-    expect(left("server/chunks/ssr")).toBe(false);
-    expect(existsSync(join(root, ".next/server/chunks/ssr/a.js"))).toBe(true);
+    for (const [file, text] of Object.entries(SCRIPTS)) {
+      const shipped = readFileSync(file, "utf8");
+      expect(shipped).toMatch(
+        /^!function\(\)\{try\{.*_posthogChunkIds\[n\]="[0-9a-f-]{36}"\)\}catch\(e\)\{\}\}\(\);/,
+      );
+      expect(
+        shipped.endsWith(
+          `${text.split("\n")[0]}\n//# chunkId=${/"([0-9a-f-]{36})"\)\}catch/.exec(shipped)?.[1]}`,
+        ),
+      ).toBe(true);
+    }
+    expect(maps()).toEqual([]);
   });
 
-  it("without the personal key: runs no upload, the build goes on, and no map is left in either directory", () => {
-    const run = vi.fn<Runner>(() => 0);
-    const said = finishSourceMaps({}, built(), run);
-    expect(run).not.toHaveBeenCalled();
-    expect(said).toBe(
-      "source maps: no POSTHOG_PERSONAL_API_KEY, nothing uploaded; 2 left-over map files deleted",
-    );
-    expect(left("static/chunks")).toBe(false);
-    expect(left("server/chunks/ssr")).toBe(false);
-    expect(existsSync(join(root, ".next/server/chunks/ssr/a.js"))).toBe(true);
-    expect(existsSync(join(root, ".next/server/pages-manifest.json"))).toBe(true);
-  });
-
-  it("with the key: hands it to the CLI's environment only, and deletes the maps even when the upload fails", () => {
-    const run = vi.fn<Runner>(() => 1);
-    const dirs = built();
-    const said = finishSourceMaps(
-      { POSTHOG_PERSONAL_API_KEY: "phx_test", VERCEL_GIT_COMMIT_SHA: "abc123" },
-      dirs,
-      run,
-    );
-    const [args, env] = run.mock.calls[1] ?? [[], {}];
-    expect(args).toEqual([
-      "sourcemap",
-      "process",
-      "--directory",
-      dirs[1],
-      "--delete-after",
-      "--release-name",
-      "laptracker",
-      "--release-version",
-      "abc123",
-    ]);
-    expect(args.join(" ")).not.toContain("phx_test");
-    expect(env).toEqual({
-      POSTHOG_CLI_API_KEY: "phx_test",
-      POSTHOG_CLI_PROJECT_ID: POSTHOG_PROJECT_ID,
-      POSTHOG_CLI_HOST: "https://us.posthog.com",
-    });
-    expect(said).toBe(
-      `source maps: ${dirs[0]} upload failed (exit 1), ${dirs[1]} upload failed (exit 1); 2 left-over map files deleted`,
-    );
-    expect(said).not.toContain("phx_test");
-    expect(left("static/chunks")).toBe(false);
-    expect(left("server/chunks/ssr")).toBe(false);
-  });
-
-  it("gives the CLI only PATH, HOME and POSTHOG_CLI_*: never the database URL or other secrets", () => {
-    const run = vi.fn<Runner>(() => 0);
-    finishSourceMaps(
+  it("runs the CLI on copies, never on the shipped folders, with only PATH, HOME and POSTHOG_CLI_*", async () => {
+    await finishSourceMaps(
       {
-        POSTHOG_PERSONAL_API_KEY: "phx_test",
+        ...KEY,
         PATH: "/usr/bin",
         HOME: "/home/build",
         POSTHOG_CLI_DRY_RUN: "true",
         DATABASE_URL: "postgres://lap:secret@db.example/lap",
         CRON_SECRET: "c".repeat(32),
+        VERCEL_GIT_COMMIT_SHA: "abc123",
       },
       built(),
-      run,
+      cli("ok"),
     );
-    // Once per directory: an empty loop below would pass with the CLI never run.
-    expect(run).toHaveBeenCalledTimes(2);
-    for (const [, env] of run.mock.calls) {
-      expect(env).not.toHaveProperty("DATABASE_URL");
-      expect(env).not.toHaveProperty("CRON_SECRET");
-      expect(env).not.toHaveProperty("POSTHOG_PERSONAL_API_KEY");
-      expect(Object.keys(env).sort()).toEqual([
+    const runs = logged();
+    expect(runs).toHaveLength(2);
+    for (const { args, env } of runs) {
+      const dir = args[args.indexOf("--directory") + 1] ?? "";
+      expect(dir).toContain("/lap-maps-");
+      expect(args).toEqual([
+        "sourcemap",
+        "process",
+        "--directory",
+        dir,
+        "--delete-after",
+        "--release-name",
+        "laptracker",
+        "--release-version",
+        "abc123",
+      ]);
+      expect(
+        Object.keys(env)
+          .filter((k) => k !== "__CF_USER_TEXT_ENCODING")
+          .sort(),
+      ).toEqual([
         "HOME",
         "PATH",
         "POSTHOG_CLI_API_KEY",
@@ -124,56 +135,103 @@ describe("finishSourceMaps (D115)", () => {
         "POSTHOG_CLI_HOST",
         "POSTHOG_CLI_PROJECT_ID",
       ]);
+      expect(env.POSTHOG_CLI_API_KEY).toBe("phx_test");
+      expect(env.POSTHOG_CLI_PROJECT_ID).toBe(POSTHOG_PROJECT_ID);
+      expect(args.join(" ")).not.toContain("phx_test");
     }
   });
 
-  it("does not fail the build when the server's upload times out, and still deletes its maps", () => {
+  it("without the key: runs nothing, and deletes every map and left-over .posthog-delete map", async () => {
     const dirs = built();
-    const said = finishSourceMaps({ POSTHOG_PERSONAL_API_KEY: "phx_test" }, dirs, (args) =>
-      args.includes(dirs[1] ?? "") ? "timeout" : 0,
-    );
+    writeFileSync(".next/server/chunks/ssr/b.js.map.123.posthog-delete", "{}");
+    const said = await finishSourceMaps({}, dirs, cli("ok"));
+    expect(existsSync(join(root, "log"))).toBe(false);
     expect(said).toBe(
-      `source maps: ${dirs[0]} uploaded, ${dirs[1]} upload stopped after 120 s; 2 left-over map files deleted`,
+      "source maps: no POSTHOG_PERSONAL_API_KEY, nothing uploaded; 4 left-over map files deleted",
     );
-    expect(left("server/chunks/ssr")).toBe(false);
+    asBuilt();
+    expect(existsSync(".next/server/pages-manifest.json")).toBe(true);
   });
 
-  it("never ships a chunk the CLI was stopped while rewriting; a finished run keeps its chunk ids", () => {
-    const dirs = built();
-    const chunk = (dir: string) => join(root, ".next", dir, "a.js");
-    writeFileSync(chunk("static/chunks"), "self.TURBOPACK.push([1, () => {}]);");
-    writeFileSync(chunk("server/chunks/ssr"), 'module.exports=[1,a=>{"use strict";a.s([])}];');
-    // The stand-in rewrites each chunk as the CLI does; the server's run is stopped half-way.
-    const said = finishSourceMaps({ POSTHOG_PERSONAL_API_KEY: "phx_test" }, dirs, (args) => {
-      const server = args.includes(".next/server");
-      const file = chunk(server ? "server/chunks/ssr" : "static/chunks");
-      writeFileSync(file, server ? '!function(){try{var e="undef' : "/*id*/ injected");
-      return server ? "timeout" : 0;
-    });
-    expect(said).toContain(".next/server upload stopped after 120 s");
-    expect(readFileSync(chunk("server/chunks/ssr"), "utf8")).toBe(
-      'module.exports=[1,a=>{"use strict";a.s([])}];',
+  it("(a) the server's upload changes its copy and fails: neither directory changes, and the build goes on", async () => {
+    const said = await finishSourceMaps(KEY, built(), cli("fail-second"));
+    expect(said).toBe(
+      "source maps: .next/server upload failed (exit 1); no chunk changed; 3 left-over map files deleted",
     );
-    expect(readFileSync(chunk("static/chunks"), "utf8")).toBe("/*id*/ injected");
+    asBuilt();
   });
 
-  it("skips the upload but not the build, and still deletes the maps, when the chunks cannot be copied aside", () => {
+  it("(b) a CLI killed while writing a chunk changes nothing", async () => {
+    const said = await finishSourceMaps(KEY, built(), cli("killed"));
+    expect(said).toContain(".next/static upload failed (SIGKILL); no chunk changed");
+    asBuilt();
+  });
+
+  it("(c) a CLI that crashes with exit 0 after cutting a chunk short is not taken for a success", async () => {
+    const said = await finishSourceMaps(KEY, built(), cli("crash-exit0"));
+    expect(said).toContain(
+      ".next/static upload not used (chunks/a.js is not its chunk plus a chunk id); no chunk changed",
+    );
+    asBuilt();
+  });
+
+  it("(c) a CLI that cuts a chunk short after its header, deletes its map and exits 0 changes nothing", async () => {
+    const said = await finishSourceMaps(KEY, built(), cli("cut-clean"));
+    expect(said).toContain(
+      ".next/static upload not used (chunks/a.js is not its chunk plus a chunk id); no chunk changed",
+    );
+    asBuilt();
+  });
+
+  it("(d) a CLI past its time limit is stopped with its child that ignores SIGTERM; nothing changes after", async () => {
+    const said = await finishSourceMaps(KEY, built(), cli("hang"), 500);
+    expect(said).toContain(".next/static upload stopped after 0.5 s; no chunk changed");
+    const child = Number(/child (\d+)/.exec(readFileSync(join(root, "log"), "utf8"))?.[1]);
+    expect(() => process.kill(child, 0)).toThrow(expect.objectContaining({ code: "ESRCH" }));
+    await new Promise((done) => setTimeout(done, 200));
+    asBuilt();
+  });
+
+  it("(e) a CLI that leaves its maps as .posthog-delete files changes nothing, and no map ships", async () => {
+    const said = await finishSourceMaps(KEY, built(), cli("leave-delete"));
+    expect(said).toContain(
+      ".next/static upload not used (its clean-up did not finish); no chunk changed",
+    );
+    asBuilt();
+  });
+
+  it("puts every chunk back when one cannot be written, and the build goes on", async () => {
     const dirs = built();
-    // The build machine's temp folder is unusable (here: missing), as with a full or read-only disk.
-    vi.stubEnv("TMPDIR", join(root, "no-such-temp"));
-    const run = vi.fn<Runner>(() => 0);
+    chmodSync(".next/server/chunks/ssr/b.js", 0o444);
+    const said = await finishSourceMaps(KEY, dirs, cli("ok"));
+    chmodSync(".next/server/chunks/ssr/b.js", 0o644);
+    expect(said).toContain("uploaded, but the chunks could not be written; no chunk changed");
+    asBuilt();
+  });
+
+  it("fails the build when a map cannot be deleted", async () => {
+    const dirs = built();
+    chmodSync(".next/server/chunks/ssr", 0o555);
+    try {
+      await expect(finishSourceMaps({}, dirs)).rejects.toThrow();
+    } finally {
+      chmodSync(".next/server/chunks/ssr", 0o755);
+    }
+  });
+
+  it("skips the upload but not the build when the chunks cannot be copied (no temporary folder)", async () => {
+    const dirs = built();
+    const was = process.env.TMPDIR;
+    process.env.TMPDIR = join(root, "no-such-temp");
     let said: string;
     try {
-      said = finishSourceMaps({ POSTHOG_PERSONAL_API_KEY: "phx_test" }, dirs, run);
+      said = await finishSourceMaps(KEY, dirs, cli("ok"));
     } finally {
-      vi.unstubAllEnvs();
+      process.env.TMPDIR = was;
     }
-    expect(run).not.toHaveBeenCalled();
     expect(said).toBe(
-      "source maps: .next/static not uploaded (its chunks could not be copied aside: ENOENT), " +
-        ".next/server not uploaded (its chunks could not be copied aside: ENOENT); 2 left-over map files deleted",
+      "source maps: not uploaded (no temporary folder: ENOENT); no chunk changed; 3 left-over map files deleted",
     );
-    expect(left("static/chunks")).toBe(false);
-    expect(left("server/chunks/ssr")).toBe(false);
+    asBuilt();
   });
 });

@@ -58,6 +58,10 @@ const REFUSALS = {
   stale: { status: 409, code: "snapshot_stale" },
   "event-started": { status: 409, code: "event_started" },
   taken: { status: 409, code: "sample_taken" },
+  "window-over": { status: 409, code: "window_over" },
+  "window-closed": { status: 409, code: "window_closed" },
+  "late-retry": { status: 409, code: "retry_too_late" },
+  "late-first": { status: 409, code: "run_too_late" },
   lost: { status: 409, code: "snapshot_taken_over" },
   waited: { status: 409, code: "snapshot_waited_too_long" },
 } as const;
@@ -172,16 +176,9 @@ async function collect(
   let claimedAt = ctx.now();
   const claiming: Repo = {
     ...repo,
-    startSnapshot: async (eventId, p, startedAt, expected, window, guarded) => {
+    startSnapshot: async (eventId, p, startedAt, expected, window, guard) => {
       claimedAt = startedAt;
-      return (claimedId = await repo.startSnapshot(
-        eventId,
-        p,
-        startedAt,
-        expected,
-        window,
-        guarded,
-      ));
+      return (claimedId = await repo.startSnapshot(eventId, p, startedAt, expected, window, guard));
     },
     startSample: async (eventId, slotAt, startedAt, window) => {
       claimedAt = startedAt;
@@ -199,6 +196,7 @@ async function collect(
     logger,
     now: ctx.now,
     keepBoard: boardKeeper(ctx),
+    lateAfterMs: ctx.env.SNAPSHOT_WINDOW_MIN * 60_000,
   };
   let summary: RunSummary | null = null;
   let refused: RunRefusedError | null = null;

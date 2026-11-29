@@ -17,6 +17,7 @@ import {
 import { sendOrEdit as send } from "./discord-send";
 import type { Env } from "./env";
 import type { TurnoutLists } from "./queries";
+import type { WindowGaps } from "./queries/window-gaps";
 import type { Verdict } from "./rehearsal";
 import type { SnapshotPhase } from "./repo";
 import { fill } from "./words";
@@ -155,6 +156,8 @@ export interface PublicContext {
   image?: boolean;
   /** The After's members-with-kills-gained lists (#271); null or left out when the event has none. */
   turnout?: TurnoutLists | null;
+  /** The event's windows that are missing or incomplete (D160); none or left out for most events. */
+  gaps?: WindowGaps | undefined;
   /** The event has several windows: the message says what its turnout and gains count (D15). */
   several?: boolean | undefined;
 }
@@ -206,6 +209,11 @@ function turnoutLine(ctx: PublicContext): string[] {
   ];
 }
 
+/** The missing windows, then each incomplete or interrupted one; none for most events (D160). */
+const gapLines = ({ missingWindows: lost, partialWindows }: WindowGaps = {}): string[] => [
+  ...(lost ? [fill(copy.discord.public.windowsMissing, { n: lost.join(", ") })] : []),
+  ...(partialWindows ?? []).map((n) => fill(copy.discord.public.windowsPartial, { n })),
+];
 /** The turnout and, without a picture, the top gains, with what they count when the event has several
  * windows (D15). */
 function gainLines(ctx: PublicContext): string[] {
@@ -225,6 +233,7 @@ export function publicSnapshotMessage(summary: RunSummary, ctx: PublicContext): 
   const lines: string[] = ctx.roundName
     ? [fill(t.manual, { name: escapeDiscord(ctx.roundName) })]
     : [];
+  lines.push(...gapLines(ctx.gaps));
   if (ctx.beforeAt) lines.push(fill(t.start, { time: ctx.clock.at(ctx.beforeAt) }));
   if (summary.status !== "failed" && ctx.alliances) {
     const bad = ctx.alliances.filter((a) => !usable(a));

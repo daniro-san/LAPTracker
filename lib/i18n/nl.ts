@@ -498,6 +498,10 @@ export const nl = {
     start: "Begin",
     end: "Einde",
     endAfter: "na {time}",
+    windowsMissing:
+      "Venster {n} heeft geen bruikbaar Begin of Einde. Deze cijfers gaan niet over het hele event.",
+    windowsPartial:
+      "Een meting in venster {n} is onvolledig of werd onderbroken. Sommige cijfers kunnen leeg zijn of een deel van het event weglaten.",
   },
   upstream: {
     title: "Spelgegevens vertraagd",

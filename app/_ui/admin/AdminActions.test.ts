@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
 
-const { AdminActions } = await import("./AdminActions");
+const { AdminActions, askAgain } = await import("./AdminActions");
 
 const render = (running: { phase: string; event: string; startedText: string }[]) =>
   renderToStaticMarkup(
@@ -41,5 +41,44 @@ describe("AdminActions while a run is in progress", () => {
 
     expect(html).not.toContain("A run is in progress");
     expect((html.match(/<button[^>]* disabled=""/g) ?? []).length).toBe(0);
+  });
+});
+
+describe("the question a refused press asks before it deletes anything", () => {
+  it.each([
+    {
+      body: { code: "snapshot_complete" },
+      deletes: ["everything saved in it is deleted: every alliance and its members"],
+      advice: "Accept only if this data is wrong and you can lose it.",
+      yes: { force: true, stale: false },
+      no: null,
+    },
+    {
+      body: { code: "snapshot_stale", stale_count: 3 },
+      deletes: [
+        "3 alliances in this snapshot are stale.",
+        "their saved data is deleted, members included",
+        "So is the data of alliances that failed",
+        "Fresh alliances are kept",
+        "About 4 API calls",
+      ],
+      advice:
+        "Stale and failed data can't be used to work out changes. Accept only if you can lose the stale numbers and there is time for the new read to finish. For a Start, it must finish before the event begins.",
+      yes: { force: false, stale: true },
+      no: "stop",
+    },
+  ])("$body.code: says what is deleted and when to accept", async (c) => {
+    const asked: string[] = [];
+    const answer = (yes: boolean) => askAgain(c.body, async (text) => (asked.push(text), yes));
+    expect(await answer(true)).toEqual(c.yes);
+    expect(await answer(false)).toEqual(c.no);
+    expect(asked).toHaveLength(2);
+    for (const text of [
+      ...c.deletes,
+      "it may not be possible to recover",
+      "a later try may be refused or too late",
+      c.advice,
+    ])
+      expect(asked[0]).toContain(text);
   });
 });
