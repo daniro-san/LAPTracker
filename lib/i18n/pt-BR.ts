@@ -89,8 +89,17 @@ export const ptBR = {
     soFarMissing: "Sem leitura desde o Início: {list}",
     soFarNotIn: "Não está na leitura de {time}.",
     soFarRanks: "As posições seguem as do Início até o Fim.",
+    endNotRead: "o Fim ainda não foi lido",
+    endReload: "recarregue a página para conferir de novo",
     liveLast: "Últimos {min} min: {last} (pico {peak})",
     liveDone: "Mudança desde o Início, na leitura de {time}. A tabela acima usa o Fim às {end}.",
+    coverage:
+      "Cobre {n} de {total} alianças do evento, então este não é um ranking completo. Sem leitura utilizável: {list}",
+    coverageUnknown:
+      "O número de alianças deste evento não é conhecido, então este ranking pode estar incompleto.",
+    coverageLatest: "Use {from} → {to}, o intervalo mais recente com todas as alianças",
+    liveStale: "Sem conexão. Esta página pode estar desatualizada.",
+    skipsGap: "As mudanças deixam de fora o que aconteceu entre as janelas deste evento.",
     fightClock: "Relógio de lutas do servidor",
     fightClockLead:
       "Os kills das alianças acompanhadas em cada intervalo de {min} minutos, evento por evento, do Início até a última leitura. As colunas de cada evento são desenhadas contra os seus próprios {min} minutos mais movimentados, cujos kills ficam escritos no topo.",
@@ -186,6 +195,7 @@ export const ptBR = {
     unreadMembers: "{tag} · Members: {n}",
     unread: "Alianças sem leitura nesse horário",
     missing: "Esta aliança não tem leitura às {time}.",
+    latest: "{time} · até agora",
     ahead: "{time} · até agora {latest}",
     nearest: "Usar {time}, a leitura mais próxima",
     windows: "Este intervalo cobre {n} janelas do evento; o tempo entre elas não é contado.",

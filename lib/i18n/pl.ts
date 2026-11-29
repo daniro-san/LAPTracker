@@ -76,6 +76,7 @@ export const pl = {
     liveBusiest: "Najaktywniejsze {span} minut dotąd: {from}–{to} · {share} wszystkich Kills",
     liveBusiestDone: "Najaktywniejsze {span} minut: {from}–{to} · {share} wszystkich Kills",
     liveNoUpdate: "Brak aktualizacji z gry",
+    liveStale: "Brak połączenia. Ta strona może być nieaktualna.",
     liveNoReading: "Brak odczytu",
     liveInterval: "Odstęp",
     liveKillsGained: "Zdobyte Kills",
@@ -89,8 +90,16 @@ export const pl = {
     soFarMissing: "Brak odczytu od Początku: {list}",
     soFarNotIn: "Nie ma go w odczycie o {time}.",
     soFarRanks: "Miejsca pozostają z Początku aż do Końca.",
+    endNotRead: "Koniec nie został odczytany",
+    endReload: "odśwież stronę, by sprawdzić ponownie",
+    coverage:
+      "Obejmuje {n} z {total} sojuszy wydarzenia, więc to nie jest pełny ranking. Bez użytecznego odczytu: {list}",
+    coverageUnknown:
+      "Liczba sojuszy w tym wydarzeniu nie jest znana, więc ten ranking może być niepełny.",
+    coverageLatest: "Użyj {from} → {to}, najnowszego zakresu ze wszystkimi sojuszami",
     liveLast: "Ostatnie {min} min: {last} (szczyt {peak})",
     liveDone: "Zmiana od Początku przy odczycie {time}. Tabela powyżej korzysta z Końca o {end}.",
+    skipsGap: "Zmiany pomijają to, co działo się między oknami tego wydarzenia.",
     fought: "Frekwencja wojny",
     foughtSoFar: "Frekwencja wojny dotąd",
     foughtHelp:
@@ -177,6 +186,7 @@ export const pl = {
     unpaired: "Nie w obu odczytach",
     unread: "Sojusze bez odczytu o tej porze",
     missing: "Ten sojusz nie ma odczytu o {time}.",
+    latest: "{time} · dotąd",
     ahead: "{time} · dotąd {latest}",
     nearest: "Użyj {time}, najbliższego odczytu",
     windows: "Ten zakres obejmuje {n} okien wydarzenia; czas między nimi nie jest liczony.",

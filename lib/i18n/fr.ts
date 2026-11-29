@@ -89,9 +89,19 @@ export const fr = {
     soFarMissing: "Aucun relevé depuis le Début : {list}",
     soFarNotIn: "Absent du relevé de {time}.",
     soFarRanks: "Les rangs restent ceux du Début jusqu’à la Fin.",
+    endNotRead: "la Fin n’a pas été relevée",
+    endReload: "rechargez la page pour vérifier à nouveau",
     liveLast: "Dernières {min} min : {last} (pic {peak})",
     liveDone:
       "Évolution depuis Début, au relevé de {time}. Le tableau ci-dessus utilise la Fin à {end}.",
+    coverage:
+      "Couvre {n} des {total} alliances de l’événement, ce n’est donc pas un classement complet. Aucun relevé utilisable : {list}",
+    coverageUnknown:
+      "Le nombre d’alliances de cet événement n’est pas connu, ce classement peut donc être incomplet.",
+    coverageLatest: "Utiliser {from} → {to}, la plage la plus récente avec toutes les alliances",
+    liveStale: "Hors ligne. Cette page est peut-être périmée.",
+    skipsGap:
+      "Les évolutions laissent de côté ce qui s’est passé entre les fenêtres de cet événement.",
     fightClock: "Horloge des combats du serveur",
     fightClockLead:
       "Les Kills des alliances suivies, par tranches de {min} minutes, événement par événement, du Début au dernier relevé. Les colonnes de chaque événement sont rapportées à ses propres {min} minutes les plus actives, dont les Kills sont écrits en haut.",
@@ -192,6 +202,7 @@ export const fr = {
     unreadMembers: "{tag} · Members : {n}",
     unread: "Alliances non relevées à cette heure",
     missing: "Cette alliance n’a pas de relevé à {time}.",
+    latest: "{time} · pour l’instant",
     ahead: "{time} · pour l’instant {latest}",
     nearest: "Utiliser {time}, le relevé le plus proche",
     windows:

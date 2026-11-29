@@ -86,9 +86,18 @@ export const tr = {
     soFarFrom: "{from} sonrası",
     soFarNext: "sonraki okuma {time}",
     soFarDue: "okuma {time} bekleniyor",
+    endNotRead: "Bitiş henüz okunmadı",
+    endReload: "kontrol etmek için sayfayı yenile",
     soFarOlder: "Daha eski okumalar: {list}",
     soFarMissing: "Başlangıç’tan beri okuma yok: {list}",
+    coverage:
+      "Etkinliğin {total} ittifakından {n} tanesini kapsıyor, bu yüzden tam bir sıralama değil. Kullanılabilir okuma yok: {list}",
+    coverageUnknown:
+      "Bu etkinlikteki ittifak sayısı bilinmiyor, bu yüzden bu sıralama eksik olabilir.",
+    coverageLatest: "{from} → {to} aralığını kullan, her ittifakın olduğu en son aralık",
     soFarNotIn: "{time} okumasında yok.",
+    liveStale: "Bağlantı yok. Bu sayfa güncel olmayabilir.",
+    skipsGap: "Değişimler, bu etkinliğin pencereleri arasında olanları dışarıda bırakır.",
     soFarRanks: "Sıralar, Bitiş’e kadar Başlangıç’takiyle aynı kalır.",
     liveLast: "Son {min} dk: {last} (zirve {peak})",
     liveDone:
@@ -191,6 +200,7 @@ export const tr = {
     unread: "Bu saatte okunmayan ittifaklar",
     missing: "Bu ittifakın {time} okuması yok.",
     ahead: "{time} · şimdiye kadar {latest}",
+    latest: "{time} · şimdiye kadar",
     nearest: "{time} kullan, en yakın okuma",
     windows: "Bu aralık {n} etkinlik penceresini kapsıyor; aradaki zaman sayılmaz.",
     gap: "Bu etkinliğin pencereleri arasında bu ittifak için bir okuma eksik, bu yüzden bu aralıkta rakam yok.",

@@ -92,6 +92,15 @@ export const es = {
     soFarMissing: "Sin lectura desde el Inicio: {list}",
     soFarNotIn: "No está en la lectura de {time}.",
     soFarRanks: "Los puestos quedan como al Inicio hasta el Fin.",
+    endNotRead: "el Fin aún no se ha leído",
+    endReload: "recarga la página para volver a comprobarlo",
+    coverage:
+      "Cubre {n} de las {total} alianzas del evento, así que no es un ranking completo. Sin lectura utilizable: {list}",
+    coverageUnknown:
+      "No se sabe cuántas alianzas tiene este evento, así que este ranking puede estar incompleto.",
+    coverageLatest: "Usa {from} → {to}, el tramo más reciente con todas las alianzas",
+    liveStale: "Sin conexión. Esta página puede estar desactualizada.",
+    skipsGap: "Los cambios dejan fuera lo que pasó entre las ventanas del evento.",
     fightClock: "Reloj de combate del servidor",
     fightClockLead:
       "Los Kills de las alianzas seguidas en tramos de {min} minutos, evento por evento, desde el Inicio hasta su última lectura. Las columnas de cada evento se dibujan frente a sus propios {min} minutos más intensos, cuyos Kills se escriben arriba.",
@@ -177,6 +186,7 @@ export const es = {
     unpaired: "No está en las dos lecturas",
     unread: "Alianzas sin lectura a esa hora",
     missing: "Esta alianza no tiene lectura a las {time}.",
+    latest: "{time} · hasta ahora",
     ahead: "{time} · hasta ahora {latest}",
     nearest: "Usar {time}, la lectura más cercana",
     windows: "Este rango abarca {n} ventanas del evento; el tiempo entre ellas no se cuenta.",

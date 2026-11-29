@@ -196,6 +196,8 @@ Words already used in `lib/i18n/de.ts`. Reuse them so the pages stay consistent;
 | event window                          | Event-Fenster                          | `killsRange.windows`, `killsRange.gap` — one of the stretches of an event's readings; a range across them skips the time between                                            |
 | Pre-KvK (from Start)                  | Vor KvK (ab Beginn)                    | `killsRange.preKvk` — the quick range over the whole event from Start to End, the leaders' fights before the KvK opens included                                             |
 | so far / latest reading               | bisher / letzte Messung                | `ledger.soFar*`, `members.joinedSoFar`, `members.leftSoFar`, `members.latestUnknown`, `killsRange.ahead` — an event with no End yet; its figures read to the latest reading |
+| no usable reading (an alliance)       | ohne brauchbare Messung                | `ledger.coverage` — an alliance with no reading the ranking can use                                                                                                         |
+| covers (of the event's alliances)     | deckt … ab                             | `ledger.coverage`, `ledger.coverageUnknown` — how many of the event's alliances a ranking holds                                                                             |
 
 - Might, Kills, Members and Level: the word in "Game terms (from the game)" below, also inside labels (`± Might`); English where that section has none. Never coin one (D52).
 - Counts read `Label: {n}` so no plural forms are needed.

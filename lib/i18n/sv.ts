@@ -92,6 +92,15 @@ export const sv = {
     liveLast: "Senaste {min} min: {last} (topp {peak})",
     liveDone:
       "Förändring sedan Början vid avläsningen {time}. Tabellen ovan använder Slut vid {end}.",
+    endNotRead: "Slut är ännu inte avläst",
+    endReload: "ladda om sidan för att kolla igen",
+    coverage:
+      "Täcker {n} av eventets {total} allianser, så det här är ingen fullständig rankning. Ingen användbar avläsning: {list}",
+    coverageUnknown:
+      "Antalet allianser i eventet är inte känt, så rankningen kan vara ofullständig.",
+    coverageLatest: "Använd {from} → {to}, det senaste intervallet med alla allianser",
+    liveStale: "Ingen anslutning. Sidan kan vara inaktuell.",
+    skipsGap: "Förändringarna utelämnar det som hände mellan eventfönstren.",
     fought: "Krigsdeltagande",
     foughtSoFar: "Krigsdeltagande hittills",
     foughtHelp:
@@ -187,6 +196,7 @@ export const sv = {
     unreadMembers: "{tag} · Members: {n}",
     unread: "Allianser som inte lästes vid den tiden",
     missing: "Den här alliansen har ingen avläsning vid {time}.",
+    latest: "{time} · hittills",
     ahead: "{time} · hittills {latest}",
     nearest: "Använd {time}, den närmaste avläsningen",
     windows: "Intervallet omfattar {n} eventfönster; tiden mellan dem räknas inte.",

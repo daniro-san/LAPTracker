@@ -350,6 +350,8 @@ Words already used in `lib/i18n/th.ts`. Reuse them so the pages stay consistent;
 | Event window (a span of an event)   | ช่วงของกิจกรรม                  | `killsRange.windows`, `killsRange.gap` — one stretch of an event's readings; the time between windows is not counted                                                               |
 | Pre-KvK (from Start)                | ก่อน KvK (จาก เริ่ม)             | `killsRange.preKvk` — a range from Start to the End, the leaders' fights before the KvK opens included; KvK stays as written                                                       |
 | So far / latest reading             | จนถึงตอนนี้ / การอ่านล่าสุด         | `ledger.soFar*`, `killsRange.ahead`, `members.joinedSoFar`, `members.leftSoFar`, `members.latestUnknown` — a running event, before its End; its figures read to the latest reading |
+| End not read                        | ยังไม่ได้อ่านตอนสิ้นสุด              | `ledger.endNotRead` — the End should be there and is not; `ledger.endReload` follows it                                                                                            |
+| Covers (alliances with a reading)   | ครอบคลุม                       | `ledger.coverage`, `ledger.coverageUnknown` — a ranking missing alliances; `ledger.coverageLatest` uses `ช่วงล่าสุดที่มีครบทุกพันธมิตร`                                                     |
 
 - Might, Kills, Members and Level: the word in "Game terms (from the game)" below, also inside labels (`± Might`); English where that section has none. Never coin one (D52).
 - Counts read `Label: {n}` so no plural forms are needed.

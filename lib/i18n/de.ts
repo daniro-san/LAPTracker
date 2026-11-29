@@ -76,6 +76,7 @@ export const de = {
     liveBusiest: "Aktivste {span} Minuten bisher: {from}–{to} · {share} aller Kills",
     liveBusiestDone: "Aktivste {span} Minuten: {from}–{to} · {share} aller Kills",
     liveNoUpdate: "Kein Update vom Spiel",
+    liveStale: "Keine Verbindung. Diese Seite ist womöglich veraltet.",
     liveNoReading: "Keine Messung",
     liveInterval: "Intervall",
     liveKillsGained: "Gewonnene Kills",
@@ -89,6 +90,14 @@ export const de = {
     soFarMissing: "Keine Messung seit Beginn: {list}",
     soFarNotIn: "Nicht in der Messung um {time}.",
     soFarRanks: "Die Ränge bleiben bis zum Ende wie bei Beginn.",
+    endNotRead: "das Ende ist noch nicht gemessen",
+    endReload: "Seite neu laden, um nachzusehen",
+    coverage:
+      "Deckt {n} von {total} Allianzen des Events ab, daher ist das keine vollständige Rangliste. Ohne brauchbare Messung: {list}",
+    coverageUnknown:
+      "Wie viele Allianzen dieses Event hat, ist nicht bekannt; diese Rangliste ist daher womöglich unvollständig.",
+    coverageLatest: "Nimm {from} → {to}, den letzten Bereich mit allen Allianzen",
+    skipsGap: "Änderungen lassen die Zeit zwischen den Event-Fenstern aus.",
     liveLast: "Letzte {min} Min.: {last} (Spitze {peak})",
     liveDone:
       "Änderung seit Beginn bei der Messung um {time}. Die Tabelle oben rechnet mit dem Ende um {end}.",
@@ -191,6 +200,7 @@ export const de = {
     unreadMembers: "{tag} · Members: {n}",
     unread: "Allianzen ohne Messung zu dieser Zeit",
     missing: "Diese Allianz hat um {time} keine Messung.",
+    latest: "{time} · bisher",
     ahead: "{time} · bisher {latest}",
     nearest: "Auf {time} wechseln, die nächste Messung",
     windows: "Dieser Bereich umfasst {n} Event-Fenster; die Zeit dazwischen wird nicht gezählt.",

@@ -90,6 +90,15 @@ export const ko = {
     soFarMissing: "시작 이후 읽기 없음: {list}",
     soFarNotIn: "{time} 읽기에는 없어요.",
     soFarRanks: "종료 전까지 순위는 시작 때 그대로예요.",
+    endNotRead: "종료는 아직 읽지 않음",
+    endReload: "페이지를 새로고침해 다시 확인해 보세요",
+    coverage:
+      "이 이벤트 연맹 {total}개 중 {n}개만 다뤄서 전체 순위가 아니에요. 쓸 수 있는 읽기 없음: {list}",
+    coverageUnknown:
+      "이 이벤트의 연맹 수를 알 수 없어서, 이 순위는 일부 연맹이 빠진 불완전한 순위일 수 있어요.",
+    coverageLatest: "모든 연맹이 있는 가장 최근 기간인 {from} → {to}를 쓰세요",
+    liveStale: "연결 없음. 이 페이지는 오래됐을 수 있어요.",
+    skipsGap: "변화에는 이 이벤트 구간들 사이에 일어난 일이 빠져 있어요.",
     liveLast: "최근 {min}분: {last} (최고 {peak})",
     liveDone: "{time} 읽기 기준 시작 이후 변화입니다. 위 표는 {end} 종료 값을 씁니다.",
     fightClock: "서버 전투 시계",
@@ -183,6 +192,7 @@ export const ko = {
     unreadMembers: "{tag} · 인원: {n}",
     unread: "그 시각에 읽지 않은 연맹",
     missing: "이 연맹은 {time}에 읽은 값이 없어요.",
+    latest: "{time} · 지금까지",
     ahead: "{time} · 지금까지 {latest}",
     nearest: "가장 가까운 읽기 {time} 사용",
     windows: "이 기간은 이벤트 구간 {n}개에 걸쳐 있어요. 구간 사이의 시간은 세지 않아요.",

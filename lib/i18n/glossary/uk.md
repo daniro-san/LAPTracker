@@ -99,8 +99,9 @@ None sourced yet: Might, Kills, Members and Level stay English.
 
 ## Kills by time (#917)
 
-| English                    | uk                           | Key and use                                                                                                                            |
-| -------------------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| event window               | вікно події                  | `killsRange.windows`, `killsRange.gap` — one of an event's time windows; the time between windows is not counted                       |
-| Pre-KvK                    | Перед KvK                    | `killsRange.preKvk` — the range from Start to the KvK's own time                                                                       |
-| Quick ranges / Whole event | Швидкі діапазони / Уся подія | `killsRange.presets`, `killsRange.lastHour`, `killsRange.lastTwoHours`, `killsRange.wholeEvent` — preset time ranges for kills by time |
+| English                                  | uk                           | Key and use                                                                                                                            |
+| ---------------------------------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| event window                             | вікно події                  | `killsRange.windows`, `killsRange.gap` — one of an event's time windows; the time between windows is not counted                       |
+| Pre-KvK                                  | Перед KvK                    | `killsRange.preKvk` — the range from Start to the KvK's own time                                                                       |
+| Quick ranges / Whole event               | Швидкі діапазони / Уся подія | `killsRange.presets`, `killsRange.lastHour`, `killsRange.lastTwoHours`, `killsRange.wholeEvent` — preset time ranges for kills by time |
+| covers (alliances with a usable reading) | Охоплює                      | `ledger.coverage` — how many of the event's alliances a ranking counts; not a full ranking                                             |

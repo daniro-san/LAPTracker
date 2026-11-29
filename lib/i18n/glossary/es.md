@@ -193,3 +193,4 @@ None sourced yet: Might, Kills, Members and Level stay English.
 | Quick ranges            | Tramos rápidos               | `killsRange.presets`, `lastHour`, `lastTwoHours`, `wholeEvent` — preset spans of an event's readings                       |
 | Pre-KvK (from Start)    | Pre-KvK (desde Inicio)       | `killsRange.preKvk` — the event's whole span, Start to End, the leaders' fights before the KvK included                    |
 | so far / latest reading | hasta ahora / última lectura | `ledger.soFar*`, `killsRange.ahead`, `members.joinedSoFar`, `leftSoFar`, `latestUnknown` — a running event, before its End |
+| usable reading          | lectura utilizable           | `ledger.coverage` — a reading the ranking can count; "Sin lectura utilizable: {list}" lists the alliances without one      |

@@ -161,6 +161,15 @@ export const nl = {
     splitLoss: "Samen verloren ze hier Kills; de strijdklok telt dat als 0.",
     splitLossPart: "Een verlies telt als 0 in de balken en aandelen: {names}.",
     splitKey: "Elke balk: het aandeel van de alliantie in deze {kills} Kills.",
+    endNotRead: "het Einde is nog niet gemeten",
+    endReload: "herlaad de pagina om opnieuw te kijken",
+    coverage:
+      "Dekt {n} van de {total} allianties van het event, dus dit is geen volledige ranglijst. Geen bruikbare meting: {list}",
+    coverageUnknown:
+      "Het aantal allianties in dit event is niet bekend, dus deze ranglijst kan onvolledig zijn.",
+    coverageLatest: "Gebruik {from} → {to}, het laatste bereik met elke alliantie",
+    liveStale: "Geen verbinding. Deze pagina is mogelijk verouderd.",
+    skipsGap: "Veranderingen laten weg wat er tussen de eventvensters van dit event gebeurde.",
   },
   killsRange: {
     serverTitle: "Server-kills op tijd",
@@ -189,6 +198,7 @@ export const nl = {
     unreadMembers: "{tag} · Members: {n}",
     unread: "Allianties niet gemeten op dat moment",
     missing: "Deze alliantie heeft geen meting om {time}.",
+    latest: "{time} · tot nu toe",
     ahead: "{time} · tot nu toe {latest}",
     nearest: "Gebruik {time}, de dichtstbijzijnde meting",
     windows: "Dit bereik beslaat {n} eventvensters; de tijd ertussen telt niet mee.",

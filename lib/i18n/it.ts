@@ -89,6 +89,15 @@ export const itIT = {
     soFarMissing: "Nessuna lettura dall’Inizio: {list}",
     soFarNotIn: "Non nella lettura delle {time}.",
     soFarRanks: "Le posizioni restano quelle di Inizio fino alla Fine.",
+    endNotRead: "la Fine non è stata letta",
+    endReload: "ricarica la pagina per controllare di nuovo",
+    coverage:
+      "Copre {n} delle {total} alleanze dell’evento, quindi non è una classifica completa. Nessuna lettura utilizzabile: {list}",
+    coverageUnknown:
+      "Il numero di alleanze di questo evento non è noto, quindi questa classifica potrebbe essere incompleta.",
+    coverageLatest: "Usa {from} → {to}, l’intervallo più recente con tutte le alleanze",
+    liveStale: "Nessuna connessione. Questa pagina potrebbe non essere aggiornata.",
+    skipsGap: "Le variazioni escludono quanto accaduto tra le finestre di questo evento.",
     liveLast: "Ultimi {min} min: {last} (picco {peak})",
     liveDone:
       "Variazione da Inizio alla lettura delle {time}. La tabella sopra usa la Fine alle {end}.",
@@ -179,6 +188,7 @@ export const itIT = {
     unread: "Alleanze non lette a quell’ora",
     missing: "Questa alleanza non ha una lettura alle {time}.",
     ahead: "{time} · finora alle {latest}",
+    latest: "{time} · finora",
     nearest: "Usa {time}, la lettura più vicina",
     windows:
       "Questo intervallo copre {n} finestre dell’evento; il tempo tra l’una e l’altra non viene conteggiato.",

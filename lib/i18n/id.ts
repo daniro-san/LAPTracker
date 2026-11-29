@@ -92,6 +92,15 @@ export const idID = {
     soFarRanks: "Peringkat tetap seperti di Awal sampai Akhir.",
     liveLast: "{min} menit terakhir: {last} (puncak {peak})",
     liveDone: "Perubahan sejak Awal pada pembacaan {time}. Tabel di atas memakai Akhir pada {end}.",
+    endNotRead: "Akhir belum terbaca",
+    endReload: "muat ulang halaman untuk cek lagi",
+    coverage:
+      "Mencakup {n} dari {total} aliansi event ini, jadi ini bukan peringkat lengkap. Tidak ada pembacaan yang bisa dipakai: {list}",
+    coverageUnknown:
+      "Jumlah aliansi di event ini tidak diketahui, jadi peringkat ini mungkin belum lengkap.",
+    coverageLatest: "Pakai {from} → {to}, rentang terbaru dengan semua aliansi",
+    liveStale: "Tidak ada koneksi. Halaman ini mungkin sudah usang.",
+    skipsGap: "Perubahan tidak mencakup yang terjadi di antara jendela event ini.",
     fightClock: "Jam perang server",
     fightClockLead:
       "Kills aliansi yang dilacak, per {min} menit, event demi event, dari Awal sampai pembacaan terakhir. Kolom tiap event digambar dibandingkan dengan {min} menit paling ramai milik event itu sendiri, yang Kills-nya ditulis di atas.",
@@ -191,6 +200,7 @@ export const idID = {
     unread: "Aliansi tidak terbaca pada waktu itu",
     missing: "Aliansi ini tidak punya pembacaan pada {time}.",
     ahead: "{time} · sejauh ini {latest}",
+    latest: "{time} · sejauh ini",
     nearest: "Pakai {time}, pembacaan terdekat",
     windows: "Rentang ini mencakup {n} jendela event; waktu di antaranya tidak dihitung.",
     gap: "Pembacaan di antara jendela event ini tidak ada untuk aliansi ini, jadi rentang ini tidak punya angka.",

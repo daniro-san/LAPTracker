@@ -158,6 +158,15 @@ export const vi = {
       "Gộp lại, các liên minh này giảm tiêu diệt ở đây; đồng hồ giao tranh máy chủ tính là 0.",
     splitLossPart: "Mức giảm tiêu diệt được tính là 0 ở các thanh và phần tiêu diệt: {names}.",
     splitKey: "Mỗi thanh: phần tiêu diệt của liên minh trong {kills} tiêu diệt này.",
+    endNotRead: "Kết thúc chưa được đọc",
+    endReload: "tải lại trang để kiểm tra",
+    coverage:
+      "Đang có {n} trong {total} liên minh của sự kiện, nên đây không phải bảng xếp hạng đầy đủ. Không có lần đọc dùng được: {list}",
+    coverageUnknown:
+      "Chưa biết số liên minh của sự kiện này, nên bảng xếp hạng có thể chưa đầy đủ.",
+    coverageLatest: "Dùng {from} → {to}, khoảng mới nhất có đủ mọi liên minh",
+    liveStale: "Mất kết nối. Trang này có thể đã cũ.",
+    skipsGap: "Thay đổi không tính thời gian giữa các cửa sổ của sự kiện này.",
   },
   killsRange: {
     serverTitle: "Tiêu diệt máy chủ theo thời gian",
@@ -186,6 +195,7 @@ export const vi = {
     unreadMembers: "{tag} · Thành viên: {n}",
     unread: "Liên minh chưa đọc vào giờ đó",
     missing: "Liên minh này không có lần đọc lúc {time}.",
+    latest: "{time} · đến nay",
     ahead: "{time} · đến nay {latest}",
     nearest: "Dùng {time}, lần đọc gần nhất",
     windows: "Khoảng này gồm {n} cửa sổ sự kiện; thời gian giữa các cửa sổ không được tính.",
