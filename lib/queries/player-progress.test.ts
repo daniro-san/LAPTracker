@@ -98,17 +98,22 @@ beforeAll(async () => {
     [
       [7, 105],
       [8, 210],
+      [10, 80],
     ],
     [
       [7, 90],
       [8, 190],
+      [10, 85],
     ],
   ]);
   await daily(db, "2026-11-08", [
     [7, 220],
     [8, 210],
     [9, 52],
+    [10, 100],
   ]);
+  // Player 10 is new: first read at an event's Start, then in two daily reads.
+  await daily(db, "2026-11-09", [[10, 110]]);
   // The summary's edge cases: player 20 moves from TRI to TmS; player 30 has two readings 2 days apart.
   await daily(
     db,
@@ -142,33 +147,48 @@ describe("playerProgress (issue 270)", () => {
     expect(readings.map((r) => r.rank)).toEqual([2, 2, 2, 1]);
   });
 
-  it("compares the newest reading with the newest one 7 days older, next to the alliance's median member", async () => {
+  it("compares each range's first and last daily reads, the chart's, next to the alliance's median member", async () => {
     const { summary } = await playerProgress(db, 7);
 
-    expect(summary?.from.at).toEqual(at("2026-11-01"));
-    expect(summary?.to.at).toEqual(at("2026-11-08"));
-    expect(summary?.power).toBe(120);
-    // Members in both rosters: +120 %, +5 %, +4 %.
-    expect(summary?.alliance).toEqual({ unionId: 1, tag: "OGs", medianPercent: 5 });
-    expect((await playerProgress(db, 404)).summary).toBeNull();
+    for (const range of [7, 30, 90] as const) {
+      expect(summary[range]?.from.at).toEqual(at("2026-11-01"));
+      expect(summary[range]?.to.at).toEqual(at("2026-11-08"));
+      expect(summary[range]?.power).toBe(120);
+      // Members in both rosters: +120 %, +5 %, +4 %.
+      expect(summary[range]?.alliance).toEqual({ unionId: 1, tag: "OGs", medianPercent: 5 });
+    }
+    expect((await playerProgress(db, 404)).summary).toEqual({ 7: null, 30: null, 90: null });
+  });
+
+  it("starts from the first daily read, not from an older event Start (issue 969)", async () => {
+    const { summary } = await playerProgress(db, 10);
+
+    expect([summary[7]?.from.at, summary[7]?.to.at, summary[7]?.power]).toEqual([
+      at("2026-11-08"),
+      at("2026-11-09"),
+      10,
+    ]);
+    expect(summary[7]?.alliance).toEqual({ unionId: 1, tag: "OGs", medianPercent: 10 });
   });
 
   it("leaves out the alliance median when the two readings are of different alliances", async () => {
     const { summary } = await playerProgress(db, 20);
 
-    expect([summary?.from.at, summary?.to.at, summary?.power]).toEqual([
+    // Only one daily read in the last 7 days: no 7-day chart, so no summary.
+    expect(summary[7]).toBeNull();
+    expect([summary[30]?.from.at, summary[30]?.to.at, summary[30]?.power]).toEqual([
       at("2026-10-20"),
       at("2026-10-28"),
       5,
     ]);
-    expect(summary?.alliance).toBeNull();
+    expect(summary[30]?.alliance).toBeNull();
   });
 
-  it("compares with the oldest reading when none is 7 days older", async () => {
+  it("starts from the oldest daily read when the range holds fewer days", async () => {
     const { summary } = await playerProgress(db, 30);
 
-    expect(summary?.from.at).toEqual(at("2026-10-20"));
-    expect(summary?.alliance).toEqual({ unionId: 2, tag: "TRI", medianPercent: 10 });
+    expect(summary[7]?.from.at).toEqual(at("2026-10-20"));
+    expect(summary[7]?.alliance).toEqual({ unionId: 2, tag: "TRI", medianPercent: 10 });
   });
 });
 

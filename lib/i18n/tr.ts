@@ -69,6 +69,7 @@ export const tr = {
     alliances: "İttifaklar",
     movers: "Bu etkinlikteki en büyük değişimler",
     progressMight: "Sen: {date} sonrası {change}.",
+    progressMightToDaily: "Sen: {date} sonrası {change}, son günlük okumaya kadar.",
     progressMedian: "{tag} tipik üyesi: {percent}.",
     rankIn: "{tag} içinde",
     progressEvents: "Etkinlik (Başlangıç–Bitiş), okumaları içi boş noktalar: {dates}",

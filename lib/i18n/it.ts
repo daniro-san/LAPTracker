@@ -68,6 +68,7 @@ export const itIT = {
     alliances: "Alleanze",
     movers: "Variazioni maggiori di questo evento",
     progressMight: "Tu: {change} da {date}.",
+    progressMightToDaily: "Tu: {change} da {date}, fino all’ultimo aggiornamento giornaliero.",
     progressMedian: "Membro tipico di {tag}: {percent}.",
     rankIn: "in {tag}",
     progressEvents: "Evento (da Inizio a Fine), con le letture come punti vuoti: {dates}",

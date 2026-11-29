@@ -68,6 +68,7 @@ export const ptBR = {
     alliances: "Alianças",
     movers: "Maiores mudanças neste evento",
     progressMight: "Você: {change} desde {date}.",
+    progressMightToDaily: "Você: {change} desde {date}, até a última atualização diária.",
     progressMedian: "Membro típico de {tag}: {percent}.",
     rankIn: "em {tag}",
     progressEvents: "Evento (Início a Fim), suas leituras em pontos vazados: {dates}",

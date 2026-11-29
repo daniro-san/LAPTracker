@@ -68,6 +68,7 @@ export const vi = {
     alliances: "Liên minh",
     movers: "Thay đổi lớn nhất trong sự kiện",
     progressMight: "Bạn: {change} từ {date}.",
+    progressMightToDaily: "Bạn: {change} từ {date}, đến lần đọc hằng ngày gần nhất.",
     progressMedian: "Thành viên điển hình của {tag}: {percent}.",
     rankIn: "ở {tag}",
     progressEvents: "Sự kiện (Bắt đầu đến Kết thúc), các lần đọc là chấm rỗng: {dates}",

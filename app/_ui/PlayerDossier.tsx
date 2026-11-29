@@ -4,11 +4,12 @@
 // out.
 import { TextLink } from "@/lib/brand/components/TextLink";
 import type { Dictionary } from "@/lib/copy";
-import type {
-  PlayerHistory,
-  PlayerInAlliance,
-  PlayerProgress,
-  ProgressReading,
+import {
+  progressDays,
+  type PlayerHistory,
+  type PlayerInAlliance,
+  type PlayerProgress,
+  type ProgressReading,
 } from "@/lib/queries";
 
 import type { DossierFact } from "./DossierHead";
@@ -115,25 +116,20 @@ function rankFacts(own: PlayerInAlliance | null, copy: Dictionary): DossierFact[
   ];
 }
 
-/** Might and kills, one point per daily read's day (the newest reading of a day when the player was in two
- * rosters that day), oldest data first (`source_updated_at`, as the head and Day by day order them), with the
+/** Might and kills, one point per daily read's day (`progressDays`, as the summary above the chart), with the
  * events' Start and End readings as marks; a series with no known daily value is left out. */
 export function playerGrowth(
   readings: ProgressReading[],
   locale: string,
   copy: Dictionary,
 ): GrowthSeries[] {
-  const byDay = new Map<string, ProgressReading>();
-  for (const r of readings) if (r.day !== null) byDay.set(r.day, r);
-  const days = [...byDay].sort(
-    ([a, x], [b, y]) => x.at.getTime() - y.at.getTime() || a.localeCompare(b),
-  );
+  const days = progressDays(readings);
   const series = (key: "power" | "kills", label: string): GrowthSeries => ({
     key,
     label,
-    points: days.flatMap(([day, r]) => {
+    points: days.flatMap((r) => {
       const value = r[key];
-      return value === null ? [] : [{ day, value, at: r.at }];
+      return value === null ? [] : [{ day: r.day, value, at: r.at }];
     }),
     marks: readings.flatMap((r) => {
       const value = r[key];

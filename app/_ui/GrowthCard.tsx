@@ -70,8 +70,9 @@ export function GrowthCard({
   hrefOf: (r: GrowthRange) => string;
   clock: Clock;
   copy: Dictionary;
-  /** A line above the charts. */
-  lead?: ReactNode;
+  /** A line above the charts, told whether the first chart's change line stops before its newest reading (an
+   * event's), as that line says. */
+  lead?: (toDaily: boolean) => ReactNode;
   /** Event windows, from Start to End, marked on every chart. */
   bands?: { from: Date; to: Date }[];
   /** A line under the first chart, from the windows drawn on it, each with its own Start and End. */
@@ -82,9 +83,20 @@ export function GrowthCard({
     // From the first daily read on, so the chart starts where its change line does.
     const from = points[0]?.at?.getTime() ?? Infinity;
     const marks = (s.marks ?? []).filter((m) => m.at.getTime() >= from);
-    return { ...s, points, marks };
+    // One list for the accessible name, the readout, its steps and links, and the change line's end.
+    const readings: ChartPoint[] = [
+      ...points.map((p) => {
+        const day = dayDate(p.day);
+        return { at: p.at ?? day, day, value: p.value };
+      }),
+      ...marks.map((m) => ({ ...m, mark: true })),
+    ].sort((a, b) => a.at.getTime() - b.at.getTime());
+    // The line joins daily reads only (D158 rule 4): when an event's reading is the newest, the change line
+    // (and the lead, for the first chart) says it ends before it.
+    return { ...s, points, marks, readings, toDaily: readings.at(-1)?.mark === true };
   });
   const enough = shown.every((s) => s.points.length >= 2);
+  const leadText = lead?.(shown[0]?.toDaily ?? false);
   return (
     <section className="mt-8">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -95,26 +107,18 @@ export function GrowthCard({
         <p className="text-sm text-ink/70">{copy.ledger.progressEmpty}</p>
       ) : (
         <div className="drawn-card p-3">
-          {lead && <p className="mb-3">{lead}</p>}
+          {leadText && <p className="mb-3">{leadText}</p>}
           {shown.map((s, i) => {
-            // One list for the accessible name, the readout, its steps and links, and the change line's end.
-            const readings: ChartPoint[] = [
-              ...s.points.map((p) => {
-                const day = dayDate(p.day);
-                return { at: p.at ?? day, day, value: p.value };
-              }),
-              ...s.marks.map((m) => ({ ...m, mark: true })),
-            ].sort((a, b) => a.at.getTime() - b.at.getTime());
-            // The line joins daily reads only (D158 rule 4): when an event's reading is the newest, the change
-            // line says it ends before it.
+            const { readings } = s;
             const change = changeLine(s.points, s.format, copy);
             const line =
-              change && readings.at(-1)?.mark
-                ? fill(copy.alliancePage.toDaily, { line: change })
-                : change;
-            // A window that began before the first reading is drawn from that reading on, open there.
+              change && s.toDaily ? fill(copy.alliancePage.toDaily, { line: change }) : change;
+            // A window that began before the first reading is drawn from that reading on, open there. A window
+            // is drawn, and noted, only with its dots: its Start and End on the chart each need a value.
             const start = (readings[0] as ChartPoint).at;
-            const drawn = bands.filter((b) => b.to >= start);
+            const dot = (d: Date) =>
+              d < start || s.marks.some((m) => m.at.getTime() === d.getTime());
+            const drawn = bands.filter((b) => b.to >= start && dot(b.from) && dot(b.to));
             return (
               <div key={s.key} className={i > 0 ? "mt-4" : undefined}>
                 <h3 className={LABEL}>{s.label}</h3>

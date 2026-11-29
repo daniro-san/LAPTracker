@@ -68,6 +68,7 @@ export const th = {
     alliances: "พันธมิตร",
     movers: "การเปลี่ยนแปลงมากที่สุดในกิจกรรมนี้",
     progressMight: "คุณ: {change} ตั้งแต่ {date}",
+    progressMightToDaily: "คุณ: {change} ตั้งแต่ {date} ถึงการอัปเดตรายวันล่าสุด",
     progressMedian: "สมาชิกทั่วไปของ {tag}: {percent}",
     rankIn: "ใน {tag}",
     progressEvents: "กิจกรรม (เริ่ม ถึง สิ้นสุด) การอ่านเป็นจุดกลวง: {dates}",

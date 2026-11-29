@@ -68,6 +68,7 @@ export const pl = {
     alliances: "Sojusze",
     movers: "Największe zmiany w tym wydarzeniu",
     progressMight: "Ty: {change} od {date}.",
+    progressMightToDaily: "Ty: {change} od {date}, do ostatniej aktualizacji dziennej.",
     progressMedian: "Typowy członek {tag}: {percent}.",
     rankIn: "w {tag}",
     progressEvents: "Wydarzenie (od Początku do Końca), jego odczyty jako puste kropki: {dates}",

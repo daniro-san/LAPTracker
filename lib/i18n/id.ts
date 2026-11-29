@@ -69,6 +69,7 @@ export const idID = {
     alliances: "Aliansi",
     movers: "Perubahan terbesar di event ini",
     progressMight: "Kamu: {change} sejak {date}.",
+    progressMightToDaily: "Kamu: {change} sejak {date}, sampai pembacaan harian terakhir.",
     progressMedian: "Anggota khas {tag}: {percent}.",
     rankIn: "di {tag}",
     progressEvents: "Event (Awal ke Akhir), pembacaannya sebagai titik kosong: {dates}",

@@ -69,6 +69,7 @@ export const ko = {
     alliances: "연맹",
     movers: "이번 이벤트의 가장 큰 변화",
     progressMight: "내 변화: {date} 이후 {change}.",
+    progressMightToDaily: "내 변화: {date} 이후 {change}, 마지막 일일 업데이트까지.",
     progressMedian: "{tag} 전형적인 멤버: {percent}.",
     rankIn: "{tag} 소속",
     progressEvents: "이벤트 (시작~종료), 그 기록은 빈 점으로 표시: {dates}",

@@ -68,6 +68,7 @@ export const ru = {
     alliances: "Альянсы",
     movers: "Крупнейшие изменения в событии",
     progressMight: "Вы: {change} с {date}.",
+    progressMightToDaily: "Вы: {change} с {date}, до последнего ежедневного обновления.",
     progressMedian: "Типичный участник {tag}: {percent}.",
     rankIn: "в {tag}",
     progressEvents: "Событие (Начало – Конец), его чтения пустыми точками: {dates}",

@@ -1,5 +1,5 @@
 // What the player page's growth card (issue 824) keeps of "Daily progress" (issue 270): the summary line
-// (the might change over the last 7 days next to the alliance's median member), the events' Start-to-End
+// (the might change over the chart's daily reads next to the alliance's median member), the events' Start-to-End
 // windows with their readings as hollow dots, and the note under the might chart. `Kind` names a reading in
 // the day by day.
 import type { Dictionary } from "@/lib/copy";
@@ -7,22 +7,39 @@ import type { PlayerProgress as Progress, ProgressReading } from "@/lib/queries"
 import { fill } from "@/lib/words";
 
 import { EventLabel } from "./EventLabel";
-import { allianceLabel, compact, percent, percentText, signOf, type Clock } from "./format";
+import {
+  allianceLabel,
+  compact,
+  dayDate,
+  percent,
+  percentText,
+  signOf,
+  type Clock,
+} from "./format";
+import type { GrowthRange } from "./growth";
 
 const MUTED = "text-ink/70";
 
-/** `You: +4.1% since Nov 9. Typical [OGs] member: +3.2%.` */
-export function summaryText(p: Progress, clock: Clock, locale: string, copy: Dictionary) {
-  const s = p.summary;
+/** `You: +4.1% since Nov 9. Typical [OGs] member: +3.2%.`: from the might chart's first daily read in `range`
+ * to its last, the change line's readings, dated as the chart dates them (its server day). With `toDaily`, the
+ * chart's newest reading is an event's, after that last daily read, and the sentence says so, as the change
+ * line does. */
+export function summaryText(
+  p: Progress,
+  range: GrowthRange,
+  toDaily: boolean,
+  clock: Clock,
+  locale: string,
+  copy: Dictionary,
+) {
+  const s = p.summary[range];
   if (!s) return null;
   const pct = percent(s.power, s.from.power);
   const change =
     pct === null ? `${signOf(s.power)}${compact(s.power, locale)}` : percentText(pct, locale);
+  const words = toDaily ? copy.ledger.progressMightToDaily : copy.ledger.progressMight;
   // A short date can end with a full stop ("24. Okt."): the sentence's own full stop would double it.
-  const might = fill(copy.ledger.progressMight, { change, date: clock.day(s.from.at) }).replace(
-    /\.\.$/,
-    ".",
-  );
+  const might = fill(words, { change, date: clock.day(dayDate(s.from.day)) }).replace(/\.\.$/, ".");
   // No tag to name the alliance by: the sentence would read "Typical  member: …", so it is left out.
   const median =
     s.alliance?.tag &&

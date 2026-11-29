@@ -68,6 +68,8 @@ export const fr = {
     alliances: "Alliances",
     movers: "Plus fortes évolutions de l’événement",
     progressMight: "Vous : {change} depuis {date}.",
+    progressMightToDaily:
+      "Vous : {change} depuis {date}, jusqu’à la dernière mise à jour quotidienne.",
     progressMedian: "Membre du milieu de {tag} : {percent}.",
     rankIn: "dans {tag}",
     progressEvents: "Événement (Début à Fin), ses relevés en points creux : {dates}",

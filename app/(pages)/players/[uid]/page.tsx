@@ -266,6 +266,7 @@ export default async function PlayerPage({
   const { alliance } = playerNewest(data);
   const growth = playerGrowth(progress.readings, locale, copy);
   const bands = bandsOf(progress.readings);
+  const range = rangeOf(sp.range);
   const through = await throughOf(data, sp, clock);
   return (
     <>
@@ -297,11 +298,11 @@ export default async function PlayerPage({
         {growth.length > 0 && (
           <GrowthCard
             series={growth}
-            range={rangeOf(sp.range)}
+            range={range}
             hrefOf={(r) => `/players/${uid}?range=${r}d`}
             clock={clock}
             copy={copy}
-            lead={summaryText(progress, clock, locale, copy)}
+            lead={(toDaily) => summaryText(progress, range, toDaily, clock, locale, copy)}
             bands={bands}
             note={(drawn) => <EventNote bands={drawn} clock={clock} copy={copy} />}
           />

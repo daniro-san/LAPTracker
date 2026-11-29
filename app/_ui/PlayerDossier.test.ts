@@ -63,8 +63,10 @@ const reading = (day: string, over: Partial<ProgressReading> = {}): ProgressRead
   ...over,
 });
 
+const NO_SUMMARY = { 7: null, 30: null, 90: null };
+
 /** An event's reading of data from `at`. */
-const eventReading = (phase: "before" | "after", at: string, power: number, id = 1) =>
+const eventReading = (phase: "before" | "after", at: string, power: number | null, id = 1) =>
   reading("2026-11-28", {
     at: new Date(at),
     day: null,
@@ -73,7 +75,7 @@ const eventReading = (phase: "before" | "after", at: string, power: number, id =
   });
 
 /** The might chart as the page draws it, and its texts: the accessible name, the newest reading's line, the
- * change line and the dates its event note lists. */
+ * change line, the dates its event note lists and what the lead above it was told (`toDaily`). */
 function mightChart(list: ProgressReading[], range: GrowthRange) {
   const readings = [...list].sort((a, b) => a.at.getTime() - b.at.getTime());
   // A viewer's own clock at UTC, where data from 23:31 ST is already the next date.
@@ -87,6 +89,7 @@ function mightChart(list: ProgressReading[], range: GrowthRange) {
       copy: en,
       bands: bandsOf(readings),
       note: (drawn) => createElement(EventNote, { bands: drawn, clock, copy: en }),
+      lead: (toDaily) => `lead toDaily=${toDaily}`,
     }),
   );
   return {
@@ -95,6 +98,7 @@ function mightChart(list: ProgressReading[], range: GrowthRange) {
     newest: textOf(/<p aria-live[^>]*>.*?<\/p>/.exec(html)?.[0] ?? ""),
     change: textOf(/<\/h3>(<p .*?<\/p>)/.exec(html)?.[1] ?? ""),
     noted: /hollow dots: ([^<]*)</.exec(html)?.[1]?.replace(/\u00a0/g, " "),
+    lead: /lead toDaily=(\w+)/.exec(html)?.[1],
   };
 }
 
@@ -106,7 +110,7 @@ const HOLLOW = /d="([^"]*)" stroke="currentColor" stroke-width="7"/;
 
 const head = (r: PlayerInAlliance | null, newest: ProgressReading | undefined, h = history) => {
   const readings = newest ? [newest] : [];
-  const shown = playerNewest({ history: h, progress: { readings, summary: null }, read: r });
+  const shown = playerNewest({ history: h, progress: { readings, summary: NO_SUMMARY }, read: r });
   const facts = playerFacts({ read: r, newest: shown, history: h, copy: en });
   return renderToStaticMarkup(createElement(DossierHead, { picture: null, title: "Nana", facts }));
 };
@@ -150,7 +154,7 @@ describe("the player's link preview", () => {
       // The newest event sighting is the End's.
       const player = {
         history: { ...history, current: { ...history.current, ...end } },
-        progress: { readings, summary: null },
+        progress: { readings, summary: NO_SUMMARY },
         read,
       };
       const card = playerCard(player, en, "en");
@@ -311,6 +315,45 @@ describe("playerGrowth", () => {
     ];
     expect(mightChart(readings, 7).noted).toBe("Nov 28");
     expect(mightChart(readings, 30).noted).toBe("Nov 14, Nov 28");
+  });
+
+  it("draws and notes no event whose Start or End on the chart has no value, so none is noted without its dots (issue 969)", () => {
+    const daily = ["2026-11-27", "2026-11-28", "2026-11-29"].map((day) =>
+      reading(day, { at: new Date(`${addDays(day, 1)}T01:31:00Z`) }),
+    );
+    for (const [start, end] of [
+      [null, null],
+      [90, null],
+      [null, 80],
+    ] as const) {
+      const { html, noted } = mightChart(
+        [
+          ...daily,
+          eventReading("before", "2026-11-28T12:00:00Z", start),
+          eventReading("after", "2026-11-28T16:00:00Z", end),
+        ],
+        7,
+      );
+      expect([start, end, noted, html.includes("left:calc(")]).toEqual([
+        start,
+        end,
+        undefined,
+        false,
+      ]);
+    }
+  });
+
+  it("tells the lead above the chart that the change line stops before an event reading, as the line says (issue 969)", () => {
+    const daily = ["2026-11-27", "2026-11-28"].map((day) =>
+      reading(day, { at: new Date(`${addDays(day, 1)}T01:31:00Z`) }),
+    );
+    const end = eventReading("after", "2026-11-29T16:00:00Z", 80);
+    const after = mightChart([...daily, end], 7);
+    expect([after.lead, after.change]).toEqual([
+      "true",
+      "No change over 1 day, up to the last daily update",
+    ]);
+    expect(mightChart(daily, 7).lead).toBe("false");
   });
 
   it("orders the daily reads by their data's time, then by their days when it is the same", () => {

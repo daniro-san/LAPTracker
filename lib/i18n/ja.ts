@@ -68,6 +68,7 @@ export const ja = {
     alliances: "同盟",
     movers: "このイベントの最も大きな変化",
     progressMight: "あなた：{date} から {change}。",
+    progressMightToDaily: "あなた：{date} から {change}、直近の毎日の更新まで。",
     progressMedian: "{tag} の典型的なメンバー：{percent}。",
     rankIn: "{tag} 所属",
     progressEvents: "イベント（開始から終了）、その読み取りは白丸：{dates}",
