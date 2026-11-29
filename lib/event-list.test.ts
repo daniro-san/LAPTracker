@@ -115,6 +115,17 @@ describe("an event's alliance list", () => {
     expect(await listOf(db, r.event.id)).toEqual(ROUND_IDS);
   });
 
+  it("is never set by a later window's Start or by a sample: with no list they fail and make no read", async () => {
+    const r = await newRound(db);
+
+    const second = await runSnapshot(r.event.id, "before", depsOf(db, r), { window: 2 });
+    const sample = await runSample(r.event.id, later(15), depsOf(db, r));
+
+    expect([second.status, sample.status]).toEqual(["failed", "failed"]);
+    expect(r.v1.calls).toEqual([]);
+    expect(await listOf(db, r.event.id)).toEqual([]);
+  });
+
   it("is not asked of the board again: a Start's re-run reads it once, as its cross-check, even with an empty tracked set", async () => {
     const r = await newRound(db);
     await runSnapshot(r.event.id, "before", depsOf(db, r));

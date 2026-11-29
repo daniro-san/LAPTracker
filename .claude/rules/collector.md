@@ -13,7 +13,7 @@ A change in these files ships with a test in the same commit. No exceptions; rev
 Invariants (docs/IMPLEMENTATION_PLAN.md §3.4, §3.7, Phase 3, "Logging guarantees"). Reference each by name in a comment next to the code that enforces it, e.g. `// INVARIANT budget.reserve-for-after`.
 
 - [ ] Alliances are addressed by `union_id`, never by tag. Members by `uid`.
-- [ ] The first BEFORE run with a list copies it onto the event; every later run, BEFORE re-runs included, uses `events.alliance_ids`, which never changes once set (`event.list-written-once`).
+- [ ] The first window 1 BEFORE that gets a non-empty list sets it on the event; every later run, BEFORE re-runs included, uses `events.alliance_ids`, which never changes once set (`event.list-written-once`).
 - [ ] Before a run: one `/v1/quota` call; abort unless `remaining >= requiredQuota(n)` (lib/budget.ts).
 - [ ] `is_fresh = now - source_updated_at <= 20 min`. `now` is passed in (`Deps.now`); no `Date.now()` in lib/compute.ts.
 - [ ] Any row with `is_fresh = false` makes the snapshot `partial`, never `complete`.
