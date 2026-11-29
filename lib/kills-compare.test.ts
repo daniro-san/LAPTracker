@@ -243,7 +243,7 @@ describe("the comparison finds every kind of difference", () => {
     expect(compareAnswers(sides.answer, sides.result, sides.totals)).toEqual({});
     const { answer, result, totals } = { ...sides, ...change(sides) };
     const found = compareAnswers(answer, result, totals);
-    expect(found[code]).toBeGreaterThan(0);
+    expect(found[code] ?? 0).toBeGreaterThan(0);
     // Codes and counts only: the changed value, and any name, stays out.
     expect(JSON.stringify(found)).not.toMatch(/987654|Member/);
   });
@@ -289,6 +289,7 @@ describe("the comparison of readings", () => {
 
   it.each(cases)("finds %s", (code, change) => {
     expect(compareReadings(scope, info, 1)).toEqual({});
-    expect(compareReadings(scope, { ...info, ...change }, 1)[code]).toBeGreaterThan(0);
+    const found = compareReadings(scope, { ...info, ...change }, 1);
+    expect(found[code] ?? 0).toBeGreaterThan(0);
   });
 });
