@@ -9,7 +9,11 @@ import { LineChart, type ChartPoint } from "./LineChart";
 const DAY = 86_400_000;
 const T0 = Date.parse("2026-11-09T08:01:00Z");
 
-const render = (points: ChartPoint[], bands: { from: Date; to: Date }[] = []) =>
+const render = (
+  points: ChartPoint[],
+  bands: { from: Date; to: Date }[] = [],
+  readout?: { id: string },
+) =>
   renderToStaticMarkup(
     createElement(LineChart, {
       points,
@@ -19,6 +23,7 @@ const render = (points: ChartPoint[], bands: { from: Date; to: Date }[] = []) =>
       date: (d: Date) => d.toISOString().slice(5, 10),
       time: (d: Date) => d.toISOString().slice(11, 16),
       copy: en,
+      ...(readout && { readout }),
     }),
   );
 const series = (values: number[], gap = DAY): ChartPoint[] =>
@@ -90,6 +95,20 @@ describe("LineChart (D68)", () => {
     const same = render(series([100, 110], 3_600_000));
     expect(same).toContain(">11-09, 08:01<");
     expect(same).toContain(">11-09, 09:01<");
+  });
+
+  it("names a daily read by its own day and never with a time, even when the chart is one day", () => {
+    const page = render(
+      [
+        { at: new Date("2026-11-28T12:00:00Z"), value: 40, mark: true }, // Sat 10:00 ST, the Start
+        // Sat 23:31 ST, the next date in UTC.
+        { at: new Date("2026-11-29T01:31:00Z"), day: new Date("2026-11-28T12:00:00Z"), value: 41 },
+      ],
+      [],
+      { id: "might" },
+    );
+    expect(page).toContain('aria-label="Might: 40M on 11-28, 12:00, 41M on 11-28"');
+    expect(page).toContain('<span class="font-semibold">11-28</span> · 41M');
   });
 
   it("marks an event at least 6 px wide, and a wide event as a tick at each end", () => {

@@ -296,7 +296,7 @@ export default async function PlayerPage({
             copy={copy}
             lead={summaryText(progress, clock, locale, copy)}
             bands={bands}
-            note={<EventNote bands={bands} clock={clock} copy={copy} />}
+            note={(drawn) => <EventNote bands={drawn} clock={clock} copy={copy} />}
           />
         )}
         <History
