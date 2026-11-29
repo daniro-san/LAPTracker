@@ -1,80 +1,99 @@
-# fix/954-window-gap: no figure counts the time between two event windows (#954)
+# fix/954-window-gap: no figure counts the time between two event windows (#954, PR #957)
 
 ## Built
 
-Each window is worked out from its own readings, and the windows are added up (D160). In the tests, each member gains 7 kills in window 1, 1,000 between the windows and 70 in window 2.
+Each window is worked out from its own readings, and the windows are added up (D160). Everything here applies only to events with several windows. Events with one window keep every figure and text.
 
-| View                                         | On dev (two windows)                                                                                         | Now                                                                                                           |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| Live standings, kills total, top three       | 2,094 kills and +24.1M might at 14:45 (right: 104 and −208); between windows, stops at window 1's last sample | window 1's result, plus window 2 so far (`changeTo`, `lib/live.ts`); between windows, window 1's After − Before |
-| Busiest share, fight clock, compare's pulse shares | divided by the total with the gap (300 / 3,351)                                                         | the same total as the standings (300 / 385)                                                                    |
-| Server pulse                                 | right for a gap of two cadences or more, but not for a shorter gap                                           | never compares readings of two windows                                                                         |
-| War turnout so far                           | 2,074 at 14:45 (right: 74); between windows, stops at window 1's last sample                                 | the rule for turnout at the End; a window's After is also a reading                                             |
-| Alliance page, ± Might and ± Kills           | 1,077 (right: 77)                                                                                            | less each member's change between windows (`memberGap`)                                                        |
-| "Through the event"                          | +1,014 from 02:30 to 14:30; a "no reading" line could cross the gap                                          | +10 since window 2's Before (14:15); no step or line crosses windows                                           |
-| The `*` split ("Without them")               | −3,193 on a +224 total                                                                                       | worked out per window; no split when nobody joined or left in a window                                         |
-| Movers' percent (page, Discord End text)     | base 7,707, the Start plus the gap                                                                           | base 2,300, the real Start                                                                                     |
+**First part (reviewed at `bb5b801a`).** On dev, these views counted the time between windows: live standings with the kills total and the busiest share, the fight clock, War turnout so far, ± Might and ± Kills on the alliance page, "Through the event", the `*` split and the base of Movers' percent.
 
-The standings, "Through the event" and the member list (every order) show Kills by time's existing sentence, "This range covers {n} event windows; the time between them is not counted." No new text or translations. No figure is hidden.
+**After the review (items 2–5) and the #951 agent's case:**
+
+| Item | Before | Now |
+| --- | --- | --- |
+| 2. Unknown kills | Not sent at window 2's Before: 1,101,470 at the End. At window 1's After: −1,099,830. At both: 1,320 | 310, 170 and 160, the same in the standings, ledger and turnout. In each window, a member with unknown kills at either reading used has no known gain there. Member figures add up the windows with a known gain, or show "—" |
+| 3. Shares | An alliance with no total was in the busiest 30 minutes and the shares (100%, slots up to about 203%) | It is in no bar, interval split, busiest span or share on the event page, fight clock and compare pulse (the same case: 18.75%). The page names those left out, or gives their number (`ledger.noTotal`, 17 languages). When no alliance has a total, the pages say that, not "too few readings" or "no readings" |
+| 4. `*` split | Counts were Start to End, amounts per window: 4 people beside 1 person's kills | Both count the same joins and leaves, window by window, and the lines open no list. "Without them" is the standings' figure for the same readings. The plain `*` and "members left" count people who left inside a window |
+| 5. "Stale" | Shown when the Start and the latest reading were both fresh | `killsRange.gap` |
+| Window 1's End missing (#951 agent) | dev: "During the event" showed 2,154 kills per alliance, gap included | `bb5b801a` already handled it. Between windows: the known part (6 kills) at its real time (02:30). In window 2 and at the End: "—" |
+
+### Every reader and where its total comes from
+
+| Readers | Source | Null rule now |
+| --- | --- | --- |
+| Ledger, event link card, alliance Movers, compare's alliances, the End's Discord text and picture | `getEventDetail`, stored totals through `windowedStart` | `unknownKills` corrects the totals of the rows between windows; they are used only for changes and never shown |
+| Alliance summary and its link card | `getAllianceDetail`, the same way | the same |
+| Alliance history | `allianceHistory`, the same way | the same |
+| Member Movers, compare's members, compare one player, player history, Me's kills thanks | `windowedStart`, which keeps each window's kills in `windowKills` | `delta`, with `knownKills` (Me calls `knownKills` itself; KvKs only) |
+| Member list (± Kills and its order), War turnout (so far, End, Discord text and picture), Kills by time | each member's kills at each window's readings | `knownKills`, with a window's readings from `memberGap` (the list and turnout) or `innerKills` (Kills by time) |
+| Live standings, kills total, pulse, fight clock, compare pulse | `memberGains` and `pulseOf` | in SQL, when `event_windows` has several rows |
+| Kill share vs might share | `stayedGains`, per window | in SQL, from `event_windows` |
+| `*` split | `rosterChanges`, per window | a joiner unknown at the first reading counts all their kills at the After as brought in; unknown at the After, they brought 0 |
+| "Through the event" | one change per step | unknown gives "—", as before |
+| KvK matchup, recap, debrief, desk map, Insights, Follow-up | KvKs only, one window | no change |
+| Ranks, level, members, joined and left, "since the previous event", daily history, the API | no event kills total | no change |
+
+Live views use the configured windows. Views of an event with an End use the End's window number, which is more than 1 only with several windows. `event_windows` decides that when the End is stored. Two shared places, `delta` with `knownKills` and `unknownKills`, cover most final readers, so this was not a large change.
 
 ## Decisions
 
-- D160 and D69 each have an amendment dated 2026-11-28. D160 no longer says the "so far" figures include the gap. There is no new rule.
-- A window's finished After is a reading for the standings and turnout. Without it, the total between windows would not be window 1's result.
-- The standings add each window's own members, so someone who leaves between windows keeps their window 1 kills in the total. #945 adds up the newest reading's members instead, and would drop them. War turnout keeps the End's rule (in the Start and the newest reading).
-- If a Before or After that the sum needs is missing, the alliance shows "—" in the later window, never the gap. If it has not been read in that window, its earlier result stays, with its time.
-- The readings between windows are still never lines in "Through the event". Window 2's Before is only where its first step starts.
+- D15 has a narrow amendment dated 2026-11-28, for events configured with several windows, until D173. It is based on the owner's answer on #929 ("unknown kills at either reading never count as a gain, on any page"). War turnout counts members with a known gain in at least one window, so a member whose kills are always null is not in its count. The D160 and D69 amendments of this branch were corrected.
+- "Counted as 0" is not shown in these events. The text stays in every language because events with one window still use it.
+- A window's finished After is a reading for the standings and turnout. The total between windows is then window 1's result, and it keeps the gains of people who leave later.
+- An alliance with no total is left out of the whole pulse, not only its shares, so the bars, busiest span and splits cover the same alliances.
 
 ## Deviations
 
-- The `*` split and Movers' percent are figures at the End, not live ones. They counted the gap, so they are fixed here.
-- The `*` split's counts and links stay Start to End, but its amounts are per window. If one side has an amount and nobody counted, no split is shown. If both have values, an amount can include someone who is not in the count, such as a person who joined in one window and left before the next.
-- The branch was rebased onto #955, which merged during the work. The two share no files.
+- The `*` split, the plain `*` and Movers' percent are figures at the End. They were wrong for the same reason, so they are fixed here.
+- The one new text was translated in this session, following the translator's rules and each file's own words, and then stamped. The skill uses one agent per language; none was started, so no one else has checked the translations. Only German was seen on a page.
+- `lib/compute.test.ts`, a D160 property test: the old test said that unknown kills in any window make the whole change null. The D15 amendment replaces that rule, so the test now checks the new one, worked out without `knownKills`, on the same random inputs.
 
 ## Verified
 
-- **Tests:** `app/_ui/window-gap.test.ts` (24 tests) and one in `lib/live.test.ts`, with the real readers on PGlite. On dev's code, 23 of these 25 fail. The other two pass there: "during window 1" (no gap yet) and the split with nobody counted, which dev never showed. After that run, three tests were made stronger; those versions were not run on dev's code. The last sample and an End with the same data agree for might, kills and turnout.
-- **Broken on purpose, on the final code:** 29 changes, 28 caught. The other ("pairs only from the rows that exist") gives the same results, because an empty pair is still added after the stored rows. Its stronger form, without that pair, is caught. In the first run, three real gaps in the tests also survived (the fight clock between windows, the ± Kills order, and a joiner's first reading). Tests for them were added. The notes' place on the page has no test; it was checked in screenshots.
-- **One window:** 400 generated events with seeds 1 to 400 (200 live, 200 with an End), with joins, leaves, switches, null, stale, failed and missing rows, missing or running samples, and some early Ends. Every compared output is the same as dev's, except for the new internal `windows` field in the progress, which is always 1. Compared: progress at six times, fight clock, event page reads, ledger, the Discord gains, alliance totals, member list, player timeline and history, alliance history and Kills by time. The final run was on the final source, before the rebase. The comparison did not draw pages or pictures or send Discord messages, and did not cover compare or the desk.
-- **Cost:** Postgres 18, 20 alliances × 100 members, one window, 15 samples, 38 alternating runs: `memberGains` 23.2 → 24.7 ms live and 23.3 → 23.8 ms ended, on a cache miss, with the same plan steps. Earlier medians on the busy computer were noisier; this comparison repeated only `memberGains`. Other changed one-window queries took under 0.5 ms before and after. With two windows, `memberGains` went from about 7 to 10 ms. War turnout so far also reads the snapshot ids between windows and, in window 2, their members (4,000 rows, 0.9 ms). The member list reads its End members' rows (200 rows, 0.1 ms). The split runs its query once for Start to End and once per window; the split's query was not timed. The timed SQL was a hand-written copy with fewer columns, and turnout's other changed query was not timed. Cache keys and lifetimes did not change.
-- **Pages:** a production build with invented data at 360 px, light and dark: event page (live and ended), alliance page, "Through the event" and fight clock. No page scrolls sideways. Six screenshots were looked at: the live standings in both themes, the member list (± Might light, ± Kills dark) and "Through the event" (live light, ended dark). The rest were checked by their text (light only) and their width.
-- **Checks:** `pnpm vitest related --run` passed before the rebase (1,470 tests, 1 skipped). After it, `pnpm check` passed first time (2,536 tests, 4 skipped, plus drift and i18n). Only this handoff was added afterwards. The e2e suite was not run.
+- **Reviewer's cases:** running their `cases.spec.ts` before these fixes gave exactly their saved results, so their findings are correct. Afterwards, the null, share and split cases give the figures above. "Without them" now equals the standings: 352, 322 and 170.
+- **Model:** their independent model, changed only in a temporary copy to the new null rule and limited to two windows, found no differences in 200 live and 200 final events, half with nulls. It checks 465 standings, 200 turnouts, 751 pulse parts, 291 shares, 600 ledger rows (also in compare and history), 540 splits, 268 "Without them" figures, 793 Movers, 436 End turnouts and 1,853 member changes. In 2 live events without nulls, the pulse's kills still add up to more than the total. The cause was not traced. One possible cause is that someone who gains kills and then leaves is in the bars but not in the newest reading, as with one window (D69).
+- **Missing readings:** window 1's End or window 2's Before was never taken, failed, stale or running, for one alliance or both (a reading never taken is missing for both). With the four complete states, this is 60 states, live and final, in the main readers. No figure the size of the gap appears at `bb5b801a` or now (30 states on dev). A running reading counts for the alliances it has already read.
+- **Tests:** `app/_ui/window-rules.test.ts` (19), `app/_ui/window-gap.test.ts` (24) and one in `ComparePulse.test.ts`. Run on `bb5b801a`'s code, 14 of the 45 tests in these files failed, including tests for items 2–5. Item 5 is checked in the same page test as item 3's note. The missing-End, stale Before and running After tests pass there, because that code was already right. Putting the dev error back for standings (22 failures), turnout and the timeline, and four other errors, shows that the tests catch a missing boundary or crossed window. A stale Before and a running After are also caught. After that run, three tests got more checks and one new test was added; these were not run on `bb5b801a`'s code.
+- **Broken on purpose:** 36 changes (9 for the missing End and the unprotected cases, 27 for items 2–5), each put back and checked by hash. 35 were caught at first. The other, counting the split Start to End, survived because the test had two people on both sides. The changed test catches it. The changes of the first part were not run again.
+- **One window:** in the reviewer's comparison (160 events), all 739,721 values are the same as their saved dev results, except `windows`, which is always 1. In the 400 seeded events (200 live, 200 with an End), every compared output is the same too. These ran before the last spacing change. Their dev results are from before #948, a desk change.
+- **Cost,** 20 alliances × 100 members, with the reviewer's test on PGlite (three runs of each version, one at a time). Each range is the lowest and highest of the three run medians:
 
-### Views that were already right
+  | Two windows, ended | `bb5b801a` | Now |
+  | --- | --- | --- |
+  | Event page | 17 queries, 16,248 rows, 95–256 ms | 18 queries, 16,248 rows, 101–227 ms |
+  | Progress rows | 2 queries, 321 rows, 24–47 ms | 2 queries, 321 rows, 27–61 ms |
+  | Alliance page detail | 4 queries, 404 rows, 3–12 ms | 5 queries, 404 rows, 6–14 ms |
+  | Alliance history | 3 queries, 244 rows, 2–10 ms | 4 queries, 244 rows, 4–13 ms |
 
-| View | Why |
-| --- | --- |
-| Ledger totals, alliance totals and link cards, alliance Movers' change, the End's Discord text and picture | use `windowedStart` |
-| Member Movers' change, compare (alliance, member and player), player and alliance history | use `windowedStart` |
-| War turnout at the End | leaves out what changed between windows |
-| Kill share | pairs each window's Before with its After |
-| Kills by time | subtracts the rows between windows |
-| Public API | returns stored readings, not changes, and leaves out the rows between windows |
-| Level, ranks, member counts, who joined or left | Start to End, as D160 says |
-| Member history, daily progress, "since the previous event" | compare two readings, not an event's windows |
-| KvK recap, debrief, desk map, Insights, Follow-up, Me and the board's own page | KvKs only (`isKvkDay`), each with one window; Me's kills also use `windowedStart` |
-| KvK matchup | opponents can be saved only for a KvK |
-| Desk Members' kills reason | off (`KVK_REASON_ON`), so its Start and End kills are not read |
-| `eventSamples` | nothing in the app uses it |
-
-These come from reading the code. The test harness also ran the ledger, Movers, turnout at the End, kill share, player and alliance history and Kills by time. Compare, pictures, Discord messages, the API and the desk were not run with two windows.
+  With two live windows, the event page has 14 queries and 6,110 rows (13 and 6,108 before). Any event without an End, also with one window, has one small query more, for turnout's configured windows. The computer was busy, so these times overlap. On Postgres 18, in 38 alternating runs of each version, `memberGains` took 41 → 38 ms (live) and 43 → 37 ms (ended) with two windows. With one window, it took 109 → 132 ms and 91 → 108 ms, about 20% more, under load and only on a cache miss. `unknownKills` took 2–3 ms, or under 1 ms for one alliance. These were hand-written copies of the queries. Cache keys and lifetimes did not change.
+- **Pages:** a production build with invented data at 360 px, light and dark, with Next's data cache cleared before the last complete set: 13 views in both themes, including an alliance with no total, a missing End for everyone, the fight clock, compare and German. None scrolls sideways. Five screenshots were looked at. The last spacing change was rebuilt, and that page was looked at in light only. The `*` split was not checked on a page.
+- **Checks:** `pnpm vitest related --run` passed (1,838 tests, 1 skipped). The first `pnpm check` failed only on the D160 property test above. The related tests had passed because their random inputs did not reach that case. The new test also passed with the failing input and 200,000 random ones, in a temporary copy. This was the first fix round. The second `pnpm check` passed (2,561 tests, 4 skipped, plus drift and i18n); after it, only this line and one number in this handoff changed. The e2e suite was not run.
 
 ## Open issues
 
-- **PR C (feat/929-kills-calculation)** merges without a text conflict, but its proof copies the old live rules. In `scripts/kills-proof.sql`, `live_members` and `live_shown` read "an event's Start, then its samples, whatever their window", and `live`, `live_turnout` and `step` use them. `lib/kills-proof.test.ts` compares them with `progressRows` and `memberTurnoutSoFar`, also for two windows. From reading the code, its two-window live cases are expected to fail after both are merged; this was not run. The SQL and its causes need this rule before PR C merges.
-- **#945** (GitHub's version, `a3a08796`) has conflicts in 15 files: the alliance and player pages, `EventMembers`, `MembersExplorer`, `PlayerThroughEvent`, `member-views`, `lib/live.ts`, `lib/queries/{alliances,live,player-event,turnout,windows}.ts`, D160, D69 and `docs/DESIGN.md` (that one is not from this PR). Keep this PR's per-window sums when resolving them, not #945's `memberGains`, `gapsBefore` or `memberGaps`. Files that merge without conflicts, such as `movers.ts` and `event-page.ts`, also need checking: Movers so far should use the real Start for its percent. #945's newer local commits were not checked.
-- **#936** has no text conflicts with this PR. They were not tested together.
-- An unknown kills figure between windows counts as 0 in War turnout and the ± Kills order (D15), as it did at the End. If it is missing only in window 2's Before, it can add the member's kills so far. #929 replaces this rule.
-- If window 1 has no samples, the event page shows no standings until the event's first sample, as on dev. War turnout shows window 1's result once its After is stored.
-- "Through the event" does not show the step from a window's last sample to its After. While the event runs, someone who switched alliances between windows reads "no reading" in window 2, because samples are read only for the alliances of their Start or End, as on dev.
+- **Item 1** (late admin re-runs, `app/api/snapshot/route.ts` and `lib/run.ts`) belongs to the #951 agent. It needs its own fix before 12/05, and this branch does not change those files.
+- **#945 must keep this PR's `changeTo`, `memberGains` and `readings`.**
+  - `changeTo` adds up each window's members. #945 adds up only the newest reading's members, so someone who leaves between windows loses their window 1 kills.
+  - `memberGains` also has the null rule.
+  - `readings` includes window 1's After, so the total between windows is window 1's result. #945's `movers.ts` merges without a conflict, but its `latestSamples` reads only samples. Between windows, member Movers so far would stop at window 1's last sample while the standings show its After. Use the same readings there, as `newestReadings` in `turnout.ts` does.
+  - Movers so far needs the null rule too. Keep `windowedStart` with `delta` (or `knownKills`), and do not replace a null with 0. Its alliance Movers must use the standings' change.
+  - `withLatest` has the same problem as `latestSamples`, and `memberGaps` must become `memberGap`, which keeps each window's kills.
+  - GitHub's version (`a3a08796`) has conflicts in 21 files, including `docs/DESIGN.md`, which this PR does not change. Its newer local commits were not checked.
+- **PR C (feat/929-kills-calculation)** merges without a text conflict, but `scripts/kills-proof.sql` copies the old rules. `live`, `live_turnout` and `step` join windows, and other old rules in the two-window cases treat null as 0. `lib/kills-proof.test.ts` compares them with today's readers, and its two-window data has nulls. From reading the code, those cases are expected to fail after both merge; this was not run. Update the proof and its causes first. #936 has no text conflict. They were not tested together.
+- **Partial figures:** a member's or alliance's figure can leave out a window without a mark on the page, for example window 1's gain when window 2's is unknown. When everyone's kills in an alliance are unknown in one window, its total is only the other window's known gains, or 0 if there are none. D173 should show the windows separately.
+- **Might** keeps its rules. A null might was not seen in the fixtures. In an alliance total it still counts as 0, so it could count the gap. In Movers, compare and player history, a null might still makes both changes "—", but the member list still shows the kills.
+- When no alliance has a total, the pulse is replaced by the note, so valid 15-minute bars are hidden too.
+- `killsRange.gap` says a reading "is missing". It is also used when the reading between windows failed or was stale, as in Kills by time.
+- Kills by time's line for members not counted says they left or joined, also when their kills are unknown, as on dev.
+- **Follow-up, visible on 12/05:** on the fight clock and compare strips, the hour labels overlap at 360 px, because a two-window event covers about 13 hours. This PR did not change those labels.
+- "Through the event" does not show the step from a window's last sample to its After. While the event runs, someone who switched alliances between windows reads "no reading" in window 2, as on dev.
+- Compare's and the alliance history's plain `*` still count people who left Start to End.
 
 ## Next
 
-- Release this before Origin of Chaos on 2026-12-05, with a patch note (`lib/patch-notes.ts`). During the event, compare each live figure with its stored readings.
-- Update PR C's proof, then resolve #945's conflicts as above.
-- Follow-up, needs a decision: show window 1's After and window 2's Before as lines in "Through the event".
-- Follow-up: before turning `KVK_REASON_ON` on, limit `scheduledEventKills` to KvKs or add up its windows.
+- Merge after the review, then release it before Origin of Chaos on 2026-12-05, with a patch note and the fix for item 1. During the event, compare the live figures with the stored readings.
+- Update PR C's proof, then resolve #945 as above.
+- Follow-ups: the hour labels, marks on partial figures (D173), might with a null, the plain `*` on compare and history, and `KVK_REASON_ON` (limit `scheduledEventKills` to KvKs or add up its windows before turning it on).
 
-What was missing from the task prompt? That PR C's proof copies the old live rules, so it must change when this merges.
+What was missing from the task prompt? Whether a member's figure should say that one of its windows is unknown.
 
-PR: (added by the orchestrator)
+PR: https://github.com/daniro-san/LAPTracker/pull/957
