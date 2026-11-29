@@ -244,7 +244,12 @@ export async function showMoreUntil(feed: Locator, item: Locator) {
 /** A figure of 1,000 or more as the pages write it (lib/compact, D78). */
 export const big = (n: number) => compactLarge(n, "en-GB");
 
-export const test = base.extend<{ guards: undefined }>({
+/** What a test can ask of the guards: `readAll` waits until every answer so far has been read. */
+export interface Guards {
+  readAll(): Promise<void>;
+}
+
+export const test = base.extend<{ guards: Guards }>({
   guards: [
     async ({ context }, use) => {
       const outbound: string[] = [];
@@ -274,7 +279,11 @@ export const test = base.extend<{ guards: undefined }>({
         );
       };
       context.on("response", scan);
-      await use(undefined);
+      await use({
+        async readAll() {
+          await Promise.all(reads);
+        },
+      });
       context.off("response", scan);
       await Promise.all(reads);
       expect(outbound, "requests that left this machine").toEqual([]);

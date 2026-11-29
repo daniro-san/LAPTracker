@@ -5,7 +5,7 @@
 // and apart from the rest, Sign out. The button shows the open language's code. `children` are the officer's
 // own rows (Your settings, Alliance settings): the server passes them on the desk only, so a member's page
 // never carries them.
-import { useState, type ReactNode } from "react";
+import { useState, type KeyboardEvent, type ReactNode } from "react";
 
 import { Person } from "@/lib/brand/components/Person";
 import { RadioField } from "@/lib/brand/components/RadioField";
@@ -21,6 +21,25 @@ import { SignOutButton } from "./SignOutButton";
 
 const LEGEND = "mb-1 font-semibold";
 
+/**
+ * A radio that saves when it is chosen and when it is tapped, or Space is pressed on it, while selected: the
+ * saved choice can be another one (a language the workspace or the browser picked, another tab's choice). A
+ * selected radio fires no change, and Chromium and Safari ignore Space on it. Each way saves once: a change
+ * starts on a radio that is not selected, so its click saves nothing more; the key's own click is stopped.
+ */
+const savingRadio = (checked: boolean, save: () => void) => ({
+  checked,
+  onChange: save,
+  onClick: () => {
+    if (checked) save();
+  },
+  onKeyUp: (e: KeyboardEvent) => {
+    if (!checked || e.key !== " ") return;
+    e.preventDefault();
+    save();
+  },
+});
+
 function LanguageChoice({ t, language }: { t: AccountWords; language: WorkspaceLanguage }) {
   const choose = useSwitchLanguage(language);
   // Shows the tap at once; the page follows when the server has rendered it again.
@@ -32,11 +51,10 @@ function LanguageChoice({ t, language }: { t: AccountWords; language: WorkspaceL
         <RadioField
           key={c.id}
           name="ws-language"
-          checked={picked === c.id}
-          onChange={() => {
+          {...savingRadio(picked === c.id, () => {
             setPicked(c.id);
             choose(c.id);
-          }}
+          })}
           label={<span lang={c.id}>{c.name}</span>}
         />
       ))}
@@ -59,8 +77,7 @@ function ThemeChoice({ t }: { t: AccountWords }) {
         <div key={o.mode ?? "system"} className={"wide" in o ? "col-span-full" : undefined}>
           <RadioField
             name="ws-theme"
-            checked={choice === o.mode}
-            onChange={() => setTheme(o.mode)}
+            {...savingRadio(choice === o.mode, () => setTheme(o.mode))}
             label={
               <span className="inline-flex items-center gap-1.5">
                 {"icon" in o && o.icon}

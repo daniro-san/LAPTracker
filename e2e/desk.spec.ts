@@ -6,7 +6,6 @@ import { randomUUID } from "node:crypto";
 
 import type { Page } from "@playwright/test";
 
-import { BASE_URL } from "./env";
 import { toLookOf } from "./fixtures/follow-up-list";
 import {
   ALLIANCES,
@@ -293,7 +292,8 @@ test("Members: a card opens from the list and stays closed once closed, after a 
   // Put back: the card offers Undo only until it is read again from a new page, so this is the Undo it
   // sends, for the record the tap made; after a reload the card names the seed's "All fine" again.
   const undo = await page.request.post(path, {
-    headers: { origin: BASE_URL },
+    // The page's own origin: the iphone project's is https, not BASE_URL's.
+    headers: { origin: new URL(page.url()).origin },
     data: { uid, action: "undo", target: requestId, requestId: randomUUID() },
   });
   expect(undo.status()).toBe(200);

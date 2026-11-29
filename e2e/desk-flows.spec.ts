@@ -3,7 +3,7 @@
 // (signOutToken), its own quiet member (idleOf) or fact member (factMemberOf) per project and repeat, and the
 // switch on a workspace of its own per repeat, phone only (switchWorkspaceOf). Each puts back what it changed,
 // checked on screen, except the ended session, which cannot come back. Not in the iphone project (its
-// testMatch is desk.spec): the seed holds these rows for phone and wide only.
+// testMatch is desk.spec and desk-account.spec): the seed holds these rows for phone and wide only.
 import { randomUUID } from "node:crypto";
 
 import type { Page } from "@playwright/test";

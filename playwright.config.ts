@@ -75,7 +75,7 @@ export default defineConfig({
               // The certificate is self-signed, made for the run (e2e/https-server.mjs).
               ignoreHTTPSErrors: true,
             },
-            testMatch: /desk\.spec/,
+            testMatch: /desk(-account)?\.spec/,
           },
         ]
       : []),

@@ -41,9 +41,9 @@ Heights were measured in Chromium.
 - `pnpm check`: exit 0; 451 test files passed and 2 skipped; 2479 tests passed and 4 skipped. No test timed out.
 - `BoardAccount.test.ts` checks that the board's sheet is sent no officer rows or words, for a member and for an officer's preview. The new e2e tests cover what a member sees on the board and Me (and that `/settings` sends them to the board), the header's height, focus and language, and Back from Alliance settings. The sign-out flow and `deskFrame` are updated.
 - End-to-end:
-  - First full run (phone and wide): 110 passed, 11 skipped, 2 failed. Both failures were the new Back test: it went Back before the settings answer had fully arrived, so the privacy guard could not read it. The test now waits for the whole answer; the guard is unchanged.
+  - First full run (phone and wide): 110 passed, 11 skipped, 2 failed. Both failures were the new Back test: it went Back before the settings answer had fully arrived, so the privacy guard could not read it. The test then waited for the whole answer with the guard unchanged; the review round replaced that wait.
   - `desk-nav`, `board` and `desk-flows`, each test twice: 40 passed, 4 skipped.
-  - Second full run, with `E2E_WEBKIT=1`: 115 passed, 12 skipped, 1 failed. The failure is under Open issues. Nothing failed in phone or wide.
+  - Second full run, with `E2E_WEBKIT=1`: 115 passed, 12 skipped, 1 failed: the 403 in the review round's item 5, now fixed. Nothing failed in phone or wide.
 - Production build, local Postgres and invented seed, through `playwright` scripts outside the repo, in Chromium and in Playwright's WebKit:
   - The focus goes to the sheet's title and returns to the account button after Escape, a tap outside, Back and Close. WebKit failed this until the focus fix.
   - Every link, button and radio row measured in the header and the officer's sheet at 360 px is at least 44 px.
@@ -68,17 +68,48 @@ First-glance test, on the first screen at 360 × 780. One agent answered for eve
 | Member who reads Portuguese | "PT" underlined / "PT" beside the person | "Sair" / the person |
 | Product strategy | EN · PT · FR / the language code | "Sign out" / the person; less direct, because the words are one tap away |
 
+### Review round (PR 948, 2026-11-28)
+
+`origin/dev` was merged once, with no conflicts.
+
+1. **Stacked sheets.** A `router.refresh()` replaces the current history entry's state and drops `lapSheet`. `remark()` in `sheet-close.ts` puts a missing or lower mark back before the next sheet opens, and before a sheet that closes any way but Back steps off its entry. It copies the state that is there, Next's included, and passes no URL. The second place is an addition to the review's fix: without it, a refresh while two sheets are open, then X and Forward, closed both sheets (unit test). Without the fix, 2 unit tests failed, and so did the browser tests for X, Escape, Back and "Stay signed in" in Chromium (phone and wide) and WebKit. Scripts outside the repo then ran 61 cases per engine:
+   - Account with Your settings over it: no refresh, a refresh or language change under it, a refresh with both open, and a language change followed by one; closed by X, Escape, Back and a tap outside, each with and without Forward.
+   - One sheet, refreshed, with and without a language change, closed the same four ways. "Stay signed in" and quick open and close, with and without a language change.
+   - A member card with its editor over it, closed by X, Escape and Back, with no refresh, one under it and one with both open.
+   - Result: 59 of 61 in each engine. Both failures are the Back, then Forward case under Open issues. Refreshes other than a language change were called through Next's own router (`window.next.router.refresh()`). Every modal sheet uses this code; the others were reviewed in the code and run only through the e2e suite. The other code that uses the mark or the history state was read: it keeps or reads the mark and never moves it.
+2. **The selected choice.** A tap or Space on the selected language or theme now saves it. Tests cover mouse (wide), touch (phone and WebKit) and Space in both engines. In each, another tab picks French and dark; this tab saves English and Light again, and the other tab shows both after a reload. One refresh is counted for a language change and one for a tap or Space on the selected language. Theme writes were not counted; the theme causes no refresh. Both tests failed before the fix. Arrow keys and Firefox were not tested.
+3. **Back test.** Not reproduced for certain. With no waits, 60 scripted runs (6 at a time) had no unreadable answer, and Members had been read before the second Back every time. What was shown: when the guards' read is made 1.5 s late, the settings and the Members answers are unreadable in 5 of 5 runs, also with a wait for `finished()` or `body()`. Waiting for the guards' own reads gave 0 unreadable in 10 runs with that delay and in 10 with a page slowed 6 times (the old wait also had 0 in 10 there). The test now waits with `guards.readAll()`, which the guards fixture gives to tests; the guards check as before.
+   - Mixed run (`desk-account`, `desk-nav`, `board` and `public`, 10 times each, 3 workers, WebKit included, load 28 to 33 on 10 cores): 599 of 600 passed; the failure is under Open issues. The Back test passed 30 of 30 and all account tests 300 of 300. Alone, with 1 worker, the Back test passed 30 of 30.
+   - Not counted: an earlier Chromium run with 8 workers, on a computer already at a load of about 40, before this fix. I stopped it at 456 passed, 107 failed, 8 interrupted and 125 not run. Many failures were 30 s timeouts, also in specs this branch does not change. 9 of the Back test's 10 failures were timeouts; the tenth could not read Members, and was running when I stopped the run.
+4. **Missing tests, and the rule each one caught when broken on purpose.** All the changes were undone.
+   - Officer's preview: passing the officer's name fails the preview test, in all three projects.
+   - Unsaved text: making Sign out skip the question fails "Sign out asks first", in all three.
+   - Theme: not writing the cookie fails the reload test, in all three.
+   - Focus: removing the account button's `focus()` fails the header test in WebKit only. A first try with `blur()` failed everywhere, so it did not show the WebKit rule.
+   - Also: saving on every click fails with 2 refreshes instead of 1. Each `remark()` call and `<` (changed to `!==`) has a unit test that fails without it.
+   - Except for the focus and unsaved-text ones, the browser rules were broken in one build; each test failed at its own check.
+   - The account tests moved from `desk-nav.spec.ts` to `desk-account.spec.ts`, so the WebKit project runs them.
+5. **WebKit 403.** The undo request in `e2e/desk.spec.ts` sent `BASE_URL` (http) as `Origin`, and the WebKit project uses https, so the server refused it. It now sends the page's own origin, and the server's check is unchanged. The review showed that the test also fails on `dev`. It passes in the full run below.
+
+Full e2e run with `E2E_WEBKIT=1`, on a build of the final code: 142 passed, 12 skipped, 0 failed. Before it, a run of `desk-account` and `desk` had 41 passed, 2 skipped and 2 failed: the guards could not read `/api/w/lnk/profile`, because the new Your settings test moved on too soon. It now waits with `answered`, which uses `guards.readAll()`. `pnpm vitest related --run` on this round's changed code and test files: 28 files, 111 tests passed. `pnpm check`: exit 0; 455 test files passed and 2 skipped; 2505 tests passed and 4 skipped. Both ran after the docs changes, except this line and two corrections to the first round's results.
+
+Not tested in this round: a real iPhone or iPad, a screen reader, the swipe back, and Safari's limit on history changes.
+
 ## Open issues
 
 - Not tested: a real iPhone or iPad (safe areas, the toolbar, the swipe back, iOS text size), VoiceOver or another screen reader, Android's text-size setting, and an installed desk. Playwright's WebKit is not an iPhone. Safe areas use the existing `AppShell` and `Sheet` rules, which were not tested with real insets.
 - Not tried: the Discord icon, other accent colours, the changed Branding preview, unread counts above zero and a visible read status bar. Their code is unchanged except the icon's place in the header and the tag in the Branding preview.
 - An independent persona panel and PostHog use of the header controls were not checked (DESIGN.md § Validation). The issue came from the #775 panel.
-- `e2e/desk.spec.ts:162` fails in the `iphone` project: 403 instead of 200 at its undo request (line 299). It failed the same way alone. The request sends `Origin: BASE_URL` (http) while that project uses the https address, which explains the 403. This branch does not change the spec, the e2e server files or the API; it was not run on `origin/dev`. I also ran it four times at once, and all four failed on another assertion; those copies share one member, so that run does not count.
+- One sheet case still goes wrong, in both engines: refresh while two sheets are open, close the top one with the browser's Back, then press Forward. Both sheets end up closed. Back has already left the closed sheet's entry, so its mark cannot be put back. Closing it with X, Escape or a tap outside is fixed.
+- `e2e/public.spec.ts:367` (the server pulse), which this branch does not change, failed once in the 600-test mixed run: the guards could not read a public page's RSC answer (`/events/1/alliances/900404`). It passed 10 of 10 alone.
+- The cause of the review's failed Back test is not proven. See "Review round".
 
 ## Next
 
-- Follow-up: send the project's own address as `Origin` in `e2e/desk.spec.ts`'s undo request.
 - Follow-up: `MeLink` is given the whole dictionary, so officer words such as "Alliance settings" are in Me's page data (words only, no link to it). `MeLink` was given it before this change too. Give it only its own words.
+- Follow-up (#946): compare dialog libraries, with the Back, then Forward case above. This PR changes no library.
+- Follow-up: other e2e tests that leave a page early can use `guards.readAll()`, first `e2e/public.spec.ts:367`.
+- Follow-up: a tap on the language the page already shows does not update this device's notification language (D148), which another tab may have changed. Before this PR the tap did not either.
 - Follow-up: other sheets opened by a tap may not return the focus in Safari; check whether `Sheet` can handle it for all of them.
 - Follow-ups visible before and after: on Home at 640 and 1280 px the key card's two links run together ("pageAlliance settings"); on Me at 1280 px "Feedback" covers part of "Send to your officers".
 - After the release: take the new-alliance guide's screenshots of the header, Your settings and Alliance settings again, blurred. Add the change to the patch notes in the release's own PR.
