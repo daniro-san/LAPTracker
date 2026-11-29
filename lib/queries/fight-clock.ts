@@ -90,10 +90,10 @@ export async function eventPulses(
       out.push({ id, sampled: false, clock: null, allianceIds: [] });
       continue;
     }
-    const { start, samples } = readingsOf(await rowsOf(id, done));
+    const { start, samples, readings, between } = readingsOf(await rowsOf(id, done));
     const pulse = start ? serverPulse([start, ...samples], everyMin * 60_000) : [];
     // The event page's denominator (issue 902): the same share of the kills on both views.
-    const total = start ? killsSinceStart(standings(start, samples)) : 0;
+    const total = start ? killsSinceStart(standings(start, readings, between)) : 0;
     out.push({
       id,
       sampled: true,

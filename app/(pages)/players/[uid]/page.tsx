@@ -148,7 +148,8 @@ async function throughOf(
       return typeof v === "string" ? [[k, v]] : [];
     }),
   );
-  return { options, selected, lines: throughEvent(readings), keep };
+  const windows = Math.max(...readings.map((r) => (r.base ? 1 : (r.window ?? 1))));
+  return { options, selected, lines: throughEvent(readings), windows, keep };
 }
 
 /** The History tab: the timelines and name history, day by day and the across-events view. */

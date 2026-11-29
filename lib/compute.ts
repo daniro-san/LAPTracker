@@ -69,6 +69,8 @@ export interface Measured {
   isFresh: boolean;
   totalPower: number | null;
   totalKills: number | null;
+  /** On a Start `windowedStart` shifted: its own figures, which a percent is of. */
+  unshifted?: { totalPower: number | null; totalKills: number | null };
 }
 
 /**
@@ -110,6 +112,7 @@ export function windowedStart<M extends Side>(start: M, between: readonly (Side 
     ...start,
     totalPower: start.totalPower + gap.power,
     totalKills: start.totalKills + gap.kills,
+    unshifted: { totalPower: start.totalPower, totalKills: start.totalKills },
   };
 }
 
@@ -436,7 +439,8 @@ export function topMovers<R extends MoverInput>(
       if (!row.before || !row.after) return [];
       const d = delta(row.before, row.after)?.[metric];
       if (d === undefined || d * sign <= 0) return [];
-      const base = metric === "power" ? row.before.totalPower : row.before.totalKills;
+      const own = row.before.unshifted ?? row.before;
+      const base = metric === "power" ? own.totalPower : own.totalKills;
       return [{ row, delta: d, base }];
     })
     .sort((x, y) => (y.delta - x.delta) * sign);

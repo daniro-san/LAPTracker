@@ -55,7 +55,7 @@ const rangeHref = (
 const allianceHref = (eventId: number, unionId: number, range: { from: string; to: string }) =>
   rangeHref(`/events/${eventId}/alliances/${unionId}`, range, { sort: "killsDelta" }, MEMBERS_ID);
 
-const windowsNote = (data: KillsRange, copy: Dictionary) =>
+const windowsNote = (data: Pick<KillsRange, "windows">, copy: Dictionary) =>
   data.windows > 1 ? [{ text: fill(copy.killsRange.windows, { n: data.windows }) }] : [];
 
 /** What the alliance page's member list needs for a range: the picker, and, for a range other than Start
@@ -90,6 +90,9 @@ export async function memberRange(
     rangeHref(page, { from, to }, { sort: "killsDelta" }, MEMBERS_ID);
   choice.notes = missingNotes(reads, range, href, labelOf, copy);
   const action = `${page}#${MEMBERS_ID}`;
+  // Start to End shows the member list itself, whose changes leave out the time between windows too (D160).
+  if (isDefault && range.to.kind === "after" && choice.notes.length === 0)
+    choice.notes = windowsNote({ windows: range.to.window }, copy);
   if (isDefault || choice.notes.length > 0) return { choice, action, isDefault, data: null };
   const data = await sharedKillsRange(eventId, range.from, range.to, unionId);
   if (data.alliances.length === 0) {

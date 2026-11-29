@@ -3,6 +3,7 @@
 // sort by one figure, a might range picked on the roster's own steps, a name search, joined or left only.
 import { killsGain, rankBy, rosterDiff } from "@/lib/compute";
 import type { MemberRow, Role } from "@/lib/queries";
+import type { MemberGap } from "@/lib/queries/windows";
 
 type Stats = { power: number | null; kills: number | null; lv: number | null };
 
@@ -15,6 +16,9 @@ export interface MemberView {
   status: "joined" | "left" | "";
   before: Stats | null;
   after: Stats | null;
+  /** For a member in both rosters of an event with several windows: what changed between the windows, which
+   * their change leaves out (D160); null, and no change, when a reading between the windows lacks them. */
+  gap?: MemberGap | null;
   /** Ledger rank by might inside the alliance, in each roster. */
   rank: { before: number | null; after: number | null };
   /** R5 leader or titled R4 officer, from the roster the member is shown from; null otherwise. */
@@ -120,7 +124,17 @@ export const viewsOf = (d: {
   membersAfter: MemberRow[];
   rolesBefore: Roles;
   rolesAfter: Roles;
-}) => withRoles(memberViews(d.membersBefore, d.membersAfter), d.rolesBefore, d.rolesAfter);
+  gaps?: ReadonlyMap<number, MemberGap | null>;
+}) => {
+  const { gaps } = d;
+  const views = withRoles(
+    memberViews(d.membersBefore, d.membersAfter),
+    d.rolesBefore,
+    d.rolesAfter,
+  );
+  if (!gaps) return views;
+  return views.map((m) => (m.before && m.after ? { ...m, gap: gaps.get(m.uid) ?? null } : m));
+};
 
 /** The R5 leader first, then the titled officers by might, highest first. */
 export function leadership(views: MemberView[]): MemberView[] {
@@ -168,18 +182,24 @@ export function mightSteps(members: MemberView[]): number[] {
 const gap = (a: number | null | undefined, b: number | null | undefined) =>
   a == null || b == null ? null : b - a;
 
-/** Changes exist only for members present in both rosters, and only when both snapshots are fresh. */
+/** Changes exist only for members present in both rosters, and only when both snapshots are fresh. A Might or
+ * Kills change leaves out what changed between the windows (D160); Level stays Start to End. */
 export function change(
   m: MemberView,
   field: "power" | "kills" | "lv",
   canDelta: boolean,
 ): number | null {
-  return canDelta ? gap(m.before?.[field], m.after?.[field]) : null;
+  const d = canDelta ? gap(m.before?.[field], m.after?.[field]) : null;
+  return field === "lv" || m.gap === undefined ? d : gap(m.gap?.[field], d);
 }
 
-/** The kills gain War turnout counts (`killsGain`, a null as 0, D15), so its gainers are the first rows. */
-const killsOrder = (m: MemberView, canDelta: boolean) =>
-  canDelta && m.before && m.after ? killsGain(m.before.kills, m.after.kills) : null;
+/** The kills gain War turnout counts (`killsGain`, a null as 0, D15; less the gap between windows, D160), so
+ * its gainers are the first rows. */
+function killsOrder(m: MemberView, canDelta: boolean) {
+  if (!canDelta || !m.before || !m.after) return null;
+  const gain = killsGain(m.before.kills, m.after.kills);
+  return m.gap === undefined ? gain : gap(m.gap?.killsFromZero, gain);
+}
 
 /** For a member in both rosters, the side whose kills are unknown (D15): the side the ± Kills order counts
  * as 0. The row says so after its `—` (D15 amendment, #692). */

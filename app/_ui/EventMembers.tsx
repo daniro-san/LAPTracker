@@ -4,6 +4,7 @@
 // While the list sorts by kills, the URL's `kills_from=` and `kills_to=` pick two of the event's readings
 // (Kills by time, 2026-11-28; `memberRange`).
 import type { AllianceRow, MemberRow, Role } from "@/lib/queries";
+import type { MemberGap } from "@/lib/queries/windows";
 
 import { hhmmOn, onTwoDays, type Clock } from "./format";
 import { memberRange } from "./KillsByTime";
@@ -18,6 +19,7 @@ interface Detail {
   membersAfter: MemberRow[];
   rolesBefore: ReadonlyMap<number, Role>;
   rolesAfter: ReadonlyMap<number, Role>;
+  gaps?: ReadonlyMap<number, MemberGap | null>;
 }
 
 /** When the Start and End member lists were read, for the Joined / Left line. */

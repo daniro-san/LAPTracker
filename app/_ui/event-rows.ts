@@ -89,6 +89,9 @@ export function splitOf(
   if (delta == null || !change) return undefined;
   const { joined, left } = share(change);
   if (joined === 0 && left === 0) return undefined;
+  // With several windows (D160), someone who joined in one and left in another, or left and came back, moved
+  // the total but is not counted Start to End: with nobody counted on that side, its line could not be shown.
+  if ((joined !== 0 && change.joined === 0) || (left !== 0 && change.left === 0)) return undefined;
   return { joined: { n: change.joined, value: joined }, left: { n: change.left, value: left } };
 }
 

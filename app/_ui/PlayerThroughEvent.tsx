@@ -151,6 +151,7 @@ export function PlayerThroughEvent({
   options,
   selected,
   lines,
+  windows,
   keep,
   clock,
   locale,
@@ -161,6 +162,8 @@ export function PlayerThroughEvent({
   options: ThroughEventOption[];
   selected: number;
   lines: ThroughLine[];
+  /** How many of the event's windows the lines cover (D160). */
+  windows: number;
   /** The page's other query values, kept when another event is picked. */
   keep: Record<string, string>;
   clock: Clock;
@@ -215,6 +218,9 @@ export function PlayerThroughEvent({
         </ul>
       </div>
       <p className={`mt-2 text-sm ${MUTED}`}>{h.throughNote}</p>
+      {windows > 1 && (
+        <p className={`mt-1 text-sm ${MUTED}`}>{fill(copy.killsRange.windows, { n: windows })}</p>
+      )}
       {lines.some((l) => l.kind === "reading" && l.reading.read && !l.reading.isFresh) && (
         <p className={`mt-1 text-sm ${MUTED}`}>{h.throughStale}</p>
       )}

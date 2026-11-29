@@ -60,7 +60,11 @@ async function eventReads(db: Db, id: number, sections: Sections) {
     allianceNames(db, unionIds),
     eventRanks(db, id),
     before && after
-      ? rosterChanges(db, id, { before: before.id, after: after.id })
+      ? rosterChanges(db, id, {
+          before: before.id,
+          after: after.id,
+          between: detail.between,
+        })
       : Promise.resolve(new Map<number, RosterChange>()),
     memberMovers(db, detail.snapshots, detail.between),
     turnoutRead,

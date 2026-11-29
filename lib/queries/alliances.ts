@@ -16,7 +16,7 @@ import { rolesOf, type Role } from "./leadership";
 import { type Photo, photoColumns } from "./photo";
 import { historyRanks, type Ranks } from "./ranks";
 import { chainEvent, phaseColumn, publicEvent } from "./visibility";
-import { betweenSlots } from "./windows";
+import { betweenMembers, betweenSlots, memberGap, type MemberGap } from "./windows";
 
 export interface AllianceRow {
   id: number;
@@ -80,11 +80,13 @@ async function membersOf(db: Db, allianceSnapshotIds: number[]) {
 }
 
 /** One alliance in one event: its before and after rows and both rosters. Null for a test event. With
- * several windows (D160), `changeFrom` is the Start its change is measured from (`windowedStart`). */
+ * several windows (D160) and an End, `changeFrom` is the Start its change is measured from
+ * (`windowedStart`), and `gaps` what changed between the windows per End member (`memberGap`). */
 export async function getAllianceDetail(db: Db, eventId: number, unionId: number) {
   const read = await db
     .select({
       ...allianceColumns,
+      snapshotId: allianceSnapshots.snapshotId,
       phase: phaseColumn,
       window: snapshots.windowN,
       between: snapshots.betweenWindows,
@@ -102,8 +104,16 @@ export async function getAllianceDetail(db: Db, eventId: number, unionId: number
     );
   const rows = read.filter((r) => !r.between);
   if (rows.length === 0) return null;
-  const alliances = rows.map(({ window: _, between: __, ...r }) => toRow(r));
-  const changeFrom = windowedFrom(read, alliances);
+  const alliances = rows.map(({ window: _, between: __, snapshotId: ___, ...r }) => toRow(r));
+  const between = betweenRows(read);
+  const start = alliances.find((a) => a.phase === "before");
+  const changeFrom =
+    start && between.length > 0
+      ? windowedStart(
+          start,
+          between.map((r) => r && toRow(r)),
+        )
+      : undefined;
   const ids = alliances.map((a) => a.id);
   const [members, roles] = await Promise.all([membersOf(db, ids), rolesOf(db, ids)]);
   const roleMapOf = (phase: "before" | "after") => {
@@ -116,31 +126,40 @@ export async function getAllianceDetail(db: Db, eventId: number, unionId: number
       .filter((m) => m.allianceSnapshotId === id)
       .map(({ allianceSnapshotId: _, ...m }) => m);
   };
+  const membersAfter = rosterOf("after");
   return {
-    before: alliances.find((a) => a.phase === "before") ?? null,
+    before: start ?? null,
     after: alliances.find((a) => a.phase === "after") ?? null,
     membersBefore: rosterOf("before"),
-    membersAfter: rosterOf("after"),
+    membersAfter,
     /** R5 and titled R4 members by uid, as each snapshot's alliance read lists them. */
     rolesBefore: roleMapOf("before"),
     rolesAfter: roleMapOf("after"),
-    ...(changeFrom && { changeFrom }),
+    ...(changeFrom && { changeFrom, gaps: await gapsOf(db, between, membersAfter) }),
   };
 }
 
-/** The Start shifted by what changed between the windows (D160), or undefined for a one-window event or
+/** The alliance's rows between windows (D160) as `betweenSlots` orders them; none for a one-window event or
  * one with no End yet. */
-function windowedFrom<A extends AllianceRow & { phase: string }>(
-  read: (Parameters<typeof toRow>[0] & { phase: string; window: number; between: boolean })[],
-  alliances: A[],
-): A | undefined {
-  const start = alliances.find((a) => a.phase === "before");
+function betweenRows<R extends { phase: string; window: number; between: boolean }>(read: R[]) {
   const end = read.find((r) => r.phase === "after" && !r.between);
-  if (!start || !end || end.window === 1) return undefined;
-  const between = read
-    .filter((r) => r.between)
-    .map((r) => ({ window: r.window, phase: r.phase, value: toRow(r) }));
-  return windowedStart(start, betweenSlots(between, end.window));
+  const inner = read.filter((r) => r.between).map((r) => ({ ...r, value: r }));
+  return betweenSlots(inner, end?.window ?? 1);
+}
+
+/** Each member's gap between the windows; a switcher's rows are found in any alliance, as Movers (D53). */
+async function gapsOf(
+  db: Db,
+  between: readonly ({ snapshotId: number } | undefined)[],
+  members: readonly MemberRow[],
+): Promise<Map<number, MemberGap | null>> {
+  const uids = members.map((m) => m.uid);
+  const slots = await betweenMembers(
+    db,
+    between.map((r) => r?.snapshotId ?? null),
+    uids,
+  );
+  return new Map(uids.map((uid) => [uid, memberGap(uid, slots)]));
 }
 
 export interface HistoryRow {

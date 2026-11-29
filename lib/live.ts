@@ -19,9 +19,9 @@ export const OVERDUE_MS = 3 * MINUTE;
 /**
  * One alliance in one reading. Kills are compared over the members only (D69 amendment, 2026-11-21), so a
  * member who joins mid-event does not bring their lifetime kills into the event: `gained`, the kills its
- * members gained since their first reading of the event in the alliance (the Start, or later for one who
- * joined); `step`, the kills gained by the members also in the alliance's previous reading. Absent when the
- * row has no members: the totals are compared then.
+ * members gained since their first reading of its event window (D160) in the alliance (the window's Before,
+ * or later for one who joined); `step`, the kills gained by the members also in the alliance's previous
+ * reading of that window. Absent when the row has no members: the totals are compared then.
  */
 export type Reading = Measured & { gained?: number; step?: number };
 
@@ -29,41 +29,74 @@ export type Reading = Measured & { gained?: number; step?: number };
 export interface Slice {
   at: Date;
   alliances: ReadonlyMap<number, Reading>;
+  /** Its event window (D160); absent: window 1. */
+  window?: number;
 }
+
+/** Per window from 1: its After and the next window's Before (D160); undefined where one has no row. */
+export type BetweenSlices = readonly (readonly [Slice | undefined, Slice | undefined])[];
+
+const windowOf = (s: Slice) => s.window ?? 1;
 
 export interface Standing {
   unionId: number;
-  /** The time of the reading `latest` is from: the alliance's latest usable sample, which is older than the
-   * newest reading when the alliance was stale or not read in it; null when there is no sample yet. */
+  /** The time of the reading `latest` is from: the alliance's latest usable one, which is older than the
+   * newest reading when the alliance was stale or not read in it; null when there is none yet. */
   at: Date | null;
   start: Measured;
   latest: Measured;
-  /** Latest usable sample minus Start (kills: its members' `gained`); null when no sample of the alliance is
-   * usable, or the Start is stale. */
+  /** The sum of its windows' changes (D160) up to its latest usable reading (kills: its members' `gained`);
+   * null when no reading of the alliance is usable, or one of the Befores and Afters the sum needs is not. */
   change: { power: number; kills: number } | null;
 }
 
+type Change = Standing["change"];
+
+/** An alliance's change from a window's Before to a reading of the same window. */
+function windowChange(from: Reading | undefined, to: Reading | undefined): Change {
+  const d = from && to ? delta(from, to) : null;
+  return d && to ? { power: d.power, kills: to.gained ?? d.kills } : null;
+}
+
+/** An alliance's change up to `to`, window by window (D160): After less Before in each window before
+ * `to`'s, then `to` less its window's Before. Null when one of them is, so the time between two windows is
+ * never counted. */
+function changeTo(unionId: number, start: Slice, to: Slice, between: BetweenSlices): Change {
+  let from: Slice | undefined = start;
+  let [power, kills] = [0, 0];
+  for (const [end, next] of [...between.slice(0, windowOf(to) - 1), [to, undefined] as const]) {
+    const change = windowChange(from?.alliances.get(unionId), end?.alliances.get(unionId));
+    if (!change) return null;
+    power += change.power;
+    kills += change.kills;
+    from = next;
+  }
+  return { power, kills };
+}
+
 /**
- * Every alliance of the Start with its change since Start at its latest usable sample in `samples` (issue
- * 307: "at its latest usable sample"): the newest sample in which the alliance was read and fresh. With
- * none, `latest` is the newest sample's stale figures, or the Start's when it was not read at all.
- * INVARIANT freshness.no-stale-delta: a stale or missing side gives no change. Most kills gained first,
- * no change last, then by id.
+ * Every alliance of the Start with its change since Start at its latest usable reading in `readings` (issue
+ * 307): the newest sample, or After between windows (D160), in which the alliance was read and fresh. With
+ * none, `latest` is the newest reading's stale figures, or the Start's when it was not read at all.
+ * INVARIANT freshness.no-stale-delta: a stale or missing side gives no change. `between` holds a pair for
+ * each window before the newest reading's. Most kills gained first, no change last, then by id.
  */
-export function standings(start: Slice, samples: readonly Slice[]): Standing[] {
-  const newest = samples.at(-1);
+export function standings(
+  start: Slice,
+  readings: readonly Slice[],
+  between: BetweenSlices = [],
+): Standing[] {
+  const newest = readings.at(-1);
   return [...start.alliances]
     .map(([unionId, from]): Standing => {
-      const usable = samples.findLast((s) => s.alliances.get(unionId)?.isFresh);
+      const usable = readings.findLast((s) => s.alliances.get(unionId)?.isFresh);
       const slice = usable ?? newest;
-      const to = slice?.alliances.get(unionId);
-      const d = to ? delta(from, to) : null;
       return {
         unionId,
         at: slice?.at ?? null,
         start: from,
-        latest: to ?? from,
-        change: d && to ? { power: d.power, kills: to.gained ?? d.kills } : null,
+        latest: slice?.alliances.get(unionId) ?? from,
+        change: slice ? changeTo(unionId, start, slice, between) : null,
       };
     })
     .sort(
@@ -127,7 +160,8 @@ function compared(prev: Slice, cur: Slice) {
  * Kills gained per reading interval across the alliances, between consecutive readings of each alliance
  * (`readings`: the Start, then the samples in time order), by the members in both (`step`): one who joins,
  * leaves or is missing from one reading neither adds nor takes kills. An alliance that is stale in either
- * reading is left out of that interval. A gap of two or more cadences (a reading is missing) gives `missing` intervals.
+ * reading is left out of that interval. A gap of two or more cadences (a reading is missing) gives `missing`
+ * intervals, and so does the time between two windows, however short (D160).
  */
 export function serverPulse(readings: readonly Slice[], everyMs: number): PulseSlot[] {
   const slots: PulseSlot[] = [];
@@ -137,8 +171,9 @@ export function serverPulse(readings: readonly Slice[], everyMs: number): PulseS
     const [from, to] = [prev.at.getTime(), cur.at.getTime()];
     // A reading is missing when the gap holds two or more cadences. The Start is off the grid (12:01), so
     // the gap is rounded to whole cadences: the first slot starts at `from` and the last ends at `to`.
-    const gaps = Math.round((to - from) / everyMs);
-    if (gaps > 1) {
+    const apart = windowOf(prev) !== windowOf(cur);
+    const gaps = Math.max(apart ? 1 : 0, Math.round((to - from) / everyMs));
+    if (gaps > 1 || apart) {
       const edge = (k: number) => (k === gaps ? to : from + k * everyMs);
       for (let k = 0; k < gaps; k++) slots.push(missing(edge(k), edge(k + 1)));
       continue;

@@ -27,14 +27,60 @@ type ChangeRow = {
   left_power: number;
 };
 
-/** Each alliance in both snapshots (only `unionId`, when given) with its roster change. */
+/**
+ * Each alliance in both snapshots (only `unionId`, when given) with its roster change. `between`: the event's
+ * rows between windows (D160; the event detail's `between`, or `eventBetweenIds`). With some, the counts stay
+ * Start to End, and the Might and Kills moved are each window's own, added up, as the change they split is:
+ * someone who joins or leaves between two windows moved nothing in it.
+ */
 export async function rosterChanges(
+  db: Db,
+  eventId: number,
+  {
+    before,
+    after,
+    between = [],
+  }: {
+    before: number;
+    after: number;
+    between?: readonly { id: number | null }[] | undefined;
+  },
+  unionId?: number,
+): Promise<Map<number, RosterChange>> {
+  const whole = await changesBetween(db, eventId, { before, after }, unionId);
+  if (between.length === 0) return whole;
+  const ids = [before, ...between.map((b) => b.id), after];
+  const windows = await Promise.all(
+    Array.from({ length: ids.length / 2 }, (_, i) => {
+      const [b, a] = [ids[2 * i], ids[2 * i + 1]];
+      return b == null || a == null
+        ? new Map<number, RosterChange>()
+        : changesBetween(db, eventId, { before: b, after: a }, unionId, i + 1);
+    }),
+  );
+  const sum = (union: number, of: "kills" | "power"): MemberShare => ({
+    joined: windows.reduce((t, w) => t + (w.get(union)?.[of].joined ?? 0), 0),
+    left: windows.reduce((t, w) => t + (w.get(union)?.[of].left ?? 0), 0),
+  });
+  return new Map(
+    [...whole].map(([union, c]) => [
+      union,
+      { ...c, kills: sum(union, "kills"), power: sum(union, "power") },
+    ]),
+  );
+}
+
+/** The roster change between two snapshots; the joiners' first readings are the samples between them, so
+ * only those of `window` when they are one window's. */
+async function changesBetween(
   db: Db,
   eventId: number,
   snapshotIds: { before: number; after: number },
   unionId?: number,
+  window?: number,
 ): Promise<Map<number, RosterChange>> {
   const only = unionId === undefined ? sql`true` : sql`a.union_id = ${unionId}`;
+  const inWindow = window === undefined ? sql`true` : sql`s.window_n = ${window}`;
   const result = await db.execute<ChangeRow>(sql`
     with b as (
       select a.union_id, m.uid, m.kills, m.power from alliance_snapshots a
@@ -52,6 +98,7 @@ export async function rosterChanges(
       join alliance_snapshots a on a.snapshot_id = s.id and a.error is null
       cross join lateral unnest(a.member_uids, a.member_kills, a.member_power) as u(uid, kills, power)
       where s.event_id = ${eventId} and s.phase = 'sample' and s.status <> 'running' and ${only}
+        and ${inWindow}
       order by a.union_id, u.uid, s.slot_at
     ),
     j as (

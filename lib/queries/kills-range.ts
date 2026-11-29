@@ -239,7 +239,7 @@ async function sides(
 }
 
 /** The rows between windows `from` and `to` of the event, paired by `betweenPairs` (D160). */
-async function betweenIds(db: Db, eventId: number, from: number, to: number) {
+export async function betweenIds(db: Db, eventId: number, from: number, to: number) {
   if (from >= to) return [];
   // No status filter, as `eventBetweenIds` (Movers) reads them: Movers' rule wins, so Start to End here
   // matches Movers. A row still running holds only the alliances already read; one it lacks is unread.

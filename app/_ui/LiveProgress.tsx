@@ -183,6 +183,11 @@ function Standings({
         {progress.live ? copy.ledger.liveStandings : copy.ledger.liveStandingsDone}
       </h3>
       <p className="mb-2 text-body-sm text-ink/70">{help}</p>
+      {progress.windows > 1 && (
+        <p className="mb-2 text-body-sm text-ink/70">
+          {fill(copy.killsRange.windows, { n: progress.windows })}
+        </p>
+      )}
       <LiveStandings rows={statRows} />
     </section>
   );

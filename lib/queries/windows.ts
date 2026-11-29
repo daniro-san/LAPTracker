@@ -1,6 +1,6 @@
 // The members of an event's Befores and Afters between its windows (D160), for the member-level readers
 // that sum an event's windows' changes (movers, turnout). Fields: uid, power and kills only.
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 
 import { windowedStart, type Measured } from "../compute";
 import type { Db } from "../db";
@@ -9,10 +9,12 @@ import { allianceSnapshots, memberSnapshots } from "../schema";
 /** One slot between windows: each member's figures by uid; a stale or failed alliance row is not fresh. */
 export type BetweenMembers = Map<number, Measured>;
 
-/** The members of each id from `betweenWindowIds` (in its order); an empty map for a missing row. */
+/** The members (only `uids`, when given) of each id from `betweenWindowIds` (in its order); an empty map for
+ * a missing row. */
 export async function betweenMembers(
   db: Db,
   ids: readonly (number | null)[],
+  uids?: readonly number[],
 ): Promise<BetweenMembers[]> {
   const present = ids.filter((id) => id !== null);
   const rows = present.length
@@ -27,7 +29,12 @@ export async function betweenMembers(
         })
         .from(memberSnapshots)
         .innerJoin(allianceSnapshots, eq(allianceSnapshots.id, memberSnapshots.allianceSnapshotId))
-        .where(inArray(allianceSnapshots.snapshotId, present))
+        .where(
+          and(
+            inArray(allianceSnapshots.snapshotId, present),
+            uids && inArray(memberSnapshots.uid, [...uids]),
+          ),
+        )
     : [];
   return ids.map(
     (id) =>
@@ -66,3 +73,26 @@ export const memberStart = <M extends Measured>(
     start,
     between.map((m) => m.get(uid)),
   );
+
+/** What changed for a member between the event's windows, which is not the event's (D160): null where a
+ * figure is unknown. `killsFromZero` counts a null kills as 0 (D15), as War turnout does. */
+export interface MemberGap {
+  power: number | null;
+  kills: number | null;
+  killsFromZero: number;
+}
+
+/** A member's gap, or null when a row between the windows lacks them or was not read fresh. */
+export function memberGap(uid: number, between: readonly BetweenMembers[]): MemberGap | null {
+  const gap: MemberGap = { power: 0, kills: 0, killsFromZero: 0 };
+  const add = (sum: number | null, from: number | null, to: number | null) =>
+    sum === null || from === null || to === null ? null : sum + to - from;
+  for (let i = 0; i + 1 < between.length; i += 2) {
+    const [after, next] = [between[i]?.get(uid), between[i + 1]?.get(uid)];
+    if (!after?.isFresh || !next?.isFresh) return null;
+    gap.power = add(gap.power, after.totalPower, next.totalPower);
+    gap.kills = add(gap.kills, after.totalKills, next.totalKills);
+    gap.killsFromZero += (next.totalKills ?? 0) - (after.totalKills ?? 0);
+  }
+  return gap;
+}
