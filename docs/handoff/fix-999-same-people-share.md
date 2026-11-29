@@ -27,6 +27,7 @@ Issue #999, based on `origin/fix/963-kill-share` 20b1bdd8 (PR #998, not merged y
 - All other #998 expectations are unchanged, including the 902 case in `lib/queries/fight-clock.test.ts`.
 
 ## Verified
+- Production (read-only, orchestrator, 2026-11-29): the set-based proof SQL on event 354 gave a total of 17,757,743, a busiest span of 14:30–15:00 UTC with 5,105,842 kills, and a share of 28.75%. odd_values = 0, alliances_outside_total = 0, members_not_in_latest = 1. #998's rule would have counted 5,105,862 kills (20 more, from the one leaver) and shown "—". After the release, the event page for 354 should show 29% (rounded) for 14:30–15:00 UTC.
 
 All data is invented. No upstream call, no `/api/quota` request and no Neon connection was made.
 
@@ -58,4 +59,4 @@ All data is invented. No upstream call, no `/api/quota` request and no Neon conn
 
 What was missing from the task prompt? Whether events with several windows should get the same bar filter (I applied it per window), and whether D173's text should change when its code does not.
 
-PR: (added by the orchestrator)
+PR: (added by the orchestrator after open)
