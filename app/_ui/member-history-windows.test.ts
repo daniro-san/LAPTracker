@@ -1,7 +1,7 @@
 // An alliance's member history around an event with two windows, on PGlite (D60, D160): no card ranks or
 // shows changes that would read as the event's result while they count the time between the windows. Figures
 // of the event's readings: window-gap.test-helpers.
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { createElement, type ComponentProps } from "react";
 import { prerender } from "react-dom/static";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -13,13 +13,20 @@ import type { Db } from "@/lib/db";
 import { openTestDb, truncateAll } from "@/lib/db.test-helpers";
 import { textOf } from "@/lib/html.test-helpers";
 import { memberHistory, memberHistoryCard, memberHistoryIndex } from "@/lib/queries";
-import { allianceSnapshots, dailyReads, dailyRosters, eventWindows } from "@/lib/schema";
+import { dailyReads, dailyRosters, eventWindows } from "@/lib/schema";
 
 import { makeClock } from "./format";
 import { matchesFilter } from "./member-history";
 import { HistoryCardView } from "./MemberHistory";
 import { CardBody } from "./MemberHistoryBody";
-import { killsOf, seedWindows, still, utc, type Options } from "./window-gap.test-helpers";
+import {
+  dateReadings,
+  killsOf,
+  seedWindows,
+  still,
+  utc,
+  type Options,
+} from "./window-gap.test-helpers";
 
 // The props a card gives its lazy contents, which load only in a browser.
 const lazy = vi.hoisted(() => ({ props: [] as object[] }));
@@ -112,9 +119,7 @@ async function seed(days: string[], o: Options = {}) {
   const gained = { [FRIDAY]: -5, [IN_GAP]: 500, [SUNDAY]: 1_100, [MONDAY]: 1_150 };
   for (const day of days) await daily(day, gained[day as keyof typeof gained]);
   await seedWindows(db, { rosters: still, ...o });
-  await db.update(allianceSnapshots).set({
-    sourceUpdatedAt: sql`(select s.started_at from snapshots s where s.id = ${allianceSnapshots.snapshotId})`,
-  });
+  await dateReadings(db);
 }
 
 /** `gains`: the kills changes between the two readings, as ranked; `hid`: not with two windows. */

@@ -1,6 +1,8 @@
 // Test-only: an invented event with two windows for the tests of D160 (issue 954). Each member gains
 // 1 + 2 + 4 = 7 kills in window 1, 1,000 between the windows and 10 + 20 + 40 = 70 in window 2, and loses 2
 // might per kill in the windows but gains 50,000 between them: a wrong sum says which period it counted.
+import { sql } from "drizzle-orm";
+
 import { en } from "@/lib/copy";
 import type { Db } from "@/lib/db";
 import { getAllianceDetail } from "@/lib/queries";
@@ -158,6 +160,12 @@ export async function seedWindows(db: Db, o: Options = {}) {
     await storeReading(db, eventId, { ...r, between: r.between && !o.oneWindow }, o);
   return eventId;
 }
+
+/** Each stored reading's data gets its run's time, which the pages of one player and one alliance need. */
+export const dateReadings = (db: Db) =>
+  db.update(allianceSnapshots).set({
+    sourceUpdatedAt: sql`(select s.started_at from snapshots s where s.id = ${allianceSnapshots.snapshotId})`,
+  });
 
 /** Alliance 1 is 11 and 12, alliance 2 is 21: nobody moves, so every view counts the same people. */
 export const still = (): Rosters => ({ 1: [11, 12], 2: [21] });
