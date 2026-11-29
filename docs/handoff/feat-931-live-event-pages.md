@@ -47,7 +47,21 @@ The Members list no longer remounts on a refresh. Its Might range used positions
 | Late End | One text for what is next (`waitText`), never a time that has passed | `app/_ui/SoFar.test.ts` |
 | Filters | The Might range never inverts. Joined and Left clear when empty. A link's `sort` applies once its figures are there. | `app/_ui/member-views.test.ts` |
 
-Items 1 and 4, caching the alliance page's figures (the rest of item 3) and the two-window list wait for the kills spec. No kills rule changed.
+Items 1 and 4, caching the alliance page's figures (the rest of item 3) and the two-window list are in PR D of the kills plan (D173). No kills rule changed.
+
+### After the UX review
+
+| Item | Cause and change | Commit and test |
+| --- | --- | --- |
+| A live page replaced by the browser's error page | Next loads the whole page when `router.refresh()` cannot reach the server. A refresh now starts only in the step that got an answer, and the random wait is before the question. Without answers the page stays, says so and recovers. | `99172697`, `live-poll.test.ts`, `net.cjs` |
+| An End that never finishes | Pages ask as usual until 60 minutes after the End's time (`SNAPSHOT_WINDOW_MIN` plus one tick, the time `/` also waits). Then they ask every 5 minutes for 60 more minutes, then stop. They say "the End has not been read". | `8ebd384c`, `6abd027b`, `end-run.test.ts`, `SoFar.test.ts`, `event-rows.test.ts`, 360 px |
+| A missing alliance that is not named | The lists used the rows found, so an alliance with no row was not missing. `expectedAlliances` uses `events.alliance_ids`. One warning comes before the first name of each ranking. | `291d9907`, `coverage.test.ts`, `CoverageNote.test.ts`. **PR C replaces this one commit.** |
+| Labels cut off at 360 px | The time is first in each option, in every language. | `ec79db86`, `kills-range-choice.test.ts` |
+| The pulse said 12 alliances while its newest bar covered 11 | It used the highest count. It now says "11–12". | `10a10d8b`, `LivePulse.test.ts` |
+| Two-window totals that do not add up | A note at the standings, the ledger and the alliance summary. | `80d50b9a`, `a3b30edc`, `so-far.test.ts`; 360 px for the pages |
+| Lost place when a page updates | Three causes. (1) `1ac72211` named a field `key`, and the event pages spread it into `EventView`, where React took it as the element's key. So each new reading replaced the whole page, and each open event page refreshed at each poll. (2) The live sections moved below the ledger at the End, so they were built again. (3) Scroll anchoring does not hold in every case. `LivePlaces` and `KeepPlace` fix 2 and 3. | `c9e35c6c` with `event-page.test.ts`; `12280648` with `place.cjs` and `scroll.cjs` |
+
+The new strings are in 17 languages (`1601f057`).
 
 ## Decisions
 
@@ -75,7 +89,23 @@ Recorded as dated amendments to D53, D69, D143 and D160.
 
 ## Verified
 
-The browser, refresh-time and e2e results below are from before the PR 945 review changes. They must be repeated after the kills spec. The review changes have had unit tests, ESLint, the type-checker, the translation check and the drift check. They have not had `pnpm check`, e2e, a browser or a load measurement.
+The results under "Before the reviews" are from before both reviews. The full e2e suite and the load measurements come after the kills rule (PR D).
+
+**After the UX review**: a production build, my own Postgres and ports, a local stand-in for the tracker, invented data and the real clock, in Chrome and WebKit. The scripts are not in the repo.
+
+- **Place.** The tests track the row someone reads in Kills by time (with and without a search), the standings with open details, the ledger, and the alliance list after typing in its search. Each was measured with and without scroll anchoring.
+  - **End, before** (one run, with the `key` bug fixed): up to −1,519 px in Kills by time, about +5,660 px in the standings (their details closed), and −116 px in the alliance list.
+  - **End, after:** 0 or 1 px in 60 of 60 measurements (3 runs). Details, focus and rows were kept.
+  - **New sample, after:** 0 px in 40 of 40 (2 runs). I did not repeat the review's 107 px before-measurement.
+  - **Scrolled 700 px down or 500 px up while the End's update was on its way:** 1 px in 8 of 8.
+- **Connection**, one run for each of four page types and both engines.
+  - **Offline for 20 s:** kept, said so and recovered in 8 of 8. Each page made 1 or 2 polls, with no refresh or page load.
+  - **Lost after the answer:** the time from the answer to the refresh's own request was 2 to 24 ms (16 measurements, including the cut-off ones). If the connection drops then, Chromium shows its error page (4 of 4), and WebKit keeps the page (4 of 4). This limit is accepted for now. `experimental.useOffline` would cover it, but it is experimental, changes the whole app and sends a request up to every 3 s while offline. A Server Action that refreshes would be the app's first, and Next gives it the default scroll behaviour. Check again when Next has a stable option.
+  - **Response cut off part of the way:** kept in 7 of 8. Chromium's fight clock was replaced.
+- **Pages** at 360 px (light and dark), 640 and 1280 px in Chrome: a missing leader, a failed End, an unknown alliance list, two windows and a finished event. No sideways scroll. The missing-leader warning was 4.6 screens below the section's title and is now 0.6, above the first name, also with a search and on page 2.
+- **Not tested:** real phones, and the notice together with the analytics question. I did not open every screenshot.
+
+**Before the reviews:**
 
 
 - **`lib/queries/so-far.test.ts`** (PGlite, fixed times): the four states, a partial sample, a member missing from one side, two windows, an early End, live and final figures agreeing, and no private keys or map columns. Other tests cover the live shortcuts, the kept Might range, the poll route and a failed read's member count.
@@ -89,10 +119,37 @@ The browser, refresh-time and e2e results below are from before the PR 945 revie
 
 ## Open issues
 
+- **A finished End has two times on its page** ("END 14:02" and "14:00 · End"), as before. Kills by time uses the scheduled time, and the owner's "10:45 → 14:00" shortcut needs it. Section 2.6 of the kills spec settles this in PR D.
+- **Where this branch differs from the kills spec, for PR D.** None of this is changed here:
+  - A stored row that is not on the list makes the whole list unknown. Spec 2.1 ignores that row.
+  - Rankings stay when an alliance is missing, with the warning above them. Spec 2.4 removes the places.
+  - `completeRange` links one latest range and does not check the 5 minutes between alliances. Spec 2.5 links the nearest ranges and checks them.
+  - Standings, the strip's top three and Biggest changes mix the alliances' reading times, and the first-reading rule is still there. Spec 2.6 and section 4 remove both.
+  - Unknown kills still count as 0 (D15) in the standings, turnout and Kills sort order.
+  - A crashed End with `calls_used = 0` is not an End, even with usable rows. Spec 2.6 goes by a finished After with a usable row.
+  - Between windows, `end` is the newest sample. Spec 2.6 makes it window 1's After.
+  - Kills add up across windows. Spec 2.7 shows each window by itself, so `skipsGap` must then be about might only.
+  - `kills_to` uses an earlier reading for one that is missing. Spec 2.7 gives the reason and picks nothing.
+  - "The End has not been read" becomes `endFailed` for an After with no usable row. The spec has no words for an End that never ran.
+  - The player timeline's change is null after a missing value or at a new window, but it still picks one row when two alliances list the player. Spec 2.3 marks those as listed twice.
+
 - **A run again cannot keep the whole old End.** `startSnapshot` reuses the End's row, and `claim` deletes rows before the new ones are read: the failed ones (D62), the stale ones with `stale=1` (D63), all of them with `force` (D28). The pages show the rows that are left. Keeping the old End needs a change to the collector or to how an End is stored, which this PR must not make.
 - **Some runs cannot be told apart.** After a first run that finished but failed, a run again looks like a finished End's, so its first rows can show. A run again after a crash that stored no calls looks like a first run.
 - **An End that failed for good keeps an open page asking** every 45 s, from the shared cache.
 - When the End arrives, the pulse and standings move below the ledger. I did not check scroll anchoring in Safari.
+
+## For PR B (windows only)
+
+The code is in `64d590fa` and `e02c82c6`. Take the parts named here, not the whole commits, because both also change live pages. Keep today's other kills rules.
+
+| Figure | Code | Depends on |
+| --- | --- | --- |
+| Live standings | `64d590fa`: `Slice.between` and `windowedStart` in `standings` (`lib/live.ts`); in `lib/queries/live.ts`, `between` and `window` on the rows, `betweenSlices`, `readingsOf`, the window part of `memberGains`' SQL, and the rows between windows in `progressRows`. The call must leave between-window rows out of the Start and the End (`isBetween`). | `windowedStart` (on dev) and `betweenPairs` |
+| Live turnout | `64d590fa`: `memberTurnoutSoFar` with `windowedKills` (`lib/queries/turnout.ts`) | `latestSamples` and `gapsBefore` (`lib/queries/so-far.ts`, new in the same commit) |
+| Alliance page, member changes | `64d590fa`: `MemberGaps` and `memberGaps` (`lib/queries/windows.ts`), `endGaps` and `gaps` (`lib/queries/alliances.ts`). `e02c82c6`: `gap`, `viewsOf`, `inWindows`, `change` and `killsOrder` (`app/_ui/member-views.ts`), and `gaps` in `app/_ui/EventMembers.tsx`'s `Detail` type | `betweenMembers` and `betweenSlots` (on dev) |
+| Player timeline | `64d590fa`: `window` on the reading, and `sameWindow` in `throughEvent` (`lib/queries/player-event.ts`). `1ac72211` later rewrote `playerEventReadings` in that file, so take the first version. | none |
+
+Tests: "never counts what changed between the windows, in any figure so far" in `lib/queries/so-far.test.ts` (`e02c82c6`). It also tests Biggest changes, Kills by time, the alliance page's stand-in End, the wait for window 2 and, since `80d50b9a`, `skipsGap`. PR B needs only its standings, turnout, alliance `gaps` and timeline lines. Its seed is in the same file at `e02c82c6`, and in `lib/so-far.test-helpers.ts` since `1ac72211`. `lib/windows.test.ts` changed in `64d590fa` only for `dueReading` (the wait between windows), which PR B does not need. No test checks the displayed member change or its order (`inWindows`), so PR B needs one.
 
 ## Next
 
