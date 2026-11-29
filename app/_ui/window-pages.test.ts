@@ -178,8 +178,8 @@ describe("members that Kills by time does not count", () => {
           // Only at the later reading, and only at the earlier one.
           ...(t > "14:15" ? [13] : []),
           ...(t === "02:00" ? [14] : []),
-          // At both, with known kills, but not between the windows.
-          ...(t === "02:45" || t === "14:15" ? [] : [15]),
+          // At both, with known kills, but not at window 1's After. Window 2's gain alone would be known.
+          ...(t === "02:45" ? [] : [15]),
           // At each one, but with unknown kills between the windows.
           16,
           // In alliance 2 until the second window.
