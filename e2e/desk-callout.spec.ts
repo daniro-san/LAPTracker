@@ -56,6 +56,8 @@ test("Lines on our posts: an officer's line for the garrison post opens the plan
   await sees(card.getByRole("status"), "Saved.");
   await page.reload();
   await sees(garrison.locator("summary"), `Garrison post ${line}`);
+  // Closed again after the reload: open it to read the saved line.
+  await garrison.locator("summary").click();
   await expect(garrison.getByRole("textbox", { name: "Garrison post" })).toHaveValue(line);
 
   // The siege's garrison page: save the enemy might, then post the plan to the leaders' channel.

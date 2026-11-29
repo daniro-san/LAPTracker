@@ -99,6 +99,8 @@ test("Posts: an officer turns This week in the alliance on for a channel, and it
   await shieldUp.getByRole("checkbox", { name: "Post it" }).uncheck();
   await expect(card.getByRole("status")).not.toContainText("Not saved yet");
   await page.reload();
-  await expect(on).not.toBeChecked();
+  // Closed again after the reload: the summary says off, and the open row agrees.
   await sees(next, "Off: nothing is posted.");
+  await next.click();
+  await expect(on).not.toBeChecked();
 });
