@@ -30,6 +30,7 @@ import {
   comparisonRows,
   emptyLine,
   nextUpdateAt,
+  nextUpdateFrom,
   withSinceLast,
   withSoFar,
   type AllianceCell,
@@ -313,8 +314,8 @@ const nextAt = (detail: Detail, progress: EventProgress | null, now: Date) =>
     : nextUpdateAt(
         [...detail.snapshots, ...(detail.endRun ? [detail.endRun] : [])].map((s) => s.phase),
         detail,
-        nextEvent(now, getEnv()),
-        now,
+        nextEvent(nextUpdateFrom(detail, now), getEnv()),
+        nextUpdateFrom(detail, now),
       );
 
 /** When the End ran; null until it has. */

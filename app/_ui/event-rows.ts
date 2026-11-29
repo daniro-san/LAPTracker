@@ -177,6 +177,11 @@ function ranksFor(
 export const currentRank = (r: RankPair, afterRan: boolean): number | null =>
   afterRan ? r.after : r.before;
 
+/** When to look for the next update from: now, but after the event's own End once a run of it stopped. The
+ * tick never runs a phase that has a row (INVARIANT tick.once-per-phase), so its time promises nothing. */
+export const nextUpdateFrom = (event: { afterAt: Date; endRun?: unknown }, now: Date): Date =>
+  event.endRun && now < event.afterAt ? event.afterAt : now;
+
 /**
  * When the page's numbers next change: this event's first snapshot that has not run, while its time is
  * still ahead; otherwise the next snapshot on the schedule (`scheduled`, from lib/schedule nextEvent).
