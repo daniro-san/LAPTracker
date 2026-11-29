@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { forgetPerson } from "@/lib/analytics/events";
+import { buttonClass } from "@/lib/brand/components/Button";
 
 import { AskSheet } from "./AskSheet";
 import { forgetAllKept } from "./notice-keep";
@@ -50,7 +51,7 @@ export function SignOutButton({
         type="button"
         onClick={tap}
         disabled={busy}
-        className="min-h-11 min-w-11 shrink-0 px-2 text-body-sm whitespace-nowrap font-semibold underline underline-offset-4 disabled:opacity-60"
+        className={buttonClass("secondary", "w-full")}
       >
         {words.label}
       </button>

@@ -11,3 +11,5 @@ Why: issue 438 asks for a default language per workspace. Posts already had one 
 **Schema.** `workspaces.default_language` (migration 0096), null by default.
 
 **Already done under issue 438 (checked 2026-11-28).** Own tracker key (D124), delete workspace (D125), any alliance (D133), sealed per-workspace webhooks (D129), branding (D167), the glossary per workspace (`glossary` rows keyed by workspace, #846), the bot install link built with the workspace's own server id (`installUrl` in `lib/private/discord-setup.ts`, D129).
+
+**Amendment 2026-11-28 (issue 907): where a person switches.** Signed in, the choice is in the account sheet, English, Português or Français, on the desk and the board; the account button shows the open language's code. It writes the same cookie, so the order above is unchanged. Pages with no account keep the EN · PT · FR switch.
