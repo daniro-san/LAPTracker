@@ -22,9 +22,10 @@ export const OVERDUE_MS = 3 * MINUTE;
  * members gained since their first reading of its event window (D160) in the alliance (the window's Before,
  * or later for one who joined); `step`, the kills gained by the members also in the alliance's previous
  * reading of that window. Absent when the row has no members: the totals are compared then. Null, only in
- * an event with several windows, when none of them has a known gain (D15).
+ * an event with several windows, when none of them has a known gain (D15). `sure`: the steps up to this
+ * reading count the same people as `gained` (issue 963, `memberGains`); absent where `gained` is.
  */
-export type Reading = Measured & { gained?: number | null; step?: number | null };
+export type Reading = Measured & { gained?: number | null; step?: number | null; sure?: boolean };
 
 /** One reading: its time and every alliance that was read (a failed alliance is absent). */
 export interface Slice {
@@ -210,8 +211,9 @@ export interface Busiest {
   from: Date;
   to: Date;
   kills: number;
-  /** This span's kills over all the kills gained since Start, 0..1; null in an event with several windows,
-   * where the bars and the total can be about different people's kills (D69). */
+  /** This span's kills over all the kills gained since Start, 0..1; null when the bars and the total may be
+   * about different people's kills: in an event with several windows (D69), and in one window unless
+   * `pulseOf` proves they are not (issue 963). */
   share: number | null;
   /** Index of its first interval in the pulse. */
   index: number;
