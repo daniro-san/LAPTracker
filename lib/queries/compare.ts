@@ -4,7 +4,15 @@
 // fields served: uid, name, power, kills (§12.1); raw_json and avatar_url are never selected.
 import { and, eq, inArray } from "drizzle-orm";
 
-import { delta, rankDelta, rosterDiff, windowedStart, type Measured } from "../compute";
+import {
+  delta,
+  leftInWindows,
+  rankDelta,
+  rosterDiff,
+  windowedStart,
+  type Change,
+  type Measured,
+} from "../compute";
 import type { Db } from "../db";
 import { allianceSnapshots, memberSnapshots } from "../schema";
 import { getEventDetail, homeEvent, listEvents, type EventSummary } from "./events";
@@ -14,7 +22,6 @@ import { eventRanks, type Ranks } from "./ranks";
 export type Detail = NonNullable<Awaited<ReturnType<typeof getEventDetail>>>;
 type Snapshot = Detail["snapshots"][number];
 type Side = Snapshot["alliances"][number];
-type Change = { power: number; kills: number };
 
 /** Whether one snapshot side was readable: what the page's freshness mark shows. */
 export interface SideState {
@@ -28,7 +35,8 @@ export interface AllianceEventFigures {
   change: Change | null;
   /** The before values, for the percent. */
   opening: { power: number | null; kills: number | null };
-  /** Members after − before, with whoever left during the event; null without a change. */
+  /** Members after − before, with how many left during the event (inside its windows, D160); null without
+   * a change. */
   members: { change: number | null; left: number | null };
   /** Ledger rank by might at the after snapshot, and its move from before (null without a change). */
   rank: { n: number | null; move: number | null };
@@ -49,12 +57,18 @@ export interface AllianceComparison {
   between: { joined: number; left: number } | null;
 }
 
+interface MemberSide {
+  power: number | null;
+  change: Change | null;
+  opening: { power: number; kills: number } | null;
+}
+
 export interface MemberComparison extends Photo {
   uid: number;
   name: string;
   /** Null: the member is in neither of the alliance's rosters of that event. */
-  a: { power: number | null; change: Change | null; opening: Change | null } | null;
-  b: { power: number | null; change: Change | null; opening: Change | null } | null;
+  a: MemberSide | null;
+  b: MemberSide | null;
 }
 
 interface RosterRow extends Photo {
@@ -141,7 +155,11 @@ function allianceFigures(
     members: pair
       ? {
           change: minus(pair.a.memberCount, pair.b.memberCount),
-          left: rosterDiff(roster(before), roster(after)).left.length,
+          left: leftInWindows([
+            roster(before),
+            ...(detail.between ?? []).map((s) => uidsOf(rosters, s.id ?? undefined, unionId)),
+            roster(after),
+          ]),
         }
       : { change: null, left: null },
     rank: rankOf(ranks.get(unionId), pair !== null),
@@ -241,16 +259,27 @@ function membersOf(a: Detail, b: Detail, rosters: RosterRow[], unionId: number) 
 /** Sums over the alliances with a change in BOTH events (owner, 2026-11-08), so A and B cover one set. */
 export function compareTotals(alliances: AllianceComparison[]) {
   const both = alliances.filter((r) => r.a?.change && r.b?.change);
-  const sum = (pick: (f: AllianceEventFigures) => number | null, k: "a" | "b") =>
-    both.reduce((t, r) => t + (pick(r[k] as AllianceEventFigures) ?? 0), 0);
+  // An unknown kills change (several windows, D15) is left out of both events' kills, which are null with none
+  // known; `noKills` says how many are, when any.
+  const known = both.filter((r) => r.a?.change?.kills != null && r.b?.change?.kills != null);
+  const sum = (pick: (f: AllianceEventFigures) => number | null, k: "a" | "b", of = both) =>
+    of.reduce((t, r) => t + (pick(r[k] as AllianceEventFigures) ?? 0), 0);
   const side = (k: "a" | "b") => ({
     power: sum((f) => f.change?.power ?? null, k),
-    kills: sum((f) => f.change?.kills ?? null, k),
+    kills:
+      known.length > 0 || both.length === 0 ? sum((f) => f.change?.kills ?? null, k, known) : null,
     members: sum((f) => f.members.change, k),
     openingPower: sum((f) => f.opening.power, k),
-    openingKills: sum((f) => f.opening.kills, k),
+    openingKills: sum((f) => f.opening.kills, k, known),
   });
-  return { counted: both.length, of: alliances.length, a: side("a"), b: side("b") };
+  const noKills = both.length - known.length;
+  return {
+    counted: both.length,
+    of: alliances.length,
+    ...(noKills > 0 && { noKills }),
+    a: side("a"),
+    b: side("b"),
+  };
 }
 
 async function rostersOf(db: Db, snapshotIds: number[], unionId?: number): Promise<RosterRow[]> {

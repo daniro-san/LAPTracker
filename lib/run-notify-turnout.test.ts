@@ -3,11 +3,12 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PUBLIC_WEBHOOK, TEST_ENV, testContext } from "./app-context.test-helpers";
+import { copy } from "./copy";
 import type { Db } from "./db";
 import { openTestDb, truncateAll } from "./db.test-helpers";
 import { eventImage } from "./event-image";
 import { notifyFinished } from "./run-notify";
-import { allianceSnapshots, events, memberSnapshots, snapshots } from "./schema";
+import { allianceSnapshots, events, eventWindows, memberSnapshots, snapshots } from "./schema";
 
 const utc = (hhmm: string) => new Date(`2026-11-07T${hhmm}:00Z`);
 // The war turnout is sent only while its flag is on (D91); without a PostHog key, LOCAL_FLAGS turns it on.
@@ -80,7 +81,7 @@ async function seedEvent(kills: [number, number][]) {
 }
 
 /** The End's run finishing; returns the public message as Discord got it. */
-async function finishAfter(eventId: number, env: typeof TEST_ENV = FLAG_ON) {
+async function finishAfter(eventId: number, env: typeof TEST_ENV = FLAG_ON, window = 1) {
   const { ctx, posts } = testContext(db, env);
   await notifyFinished(
     ctx,
@@ -99,6 +100,7 @@ async function finishAfter(eventId: number, env: typeof TEST_ENV = FLAG_ON) {
         afterAt: utc("16:00"),
       },
       phase: "after",
+      window,
       origin: "https://lap.test",
     },
     {
@@ -135,6 +137,17 @@ describe("the End's turnout in the public message and its picture (#276)", () =>
     expect(pictured()?.withKills).toEqual([
       expect.objectContaining({ tag: "OGs", n: 4, gainers: 2, gained: 7 }),
     ]);
+  });
+
+  it.each([1, 2])("tells the text and the picture of several windows only (%i)", async (n) => {
+    const eventId = await seedEvent([[10, 15]]);
+    const at = { beforeAt: utc("12:00"), afterAt: utc("16:00") };
+    const windows = [1, 2].slice(0, n).map((w) => ({ eventId, n: w, ...at }));
+    await db.insert(eventWindows).values(windows);
+    const sent = await finishAfter(eventId, FLAG_ON, n);
+    expect(sent?.content.includes(copy.killsRange.windows)).toBe(n === 2);
+    const drawn = vi.mocked(eventImage).mock.calls.at(-1)?.[0];
+    expect(drawn?.several).toBe(n === 2 ? true : undefined);
   });
 
   it("has no turnout line when no member's kills rose", async () => {

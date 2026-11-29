@@ -65,6 +65,16 @@ describe("serverPulse and busiestSpan", () => {
     ]);
   });
 
+  it("compares no reading with one of another event window, however close (D160, issue 954)", () => {
+    const next = { ...slice("12:15", { 1: m(1000) }), window: 2 };
+    const later = { ...slice("12:30", { 1: m(1010) }), window: 2 };
+    const apart = serverPulse([slice("12:00", { 1: m(0) }), next, later], 15 * MIN);
+    expect(apart.map((s) => [s.state, s.kills])).toEqual([
+      ["missing", null],
+      ["moved", 10],
+    ]);
+  });
+
   it("leaves out an alliance that is stale in either reading", () => {
     const stale = serverPulse(
       [slice("12:00", { 1: m(0), 2: m(0) }), slice("12:15", { 1: m(10), 2: m(5, 1000, false) })],

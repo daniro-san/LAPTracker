@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { ADMIN_WEBHOOK, PUBLIC_WEBHOOK, TEST_ENV, testContext } from "./app-context.test-helpers";
 import type { RunSummary } from "./collector";
+import { copy } from "./copy";
 import type { Db } from "./db";
 import {
   adminEventMessage,
@@ -218,13 +219,18 @@ describe("one message per channel per event (D31)", () => {
       gained: 9,
       top: 3,
     };
-    const text = (turnout: TurnoutLists | null) =>
-      publicSnapshotMessage(summary(), publicCtx({ turnout, image: true })).description;
+    const text = (turnout: TurnoutLists | null, several?: boolean) =>
+      publicSnapshotMessage(summary(), publicCtx({ turnout, image: true, several })).description;
     expect(text({ withKills: [lead], topShare: [lead] })?.split("\n")).toEqual([
       "0/0 alliances",
       "Most members with kills gained: [OGs] 54 %",
     ]);
     expect(text(null)).toBe("0/0 alliances");
+    // Several windows (D15): the pages' note, under figures only.
+    expect(text({ withKills: [lead], topShare: [lead] }, true)?.split("\n")[2]).toBe(
+      copy.killsRange.windows,
+    );
+    expect(text(null, true)).toBe("0/0 alliances");
   });
 
   it("leaves out the alliance count, stale and movers lines when the event detail cannot be read", async () => {

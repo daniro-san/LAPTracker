@@ -5,6 +5,7 @@ import { and, desc, eq, gt, inArray, isNull, lt, sql } from "drizzle-orm";
 
 import type { Db } from "../db";
 import { allianceSnapshots, dailyRosters, events, memberSnapshots, snapshots } from "../schema";
+import { severalWindows } from "./events";
 import type { HistoryEvent, HistoryMember } from "./member-history";
 import { phaseColumn, phaseSnapshot, publicEvent } from "./visibility";
 
@@ -14,6 +15,8 @@ export interface Reading {
   name: string | null;
   badgeId: number | null;
   event: HistoryEvent | null;
+  /** The event is configured with several windows (D160). */
+  several?: boolean;
   members: HistoryMember[];
 }
 
@@ -138,7 +141,7 @@ export async function eventReadings(db: Db, unionId: number, before: Date | null
 /** The heads of usable public event rosters older than `before`, newest first, with the row id. */
 export function eventHeads(db: Db, unionId: number, before: Date | null, n: number) {
   return db
-    .select({ id: allianceSnapshots.id, ...eventHead })
+    .select({ id: allianceSnapshots.id, several: severalWindows(events.id), ...eventHead })
     .from(allianceSnapshots)
     .innerJoin(snapshots, eq(snapshots.id, allianceSnapshots.snapshotId))
     .innerJoin(events, eq(events.id, snapshots.eventId))

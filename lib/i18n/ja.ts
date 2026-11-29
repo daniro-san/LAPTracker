@@ -76,6 +76,7 @@ export const ja = {
     livePulseHelp: "{min}分ごとに{n}同盟のメンバーが獲得した Kills",
     liveBusiest: "ここまでで最も忙しかった{span}分：{from}–{to} · Kills 全体の{share}",
     liveBusiestDone: "最も忙しかった{span}分：{from}–{to} · Kills 全体の{share}",
+    noTotal: "数字がないか不明のため、ここでは集計外の同盟：{list}",
     liveNoUpdate: "ゲームからの更新なし",
     liveNoReading: "読み取りなし",
     liveInterval: "間隔",
@@ -128,6 +129,8 @@ export const ja = {
     carriedTotal: "全{n}同盟：獲得 Kills {kills}、開始時の Might {might}",
     carriedGapKey:
       "棒：Kills の割合から Might の割合を引いた差（パーセントポイント）。0より右は、Kills の割合が高いことを示します。",
+    carriedWindows:
+      "イベント区間が複数あるイベントでは、区間のあいだにメンバーが同盟を移れるため、Kills の割合は表示しません。",
     carriedShares: "Might {might} · Kills {kills}",
     carriedTurnout: "Kills を得た {share}",
     carriedSpread: "{n} イベントで {low}–{high}",
@@ -167,6 +170,7 @@ export const ja = {
     alliancesCounted: "集計した同盟",
     unpaired: "両方になし",
     notCounted: "{n}人は集計外：2つの読み取りのあいだに脱退または加入した人です。",
+    left: "集計外",
     allFights:
       "獲得 Kills は、選んだ範囲のすべての戦闘を、攻撃でも防衛でも数えます。イベント自体の時間のあとも含みます。",
     presets: "クイック範囲",
@@ -181,7 +185,8 @@ export const ja = {
     unread: "その時刻に読み取りのない同盟",
     missing: "この同盟には{time}の読み取りがありません。",
     nearest: "最も近い読み取りの{time}を使う",
-    windows: "この範囲は{n}件のイベント区間にまたがります。区間のあいだの時間は集計に入れません。",
+    windows:
+      "イベント中の Might と Kills の変化は、各イベント区間内の分だけを数えます。不明な Kills は数えないため、合計が不完全な場合があります。",
     gap: "この同盟では、このイベントの区間のあいだの読み取りがないため、この範囲の数字はありません。",
     search: "メンバーを検索",
     searchAction: "検索",

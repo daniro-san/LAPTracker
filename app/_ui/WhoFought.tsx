@@ -23,6 +23,7 @@ import { useMyAlliance } from "./MyAlliance";
 import { AllianceBadge } from "./Pictures";
 import { ShowAllButton } from "./ShowFirst";
 import { LABEL } from "./StatTable";
+import { WindowsNote } from "./WindowsNote";
 
 interface Entry {
   t: AllianceTurnout;
@@ -170,6 +171,7 @@ export function WhoFought({ eventId, lists }: { eventId: number; lists: TurnoutL
       <p className="mb-2 text-body-sm text-ink/70">
         {lists.soFar ? l.foughtSoFarHelp : l.foughtHelp}
       </p>
+      <WindowsNote several={lists.several} copy={copy} />
       <div className="drawn-card grid gap-x-6 px-3 py-2 lg:grid-cols-2">
         <BarList
           title={l.withKills}

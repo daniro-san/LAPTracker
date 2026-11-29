@@ -33,6 +33,7 @@ import { SplitMark } from "@/app/_ui/SplitMark";
 import { AllianceStanding } from "@/app/_ui/Standing";
 import { LABEL, type StatMetric } from "@/app/_ui/StatTable";
 import { CaptureWindow, FreshDots, Legend, SideHead, type FreshState } from "@/app/_ui/Status";
+import { WindowsNote } from "@/app/_ui/WindowsNote";
 import { rankDelta } from "@/lib/compute";
 import type { Dictionary } from "@/lib/copy";
 import { getEnv } from "@/lib/env";
@@ -68,6 +69,8 @@ function rankPairs(detail: Detail, ledger: Ledger, canMove: boolean) {
     server: pair(detail.before?.serverRank, detail.after?.serverRank),
   };
 }
+
+const severalOf = (detail: Detail) => (detail.windows ?? 1) > 1;
 
 /** The alliance's totals as one band (no second title): three figures, then rank, marks and Details. */
 function Summary({
@@ -113,6 +116,11 @@ function Summary({
           </div>
         ))}
       </dl>
+      <WindowsNote
+        several={severalOf(detail)}
+        copy={copy}
+        className="border-t border-rule px-2 py-2 sm:px-4"
+      />
       <details className="group/more border-t border-rule px-2 sm:px-4">
         <summary className="details-bar flex min-h-11 items-center gap-3 text-sm [&::-webkit-details-marker]:hidden">
           <span className="inline-flex items-baseline gap-2 text-base">
@@ -149,11 +157,13 @@ async function changeOf(
   events: Awaited<ReturnType<typeof sharedEvents>>,
   eventId: number,
   unionId: number,
+  between: Awaited<ReturnType<typeof eventBetweenIds>>,
 ) {
   const phases = events.find((e) => e.id === eventId)?.snapshots ?? [];
   const [b, a] = (["before", "after"] as const).map((p) => phases.find((s) => s.phase === p));
   if (!b || !a) return undefined;
-  return (await rosterChanges(db, eventId, { before: b.id, after: a.id }, unionId)).get(unionId);
+  const ids = { before: b.id, after: a.id, between };
+  return (await rosterChanges(db, eventId, ids, unionId)).get(unionId);
 }
 
 /** Shared by the page and its <title> within one request. */
@@ -162,13 +172,14 @@ const loadAlliance = cache((eventId: number, unionId: number) =>
     const detail = await getAllianceDetail(db, eventId, unionId);
     if (!detail) return null;
     const listed = sharedEvents();
+    const between = await eventBetweenIds(db, eventId);
     const [events, history, names, ranks, statement, change] = await Promise.all([
       listed,
       allianceHistory(db, unionId),
       allianceNames(db, [unionId]),
       eventRanks(db, eventId),
       allianceStatement(db, unionId),
-      listed.then((list) => changeOf(db, list, eventId, unionId)),
+      listed.then((list) => changeOf(db, list, eventId, unionId, between)),
     ]);
     const phases = events.find((e) => e.id === eventId)?.snapshots ?? [];
     return {
@@ -181,7 +192,7 @@ const loadAlliance = cache((eventId: number, unionId: number) =>
       ledger: ranks.get(unionId),
       statement,
       phases,
-      movers: await memberMovers(db, phases, await eventBetweenIds(db, eventId), unionId),
+      movers: await memberMovers(db, phases, between, unionId),
     };
   }),
 );
@@ -225,7 +236,10 @@ type Loaded = NonNullable<Awaited<ReturnType<typeof loadAlliance>>>;
 function summaryText({ detail, ledger, change }: Loaded, copy: Dictionary, locale: string) {
   const metrics = totalsMetrics(detail, canChange(detail), change, copy);
   const rank = ledger?.after?.might ?? ledger?.before?.might ?? null;
-  return cardText(allianceCard({ tag: "", name: "", metrics, rank }, null, copy, locale));
+  const several = severalOf(detail);
+  const facts = { tag: "", name: "", metrics, rank };
+  const text = cardText(allianceCard(facts, null, copy, locale, several));
+  return several ? `${text} · ${copy.killsRange.windows}` : text;
 }
 
 /** `Ledger · Sat, Oct 31 › [TAG] Name`: back to the event (`/` when it is the home event), then this page. */
@@ -313,7 +327,7 @@ export default async function AlliancePage({ params, searchParams }: Props) {
         />
         <AllianceStatementCard statement={statement} clock={clock} locale={locale} copy={copy} />
         <Leadership members={leadership(viewsOf(detail))} />
-        <Movers scopes={[memberScope(movers, null)]} />
+        <Movers scopes={[memberScope(movers, null)]} several={severalOf(detail)} />
         <EventMembers {...{ detail, canDelta, clock, page, ...ids }} search={searchParams} />
         <AllianceStanding unionId={unionId} clock={clock} copy={copy} />
         <AcrossEvents unionId={unionId} history={history} clock={clock} />

@@ -155,6 +155,7 @@ async function notifyPublic(db: Db, s: Shared, ctx: Pick<AppContext, "env" | "fe
           alliances,
           before: before ?? [],
           turnout,
+          several: detail?.several,
           kvk,
         })
       : null;
@@ -170,6 +171,7 @@ async function notifyPublic(db: Db, s: Shared, ctx: Pick<AppContext, "env" | "fe
       beforeAt,
       image: image !== null,
       turnout,
+      several: detail?.several,
     }),
     event.discordPublicMessageId,
     image,

@@ -192,3 +192,4 @@ None sourced yet: Might, Kills, Members and Level stay English.
 | Kills by time (range) | Kills del servidor por tramo | `killsRange.serverTitle` — the event's kills between two chosen readings                                |
 | Quick ranges          | Tramos rápidos               | `killsRange.presets`, `lastHour`, `lastTwoHours`, `wholeEvent` — preset spans of an event's readings    |
 | Pre-KvK (from Start)  | Pre-KvK (desde Inicio)       | `killsRange.preKvk` — the event's whole span, Start to End, the leaders' fights before the KvK included |
+| Not counted           | No contados                  | `killsRange.left` — the list heading of members left out of a range; "No contados (4)"                  |

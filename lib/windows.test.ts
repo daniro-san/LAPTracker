@@ -196,13 +196,8 @@ describe("a two-window event through the tick (D160)", () => {
     expect(ids).not.toContain(IDS[0]);
     expect(ids).toHaveLength(IDS.length - 1);
     expect(lists?.withKills.every((r) => r.gained === 2 * (50 + 70))).toBe(true);
-    // Kill share vs might share: the same alliance has no figure; the others count both windows.
-    const carried = detail && (await whoCarried(db, detail, lists));
-    expect(carried?.rows.map((r) => r.unionId)).not.toContain(IDS[0]);
-    expect(carried?.totals).toMatchObject({
-      alliances: IDS.length - 1,
-      killsGained: (IDS.length - 1) * 2 * (50 + 70),
-    });
+    // Kill share vs might share has no figures with several windows (D83).
+    expect(detail && (await whoCarried(db, detail, lists))).toBeNull();
   });
 
   it("keeps quota for window 2's Before and After when window 1's Before starts", async () => {

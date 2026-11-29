@@ -13,11 +13,10 @@ import { and, eq, exists, inArray, isNull, ne } from "drizzle-orm";
 
 import type { Db } from "../db";
 import { eventClock, offReason, type EventClock, type OffReason } from "../fight-clock";
-import { killsSinceStart, serverPulse, standings } from "../live";
 import { serverMinuteOfDay } from "../schedule";
 import { allianceSnapshots, events, snapshots } from "../schema";
 import { listEvents, type EventSummary } from "./events";
-import { readingsOf, type ProgressRow } from "./live";
+import { pulseOf, readingsOf, type ProgressRow } from "./live";
 import { publicEvent } from "./visibility";
 
 /** The ids among `ids` (all public events when omitted) that have a usable sample. */
@@ -68,6 +67,10 @@ export interface EventPulse {
   clock: EventClock | null;
   /** The alliances its Start read: a slot's split names the ones not in its parts (D158 rule 7 (b)). */
   allianceIds: number[];
+  /** The alliances left out of its slots and shares (`EventProgress.noTotal`); absent when there is none. */
+  noTotal?: number[];
+  /** The event is configured with several windows: no shares (D69), and the windows note. */
+  several?: true;
 }
 
 /**
@@ -90,10 +93,12 @@ export async function eventPulses(
       out.push({ id, sampled: false, clock: null, allianceIds: [] });
       continue;
     }
-    const { start, samples } = readingsOf(await rowsOf(id, done));
-    const pulse = start ? serverPulse([start, ...samples], everyMin * 60_000) : [];
-    // The event page's denominator (issue 902): the same share of the kills on both views.
-    const total = start ? killsSinceStart(standings(start, samples)) : 0;
+    const read = readingsOf(await rowsOf(id, done));
+    const { start } = read;
+    // The event page's pulse and denominator (issue 902): the same share of the kills on both views.
+    const { pulse, total, noTotal } = start
+      ? pulseOf(start, read, everyMin)
+      : { pulse: [], total: 0, noTotal: undefined };
     out.push({
       id,
       sampled: true,
@@ -102,8 +107,11 @@ export async function eventPulses(
         everyMin,
         (at) => serverMinuteOfDay(at, { SERVER_TZ: serverTz }),
         total,
+        !read.several,
       ),
       allianceIds: [...(start?.alliances.keys() ?? [])],
+      ...(noTotal && { noTotal }),
+      ...(read.several && { several: true }),
     });
   }
   return out;

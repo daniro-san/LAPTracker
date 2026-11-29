@@ -76,6 +76,7 @@ export const sv = {
     livePulseHelp: "Kills som medlemmarna i {n} allianser fått under varje {min} minuter",
     liveBusiest: "Mest aktiva {span} minuterna hittills: {from}–{to} · {share} av Kills",
     liveBusiestDone: "Mest aktiva {span} minuterna: {from}–{to} · {share} av Kills",
+    noTotal: "Allianser med siffror som saknas eller är okända räknas inte här: {list}",
     liveNoUpdate: "Ingen uppdatering från spelet",
     liveNoReading: "Ingen avläsning",
     liveInterval: "Intervall",
@@ -127,6 +128,8 @@ export const sv = {
     carriedTotal: "Alla {n} allianser: {kills} Kills vunna, {might} Might vid Början",
     carriedGapKey:
       "Stapel: Kills-andel minus Might-andel, i %-enh. Till höger om 0: Kills-andelen är högre.",
+    carriedWindows:
+      "Kills-andelen visas inte för event med flera eventfönster, eftersom medlemmar kan byta allians mellan dem.",
     carriedShares: "Might {might} · Kills {kills}",
     carriedTurnout: "{share} med Kills",
     carriedSpread: "{low}–{high} över {n} event",
@@ -169,6 +172,7 @@ export const sv = {
     alliancesCounted: "Allianser räknade",
     unpaired: "Inte i båda avläsningarna",
     notCounted: "{n} räknas inte: de lämnade eller gick med mellan de två avläsningarna.",
+    left: "Inte räknade",
     allFights:
       "Kills vunna räknar varje strid i det valda intervallet, oavsett om man anfaller eller försvarar, även efter eventets egen tid.",
     presets: "Snabbintervall",
@@ -183,7 +187,8 @@ export const sv = {
     unread: "Allianser som inte lästes vid den tiden",
     missing: "Den här alliansen har ingen avläsning vid {time}.",
     nearest: "Använd {time}, den närmaste avläsningen",
-    windows: "Intervallet omfattar {n} eventfönster; tiden mellan dem räknas inte.",
+    windows:
+      "Förändringar av Might och Kills under eventet räknas bara inom eventfönstren. Okända Kills räknas inte, så summorna kan vara ofullständiga.",
     gap: "En avläsning mellan eventfönstren saknas för den här alliansen, så intervallet har inga siffror.",
     search: "Sök medlemsnamn",
     searchAction: "Sök",

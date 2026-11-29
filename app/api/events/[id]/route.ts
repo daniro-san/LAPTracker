@@ -23,7 +23,7 @@ export function GET(
     // and no board numbers or their source (lib/sources/internal.ts is a cross-check only, D5). The rows
     // between windows (D160) are read for the sum of the windows' changes only; they are not served.
     const body = {
-      ...(({ isTest: _, between: _w, ...e }) => e)(event),
+      ...(({ isTest: _, between: _w, several: _s, ...e }) => e)(event),
       snapshots: event.snapshots.map(
         ({
           callsUsed: _c,

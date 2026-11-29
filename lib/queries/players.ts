@@ -15,6 +15,7 @@ import {
 } from "../compute";
 import type { Db } from "../db";
 import { allianceSnapshots, events, memberSnapshots, snapshots } from "../schema";
+import { severalWindows } from "./events";
 import { rolesOf, type Role } from "./leadership";
 import { type Photo, photoColumns } from "./photo";
 import type { Ranks } from "./ranks";
@@ -49,6 +50,8 @@ export interface PlayerFresh {
 
 export interface PlayerEventRow {
   eventId: number;
+  /** The event has several windows (D160), as configured, so also without its End; absent with one. */
+  several?: true;
   eventName: string;
   eventAtUtc: Date;
   /** `before` marks the fallback: the player is missing from the after roster (Phase 5e). */
@@ -193,6 +196,7 @@ function eventRow(
   before: Sighting | undefined,
   after: Sighting | undefined,
   between: (Side | undefined)[] = [],
+  several = false,
 ): PlayerEventRow {
   const ref = (after ?? before) as Sighting;
   const both =
@@ -223,17 +227,21 @@ function eventRow(
     previous: null,
     before: freshOf(before),
     after: freshOf(after),
+    ...((several || between.length > 0) && { several: true as const }),
   };
 }
 
 /** One row per event the player was seen in, with deltas vs the previous such event. */
 function eventRows(
   sightings: Sighting[],
-  between: (eventId: number) => (Side | undefined)[] = () => [],
+  between: (eventId: number) => (Side | undefined)[],
+  several: ReadonlySet<number>,
 ): PlayerEventRow[] {
   const byEvent = new Map<number, { before?: Sighting; after?: Sighting }>();
   for (const s of sightings) byEvent.set(s.eventId, { ...byEvent.get(s.eventId), [s.phase]: s });
-  const rows = [...byEvent].map(([id, e]) => eventRow(e.before, e.after, between(id)));
+  const rows = [...byEvent].map(([id, e]) =>
+    eventRow(e.before, e.after, between(id), several.has(id)),
+  );
   const steps = seriesDeltas(
     rows.map((r) => ({
       isFresh: (r.reference === "after" ? r.after : r.before)?.isFresh ?? false,
@@ -287,6 +295,7 @@ function allianceStays(sightings: Sighting[]): AllianceStay[] {
 /**
  * The player's rows between the windows of each chain event (D160), in the order `windowedStart` takes
  * them; none for a one-window event. One read of the player's non-sample rows: the End gives the windows.
+ * `several`: the events configured with several, also when the player is not in the End.
  */
 async function betweenSightings(db: Db, uid: number) {
   const rows = await db
@@ -298,13 +307,15 @@ async function betweenSightings(db: Db, uid: number) {
       isFresh: allianceSnapshots.isFresh,
       power: memberSnapshots.power,
       kills: memberSnapshots.kills,
+      several: severalWindows(events.id),
     })
     .from(memberSnapshots)
     .innerJoin(allianceSnapshots, eq(allianceSnapshots.id, memberSnapshots.allianceSnapshotId))
     .innerJoin(snapshots, eq(snapshots.id, allianceSnapshots.snapshotId))
     .innerJoin(events, eq(events.id, snapshots.eventId))
     .where(and(eq(memberSnapshots.uid, uid), chainEvent, ne(snapshots.phase, "sample")));
-  return (eventId: number): (Side | undefined)[] => {
+  const several = new Set(rows.filter((r) => r.several).map((r) => r.eventId));
+  const between = (eventId: number): (Side | undefined)[] => {
     const own = rows.filter((r) => r.eventId === eventId);
     const end = own.find((r) => r.phase === "after" && !r.between);
     if (!end) return [];
@@ -317,11 +328,12 @@ async function betweenSightings(db: Db, uid: number) {
       }));
     return betweenSlots(inner, end.window);
   };
+  return { between, several };
 }
 
 /** One player across events, by uid (§3.8). Null when no real event has a roster row for the uid. */
 export async function playerHistory(db: Db, uid: number): Promise<PlayerHistory | null> {
-  const [sightings, between] = await Promise.all([
+  const [sightings, { between, several }] = await Promise.all([
     sightingsOf(db, [uid]),
     betweenSightings(db, uid),
   ]);
@@ -350,7 +362,7 @@ export async function playerHistory(db: Db, uid: number): Promise<PlayerHistory 
       isFresh: latest.isFresh,
       role: roles.get(latest.allianceSnapshotId)?.get(uid) ?? null,
     },
-    rows: eventRows(sightings, between),
+    rows: eventRows(sightings, between, several),
     names: nameHistory(sightedNames),
     alliances: allianceStays(sightings),
   };

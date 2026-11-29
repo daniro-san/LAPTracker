@@ -4,8 +4,9 @@
 // gains, the kills written beside it, most first, the row a link to that alliance's members by kills when
 // `href` is given. The parts are the ones `serverPulse` added up for the interval (`PulseSlot.parts`), so the
 // total is the interval's own figure; the lines under the list say how many of the event's alliances it
-// counts, name the ones it leaves out (no fresh update at both times), and say when the fight clock counted
-// a loss as 0. Server-rendered, every number in HTML (D68).
+// counts, name the ones it leaves out (no fresh update at both times, or no known event total), and say when the
+// fight clock counted a loss as 0. An event with several windows has no shares (D69): each bar is drawn
+// against the biggest gain. Server-rendered, every number in HTML (D68).
 import Link from "next/link";
 
 import type { Dictionary } from "@/lib/copy";
@@ -21,21 +22,23 @@ const signed = (n: number, locale: string) => `${n < 0 ? "−" : ""}${compact(n,
 function SplitRow(props: {
   label: string;
   kills: number;
-  share: number | null;
+  /** The share as text; null shows none. */
+  share: string | null;
+  bar: number;
   href: string | undefined;
   locale: string;
 }) {
-  const { label, kills, share, href, locale } = props;
+  const { label, kills, share, bar, href, locale } = props;
   const body = (
     <>
       <span className="flex flex-wrap items-baseline justify-between gap-x-3 text-body-sm">
         <span className={`min-w-0 ${href ? "underline" : ""}`}>{label}</span>
         <span className="whitespace-nowrap tabular-nums">
           <span className="font-semibold">{signed(kills, locale)}</span>
-          {share !== null && <span className="ml-2 text-ink/70">{shareText(share, locale)}</span>}
+          {share !== null && <span className="ml-2 text-ink/70">{share}</span>}
         </span>
       </span>
-      <Bar axis="row" share={share ?? 0} tone="bg-plum/60" className="mt-1 h-2 w-full bg-ink/10" />
+      <Bar axis="row" share={bar} tone="bg-plum/60" className="mt-1 h-2 w-full bg-ink/10" />
     </>
   );
   return href ? (
@@ -68,6 +71,8 @@ export function PulseSplit({
   parts,
   kills,
   read,
+  noTotal = [],
+  several = false,
   times,
   labels,
   copy,
@@ -79,6 +84,10 @@ export function PulseSplit({
   kills: number;
   /** The alliances the event's Start read: the ones not in `parts` were left out of this interval. */
   read: readonly number[];
+  /** The alliances left out of every interval (`EventProgress.noTotal`). */
+  noTotal?: readonly number[] | undefined;
+  /** The event has several windows: no shares. */
+  several?: boolean | undefined;
   /** Its two updates, "10:45" and "11:00". */
   times: { from: string; to: string };
   /** Each alliance's "[TAG] Name". */
@@ -94,10 +103,13 @@ export function PulseSplit({
   // passes 100 % and they add up to the key's figure (D158).
   const gain = (p: AlliancePart) => Math.max(0, p.kills);
   const whole = parts.reduce((a, p) => a + gain(p), 0);
+  const most = Math.max(0, ...parts.map(gain));
+  const shareOf = (n: number) => (several ? null : n / whole);
   const rows = [...parts].sort((a, b) => b.kills - a.kills || a.unionId - b.unionId);
   const name = (id: number) => labels.get(id) ?? String(id);
   const counted = new Set(parts.map((p) => p.unionId));
-  const out = read.filter((id) => !counted.has(id));
+  const all = new Set([...read, ...noTotal]);
+  const out = [...all].flatMap((id) => (counted.has(id) ? [] : name(id))).join(", ");
   const lost = rows.filter((p) => p.kills < 0).map((p) => name(p.unionId));
   const top = rows[0];
   return (
@@ -110,20 +122,23 @@ export function PulseSplit({
           {fill(l.splitBiggest, {
             name: name(top.unionId),
             kills: compact(top.kills, locale),
-            share: shareText(top.kills / whole, locale),
+            share: shareText(shareOf(top.kills), locale),
           })}
         </p>
       )}
-      <p className="mt-2 text-body-sm text-ink/70">
-        {fill(l.splitKey, { kills: signed(whole, locale) })}
-      </p>
+      {!several && (
+        <p className="mt-2 text-body-sm text-ink/70">
+          {fill(l.splitKey, { kills: signed(whole, locale) })}
+        </p>
+      )}
       <ul className="mt-1">
         {rows.map((p) => (
           <li key={p.unionId} className="border-t border-rule">
             <SplitRow
               label={name(p.unionId)}
               kills={p.kills}
-              share={whole > 0 ? gain(p) / whole : null}
+              share={whole > 0 ? shareText(shareOf(gain(p)), locale) : null}
+              bar={whole > 0 ? gain(p) / (several ? most : whole) : 0}
               href={href?.(p.unionId)}
               locale={locale}
             />
@@ -131,10 +146,11 @@ export function PulseSplit({
         ))}
       </ul>
       <SplitNotes
-        counted={fill(l.splitCounted, { n: parts.length, total: read.length })}
+        counted={fill(l.splitCounted, { n: parts.length, total: all.size })}
         notes={[
-          out.length > 0 && fill(l.splitLeftOut, { names: out.map(name).join(", ") }),
-          lost.length > 0 && fill(l.splitLossPart, { names: lost.join(", ") }),
+          // With several windows an alliance left out can have been read: its kills are unknown (D15).
+          out !== "" && fill(several ? l.noTotal : l.splitLeftOut, { list: out, names: out }),
+          !several && lost.length > 0 && fill(l.splitLossPart, { names: lost.join(", ") }),
           sum !== kills && l.splitLoss,
         ]}
       />
