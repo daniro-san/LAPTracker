@@ -102,3 +102,5 @@ Public pages and the members' board show none. A workspace's desk shows only its
 - **The seed:** the filler workspaces allow `notice_translate` (D126: a feature that spends Groq starts off).
 - **Seen in every e2e run now:** Home's "Add your tracker key" card, and the key and webhook forms in Alliance settings, in place of their "off" lines. No other spec reads them.
 - **Publish reads its answer:** `NoticePublish` now reads its 2xx answer, as `SignOutButton` does (amendment of PR 632): left unread, Chromium never finished it, and the guards could not read it.
+
+**Amendment 2026-11-28 (PR 948 review, issue 907): the account sheet on WebKit, and a wait for the guards.** The `iphone` project also runs `desk-account.spec.ts`, which changes nothing on the server. A test that leaves a page can first wait for `guards.readAll()`: an answer the guards are still reading cannot be read once the page is left, even when it had arrived in whole (`response.finished()` is not enough). The guards' checks are unchanged.

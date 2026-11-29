@@ -3,7 +3,7 @@
 // (signOutToken), its own quiet member (idleOf) or fact member (factMemberOf) per project and repeat, and the
 // switch on a workspace of its own per repeat, phone only (switchWorkspaceOf). Each puts back what it changed,
 // checked on screen, except the ended session, which cannot come back. Not in the iphone project (its
-// testMatch is desk.spec): the seed holds these rows for phone and wide only.
+// testMatch is desk.spec and desk-account.spec): the seed holds these rows for phone and wide only.
 import { randomUUID } from "node:crypto";
 
 import type { Page } from "@playwright/test";
@@ -28,6 +28,7 @@ import {
   hydrated,
   isolated,
   noError,
+  openAccount,
   savedAndRefreshed,
   sees,
   signIn,
@@ -61,8 +62,7 @@ test("Sign out: the sign-in screen shows, and Members then shows no member", asy
   await deskFrame(page, A);
   await expect(named(page, "R\\d ", A.names[0] as string).first()).toBeVisible();
 
-  const signOut = page.getByRole("button", { name: "Sign out" });
-  await hydrated(signOut);
+  const signOut = (await openAccount(page)).getByRole("button", { name: "Sign out" });
   await savedAndRefreshed(page, `/w/${A.slug}/members`, () => signOut.click());
   await signInScreen(page);
   await expect(page.getByRole("heading", { level: 1, name: "Members" })).toHaveCount(0);

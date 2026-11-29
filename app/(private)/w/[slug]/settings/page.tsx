@@ -291,7 +291,7 @@ export default async function SettingsPage({ params }: { params: Promise<{ slug:
             page={page}
             data={data}
             ctx={{ env, now, language }}
-            subtitle={access.alliance ? `${access.alliance.tag} · ${access.alliance.name}` : null}
+            subtitle={access.alliance?.tag ?? access.alliance?.name ?? null}
             t={t}
           />
         }

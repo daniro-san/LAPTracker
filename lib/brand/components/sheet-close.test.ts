@@ -24,6 +24,9 @@ function fakeHistory() {
       entries.splice(at + 1, entries.length, data);
       at += 1;
     },
+    replaceState: (data) => {
+      entries[at] = data;
+    },
     back: () => {
       at -= 1;
     },
@@ -41,6 +44,10 @@ function fakeHistory() {
   };
   return { history, back };
 }
+
+/** What router.refresh() does to the current entry: Next writes its own state there, without our mark. */
+const refreshed = (history: HistoryLike) =>
+  history.replaceState({ __NA: true, tree: "refreshed" }, "");
 
 describe("closing a sheet (Close, Cancel, Escape, the backdrop, back)", () => {
   it("closes when nothing is unsaved, asks when something is, and stays when the sheet cannot close", () => {
@@ -123,5 +130,57 @@ describe("closing a sheet (Close, Cancel, Escape, the backdrop, back)", () => {
     expect(history.index).toBe(1);
     sheets.popped(back());
     expect(closed).toEqual(["member"]);
+  });
+
+  it("closes only the top sheet after a refresh under it, however it closes, and keeps the router's state", () => {
+    for (const how of ["close", "back"] as const) {
+      const { history, back } = fakeHistory();
+      const sheets = sheetHistory(history);
+      const closed: string[] = [];
+      sheets.open(() => (closed.push("account"), "closed"));
+      refreshed(history);
+      const release = sheets.open(() => (closed.push("settings"), "closed"));
+      expect(history.state).toEqual({ __NA: true, tree: "refreshed", lapSheet: 2 });
+      if (how === "close") {
+        release();
+        sheets.popped(history.state); // the popstate of that back
+      } else sheets.popped(back());
+      expect(closed).toEqual(how === "close" ? [] : ["settings"]);
+      expect(history.state).toEqual({ __NA: true, tree: "refreshed", lapSheet: 1 });
+      sheets.popped(back());
+      expect(closed.at(-1)).toBe("account");
+      expect(history.index).toBe(0);
+    }
+  });
+
+  it("closes nothing on a forward step to a closed sheet that was refreshed while open", () => {
+    const { history, back } = fakeHistory();
+    const sheets = sheetHistory(history);
+    const closed: string[] = [];
+    sheets.open(() => (closed.push("account"), "closed"));
+    const release = sheets.open(() => (closed.push("settings"), "closed"));
+    refreshed(history);
+    release();
+    sheets.popped(history.state);
+    sheets.popped(history.forward());
+    expect(closed).toEqual([]);
+    sheets.popped(history.state);
+    sheets.popped(back());
+    expect(closed).toEqual(["account"]);
+    expect(history.index).toBe(0);
+  });
+
+  it("never lowers the mark of a closed sheet's entry while its step back is still on the way", () => {
+    const { history } = fakeHistory();
+    const sheets = sheetHistory(history);
+    sheets.open(() => "closed");
+    const release = sheets.open(() => "closed");
+    history.back = () => {}; // the browser steps back later
+    const replaced: unknown[] = [];
+    history.replaceState = (data) => replaced.push(data);
+    release();
+    expect(history.state).toEqual({ __NA: true, lapSheet: 2 });
+    sheets.open(() => "closed");
+    expect(replaced).toEqual([]);
   });
 });

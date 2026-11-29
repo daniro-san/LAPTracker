@@ -18,7 +18,7 @@ import { SLUG } from "@/lib/private/sign-in";
 import { serverDay } from "@/lib/schedule";
 
 import { AnalyticsPerson } from "../../../_ui/AnalyticsPerson";
-import { BoardAccount } from "../../../_ui/BoardAccount";
+import { boardFrame } from "../../../_ui/BoardAccount";
 import { ReachLine } from "../../../_ui/BoardReach";
 import { LINK, Notices, StartHere, Week } from "../../../_ui/BoardSections";
 import { BoardSectionsSeen } from "../../../_ui/BoardSectionsSeen";
@@ -103,20 +103,10 @@ export default async function BoardPage({ params }: { params: Promise<{ slug: st
   }
   const { language, t } = await workspaceWords(slug);
   const { alliance } = access;
-  const account = (
-    <BoardAccount officer={access.officer} name={access.name ?? ""} slug={slug} t={t} />
-  );
-  const frame = {
-    language,
-    t,
-    title: t["board.name"],
-    account,
-    ...(alliance && { subtitle: `${alliance.tag} · ${alliance.name}` }),
-  };
   if (!view) redirect(`/w/${slug}`);
   const linked = new Set(view.entries.flatMap((e) => (e.noticeId === null ? [] : [e.noticeId])));
   return (
-    <Frame {...frame}>
+    <Frame {...boardFrame(access, language, t)}>
       <BoardPerson env={env} access={access} />
       <BoardSectionsSeen />
       {access.officer && <PreviewStrip slug={slug} t={t} />}

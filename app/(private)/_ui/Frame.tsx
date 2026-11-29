@@ -1,7 +1,9 @@
-// The workspace frame (D71, brand proposal): the burgundy header with the workspace name, the "?" that
-// opens the first-use cards (issue 312) and EN · PT · FR, the page, and, once signed in, the five
+// The workspace frame (D71, brand proposal): the burgundy header, the page, and, once signed in, the five
 // destinations: bottom tabs below 768, the side rail from 768 and the labelled sidebar with each
 // destination's views from 1280 (AppShell, D122). Designed at 360 px; every control is 44 px or more.
+// Signed in, the header is one row (issue 907): the workspace's icon and name with the alliance's tag, the
+// "?" that opens the first-use cards (issue 312, desk only) and the account button; with no account, the name
+// and EN · PT · FR.
 // Pages keep the 960 px width until each is laid out for the wider widths (D122 rollout); a page laid out
 // passes `wide`.
 import { cookies, headers } from "next/headers";
@@ -28,6 +30,8 @@ import { fill } from "@/lib/words";
 import { iconPath } from "@/lib/workspace-branding";
 import type { Feature } from "@/lib/workspace-features";
 
+import { accountWords } from "./account-words";
+import { AccountLink, AccountSheet } from "./AccountSheet";
 import { AnalyticsPerson } from "./AnalyticsPerson";
 import { DeletionBanner } from "./DeletionBanner";
 import { deskBranding } from "./desk-branding";
@@ -39,7 +43,6 @@ import { LanguageSwitch } from "./LanguageSwitch";
 import { ProfileSheet } from "./ProfileSheet";
 import { ReadStatusBar } from "./ReadStatusBar";
 import { SignedOutProvider } from "./SignedOut";
-import { SignOutButton } from "./SignOutButton";
 import type { TabId } from "./TabIcon";
 
 /**
@@ -61,12 +64,69 @@ export async function workspaceWords(slug?: string): Promise<{
   return { language, t: WORKSPACE_DICTIONARIES[language] };
 }
 
+/** The header's row: one line of 44 px controls once signed in (`account`). */
+async function HeaderBar({
+  language,
+  t,
+  title,
+  subtitle,
+  account,
+  slug,
+  help,
+}: {
+  language: WorkspaceLanguage;
+  t: WorkspaceDictionary;
+  title: string;
+  subtitle: string | undefined;
+  account: ReactNode;
+  slug: string | undefined;
+  help: ReactNode;
+}) {
+  // Issue 462 (D167): the alliance's chosen icon beside the name, once signed in.
+  const branding = slug ? await deskBranding(slug, t["app.name"]) : null;
+  return (
+    <div
+      className={`flex flex-wrap items-center gap-x-3 gap-y-1 ${account ? "min-h-15 py-1.5" : "py-3"}`}
+    >
+      {/* Signed in, the words take the room the buttons leave, and the buttons go under them only when the
+          longest word does not fit (200% text). With no account (issue 720) they take their own width first:
+          EN · PT · FR goes under them instead of each wrapping. */}
+      <div
+        className={`flex max-w-full items-center gap-x-3 ${account ? "flex-1" : "min-w-0 flex-auto"}`}
+      >
+        {slug && branding && (
+          <img
+            src={iconPath(branding, slug, 192)}
+            alt=""
+            width={32}
+            height={32}
+            className="size-8 shrink-0 rounded-xs bg-wax-paper object-cover"
+          />
+        )}
+        <div className={`min-w-0 ${account ? "flex flex-wrap items-baseline gap-x-3" : ""}`}>
+          <p
+            className={`max-w-full font-display text-display-sm ${account ? "leading-tight" : ""}`}
+          >
+            {title}
+          </p>
+          {subtitle && <p className="max-w-full text-body-sm opacity-90">{subtitle}</p>}
+        </div>
+      </div>
+      <div className="ml-auto flex shrink-0 items-center gap-x-1">
+        {help}
+        {account ?? <LanguageSwitch current={language} label={t["lang.aria"]} />}
+      </div>
+    </div>
+  );
+}
+
 export async function Frame({
   language,
   t,
   title,
   subtitle,
   account,
+  slug,
   tabs,
   wide = false,
   children,
@@ -75,10 +135,12 @@ export async function Frame({
   t: WorkspaceDictionary;
   /** The name in the header; the Officers' Desk unless given (the members' board, D105). */
   title?: string;
-  /** The alliance, under the workspace name. */
+  /** Beside the name, or under it where they do not fit on one line: the alliance's tag once signed in. */
   subtitle?: string;
-  /** "Signed in as … · Sign out", once signed in. */
+  /** The account button (AccountSheet), once signed in. */
   account?: ReactNode;
+  /** The workspace, once signed in, for its icon. */
+  slug?: string;
   /** Signed in: the destinations with `current` open (and `view` inside it), and the first-use cards;
    * `on`: the features on for the workspace, so a turned-off destination is left out (D126). */
   tabs?: {
@@ -93,42 +155,21 @@ export async function Frame({
   children: ReactNode;
 }) {
   const seen = !tabs || (await cookies()).get(WORKSPACE_INTRO_COOKIE)?.value === "1";
-  // Issue 462 (D167): the alliance's chosen icon beside the name, once signed in.
-  const branding = tabs ? await deskBranding(tabs.slug, t["app.name"]) : null;
-  const bar = (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3">
-      {tabs && branding && (
-        <img
-          src={iconPath(branding, tabs.slug, 192)}
-          alt=""
-          width={32}
-          height={32}
-          className="size-8 shrink-0 rounded-xs bg-wax-paper object-cover"
-        />
-      )}
-      {/* Its own width first (issue 720): when the name and the alliance do not fit beside "?" and
-          EN · PT · FR on one line each, those move under them, at the right, instead of the two lines
-          wrapping into four. */}
-      <div className="min-w-0 flex-auto">
-        <p className="font-display text-display-sm">{title ?? t["app.name"]}</p>
-        {subtitle && <p className="text-body-sm opacity-90">{subtitle}</p>}
-      </div>
-      <div className="ml-auto flex items-center gap-x-3">
-        {tabs && <FirstUse t={t} seen={seen} />}
-        <LanguageSwitch current={language} label={t["lang.aria"]} />
-      </div>
-      {account && (
-        <div className="flex min-w-0 basis-full flex-wrap items-center justify-between gap-x-2 border-t border-wax-paper/25 pt-1 text-body-sm">
-          {account}
-        </div>
-      )}
-    </div>
-  );
   return (
     <AppShell
       lang={language}
       barClass="bg-burgundy text-wax-paper"
-      bar={bar}
+      bar={
+        <HeaderBar
+          language={language}
+          t={t}
+          title={title ?? t["app.name"]}
+          subtitle={subtitle}
+          account={account}
+          slug={slug}
+          help={tabs && <FirstUse t={t} seen={seen} />}
+        />
+      }
       legacyWidth={!wide}
       {...(tabs && {
         tabs: (
@@ -173,7 +214,7 @@ export function DeletionNotice(props: {
 }
 
 /**
- * The frame once signed in: the alliance under the name, "Signed in as … · Sign out", the tabs with the
+ * The frame once signed in: the alliance's tag, the account button, the tabs with the
  * count of screenshot drafts waiting for review on Home (`waiting`, read by the page in its own
  * database read), and the read status bar under the page head (D135: the frame's only connection, streamed
  * in its own Suspense boundary so the page never waits for it).
@@ -205,6 +246,7 @@ export function SignedInFrame({
   const view = at !== null && at in VIEW_TAB ? (at as DeskView) : undefined;
   const current = view ? VIEW_TAB[view] : (at as TabId | null);
   const { alliance } = access;
+  const tag = alliance?.tag ?? alliance?.name;
   const person = analyticsPerson(getEnv(), {
     userId: access.user.id,
     tier: "officer",
@@ -216,6 +258,7 @@ export function SignedInFrame({
       <Frame
         language={language}
         t={t}
+        slug={access.slug}
         tabs={{
           slug: access.slug,
           current,
@@ -225,7 +268,7 @@ export function SignedInFrame({
         }}
         account={<Account access={access} language={language} t={t} />}
         wide={wide}
-        {...(alliance && { subtitle: `${alliance.tag} · ${alliance.name}` })}
+        {...(tag && { subtitle: tag })}
       >
         {person && <AnalyticsPerson {...person} />}
         <DeletionNotice
@@ -272,7 +315,10 @@ async function ReadStatusLine({
   return <ReadStatusBar slug={access.slug} initial={status} words={words} keyShown={keyShown} />;
 }
 
-/** "Signed in as …" with the officer's profile, Alliance settings and Sign out. */
+/**
+ * The officer's account button and sheet, with their own rows: Your settings and Alliance settings. The
+ * sheet needs JavaScript; without it the link to Alliance settings is in the header, as it was.
+ */
 function Account({
   access,
   language,
@@ -282,33 +328,28 @@ function Account({
   language: WorkspaceLanguage;
   t: WorkspaceDictionary;
 }) {
+  const { slug, alliance } = access;
   const name = access.user.displayName ?? "";
+  // D124: the alliance's own settings (the tracker key), apart from the officer's own.
+  const settings = `/w/${slug}/settings`;
   return (
     <>
-      <ProfileSheet
-        slug={access.slug}
-        t={t}
-        language={language}
-        name={name}
-        label={fill(t["shell.signedIn"], { name: isolate(name) })}
-      />
-      <span className="ml-auto flex shrink-0 items-center">
-        {/* D124: the alliance's own settings (the tracker key), apart from the officer's own. */}
-        <a
-          href={`/w/${access.slug}/settings`}
-          className="inline-flex min-h-11 items-center px-2 text-body-sm font-semibold whitespace-nowrap underline underline-offset-4"
-        >
+      <noscript>
+        <a href={settings} className="inline-flex min-h-11 items-center px-2 underline">
           {t["settings.link"]}
         </a>
-        <SignOutButton
-          slug={access.slug}
-          words={{
-            label: t["shell.signOut"],
-            ask: t["shell.signOutAsk"],
-            stay: t["shell.stay"],
-          }}
-        />
-      </span>
+      </noscript>
+      <AccountSheet
+        slug={slug}
+        t={accountWords(t)}
+        language={language}
+        name={name}
+        who={fill(t["shell.signedIn"], { name: isolate(name) })}
+        alliance={[alliance?.tag, alliance?.name].filter(Boolean).join(" · ")}
+      >
+        <ProfileSheet slug={slug} t={t} language={language} name={name} />
+        <AccountLink href={settings}>{t["settings.link"]}</AccountLink>
+      </AccountSheet>
     </>
   );
 }
