@@ -59,7 +59,7 @@ describe("KvK cost and recovery (issue 489)", () => {
     expect(e).toMatchObject({ day: "2026-11-14", members: 2, others: 2, left: 1 });
     expect([e?.before, e?.after, e?.now]).toEqual([200, 160, 191]);
     // From the day after the event, over the members each read lists: 20 of 40 back, then 31. The event
-    // day's own read only repeats the End read.
+    // day's own read (10 of 40 back) is not a recovery day.
     expect(e?.days.map((d) => d.share)).toEqual([0.5, 31 / 40]);
   });
 
@@ -127,6 +127,15 @@ describe("KvK cost and recovery (issue 489)", () => {
     expect(before?.nowDay).toBe("2026-11-08");
     expect(before?.people).toEqual([]);
     expect(kvkOf([], reads, ZONE, new Set(), SAT_EVENING).events).toEqual([]);
+  });
+
+  it('takes an older event\'s "now" from its own night read when no later day before the next event has one', () => {
+    const older = event("2026-11-07", [[1, 100]], [[1, 60]]);
+    const next = event("2026-11-14", [[1, 100]], [[1, 50]]);
+    // Only the two KvK nights were read: 70 after the first, 55 after the second.
+    const reads = [read("2026-11-07", [member(1, 70)]), read("2026-11-14", [member(1, 55)])];
+    const [, before] = kvkOf([older, next], reads, ZONE, new Set(), SAT_EVENING).events;
+    expect([before?.nowDay, before?.now, before?.days]).toEqual(["2026-11-07", 70, []]);
   });
 
   // The server is at UTC−2: KvK Saturday's Start at 12:00 ST, its End at 16:15 ST, the daily read at 23:30 ST.

@@ -11,7 +11,8 @@ import { DossierHead } from "./DossierHead";
 import { makeClock } from "./format";
 import { GROWTH_RANGES, inRange, type GrowthRange } from "./growth";
 import { GrowthCard } from "./GrowthCard";
-import { playerAlliance, playerFacts, playerGrowth } from "./PlayerDossier";
+import { cardText, playerCard } from "./link-card-facts";
+import { playerFacts, playerGrowth, playerNewest } from "./PlayerDossier";
 import { bandsOf, EventNote } from "./PlayerProgress";
 
 const history = {
@@ -103,9 +104,10 @@ const xsOf = (html: string, path: RegExp) =>
 const LINE = /d="([^"]*)" fill="none"/;
 const HOLLOW = /d="([^"]*)" stroke="currentColor" stroke-width="7"/;
 
-const head = (r: PlayerInAlliance | null, newest: ProgressReading | undefined) => {
-  const alliance = playerAlliance(r, newest, history);
-  const facts = playerFacts({ read: r, alliance, newest, history, copy: en });
+const head = (r: PlayerInAlliance | null, newest: ProgressReading | undefined, h = history) => {
+  const readings = newest ? [newest] : [];
+  const shown = playerNewest({ history: h, progress: { readings, summary: null }, read: r });
+  const facts = playerFacts({ read: r, newest: shown, history: h, copy: en });
   return renderToStaticMarkup(createElement(DossierHead, { picture: null, title: "Nana", facts }));
 };
 
@@ -128,6 +130,36 @@ describe("the player page's head", () => {
     expect(text).not.toContain("Quest points");
     expect(text).not.toContain("N/A");
   });
+});
+
+describe("the player's link preview", () => {
+  it.each([
+    // An event on Sat 10:00–14:00 ST; Saturday's daily read of data from 09:00, 12:00 or 23:31 ST.
+    ["before the Start", "2026-11-28T11:00:00Z", "37.0M", "1.09M"],
+    ["between the Start and the End", "2026-11-28T14:00:00Z", "37.0M", "1.09M"],
+    ["after the End", "2026-11-29T01:31:00Z", "40.7M", "1.04M"],
+  ])(
+    "shows the head's newest might, kills and alliance with the daily read %s",
+    (_, at, might, kills) => {
+      const end = { power: 37_000_000, kills: 1_090_000 };
+      const readings = [
+        reading("2026-11-28", { at: new Date(at), power: 40_700_000, kills: 1_040_000 }),
+        { ...eventReading("before", "2026-11-28T12:00:00Z", 40_000_000), kills: 1_000_000 },
+        { ...eventReading("after", "2026-11-28T16:00:00Z", end.power), kills: end.kills },
+      ].sort((a, b) => a.at.getTime() - b.at.getTime());
+      // The newest event sighting is the End's.
+      const player = {
+        history: { ...history, current: { ...history.current, ...end } },
+        progress: { readings, summary: null },
+        read,
+      };
+      const card = playerCard(player, en, "en");
+      const headText = textOf(head(read, readings.at(-1), player.history));
+      expect(cardText(card)).toBe(`Might ${might} · Kills ${kills} · Level 25`);
+      for (const part of [might, kills, "[OGs] OldGrandmas"]) expect(headText).toContain(part);
+      expect(card.subtitle).toBe("[OGs] OldGrandmas");
+    },
+  );
 });
 
 describe("playerGrowth", () => {

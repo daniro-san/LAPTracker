@@ -89,15 +89,17 @@ function eventOf(
   newest: { event: boolean; away: ReadonlySet<number> },
 ): KvkEvent | null {
   const day = dayIn(zone, e.at.getTime());
-  // From the server day after the event (its own read only repeats the End read), for at most a week:
-  // a next KvK whose End failed is not in `events`, so the week also ends the window.
-  const later = reads
-    .filter(
-      (r) =>
-        r.day > day && r.day < addDays(day, 7) && r.at > e.afterAt && (!next || r.at < next.at),
-    )
+  // The reads after the End and before the next event. The recovery days start on the server day after the
+  // event (the event day's own read is not one), for at most a week: a next KvK whose End failed is not in
+  // `events`, so the week also ends the window.
+  const after = reads.filter((r) => r.at > e.afterAt && (!next || r.at < next.at));
+  const later = after
+    .filter((r) => r.day > day && r.day < addDays(day, 7))
     .slice(0, RECOVERY_READS);
-  const last = (newest.event ? reads.at(-1) : (later.at(-1) ?? reads.at(-1))) as RosterRead;
+  // An older event's "now" is its own night read when no later day before the next event has a read (#967).
+  const last = (
+    newest.event ? reads.at(-1) : (later.at(-1) ?? after.at(-1) ?? reads.at(-1))
+  ) as RosterRead;
   const nowOf = new Map(last.members.flatMap((m) => (m.power === null ? [] : [[m.uid, m]])));
   const both = [...e.before].flatMap(([uid, b]) => {
     const a = e.after.get(uid);

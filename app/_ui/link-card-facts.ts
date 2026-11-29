@@ -6,11 +6,11 @@
 import type { Dictionary } from "@/lib/copy";
 import { discordCopy } from "@/lib/copy-discord";
 import type { CardFigure, CardNote, CardRow, LinkCard } from "@/lib/link-card";
-import type { PlayerHistory } from "@/lib/queries";
 import type { BoardAlliance } from "@/lib/queries/alliance-list";
 
 import type { ComparisonRow } from "./event-rows";
 import { allianceLabel, compact, signOf } from "./format";
+import { playerNewest, type PlayerRead } from "./PlayerDossier";
 import type { StatMetric } from "./StatTable";
 
 export const CARD_LOCALE = "en";
@@ -83,16 +83,18 @@ export function eventCard(
   return { title, subtitle, figures: [], rows: top };
 }
 
-/** A player: the name, the alliance, and the newest Might, Kills and Level (the page's summary band). */
-export function playerCard(history: PlayerHistory, copy: Dictionary, locale: string): LinkCard {
-  const { current } = history;
+/** A player: the name, and the alliance, Might and Kills the page's head shows as newest (`playerNewest`), and
+ * the Level. */
+export function playerCard(player: PlayerRead, copy: Dictionary, locale: string): LinkCard {
+  const { current } = player.history;
+  const { alliance, power, kills } = playerNewest(player);
   const l = copy.ledger;
   return {
     title: current.name,
-    subtitle: allianceLabel(current.tag, history.alliances.at(-1)?.name ?? null) || null,
+    subtitle: allianceLabel(alliance.tag, alliance.name) || null,
     figures: [
-      { label: l.might, value: valueText(current.power, locale) },
-      { label: l.kills, value: valueText(current.kills, locale) },
+      { label: l.might, value: valueText(power, locale) },
+      { label: l.kills, value: valueText(kills, locale) },
       { label: l.level, value: valueText(current.lv, locale) },
     ],
   };
