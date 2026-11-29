@@ -280,7 +280,7 @@ export function Pulse({
   const note = left && (
     <p className="mt-1 text-body-sm text-ink/70">{fill(copy.ledger.noTotal, { list: left })}</p>
   );
-  if (pulse.length === 0) return note || null;
+  if (pulse.length === 0) return note ? <div className="mb-6">{note}</div> : null;
   const split = splitOf(pulse, drill.interval);
   const alliances = Math.max(...pulse.map((s) => s.alliances));
   return (

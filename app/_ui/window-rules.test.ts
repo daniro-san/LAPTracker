@@ -97,7 +97,7 @@ async function allianceOf(id: number) {
 
 /** Alliance 1's kills gained in every view that reads the event page's detail, with an End. */
 async function pageKills(id: number) {
-  const { detail, movers, turnout } = await pageOf(id);
+  const { detail, movers, turnout, carried } = await pageOf(id);
   const side = (phase: string) => detail.snapshots.find((s) => s.phase === phase)?.alliances ?? [];
   const from = windowedStartRows(side("before"), detail.between ?? []);
   return {
@@ -105,6 +105,8 @@ async function pageKills(id: number) {
     movers: moved(movers.alliances?.killsGains, (r) => r.unionId === 1),
     discord: moved(topGains(side("after"), from, "kills"), (r) => r.a.unionId === 1),
     turnout: turnout?.withKills.find((t) => t.unionId === 1)?.gained,
+    // Kill share gives the alliances' sum: less alliance 2's 77.
+    killShare: carried && carried.totals.killsGained - 77,
   };
 }
 
@@ -271,22 +273,37 @@ describe("shares with an alliance that has no total", () => {
     const id = await seed(noBefore);
     const progress = await progressOf(id, "15:30");
     if (!progress) throw new Error("no progress");
-    const section = await LiveSections({
-      progress,
-      eventId: id,
-      rows: await rowsOf(id),
-      endAt: utc("15:15"),
-      clock: makeClock("en-GB", "Etc/GMT+2"),
-      copy: en,
-      locale: "en-GB",
-      placement: "below",
-      drill: { path: `/events/${id}`, interval: undefined },
-    });
-    const text = textOf(renderToStaticMarkup(section));
-    expect(text).toContain(fill(en.ledger.noTotal, { list: "[T1]" }));
+    const rows = await rowsOf(id);
+    const textAt = async (interval: string | undefined) => {
+      const section = await LiveSections({
+        progress,
+        eventId: id,
+        rows,
+        endAt: utc("15:15"),
+        clock: makeClock("en-GB", "Etc/GMT+2"),
+        copy: en,
+        locale: "en-GB",
+        placement: "below",
+        drill: { path: `/events/${id}`, interval },
+      });
+      return textOf(renderToStaticMarkup(section));
+    };
+    const left = fill(en.ledger.noTotal, { list: "[T1]" });
+    // An interval's split names it for the same reason, not as one it has no update for.
+    const split = await textAt("0");
+    expect(split).toContain(left);
+    expect(split).not.toContain(fill(en.ledger.splitLeftOut, { names: "[T1]" }));
+    const text = await textAt(undefined);
+    expect(text).toContain(left);
     expect(text).toContain(en.killsRange.gap);
     expect(text).not.toContain(en.fresh.stale);
   });
+});
+
+it("marks no fall in might as member changes when members left between the windows only", async () => {
+  // 22 and 24 leave alliance 2 there, and its might falls in the windows.
+  const might = (await rowsOf(await seed())).find((r) => r.unionId === 2)?.metrics[0];
+  expect(might).toMatchObject({ delta: -322, memberMark: false });
 });
 
 it("opens no member list from the split of an event with several windows", () => {

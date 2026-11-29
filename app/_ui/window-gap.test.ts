@@ -279,15 +279,16 @@ describe("the End's split and Movers with two windows (issue 954)", () => {
   });
 
   it("counts the people its amounts are about: each window's joiners, whoever is in the End's list", async () => {
-    // 23 joins in window 1 and leaves between the windows; 24 joins between them and stays; 13 in window 2.
+    // 23 joins in window 1 and leaves between the windows; 24 and 25 join between them and stay; 13 joins
+    // in window 2. The End's list has three joiners, but the total moved with two.
     const rosters = (t: string): Rosters => {
       if (t < "14:00") return { 1: t === "02:45" ? [11, 23] : [11] };
-      return { 1: t === "14:15" ? [11, 24] : [11, 24, 13] };
+      return { 1: t === "14:15" ? [11, 24, 25] : [11, 24, 25, 13] };
     };
     const ledger = (await ledgerOf(await seed({ rosters }))).get(1);
     expect(ledger?.split?.joined).toEqual({ n: 2, value: killsOf(23, 7) + killsOf(13, 1017) });
-    // 11's 77, 24's 70 and 13's 60 after joining.
-    expect(ledger?.without).toBe(77 + 70 + 60);
+    // 11's 77, 24's and 25's 70 and 13's 60 after joining.
+    expect(ledger?.without).toBe(77 + 70 + 70 + 60);
   });
 
   it("takes Movers' percent of the real Start, not of the Start with the gap added", async () => {
