@@ -53,13 +53,10 @@ export function decode<T>(text: string): T {
   ) as T;
 }
 
-/** Thrown by the cached loader, so Next's cache keeps nothing (lib/wake-cache.ts), with the value it read:
- * a null, or rows read across an invalidation. This view is served them; the next one reads again. */
-class NotKept extends Error {
-  constructor(readonly value: unknown) {
-    super("not kept");
-  }
-}
+/** Thrown by the cached loader, so Next's cache keeps nothing (lib/wake-cache.ts): it read a null, or rows
+ * across an invalidation. The error holds no value: the read keeps it beside the error and serves it to this
+ * view; the next one reads again. */
+class NotKept extends Error {}
 
 /**
  * This server instance's state, on `globalThis`: Next bundles route handlers and pages apart, each with its
@@ -86,11 +83,15 @@ export const nextPublicCache: PublicCache = {
     const id = JSON.stringify([name, ...key]);
     const pending = inFlight.get(id) as Promise<T> | undefined;
     if (pending) return pending;
+    let notKept: T | undefined;
     const cached = unstable_cache(
       async () => {
         const from = state.generation;
         const value = await load();
-        if (value === null || state.generation !== from) throw new NotKept(value);
+        if (value === null || state.generation !== from) {
+          notKept = value;
+          throw new NotKept("not kept");
+        }
         return encode(value);
       },
       ["reads", BUILD, id],
@@ -100,7 +101,7 @@ export const nextPublicCache: PublicCache = {
       .then(
         (text) => decode<T>(text),
         (error: unknown) => {
-          if (error instanceof NotKept) return error.value as T;
+          if (error instanceof NotKept) return notKept as T;
           throw error;
         },
       )

@@ -20,6 +20,8 @@ import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 
 import type { Db } from "./db";
+// As lib/db.ts: a test's failed query throws what production's does (D115).
+import "./query-errors";
 import * as schema from "./schema";
 import { alliances } from "./schema-alliances";
 
