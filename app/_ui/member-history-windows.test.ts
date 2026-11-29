@@ -22,6 +22,7 @@ import { CardBody } from "./MemberHistoryBody";
 import {
   dateReadings,
   killsOf,
+  seedNextWeek,
   seedWindows,
   still,
   utc,
@@ -157,7 +158,7 @@ const CASES: Case[] = [
     [1082, 1082],
     true,
   ],
-  ["an End against nothing", [], { skip: ["02:00"] }, END, null, [], true],
+  ["an End against nothing", [], { skip: ["02:00"] }, END, null, [], false],
   ["a daily update against the Start", [IN_GAP], {}, at(IN_GAP), START, [500, 500], true],
   [
     "the next daily update, with no End",
@@ -214,7 +215,8 @@ describe("a member history card", () => {
     expect(card.since).toEqual(since);
     expect(card.changed.map((m) => m.killsChange)).toEqual(hid ? [] : gains);
     expect(body.changed).toEqual(card.changed);
-    expect(matchesFilter(card, "kills")).toBe(!hid && gains.length > 0);
+    // A card whose changes are not shown is in Kills too: it says why it has none.
+    expect(matchesFilter(card, "kills")).toBe(gains.length > 0);
 
     const flag = hid ? { spansWindows: true } : {};
     const flagOf = (x: object) => ("spansWindows" in x ? { spansWindows: x.spansWindows } : {});
@@ -224,6 +226,8 @@ describe("a member history card", () => {
     expect(flagOf(head.props ?? {})).toEqual(flag);
     const text = await bodyText({ body, filter: null, first: since === null, ...flag });
     expect(text.includes(note)).toBe(hid);
+    const underKills = await bodyText({ body, filter: "kills", first: since === null, ...flag });
+    expect(underKills.includes(note)).toBe(hid);
     expect(head.text.includes(noChange)).toBe(!hid && since !== null);
     expect(text).not.toContain(noChange);
     expect(text.includes(en.history.first)).toBe(since === null);
@@ -246,17 +250,52 @@ describe("a member history card", () => {
     expect(text).not.toContain(note);
   });
 
-  it("with no kept change keeps who joined and left, and Joined and Left, but not Kills, find it", async () => {
+  it("with hidden changes keeps who joined and left, and Joined, Left and Kills find it", async () => {
     // Before the windows' gap 12 is in the alliance, after it 13 is.
     await seed([], { rosters: (t) => ({ 1: t < "14:00" ? [11, 12] : [11, 13] }) });
     const { entry, card, body } = await cardAt(END);
     expect(entry.counts).toEqual({ joined: 1, left: 1, renamed: 0 });
     expect(
       (["joined", "left", "renamed", "kills"] as const).filter((f) => matchesFilter(card, f)),
-    ).toEqual(["joined", "left"]);
+    ).toEqual(["joined", "left", "kills"]);
     const text = await bodyText({ body, filter: "joined", first: false, spansWindows: true });
     expect(text).toContain("13");
     expect(text).toContain(note);
+  });
+
+  const later = (time: string) => new Date(utc(time).getTime() + 7 * 86_400_000);
+  it.each<[string, Options, Date, number]>([
+    ["Start", {}, later("02:00"), 1234],
+    ["End", { skip: ["02:00"] }, later("02:45"), 1241],
+  ])(
+    "of a one-window event's %s keeps its changes since a two-window event's Start",
+    async (_, o, when, gain) => {
+      // Nothing was read between them, so it counts the first event's gap: an ordinary dated change.
+      await seed([], { upTo: "02:15" });
+      await seedNextWeek(db, o);
+      const { entry, card, body } = await cardAt(when);
+      expect(card.since).toEqual(START);
+      expect(body.changed.map((m) => m.killsChange)).toEqual([gain, gain]);
+      for (const x of [entry, card, body]) expect(x).not.toHaveProperty("spansWindows");
+      expect(Object.keys(body)).toEqual(["roster", "joined", "left", "renamed", "changed"]);
+      const head = await headOf(entry);
+      expect(Object.keys(head.props ?? {})).toEqual(["unionId", "at", "filter", "first"]);
+      expect(head.text).toContain(noChange);
+      const text = await bodyText({ body, filter: "kills", first: false });
+      expect(text).toContain(gain.toLocaleString("en"));
+      expect(text).not.toContain(note);
+    },
+  );
+
+  it("of another two-window event hides its own End's changes, but not its Start's", async () => {
+    await seed([], { upTo: "02:15" });
+    const eventId = await seedNextWeek(db);
+    const [beforeAt, afterAt] = [later("14:15"), later("15:15")];
+    await db.insert(eventWindows).values({ eventId, n: 2, beforeAt, afterAt });
+    const start = (await cardAt(later("02:00"))).body;
+    expect(start.changed.map((m) => m.killsChange)).toEqual([1234, 1234]);
+    expect(start).not.toHaveProperty("spansWindows");
+    expect((await cardAt(later("02:45"))).body).toMatchObject({ changed: [], spansWindows: true });
   });
 
   it("has no changes in the API's response, which says so, and has them with one window", async () => {
@@ -318,36 +357,69 @@ describe("a member history card", () => {
 });
 
 describe("the member history page", () => {
-  const page = async (show?: string) => {
-    const props = {
-      params: Promise.resolve({ unionId: "1" }),
-      searchParams: Promise.resolve(show ? { show } : {}),
-    };
+  const page = async (show?: string, before?: Date) => {
+    const search = { ...(show && { show }), ...(before && { before: before.toISOString() }) };
     lazy.props = [];
-    return textIn(await HistoryPage(props));
+    const params = Promise.resolve({ unionId: "1" });
+    return textIn(await HistoryPage({ params, searchParams: Promise.resolve(search) }));
   };
+  /** Each listed card's time, newest first, and whether its changes are not shown. */
+  const listed = () =>
+    lazy.props.map((p) => [new Date((p as { at: string }).at), "spansWindows" in p]);
 
-  it("under Kills, leaves out cards with hidden changes and says why, not that there are none", async () => {
+  it("lists a card with hidden changes under Kills, with its own flag and no note on the page", async () => {
     await seed([]);
     const kills = await page("kills");
-    expect(lazy.props).toHaveLength(0);
-    expect(kills).toContain(note);
+    expect(listed()).toEqual([[END, true]]);
+    expect(kills).toContain(en.status.end);
     expect(kills).not.toContain(en.history.none);
-    // The other filters and the whole list do not need the note: nothing they list is hidden.
-    for (const show of [undefined, "joined"]) expect(await page(show)).not.toContain(note);
+    for (const show of [undefined, "joined", "kills"]) expect(await page(show)).not.toContain(note);
     expect(await page("joined")).toContain(en.history.none);
   });
 
-  it("gives each listed card its own flag, filtered or not, and lists a kept card under Kills", async () => {
-    await seed([FRIDAY, SUNDAY], { rosters: (t) => ({ 1: t < "14:00" ? [11, 12] : [11, 13] }) });
-    const flags = () => lazy.props.map((p) => "spansWindows" in p);
+  it("lists hidden, daily and one-window cards together, and on older pages", async () => {
+    await seed([SUNDAY, MONDAY]);
+    await seedNextWeek(db);
+    const [start, end] = ["02:00", "02:45"].map((t) => new Date(utc(t).getTime() + 7 * 86_400_000));
+    const all = [
+      [end, false],
+      [start, false],
+      [at(MONDAY), false],
+      [at(SUNDAY), false],
+      [END, true],
+    ];
+    expect(await page("kills")).not.toContain(note);
+    expect(listed()).toEqual(all);
     await page();
-    expect(flags()).toEqual([false, true, false, false]);
-    // The End, where 13 joined, and Sunday's update, where 12 is back.
-    await page("joined");
-    expect(flags()).toEqual([false, true]);
-    expect(await page("kills")).toContain(note);
-    expect(flags()).toEqual([false, false]);
+    expect(listed()).toEqual([...all, [START, false]]);
+    await page("kills", at(MONDAY));
+    expect(listed()).toEqual(all.slice(3));
+    await page("kills", at(SUNDAY));
+    expect(listed()).toEqual(all.slice(4));
+    // Older than the End, only the first reading is left, and it has nothing to compare with.
+    expect(await page("kills", END)).toContain(en.history.none);
+    expect(listed()).toEqual([]);
+  });
+
+  it("keeps Joined, Left and Renamed as they are", async () => {
+    await seed([FRIDAY, SUNDAY], { rosters: (t) => ({ 1: t < "14:00" ? [11, 12] : [11, 13] }) });
+    for (const show of ["joined", "left"]) {
+      await page(show);
+      // The End, where 13 took 12's place, and Sunday's update, where it is the other way round.
+      expect(listed()).toEqual([
+        [at(SUNDAY), false],
+        [END, true],
+      ]);
+    }
+    expect(await page("renamed")).toContain(en.history.none);
+  });
+
+  it("does not list a first End under Kills", async () => {
+    await seed([], { skip: ["02:00"] });
+    expect(await page("kills")).toContain(en.history.none);
+    expect(listed()).toEqual([]);
+    await page();
+    expect(listed()).toEqual([[END, false]]);
   });
 
   it("is as it was with one window", async () => {

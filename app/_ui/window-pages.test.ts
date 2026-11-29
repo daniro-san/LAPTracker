@@ -14,6 +14,7 @@ import { fill } from "@/lib/words";
 
 import {
   dateReadings,
+  seedNextWeek,
   seedWindows,
   still,
   viewsFor,
@@ -93,6 +94,26 @@ async function seed(o: Options) {
   await dateReadings(db);
   return id;
 }
+
+const playerDays = async () => {
+  const params = Promise.resolve({ uid: "11" });
+  const html = await htmlOf(await PlayerPage({ params, searchParams: Promise.resolve({}) }));
+  return sectionOf(html, "days");
+};
+
+it.each<[string, Options, string]>([
+  ["Start", {}, "1,234"],
+  ["End", { skip: ["02:00"] }, "1,241"],
+])(
+  "the player page keeps a one-window event's %s change since a two-window event's Start",
+  async (_, o, gain) => {
+    await seed({ rosters: still, upTo: "02:15" });
+    await seedNextWeek(db, o);
+    const days = await playerDays();
+    expect(days).toContain(gain);
+    expect(days).not.toContain(en.killsRange.windows);
+  },
+);
 
 it.each([false, true])(
   "the player page hides the End's change and what is not counted between windows (one window: %s)",

@@ -1,8 +1,8 @@
 // "Day by day" on the player page (issue 773): each reading of the player (the daily update, an event's
 // Start or End) against the one before it, newest first, 14 a page: when and what was read, the alliance,
 // Might and Kills with their change, a rename, a move to another alliance, and the days with no reading
-// the change spans. A change across an event's several windows counts the time between them, so it is not
-// shown (`spansWindows`, D160). Built from the same readings as the growth card, so the page has one history. The same
+// the change spans. A change that would read as the result of an event with several windows is not shown
+// when it can count the time between them (`spansWindows`, D160). Built from the same readings as the growth card, so the page has one history. The same
 // list at every width; the two figures sit side by side from 360 px.
 import { TextLink } from "@/lib/brand/components/TextLink";
 import type { Dictionary } from "@/lib/copy";
@@ -23,8 +23,9 @@ const tagOf = (a: { unionId: number; tag: string | null }) =>
 
 /**
  * Whether the step's change would read as the result of an event with several windows (`several`: their ids)
- * while it counts the time between them: it ends at the event's End, or starts at its Start (a daily update
- * between the windows, or the next reading of a player with no usable End).
+ * while it can count the time between them: it ends at that event's own End, or is a daily update compared
+ * with its Start. Another event's line keeps its change. The alliance's member history has the same rule
+ * (lib/queries/member-history.ts).
  */
 export const spansWindows = (
   { reading, previous }: ProgressStep,
@@ -32,7 +33,10 @@ export const spansWindows = (
 ): boolean => {
   const at = (r: ProgressStep["previous"], phase: "before" | "after") =>
     r?.event?.phase === phase && several.has(r.event.id);
-  return previous !== null && (at(reading, "after") || at(previous, "before"));
+  return (
+    previous !== null &&
+    (at(reading, "after") || (reading.event === null && at(previous, "before")))
+  );
 };
 
 /** `hidden`: the change is not shown (`spansWindows`); `note`: the windows note says why, under the totals. */

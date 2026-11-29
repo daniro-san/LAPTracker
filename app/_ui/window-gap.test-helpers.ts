@@ -1,7 +1,7 @@
 // Test-only: an invented event with two windows for the tests of D160 (issue 954). Each member gains
 // 1 + 2 + 4 = 7 kills in window 1, 1,000 between the windows and 10 + 20 + 40 = 70 in window 2, and loses 2
 // might per kill in the windows but gains 50,000 between them: a wrong sum says which period it counted.
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 
 import { en } from "@/lib/copy";
 import type { Db } from "@/lib/db";
@@ -166,6 +166,28 @@ export const dateReadings = (db: Db) =>
   db.update(allianceSnapshots).set({
     sourceUpdatedAt: sql`(select s.started_at from snapshots s where s.id = ${allianceSnapshots.snapshotId})`,
   });
+
+/** After `dateReadings`: a one-window event a week later, whose members have 1,234 more kills at each reading. */
+export async function seedNextWeek(db: Db, o: Options = {}) {
+  const id = await seedWindows(db, { rosters: still, ...o, oneWindow: true });
+  await dateReadings(db);
+  const own = sql`(select s.id from snapshots s where s.event_id = ${id})`;
+  await db
+    .update(events)
+    .set({ eventAtUtc: sql`${events.eventAtUtc} + interval '7 days'` })
+    .where(eq(events.id, id));
+  await db
+    .update(allianceSnapshots)
+    .set({ sourceUpdatedAt: sql`${allianceSnapshots.sourceUpdatedAt} + interval '7 days'` })
+    .where(sql`${allianceSnapshots.snapshotId} in ${own}`);
+  await db
+    .update(memberSnapshots)
+    .set({ kills: sql`${memberSnapshots.kills} + 1234` })
+    .where(
+      sql`${memberSnapshots.allianceSnapshotId} in (select a.id from alliance_snapshots a where a.snapshot_id in ${own})`,
+    );
+  return id;
+}
 
 /** Alliance 1 is 11 and 12, alliance 2 is 21: nobody moves, so every view counts the same people. */
 export const still = (): Rosters => ({ 1: [11, 12], 2: [21] });

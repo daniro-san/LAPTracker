@@ -300,6 +300,19 @@ describe("Day by day", () => {
     },
   );
 
+  it("keeps the change on another event's Start or End since this event's Start", async () => {
+    const other = (at: string, phase: "before" | "after") => reading(at, 2_000_000, [8, phase]);
+    const start2 = other("2026-12-12T02:00", "before");
+    const shown = async (next: ProgressReading, several: number[]) => {
+      const text = (await days([start, next], several)).replace(/([+−]) (?=\d)/g, "$1");
+      return [text.includes("+1.80M"), text.includes(note)];
+    };
+    expect(await shown(start2, [7])).toEqual([true, false]);
+    expect(await shown(start2, [7, 8])).toEqual([true, false]);
+    expect(await shown(other("2026-12-12T02:45", "after"), [7])).toEqual([true, false]);
+    expect(await shown(other("2026-12-12T15:15", "after"), [7, 8])).toEqual([false, true]);
+  });
+
   it("knows the event from its configured windows, so also without the player's End", async () => {
     const rows = async (o: Options) => {
       await seed({ rosters: still, ...o });

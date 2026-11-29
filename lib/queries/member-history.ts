@@ -127,13 +127,14 @@ async function whereNow(db: Db, unionId: number, uids: number[]) {
 }
 
 /**
- * Whether a card's changes would read as the result of an event with several windows while they count the
- * time between them (D60, D160): it is the event's End, or is compared with its Start. Day by day has the
- * same rule (app/_ui/PlayerDays.tsx).
+ * Whether a card's changes would read as the result of an event with several windows while they can count
+ * the time between them (D60, D160): it is that event's own End, or a daily read compared with its Start.
+ * Another event's card keeps its changes. Day by day has the same rule (app/_ui/PlayerDays.tsx).
  */
 const spansWindows = (now: Reading, was: Reading | undefined) =>
-  (now.several === true && now.event?.phase === "after") ||
-  (was?.several === true && was.event?.phase === "before");
+  was !== undefined &&
+  ((now.several === true && now.event?.phase === "after") ||
+    (now.event === null && was.several === true && was.event?.phase === "before"));
 
 function card(
   now: Reading,
