@@ -228,6 +228,30 @@ export async function savedAndRefreshed(page: Page, path: string, action: () => 
 }
 
 /**
+ * Runs `step` (a tap, a Back), then waits for the page's own answer from `path` that it starts (a refresh, a
+ * navigation, a read; not a link's prefetch) and until the guards have read it: once the page is left, an
+ * answer still being read cannot be, even one that had arrived in whole.
+ */
+export async function answered(page: Page, guards: Guards, path: string, step: () => Promise<unknown>) {
+  const answer = page.waitForResponse(
+    (r) => new URL(r.url()).pathname === path && !r.request().headers()["next-router-prefetch"],
+  );
+  await step();
+  await answer;
+  await guards.readAll();
+}
+
+/**
+ * How every test leaves a page (#936, #969): `go` (a reload, a goto, a Back) runs only once the guards have
+ * read every answer they have received, so none is cut off unread ("unreadable answer"). The answer of the
+ * step before is waited for first (`answered`), so it is among them.
+ */
+export async function leave(guards: Guards, go: () => Promise<unknown>) {
+  await guards.readAll();
+  await go();
+}
+
+/**
  * Taps a feed's "Show more" (Home's Recent activity) until `item` is listed: the tests' own writes are newer
  * than the seed's rows, so a seeded line may be on a later page.
  */
