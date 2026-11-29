@@ -28,6 +28,14 @@ export const ja = {
     disclaimerMore: "詳細",
     signIn: "サインイン",
     signInFooter: "同盟の役員とメンバー：サインイン",
+    nav: "ページ",
+    fightClock: "戦闘時計",
+    newestEvent: "最新のイベント：{event}",
+  },
+  eventIndex: {
+    lead: "台帳にあるすべてのイベントを、新しい順に示します。",
+    kvk: "KvK",
+    originOfChaos: "Origin of Chaos",
   },
   ledger: {
     rank: "順位",

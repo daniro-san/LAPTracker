@@ -55,6 +55,19 @@ export const en = {
     signIn: "Sign in",
     /** The same link in the footer, saying who it is for. */
     signInFooter: "Alliance officers and members: sign in",
+    /** The accessible name of the public pages' fixed navigation (issue 899). */
+    nav: "Pages",
+    /** The navigation's link to the server fight clock. */
+    fightClock: "Fight clock",
+    /** The home page's link to the newest event when it is not the one shown: `Newest event: Sat, Dec 5`. */
+    newestEvent: "Newest event: {event}",
+  },
+  /** `/events` (issue 899): every public event, newest first. */
+  eventIndex: {
+    lead: "Every event on the ledger, newest first.",
+    /** An event's type, beside its date. */
+    kvk: "KvK",
+    originOfChaos: "Origin of Chaos",
   },
   /** The words of one data row, at every depth. */
   ledger: {

@@ -28,6 +28,14 @@ export const uk = {
     disclaimerMore: "Докладніше",
     signIn: "Увійти",
     signInFooter: "Офіцери та учасники альянсів: увійти",
+    nav: "Сторінки",
+    fightClock: "Годинник боїв",
+    newestEvent: "Найновіша подія: {event}",
+  },
+  eventIndex: {
+    lead: "Кожна подія журналу, спочатку найновіші.",
+    kvk: "KvK",
+    originOfChaos: "Origin of Chaos",
   },
   ledger: {
     rank: "Місце",

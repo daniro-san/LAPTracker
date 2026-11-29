@@ -28,6 +28,14 @@ export const es = {
     disclaimerMore: "Más",
     signIn: "Iniciar sesión",
     signInFooter: "Oficiales y miembros de alianza: iniciar sesión",
+    nav: "Páginas",
+    fightClock: "Reloj de combate",
+    newestEvent: "Último evento: {event}",
+  },
+  eventIndex: {
+    lead: "Todos los eventos del registro, del más reciente al más antiguo.",
+    kvk: "KvK",
+    originOfChaos: "Origin of Chaos",
   },
   ledger: {
     rank: "Puesto",

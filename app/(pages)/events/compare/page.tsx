@@ -254,7 +254,14 @@ export default async function ComparePage({ searchParams }: { searchParams: Sear
   const one = unionId !== null ? c?.alliances[0] : undefined;
   return (
     <>
-      <SiteHeader events={listed} currentId={null} homeId={page.homeId} clock={clock} copy={copy} />
+      <SiteHeader
+        events={listed}
+        currentId={null}
+        homeId={page.homeId}
+        section="events"
+        clock={clock}
+        copy={copy}
+      />
       <main id="main" className="scroll-mt-20 mx-auto max-w-[960px] px-4 py-4 sm:px-6">
         {one && (
           <Breadcrumbs

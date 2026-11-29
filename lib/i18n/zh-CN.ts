@@ -28,6 +28,14 @@ export const zhCN = {
     disclaimerMore: "更多",
     signIn: "登录",
     signInFooter: "联盟官员与成员：登录",
+    nav: "页面",
+    fightClock: "战斗时钟",
+    newestEvent: "最新活动：{event}",
+  },
+  eventIndex: {
+    lead: "账本里的每场活动，最新的在前。",
+    kvk: "KvK",
+    originOfChaos: "Origin of Chaos",
   },
   ledger: {
     rank: "排名",

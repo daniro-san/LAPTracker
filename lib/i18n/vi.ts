@@ -28,6 +28,14 @@ export const vi = {
     disclaimerMore: "Xem thêm",
     signIn: "Đăng nhập",
     signInFooter: "Cán bộ và thành viên liên minh: đăng nhập",
+    nav: "Các trang",
+    fightClock: "Đồng hồ giao tranh",
+    newestEvent: "Sự kiện mới nhất: {event}",
+  },
+  eventIndex: {
+    lead: "Mọi sự kiện trong sổ, mới nhất trước.",
+    kvk: "KvK",
+    originOfChaos: "Origin of Chaos",
   },
   ledger: {
     rank: "Hạng",

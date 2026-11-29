@@ -28,6 +28,14 @@ export const ptBR = {
     disclaimerMore: "Mais",
     signIn: "Entrar",
     signInFooter: "Oficiais e membros das alianças: entrar",
+    nav: "Páginas",
+    fightClock: "Relógio de lutas",
+    newestEvent: "Evento mais recente: {event}",
+  },
+  eventIndex: {
+    lead: "Cada evento do registro, do mais recente para o mais antigo.",
+    kvk: "KvK",
+    originOfChaos: "Origin of Chaos",
   },
   ledger: {
     rank: "Posição",

@@ -26,7 +26,7 @@ import {
   type AllianceCell,
   type ComparisonRow,
 } from "./event-rows";
-import { eventTitle, ManualMark } from "./EventLabel";
+import { eventLabel, eventTitle, ManualMark } from "./EventLabel";
 import { ExactToggle } from "./ExactToggle";
 import { allianceLabel, rowAnchor, type Clock } from "./format";
 import { LiveSections, LiveStrip } from "./LiveProgress";
@@ -176,6 +176,36 @@ async function AllAlliancesLink({ copy }: { copy: Dictionary }) {
   );
 }
 
+/** On the home event's page, a link to the newest event when it is another one (issue 899): an upcoming
+ * event, where the KvK matchup shows before the fight, has no data yet, so it does not take the home page. */
+function NewestEventLink({
+  events,
+  detailId,
+  homeId,
+  clock,
+  copy,
+}: {
+  events: Events;
+  detailId: number;
+  homeId: number | null;
+  clock: Clock;
+  copy: Dictionary;
+}) {
+  const newest = events[0];
+  if (detailId !== homeId || !newest || newest.id === homeId) return null;
+  return (
+    <p>
+      <TextLink
+        href={`/events/${newest.id}`}
+        className="inline-flex min-h-11 items-center text-sm font-medium"
+      >
+        {fill(copy.site.newestEvent, { event: eventLabel(newest, clock, copy) })}
+        <span aria-hidden="true">&nbsp;→</span>
+      </TextLink>
+    </p>
+  );
+}
+
 /** The event's date (and name) with the compare and exact-numbers controls. */
 function EventHead({
   detail,
@@ -275,6 +305,7 @@ export async function EventView({ events, homeId, drill, belowMovers, ...page }:
       <main id="main" className="scroll-mt-20 mx-auto max-w-[960px] px-4 py-4 sm:px-6">
         <TitleBand copy={copy} />
         <EventHead detail={detail} events={events} clock={clock} copy={copy} />
+        <NewestEventLink {...{ events, homeId, clock, copy }} detailId={detail.id} />
         {progress && <LiveStrip {...liveProps} progress={progress} />}
         <TopStatus
           detail={detail}

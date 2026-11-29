@@ -1,0 +1,43 @@
+// `/events` (issue 899) lists only public events (`publicEvent`: no rehearsal, no admin-only round), newest
+// first, each typed as a manual round, a KvK or an Origin of Chaos.
+import { beforeAll, describe, expect, it } from "vitest";
+
+import type { Db } from "@/lib/db";
+import { openTestDb } from "@/lib/db.test-helpers";
+import { listEvents } from "@/lib/queries";
+import { events } from "@/lib/schema";
+
+import { eventIndexPage } from "./event-index";
+
+let db: Db;
+beforeAll(async () => {
+  db = await openTestDb();
+});
+
+const add = (name: string, iso: string, more: Partial<typeof events.$inferInsert> = {}) => {
+  const at = new Date(iso);
+  return db
+    .insert(events)
+    .values({ name, eventAtUtc: at, allianceIds: [1], beforeAt: at, afterAt: at, ...more });
+};
+
+describe("eventIndexPage over listEvents", () => {
+  it("keeps the public events newest first, with their types, and leaves out rehearsals and admin-only rounds", async () => {
+    await add("Saturday Event 2026-11-21", "2026-11-21T16:00:00Z");
+    await add("Origin of Chaos 2026-12-05", "2026-12-05T02:10:00Z");
+    await add("Rehearsal", "2026-12-01T10:00:00Z", { isTest: true });
+    await add("Dry run", "2026-11-25T10:00:00Z", { manual: true, visibility: "admin" });
+    await add("Recount", "2026-11-23T10:00:00Z", { manual: true, visibility: "standalone" });
+
+    const { rows, page, pages } = eventIndexPage(await listEvents(db), 1, {
+      SERVER_TZ: "Etc/GMT+2",
+    });
+
+    expect(rows.map((e) => [e.name, e.kind])).toEqual([
+      ["Origin of Chaos 2026-12-05", "originOfChaos"],
+      ["Recount", "manual"],
+      ["Saturday Event 2026-11-21", "kvk"],
+    ]);
+    expect([page, pages]).toEqual([1, 1]);
+  });
+});

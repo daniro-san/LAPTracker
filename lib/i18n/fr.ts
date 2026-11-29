@@ -28,6 +28,14 @@ export const fr = {
     disclaimerMore: "Plus",
     signIn: "Connexion",
     signInFooter: "Officiers et membres d’alliance : se connecter",
+    nav: "Pages",
+    fightClock: "Horloge des combats",
+    newestEvent: "Dernier événement : {event}",
+  },
+  eventIndex: {
+    lead: "Chaque événement du registre, du plus récent au plus ancien.",
+    kvk: "KvK",
+    originOfChaos: "Origin of Chaos",
   },
   ledger: {
     rank: "Rang",

@@ -262,7 +262,7 @@ export default async function MemberHistoryPage({
   const none = history.entries.length === 0 && show === null && inputs.before === null;
   return (
     <>
-      <SiteHeader events={events} currentId={null} homeId={homeId} clock={clock} copy={copy} />
+      <SiteHeader {...{ events, homeId, clock, copy }} currentId={null} section="alliances" />
       <main id="main" className="scroll-mt-20 mx-auto max-w-[960px] px-4 py-4 sm:px-6">
         <Breadcrumbs
           crumbs={[

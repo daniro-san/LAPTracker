@@ -29,6 +29,14 @@ export const idID = {
     disclaimerMore: "Selengkapnya",
     signIn: "Masuk",
     signInFooter: "Petinggi dan anggota aliansi: masuk",
+    nav: "Halaman",
+    fightClock: "Jam perang",
+    newestEvent: "Event terbaru: {event}",
+  },
+  eventIndex: {
+    lead: "Setiap event di buku, terbaru dulu.",
+    kvk: "KvK",
+    originOfChaos: "Origin of Chaos",
   },
   ledger: {
     rank: "Peringkat",

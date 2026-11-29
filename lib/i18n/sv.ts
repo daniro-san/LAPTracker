@@ -28,6 +28,14 @@ export const sv = {
     disclaimerMore: "Mer",
     signIn: "Logga in",
     signInFooter: "Allianschefer och medlemmar: logga in",
+    nav: "Sidor",
+    fightClock: "Stridsklocka",
+    newestEvent: "Senaste event: {event}",
+  },
+  eventIndex: {
+    lead: "Alla event i loggen, nyast först.",
+    kvk: "KvK",
+    originOfChaos: "Origin of Chaos",
   },
   ledger: {
     rank: "Placering",

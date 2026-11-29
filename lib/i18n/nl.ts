@@ -28,6 +28,14 @@ export const nl = {
     disclaimerMore: "Meer",
     signIn: "Inloggen",
     signInFooter: "Allianceofficieren en leden: inloggen",
+    nav: "Pagina's",
+    fightClock: "Strijdklok",
+    newestEvent: "Nieuwste event: {event}",
+  },
+  eventIndex: {
+    lead: "Elk event in het logboek, nieuwste eerst.",
+    kvk: "KvK",
+    originOfChaos: "Origin of Chaos",
   },
   ledger: {
     rank: "Rang",
