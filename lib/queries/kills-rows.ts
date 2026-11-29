@@ -32,6 +32,8 @@ export interface Index {
   /** The event's finished readings, in time order. */
   readings: Found[];
   unfinished: string[];
+  /** Each window's planned After; null for a manual round, which has none. */
+  windows: { window: number; afterAt: number | null }[];
 }
 
 interface StoredRead {
@@ -51,6 +53,15 @@ function keyOf({ phase, slot, window, between }: StoredRead): string {
   return between ? `w${window}-${name}` : name;
 }
 
+const headOf = ([id, unionId, at, tag, name, totalKills]: StoredRead["rows"][number]): Head => ({
+  id,
+  unionId,
+  at,
+  tag,
+  name,
+  totalKills,
+});
+
 /** One select: the public event's list, labels, readings and usable expected rows; null when not public. */
 export async function readIndex(tx: Tx, eventId: number): Promise<Index | null> {
   const found = await tx.execute<{
@@ -58,6 +69,7 @@ export async function readIndex(tx: Tx, eventId: number): Promise<Index | null> 
       expected: number[];
       labels: [number, string | null, string | null][];
       reads: StoredRead[];
+      windows: [n: number, afterAt: number | null][];
     };
   }>(sql`
     select json_build_object(
@@ -65,6 +77,17 @@ export async function readIndex(tx: Tx, eventId: number): Promise<Index | null> 
       'labels', (
         select coalesce(json_agg(json_build_array(l.union_id, l.tag, l.name)), '[]'::json)
         from alliances l where l.union_id = any(${events.allianceIds})
+      ),
+      'windows', coalesce(
+        (
+          select json_agg(json_build_array(
+            w.n, case when not ${events.manual} then ${ms("w.after_at")} end
+          ) order by w.n)
+          from event_windows w where w.event_id = ${events.id}
+        ),
+        json_build_array(json_build_array(
+          1, case when not ${events.manual} then ${ms("events.after_at")} end
+        ))
       ),
       'reads', (
         select coalesce(json_agg(json_build_object(
@@ -93,14 +116,7 @@ export async function readIndex(tx: Tx, eventId: number): Promise<Index | null> 
       window: r.window,
       slotAt: r.slot,
       finished: !r.running,
-      rows: r.rows.map(([id, unionId, at, tag, name, totalKills]) => ({
-        id,
-        unionId,
-        at,
-        tag,
-        name,
-        totalKills,
-      })),
+      rows: r.rows.map(headOf),
     }))
     .sort(
       (a, b) =>
@@ -118,6 +134,7 @@ export async function readIndex(tx: Tx, eventId: number): Promise<Index | null> 
     ]),
     readings: finished,
     unfinished: readings.filter((r) => !r.finished).map((r) => r.key),
+    windows: stored.windows.map(([window, afterAt]) => ({ window, afterAt })),
   };
 }
 
@@ -143,7 +160,7 @@ export const listings = (ids: readonly number[], uid?: number): SQL => sql`
 export type Listed = [rowId: number, kills: number | null];
 
 /** Row ids back to the listings lib/kills.ts knows. */
-export function toListings(readings: readonly Found[], stored: readonly Listed[]): KillsListing[] {
+function toListings(readings: readonly Found[], stored: readonly Listed[]): KillsListing[] {
   const heads = new Map(
     readings.flatMap((r) =>
       r.rows.map(({ id, unionId, at }) => [id, { reading: r.key, unionId, at }] as const),

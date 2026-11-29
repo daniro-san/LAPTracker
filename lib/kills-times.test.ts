@@ -30,7 +30,7 @@ describe("killsBetween: which readings compare", () => {
       ]),
     ];
     const result = between(readings, [RED, BLUE, GREEN], slot(0), slot(1));
-    expect(result).toMatchObject({ comparable: false, why: "times" });
+    expect(result).toMatchObject({ comparable: false, why: ["times_apart", "overlap"] });
     expect(result.toAt).toEqual([15 * MIN, 135 * MIN]);
     expect(result.alliances.map((a) => [a.gain, a.toAt, a.place])).toEqual([
       [5, 15 * MIN, null],
@@ -54,9 +54,9 @@ describe("killsBetween: which readings compare", () => {
       ];
       return between(readings, ids, slot(0), slot(1)).why;
     };
-    expect(at(15, 20)).toBeNull();
-    expect(at(15, 20 + 1 / MIN)).toBe("times");
-    expect(at(10, 15, 20)).toBe("times");
+    expect(at(100, 105)).toEqual([]);
+    expect(at(100, 105 + 1 / MIN)).toEqual(["times_apart"]);
+    expect(at(95, 100, 105)).toEqual(["times_apart"]);
   });
 
   it("treats a To row with no newer data as not read, never as 0", () => {
@@ -65,7 +65,7 @@ describe("killsBetween: which readings compare", () => {
       reading(slot(1), [row(RED, 10, { 1: 5 }), row(BLUE, 15, { 2: 4 })]),
     ];
     const result = between(readings, BOTH, slot(0), slot(1));
-    expect(result).toMatchObject({ why: "not_read", missing: { from: [], to: [RED] } });
+    expect(result).toMatchObject({ why: ["not_read"], missing: { from: [], to: [RED] } });
     expect(of(result, RED)).toMatchObject({ gain: null, most: null, toAt: null });
     expect(member(result, 1)).toMatchObject({ status: "not_read", gain: null });
   });
@@ -137,7 +137,7 @@ describe("killsBetween: which readings compare", () => {
 
   it("compares nothing for an event with no alliance list", () => {
     const result = between(every15([[]], [[]]), [], slot(0), slot(1));
-    expect(result).toMatchObject({ comparable: false, why: "no_alliances", alliances: [] });
+    expect(result).toMatchObject({ comparable: false, why: ["no_alliances"], alliances: [] });
     expect(result.server).toEqual({ gain: null, alliances: 0, expected: 0 });
   });
 });

@@ -48,20 +48,46 @@ export type GainStatus =
   | "not_newer"
   | "never";
 
+/**
+ * Why two readings can't be compared: no list, an alliance not read (or with no newer data), one reading's data
+ * times more than 5 minutes apart, or data that doesn't cover enough of the same time (under 80% of the time
+ * from the earliest From to the latest To).
+ */
+export type NotComparable = "no_alliances" | "not_read" | "times_apart" | "overlap";
+
 /** The lower number first: a place's best and worst, or the earliest and latest tracker time. */
 export type Place = readonly [best: number, worst: number];
 
 export interface KillsMember {
   uid: number;
   name: string;
-  /** The alliances that list them at each reading, by id. */
+  /** The alliances that list them at each reading, by id. Someone listed at To keeps every alliance that
+   * lists them there, also one whose row has no newer data: that is what makes them `two_lists`. */
   from: readonly number[];
   to: readonly number[];
   status: GainStatus;
   gain: number | null;
-  /** Null has no limit for not_read, two_lists, unknown, fell and not_newer; for the rest it is `gain`. */
+  /** Null has no limit for not_read, two_lists, unknown, fell and not_newer; for the rest it is `gain`. A
+   * `not_newer` gain never affects a place. */
   most: number | null;
   place: Place | null;
+}
+
+/** A member of one alliance's list, with the tracker times of a known gain (null without one). */
+export interface OwnMember extends KillsMember {
+  fromAt: number | null;
+  toAt: number | null;
+}
+
+/**
+ * One alliance's members, in order. `covers` says who the places are among: its To list, switchers included
+ * (`to_list`, a comparable range); only members in it at both readings (`both_lists`), because in another range
+ * a switcher's gain can be over another period; or nobody (null), when it was not read at both. Wherever
+ * `both_lists` shows, the text says that places include only members in this alliance at both readings.
+ */
+export interface OwnList {
+  covers: "to_list" | "both_lists" | null;
+  members: readonly OwnMember[];
 }
 
 export interface NearbyGain {
@@ -107,6 +133,14 @@ export interface KillsAlliance {
   nearby: { inside: NearbyGain | null; around: NearbyGain | null } | null;
 }
 
+/** The sum of the alliances' known gains and how many have one. Null when no alliance has one, or when their
+ * times don't allow adding them (`times_apart`, `overlap`): then each alliance's own figure still shows. */
+export interface ServerGain {
+  gain: number | null;
+  alliances: number;
+  expected: number;
+}
+
 export interface KillsResult {
   from: string;
   to: string;
@@ -115,25 +149,28 @@ export interface KillsResult {
   fromAt: Place | null;
   toAt: Place | null;
   comparable: boolean;
-  why: "not_read" | "times" | "no_alliances" | null;
+  /** Every reason that applies, in `NotComparable`'s order; empty when comparable. */
+  why: readonly NotComparable[];
   missing: { from: readonly number[]; to: readonly number[] };
   /** In the only order there is. */
   alliances: readonly KillsAlliance[];
   /** In the only order there is. */
   members: readonly KillsMember[];
-  server: { gain: number | null; alliances: number; expected: number };
+  server: ServerGain;
   compare: { inside: readonly [string, string] | null; around: readonly [string, string] | null };
 }
 
-/** One listing of one player. `playerSteps` gets the whole window's: one outside the range shows no step,
- * but can still contradict one inside it. */
-export interface PlayerPoint extends KillsListing {
-  window: number;
-  inRange: boolean;
+export interface StepsInput {
+  uid: number;
+  expected: readonly number[];
+  /** Whole windows, with a row for every alliance read; of the members, only this player's are used. */
+  readings: readonly KillsReading[];
+  /** The keys a step may start or end at. The other readings can still contradict a value. */
+  shown: readonly string[];
 }
 
-/** A known rise between two real readings of one window, however far apart; the gap may hold readings with no
- * safe value. Show both times: it is not one interval between samples. */
+/** A known gain of the event rule between two real readings of one window, however far apart; the gap may hold
+ * readings with no known gain. Show both times: it is not one interval between samples. */
 export interface PlayerStep {
   window: number;
   from: string;

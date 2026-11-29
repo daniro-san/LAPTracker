@@ -10,7 +10,8 @@ import type { Db } from "../db";
 import {
   completeKeys,
   killsBetween,
-  playerSteps,
+  playerTimeline,
+  serverGain,
   type KillsHistory,
   type KillsInput,
   type KillsMember,
@@ -20,6 +21,7 @@ import {
   type Place,
   type PlayerStep,
 } from "../kills";
+import { packKills, unpackKills } from "../kills-pack";
 import type { PublicCache } from "../public-cache";
 import type { SnapshotPhase } from "../repo";
 import {
@@ -28,7 +30,6 @@ import {
   readHistory,
   readIndex,
   readMembers,
-  toListings,
   type Found,
   type Head,
   type Index,
@@ -57,8 +58,11 @@ export interface KillsReadings {
   end: string | null;
   /** That window's After has finished without a usable row: it is not final. */
   endFailed: boolean;
-  /** Readings that have started and not finished. */
+  /** Readings that have started and not finished, running or abandoned. */
   unfinished: readonly string[];
+  /** Each window's planned After, epoch ms; an event with no stored window is one, with the event's time.
+   * Null for a manual round: it has no planned End (its stored time is when it was created). */
+  windows: readonly { window: number; afterAt: number | null }[];
 }
 
 const completeIn = (index: Index, readings: readonly Found[]) =>
@@ -91,6 +95,7 @@ function infoOf(index: Index): KillsReadings {
     complete: completeIn(index, index.readings),
     ...endOf(index.readings),
     unfinished: index.unfinished,
+    windows: index.windows,
   };
 }
 
@@ -146,10 +151,10 @@ function rowsNeeded(index: Index, range: { from: Found; to: Found }): number[] {
   const idOf = (key: string | undefined, unionId: number) =>
     index.readings.find((r) => r.key === key)?.rows.find((row) => row.unionId === unionId)?.id ??
     [];
-  const needed = plan.alliances.flatMap(({ unionId, fromAt, toAt, nearby }) => {
+  const needed = plan.alliances.flatMap(({ unionId, nearby }) => {
     const near = [nearby?.inside, nearby?.around].flatMap((n) => [n?.from, n?.to]);
-    const keys = [fromAt === null ? undefined : plan.from, toAt === null ? undefined : plan.to];
-    return [...keys, ...near].flatMap((key) => idOf(key, unionId));
+    // A To row with no newer data too: someone also in it is listed twice.
+    return [plan.from, plan.to, ...near].flatMap((key) => idOf(key, unionId));
   });
   return [...new Set(needed)];
 }
@@ -163,7 +168,7 @@ async function readResult(tx: Tx, eventId: number, from: string, to: string) {
   const own = index.readings.filter((r) => r.window === range.from.window);
   const history = (await readHistory(tx, own)).get(range.from.window) ?? new Map();
   const input = inputOf(index, range, history, (row) => members.get(row.id) ?? []);
-  return { result: killsBetween(input), own, history };
+  return { result: killsBetween(input), own, expected: index.expected };
 }
 
 /** INVARIANT kills.one-state (D173): every answer is read in one snapshot of the database. */
@@ -189,7 +194,8 @@ export const eventKills = (
 ): Promise<KillsResult | null> =>
   inOneState(db, async (tx) => (await readResult(tx, eventId, from, to))?.result ?? null);
 
-/** `eventKills` kept once per event and stored range (D143): a bad key makes no entry. At most four selects. */
+/** `eventKills` kept once per event and stored range (D143), in its compact form: a bad key makes no entry.
+ * At most four selects. */
 export async function cachedEventKills(
   cache: PublicCache,
   load: <T>(read: (db: Db) => Promise<T>) => Promise<T>,
@@ -203,9 +209,11 @@ export async function cachedEventKills(
   const range = info && rangeOf(info, from, to);
   if (!range) return null;
   const keys = [range.from.key, range.to.key] as const;
-  return cache.read("kills", [eventId, ...keys], () =>
-    load((db) => eventKills(db, eventId, ...keys)),
-  );
+  const packed = await cache.read("kills", [eventId, ...keys], async () => {
+    const result = await load((db) => eventKills(db, eventId, ...keys));
+    return result && packKills(result);
+  });
+  return packed && unpackKills(packed);
 }
 
 /** A player's figure between two readings, with the range it is for, and their timeline inside it. */
@@ -216,6 +224,30 @@ export type PlayerKills = Omit<KillsResult, "alliances" | "members"> & {
 };
 
 const headOf = ({ alliances: _, members: __, ...head }: KillsResult) => head;
+
+/** One player's timeline in a window, from their listings by row: their steps between any two readings. */
+function timelineOf(
+  { own, expected }: { own: readonly Found[]; expected: readonly number[] },
+  uid: number,
+  listed: readonly Listed[],
+): (range: { from: string; to: string }) => PlayerStep[] {
+  const byRow = groupListed(listed);
+  const keys = own.map((r) => r.key);
+  const stepsIn = playerTimeline({
+    uid,
+    expected,
+    readings: own.map((r) =>
+      withMembers(r, (row) => (byRow.get(row.id) ?? []).map((kills) => ({ uid, name: "", kills }))),
+    ),
+  });
+  return ({ from, to }) => stepsIn(keys.slice(keys.indexOf(from), keys.indexOf(to) + 1));
+}
+
+function groupListed(listed: readonly Listed[]): Map<number, (number | null)[]> {
+  const byRow = new Map<number, (number | null)[]>();
+  for (const [id, kills] of listed) byRow.set(id, [...(byRow.get(id) ?? []), kills]);
+  return byRow;
+}
 
 /** Null as `eventKills`. At most four selects. */
 export const playerEventKills = (
@@ -232,15 +264,31 @@ export const playerEventKills = (
     const stored = await tx.execute<{ listed: Listed[] }>(sql`
       select coalesce(json_agg(json_build_array(l.id, l.kills)), '[]'::json) as listed
       from (${listings(ids, uid)}) l`);
-    const keys = read.own.map((r) => r.key);
-    const shown = keys.slice(keys.indexOf(result.from), keys.indexOf(result.to) + 1);
-    const points = toListings(read.own, stored.rows[0]?.listed ?? []);
     return {
       ...headOf(result),
       member: result.members.find((m) => m.uid === uid) ?? null,
-      steps: playerSteps(
-        points.map((p) => ({ ...p, window: result.window, inRange: shown.includes(p.reading) })),
-      ),
+      steps: timelineOf(read, uid, stored.rows[0]?.listed ?? [])(result),
+    };
+  });
+
+/**
+ * For the one-off check only (lib/kills-check-run.ts; removed with it): every player of a window, and the
+ * timeline `playerEventKills` gives each of them. Two selects for all of them.
+ */
+export const windowTimelines = (db: Db, eventId: number, window: number) =>
+  inOneState(db, async (tx) => {
+    const index = await readIndex(tx, eventId);
+    if (!index) return null;
+    const own = index.readings.filter((r) => r.window === window);
+    const ids = own.flatMap((r) => r.rows.map((row) => row.id));
+    const { rows } = await tx.execute<{ uid: string; listed: Listed[] }>(sql`
+      select l.uid, json_agg(json_build_array(l.id, l.kills)) as listed
+      from (${listings(ids)}) l group by l.uid`);
+    const players = new Map(rows.map((r) => [Number(r.uid), r.listed]));
+    const read = { own, expected: index.expected };
+    return {
+      uids: [...players.keys()],
+      timelineOf: (uid: number) => timelineOf(read, uid, players.get(uid) ?? []),
     };
   });
 
@@ -249,6 +297,8 @@ export interface KillsTotals {
   from: string;
   to: string;
   window: number;
+  why: KillsResult["why"];
+  server: KillsResult["server"];
   alliances: readonly Pick<
     KillsResult["alliances"][number],
     "unionId" | "fromAt" | "toAt" | "gain" | "counted" | "unresolved"
@@ -364,6 +414,11 @@ export const killsTotals = (
         from: result.from,
         to: result.to,
         window: result.window,
+        why: result.why,
+        server: serverGain(
+          result.why,
+          alliances.map((a) => a.gain),
+        ),
         alliances: alliances.sort((a, b) => a.unionId - b.unionId),
       };
     });

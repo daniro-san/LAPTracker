@@ -1,19 +1,20 @@
 // Kills gained in an event (D173, issue 929): the one place that decides a member's status, a total, a place
 // or an order. Pure: no database, clock, environment, flag or formatting. Array order never changes an answer.
 // A row's `at` is the tracker's update time, not when a kill happened. An unknown gain is null, never 0.
-// The types are in lib/kills-types.ts and the rules in lib/kills-rules.ts; import all of it from here.
+// The types are in lib/kills-types.ts, the rules in lib/kills-rules.ts and a player's timeline in
+// lib/kills-timeline.ts; import all of it from here.
 import {
-  compareText,
-  conflicts,
+  compareKeys,
   figuresOf,
   groupBy,
   isComplete,
-  isKnown,
   membersOf,
   NOT_COMPARED,
+  serverGain,
   sidesOf,
   sum,
   type Sides,
+  UNRESOLVED,
 } from "./kills-rules";
 import type {
   KillsAlliance,
@@ -26,36 +27,33 @@ import type {
   KillsSplit,
   NearbyGain,
   Place,
-  PlayerPoint,
-  PlayerStep,
+  OwnList,
 } from "./kills-types";
 
 export * from "./kills-types";
+export { playerSteps, playerTimeline } from "./kills-timeline";
+export { serverGain };
 
 // A fixed language, so the order never depends on the machine's own.
 const { compare: compareNames } = new Intl.Collator("en");
 
-/** Inside one window: its Before, its samples by slot, then its After. */
-const phaseOf = (key: string) => (/(^|-)start$/.test(key) ? 0 : /(^|-)end$/.test(key) ? 2 : 1);
-const compareKeys = (a: string, b: string) => phaseOf(a) - phaseOf(b) || compareText(a, b);
-
 /**
- * Two ranges in the same window: `inside`, the first usable reading at or after From and the last at or before
- * To; `around`, the last at or before From and the first at or after To. `newer` says whether a reading can be
- * the second one; one with no newer data can't, so the next usable one is taken.
+ * Two ranges in the same window, each with its first reading fixed: `inside`, the first usable reading at or
+ * after From; `around`, the last at or before From. The second is the nearest usable one that `works` with it:
+ * from To back for `inside`, from To on for `around`. None when none works.
  */
 function nearby(
   usable: readonly string[],
   from: string,
   to: string,
-  newer: (a: string, b: string) => boolean = () => true,
+  works: (a: string, b: string) => boolean,
 ): Record<"inside" | "around", readonly [string, string] | null> {
   const keys = usable.toSorted(compareKeys);
   const pair = (a: string | undefined, second: (a: string) => string | undefined) => {
     const b = a === undefined ? undefined : second(a);
     return a === undefined || b === undefined ? null : ([a, b] as const);
   };
-  const follows = (a: string, b: string) => compareKeys(a, b) < 0 && newer(a, b);
+  const follows = (a: string, b: string) => compareKeys(a, b) < 0 && works(a, b);
   return {
     inside: pair(
       keys.find((k) => compareKeys(k, from) >= 0),
@@ -130,17 +128,14 @@ function nearbyOf(
 }
 
 /** The nearest pairs of complete readings that can be compared. */
-function compareOf(
+const compareOf = (
   input: KillsInput,
   readings: ReadonlyMap<string, KillsReading>,
-): KillsResult["compare"] {
-  const ranges = nearby(input.complete, input.from.key, input.to.key);
-  const checked = (range: readonly [string, string] | null) => {
-    const [a, b] = [readings.get(range?.[0] ?? ""), readings.get(range?.[1] ?? "")];
-    return a && b && sidesOf(input.expected, a, b).why === null ? range : null;
-  };
-  return { inside: checked(ranges.inside), around: checked(ranges.around) };
-}
+): KillsResult["compare"] =>
+  nearby(input.complete, input.from.key, input.to.key, (x, y) => {
+    const [a, b] = [readings.get(x), readings.get(y)];
+    return a !== undefined && b !== undefined && sidesOf(input.expected, a, b).why.length === 0;
+  });
 
 /** The complete readings' keys, in the order given. */
 export const completeKeys = (
@@ -239,13 +234,21 @@ function inOrder(
 }
 
 /** Kills gained from one reading to a later one of the same window, for the whole server. */
-export function killsBetween(input: KillsInput): KillsResult {
-  const { from, to, history } = input;
+export function killsBetween(given: KillsInput): KillsResult {
+  const { from, to } = given;
+  // A row of an alliance that isn't expected is ignored everywhere, so its values contradict nothing either.
+  const history = new Map(
+    [...given.history].map(([uid, all]) => [
+      uid,
+      all.filter((x) => given.expected.includes(x.unionId)),
+    ]),
+  );
+  const input = { ...given, history };
   // INVARIANT kills.one-window (D173): no figure ever spans the time between two windows.
   if (from.window !== to.window || compareKeys(from.key, to.key) >= 0)
     throw new RangeError("kills: From must come before To in the same window");
   const sides = sidesOf(input.expected, from, to);
-  const comparable = sides.why === null;
+  const comparable = sides.why.length === 0;
   const unplaced = membersOf(from.key, to.key, sides, history);
   const byUid = new Map(unplaced.map((m) => [m.uid, m]));
   const figures = [...new Set(input.expected)].map((id) => allianceOf(input, sides, id, byUid));
@@ -255,7 +258,6 @@ export function killsBetween(input: KillsInput): KillsResult {
     .map((a) => ({ ...a, place: comparable ? alliancePlace(a) : null }))
     .sort((a, b) => (comparable ? byPlace(a, b) : 0) || byTag(a, b));
   const readings = readingsOf(input);
-  const gains = ordered.flatMap((a) => a.gain ?? []);
   const result: KillsResult = {
     from: from.key,
     to: to.key,
@@ -271,11 +273,10 @@ export function killsBetween(input: KillsInput): KillsResult {
       ordered,
       comparable,
     ),
-    server: {
-      gain: gains.length === 0 ? null : sum(gains),
-      alliances: gains.length,
-      expected: ordered.length,
-    },
+    server: serverGain(
+      sides.why,
+      ordered.map((a) => a.gain),
+    ),
     compare: comparable ? { inside: null, around: null } : compareOf(input, readings),
   };
   const others = historyRows(comparable ? new Map() : history);
@@ -288,20 +289,40 @@ export function killsBetween(input: KillsInput): KillsResult {
   return { ...result, alliances };
 }
 
-/**
- * One alliance's members at either reading, in order. When it was read at both, places are among its To list,
- * switchers included; someone outside that list has none.
- */
-export function ownMembers(result: KillsResult, unionId: number): readonly KillsMember[] {
+/** The tracker times of a member's known gain: their own alliance's at each reading, which can differ. */
+function gainTimes(
+  result: KillsResult,
+  m: KillsMember,
+): { fromAt: number | null; toAt: number | null } {
+  const at = (id: number | undefined) => result.alliances.find((a) => a.unionId === id);
+  const known = m.gain !== null;
+  return {
+    fromAt: known ? (at(m.from[0])?.fromAt ?? null) : null,
+    toAt: known ? (at(m.to[0])?.toAt ?? null) : null,
+  };
+}
+
+/** One alliance's members at either reading, with places among the people `covers` names: those first, then
+ * the rest of its To list, then those who are only in its From list. */
+export function ownMembers(result: KillsResult, unionId: number): OwnList {
   const alliance = result.alliances.find((a) => a.unionId === unionId);
   const read = alliance !== undefined && alliance.fromAt !== null && alliance.toAt !== null;
+  const covers = !read ? null : result.comparable ? "to_list" : "both_lists";
+  // In a range that isn't comparable, only these people's gains are surely over the same time.
+  const stayed = (m: KillsMember) =>
+    m.from.includes(unionId) && (m.status === "counted" || UNRESOLVED.has(m.status));
+  const isCompared = (m: KillsMember) =>
+    covers !== null && m.to.includes(unionId) && (covers === "to_list" || stayed(m));
+  const group = (m: KillsMember) =>
+    covers !== "both_lists" || isCompared(m) ? 0 : m.to.includes(unionId) ? 1 : 2;
   const own = result.members.filter((m) => m.from.includes(unionId) || m.to.includes(unionId));
-  const compared = own.filter((m) => read && m.to.includes(unionId));
-  const placeOf = memberPlaces(compared);
-  const inTo = new Set(compared.map((m) => m.uid));
-  return own
-    .map((m) => ({ ...m, place: inTo.has(m.uid) ? placeOf(m) : null }))
-    .sort((a, b) => byPlace(a, b) || (read ? 0 : byGain(a, b)) || byName(a, b));
+  const placeOf = memberPlaces(own.filter(isCompared));
+  const members = own
+    .map((m) => ({ ...m, place: isCompared(m) ? placeOf(m) : null, ...gainTimes(result, m) }))
+    .sort(
+      (a, b) => group(a) - group(b) || byPlace(a, b) || (read ? 0 : byGain(a, b)) || byName(a, b),
+    );
+  return { covers, members };
 }
 
 /** Every row with a known gain above 0 whose best place is in the top `n`; none when ties make it too many. */
@@ -345,42 +366,6 @@ export function splitOf(
   };
   const explained = split.gained + split.joinedKills - split.leftKills + split.other;
   return explained === total(now) - total(was) ? split : null;
-}
-
-/** One window's steps: from each safe reading to the next safe one with newer data. */
-function windowSteps(window: number, points: readonly PlayerPoint[]): PlayerStep[] {
-  const listed = groupBy(points, (p) => p.reading);
-  // A known, clean value where the player is listed once: elsewhere the event's figure is `two_lists`.
-  const safe = points
-    .filter(isKnown)
-    .filter((p) => p.inRange && listed.get(p.reading)?.length === 1 && !conflicts(points, p))
-    .sort((a, b) => compareKeys(a.reading, b.reading));
-  const steps: Omit<PlayerStep, "largest">[] = [];
-  let a = safe[0];
-  for (const b of safe) {
-    if (!a || b.at <= a.at) continue;
-    steps.push({
-      window,
-      from: a.reading,
-      to: b.reading,
-      fromAt: a.at,
-      toAt: b.at,
-      minutes: Math.round((b.at - a.at) / 60_000),
-      gain: b.kills - a.kills,
-      switched: a.unionId !== b.unionId,
-    });
-    a = b;
-  }
-  const most = Math.max(0, ...steps.map((s) => s.gain));
-  const unique = most > 0 && steps.filter((s) => s.gain === most).length === 1;
-  return steps.map((s) => ({ ...s, largest: unique && s.gain === most }));
-}
-
-/** One player's own timeline, window by window: no step crosses the time between two windows. */
-export function playerSteps(points: readonly PlayerPoint[]): PlayerStep[] {
-  return [...groupBy(points, (p) => p.window)]
-    .sort(([a], [b]) => a - b)
-    .flatMap(([window, own]) => windowSteps(window, own));
 }
 
 /** Two standalone lists, such as a KvK or raid opponent's: known members, no history and no places. */

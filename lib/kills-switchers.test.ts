@@ -9,7 +9,6 @@ import {
   every15,
   GREEN,
   member,
-  MIN,
   of,
   reading,
   RED,
@@ -115,23 +114,13 @@ describe("killsBetween: rows from two alliances at different times", () => {
       slot(0),
       slot(1),
     );
-    expect(result).toMatchObject({ comparable: false, why: "times", compare: { inside: null } });
+    expect(result).toMatchObject({
+      comparable: false,
+      why: ["overlap"],
+      compare: { inside: null },
+    });
     expect([of(result, RED).gain, of(result, BLUE).gain]).toEqual([5, 3]);
     expect(result.members.every((m) => m.place === null)).toBe(true);
-  });
-
-  it("needs every To time to be after every From time: touching times don't compare", () => {
-    const why = (toAt: number) =>
-      between(
-        [
-          reading(slot(0), [row(RED, 4, { 1: 0 }), row(BLUE, 0, { 2: 0 })]),
-          reading(slot(1), [row(RED, 8, { 1: 1 }), row(BLUE, toAt, { 2: 1 })]),
-        ],
-        BOTH,
-        slot(0),
-        slot(1),
-      ).why;
-    expect([why(4), why(4 + 1 / MIN)]).toEqual(["times", null]);
   });
 
   it("links no complete pair whose times overlap", () => {
@@ -160,7 +149,7 @@ describe("killsBetween: rows from two alliances at different times", () => {
     expect(of(result, RED)).toMatchObject({ gain: 5, most: 13, unresolved: 1 });
     // BLUE's own list: member 2 gained 3, and member 1, who isn't in any total, up to 2.
     expect(of(result, BLUE)).toMatchObject({ gain: 3, most: 3 });
-    expect(ownMembers(result, BLUE).map((m) => [m.uid, m.gain, m.place])).toEqual([
+    expect(ownMembers(result, BLUE).members.map((m) => [m.uid, m.gain, m.place])).toEqual([
       [2, 3, [1, 1]],
       [1, null, null],
     ]);

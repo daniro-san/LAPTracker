@@ -9,12 +9,12 @@ const ROOT = join(import.meta.dirname, "../..");
 
 /** The calculation, its reader and the one-off check; only the tick's call reaches them from outside. */
 const OWN =
-  /^lib\/(queries\/|repo\/)?kills(-types|-rules|-rows|-check|-check-sql|-checks|-compare)?\.ts$/;
+  /^lib\/(queries\/|repo\/)?kills(-types|-rules|-timeline|-rows|-calc-sql|-check|-check-run|-check-sql|-steps-sql|-checks|-compare|-pack)?\.ts$/;
 const ALLOWED: Record<string, string[]> = { "app/api/tick/route.ts": ["@/lib/kills-check"] };
 
 /** Every way to load one of them: a static, dynamic or re-exporting import, or require. */
 const LOADS =
-  /["'`]([^"'`\n]*\/kills(?:-types|-rules|-rows|-check|-check-sql|-checks|-compare)?(?:\.(?:ts|js))?)["'`]/g;
+  /["'`]([^"'`\n]*\/kills(?:-types|-rules|-timeline|-rows|-calc-sql|-check|-check-run|-check-sql|-steps-sql|-checks|-compare|-pack)?(?:\.(?:ts|js))?)["'`]/g;
 const loadsIn = (source: string) => [...source.matchAll(LOADS)].map((m) => m[1] ?? "");
 
 it("has no production caller of the new kills figures except the one-off check in the tick", () => {

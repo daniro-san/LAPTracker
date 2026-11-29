@@ -7,6 +7,7 @@ import { memoryPublicCache } from "../app-context.test-helpers";
 import type { Db } from "../db";
 import { openTestDb, truncateAll } from "../db.test-helpers";
 import { playerSteps, type KillsReading } from "../kills";
+import { packKills } from "../kills-pack";
 import { world } from "../kills-worlds.test-helpers";
 import {
   between,
@@ -22,6 +23,7 @@ import {
   row,
   slot,
 } from "../kills.test-helpers";
+import { encode } from "../public-cache";
 import { findBlockedKeys } from "./blocked-keys";
 import {
   cachedEventKills,
@@ -121,30 +123,19 @@ describe("the reader and the pure module", () => {
               }))
               .toSorted((a, b) => a.unionId - b.unionId),
           );
+          expect(found(totals[i])).toMatchObject({ why: pure.why, server: pure.server });
           for (const m of pure.members) statuses.add(m.status);
         }
-        const last = found(pairs.at(-1));
-        const shown = keys.slice(keys.indexOf(last.from));
-        for (const uid of [0, 1]) {
-          const points = readings.flatMap((r) =>
-            r.rows.flatMap(({ unionId, at, members }) =>
-              members
-                .filter((m) => m.uid === uid)
-                .map(({ kills }) => ({
-                  reading: r.key,
-                  unionId,
-                  at,
-                  kills,
-                  window: 1,
-                  inRange: shown.includes(r.key),
-                })),
-            ),
-          );
-          const player = found(await playerEventKills(db, eventId, uid, last));
-          const pure = between(readings, expected, last.from, last.to);
-          expect(player.steps).toEqual(playerSteps(points));
-          expect(player.member).toEqual(pure.members.find((m) => m.uid === uid) ?? null);
-        }
+        // Every player, each on two ranges, and all ranges in turn.
+        for (const uid of [0, 1, 2, 3, 4, 5, 6])
+          for (const range of [pairs[uid % pairs.length], pairs[(day + uid + 3) % pairs.length]]) {
+            const { from, to } = found(range);
+            const shown = keys.slice(keys.indexOf(from), keys.indexOf(to) + 1);
+            const player = found(await playerEventKills(db, eventId, uid, { from, to }));
+            expect(player.steps).toEqual(playerSteps({ uid, expected, readings, shown }));
+            const pure = between(readings, expected, from, to);
+            expect(player.member).toEqual(pure.members.find((m) => m.uid === uid) ?? null);
+          }
       }
       expect([...statuses].sort()).toEqual([
         "counted",
@@ -201,7 +192,7 @@ describe("the reader and the pure module", () => {
     const expected = [RED, 67111155];
     const { eventId } = await storeEvent(db, { day: 0, expected, readings });
     const result = found(await eventKills(db, eventId, "start", "end"));
-    expect(result).toMatchObject({ comparable: false, why: "not_read" });
+    expect(result).toMatchObject({ comparable: false, why: ["not_read"] });
     const missing = of(result, 67111155);
     expect(missing).toMatchObject({ gain: null, nearby: { inside: null, around: null } });
     expect(missing.tag).toEqual(expect.any(String));
@@ -346,6 +337,26 @@ describe("cost, cache and privacy", () => {
       expect(transactions).toHaveBeenCalledOnce();
       transactions.mockRestore();
     }
+  });
+
+  it("stores the compact copy, and answers with the whole result", async () => {
+    const { eventId } = await storeEvent(db, { day: 0, expected: BOTH, readings });
+    const cache = memoryPublicCache();
+    const stored: string[] = [];
+    const seen: typeof cache = {
+      ...cache,
+      read: (name, key, load) =>
+        cache.read(name, key, async () => {
+          const value = await load();
+          if (name === "kills") stored.push(encode(value));
+          return value;
+        }),
+    };
+    const load = <T>(read: (d: Db) => Promise<T>) => read(db);
+    const plain = found(await eventKills(db, eventId, "start", "end"));
+    for (const ask of ["cold", "warm"])
+      expect(await cachedEventKills(seen, load, eventId, "start", "end"), ask).toEqual(plain);
+    expect(stored).toEqual([encode(packKills(plain))]);
   });
 
   it("gives `end` and the sample it means one entry while the event runs", async () => {

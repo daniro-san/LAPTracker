@@ -146,7 +146,7 @@ export interface ReferenceAnswer {
   own: Record<string, Record<string, unknown>>;
 }
 
-/** One invented case. Made by the review's reference code with the three rules of 2026-11-28 added. */
+/** One invented case. Made by the review's reference code with the rules decided on 2026-11-28 added. */
 export interface ReferenceCase {
   name?: string;
   unions: number[];
@@ -167,7 +167,7 @@ export function asReference(result: KillsResult): ReferenceAnswer {
   const own = (id: number, read: boolean) =>
     read
       ? Object.fromEntries(
-          ownMembers(result, id).flatMap((m) => (m.place ? [[m.uid, [...m.place]]] : [])),
+          ownMembers(result, id).members.flatMap((m) => (m.place ? [[m.uid, [...m.place]]] : [])),
         )
       : {};
   return {

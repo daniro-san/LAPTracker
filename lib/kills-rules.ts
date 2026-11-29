@@ -1,4 +1,4 @@
-// The rules behind lib/kills.ts (D173, issue 929), which is the only module that imports this one: a member's
+// The rules behind lib/kills.ts (D173, issue 929), which imports this one with lib/kills-timeline.ts: a member's
 // status and gain, the rows two readings have, and an alliance's figures. Pure, as lib/kills.ts.
 import {
   SAME_READ_MS,
@@ -8,13 +8,18 @@ import {
   type KillsListing,
   type KillsMember,
   type KillsReading,
-  type KillsResult,
   type KillsRow,
+  type NotComparable,
   type Place,
+  type ServerGain,
 } from "./kills-types";
 
 export const sum = (xs: readonly number[]) => xs.reduce((t, x) => t + x, 0);
 export const compareText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
+/** Inside one window: its Before, its samples by slot, then its After. */
+const phaseOf = (key: string) => (/(^|-)start$/.test(key) ? 0 : /(^|-)end$/.test(key) ? 2 : 1);
+export const compareKeys = (a: string, b: string) => phaseOf(a) - phaseOf(b) || compareText(a, b);
 
 export function groupBy<K, T>(xs: readonly T[], keyOf: (x: T) => K): Map<K, T[]> {
   const out = new Map<K, T[]>();
@@ -96,10 +101,12 @@ export interface Sides {
   from: Rows;
   /** Without the rows that are not newer than their From row: the tracker sent no newer data. */
   to: Rows;
+  /** With them: only to find someone who is listed twice. */
+  toListed: Rows;
   missing: { from: number[]; to: number[] };
   fromAt: Place | null;
   toAt: Place | null;
-  why: KillsResult["why"];
+  why: NotComparable[];
 }
 
 const spanOf = (rows: Iterable<{ at: number }>): Place | null => {
@@ -121,31 +128,51 @@ export const isComplete = (
   );
 };
 
-/** Some alliance's To data is not later than another's From data: the two readings' times overlap. */
-const overlap = (from: Place | null, to: Place | null) =>
-  from !== null && to !== null && to[0] <= from[1];
+/** Every reason the two readings can't be compared, in order, from the rows there are. */
+function reasonsOf(
+  expected: number,
+  { missing, fromAt, toAt }: Pick<Sides, "missing" | "fromAt" | "toAt">,
+): NotComparable[] {
+  if (expected === 0) return ["no_alliances"];
+  const reasons: [boolean, NotComparable][] = [
+    [missing.from.length + missing.to.length > 0, "not_read"],
+    [tooFar(fromAt) || tooFar(toAt), "times_apart"],
+    [sharesTooLittle(fromAt, toAt), "overlap"],
+  ];
+  return reasons.flatMap(([applies, reason]) => (applies ? [reason] : []));
+}
 
-/** The expected alliances' rows at two readings, and why they can't be compared (null: they can). */
+/**
+ * The alliances don't share at least 80% of the time from the earliest From to the latest To, so two of their
+ * gains can be over very different times. In whole numbers, so the limit is exact.
+ */
+function sharesTooLittle(from: Place | null, to: Place | null): boolean {
+  if (from === null || to === null) return false;
+  const [shared, span] = [to[0] - from[1], to[1] - from[0]];
+  return shared <= 0 || 5 * shared < 4 * span;
+}
+
+/** The expected alliances' rows at two readings, and why they can't be compared. */
 export function sidesOf(expected: readonly number[], a: KillsReading, b: KillsReading): Sides {
-  const ids = [...new Set(expected)].sort((x, y) => x - y);
+  const wanted = new Set(expected);
+  const ids = [...wanted].sort((x, y) => x - y);
   const rowsOf = (r: KillsReading) =>
-    new Map(r.rows.filter((x) => ids.includes(x.unionId)).map((x) => [x.unionId, x]));
+    new Map(r.rows.filter((x) => wanted.has(x.unionId)).map((x) => [x.unionId, x]));
   const from = rowsOf(a);
-  const to = rowsOf(b);
+  const toListed = rowsOf(b);
+  const to = new Map(toListed);
   for (const [id, row] of to) if (row.at <= (from.get(id)?.at ?? -Infinity)) to.delete(id);
   const missing = { from: ids.filter((i) => !from.has(i)), to: ids.filter((i) => !to.has(i)) };
   const [fromAt, toAt] = [spanOf(from.values()), spanOf(to.values())];
-  let why: KillsResult["why"] = null;
-  if (ids.length === 0) why = "no_alliances";
-  else if (missing.from.length + missing.to.length > 0) why = "not_read";
-  else if (tooFar(fromAt) || tooFar(toAt) || overlap(fromAt, toAt)) why = "times";
-  return { from, to, missing, fromAt, toAt, why };
+  const why = reasonsOf(ids.length, { missing, fromAt, toAt });
+  return { from, to, toListed, missing, fromAt, toAt, why };
 }
 
 /** Each uid's listings in these rows, by alliance id. */
 function listingsOf(reading: string, rows: Rows) {
   const out = new Map<number, { name: string; listings: KillsListing[] }>();
-  for (const { unionId, at, members } of [...rows.values()].sort((x, y) => x.unionId - y.unionId))
+  const listed = [...rows.values()].filter((r) => r.members.length > 0);
+  for (const { unionId, at, members } of listed.sort((x, y) => x.unionId - y.unionId))
     for (const { uid, name, kills } of members) {
       const seen = out.get(uid) ?? { name, listings: [] };
       // Someone listed twice keeps the same name whatever the lists' order.
@@ -164,6 +191,8 @@ export function membersOf(
   history: KillsHistory,
 ): KillsMember[] {
   const [was, now] = [listingsOf(a, sides.from), listingsOf(b, sides.to)];
+  // Someone listed at To keeps their other listings there, whatever those rows' times: they are listed twice.
+  for (const [uid, all] of listingsOf(b, sides.toListed)) if (now.has(uid)) now.set(uid, all);
   const unread = { from: sides.missing.from.length > 0, to: sides.missing.to.length > 0 };
   const unions = (xs: readonly KillsListing[]) => [...new Set(xs.map((x) => x.unionId))];
   return [...new Set([...was.keys(), ...now.keys()])].map((uid) => {
@@ -180,16 +209,32 @@ export function membersOf(
   });
 }
 
+/** The server's figure: gains over different times are never added. */
+export function serverGain(
+  why: readonly NotComparable[],
+  gains: readonly (number | null)[],
+): ServerGain {
+  const known = gains.filter((g) => g !== null);
+  const apart = why.includes("times_apart") || why.includes("overlap");
+  return {
+    gain: apart || known.length === 0 ? null : sum(known),
+    alliances: known.length,
+    expected: gains.length,
+  };
+}
+
 type Figures = Pick<
   KillsAlliance,
   "gain" | "most" | "counted" | "unresolved" | "never" | "joined" | "left" | "gainers" | "top5"
 >;
 
-const UNRESOLVED: ReadonlySet<GainStatus> = new Set(["two_lists", "unknown", "fell", "not_newer"]);
+/** Unknown gains of someone in one alliance's list at both readings. */
+export const UNRESOLVED: ReadonlySet<GainStatus> = new Set(["two_lists", "unknown", "fell"]);
 export const NOT_COMPARED: ReadonlySet<GainStatus> = new Set([
   "never",
   "only_earlier",
   "only_later",
+  "not_newer",
 ]);
 
 const uidsOf = (row: KillsRow | undefined) => new Set(row?.members.map((m) => m.uid));

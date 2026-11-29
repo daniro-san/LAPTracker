@@ -44,7 +44,7 @@ function expectTruePlaces(rows: readonly { place: Place | null; real: number }[]
   });
 }
 
-const open = (m: KillsMember) => ["two_lists", "unknown", "fell", "not_newer"].includes(m.status);
+const open = (m: KillsMember) => ["two_lists", "unknown", "fell"].includes(m.status);
 
 /** Everything that must be true of a result, against the true lines. */
 function expectTrue(w: World, result: KillsResult) {
@@ -56,7 +56,7 @@ function expectTrue(w: World, result: KillsResult) {
       expect(b).toBeGreaterThan(a);
       expect(m.gain).toBe(w.truth(m.uid, b) - w.truth(m.uid, a));
       expect(m.gain).toBeGreaterThanOrEqual(0);
-    } else if (open(m) && m.most !== null)
+    } else if ((open(m) || m.status === "not_newer") && m.most !== null)
       expect(m.most).toBeGreaterThanOrEqual(trueChange(w, result, m.uid));
   }
   const alliances = result.alliances.map((a) => {
@@ -73,8 +73,11 @@ function expectTrue(w: World, result: KillsResult) {
     } else expect([a.gain, a.most, a.place]).toEqual([null, null, null]);
     return { place: a.place, real };
   });
-  expect(result.server.gain ?? 0).toBe(
-    result.members.reduce((s, m) => s + (m.status === "counted" ? (m.gain ?? 0) : 0), 0),
+  // Added up only when the alliances' times allow it.
+  const apart = result.why.some((w) => w === "times_apart" || w === "overlap");
+  const counted = result.members.filter((m) => m.status === "counted");
+  expect(result.server.gain).toBe(
+    apart || counted.length === 0 ? null : counted.reduce((s, m) => s + (m.gain ?? 0), 0),
   );
   if (!result.comparable) return;
   expectTruePlaces(alliances);
@@ -84,7 +87,9 @@ function expectTrue(w: World, result: KillsResult) {
       .map((m) => ({ place: m.place, real: m.gain ?? trueChange(w, result, m.uid) }));
   expectTruePlaces(placed(result.members));
   for (const a of result.alliances)
-    expectTruePlaces(placed(ownMembers(result, a.unionId).filter((m) => m.to.includes(a.unionId))));
+    expectTruePlaces(
+      placed(ownMembers(result, a.unionId).members.filter((m) => m.to.includes(a.unionId))),
+    );
 }
 
 describe("killsBetween against a true line per player", () => {
@@ -176,7 +181,7 @@ describe("killsBetween against a true line per player", () => {
     );
   });
 
-  it("compares only ranges whose rows are within 5 minutes, newer, and not overlapping", () => {
+  it("compares only full ranges within 5 minutes at each end that share 80% of the time", () => {
     fc.assert(
       fc.property(world, (w) => {
         const result = run(w);
@@ -186,8 +191,11 @@ describe("killsBetween against a true line per player", () => {
         const [from = [], to = []] = rows;
         const full = from.length === w.expected.length && to.length === w.expected.length;
         const together = [from, to].every((ats) => Math.max(...ats) - Math.min(...ats) <= 5);
-        // When no To time is at or before any From time, every alliance's data is newer too.
-        expect(result.comparable).toBe(full && together && Math.min(...to) > Math.max(...from));
+        // Some time shared also means that every alliance's data is newer.
+        const shared = Math.min(...to) - Math.max(...from);
+        const span = Math.max(...to) - Math.min(...from);
+        const enough = shared > 0 && shared / span >= 0.8;
+        expect(result.comparable).toBe(full && together && enough);
       }),
       runs(1733),
     );

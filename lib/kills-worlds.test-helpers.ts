@@ -41,7 +41,7 @@ const listing = fc.record({
 export const world: fc.Arbitrary<World> = fc
   .record({
     alliances: fc.integer({ min: 1, max: 3 }),
-    gap: fc.constantFrom(2, 4, 15, 25),
+    gap: fc.constantFrom(2, 4, 15, 28),
     lines: fc.array(fc.record({ line, never: rarely(5), home: fc.nat(2) }), {
       minLength: 1,
       maxLength: 7,
