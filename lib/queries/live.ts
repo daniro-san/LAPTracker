@@ -163,7 +163,8 @@ export function readingsOf(rows: readonly ProgressRow[]): {
 
 /**
  * Whether a share of the total can be shown beside the bars (issue 963): one window, and the bars and the
- * total count the same people. Every alliance with kills in a bar is in the total, and each alliance that
+ * total count the same people. The bars count only the members in each alliance's latest fresh row
+ * (`memberGains`, issue 999). Every alliance with kills in a bar is in the total, and each alliance that
  * adds kills to either is `sure` at the reading its change stops at. Otherwise the share is "—".
  */
 function sameKillers(
@@ -221,12 +222,14 @@ export function pulseOf(
  * Per row of the Start, a sample or a reading between windows, its members' kills (D69 amendment,
  * 2026-11-21), in SQL so only two numbers per row leave the database, each within one event window (D160):
  * `gained`, each member's kills minus their kills at their first reading of the window in the alliance;
- * `step`, over the members also in the alliance's row of the reading just before. A null kills counts as 0
+ * `step`, over the members also in the alliance's row of the reading just before and in its latest fresh
+ * row of the window, the people its total counts (issue 999, D69 amendment of 2026-11-29): one who leaves
+ * takes their kills out of the bars as well. A null kills counts as 0
  * (D15, as #271's `killsTurnout`), but in an event configured with several windows (`several`) a member with
  * one at either reading has no known gain between them, and a row where nobody has one is null (D15,
- * amendment of 2026-11-28). `sure` (issue 963): nobody who left the alliance before this row took kills
- * that `step` counted, and nobody's kills went from known to unknown, back, or down at a row up to this one,
- * so the steps up to here count the same people as `gained`. Keyed `snapshotId:unionId`.
+ * amendment of 2026-11-28). `sure` (issue 963): no member `step` counts had kills that went from known to
+ * unknown, back, or down at a row up to this one, so the steps count the same kills as `gained`. Keyed
+ * `snapshotId:unionId`.
  */
 async function memberGains(db: Db, eventId: number) {
   const result = await db.execute<{
@@ -249,13 +252,13 @@ async function memberGains(db: Db, eventId: number) {
         and (between_windows or (phase in ('before', 'sample') and status <> 'running'))
     ),
     m as (
-      select r.id, r.k, r.window_n, a.union_id, ms.uid, ms.kills
+      select r.id, r.k, r.window_n, a.union_id, a.is_fresh, ms.uid, ms.kills
       from reads r
       join alliance_snapshots a on a.snapshot_id = r.id and a.error is null
       join member_snapshots ms on ms.alliance_snapshot_id = a.id
       where r.phase <> 'sample'
       union all
-      select r.id, r.k, r.window_n, a.union_id, u.uid, u.kills
+      select r.id, r.k, r.window_n, a.union_id, a.is_fresh, u.uid, u.kills
       from reads r
       join alliance_snapshots a on a.snapshot_id = r.id and a.error is null
       cross join lateral unnest(a.member_uids, a.member_kills) as u(uid, kills)
@@ -263,38 +266,31 @@ async function memberGains(db: Db, eventId: number) {
     ),
     member_rows as (
       select id, k, window_n, union_id, uid, kills, lag(k) over w as pk, lag(kills) over w as pkills,
-        lead(k) over w as nk, first_value(kills) over w as first, first_value(k) over w as fk
+        first_value(kills) over w as first, first_value(k) over w as fk,
+        max(k) filter (where is_fresh) over (partition by union_id, window_n) as lk
       from m
       window w as (partition by union_id, uid, window_n order by k)
     ),
     seq as (
-      select *, sum(case when pk = k - 1 then coalesce(kills, 0) - coalesce(pkills, 0) else 0 end)
-        over (partition by union_id, uid, window_n order by k) as carried
+      select *, coalesce(bool_or(k = lk) over (partition by union_id, uid, window_n), false) as kept
       from member_rows
     ),
     odd as (
       select id, k, window_n, union_id,
-        count(*) filter (where pk is not null and ((kills is null) <> (pkills is null) or kills < pkills)) as n
+        count(*) filter (where kept and pk is not null
+          and ((kills is null) <> (pkills is null) or kills < pkills)) as n
       from seq group by id, k, window_n, union_id
     ),
-    gone as (
-      select o.id, o.union_id, sum(s.carried) as lost
-      from odd o join seq s on s.union_id = o.union_id and s.window_n = o.window_n
-        and s.k < o.k and (s.nk is null or s.nk > o.k)
-      group by o.id, o.union_id
-    ),
     sure as (
-      select o.id, o.union_id,
-        coalesce(g.lost, 0) = 0 and sum(o.n) over (partition by o.union_id, o.window_n order by o.k) = 0 as sure
-      from odd o left join gone g on g.id = o.id and g.union_id = o.union_id
+      select id, union_id, sum(n) over (partition by union_id, window_n order by k) = 0 as sure from odd
     )
     select several, id, union_id, bool_and(sure) as sure,
       case when several
         then sum(kills - first) filter (where fk < k)
         else coalesce(sum(coalesce(kills, 0) - coalesce(first, 0)), 0) end::float8 as gained,
       case when several
-        then sum(kills - pkills) filter (where pk = k - 1)
-        else coalesce(sum(coalesce(kills, 0) - coalesce(pkills, 0)) filter (where pk = k - 1), 0)
+        then sum(kills - pkills) filter (where pk = k - 1 and kept)
+        else coalesce(sum(coalesce(kills, 0) - coalesce(pkills, 0)) filter (where pk = k - 1 and kept), 0)
         end::float8 as step
     from seq join sure using (id, union_id) cross join config group by several, id, union_id`);
   return {

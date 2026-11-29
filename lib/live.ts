@@ -21,9 +21,10 @@ export const OVERDUE_MS = 3 * MINUTE;
  * member who joins mid-event does not bring their lifetime kills into the event: `gained`, the kills its
  * members gained since their first reading of its event window (D160) in the alliance (the window's Before,
  * or later for one who joined); `step`, the kills gained by the members also in the alliance's previous
- * reading of that window. Absent when the row has no members: the totals are compared then. Null, only in
- * an event with several windows, when none of them has a known gain (D15). `sure`: the steps up to this
- * reading count the same people as `gained` (issue 963, `memberGains`); absent where `gained` is.
+ * reading of that window and in its latest fresh reading of the window (issue 999), so a leaver's kills are
+ * in neither `step` nor the total. Absent when the row has no members: the totals are compared then. Null,
+ * only in an event with several windows, when none of them has a known gain (D15). `sure`: the steps up to
+ * this reading count the same kills as `gained` (issue 963, `memberGains`); absent where `gained` is.
  */
 export type Reading = Measured & { gained?: number | null; step?: number | null; sure?: boolean };
 
@@ -161,8 +162,9 @@ function compared(prev: Slice, cur: Slice) {
 
 /**
  * Kills gained per reading interval across the alliances, between consecutive readings of each alliance
- * (`readings`: the Start, then the samples in time order), by the members in both (`step`): one who joins,
- * leaves or is missing from one reading neither adds nor takes kills. An alliance that is stale in either
+ * (`readings`: the Start, then the samples in time order), by the members in both who are still in it at its
+ * latest fresh reading (`step`): one who joins, leaves or is missing from one reading neither adds nor takes
+ * kills, and one who leaves takes out the kills they gained before. An alliance that is stale in either
  * reading is left out of that interval. A gap of two or more cadences (a reading is missing) gives `missing`
  * intervals, and so does the time between two windows, however short (D160).
  */
