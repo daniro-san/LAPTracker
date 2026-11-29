@@ -4,12 +4,13 @@
 // ledger rows. The pictures are drawn in English ("en", the copy any viewer without a choice gets), since one
 // picture serves every viewer; the text follows the page's language.
 import type { Dictionary } from "@/lib/copy";
+import { discordCopy } from "@/lib/copy-discord";
 import type { CardFigure, CardNote, CardRow, LinkCard } from "@/lib/link-card";
-import type { PlayerHistory } from "@/lib/queries";
 import type { BoardAlliance } from "@/lib/queries/alliance-list";
 
 import type { ComparisonRow } from "./event-rows";
 import { allianceLabel, compact, signOf } from "./format";
+import { playerNewest, type PlayerRead } from "./PlayerDossier";
 import type { StatMetric } from "./StatTable";
 
 export const CARD_LOCALE = "en";
@@ -33,18 +34,30 @@ const figuresOf = (metrics: StatMetric[], locale: string): CardFigure[] =>
     note: changeNote(m.delta, locale),
   }));
 
-/** One alliance in one event: its three totals with their change, then its rank by might. */
+/** With several windows (D15): a kills change has its label on the picture, and an unknown one beside a might
+ * change is `—`. */
+const killsFigure = (f: CardFigure): CardFigure =>
+  f.note
+    ? { ...f, only: discordCopy.image.knownKills }
+    : { ...f, note: { text: valueText(null, CARD_LOCALE), sign: 0 } };
+
+/** One alliance in one event: its three totals with their change, then its rank by might. `several`: the
+ * event has several windows. */
 export function allianceCard(
   a: { tag: string; name: string; metrics: StatMetric[]; rank: number | null },
   subtitle: string | null,
   copy: Dictionary,
   locale: string,
+  several = false,
 ): LinkCard {
+  const changed = several && a.metrics[0]?.delta != null;
   return {
     title: allianceLabel(a.tag, a.name),
     subtitle,
     figures: [
-      ...figuresOf(a.metrics, locale),
+      ...figuresOf(a.metrics, locale).map((f) =>
+        changed && f.label === copy.ledger.kills ? killsFigure(f) : f,
+      ),
       { label: copy.ledger.rank, value: rankText(a.rank) },
     ],
   };
@@ -70,16 +83,18 @@ export function eventCard(
   return { title, subtitle, figures: [], rows: top };
 }
 
-/** A player: the name, the alliance, and the newest Might, Kills and Level (the page's summary band). */
-export function playerCard(history: PlayerHistory, copy: Dictionary, locale: string): LinkCard {
-  const { current } = history;
+/** A player: the name, and the alliance, Might and Kills the page's head shows as newest (`playerNewest`), and
+ * the Level. */
+export function playerCard(player: PlayerRead, copy: Dictionary, locale: string): LinkCard {
+  const { current } = player.history;
+  const { alliance, power, kills } = playerNewest(player);
   const l = copy.ledger;
   return {
     title: current.name,
-    subtitle: allianceLabel(current.tag, history.alliances.at(-1)?.name ?? null) || null,
+    subtitle: allianceLabel(alliance.tag, alliance.name) || null,
     figures: [
-      { label: l.might, value: valueText(current.power, locale) },
-      { label: l.kills, value: valueText(current.kills, locale) },
+      { label: l.might, value: valueText(power, locale) },
+      { label: l.kills, value: valueText(kills, locale) },
       { label: l.level, value: valueText(current.lv, locale) },
     ],
   };

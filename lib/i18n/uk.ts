@@ -28,6 +28,16 @@ export const uk = {
     disclaimerMore: "Докладніше",
     signIn: "Увійти",
     signInFooter: "Офіцери та учасники альянсів: увійти",
+    nav: "Сторінки",
+    fightClock: "Годинник боїв",
+    newestEvent: "Найновіша подія: {event}",
+    nextEvent: "Наступна подія: {event}",
+  },
+  eventIndex: {
+    lead: "Кожна подія журналу, спочатку найновіші.",
+    kvk: "KvK",
+    originOfChaos: "Origin of Chaos",
+    upcoming: "майбутня",
   },
   ledger: {
     rank: "Місце",
@@ -76,6 +86,7 @@ export const uk = {
     livePulseHelp: "Набрані Kills учасниками альянсів ({n}) за кожні {min} хв",
     liveBusiest: "Найжвавіші {span} хв поки що: {from}–{to} · {share} від усіх Kills",
     liveBusiestDone: "Найжвавіші {span} хв: {from}–{to} · {share} від усіх Kills",
+    noTotal: "Тут не враховано альянси з відсутніми або невідомими цифрами: {list}",
     liveNoUpdate: "Оновлень від гри немає",
     liveNoReading: "Знімка немає",
     liveInterval: "Інтервал",
@@ -127,6 +138,8 @@ export const uk = {
     carriedTotal: "Усі альянси ({n}): набрано {kills} Kills, {might} Might на «Початку»",
     carriedGapKey:
       "Смуга: частка Kills мінус частка Might, у відсоткових пунктах. Праворуч від 0: частка Kills вища.",
+    carriedWindows:
+      "Частка Kills не показується для подій із кількома вікнами, бо між ними учасники можуть змінити альянс.",
     carriedShares: "Might {might} · Kills {kills}",
     carriedTurnout: "{share} з Kills",
     carriedSpread: "{low}–{high} за {n} подіями",
@@ -170,7 +183,8 @@ export const uk = {
     unread: "Альянси без знімка на цей час",
     missing: "Цей альянс не має знімка о {time}.",
     nearest: "Використати {time}, найближчий знімок",
-    windows: "Цей діапазон охоплює {n} вікон події; час між ними не враховується.",
+    windows:
+      "Зміни Might і Kills під час події враховуються лише в межах вікон події. Невідомі Kills не враховуються, тож підсумки можуть бути неповними.",
     gap: "Між вікнами цієї події для цього альянсу бракує знімка, тож для цього діапазону немає цифр.",
     search: "Пошук учасників",
     searchAction: "Знайти",
@@ -179,6 +193,7 @@ export const uk = {
     previous: "Назад",
     next: "Далі",
     notCounted: "{n} не враховано: вони пішли або прийшли між двома знімками.",
+    left: "Не враховано",
     allFights:
       "Набрані Kills враховують кожен бій у обраному діапазоні, в атаці чи в захисті, включно з боями після часу самої події.",
     presets: "Швидкі діапазони",
@@ -387,6 +402,7 @@ export const uk = {
     overOne: "{change} за 1 день",
     same: "Без змін за {n} дн.",
     sameOne: "Без змін за 1 день",
+    toDaily: "{line}, до останнього щоденного оновлення",
     sections: "Розділи альянсу",
     membersTab: "Members ({n})",
     historyTab: "Історія",
@@ -477,6 +493,10 @@ export const uk = {
     start: "Початок",
     end: "Кінець",
     endAfter: "після {time}",
+    windowsMissing:
+      "Немає придатного Початку або Кінця, вікно події: {n}. Ці дані не охоплюють усю подію.",
+    windowsPartial:
+      "Один зі знімків неповний або перерваний, вікно події: {n}. Деякі дані можуть бути порожніми або не охоплювати частину події.",
   },
   upstream: {
     title: "Дані гри затримуються",

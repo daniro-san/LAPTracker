@@ -28,6 +28,16 @@ export const ja = {
     disclaimerMore: "詳細",
     signIn: "サインイン",
     signInFooter: "同盟の役員とメンバー：サインイン",
+    nav: "ページ",
+    fightClock: "戦闘時計",
+    newestEvent: "最新のイベント：{event}",
+    nextEvent: "次のイベント：{event}",
+  },
+  eventIndex: {
+    lead: "台帳にあるすべてのイベントを、新しい順に示します。",
+    kvk: "KvK",
+    originOfChaos: "Origin of Chaos",
+    upcoming: "開催予定",
   },
   ledger: {
     rank: "順位",
@@ -76,6 +86,7 @@ export const ja = {
     livePulseHelp: "{min}分ごとに{n}同盟のメンバーが獲得した Kills",
     liveBusiest: "ここまでで最も忙しかった{span}分：{from}–{to} · Kills 全体の{share}",
     liveBusiestDone: "最も忙しかった{span}分：{from}–{to} · Kills 全体の{share}",
+    noTotal: "数字がないか不明のため、ここでは集計外の同盟：{list}",
     liveNoUpdate: "ゲームからの更新なし",
     liveNoReading: "読み取りなし",
     liveInterval: "間隔",
@@ -128,6 +139,8 @@ export const ja = {
     carriedTotal: "全{n}同盟：獲得 Kills {kills}、開始時の Might {might}",
     carriedGapKey:
       "棒：Kills の割合から Might の割合を引いた差（パーセントポイント）。0より右は、Kills の割合が高いことを示します。",
+    carriedWindows:
+      "イベント区間が複数あるイベントでは、区間のあいだにメンバーが同盟を移れるため、Kills の割合は表示しません。",
     carriedShares: "Might {might} · Kills {kills}",
     carriedTurnout: "Kills を得た {share}",
     carriedSpread: "{n} イベントで {low}–{high}",
@@ -167,6 +180,7 @@ export const ja = {
     alliancesCounted: "集計した同盟",
     unpaired: "両方になし",
     notCounted: "{n}人は集計外：2つの読み取りのあいだに脱退または加入した人です。",
+    left: "集計外",
     allFights:
       "獲得 Kills は、選んだ範囲のすべての戦闘を、攻撃でも防衛でも数えます。イベント自体の時間のあとも含みます。",
     presets: "クイック範囲",
@@ -181,7 +195,8 @@ export const ja = {
     unread: "その時刻に読み取りのない同盟",
     missing: "この同盟には{time}の読み取りがありません。",
     nearest: "最も近い読み取りの{time}を使う",
-    windows: "この範囲は{n}件のイベント区間にまたがります。区間のあいだの時間は集計に入れません。",
+    windows:
+      "イベント中の Might と Kills の変化は、各イベント区間内の分だけを数えます。不明な Kills は数えないため、合計が不完全な場合があります。",
     gap: "この同盟では、このイベントの区間のあいだの読み取りがないため、この範囲の数字はありません。",
     search: "メンバーを検索",
     searchAction: "検索",
@@ -405,6 +420,7 @@ export const ja = {
     active: "クエストポイント",
     coins: "ヘルプコイン",
     tech: "寄付した科学",
+    toDaily: "{line}、最後の毎日の更新まで",
   },
   history: {
     title: "メンバー履歴",
@@ -473,6 +489,10 @@ export const ja = {
     start: "開始",
     end: "終了",
     endAfter: "{time} 以降",
+    windowsMissing:
+      "区間{n}には使える開始または終了の記録がありません。この数字はイベント全体のものではありません。",
+    windowsPartial:
+      "区間{n}に、不完全または中断された読み取りがあります。一部の数字は空欄になるか、イベントの一部を含まないことがあります。",
   },
   upstream: {
     title: "ゲームデータが遅れています",

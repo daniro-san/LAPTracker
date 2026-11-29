@@ -15,6 +15,8 @@ import { compact, signedCompact, type DiscordClock } from "./discord-format";
 import { kvkBlock, type KvkLine } from "./event-image-kvk";
 import {
   drawable,
+  KNOWN,
+  KnownKills,
   label,
   loadFonts,
   ROW,
@@ -52,6 +54,8 @@ export interface EventImageInput {
   before: PublicAlliance[];
   /** The After's members with kills gained per alliance (#271); null or left out draws no block. */
   turnout?: TurnoutLists | null;
+  /** The event has several windows: its kills are labelled (D15). */
+  several?: boolean | undefined;
   /** The KvK opponent's Start to End (D152); null or left out draws no block. */
   kvk?: KvkLine | null;
 }
@@ -219,6 +223,10 @@ function body(e: EventImageInput, c: Colors) {
       const gains = topGains(e.alliances, e.before, metric);
       if (gains.length === 0) continue;
       parts.push(<Section key={metric} c={c} icon={icon} color={c.yarn} text={text} />);
+      if (e.several && metric === "kills") {
+        parts.push(<KnownKills key="known" c={c} />);
+        height += KNOWN;
+      }
       for (const g of gains) {
         const cells = [{ text: signedCompact(g.delta), width: 80, bold: true, color: c.yarn }];
         parts.push(

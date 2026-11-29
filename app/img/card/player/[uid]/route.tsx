@@ -15,5 +15,5 @@ export async function GET(
   if (!/^\d{1,15}$/.test(uid)) return notFoundImage();
   const player = await sharedPlayer(Number(uid));
   if (!player) return notFoundImage();
-  return linkCardResponse(playerCard(player.history, copy, CARD_LOCALE));
+  return linkCardResponse(playerCard(player, copy, CARD_LOCALE));
 }

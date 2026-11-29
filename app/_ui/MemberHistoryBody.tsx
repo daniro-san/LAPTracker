@@ -15,6 +15,7 @@ import { useCopy } from "./LocaleProvider";
 import { parts, rosterTsv, type HistoryFilter } from "./member-history";
 import { Delta, Num } from "./Num";
 import { LABEL } from "./StatTable";
+import { WindowsNote } from "./WindowsNote";
 
 const MUTED = "text-ink/70";
 const PLAYER = "text-link inline-flex min-h-11 min-w-0 max-w-full items-center font-medium";
@@ -107,27 +108,35 @@ function LeftGroup({ body, copy }: { body: HistoryCardBody; copy: Dictionary }) 
   );
 }
 
-/** `first`: the alliance's first stored roster, which has nothing to compare with. */
-function CardBody({
-  body,
+/** `first`: the alliance's first stored roster, which has nothing to compare with. `spansWindows`: the page
+ * says that the card's changes are not shown, so any in `loaded` are left out: an older build's response can
+ * still be in the CDN's cache. `loaded` can say so alone, when a roster stored after the page was made changed
+ * what the card is compared with. */
+export function CardBody({
+  body: loaded,
   filter,
   first,
+  spansWindows = false,
 }: {
   body: HistoryCardBody;
   filter: HistoryFilter | null;
   first: boolean;
+  spansWindows?: boolean;
 }) {
   const copy = useCopy();
   const h = copy.history;
+  const hidden = spansWindows || loaded.spansWindows === true;
+  const body = hidden ? { ...loaded, changed: [] } : loaded;
   const show = parts(body, filter);
   const changes = body.joined.length + body.left.length + body.renamed.length + body.changed.length;
-  const note = first ? h.first : changes === 0 ? h.noChange : null;
+  const note = first ? h.first : changes === 0 && !hidden ? h.noChange : null;
   return (
     <>
       <div className="flex justify-end border-t border-rule px-3 py-2">
         <CopyRoster text={rosterTsv(body.roster, copy)} />
       </div>
       {note && <p className={`border-t border-rule px-3 py-2 text-sm ${MUTED}`}>{note}</p>}
+      <WindowsNote several={hidden} copy={copy} className="border-t border-rule px-3 py-2" />
       {show.joined && (
         <Group label={copy.members.joined}>
           {body.joined.map((m) => (
@@ -165,12 +174,14 @@ export function LazyCardBody({
   at,
   filter,
   first,
+  spansWindows = false,
 }: {
   unionId: number;
   /** The card's roster time, as an ISO string. */
   at: string;
   filter: HistoryFilter | null;
   first: boolean;
+  spansWindows?: boolean;
 }) {
   const copy = useCopy();
   const ref = useRef<HTMLDivElement>(null);
@@ -203,7 +214,9 @@ export function LazyCardBody({
   }, [opened, attempt, unionId, at]);
   return (
     <div ref={ref} aria-busy={load.kind === "waiting"}>
-      {load.kind === "loaded" && <CardBody body={load.body} filter={filter} first={first} />}
+      {load.kind === "loaded" && (
+        <CardBody body={load.body} filter={filter} first={first} spansWindows={spansWindows} />
+      )}
       {load.kind === "waiting" && (
         <p className={`border-t border-rule px-3 py-2 text-sm ${MUTED}`} aria-hidden="true">
           …

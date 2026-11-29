@@ -195,6 +195,7 @@ Words already used in `lib/i18n/de.ts`. Reuse them so the pages stay consistent;
 | Joins & leaves                        | Zu- & Abgänge                          | `alliancePage.movesTab` — the alliance page's tab; the counts under it read beigetreten / ausgetreten                                        |
 | event window                          | Event-Fenster                          | `killsRange.windows`, `killsRange.gap` — one of the stretches of an event's readings; a range across them skips the time between             |
 | Pre-KvK (from Start)                  | Vor KvK (ab Beginn)                    | `killsRange.preKvk` — the quick range over the whole event from Start to End, the leaders' fights before the KvK opens included              |
+| upcoming / next event                 | kommend / Nächstes Event               | `eventIndex.upcoming` (beside a future event's type), `site.nextEvent` — the event still ahead, with no reading yet                          |
 
 - Might, Kills, Members and Level: the word in "Game terms (from the game)" below, also inside labels (`± Might`); English where that section has none. Never coin one (D52).
 - Counts read `Label: {n}` so no plural forms are needed.

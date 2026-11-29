@@ -5,9 +5,11 @@ import { and, asc, eq, inArray, ne } from "drizzle-orm";
 import {
   comparable,
   delta,
+  leftInWindows,
   rosterDiff,
   seriesDeltas,
   windowedStart,
+  type Change,
   type SeriesStep,
 } from "../compute";
 import type { Db } from "../db";
@@ -16,7 +18,14 @@ import { rolesOf, type Role } from "./leadership";
 import { type Photo, photoColumns } from "./photo";
 import { historyRanks, type Ranks } from "./ranks";
 import { chainEvent, phaseColumn, publicEvent } from "./visibility";
-import { betweenSlots } from "./windows";
+import {
+  betweenMembers,
+  betweenSlots,
+  memberGap,
+  unknownKills,
+  withKnownKills,
+  type MemberGap,
+} from "./windows";
 
 export interface AllianceRow {
   id: number;
@@ -80,11 +89,14 @@ async function membersOf(db: Db, allianceSnapshotIds: number[]) {
 }
 
 /** One alliance in one event: its before and after rows and both rosters. Null for a test event. With
- * several windows (D160), `changeFrom` is the Start its change is measured from (`windowedStart`). */
+ * several windows (D160) and an End, `changeFrom` is the Start its change is measured from
+ * (`windowedStart`), `windows` how many there are, and `gaps` what changed between them per End member
+ * (`memberGap`). */
 export async function getAllianceDetail(db: Db, eventId: number, unionId: number) {
   const read = await db
     .select({
       ...allianceColumns,
+      snapshotId: allianceSnapshots.snapshotId,
       phase: phaseColumn,
       window: snapshots.windowN,
       between: snapshots.betweenWindows,
@@ -101,9 +113,19 @@ export async function getAllianceDetail(db: Db, eventId: number, unionId: number
       ),
     );
   const rows = read.filter((r) => !r.between);
+  const windows = rows.find((r) => r.phase === "after")?.window ?? 1;
   if (rows.length === 0) return null;
-  const alliances = rows.map(({ window: _, between: __, ...r }) => toRow(r));
-  const changeFrom = windowedFrom(read, alliances);
+  const alliances = rows.map(({ window: _, between: __, snapshotId: ___, ...r }) => toRow(r));
+  const between = betweenRows(read);
+  const fixes = await unknownKills(db, between.length > 0 ? [eventId] : [], unionId);
+  const start = alliances.find((a) => a.phase === "before");
+  const changeFrom =
+    start && between.length > 0
+      ? windowedStart(
+          start,
+          between.map((r) => r && withKnownKills(toRow(r), { ...r, unionId }, fixes)),
+        )
+      : undefined;
   const ids = alliances.map((a) => a.id);
   const [members, roles] = await Promise.all([membersOf(db, ids), rolesOf(db, ids)]);
   const roleMapOf = (phase: "before" | "after") => {
@@ -116,31 +138,40 @@ export async function getAllianceDetail(db: Db, eventId: number, unionId: number
       .filter((m) => m.allianceSnapshotId === id)
       .map(({ allianceSnapshotId: _, ...m }) => m);
   };
+  const membersAfter = rosterOf("after");
   return {
-    before: alliances.find((a) => a.phase === "before") ?? null,
+    before: start ?? null,
     after: alliances.find((a) => a.phase === "after") ?? null,
     membersBefore: rosterOf("before"),
-    membersAfter: rosterOf("after"),
+    membersAfter,
     /** R5 and titled R4 members by uid, as each snapshot's alliance read lists them. */
     rolesBefore: roleMapOf("before"),
     rolesAfter: roleMapOf("after"),
-    ...(changeFrom && { changeFrom }),
+    ...(changeFrom && { changeFrom, windows, gaps: await gapsOf(db, between, membersAfter) }),
   };
 }
 
-/** The Start shifted by what changed between the windows (D160), or undefined for a one-window event or
+/** The alliance's rows between windows (D160) as `betweenSlots` orders them; none for a one-window event or
  * one with no End yet. */
-function windowedFrom<A extends AllianceRow & { phase: string }>(
-  read: (Parameters<typeof toRow>[0] & { phase: string; window: number; between: boolean })[],
-  alliances: A[],
-): A | undefined {
-  const start = alliances.find((a) => a.phase === "before");
+function betweenRows<R extends { phase: string; window: number; between: boolean }>(read: R[]) {
   const end = read.find((r) => r.phase === "after" && !r.between);
-  if (!start || !end || end.window === 1) return undefined;
-  const between = read
-    .filter((r) => r.between)
-    .map((r) => ({ window: r.window, phase: r.phase, value: toRow(r) }));
-  return windowedStart(start, betweenSlots(between, end.window));
+  const inner = read.filter((r) => r.between).map((r) => ({ ...r, value: r }));
+  return betweenSlots(inner, end?.window ?? 1);
+}
+
+/** Each member's gap between the windows; a switcher's rows are found in any alliance, as Movers (D53). */
+async function gapsOf(
+  db: Db,
+  between: readonly ({ snapshotId: number } | undefined)[],
+  members: readonly MemberRow[],
+): Promise<Map<number, MemberGap | null>> {
+  const uids = members.map((m) => m.uid);
+  const slots = await betweenMembers(
+    db,
+    between.map((r) => r?.snapshotId ?? null),
+    uids,
+  );
+  return new Map(uids.map((uid) => [uid, memberGap(uid, slots)]));
 }
 
 export interface HistoryRow {
@@ -165,14 +196,16 @@ export interface HistoryRow {
   joined: number | null;
   left: number | null;
   previous: { tag: string | null; name: string | null } | null;
-  /** The event's before → after change, with when the before was read and how many of its members left;
-   * null unless both rows exist, are fresh and did not fail (INVARIANT freshness.no-stale-delta). */
+  /** The event has several windows (D160); absent with one. */
+  several?: true;
+  /** The event's before → after change, with when the before was read and how many of its members left
+   * (inside its windows, D160); kills are null when unknown (`Change`). Null unless both rows exist, are fresh and did not fail (INVARIANT freshness.no-stale-delta). */
   inEvent: {
     fromAt: Date | null;
     fromPower: number;
     fromKills: number;
     power: number;
-    kills: number;
+    kills: number | null;
     members: number | null;
     left: number;
   } | null;
@@ -184,7 +217,8 @@ const fresh = (row: AllianceRow | undefined) => ({
   totalKills: row?.totalKills ?? null,
 });
 
-type Pair = { b: AllianceRow; a: AllianceRow; change: { power: number; kills: number } };
+/** `rosters`: the rows whose rosters are compared, each window's Before and After in order. */
+type Pair = { b: AllianceRow; a: AllianceRow; change: Change; rosters: AllianceRow[] };
 
 /** Each event's before and after rows with their change, when both are usable. `between`: an event's rows
  * between its windows (D160), whose change is then the sum of its windows' changes. */
@@ -198,25 +232,28 @@ function inEventPairs(
   return new Map(
     eventIds.flatMap((eventId) => {
       const [b, a] = [sideOf(eventId, "before"), sideOf(eventId, "after")];
-      const change = delta(windowedStart(fresh(b), between(eventId).map(fresh)), fresh(a));
-      return b && a && change ? [[eventId, { b, a, change }] as const] : [];
+      const inner = between(eventId);
+      const change = delta(windowedStart(fresh(b), inner.map(fresh)), fresh(a));
+      if (!b || !a || !change) return [];
+      const rosters = [b, ...inner.flatMap((r) => r ?? []), a];
+      return [[eventId, { b, a, change, rosters }] as const];
     }),
   );
 }
 
 function inEventOf(
-  { b, a, change }: Pair,
+  { b, a, change, rosters }: Pair,
   rosterOf: (id: number) => { uid: number; name: string }[],
 ): HistoryRow["inEvent"] {
   return {
     fromAt: b.sourceUpdatedAt,
-    // delta() gave a change, so both totals are non-null.
+    // delta() gave a change, so both totals are non-null (a stored total always is).
     fromPower: b.totalPower as number,
     fromKills: b.totalKills as number,
     ...change,
     members:
       a.memberCount !== null && b.memberCount !== null ? a.memberCount - b.memberCount : null,
-    left: rosterDiff(rosterOf(b.id), rosterOf(a.id)).left.length,
+    left: leftInWindows(rosters.map((r) => rosterOf(r.id))),
   };
 }
 
@@ -239,6 +276,7 @@ const chainRows = (db: Db, unionId: number) =>
   db
     .select({
       ...allianceColumns,
+      snapshotId: allianceSnapshots.snapshotId,
       phase: phaseColumn,
       window: snapshots.windowN,
       between: snapshots.betweenWindows,
@@ -256,7 +294,9 @@ const chainRows = (db: Db, unionId: number) =>
 export async function allianceHistory(db: Db, unionId: number): Promise<HistoryRow[]> {
   const read = await chainRows(db, unionId);
   const found = read.filter((r) => !r.between);
-  const inner = read.filter((r) => r.between);
+  const stored = read.filter((r) => r.between);
+  const fixes = await unknownKills(db, [...new Set(stored.map((r) => r.eventId))], unionId);
+  const inner = stored.map((r) => withKnownKills(r, { ...r, unionId }, fixes));
   const meta = new Map(found.map((r) => [r.eventId, r]));
   const rows = found.map((r) => ({ eventId: r.eventId, phase: r.phase, row: toRow(r) }));
   const picked = pickReferences(rows);
@@ -274,7 +314,12 @@ export async function allianceHistory(db: Db, unionId: number): Promise<HistoryR
       (meta.get(a)?.eventAtUtc.getTime() ?? 0) - (meta.get(b)?.eventAtUtc.getTime() ?? 0),
   );
   const [rosters, ranks] = await Promise.all([
-    membersOf(db, [...ordered.map(([, p]) => p.row.id), ...[...pairs.values()].map((p) => p.b.id)]),
+    membersOf(db, [
+      ...new Set([
+        ...ordered.map(([, p]) => p.row.id),
+        ...[...pairs.values()].flatMap((p) => p.rosters.map((r) => r.id)),
+      ]),
+    ]),
     historyRanks(db),
   ]);
   const steps = seriesDeltas(
@@ -319,6 +364,7 @@ export async function allianceHistory(db: Db, unionId: number): Promise<HistoryR
         joined: diff?.joined.length ?? null,
         left: diff?.left.length ?? null,
         previous: prev ? { tag: prev[1].row.tag, name: prev[1].row.name } : null,
+        ...(endWindow(eventId) > 1 && { several: true as const }),
         inEvent: pair ? inEventOf(pair, rosterOfRow) : null,
       },
     ];

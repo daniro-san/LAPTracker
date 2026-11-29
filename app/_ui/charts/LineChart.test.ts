@@ -11,7 +11,7 @@ const T0 = Date.parse("2026-11-09T08:01:00Z");
 
 const render = (
   points: ChartPoint[],
-  bands: { from: Date; to: Date }[] = [],
+  bands: { from: Date; to: Date; cut?: boolean }[] = [],
   readout?: { id: string },
 ) =>
   renderToStaticMarkup(
@@ -98,22 +98,37 @@ describe("LineChart (D68)", () => {
   });
 
   it("names a daily read by its own day and never with a time, even when the chart is one day", () => {
-    const page = render(
-      [
-        { at: new Date("2026-11-28T12:00:00Z"), value: 40, mark: true }, // Sat 10:00 ST, the Start
-        // Sat 23:31 ST, the next date in UTC.
-        { at: new Date("2026-11-29T01:31:00Z"), day: new Date("2026-11-28T12:00:00Z"), value: 41 },
-      ],
-      [],
-      { id: "might" },
-    );
-    expect(page).toContain('aria-label="Might: 40M on 11-28, 12:00, 41M on 11-28"');
-    expect(page).toContain('<span class="font-semibold">11-28</span> · 41M');
+    const chart = (at: string) =>
+      render(
+        [
+          { at: new Date("2026-11-28T12:00:00Z"), value: 40, mark: true }, // Sat 10:00 ST, the Start
+          { at: new Date(at), day: new Date("2026-11-28T12:00:00Z"), value: 41 },
+        ],
+        [],
+        { id: "might" },
+      );
+    // Sat 21:00 ST, the same date in UTC.
+    const same = chart("2026-11-28T23:00:00Z");
+    expect(same).toContain('aria-label="Might: 40M on 11-28, 12:00, 41M on 11-28"');
+    expect(same).toContain('<span class="font-semibold">11-28</span> · 41M');
+    // Sat 23:31 ST, the next date in UTC: the name and the readout say the day is the server's (issue 969),
+    // the dates under the chart stay short.
+    const next = chart("2026-11-29T01:31:00Z");
+    expect(next).toContain('aria-label="Might: 40M on 11-28, 12:00, 41M on 11-28 server time"');
+    expect(next).toContain('<span class="font-semibold">11-28 server time</span> · 41M');
+    expect(next).toContain("<span>11-28, 12:00</span><span>11-28</span>");
   });
 
   it("marks an event at least 6 px wide, and a wide event as a tick at each end", () => {
     expect(html).toMatch(/width:max\([\d.]+%, 6px\)/);
     const wide = render(series([100, 90], DAY), [{ from: new Date(T0), to: new Date(T0 + DAY) }]);
     expect(wide.match(/border-dashed/g)).toHaveLength(2);
+  });
+
+  it("draws no Start edge for an event cut at the chart's start (issue 969)", () => {
+    const cut = { from: new Date(T0), to: new Date(T0 + 0.1 * DAY), cut: true };
+    expect(render(series([100, 90], DAY), [cut])).toMatch(/inset-y-0 border-r border-dashed/);
+    const wide = render(series([100, 90], DAY), [{ ...cut, to: new Date(T0 + DAY) }]);
+    expect(wide.match(/border-dashed/g)).toHaveLength(1);
   });
 });

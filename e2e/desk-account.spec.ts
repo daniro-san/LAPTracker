@@ -7,10 +7,11 @@ import type { Locator, Page, TestInfo } from "@playwright/test";
 import { ALLIANCES } from "./fixtures/seed";
 import {
   accountButton,
+  answered,
   deskFrame,
   expect,
-  type Guards,
   hydrated,
+  leave,
   openAccount,
   savedAndRefreshed,
   sees,
@@ -30,17 +31,6 @@ test.beforeEach(async ({ context }) => {
 /** Tap, as the project's device does it. */
 const press = (target: Locator, info: TestInfo) =>
   info.project.use.hasTouch ? target.tap() : target.click();
-
-/**
- * Runs `action`, then waits for the answer from `path` and until the guards have read it: once the page is
- * left, an answer still being read cannot be, even one that had arrived in whole.
- */
-async function answered(page: Page, guards: Guards, path: string, action: () => Promise<unknown>) {
-  const answer = page.waitForResponse((r) => new URL(r.url()).pathname === path);
-  await action();
-  await answer;
-  await guards.readAll();
-}
 
 /** Chooses French in the open account sheet; returns the sheet once the page is in French. */
 async function toFrench(page: Page, path: string): Promise<Locator> {
@@ -79,8 +69,7 @@ test("the header is one row, and its account sheet takes the focus, gives it bac
   const french = await toFrench(page, members);
   await french.getByRole("button", { name: "Fermer" }).click();
   await expect(heading(page, "Membres")).toBeVisible();
-  await guards.readAll();
-  await page.reload();
+  await leave(guards, () => page.reload());
   await expect(heading(page, "Membres")).toBeVisible();
 });
 
@@ -90,8 +79,7 @@ for (const way of ["Close", "Escape", "Back"] as const) {
     guards,
   }) => {
     await page.goto(desk);
-    await guards.readAll();
-    await page.goto(members);
+    await leave(guards, () => page.goto(members));
     await openAccount(page);
     const account = await toFrench(page, members);
     const opener = account.getByRole("button", { name: /^Vos réglages/ });
@@ -110,8 +98,7 @@ for (const way of ["Close", "Escape", "Back"] as const) {
     await page.evaluate(() => history.back());
     await expect(account).toBeHidden();
     await expect(heading(page, "Membres")).toBeVisible();
-    await guards.readAll();
-    await page.goBack();
+    await leave(guards, () => page.goBack());
     await expect(heading(page, "Accueil")).toBeVisible();
   });
 }
@@ -182,8 +169,7 @@ for (const how of ["a tap", "Space"] as const) {
     await choose(sheet.getByRole("radio", { name: "Light" }));
     expect(refreshes, "the selected language").toBe(1);
 
-    await guards.readAll();
-    await other.reload();
+    await leave(guards, () => other.reload());
     await expect(heading(other, "Members")).toBeVisible();
     const again = await openAccount(other);
     await expect(again.getByRole("radio", { name: "English" })).toBeChecked();
@@ -204,8 +190,7 @@ test("a theme chosen in the account sheet shows at once and after a reload", asy
   await sheet.getByRole("radio", { name: "Dark" }).check();
   await expect.poll(paper).not.toBe(light);
   const dark = await paper();
-  await guards.readAll();
-  await page.reload();
+  await leave(guards, () => page.reload());
   await expect(heading(page, "Members")).toBeVisible();
   expect(await paper()).toBe(dark);
   await expect((await openAccount(page)).getByRole("radio", { name: "Dark" })).toBeChecked();
@@ -216,8 +201,7 @@ test("Alliance settings opens from the account sheet, and one Back each returns 
   guards,
 }) => {
   await page.goto(desk);
-  await guards.readAll();
-  await page.goto(members);
+  await leave(guards, () => page.goto(members));
   const sheet = await openAccount(page);
   await answered(page, guards, `${desk}/settings`, () =>
     sheet.getByRole("link", { name: "Alliance settings" }).click(),
@@ -225,7 +209,7 @@ test("Alliance settings opens from the account sheet, and one Back each returns 
   await expect(heading(page, "Alliance settings")).toBeVisible();
   await answered(page, guards, members, () => page.goBack());
   await expect(heading(page, "Members")).toBeVisible();
-  await page.goBack();
+  await leave(guards, () => page.goBack());
   await expect(heading(page, "Home")).toBeVisible();
 });
 
@@ -234,7 +218,7 @@ test("an officer's preview of the board is not shown as signed in: no name, no S
   guards,
 }) => {
   for (const path of ["board", "board/me"]) {
-    await page.goto(`${desk}/${path}`);
+    await leave(guards, () => page.goto(`${desk}/${path}`));
     await expect(page.getByRole("banner").getByText("Members’ board")).toBeVisible();
     await sees(page.getByRole("banner"), `${A.tag} · Previewing as a member`);
     const sheet = await openAccount(page);
@@ -244,6 +228,5 @@ test("an officer's preview of the board is not shown as signed in: no name, no S
     await expect(sheet.getByRole("button", { name: "Sign out" })).toHaveCount(0);
     await expect(sheet.getByRole("button", { name: /^Your settings/ })).toHaveCount(0);
     await expect(sheet.getByRole("link")).toHaveCount(0);
-    await guards.readAll();
   }
 });

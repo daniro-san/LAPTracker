@@ -1,6 +1,7 @@
-// Alliance settings → Your line on our posts (#713, D156): each post's field has a visible label tied to it,
-// says where the line goes and how long it is, and previews the next post's first lines; a line over 120
-// characters is marked and says so. Invented text only.
+// Alliance settings → Your line on our posts (#713, D156): each post is a closed fold (#975) whose summary
+// shows the saved line (the officers' own text, never translated or captured) or "No line"; its field is named
+// by that summary, says where the line goes and how long it is, and previews the next post's first lines; a
+// line over 120 characters is marked and says so. Invented text only.
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
@@ -30,9 +31,17 @@ describe("the lines on our posts in Alliance settings (D156)", () => {
   it("labels each field visibly, says where it goes and how long it is, and previews the post", () => {
     const html = render("Shields up, family");
     expect(html).toContain(
-      '<label id="callout-shield-label" for="callout-shield" class="font-medium">Raid Shield summary</label>',
+      '<span id="callout-shield-name" class="block">Raid Shield summary</span>',
     );
-    expect(html).toMatch(/<input id="callout-shield"[^>]*value="Shields up, family"/);
+    expect(html).toMatch(
+      /<input id="callout-shield"[^>]*aria-labelledby="callout-shield-name"[^>]*value="Shields up, family"/,
+    );
+    // Closed, with the saved line in the summary as typed, or "No line".
+    expect(html).not.toMatch(/<details[^>]* open/);
+    expect(html).toMatch(
+      /<summary.*<bdi translate="no" class="ph-no-capture break-words">Shields up, family<\/bdi>.*<\/summary>/s,
+    );
+    expect(html).toMatch(/Weekly thanks<\/span><span[^>]*><span class="block">No line<\/span>/);
     expect(html).toContain("Goes above the summary in the Raid Shield channel.");
     expect(html).toContain("18 of 120 characters");
     // The preview: the line as typed, then our title; a post with no line starts with its title.

@@ -15,10 +15,11 @@ import { rangeOf } from "@/app/_ui/growth";
 import { GrowthCard } from "@/app/_ui/GrowthCard";
 import { cardText, playerCard } from "@/app/_ui/link-card-facts";
 import { notFoundTitle, requestClock, requestCopy, requestLocale } from "@/app/_ui/locale";
+import { MissingWindows } from "@/app/_ui/MissingWindows";
 import { AllianceBadge, PlayerAvatar } from "@/app/_ui/Pictures";
 import { PlayerAcrossEvents } from "@/app/_ui/PlayerAcrossEvents";
 import { PlayerDays } from "@/app/_ui/PlayerDays";
-import { HistoryHeading, playerAlliance, playerFacts, playerGrowth } from "@/app/_ui/PlayerDossier";
+import { HistoryHeading, playerFacts, playerGrowth, playerNewest } from "@/app/_ui/PlayerDossier";
 import { bandsOf, EventNote, summaryText } from "@/app/_ui/PlayerProgress";
 import { PlayerThroughEvent } from "@/app/_ui/PlayerThroughEvent";
 import { cardPreview } from "@/app/_ui/preview";
@@ -115,7 +116,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   if (!data) return notFoundTitle();
   const [copy, locale] = await Promise.all([requestCopy(), requestLocale()]);
   const title = `${data.history.current.name} · ${copy.site.name}`;
-  const facts = cardText(playerCard(data.history, copy, locale));
+  const facts = cardText(playerCard(data, copy, locale));
   return { title, ...cardPreview(`/img/card/player/${data.history.uid}`, title, facts) };
 }
 
@@ -148,12 +149,13 @@ async function throughOf(
       return typeof v === "string" ? [[k, v]] : [];
     }),
   );
-  return { options, selected, lines: throughEvent(readings), keep };
+  const windows = Math.max(...readings.map((r) => (r.base ? 1 : (r.window ?? 1))));
+  return { options, selected, lines: throughEvent(readings), windows, keep };
 }
 
 /** The History tab: the timelines and name history, day by day and the across-events view. */
 function History({
-  data: { history, progress },
+  data: { history, progress, events },
   before,
   through,
   clock,
@@ -175,10 +177,16 @@ function History({
       <div className="mt-3">
         <Legend copy={copy} />
       </div>
+      <MissingWindows
+        events={events.filter((e) => history.rows.some((r) => r.eventId === e.id))}
+        clock={clock}
+        copy={copy}
+      />
       <Timelines history={history} clock={clock} copy={copy} />
       <PlayerDays
         uid={history.uid}
         steps={progressSteps(progress.readings)}
+        several={new Set(history.rows.flatMap((r) => (r.several ? [r.eventId] : [])))}
         before={before}
         clock={clock}
         copy={copy}
@@ -206,11 +214,10 @@ function History({
 
 /** The head: photo, name, Compare and the exact-numbers switch, the facts, and when they were read. */
 function Head({ data, clock, copy }: { data: Loaded; clock: Clock; copy: Dictionary }) {
-  const { history, progress, read } = data;
+  const { history, read } = data;
   const { current, uid } = history;
-  const newest = progress.readings.at(-1);
-  const alliance = playerAlliance(read, newest, history);
-  const asOf = newest?.at ?? current.updatedAt;
+  const newest = playerNewest(data);
+  const asOf = newest.at;
   return (
     <>
       <DossierHead
@@ -226,7 +233,7 @@ function Head({ data, clock, copy }: { data: Loaded; clock: Clock; copy: Diction
             <ExactToggle />
           </>
         }
-        facts={playerFacts({ read, alliance, newest, history, copy })}
+        facts={playerFacts({ read, newest, history, copy })}
       />
       {asOf && (
         <p className="mt-1 text-body-sm text-ink/70">
@@ -255,8 +262,8 @@ export default async function PlayerPage({
     searchParams,
   ]);
   if (!data) notFound();
-  const { history, events, progress, read } = data;
-  const alliance = playerAlliance(read, progress.readings.at(-1), history);
+  const { events, progress } = data;
+  const { alliance } = playerNewest(data);
   const growth = playerGrowth(progress.readings, locale, copy);
   const bands = bandsOf(progress.readings);
   const through = await throughOf(data, sp, clock);

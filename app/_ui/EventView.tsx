@@ -10,13 +10,14 @@ import type { NameHistoryEntry } from "@/lib/compute";
 import { type Dictionary } from "@/lib/copy";
 import { getEnv } from "@/lib/env";
 import { isOn } from "@/lib/flags";
-import type { getEventDetail, listEvents, RosterChange } from "@/lib/queries";
+import type { getEventDetail, ListedEvent, RosterChange } from "@/lib/queries";
 import type { getEventPage } from "@/lib/queries/event-page";
 import { nextEvent } from "@/lib/schedule";
 import { fill } from "@/lib/words";
 
 import { BalanceLink, CompareLink } from "./ComparePicker";
 import { DetailTable, figureRows } from "./DetailLines";
+import { isUpcoming } from "./event-index";
 import { loadProgress } from "./event-page";
 import {
   comparisonRows,
@@ -33,6 +34,7 @@ import { LiveSections, LiveStrip } from "./LiveProgress";
 import type { PulseDrill } from "./LivePulse";
 import { requestClock, requestCopy, requestLocale } from "./locale";
 import { Matchup } from "./Matchup";
+import { MissingWindows } from "./MissingWindows";
 import { allianceScope, memberScope } from "./mover-lists";
 import { Movers } from "./Movers";
 import { MyAllianceJump } from "./MyAlliance";
@@ -45,11 +47,12 @@ import { FreshDots, Legend, NextUpdate, SideHead, worstOf, type FreshState } fro
 import { TopStatus } from "./TopStatus";
 import { WhoCarried } from "./WhoCarried";
 import { WhoFought } from "./WhoFought";
+import { WindowsNote } from "./WindowsNote";
 
 type Page = NonNullable<Awaited<ReturnType<typeof getEventPage>>["page"]>;
 type Movers = Page["movers"];
 type Detail = NonNullable<Awaited<ReturnType<typeof getEventDetail>>>;
-type Events = Awaited<ReturnType<typeof listEvents>>;
+type Events = ListedEvent[];
 
 const fresh = (c: AllianceCell | undefined): FreshState | null =>
   c ? { isFresh: c.isFresh, updatedAt: c.sourceUpdatedAt, failed: c.failed } : null;
@@ -175,6 +178,52 @@ async function AllAlliancesLink({ copy }: { copy: Dictionary }) {
   );
 }
 
+/** On the home event's page, a link to the newest event when it is another one (issue 899): "Next event" while
+ * it is upcoming (no reading yet, so it does not take the home page; its page shows the KvK matchup before the
+ * fight), else "Newest event". Named by its title or its long date, never the generated name. */
+/** Under the event's head: the link to the newest event, then the note on windows with no reading. */
+function EventNotes(props: Parameters<typeof NewestEventLink>[0]) {
+  return (
+    <>
+      <NewestEventLink {...props} />
+      <MissingWindows
+        events={props.events.filter((e) => e.id === props.detailId)}
+        copy={props.copy}
+      />
+    </>
+  );
+}
+
+function NewestEventLink({
+  events,
+  detailId,
+  homeId,
+  clock,
+  copy,
+}: {
+  events: Events;
+  detailId: number;
+  homeId: number | null;
+  clock: Clock;
+  copy: Dictionary;
+}) {
+  const newest = events[0];
+  if (detailId !== homeId || !newest || newest.id === homeId) return null;
+  return (
+    <p>
+      <TextLink
+        href={`/events/${newest.id}`}
+        className="inline-flex min-h-11 items-center text-sm font-medium"
+      >
+        {fill(isUpcoming(newest, new Date()) ? copy.site.nextEvent : copy.site.newestEvent, {
+          event: eventTitle(newest) ?? clock.long(newest.eventAtUtc),
+        })}
+        <span aria-hidden="true">&nbsp;→</span>
+      </TextLink>
+    </p>
+  );
+}
+
 /** The event's date (and name) with the compare and exact-numbers controls. */
 function EventHead({
   detail,
@@ -215,6 +264,19 @@ function moverScopesOf(
     allianceScope(movers.alliances, eventId, changes, copy),
     memberScope(movers.members, copy.ledger.members),
   ];
+}
+
+/** Kill share's place for an event with several windows, while its flag is on: why there is none (D83). */
+export async function NoKillShare({ detail, copy }: { detail: Detail; copy: Dictionary }) {
+  if (!detail.several || !endTime(detail) || !(await isOn("kill-vs-might"))) return null;
+  return (
+    <section aria-labelledby="who-carried-h" className="mt-8">
+      <h2 id="who-carried-h" className="font-subhead text-display-md">
+        {copy.ledger.carried}
+      </h2>
+      <p className="text-body-sm text-ink/70">{copy.ledger.carriedWindows}</p>
+    </section>
+  );
 }
 
 /** When the End ran; null until it has. */
@@ -261,6 +323,7 @@ export async function EventView({ events, homeId, drill, belowMovers, ...page }:
       <main id="main" className="scroll-mt-20 mx-auto max-w-[960px] px-4 py-4 sm:px-6">
         <TitleBand copy={copy} />
         <EventHead detail={detail} events={events} clock={clock} copy={copy} />
+        <EventNotes {...{ events, homeId, clock, copy }} detailId={detail.id} />
         {progress && <LiveStrip {...liveProps} progress={progress} />}
         <TopStatus
           detail={detail}
@@ -279,6 +342,7 @@ export async function EventView({ events, homeId, drill, belowMovers, ...page }:
         />
         <MyAllianceJump tags={Object.fromEntries(rows.map((r) => [r.unionId, r.tag]))} />
         {progress && <LiveSections {...liveProps} progress={progress} placement="above" />}
+        <WindowsNote several={detail.several && liveProps.endAt !== null} copy={copy} />
         <StatTable
           leadLabel={copy.ledger.alliance}
           columns={[copy.ledger.might, copy.ledger.kills, copy.ledger.members]}
@@ -299,11 +363,12 @@ export async function EventView({ events, homeId, drill, belowMovers, ...page }:
           copy={copy}
         />
         {matchup && <Matchup data={matchup} endAt={detail.afterAt} />}
-        <Movers scopes={moverScopes} />
+        <Movers scopes={moverScopes} several={detail.several} />
         {belowMovers}
         {progress && <LiveSections {...liveProps} progress={progress} placement="below" />}
         {turnout && <WhoFought eventId={detail.id} lists={turnout} />}
         {carried && <WhoCarried eventId={detail.id} carried={carried} />}
+        <NoKillShare detail={detail} copy={copy} />
       </main>
       <SiteFooter copy={copy} />
     </>

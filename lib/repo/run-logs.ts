@@ -1,4 +1,5 @@
-// run_logs table. Written only by lib/logger.ts, one INSERT per line.
+// run_logs table. Written only by lib/logger.ts, one INSERT per line, and by the one-off kills check, which
+// updates its own line (lib/repo/kills-checks.ts, D173).
 import type { Db } from "../db";
 import { runLogs } from "../schema";
 

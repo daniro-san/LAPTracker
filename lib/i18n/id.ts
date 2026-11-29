@@ -29,6 +29,16 @@ export const idID = {
     disclaimerMore: "Selengkapnya",
     signIn: "Masuk",
     signInFooter: "Petinggi dan anggota aliansi: masuk",
+    nav: "Halaman",
+    fightClock: "Jam perang",
+    newestEvent: "Event terbaru: {event}",
+    nextEvent: "Event berikutnya: {event}",
+  },
+  eventIndex: {
+    lead: "Setiap event di buku, terbaru dulu.",
+    kvk: "KvK",
+    originOfChaos: "Origin of Chaos",
+    upcoming: "mendatang",
   },
   ledger: {
     rank: "Peringkat",
@@ -77,6 +87,8 @@ export const idID = {
     livePulseHelp: "Kills didapat anggota {n} aliansi tiap {min} menit",
     liveBusiest: "{span} menit paling ramai sejauh ini: {from}–{to} · {share} dari Kills",
     liveBusiestDone: "{span} menit paling ramai: {from}–{to} · {share} dari Kills",
+    noTotal:
+      "Aliansi dengan angka yang tidak ada atau tidak diketahui, tidak dihitung di sini: {list}",
     liveNoUpdate: "Tidak ada pembaruan dari game",
     liveNoReading: "Belum ada pembacaan",
     liveInterval: "Interval",
@@ -129,6 +141,8 @@ export const idID = {
     carriedTotal: "Semua {n} aliansi: {kills} Kills didapat, {might} Might di Awal",
     carriedGapKey:
       "Batang: bagian Kills dikurangi bagian Might, dalam poin persen. Di kanan 0: bagian Kills lebih tinggi.",
+    carriedWindows:
+      "Bagian Kills tidak ditampilkan untuk event dengan beberapa jendela, karena anggota bisa pindah aliansi di antaranya.",
     carriedShares: "Might {might} · Kills {kills}",
     carriedTurnout: "{share} dengan Kills",
     carriedSpread: "{low}–{high} dari {n} event",
@@ -172,6 +186,7 @@ export const idID = {
     alliancesCounted: "Aliansi dihitung",
     unpaired: "Tidak ada di kedua pembacaan",
     notCounted: "{n} tidak dihitung: mereka keluar atau masuk di antara kedua pembacaan.",
+    left: "Tidak dihitung",
     allFights:
       "Kills didapat dihitung dari setiap pertarungan dalam rentang yang dipilih, saat menyerang atau bertahan, termasuk setelah waktu event itu sendiri.",
     presets: "Rentang cepat",
@@ -186,7 +201,8 @@ export const idID = {
     unread: "Aliansi tidak terbaca pada waktu itu",
     missing: "Aliansi ini tidak punya pembacaan pada {time}.",
     nearest: "Pakai {time}, pembacaan terdekat",
-    windows: "Rentang ini mencakup {n} jendela event; waktu di antaranya tidak dihitung.",
+    windows:
+      "Perubahan Might dan Kills selama event hanya dihitung di dalam setiap jendela event. Kills yang tidak diketahui tidak dihitung, jadi totalnya mungkin tidak lengkap.",
     gap: "Pembacaan di antara jendela event ini tidak ada untuk aliansi ini, jadi rentang ini tidak punya angka.",
     search: "Cari anggota",
     searchAction: "Cari",
@@ -395,6 +411,7 @@ export const idID = {
     overOne: "{change} selama 1 hari",
     same: "Tidak ada perubahan selama {n} hari",
     sameOne: "Tidak ada perubahan selama 1 hari",
+    toDaily: "{line}, sampai pembacaan harian terakhir",
     sections: "Bagian aliansi",
     membersTab: "Members ({n})",
     historyTab: "Riwayat",
@@ -486,6 +503,10 @@ export const idID = {
     start: "Awal",
     end: "Akhir",
     endAfter: "setelah {time}",
+    windowsMissing:
+      "Jendela {n} tidak punya Awal atau Akhir yang bisa dipakai. Angka ini tidak mencakup seluruh event.",
+    windowsPartial:
+      "Satu pembacaan di jendela {n} tidak lengkap atau terputus. Beberapa angka bisa kosong atau tidak mencakup sebagian event.",
   },
   upstream: {
     title: "Data game tertunda",

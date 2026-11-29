@@ -1,33 +1,44 @@
 // Who gained kills in an event (#271): per alliance, the members in both its Start and End roster, how
 // many of them gained kills and how much of the alliance's kills gained the top 5 made. While the event
-// runs (#307) the End is the alliance's latest usable sample. Fields read: the alliance's tag, name and
+// runs (#307) the End is the alliance's latest usable reading. Fields read: the alliance's tag, name and
 // badge, and each member's uid and kills; nothing per member is returned.
-import { and, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 
-import { killsTurnout, TURNOUT_MIN_GAINERS, type KillsTurnout } from "../compute";
+import { killsTurnout, knownKills, TURNOUT_MIN_GAINERS, type KillsTurnout } from "../compute";
 import type { Db } from "../db";
+import { listEventWindows } from "../repo/events";
 import { allianceSnapshots, memberSnapshots, snapshots } from "../schema";
 import { numbers } from "./history-readings";
-import { betweenMembers, type BetweenMembers } from "./windows";
+import { betweenIds } from "./kills-range";
+import { betweenWindows } from "./visibility";
+import { betweenMembers, memberGap, type BetweenMembers } from "./windows";
+
+type Kills = { uid: number; kills: number | null };
 
 /**
- * A member's Start kills plus what they gained between the event's windows (D160), so End − Start is the sum
- * of the windows' gains; a member not read fresh in every row between windows is left out. A null counts
- * as 0 (D15).
+ * An alliance's figures from its Start roster to a later one. With several event windows (`several`, from the
+ * event's configured windows), `between` holds the rows between the windows before that roster. Each
+ * member's gain is then `knownKills`. A member with none, or not read fresh in every row between, is not
+ * counted (D160; D15, amendment of 2026-11-28). With one window a null counts as 0 (D15).
  */
-function windowedKills<R extends { uid: number; kills: number | null }>(
-  rows: readonly R[],
+function turnoutOf(
+  start: readonly Kills[],
+  end: readonly Kills[],
   between: readonly BetweenMembers[],
-): R[] {
-  if (between.length === 0) return [...rows];
-  return rows.flatMap((r) => {
-    const sides = between.map((m) => m.get(r.uid));
-    if (sides.some((s) => !s?.isFresh)) return [];
-    let kills = r.kills ?? 0;
-    for (let i = 0; i + 1 < sides.length; i += 2)
-      kills += (sides[i + 1]?.totalKills ?? 0) - (sides[i]?.totalKills ?? 0);
-    return [{ ...r, kills }];
+  several: boolean,
+): KillsTurnout {
+  if (!several) return killsTurnout(start, end);
+  const was = new Map(start.map((m) => [m.uid, m.kills]));
+  const known = end.flatMap(({ uid, kills }) => {
+    const from = was.get(uid);
+    const gap = memberGap(uid, between);
+    const gain = from === undefined || !gap ? null : knownKills([from, ...gap.kills, kills]);
+    return gain === null ? [] : [{ uid, kills: gain }];
   });
+  return killsTurnout(
+    known.map(({ uid }) => ({ uid, kills: 0 })),
+    known,
+  );
 }
 
 /** The counts only: the gainers' uids stay here, out of the shared entry and the page (D143). */
@@ -39,8 +50,10 @@ export interface AllianceTurnout extends Omit<KillsTurnout, "gainerUids"> {
 }
 
 export interface TurnoutLists {
-  /** The figures are as of each alliance's latest sample: the event has no End yet (#307). */
+  /** The figures are as of each alliance's latest reading: the event has no End yet (#307). */
   soFar?: boolean;
+  /** The event has several windows (D160); absent with one. */
+  several?: true;
   /** Alliances by the share of their members who gained kills. */
   withKills: AllianceTurnout[];
   /**
@@ -59,12 +72,17 @@ const byFigure =
     figure(q) - figure(p) || q.n - p.n || p.unionId - q.unionId;
 
 /** The two lists from the alliances' figures; null when none gained kills. */
-function turnoutLists(all: AllianceTurnout[], soFar: boolean): TurnoutLists | null {
+function turnoutLists(
+  all: AllianceTurnout[],
+  soFar: boolean,
+  several: boolean,
+): TurnoutLists | null {
   if (!all.some((t) => t.gainers > 0)) return null;
   const share = all.filter((t) => t.gained > 0).sort(byFigure((t) => t.top / t.gained));
   const ranked = (t: AllianceTurnout) => t.gainers >= TURNOUT_MIN_GAINERS;
   return {
     soFar,
+    ...(several && { several: true }),
     withKills: [...all].sort(byFigure((t) => t.gainers / t.n)),
     topShare: [...share.filter(ranked), ...share.filter((t) => !ranked(t))],
   };
@@ -108,47 +126,68 @@ export async function memberTurnout(
   const ends = usable.filter((r) => r.snapshotId === a.id);
   const alliances = [...new Map(ends.map((r) => [r.unionId, r])).values()];
   const all = alliances.flatMap((end) => {
-    const start = windowedKills(side(b.id, end.unionId), slots);
-    const figures = countsOf(killsTurnout(start, side(a.id, end.unionId)));
+    const [start, now] = [side(b.id, end.unionId), side(a.id, end.unionId)];
+    const figures = countsOf(turnoutOf(start, now, slots, slots.length > 0));
     const { unionId, tag, name, badgeId } = end;
     return figures.n === 0 ? [] : [{ ...figures, unionId, tag, name, badgeId }];
   });
-  return turnoutLists(all, false);
+  return turnoutLists(all, false, slots.length > 0);
 }
 
-/**
- * The same lists while the event has no End (#307): each alliance's Start roster against the member arrays
- * of its newest usable sample (fresh, read). Only that one sample's arrays are read per alliance, never
- * every sample's. Null when no alliance gained kills yet.
- */
-export async function memberTurnoutSoFar(
-  db: Db,
-  eventId: number,
-  startId: number,
-): Promise<TurnoutLists | null> {
-  // One row per alliance, in SQL: its newest usable sample.
-  const newest = await db
+/** One row per alliance, in SQL: its newest usable sample or After between windows (D160); a window's After
+ * comes after its samples. */
+const newestReadings = (db: Db, eventId: number) =>
+  db
     .selectDistinctOn([allianceSnapshots.unionId], {
       id: allianceSnapshots.id,
       unionId: allianceSnapshots.unionId,
       tag: allianceSnapshots.tag,
       name: allianceSnapshots.name,
       badgeId: allianceSnapshots.badgeId,
+      phase: snapshots.phase,
+      window: snapshots.windowN,
     })
     .from(allianceSnapshots)
     .innerJoin(snapshots, eq(snapshots.id, allianceSnapshots.snapshotId))
     .where(
       and(
         eq(snapshots.eventId, eventId),
-        eq(snapshots.phase, "sample"),
+        or(eq(snapshots.phase, "sample"), and(betweenWindows, eq(snapshots.phase, "after"))),
         ne(snapshots.status, "running"),
         eq(allianceSnapshots.isFresh, true),
         isNull(allianceSnapshots.error),
       ),
     )
-    .orderBy(allianceSnapshots.unionId, desc(snapshots.slotAt));
+    .orderBy(
+      allianceSnapshots.unionId,
+      desc(snapshots.windowN),
+      desc(eq(snapshots.phase, "after")),
+      desc(snapshots.slotAt),
+    );
+
+/**
+ * The same lists while the event has no End (#307): each alliance's Start roster against the members of its
+ * newest usable (fresh, read) sample or After between windows, less what changed between the windows before
+ * it, as `memberTurnout` (D160). Only that one reading's members are read per alliance, never every
+ * sample's. Null when no alliance gained kills yet.
+ */
+export async function memberTurnoutSoFar(
+  db: Db,
+  eventId: number,
+  startId: number,
+): Promise<TurnoutLists | null> {
+  const newest = await newestReadings(db, eventId);
   if (newest.length === 0) return null;
-  const [arrays, startRows] = await Promise.all([
+  const pairs = await betweenIds(db, eventId, 1, Math.max(...newest.map((n) => n.window)));
+  const endRows = newest.filter((n) => n.phase === "after").map((n) => n.id);
+  const start = and(
+    eq(allianceSnapshots.snapshotId, startId),
+    eq(allianceSnapshots.isFresh, true),
+    isNull(allianceSnapshots.error),
+  );
+  const [windows, slots, arrays, rosters] = await Promise.all([
+    listEventWindows(db, eventId),
+    betweenMembers(db, pairs.flat()),
     db
       .select({
         id: allianceSnapshots.id,
@@ -165,27 +204,26 @@ export async function memberTurnoutSoFar(
       ),
     db
       .select({
+        id: allianceSnapshots.id,
         unionId: allianceSnapshots.unionId,
         uid: memberSnapshots.uid,
         kills: memberSnapshots.kills,
       })
       .from(memberSnapshots)
       .innerJoin(allianceSnapshots, eq(allianceSnapshots.id, memberSnapshots.allianceSnapshotId))
-      .where(
-        and(
-          eq(allianceSnapshots.snapshotId, startId),
-          eq(allianceSnapshots.isFresh, true),
-          isNull(allianceSnapshots.error),
-        ),
-      ),
+      .where(endRows.length > 0 ? or(start, inArray(allianceSnapshots.id, endRows)) : start),
   ]);
-  const all = newest.flatMap(({ id, unionId, tag, name, badgeId }) => {
+  const ends = new Set(endRows);
+  const all = newest.flatMap(({ id, unionId, tag, name, badgeId, window }) => {
     const row = arrays.find((a) => a.id === id);
     const kills = numbers(row?.kills ?? null);
-    const sample = (row?.uids ?? []).map((uid, i) => ({ uid, kills: kills[i] ?? null }));
-    const start = startRows.filter((r) => r.unionId === unionId);
-    const figures = countsOf(killsTurnout(start, sample));
+    const now = ends.has(id)
+      ? rosters.filter((r) => r.id === id)
+      : (row?.uids ?? []).map((uid, i) => ({ uid, kills: kills[i] ?? null }));
+    const was = rosters.filter((r) => r.unionId === unionId && !ends.has(r.id));
+    const before = slots.slice(0, 2 * (window - 1));
+    const figures = countsOf(turnoutOf(was, now, before, windows.length > 1));
     return figures.n === 0 ? [] : [{ ...figures, unionId, tag, name, badgeId }];
   });
-  return turnoutLists(all, true);
+  return turnoutLists(all, true, windows.length > 1);
 }

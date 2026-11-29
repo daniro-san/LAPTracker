@@ -32,8 +32,8 @@ describe("the KvK opponent's workers (D152)", () => {
       return enemy(tag);
     });
     const claim = repo.insertOpponentRead;
-    repo.insertOpponentRead = (row) =>
-      row.tag === "T2" ? Promise.reject(new Error("insert failed")) : claim(row);
+    repo.insertOpponentRead = (row, held) =>
+      row.tag === "T2" ? Promise.reject(new Error("insert failed")) : claim(row, held);
     let finished = false;
     const run = runSnapshot(EVENT_ID, "before", deps).then(() => (finished = true));
 
@@ -54,13 +54,13 @@ describe("the KvK opponent's workers (D152)", () => {
     });
     // T2's claim fails once T1's call is out; T3's and T4's land well after that failure reached its worker.
     const claim = repo.insertOpponentRead;
-    repo.insertOpponentRead = async (row) => {
+    repo.insertOpponentRead = async (row, held) => {
       if (row.tag === "T2") {
         await t1Sent.shut;
         throw new Error("insert failed");
       }
       if (row.tag !== "T1") await settle();
-      return claim(row);
+      return claim(row, held);
     };
 
     const summary = await runSnapshot(EVENT_ID, "before", deps);
@@ -80,9 +80,9 @@ describe("the KvK opponent's workers (D152)", () => {
     });
     // The other claims land after T1's 429, while its log line is still being written.
     const claim = repo.insertOpponentRead;
-    repo.insertOpponentRead = async (row) => {
+    repo.insertOpponentRead = async (row, held) => {
       if (row.tag !== "T1") await failed.shut;
-      return claim(row);
+      return claim(row, held);
     };
     const quiet = deps.logger.warn;
     deps.logger.warn = async (code, data) => {
@@ -101,9 +101,9 @@ describe("the KvK opponent's workers (D152)", () => {
     const { deps, repo, tagCalls, rows } = setup(["T1", "T2", "T3"], (tag) => enemy(tag));
     // Another run claims T2 between this run's list of what is due and its own claim.
     const claim = repo.insertOpponentRead;
-    repo.insertOpponentRead = async (row) => {
-      if (row.tag === "T2") await claim({ ...startRow("T2"), snapshotId: 77 });
-      return claim(row);
+    repo.insertOpponentRead = async (row, held) => {
+      if (row.tag === "T2") await claim({ ...startRow("T2"), snapshotId: 77 }, held);
+      return claim(row, held);
     };
 
     const summary = await runSnapshot(EVENT_ID, "before", deps);

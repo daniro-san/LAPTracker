@@ -25,7 +25,7 @@ import {
   usDay,
   ZONE_FACTS,
 } from "./fixtures/seed";
-import { deskFrame, expect, hydrated, sees, signIn, test } from "./fixtures/test";
+import { answered, deskFrame, expect, hydrated, leave, sees, signIn, test } from "./fixtures/test";
 
 const A = ALLIANCES.a;
 const desk = `/w/${A.slug}`;
@@ -323,6 +323,7 @@ const stays = (page: Page, y: number) =>
 
 test("Insights: a week of the pulse opens its days in the card, which add up to the week, and Back keeps the place (D158 rule 7 (b))", async ({
   page,
+  guards,
 }) => {
   // Last week: every day of it has a daily update, with the roster's 11 members, all at the coin cap.
   const monday = new Date(Date.parse(mondayOf(lastRosterDay())) - 7 * DAY_MS)
@@ -361,13 +362,13 @@ test("Insights: a week of the pulse opens its days in the card, which add up to 
   await stays(page, y);
   const back = path.getByRole("link", { name: "All weeks" });
   expect((await back.boundingBox())?.height).toBeGreaterThanOrEqual(44);
-  await back.click();
+  await answered(page, guards, `${desk}/insights`, () => back.click());
   await expect(page).toHaveURL(`${desk}/insights#insights-pulse`);
   await expect(path).toHaveCount(0);
   await expect(rows).toHaveCount(3);
   await stays(page, y);
   // The address keeps the level: a link to it opens the days.
-  await page.goto(`${desk}/insights?pulse=${monday}`);
+  await leave(guards, () => page.goto(`${desk}/insights?pulse=${monday}`));
   await sees(
     page.getByRole("region", { name: "The week’s pulse" }),
     `${memberDays} of ${memberDays}`,

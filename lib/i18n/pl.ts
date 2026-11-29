@@ -28,6 +28,16 @@ export const pl = {
     disclaimerMore: "Więcej",
     signIn: "Zaloguj się",
     signInFooter: "Oficerowie i członkowie sojuszy: zaloguj się",
+    nav: "Strony",
+    fightClock: "Zegar walk",
+    newestEvent: "Najnowsze wydarzenie: {event}",
+    nextEvent: "Następne wydarzenie: {event}",
+  },
+  eventIndex: {
+    lead: "Wszystkie wydarzenia w księdze, najnowsze pierwsze.",
+    kvk: "KvK",
+    originOfChaos: "Origin of Chaos",
+    upcoming: "nadchodzące",
   },
   ledger: {
     rank: "Miejsce",
@@ -76,6 +86,7 @@ export const pl = {
     livePulseHelp: "Przyrost Kills członków sojuszy ({n}) w każdych {min} minutach",
     liveBusiest: "Najaktywniejsze {span} minut dotąd: {from}–{to} · {share} wszystkich Kills",
     liveBusiestDone: "Najaktywniejsze {span} minut: {from}–{to} · {share} wszystkich Kills",
+    noTotal: "Sojusze z brakującymi lub nieznanymi liczbami, tu niewliczone: {list}",
     liveNoUpdate: "Brak aktualizacji z gry",
     liveNoReading: "Brak odczytu",
     liveInterval: "Odstęp",
@@ -127,6 +138,8 @@ export const pl = {
     carriedHelp:
       "Udział każdego sojuszu w Kills zdobytych od Początku do Końca przez członków obecnych na obu listach, obok jego udziału w Might na Początku. Kills liczą się w ataku, obronie i wzmocnieniu.",
     carriedTotal: "Razem ({n}): {kills} zdobytych Kills, {might} Might na Początku",
+    carriedWindows:
+      "Udział w Kills nie jest pokazywany dla wydarzeń z kilkoma oknami, bo członkowie mogą między nimi zmienić sojusz.",
     carriedShares: "Might {might} · Kills {kills}",
     carriedTurnout: "{share} ze zdobytymi Kills",
     carriedSpread: "{low}–{high} · wydarzeń: {n}",
@@ -173,7 +186,8 @@ export const pl = {
     unread: "Sojusze bez odczytu o tej porze",
     missing: "Ten sojusz nie ma odczytu o {time}.",
     nearest: "Użyj {time}, najbliższego odczytu",
-    windows: "Ten zakres obejmuje {n} okien wydarzenia; czas między nimi nie jest liczony.",
+    windows:
+      "Zmiany Might i Kills podczas wydarzenia liczą się tylko w oknach wydarzenia. Nieznane Kills nie są liczone, więc sumy mogą być niepełne.",
     gap: "Dla tego sojuszu brakuje odczytu między oknami tego wydarzenia, więc ten zakres nie ma liczb.",
     search: "Szukaj członka",
     searchAction: "Szukaj",
@@ -182,6 +196,7 @@ export const pl = {
     previous: "Wstecz",
     next: "Dalej",
     notCounted: "{n} nie wliczono: odeszli albo dołączyli między dwoma odczytami.",
+    left: "Nie wliczeni",
     allFights:
       "Zdobyte Kills liczą każdą walkę w wybranym zakresie, w ataku lub w obronie, także po czasie samego wydarzenia.",
     presets: "Szybkie zakresy",
@@ -393,6 +408,7 @@ export const pl = {
     overOne: "{change} w ciągu 1 dnia",
     same: "Bez zmian przez {n} dni",
     sameOne: "Bez zmian przez 1 dzień",
+    toDaily: "{line}, do ostatniej aktualizacji dziennej",
     sections: "Sekcje sojuszu",
     membersTab: "Members ({n})",
     historyTab: "Historia",
@@ -484,6 +500,10 @@ export const pl = {
     start: "Początek",
     end: "Koniec",
     endAfter: "po {time}",
+    windowsMissing:
+      "Okno {n} nie ma użytecznego Początku lub Końca. Te liczby nie obejmują całego wydarzenia.",
+    windowsPartial:
+      "Odczyt w oknie {n} jest niepełny lub został przerwany. Niektóre liczby mogą być puste lub pomijać część wydarzenia.",
   },
   upstream: {
     title: "Dane gry są opóźnione",

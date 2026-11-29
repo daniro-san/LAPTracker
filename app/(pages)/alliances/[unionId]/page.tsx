@@ -207,7 +207,7 @@ export default async function AlliancePublicPage({
   const [tab, range, filter] = [tabOf(sp.tab), rangeOf(sp.range), moveFilterOf(sp.show)];
   return (
     <>
-      <SiteHeader events={events} currentId={null} homeId={homeId} clock={clock} copy={copy} />
+      <SiteHeader {...{ events, homeId, clock, copy }} currentId={null} section="alliances" />
       <main id="main" className="scroll-mt-20 mx-auto max-w-[960px] px-4 py-4 sm:px-6">
         <Breadcrumbs
           crumbs={[

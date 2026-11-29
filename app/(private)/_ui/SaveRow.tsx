@@ -60,3 +60,33 @@ export function SaveRow({
     </div>
   );
 }
+
+/** A failed save in a fold's summary (#975): why this one didn't save, in a few words. */
+export function rowRefusal(status: number | undefined, t: WorkspaceDictionary, tooLong: string) {
+  if (status === 401) return t["save.rowSignedOut"];
+  if (status === 429) return t["save.rowRateLimited"];
+  if (status === 400) return tooLong;
+  return t["save.rowFailed"];
+}
+
+/**
+ * The end of a fold's summary on a card with one Save (#975), so a closed fold never hides a problem: "Not
+ * saved yet" while it differs from what is saved, and its failed save.
+ */
+export function FoldNotes(props: {
+  changed: boolean;
+  failed: string | null;
+  t: WorkspaceDictionary;
+}) {
+  return (
+    <>
+      {props.changed && (
+        <span className="block font-semibold text-yarn">
+          <span aria-hidden="true">● </span>
+          {props.t["save.notSavedYet"]}
+        </span>
+      )}
+      {props.failed && <span className="block font-semibold text-seal">{props.failed}</span>}
+    </>
+  );
+}

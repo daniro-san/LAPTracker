@@ -11,6 +11,7 @@ import { chip } from "@/lib/brand/components/controls";
 import { Notice } from "@/lib/brand/components/Notice";
 import { copy } from "@/lib/copy";
 
+import { draftState, type ReadsNote } from "./kvk-tags";
 import { forgetPin, PinSheet, savedPin } from "./PinSheet";
 import { Field, FIELD } from "./WorkspaceForm";
 
@@ -26,6 +27,8 @@ export interface KvkChoice {
   result: "won" | "lost" | null;
   /** The war has started: no server or tag change. */
   locked: boolean;
+  /** What the Start does or did with the saved tags; null with no server saved (issue 991). */
+  note: ReadsNote | null;
   /** One line per tag: what the Start and End read. */
   lines: string[];
   /** The saved server's ranks board read (D155), or null before any. */
@@ -152,6 +155,7 @@ function Suggestion({
 function OpponentFields({ c, busy, press }: { c: KvkChoice; busy: boolean; press: Press }) {
   const chips = (c.suggestion?.chips ?? []).map((x) => x.tag);
   const [state, setState] = useState(() => split(chips, c.tags, c.tags));
+  const [server, setServer] = useState(String(c.server ?? ""));
   // A new board read (after a press or a save) merges what is typed into its chips: nothing typed is lost.
   const [seen, setSeen] = useState(chips.join(" "));
   if (seen !== chips.join(" ")) {
@@ -164,13 +168,12 @@ function OpponentFields({ c, busy, press }: { c: KvkChoice; busy: boolean; press
       if (!picked.delete(tag)) picked.add(tag);
       return { ...s, picked };
     });
+  // The ticked chips in board order, then the other tags as typed; the route drops duplicates.
+  const tags = [...chips.filter((x) => state.picked.has(x)), ...tagsOf(state.text)];
+  const draft = draftState(c, { server, tags });
   const save = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const form = new FormData(e.currentTarget);
-    const server = Number(String(form.get("server") ?? "").trim());
-    // The ticked chips in board order, then the other tags as typed; the route drops duplicates.
-    const tags = [...chips.filter((x) => state.picked.has(x)), ...tagsOf(state.text)];
-    press({ event_at: c.at, server, tags });
+    press({ event_at: c.at, server: Number(server.trim()), tags });
   };
   return (
     <form onSubmit={save} className="grid gap-3 sm:max-w-md">
@@ -181,11 +184,16 @@ function OpponentFields({ c, busy, press }: { c: KvkChoice; busy: boolean; press
           pattern="[0-9]*"
           maxLength={4}
           autoComplete="off"
-          defaultValue={c.server ?? ""}
+          value={server}
+          onChange={(e) => setServer(e.target.value)}
           disabled={c.locked}
           className={FIELD}
         />
       </Field>
+      <p className="break-words">
+        <span className="font-semibold">{t.savedLabel}</span>{" "}
+        {c.tags.length > 0 ? c.tags.join(" ") : t.savedNone}
+      </p>
       <Suggestion c={c} busy={busy} press={press} picked={state.picked} toggle={toggle} />
       <Field label={chips.length > 0 ? t.suggest.other : t.tags}>
         <input
@@ -204,9 +212,16 @@ function OpponentFields({ c, busy, press }: { c: KvkChoice; busy: boolean; press
       {c.locked ? (
         <p className="text-ink/80">{t.locked}</p>
       ) : (
-        <button type="submit" disabled={busy} className={buttonClass("secondary")}>
-          {t.save}
-        </button>
+        <>
+          {draft === "unsaved" && <Notice tone="fail">{t.unsaved}</Notice>}
+          <button
+            type="submit"
+            disabled={busy}
+            className={buttonClass(draft === "unsaved" ? "primary" : "secondary")}
+          >
+            {t.save}
+          </button>
+        </>
       )}
     </form>
   );
@@ -234,18 +249,16 @@ function ResultAndReads({ c, busy, press }: { c: KvkChoice; busy: boolean; press
           ))}
         </ul>
       </fieldset>
-      <div>
-        <h3 className="font-semibold">{t.reads}</h3>
-        {c.lines.length === 0 ? (
-          <p className="text-ink/80">{t.noReads}</p>
-        ) : (
+      {c.lines.length > 0 && (
+        <div>
+          <h3 className="font-semibold">{t.reads}</h3>
           <ul className="mt-1 grid gap-1 break-words">
             {c.lines.map((line) => (
               <li key={line}>{line}</li>
             ))}
           </ul>
-        )}
-      </div>
+        </div>
+      )}
     </>
   );
 }
@@ -273,6 +286,7 @@ export function KvkForm({ choices }: { choices: KvkChoice[] }) {
           ))}
         </select>
       </Field>
+      {c.note && <Notice tone={c.note.tone}>{c.note.text}</Notice>}
       {/* Reset by another KvK or a save of its tags; a board read alone keeps what was typed. */}
       <OpponentFields key={`${c.at}|${c.tags.join(" ")}`} c={c} busy={busy} press={press} />
       {c.server !== null && <ResultAndReads c={c} busy={busy} press={press} />}

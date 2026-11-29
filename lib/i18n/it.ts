@@ -28,6 +28,16 @@ export const itIT = {
     disclaimerMore: "Altro",
     signIn: "Accedi",
     signInFooter: "Ufficiali e membri delle alleanze: accedi",
+    nav: "Pagine",
+    fightClock: "Orologio combattimenti",
+    newestEvent: "Ultimo evento: {event}",
+    nextEvent: "Prossimo evento: {event}",
+  },
+  eventIndex: {
+    lead: "Tutti gli eventi del registro, dal più recente.",
+    kvk: "KvK",
+    originOfChaos: "Origin of Chaos",
+    upcoming: "in programma",
   },
   ledger: {
     rank: "Posizione",
@@ -76,6 +86,7 @@ export const itIT = {
     livePulseHelp: "Kills guadagnate dai membri di {n} alleanze ogni {min} minuti",
     liveBusiest: "I {span} minuti più intensi finora: {from}–{to} · {share} dei Kills",
     liveBusiestDone: "I {span} minuti più intensi: {from}–{to} · {share} dei Kills",
+    noTotal: "Alleanze con numeri mancanti o sconosciuti, non conteggiate qui: {list}",
     liveNoUpdate: "Nessun aggiornamento dal gioco",
     liveNoReading: "Nessuna lettura",
     liveInterval: "Intervallo",
@@ -130,6 +141,8 @@ export const itIT = {
     carriedTotal: "Tutte le {n} alleanze: {kills} Kills guadagnate, {might} di Might a Inizio",
     carriedGapKey:
       "Barra: quota Kills meno quota Might, in punti percentuali. A destra dello 0: la quota Kills è più alta.",
+    carriedWindows:
+      "La quota Kills non viene mostrata per gli eventi con più finestre, perché tra l’una e l’altra i membri possono cambiare alleanza.",
     carriedShares: "Might {might} · Kills {kills}",
     carriedTurnout: "{share} con Kills",
     carriedSpread: "{low}–{high} su {n} eventi",
@@ -175,7 +188,7 @@ export const itIT = {
     missing: "Questa alleanza non ha una lettura alle {time}.",
     nearest: "Usa {time}, la lettura più vicina",
     windows:
-      "Questo intervallo copre {n} finestre dell’evento; il tempo tra l’una e l’altra non viene conteggiato.",
+      "Le variazioni di Might e Kills durante l’evento contano solo all’interno delle finestre dell’evento. Le Kills sconosciute non vengono conteggiate, quindi i totali possono essere incompleti.",
     gap: "Manca una lettura tra le finestre di questo evento per questa alleanza, quindi questo intervallo non ha numeri.",
     search: "Cerca membri",
     searchAction: "Cerca",
@@ -184,6 +197,7 @@ export const itIT = {
     previous: "Precedente",
     next: "Successiva",
     notCounted: "{n} non conteggiati: sono usciti o entrati tra le due letture.",
+    left: "Non conteggiati",
     allFights:
       "Le Kills guadagnate contano ogni combattimento nell’intervallo scelto, in attacco o in difesa, anche dopo l’ora dell’evento stesso.",
     presets: "Intervalli rapidi",
@@ -394,6 +408,7 @@ export const itIT = {
     overOne: "{change} in 1 giorno",
     same: "Nessuna variazione in {n} giorni",
     sameOne: "Nessuna variazione in 1 giorno",
+    toDaily: "{line}, fino all’ultimo aggiornamento giornaliero",
     sections: "Sezioni dell’alleanza",
     membersTab: "Members ({n})",
     historyTab: "Storico",
@@ -485,6 +500,10 @@ export const itIT = {
     start: "Inizio",
     end: "Fine",
     endAfter: "dopo {time}",
+    windowsMissing:
+      "La finestra {n} non ha un Inizio o una Fine utilizzabile. Questi numeri non coprono tutto l’evento.",
+    windowsPartial:
+      "Una lettura nella finestra {n} è incompleta o è stata interrotta. Alcuni numeri possono essere vuoti o escludere una parte dell’evento.",
   },
   upstream: {
     title: "Dati del gioco in ritardo",

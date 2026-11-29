@@ -23,6 +23,7 @@ import {
 import { Delta, Rank } from "./Num";
 import { AllianceBadge } from "./Pictures";
 import { LABEL } from "./StatTable";
+import { WindowsNote } from "./WindowsNote";
 
 function Row({ m }: { m: MoverItem }) {
   return (
@@ -126,7 +127,10 @@ export function tabAfter(key: string, i: number, n: number): number | null {
   return null;
 }
 
-export function Movers({ scopes }: { scopes: MoverScope[] }) {
+type Props = { scopes: MoverScope[]; several?: boolean | undefined };
+
+/** `several`: the event has several windows (`WindowsNote`). */
+export function Movers({ scopes, several }: Props) {
   const copy = useCopy();
   const id = useId();
   const tabs = MOVER_TABS.filter((t) => scopes.some((s) => t.lists.some((k) => s.lists[k])));
@@ -157,6 +161,7 @@ export function Movers({ scopes }: { scopes: MoverScope[] }) {
         <LookMark className="size-6 shrink-0 text-plum" />
         {copy.ledger.movers}
       </h2>
+      <WindowsNote several={several} copy={copy} />
       <div className="drawn-card">
         <div
           role="tablist"

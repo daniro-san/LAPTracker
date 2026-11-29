@@ -2,7 +2,8 @@
 
 // The alliance page's member list while it sorts by kills over a chosen range (Kills by time, 2026-11-28):
 // compact rows, `place · name · kills gained · kills at the later reading`, the place from the list's own
-// order. Members missing from one of the two readings follow under "Not in both reads", with no number.
+// order. Members missing from one of the two readings follow under "Not in both reads", with no number (with
+// several event windows under "Not counted", which gives no reason: there can be others).
 import Link from "next/link";
 
 import type { Dictionary } from "@/lib/copy";
@@ -23,7 +24,10 @@ export function rangeRows(data: Data, sort: "kills" | "killsDelta", desc: boolea
   const sign = desc ? -1 : 1;
   return data.rows
     .filter((m) => m.name.toLowerCase().includes(text))
-    .sort((a, b) => sign * (a[key] - b[key]) || a.name.localeCompare(b.name) || a.uid - b.uid)
+    .sort(
+      (a, b) =>
+        sign * ((a[key] ?? -1) - (b[key] ?? -1)) || a.name.localeCompare(b.name) || a.uid - b.uid,
+    )
     .map((m, i) => ({ ...m, place: sort === "killsDelta" && desc ? m.place : i + 1 }));
 }
 
@@ -44,6 +48,7 @@ export function RangeMembers({
   copy: Dictionary;
 }) {
   const c = copy.killsRange;
+  const { several } = data;
   const rows = rangeRows(data, sort, desc, name);
   const text = name.trim().toLowerCase();
   const unpaired = data.unpaired.filter((m) => m.name.toLowerCase().includes(text));
@@ -55,7 +60,7 @@ export function RangeMembers({
           [c.counted, data.rows.length],
         ]}
       />
-      <RangeNotes unpaired={data.unpaired.length} isDefault={false} copy={copy} />
+      <RangeNotes unpaired={data.unpaired.length} isDefault={false} {...{ several, copy }} />
       <div className={`flex gap-2 border-b border-rule pb-1 ${LABEL}`} aria-hidden="true">
         <span className="w-9 shrink-0" />
         <span className="flex-1">{copy.ledger.member}</span>
@@ -87,7 +92,7 @@ export function RangeMembers({
       )}
       {unpaired.length > 0 && (
         <>
-          <h3 className="mt-4 font-subhead text-display-sm">{c.unpaired}</h3>
+          <h3 className="mt-4 font-subhead text-display-sm">{several ? c.left : c.unpaired}</h3>
           <ul className="mt-1 divide-y divide-rule">
             {unpaired.map((m) => (
               <li key={m.uid} className="flex min-h-11 items-center justify-between gap-2">

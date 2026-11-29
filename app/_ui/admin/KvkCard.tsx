@@ -10,6 +10,7 @@ import { fill } from "@/lib/words";
 
 import { compact, hhmmOn, type Clock } from "../format";
 import { requestLocale } from "../locale";
+import { readsNote } from "./kvk-tags";
 import { KvkForm, type KvkChoice, type KvkSuggestion } from "./KvkForm";
 import { AdminSection } from "./parts";
 
@@ -43,6 +44,19 @@ function suggestionOf(row: Row, now: Date, clock: Clock, locale: string): KvkSug
   };
 }
 
+/** What the Start does or did with the saved tags (issue 991). */
+function noteOf({ startAt, opponent: o, reads }: Row, now: Date, clock: Clock) {
+  return readsNote({
+    server: o?.server ?? null,
+    tags: o?.tags ?? [],
+    starts: reads.filter((r) => r.phase === "before"),
+    readsExist: reads.length > 0,
+    startAt,
+    startText: clock.hhmm(startAt),
+    now,
+  });
+}
+
 async function choices(now: Date, clock: Clock): Promise<KvkChoice[]> {
   const env = getEnv();
   const next = nextKvk(now, env).eventAtUtc;
@@ -62,6 +76,7 @@ async function choices(now: Date, clock: Clock): Promise<KvkChoice[]> {
       tags: o?.tags ?? [],
       result: o?.result ?? null,
       locked: now >= at,
+      note: noteOf(row, now, clock),
       lines: reads.length === 0 ? [] : tags.map(line),
       suggestion: suggestionOf(row, now, clock, locale),
       canSuggest: row.canSuggest,

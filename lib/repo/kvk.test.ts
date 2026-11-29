@@ -42,7 +42,8 @@ async function seed(tags: string[]) {
   const repo = createRepo(db);
   const o = await repo.opponentFor(event?.id ?? 0);
   if (!o) throw new Error("no opponent");
-  return { repo, o, snapshotId: snap?.id ?? 0 };
+  const snapshotId = snap?.id ?? 0;
+  return { repo, o, snapshotId, held: { id: snapshotId, startedAt: START } };
 }
 
 /** A claim as the collector writes it before the call. */
@@ -69,12 +70,12 @@ const claimOf = (opponentId: number, snapshotId: number, tag: string): OpponentR
 
 describe("the opponent's claims on Postgres (D152)", () => {
   it("claims a tag once per phase, and a second claim of it is refused", async () => {
-    const { repo, o, snapshotId } = await seed(["AAA"]);
+    const { repo, o, snapshotId, held } = await seed(["AAA"]);
     const claim = claimOf(o.id, snapshotId, "AAA");
-    expect(await repo.insertOpponentRead(claim)).toBe(true);
-    expect(await repo.insertOpponentRead({ ...claim, readAt: WAR })).toBe(false);
+    expect(await repo.insertOpponentRead(claim, held)).toBe(true);
+    expect(await repo.insertOpponentRead({ ...claim, readAt: WAR }, held)).toBe(false);
     // The End's claim of the same tag is its own row.
-    expect(await repo.insertOpponentRead({ ...claim, phase: "after" })).toBe(true);
+    expect(await repo.insertOpponentRead({ ...claim, phase: "after" }, held)).toBe(true);
     const rows = await opponentReads(db, [o.id]);
     expect(rows.map((r) => [r.phase, r.tag, r.readAt.toISOString()])).toEqual([
       ["before", "AAA", START.toISOString()],
@@ -83,9 +84,9 @@ describe("the opponent's claims on Postgres (D152)", () => {
   });
 
   it("writes the answer over its own claim only", async () => {
-    const { repo, o, snapshotId } = await seed(["AAA", "BBB"]);
-    await repo.insertOpponentRead(claimOf(o.id, snapshotId, "AAA"));
-    await repo.insertOpponentRead(claimOf(o.id, snapshotId, "BBB"));
+    const { repo, o, snapshotId, held } = await seed(["AAA", "BBB"]);
+    await repo.insertOpponentRead(claimOf(o.id, snapshotId, "AAA"), held);
+    await repo.insertOpponentRead(claimOf(o.id, snapshotId, "BBB"), held);
     await repo.updateOpponentRead({
       ...claimOf(o.id, snapshotId, "AAA"),
       unionId: 990301,
@@ -110,8 +111,8 @@ describe("the opponent's claims on Postgres (D152)", () => {
   });
 
   it("counts a claim with no answer as done, so its tag is never due again", async () => {
-    const { repo, o, snapshotId } = await seed(["AAA", "BBB"]);
-    await repo.insertOpponentRead(claimOf(o.id, snapshotId, "AAA"));
+    const { repo, o, snapshotId, held } = await seed(["AAA", "BBB"]);
+    await repo.insertOpponentRead(claimOf(o.id, snapshotId, "AAA"), held);
     const due = opponentDue(o, await repo.opponentReads(o.id), "before");
     expect(due.map((d) => d.tag)).toEqual(["BBB"]);
   });

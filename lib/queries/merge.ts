@@ -33,6 +33,8 @@ export interface MergeTurnout {
   /** Members in both rosters, and how many of them gained kills. */
   n: number;
   gainers: number;
+  /** That event has several windows (D160); absent with one. */
+  several?: true;
 }
 
 export interface MergeSide extends MergeAlliance {
@@ -181,7 +183,12 @@ async function latestTurnouts(
   const keep = (event: Events[number], lists: Awaited<ReturnType<typeof memberTurnout>>) => {
     for (const t of lists?.withKills ?? []) {
       if (ids.includes(t.unionId) && !found.has(t.unionId)) {
-        found.set(t.unionId, { eventAt: event.eventAtUtc, n: t.n, gainers: t.gainers });
+        found.set(t.unionId, {
+          eventAt: event.eventAtUtc,
+          n: t.n,
+          gainers: t.gainers,
+          ...(lists?.several && { several: true as const }),
+        });
       }
     }
   };

@@ -15,7 +15,15 @@ export type MemberShare = { joined: number; left: number };
  * Start. A null figure counts as 0 (D15, as #271). The total less `joined` plus `left` is the change without
  * them.
  */
-export type RosterChange = { joined: number; left: number; kills: MemberShare; power: MemberShare };
+export type RosterChange = {
+  joined: number;
+  left: number;
+  kills: MemberShare;
+  power: MemberShare;
+  /** With several windows (D160): how many joined and left inside a window, added up, the people `kills` and
+   * `power` are about; `joined` and `left` stay Start to End. Absent with one window. */
+  moved?: MemberShare;
+};
 
 type ChangeRow = {
   union_id: string;
@@ -27,14 +35,77 @@ type ChangeRow = {
   left_power: number;
 };
 
-/** Each alliance in both snapshots (only `unionId`, when given) with its roster change. */
+/**
+ * Each alliance in both snapshots (only `unionId`, when given) with its roster change. `between`: the event's
+ * rows between windows (D160; the event detail's `between`, or `eventBetweenIds`). With some, `joined` and
+ * `left` stay Start to End, and the Might and Kills moved, with their counts (`moved`), are each window's
+ * own, added up, as the change they split is: someone who joins or leaves between two windows moved nothing.
+ */
 export async function rosterChanges(
+  db: Db,
+  eventId: number,
+  {
+    before,
+    after,
+    between = [],
+  }: {
+    before: number;
+    after: number;
+    between?: readonly { id: number | null }[] | undefined;
+  },
+  unionId?: number,
+): Promise<Map<number, RosterChange>> {
+  const whole = await changesBetween(db, eventId, { before, after }, unionId);
+  if (between.length === 0) return whole;
+  const ids = [before, ...between.map((b) => b.id), after];
+  const windows = await Promise.all(
+    Array.from({ length: ids.length / 2 }, (_, i) => {
+      const [b, a] = [ids[2 * i], ids[2 * i + 1]];
+      return b == null || a == null
+        ? new Map<number, RosterChange>()
+        : changesBetween(db, eventId, { before: b, after: a }, unionId, i + 1);
+    }),
+  );
+  const sum = (union: number, of: (c: RosterChange) => MemberShare): MemberShare => {
+    const shares = windows.flatMap((w) => {
+      const c = w.get(union);
+      return c ? [of(c)] : [];
+    });
+    return {
+      joined: shares.reduce((t, x) => t + x.joined, 0),
+      left: shares.reduce((t, x) => t + x.left, 0),
+    };
+  };
+  return new Map(
+    [...whole].map(([union, c]) => [
+      union,
+      {
+        ...c,
+        kills: sum(union, (x) => x.kills),
+        power: sum(union, (x) => x.power),
+        moved: sum(union, (x) => x),
+      },
+    ]),
+  );
+}
+
+/** The roster change between two snapshots; the joiners' first readings are the samples between them, so
+ * only those of `window` when they are one window's. */
+async function changesBetween(
   db: Db,
   eventId: number,
   snapshotIds: { before: number; after: number },
   unionId?: number,
+  window?: number,
 ): Promise<Map<number, RosterChange>> {
   const only = unionId === undefined ? sql`true` : sql`a.union_id = ${unionId}`;
+  const inWindow = window === undefined ? sql`true` : sql`s.window_n = ${window}`;
+  // One window of several: an unknown kills at either reading is no known gain after joining (D15), so a
+  // joiner's share is all they have in the After's total.
+  const joinedKills =
+    window === undefined
+      ? sql`coalesce(f.kills, e.kills, 0)`
+      : sql`case when e.kills is null then 0 else coalesce(f.kills, e.kills) end`;
   const result = await db.execute<ChangeRow>(sql`
     with b as (
       select a.union_id, m.uid, m.kills, m.power from alliance_snapshots a
@@ -52,10 +123,11 @@ export async function rosterChanges(
       join alliance_snapshots a on a.snapshot_id = s.id and a.error is null
       cross join lateral unnest(a.member_uids, a.member_kills, a.member_power) as u(uid, kills, power)
       where s.event_id = ${eventId} and s.phase = 'sample' and s.status <> 'running' and ${only}
+        and ${inWindow}
       order by a.union_id, u.uid, s.slot_at
     ),
     j as (
-      select e.union_id, count(*) as n, sum(coalesce(f.kills, e.kills, 0))::float8 as kills,
+      select e.union_id, count(*) as n, sum(${joinedKills})::float8 as kills,
         sum(coalesce(f.power, e.power, 0))::float8 as power
       from e
       left join b on b.union_id = e.union_id and b.uid = e.uid

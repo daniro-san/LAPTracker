@@ -4,7 +4,12 @@
 // out.
 import { TextLink } from "@/lib/brand/components/TextLink";
 import type { Dictionary } from "@/lib/copy";
-import type { PlayerHistory, PlayerInAlliance, ProgressReading } from "@/lib/queries";
+import type {
+  PlayerHistory,
+  PlayerInAlliance,
+  PlayerProgress,
+  ProgressReading,
+} from "@/lib/queries";
 
 import type { DossierFact } from "./DossierHead";
 import { allianceLabel, compact } from "./format";
@@ -32,7 +37,27 @@ export function playerAlliance(
   };
 }
 
-export type ShownAlliance = ReturnType<typeof playerAlliance>;
+/** The page's shared read of one player (`sharedPlayer`). */
+export interface PlayerRead {
+  history: PlayerHistory;
+  progress: PlayerProgress;
+  read: PlayerInAlliance | null;
+}
+
+/** What the head shows as newest, and the link preview with it (D164): the alliance, Might and Kills from the
+ * newest reading by its data's time, daily read or event, else the newest event sighting's, and that time. */
+export function playerNewest({ history, progress, read }: PlayerRead) {
+  const newest = progress.readings.at(-1);
+  const { current } = history;
+  return {
+    alliance: playerAlliance(read, newest, history),
+    power: newest?.power ?? current.power,
+    kills: newest?.kills ?? current.kills,
+    at: newest?.at ?? current.updatedAt,
+  };
+}
+
+export type PlayerNewest = ReturnType<typeof playerNewest>;
 
 /** The R5 or a titled R4's title under the rank. */
 const roleText = (role: PlayerInAlliance["role"], copy: Dictionary) =>
@@ -42,14 +67,12 @@ const roleText = (role: PlayerInAlliance["role"], copy: Dictionary) =>
  * while that read's alliance is the one shown. */
 export function playerFacts({
   read,
-  alliance,
-  newest,
+  newest: { alliance, power, kills },
   history,
   copy,
 }: {
   read: PlayerInAlliance | null;
-  alliance: ShownAlliance;
-  newest: ProgressReading | undefined;
+  newest: PlayerNewest;
   history: PlayerHistory;
   copy: Dictionary;
 }): DossierFact[] {
@@ -70,8 +93,8 @@ export function playerFacts({
         </TextLink>
       ),
     },
-    { key: "might", label: l.might, value: known(newest?.power ?? history.current.power) },
-    { key: "kills", label: l.kills, value: known(newest?.kills ?? history.current.kills) },
+    { key: "might", label: l.might, value: known(power) },
+    { key: "kills", label: l.kills, value: known(kills) },
     ...rankFacts(own, copy),
     { key: "level", label: l.level, value: known(history.current.lv) },
   ];
