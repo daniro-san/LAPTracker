@@ -313,6 +313,7 @@ export default async function FightClockPage({
         events={listed.map((e) => ({ ...e, sampled: sampled.has(e.id) }))}
         currentId={null}
         homeId={homeEvent(listed, new Date(), getEnv().SNAPSHOT_WINDOW_MIN)?.id ?? null}
+        section="fightClock"
         clock={clock}
         copy={copy}
       />

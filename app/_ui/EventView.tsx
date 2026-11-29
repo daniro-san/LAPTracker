@@ -17,6 +17,7 @@ import { fill } from "@/lib/words";
 
 import { BalanceLink, CompareLink } from "./ComparePicker";
 import { DetailTable, figureRows } from "./DetailLines";
+import { isUpcoming } from "./event-index";
 import { loadProgress } from "./event-page";
 import {
   comparisonRows,
@@ -177,6 +178,52 @@ async function AllAlliancesLink({ copy }: { copy: Dictionary }) {
   );
 }
 
+/** On the home event's page, a link to the newest event when it is another one (issue 899): "Next event" while
+ * it is upcoming (no reading yet, so it does not take the home page; its page shows the KvK matchup before the
+ * fight), else "Newest event". Named by its title or its long date, never the generated name. */
+/** Under the event's head: the link to the newest event, then the note on windows with no reading. */
+function EventNotes(props: Parameters<typeof NewestEventLink>[0]) {
+  return (
+    <>
+      <NewestEventLink {...props} />
+      <MissingWindows
+        events={props.events.filter((e) => e.id === props.detailId)}
+        copy={props.copy}
+      />
+    </>
+  );
+}
+
+function NewestEventLink({
+  events,
+  detailId,
+  homeId,
+  clock,
+  copy,
+}: {
+  events: Events;
+  detailId: number;
+  homeId: number | null;
+  clock: Clock;
+  copy: Dictionary;
+}) {
+  const newest = events[0];
+  if (detailId !== homeId || !newest || newest.id === homeId) return null;
+  return (
+    <p>
+      <TextLink
+        href={`/events/${newest.id}`}
+        className="inline-flex min-h-11 items-center text-sm font-medium"
+      >
+        {fill(isUpcoming(newest, new Date()) ? copy.site.nextEvent : copy.site.newestEvent, {
+          event: eventTitle(newest) ?? clock.long(newest.eventAtUtc),
+        })}
+        <span aria-hidden="true">&nbsp;→</span>
+      </TextLink>
+    </p>
+  );
+}
+
 /** The event's date (and name) with the compare and exact-numbers controls. */
 function EventHead({
   detail,
@@ -276,7 +323,7 @@ export async function EventView({ events, homeId, drill, belowMovers, ...page }:
       <main id="main" className="scroll-mt-20 mx-auto max-w-[960px] px-4 py-4 sm:px-6">
         <TitleBand copy={copy} />
         <EventHead detail={detail} events={events} clock={clock} copy={copy} />
-        <MissingWindows events={events.filter((e) => e.id === detail.id)} copy={copy} />
+        <EventNotes {...{ events, homeId, clock, copy }} detailId={detail.id} />
         {progress && <LiveStrip {...liveProps} progress={progress} />}
         <TopStatus
           detail={detail}

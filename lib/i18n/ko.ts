@@ -29,6 +29,16 @@ export const ko = {
     disclaimerMore: "더 보기",
     signIn: "로그인",
     signInFooter: "연맹 간부와 멤버: 로그인",
+    nav: "페이지",
+    fightClock: "전투 시계",
+    newestEvent: "최신 이벤트: {event}",
+    nextEvent: "다음 이벤트: {event}",
+  },
+  eventIndex: {
+    lead: "장부의 모든 이벤트를 최신순으로 보여 줘요.",
+    kvk: "KvK",
+    originOfChaos: "Origin of Chaos",
+    upcoming: "예정",
   },
   ledger: {
     rank: "순위",

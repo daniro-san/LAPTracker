@@ -28,6 +28,16 @@ export const th = {
     disclaimerMore: "เพิ่มเติม",
     signIn: "เข้าสู่ระบบ",
     signInFooter: "เจ้าหน้าที่และสมาชิกพันธมิตร: เข้าสู่ระบบ",
+    nav: "หน้า",
+    fightClock: "นาฬิกาการรบ",
+    newestEvent: "กิจกรรมล่าสุด: {event}",
+    nextEvent: "กิจกรรมถัดไป: {event}",
+  },
+  eventIndex: {
+    lead: "กิจกรรมทั้งหมดในสมุด เรียงจากล่าสุด",
+    kvk: "KvK",
+    originOfChaos: "Origin of Chaos",
+    upcoming: "กำลังจะมา",
   },
   ledger: {
     rank: "อันดับ",

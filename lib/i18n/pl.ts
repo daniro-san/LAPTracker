@@ -28,6 +28,16 @@ export const pl = {
     disclaimerMore: "Więcej",
     signIn: "Zaloguj się",
     signInFooter: "Oficerowie i członkowie sojuszy: zaloguj się",
+    nav: "Strony",
+    fightClock: "Zegar walk",
+    newestEvent: "Najnowsze wydarzenie: {event}",
+    nextEvent: "Następne wydarzenie: {event}",
+  },
+  eventIndex: {
+    lead: "Wszystkie wydarzenia w księdze, najnowsze pierwsze.",
+    kvk: "KvK",
+    originOfChaos: "Origin of Chaos",
+    upcoming: "nadchodzące",
   },
   ledger: {
     rank: "Miejsce",

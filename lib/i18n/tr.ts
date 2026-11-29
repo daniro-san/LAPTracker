@@ -29,6 +29,16 @@ export const tr = {
     disclaimerMore: "Devamı",
     signIn: "Giriş yap",
     signInFooter: "İttifak yetkilileri ve üyeler: giriş yap",
+    nav: "Sayfalar",
+    fightClock: "Savaş saati",
+    newestEvent: "En yeni etkinlik: {event}",
+    nextEvent: "Sonraki etkinlik: {event}",
+  },
+  eventIndex: {
+    lead: "Defterdeki her etkinlik, en yenisi önce.",
+    kvk: "KvK",
+    originOfChaos: "Origin of Chaos",
+    upcoming: "yaklaşan",
   },
   ledger: {
     rank: "Sıra",
