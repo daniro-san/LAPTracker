@@ -8,6 +8,8 @@ import Link, { useLinkStatus } from "next/link";
 import { useRouter } from "next/navigation";
 import { type MouseEvent, type ReactNode, useEffect, useRef, useTransition } from "react";
 
+import { fieldsToSet } from "./query-fields";
+
 /** A fixed-size dot that shows while the new figures load, so nothing moves. */
 const DOT = "ml-1.5 inline-block size-2 shrink-0 rounded-full bg-current motion-safe:animate-pulse";
 
@@ -55,10 +57,19 @@ export function InPlaceLink({
   );
 }
 
+/** The form's fields by name, as it sends them (no field is there twice). */
+const textFields = (form: HTMLFormElement) =>
+  Object.fromEntries(
+    [...new FormData(form)].flatMap(([name, value]) =>
+      typeof value === "string" ? [[name, value] as const] : [],
+    ),
+  );
+
 /**
  * A GET form whose answer is the same page. `values` are the fields' values from the address. The fields
  * keep what the reader picks; they take `values` when the address changes (Back, a quick range, a swap) and
- * when a submit's answer is here, so a choice the server did not take does not stay. New figures for the same
+ * when a submit's answer is here, so a choice the server did not take does not stay. A field changed since that
+ * submit keeps its newer choice (`fieldsToSet`), whichever answer comes last. New figures for the same
  * address, such as a page that updates itself (issue 931), leave them alone.
  */
 export function QueryForm({
@@ -80,12 +91,28 @@ export function QueryForm({
   const [pending, startTransition] = useTransition();
   const wanted = JSON.stringify(values);
   const shown = useRef({ wanted, pending });
+  // By the address a submit asked for: what it sent. Cleared once no answer is on its way, and on Back.
+  const sent = useRef(new Map<string, Record<string, string>>());
+  useEffect(() => {
+    const submits = sent.current;
+    const forget = () => submits.clear();
+    window.addEventListener("popstate", forget);
+    return () => window.removeEventListener("popstate", forget);
+  }, []);
   useEffect(() => {
     const last = shown.current;
     shown.current = { wanted, pending };
     if (last.wanted === wanted && !(last.pending && !pending)) return;
-    for (const [name, value] of Object.entries(JSON.parse(wanted) as Record<string, string>)) {
-      const field = form.current?.elements.namedItem(name);
+    const own = sent.current.get(window.location.pathname + window.location.search);
+    if (!pending) sent.current.clear();
+    if (!form.current) return;
+    const set = fieldsToSet(
+      textFields(form.current),
+      JSON.parse(wanted) as Record<string, string>,
+      own,
+    );
+    for (const [name, value] of Object.entries(set)) {
+      const field = form.current.elements.namedItem(name);
       if (field instanceof HTMLSelectElement || field instanceof HTMLInputElement)
         field.value = value;
     }
@@ -102,9 +129,9 @@ export function QueryForm({
       onSubmit={(event) => {
         event.preventDefault();
         const [path, anchor] = action.split("#");
-        const query = new URLSearchParams();
-        for (const [name, value] of new FormData(event.currentTarget))
-          if (typeof value === "string") query.append(name, value);
+        const fields = textFields(event.currentTarget);
+        const query = new URLSearchParams(fields);
+        sent.current.set(`${path}?${query}`, fields);
         const href = `${path}?${query}${anchor ? `#${anchor}` : ""}`;
         const { pathname, search, hash } = window.location;
         // The same address again adds no step to Back, as in a browser's own form.

@@ -416,6 +416,12 @@ export async function ServerKillsByTime({
         <ServerFigures data={data} out={out} copy={copy} />
         <RangeNotes unpaired={0} isDefault={choice.isDefault} several={several} copy={copy} />
         <NameSearch path={path} range={keys} q={q} copy={copy} />
+        {q && (
+          // The field above can already hold a newer search.
+          <p className="mt-2 text-sm">
+            {c.search}: <bdi className="font-medium">{q}</bdi>
+          </p>
+        )}
         {q && shown.matches === 0 ? (
           <p className="mt-2 flex min-h-11 items-center text-ink/70">{c.noMatch}</p>
         ) : (

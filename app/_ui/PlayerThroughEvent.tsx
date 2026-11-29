@@ -206,7 +206,8 @@ export function PlayerThroughEvent({
       {options.length > 1 && (
         <EventPicker uid={uid} options={options} selected={selected} keep={keep} copy={copy} />
       )}
-      {options.length === 1 && <p className="mb-2 font-medium">{options[0]?.label}</p>}
+      {/* The picker can already hold another choice. */}
+      <p className="mb-2 font-medium">{options.find((o) => o.id === selected)?.label}</p>
       {live}
       {biggest && (
         <p className="mb-2 text-sm">
