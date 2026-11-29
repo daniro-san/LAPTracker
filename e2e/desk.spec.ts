@@ -91,8 +91,9 @@ test("Home shows the alliance, its activity and its week line", async ({ page },
   // every day"; the first row is the donors one.
   const named = week.getByRole("listitem").filter({ hasText: A.names[0] as string });
   await expect(named.first()).toBeVisible();
-  // #975: more than 12 people thanked, so their lines start as one fold that says how many; one tap opens it.
-  await week.getByText(/^People in this week’s thanks · \d+$/).click();
+  // #975: the seed thanks 10 people, 12 or fewer, so their lines stay open with no fold (the fold over 12 is
+  // HomeMembers.test.ts's).
+  await expect(week.getByText(/^People in this week’s thanks · \d+$/)).toHaveCount(0);
   await expect(named.filter({ hasText: "Helped the alliance every day" })).toBeVisible();
   // Issue 585: Follow-up's numbers, linked to Follow-up, in a card of Home's main column before "Today and
   // tomorrow" (slice 4), and no longer in "Members this week". The seed gives everyone quest points and coins
