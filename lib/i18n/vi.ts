@@ -479,6 +479,8 @@ export const vi = {
     start: "Bắt đầu",
     end: "Kết thúc",
     endAfter: "sau {time}",
+    windowsMissing:
+      "Cửa sổ {n} không có Bắt đầu hoặc Kết thúc dùng được. Các số này không bao gồm toàn bộ sự kiện.",
   },
   upstream: {
     title: "Dữ liệu game bị chậm",

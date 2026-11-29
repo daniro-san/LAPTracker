@@ -1,5 +1,6 @@
 // INVARIANT event.list-written-once (issue 951): an event's first alliance list is its only one, whatever its
 // Starts do later and whatever the tracked set is. The real collector, on PGlite and on the in-memory repo.
+import { eq } from "drizzle-orm";
 import fc from "fast-check";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -20,6 +21,7 @@ import {
   stored,
   type Round,
 } from "./rerun.test-helpers";
+import { events } from "./schema";
 import { UpstreamError } from "./sources/types";
 
 vi.setConfig({ testTimeout: 60_000 });
@@ -115,13 +117,34 @@ describe("an event's alliance list", () => {
     expect(await listOf(db, r.event.id)).toEqual(ROUND_IDS);
   });
 
-  it("is never set by a later window's Start or by a sample: with no list they fail and make no read", async () => {
+  it("is never set by a sample or an End: with no list they fail and make no read", async () => {
+    const r = await newRound(db);
+
+    const sample = await runSample(r.event.id, later(15), depsOf(db, r));
+    const end = await runSnapshot(r.event.id, "after", depsOf(db, r));
+
+    expect([sample.status, end.status]).toEqual(["failed", "failed"]);
+    expect(r.v1.calls).toEqual([]);
+    expect(await listOf(db, r.event.id)).toEqual([]);
+  });
+
+  it("can be set by a later window's Start only while the event has none and no alliance row (D160)", async () => {
     const r = await newRound(db);
 
     const second = await runSnapshot(r.event.id, "before", depsOf(db, r), { window: 2 });
-    const sample = await runSample(r.event.id, later(15), depsOf(db, r));
 
-    expect([second.status, sample.status]).toEqual(["failed", "failed"]);
+    expect(second.status).toBe("complete");
+    expect(await listOf(db, r.event.id)).toEqual(ROUND_IDS);
+    await setTracked(db, "2026-11-07", NEWER);
+    r.clock.now = later(60);
+    await runSnapshot(r.event.id, "before", depsOf(db, r), { window: 3 });
+    expect(await listOf(db, r.event.id)).toEqual(ROUND_IDS);
+
+    // An older build could empty a list that was used: its rows may be of another one.
+    await db.update(events).set({ allianceIds: [] }).where(eq(events.id, r.event.id));
+    r.v1.calls.length = 0;
+    const refused = await runSnapshot(r.event.id, "before", depsOf(db, r), { window: 4 });
+    expect(refused.status).toBe("failed");
     expect(r.v1.calls).toEqual([]);
     expect(await listOf(db, r.event.id)).toEqual([]);
   });

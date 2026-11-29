@@ -17,6 +17,7 @@ import { LIVE_DURING_ID } from "@/app/_ui/LiveProgress";
 import { PulseLegend } from "@/app/_ui/LivePulse";
 import { requestClock, requestCopy, requestLocale } from "@/app/_ui/locale";
 import { drillHref } from "@/app/_ui/member-views";
+import { MissingWindows } from "@/app/_ui/MissingWindows";
 import { sharedEventAllianceLabels } from "@/app/_ui/public-reads";
 import { PulseSplit } from "@/app/_ui/PulseSplit";
 import {
@@ -323,6 +324,7 @@ export default async function FightClockPage({
             <PulseLegend pulse={clocks.flatMap((c) => c.slots)} copy={copy} />
           </div>
         )}
+        <MissingWindows events={events} clock={clock} copy={copy} />
         <Strips events={events} columns={columns} v={v} />
       </main>
       <SiteFooter copy={copy} />

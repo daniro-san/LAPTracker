@@ -19,6 +19,7 @@ import { boardCard, cardText } from "@/app/_ui/link-card-facts";
 import { notFoundTitle, requestClock, requestCopy, requestLocale } from "@/app/_ui/locale";
 import { HISTORY_FILTERS, matchesFilter, type HistoryFilter } from "@/app/_ui/member-history";
 import { HistoryCardView } from "@/app/_ui/MemberHistory";
+import { MissingWindows } from "@/app/_ui/MissingWindows";
 import { cardPreview } from "@/app/_ui/preview";
 import { sharedEventAllianceIds, sharedEvents, sharedRead } from "@/app/_ui/public-reads";
 import { SiteFooter } from "@/app/_ui/SiteFooter";
@@ -244,6 +245,22 @@ function Pager({
   );
 }
 
+type CardProps = Parameters<typeof HistoryCardView>[0];
+
+/** The page's cards, newest first. */
+function Cards({
+  entries,
+  ...card
+}: { entries: readonly CardProps["entry"][] } & Omit<CardProps, "entry">) {
+  return (
+    <ul>
+      {entries.map((e) => (
+        <HistoryCardView key={e.at.toISOString()} entry={e} {...card} />
+      ))}
+    </ul>
+  );
+}
+
 export default async function MemberHistoryPage({
   params,
   searchParams,
@@ -295,21 +312,15 @@ export default async function MemberHistoryPage({
             <Filters unionId={unionId} show={show} copy={copy} />
           </>
         )}
+        <MissingWindows
+          events={events.filter((x) => history.entries.some((e) => e.event?.id === x.id))}
+          clock={clock}
+          copy={copy}
+        />
         {history.entries.length === 0 ? (
           <EmptyState>{none ? copy.alliances.noRoster : copy.history.none}</EmptyState>
         ) : (
-          <ul>
-            {history.entries.map((e) => (
-              <HistoryCardView
-                key={e.at.toISOString()}
-                unionId={unionId}
-                entry={e}
-                filter={show}
-                clock={clock}
-                copy={copy}
-              />
-            ))}
-          </ul>
+          <Cards {...{ entries: history.entries, unionId, filter: show, clock, copy }} />
         )}
         <Pager
           unionId={unionId}

@@ -15,6 +15,7 @@ import { rangeOf } from "@/app/_ui/growth";
 import { GrowthCard } from "@/app/_ui/GrowthCard";
 import { cardText, playerCard } from "@/app/_ui/link-card-facts";
 import { notFoundTitle, requestClock, requestCopy, requestLocale } from "@/app/_ui/locale";
+import { MissingWindows } from "@/app/_ui/MissingWindows";
 import { AllianceBadge, PlayerAvatar } from "@/app/_ui/Pictures";
 import { PlayerAcrossEvents } from "@/app/_ui/PlayerAcrossEvents";
 import { PlayerDays } from "@/app/_ui/PlayerDays";
@@ -153,7 +154,7 @@ async function throughOf(
 
 /** The History tab: the timelines and name history, day by day and the across-events view. */
 function History({
-  data: { history, progress },
+  data: { history, progress, events },
   before,
   through,
   clock,
@@ -175,6 +176,11 @@ function History({
       <div className="mt-3">
         <Legend copy={copy} />
       </div>
+      <MissingWindows
+        events={events.filter((e) => history.rows.some((r) => r.eventId === e.id))}
+        clock={clock}
+        copy={copy}
+      />
       <Timelines history={history} clock={clock} copy={copy} />
       <PlayerDays
         uid={history.uid}

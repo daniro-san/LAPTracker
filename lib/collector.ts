@@ -286,15 +286,11 @@ export async function runSnapshot(
   options: { force?: boolean; stale?: boolean | undefined; window?: number } = {},
 ): Promise<RunSummary> {
   const { force = false, stale, window = 1 } = options;
-  const snapshotId = await claim(deps, eventId, phase, { force, stale, window });
+  const windows = await deps.repo.eventWindows(eventId);
+  const snapshotId = await claim(deps, eventId, phase, { force, stale, window, windows });
   const run = newRun(deps, eventId, snapshotId, false);
-  run.laterReads = await laterReadsOf(deps, eventId, window);
+  run.laterReads = laterWindowReads(windows, window, deps.now());
   return collectRun(run, await allianceIds(deps, eventId, phase, window), phase);
-}
-
-/** The event's later windows' reads still due this UTC day (D160); 0 for a one-window event. */
-async function laterReadsOf(deps: Deps, eventId: number, window: number): Promise<number> {
-  return laterWindowReads(await deps.repo.eventWindows(eventId), window, deps.now());
 }
 
 /** Collect the event's sample at `slotAt` (D69): a phase's /v1 path, the sample's budget rule, no ranks
@@ -309,7 +305,7 @@ export async function runSample(
   const snapshotId = await deps.repo.startSample(eventId, slotAt, deps.now(), window);
   if (snapshotId === null) throw new RunRefusedError("taken");
   const run = newRun(deps, eventId, snapshotId, true);
-  run.laterReads = await laterReadsOf(deps, eventId, window);
+  run.laterReads = laterWindowReads(await deps.repo.eventWindows(eventId), window, deps.now());
   // INVARIANT budget.samples-yield-to-after, with the opponent's End reads in the After's reserve (D152).
   run.opponentDue = await opponentEndsDue(deps, eventId);
   return collectRun(run, await allianceIds(deps, eventId, "sample"), "sample");

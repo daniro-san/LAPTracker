@@ -489,6 +489,8 @@ export const fr = {
     start: "Début",
     end: "Fin",
     endAfter: "après {time}",
+    windowsMissing:
+      "La fenêtre {n} n’a pas de Début ou de Fin utilisable. Ces chiffres ne couvrent pas tout l’événement.",
   },
   upstream: {
     title: "Données du jeu en retard",

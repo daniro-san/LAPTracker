@@ -486,6 +486,8 @@ export const idID = {
     start: "Awal",
     end: "Akhir",
     endAfter: "setelah {time}",
+    windowsMissing:
+      "Jendela {n} tidak punya Awal atau Akhir yang bisa dipakai. Angka ini tidak mencakup seluruh event.",
   },
   upstream: {
     title: "Data game tertunda",

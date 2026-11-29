@@ -485,6 +485,8 @@ export const de = {
     start: "Beginn",
     end: "Ende",
     endAfter: "nach {time}",
+    windowsMissing:
+      "Event-Fenster {n} hat keinen brauchbaren Beginn oder kein brauchbares Ende. Diese Zahlen gelten nicht für das ganze Event.",
   },
   upstream: {
     title: "Spieldaten verzögert",

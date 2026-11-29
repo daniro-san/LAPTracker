@@ -473,6 +473,8 @@ export const ja = {
     start: "開始",
     end: "終了",
     endAfter: "{time} 以降",
+    windowsMissing:
+      "区間{n}には使える開始または終了の記録がありません。この数字はイベント全体のものではありません。",
   },
   upstream: {
     title: "ゲームデータが遅れています",

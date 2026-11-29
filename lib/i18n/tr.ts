@@ -483,6 +483,8 @@ export const tr = {
     start: "Başlangıç",
     end: "Bitiş",
     endAfter: "{time} sonrası",
+    windowsMissing:
+      "Pencere {n} için kullanılabilir Başlangıç veya Bitiş yok. Bu sayılar etkinliğin tamamını kapsamaz.",
   },
   upstream: {
     title: "Oyun verileri gecikiyor",

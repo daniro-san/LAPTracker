@@ -1,7 +1,7 @@
 // Read models for GET /api/events and /api/events/[id]. Columns are listed one by one: raw_json and
 // member rows are never selected, so no blocked roster key (plan §12.1) can reach a response.
 // Test events (rehearsals) are not public (plan Phase 6): /admin reads them elsewhere.
-import { and, asc, desc, eq, inArray, isNull, lt, ne } from "drizzle-orm";
+import { and, asc, desc, eq, exists, gt, inArray, isNull, lt, ne, sql } from "drizzle-orm";
 
 import { runAbandoned } from "../compute";
 import type { Db } from "../db";
@@ -53,6 +53,60 @@ export async function eventBetweenIds(db: Db, eventId: number): Promise<{ id: nu
   return betweenWindowIds(rows).map((id) => ({ id }));
 }
 
+/**
+ * Per event with several windows (D160 amendment, 2026-11-28c): the windows before its newest one that lack a
+ * Start or an End with at least one alliance read, so a page never takes the windows that were read for the
+ * whole event. None for a one-window event, which costs no second statement on its own page. `eventId`: only
+ * that event.
+ */
+export async function missingWindows(db: Db, eventId?: number): Promise<Map<number, number[]>> {
+  const later = db
+    .select({ id: snapshots.eventId })
+    .from(snapshots)
+    .where(gt(snapshots.windowN, 1));
+  const usable = db
+    .select({ one: allianceSnapshots.id })
+    .from(allianceSnapshots)
+    .where(
+      and(
+        eq(allianceSnapshots.snapshotId, snapshots.id),
+        eq(allianceSnapshots.isFresh, true),
+        isNull(allianceSnapshots.error),
+      ),
+    );
+  const rows = await db
+    .select({
+      eventId: snapshots.eventId,
+      window: snapshots.windowN,
+      phase: snapshots.phase,
+      read: sql<boolean>`${snapshots.status} <> 'running' and ${exists(usable)}`,
+    })
+    .from(snapshots)
+    .where(
+      and(
+        eventId === undefined ? inArray(snapshots.eventId, later) : eq(snapshots.eventId, eventId),
+        ne(snapshots.phase, "sample"),
+      ),
+    );
+  const out = new Map<number, number[]>();
+  for (const id of new Set(rows.map((r) => r.eventId))) {
+    const own = rows.filter((r) => r.eventId === id);
+    const has = (window: number, phase: string) =>
+      own.some((r) => r.window === window && r.phase === phase && r.read);
+    const earlier = Array.from(
+      { length: Math.max(...own.map((r) => r.window)) - 1 },
+      (_, i) => i + 1,
+    );
+    const gaps = earlier.filter((n) => !has(n, "before") || !has(n, "after"));
+    if (gaps.length > 0) out.set(id, gaps);
+  }
+  return out;
+}
+
+/** An event's `missingWindows` as a field; left out when it has none, so every other event reads as before. */
+const withMissing = (windows: number[] | undefined): { missingWindows?: number[] } =>
+  windows ? { missingWindows: windows } : {};
+
 const snapshotColumns = {
   id: snapshots.id,
   eventId: snapshots.eventId,
@@ -89,9 +143,11 @@ export async function listEvents(db: Db) {
           ),
         )
     : [];
+  const missing = await missingWindows(db);
   return rows.map((e) => ({
     ...e,
     snapshots: phases.filter((s) => s.eventId === e.id).map(({ eventId: _, ...s }) => s),
+    ...withMissing(missing.get(e.id)),
   }));
 }
 
@@ -207,6 +263,8 @@ export async function getEventDetail(db: Db, eventId: number) {
     ...(betweenIds.length > 0 && {
       between: betweenIds.map((id) => ({ id, alliances: alliancesOf(id) })),
     }),
+    ...(read.some((r) => r.window > 1) &&
+      withMissing((await missingWindows(db, eventId)).get(eventId))),
   };
 }
 

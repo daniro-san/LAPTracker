@@ -155,6 +155,8 @@ export interface PublicContext {
   image?: boolean;
   /** The After's members-with-kills-gained lists (#271); null or left out when the event has none. */
   turnout?: TurnoutLists | null;
+  /** The event's windows with no usable Start or End (D160); none or left out for most events. */
+  missingWindows?: readonly number[] | undefined;
 }
 
 const MOVERS = 3;
@@ -204,6 +206,10 @@ function turnoutLine(ctx: PublicContext): string[] {
   ];
 }
 
+/** The windows with no usable Start or End, or nothing (D160): the End is then not the whole event's. */
+const missingLine = (windows: readonly number[] = []): string[] =>
+  windows.length > 0 ? [fill(copy.discord.public.windowsMissing, { n: windows.join(", ") })] : [];
+
 /** The public message: the status chip as the title, counts, the next update or the top gains. */
 export function publicSnapshotMessage(summary: RunSummary, ctx: PublicContext): PublicMessage {
   const t = copy.discord.public;
@@ -213,6 +219,7 @@ export function publicSnapshotMessage(summary: RunSummary, ctx: PublicContext): 
   const lines: string[] = ctx.roundName
     ? [fill(t.manual, { name: escapeDiscord(ctx.roundName) })]
     : [];
+  lines.push(...missingLine(ctx.missingWindows));
   if (ctx.beforeAt) lines.push(fill(t.start, { time: ctx.clock.at(ctx.beforeAt) }));
   if (summary.status !== "failed" && ctx.alliances) {
     const bad = ctx.alliances.filter((a) => !usable(a));

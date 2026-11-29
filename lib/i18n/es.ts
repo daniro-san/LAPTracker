@@ -484,6 +484,8 @@ export const es = {
     start: "Inicio",
     end: "Fin",
     endAfter: "después de {time}",
+    windowsMissing:
+      "La ventana {n} no tiene un Inicio o un Fin utilizable. Estas cifras no cubren todo el evento.",
   },
   upstream: {
     title: "Datos del juego con retraso",

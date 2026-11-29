@@ -94,8 +94,9 @@ export interface SnapshotResult {
 
 export interface Repo {
   getEvent(eventId: number): Promise<EventRow | null>;
-  /** Sets the event's alliance list only while it is empty (issue 951); returns the list it has. */
-  setFirstAllianceIds(eventId: number, ids: number[]): Promise<number[]>;
+  /** Sets the event's alliance list only while it is empty (issue 951), and for a later window also only
+   * while the event has no alliance row; returns the list it has. */
+  setFirstAllianceIds(eventId: number, ids: number[], window?: number): Promise<number[]>;
   /** The event's windows in order (D160); empty when it has no window rows (one window). */
   eventWindows(eventId: number): Promise<EventWindow[]>;
   /** The Before or After of the event's window `window` (D160; 1 when left out). */
@@ -148,7 +149,7 @@ export type { OpponentInfo, OpponentRead, OpponentWrite };
 export function createRepo(db: Db): Repo {
   return {
     getEvent: (id) => getEvent(db, id),
-    setFirstAllianceIds: (id, ids) => setFirstAllianceIds(db, id, ids),
+    setFirstAllianceIds: (id, ids, window) => setFirstAllianceIds(db, id, ids, window),
     eventWindows: (eventId) => listEventWindows(db, eventId),
     findSnapshot: (eventId, phase, window) => findSnapshot(db, eventId, phase, window),
     startSnapshot: (eventId, phase, startedAt, expected, window) =>

@@ -170,6 +170,7 @@ async function notifyPublic(db: Db, s: Shared, ctx: Pick<AppContext, "env" | "fe
       beforeAt,
       image: image !== null,
       turnout,
+      missingWindows: detail?.missingWindows,
     }),
     event.discordPublicMessageId,
     image,

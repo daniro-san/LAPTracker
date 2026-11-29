@@ -33,6 +33,7 @@ import { LiveSections, LiveStrip } from "./LiveProgress";
 import type { PulseDrill } from "./LivePulse";
 import { requestClock, requestCopy, requestLocale } from "./locale";
 import { Matchup } from "./Matchup";
+import { MissingWindows } from "./MissingWindows";
 import { allianceScope, memberScope } from "./mover-lists";
 import { Movers } from "./Movers";
 import { MyAllianceJump } from "./MyAlliance";
@@ -261,6 +262,7 @@ export async function EventView({ events, homeId, drill, belowMovers, ...page }:
       <main id="main" className="scroll-mt-20 mx-auto max-w-[960px] px-4 py-4 sm:px-6">
         <TitleBand copy={copy} />
         <EventHead detail={detail} events={events} clock={clock} copy={copy} />
+        <MissingWindows events={events.filter((e) => e.id === detail.id)} copy={copy} />
         {progress && <LiveStrip {...liveProps} progress={progress} />}
         <TopStatus
           detail={detail}

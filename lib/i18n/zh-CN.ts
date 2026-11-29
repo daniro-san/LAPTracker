@@ -446,6 +446,7 @@ export const zhCN = {
     start: "开始",
     end: "结束",
     endAfter: "{time} 之后",
+    windowsMissing: "时段 {n} 没有可用的开始或结束读数。这些数据不代表整个活动。",
   },
   upstream: {
     title: "游戏数据延迟",

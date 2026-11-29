@@ -120,6 +120,8 @@ export const adminCopy = {
       "{mark} {phase} {status}. API calls used: {calls}. Stale: {stale}. Failed: {failed}. Snapshot {id}.",
     refusals: {
       snapshot_running: "A run is already in progress.",
+      window_over:
+        "Window 1 has no End, and window 2 has begun. An End taken now would also count window 2's kills, so none was taken. Window 1 stays without an End, and the pages say so. Nothing else changed.",
       event_started:
         "The event has started: a before snapshot read now would count the event's own kills.",
       event_not_found: "That manual event no longer exists.",

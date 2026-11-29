@@ -300,6 +300,9 @@ export const en = {
     end: "End",
     /** The End's side of the capture window while the event runs: `END after 16:31 server time`. */
     endAfter: "after {time}",
+    /** An event with several windows that lacks one's Start or End (D160). {n}: the windows, "1" or "1, 2". */
+    windowsMissing:
+      "Window {n} has no usable Start or End. These figures do not cover the whole event.",
   },
   /** The banner shown while the game's data service does not answer (docs/decisions/D27). */
   upstream: {

@@ -2,10 +2,10 @@
 // the env when the tick creates the row, rehearsals from the moment they are created (plan §3.1). Since D160
 // an event has 1 to 4 windows (event_windows), each with its own Before, After and samples; before_at is
 // window 1's Before and after_at the last window's After.
-import { and, asc, eq, gt, isNull, lt, lte, or, sql } from "drizzle-orm";
+import { and, asc, eq, gt, isNull, lt, lte, notExists, or, sql } from "drizzle-orm";
 
 import type { Db } from "../db";
-import { events, eventWindows, snapshots } from "../schema";
+import { allianceSnapshots, events, eventWindows, snapshots } from "../schema";
 import type { EventRow, Phase } from "./index";
 import { findSnapshot, phaseSnapshot } from "./snapshots";
 
@@ -22,16 +22,32 @@ export async function getEvent(db: Db, eventId: number): Promise<EventRow | null
 /**
  * The event's alliance list, set to `ids` only while it is empty. INVARIANT event.list-written-once (issue
  * 951): one conditional statement, so of two Starts only one sets it and both get the list that was set.
+ * A later window's Before (`window` > 1) sets it only while the event has no alliance row either: a row may
+ * have used a list that the build before #955 then emptied, so it is never guessed again.
  */
 export async function setFirstAllianceIds(
   db: Db,
   eventId: number,
   ids: number[],
+  window = 1,
 ): Promise<number[]> {
+  const unread = notExists(
+    db
+      .select({ one: allianceSnapshots.id })
+      .from(allianceSnapshots)
+      .innerJoin(snapshots, eq(snapshots.id, allianceSnapshots.snapshotId))
+      .where(eq(snapshots.eventId, eventId)),
+  );
   const [set] = await db
     .update(events)
     .set({ allianceIds: ids })
-    .where(and(eq(events.id, eventId), eq(sql`cardinality(${events.allianceIds})`, 0)))
+    .where(
+      and(
+        eq(events.id, eventId),
+        eq(sql`cardinality(${events.allianceIds})`, 0),
+        window > 1 ? unread : undefined,
+      ),
+    )
     .returning({ ids: events.allianceIds });
   return set?.ids ?? (await getEvent(db, eventId))?.allianceIds ?? [];
 }

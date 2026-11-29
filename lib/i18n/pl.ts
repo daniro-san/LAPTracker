@@ -484,6 +484,8 @@ export const pl = {
     start: "Początek",
     end: "Koniec",
     endAfter: "po {time}",
+    windowsMissing:
+      "Okno {n} nie ma użytecznego Początku lub Końca. Te liczby nie obejmują całego wydarzenia.",
   },
   upstream: {
     title: "Dane gry są opóźnione",

@@ -483,6 +483,8 @@ export const nl = {
     start: "Begin",
     end: "Einde",
     endAfter: "na {time}",
+    windowsMissing:
+      "Venster {n} heeft geen bruikbaar Begin of Einde. Deze cijfers gaan niet over het hele event.",
   },
   upstream: {
     title: "Spelgegevens vertraagd",

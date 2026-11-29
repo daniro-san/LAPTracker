@@ -48,6 +48,9 @@ export interface NeedsInput {
   tick: { last: Date | null; lastText: string | null };
   /** Today's daily read failed, partly failed or stuck, and Retry is offered (`dailyView`). */
   dailyRetry: boolean;
+  /** The last two weeks' events that lack a window's Start or End (D160 amendment, 2026-11-28c): each event's
+   * newest run page is under Runs. */
+  windowGaps: readonly { event: string; windows: readonly number[] }[];
   /** Access requests with no answer yet. */
   requests: number;
   /** app_errors rows in the last 24 h. */
@@ -105,6 +108,14 @@ export function needsYou(input: NeedsInput): NeedRow[] {
   const needs: Need[] = [
     ["need-tick", "#status", t.tick, tickState(input)],
     ["need-daily", "#run", t.daily, input.dailyRetry ? t.retry : null],
+    [
+      "need-windows",
+      "/admin/runs?show=events",
+      t.windows,
+      input.windowGaps
+        .map((g) => fill(t.windowsMissing, { event: g.event, window: g.windows.join(", ") }))
+        .join(" · ") || null,
+    ],
     ["need-requests", "#new-alliances", t.requests, counted(input.requests, t.waiting)],
     ["need-errors", "/admin/errors", t.errors, counted(input.errors24h, t.errors24h)],
     // Linked to the newest failure's run log, which holds the failed job's line (issue 507).

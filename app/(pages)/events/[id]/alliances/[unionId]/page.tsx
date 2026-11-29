@@ -20,6 +20,7 @@ import { Leadership } from "@/app/_ui/Leadership";
 import { allianceCard, cardText } from "@/app/_ui/link-card-facts";
 import { notFoundTitle, requestClock, requestCopy, requestLocale } from "@/app/_ui/locale";
 import { leadership, viewsOf } from "@/app/_ui/member-views";
+import { MissingWindows } from "@/app/_ui/MissingWindows";
 import { memberScope } from "@/app/_ui/mover-lists";
 import { Movers } from "@/app/_ui/Movers";
 import { MyAllianceToggle } from "@/app/_ui/MyAlliance";
@@ -242,6 +243,36 @@ function crumbsFor(data: Loaded, eventId: number, label: string, clock: Clock, c
   ];
 }
 
+/** When this event was read, and which of its windows, or of the past events listed below, were not (D160). */
+function WindowStatus({
+  data: { phases, events, history },
+  eventId,
+  clock,
+  copy,
+}: {
+  data: Loaded;
+  eventId: number;
+  clock: Clock;
+  copy: Dictionary;
+}) {
+  return (
+    <>
+      <CaptureWindow
+        before={phases.find((s) => s.phase === "before")}
+        after={phases.find((s) => s.phase === "after")}
+        now={new Date()}
+        clock={clock}
+        copy={copy}
+      />
+      <MissingWindows
+        events={events.filter((e) => e.id === eventId || history.some((h) => h.eventId === e.id))}
+        clock={clock}
+        copy={copy}
+      />
+    </>
+  );
+}
+
 export default async function AlliancePage({ params, searchParams }: Props) {
   const ids = await idsOf(params);
   if (!ids) notFound();
@@ -253,8 +284,7 @@ export default async function AlliancePage({ params, searchParams }: Props) {
     requestLocale(),
   ]);
   if (!data) notFound();
-  const { detail, events, homeId, history, names, ledger, statement, phases, movers, change } =
-    data;
+  const { detail, events, homeId, history, names, ledger, statement, movers, change } = data;
   const now = detail.after ?? detail.before;
   const label = allianceLabel(now?.tag ?? String(unionId), now?.name ?? null);
   const canDelta = canChange(detail);
@@ -289,13 +319,7 @@ export default async function AlliancePage({ params, searchParams }: Props) {
             <AllianceLinks unionId={unionId} copy={copy} />
           </div>
         </div>
-        <CaptureWindow
-          before={phases.find((s) => s.phase === "before")}
-          after={phases.find((s) => s.phase === "after")}
-          now={new Date()}
-          clock={clock}
-          copy={copy}
-        />
+        <WindowStatus {...{ data, eventId, clock, copy }} />
         <Legend
           memberMark={showsMemberMark(metrics, history)}
           split={metrics.some((m) => m.split)}

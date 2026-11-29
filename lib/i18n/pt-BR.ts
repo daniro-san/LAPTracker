@@ -480,6 +480,8 @@ export const ptBR = {
     start: "Início",
     end: "Fim",
     endAfter: "após {time}",
+    windowsMissing:
+      "A janela {n} não tem Início ou Fim utilizável. Estes números não cobrem o evento inteiro.",
   },
   upstream: {
     title: "Dados do jogo atrasados",

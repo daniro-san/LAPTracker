@@ -11,6 +11,7 @@ const quiet: NeedsInput = {
   now: NOW,
   tick: { last: at("2026-11-22T09:07:00Z"), lastText: "Sun, 22/11/2026, 07:07 server time" },
   dailyRetry: false,
+  windowGaps: [],
   requests: 0,
   errors24h: 0,
   cleanups: [],
@@ -51,6 +52,19 @@ describe("Needs you (issue 585, F11)", () => {
     ]);
     // Everything but the standing to-dos is in yarn.
     expect(rows.filter((r) => !r.attention).map((r) => r.label)).toEqual(["Your to-dos"]);
+  });
+
+  it("names each event that lacks a window's Start or End, so it stays after /admin's target moves on (D160)", () => {
+    const rows = needsYou({
+      ...quiet,
+      windowGaps: [{ event: "Origin of Chaos 2026-12-05", windows: [1] }],
+    });
+    expect(rows.map((r) => [r.state, r.href])).toEqual([
+      [
+        "Origin of Chaos 2026-12-05: window 1 has no usable Start or End",
+        "/admin/runs?show=events",
+      ],
+    ]);
   });
 
   it("lists only what waits, and nothing when nothing does", () => {
