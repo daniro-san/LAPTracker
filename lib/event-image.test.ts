@@ -100,6 +100,15 @@ describe("the event picture (D58)", () => {
       // Section 36 + 4 rows of 35 + the concentration line 35, drawn at 2×.
       expect(await height(input({ turnout }))).toBe((without ?? 0) + 2 * 211);
       expect(await height(input({ turnout: null }))).toBe(without);
+      // Several windows (D15): a 22 px label over the turnout and over the kills gains.
+      const alliances = AFTER.map((a) => ({ ...a, totalKills: (a.totalKills ?? 0) + 9 }));
+      const gains = await height(input({ alliances }));
+      const labelled = {
+        alliances,
+        several: true,
+        turnout: { ...turnout, several: true as const },
+      };
+      expect(await height(input(labelled))).toBe((gains ?? 0) + 2 * (211 + 2 * 22));
       const before = input({ phase: "before", alliances: BEFORE, before: [], beforeAt: null });
       expect(await height({ ...before, turnout })).toBe(await height(before));
     },

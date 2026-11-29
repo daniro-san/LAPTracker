@@ -76,6 +76,7 @@ export const itIT = {
     livePulseHelp: "Kills guadagnate dai membri di {n} alleanze ogni {min} minuti",
     liveBusiest: "I {span} minuti più intensi finora: {from}–{to} · {share} dei Kills",
     liveBusiestDone: "I {span} minuti più intensi: {from}–{to} · {share} dei Kills",
+    noTotal: "Alleanze con numeri mancanti o sconosciuti, non conteggiate qui: {list}",
     liveNoUpdate: "Nessun aggiornamento dal gioco",
     liveNoReading: "Nessuna lettura",
     liveInterval: "Intervallo",
@@ -130,6 +131,8 @@ export const itIT = {
     carriedTotal: "Tutte le {n} alleanze: {kills} Kills guadagnate, {might} di Might a Inizio",
     carriedGapKey:
       "Barra: quota Kills meno quota Might, in punti percentuali. A destra dello 0: la quota Kills è più alta.",
+    carriedWindows:
+      "La quota Kills non viene mostrata per gli eventi con più finestre, perché tra l’una e l’altra i membri possono cambiare alleanza.",
     carriedShares: "Might {might} · Kills {kills}",
     carriedTurnout: "{share} con Kills",
     carriedSpread: "{low}–{high} su {n} eventi",
@@ -175,7 +178,7 @@ export const itIT = {
     missing: "Questa alleanza non ha una lettura alle {time}.",
     nearest: "Usa {time}, la lettura più vicina",
     windows:
-      "Questo intervallo copre {n} finestre dell’evento; il tempo tra l’una e l’altra non viene conteggiato.",
+      "Le variazioni di Might e Kills durante l’evento contano solo all’interno delle finestre dell’evento. Le Kills sconosciute non vengono conteggiate, quindi i totali possono essere incompleti.",
     gap: "Manca una lettura tra le finestre di questo evento per questa alleanza, quindi questo intervallo non ha numeri.",
     search: "Cerca membri",
     searchAction: "Cerca",
@@ -184,6 +187,7 @@ export const itIT = {
     previous: "Precedente",
     next: "Successiva",
     notCounted: "{n} non conteggiati: sono usciti o entrati tra le due letture.",
+    left: "Non conteggiati",
     allFights:
       "Le Kills guadagnate contano ogni combattimento nell’intervallo scelto, in attacco o in difesa, anche dopo l’ora dell’evento stesso.",
     presets: "Intervalli rapidi",

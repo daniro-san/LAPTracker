@@ -158,6 +158,8 @@ export interface PublicContext {
   turnout?: TurnoutLists | null;
   /** The event's windows that are missing or incomplete (D160); none or left out for most events. */
   gaps?: WindowGaps | undefined;
+  /** The event has several windows: the message says what its turnout and gains count (D15). */
+  several?: boolean | undefined;
 }
 
 const MOVERS = 3;
@@ -212,6 +214,15 @@ const gapLines = ({ missingWindows: lost, partialWindows }: WindowGaps = {}): st
   ...(lost ? [fill(copy.discord.public.windowsMissing, { n: lost.join(", ") })] : []),
   ...(partialWindows ?? []).map((n) => fill(copy.discord.public.windowsPartial, { n })),
 ];
+/** The turnout and, without a picture, the top gains, with what they count when the event has several
+ * windows (D15). */
+function gainLines(ctx: PublicContext): string[] {
+  const t = copy.discord.public;
+  const lines = turnoutLine(ctx);
+  if (ctx.before && !ctx.image)
+    lines.push(...moverBlock(ctx, t.might, "power"), ...moverBlock(ctx, t.kills, "kills"));
+  return ctx.several && lines.length > 0 ? [...lines, copy.killsRange.windows] : lines;
+}
 
 /** The public message: the status chip as the title, counts, the next update or the top gains. */
 export function publicSnapshotMessage(summary: RunSummary, ctx: PublicContext): PublicMessage {
@@ -232,9 +243,7 @@ export function publicSnapshotMessage(summary: RunSummary, ctx: PublicContext): 
     if (bad.length > 0) {
       lines.push(fill(t.stale, { n: bad.length, list: bad.map(allianceLabel).join(", ") }));
     }
-    lines.push(...turnoutLine(ctx));
-    if (ctx.before && !ctx.image)
-      lines.push(...moverBlock(ctx, t.might, "power"), ...moverBlock(ctx, t.kills, "kills"));
+    lines.push(...gainLines(ctx));
   }
   if (ctx.nextAt) lines.push(fill(copy.status.next, { time: ctx.clock.at(ctx.nextAt) }));
   return {

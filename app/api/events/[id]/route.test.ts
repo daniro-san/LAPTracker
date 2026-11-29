@@ -168,7 +168,7 @@ describe("GET /api/events/[id]", () => {
 
     const body = (await (await get(id)).json()) as { event: Record<string, unknown> };
 
-    expect(body.event).not.toHaveProperty("between");
+    for (const key of ["between", "several"]) expect(body.event).not.toHaveProperty(key);
     expect((body.event.snapshots as unknown[]).length).toBe(2);
     const served = JSON.stringify(body);
     for (const key of ["powerBoard", "killsBoard", "source", "cached"])

@@ -76,6 +76,7 @@ export const de = {
     livePulseHelp: "Von den Mitgliedern von {n} Allianzen gewonnene Kills in jeweils {min} Minuten",
     liveBusiest: "Aktivste {span} Minuten bisher: {from}–{to} · {share} aller Kills",
     liveBusiestDone: "Aktivste {span} Minuten: {from}–{to} · {share} aller Kills",
+    noTotal: "Allianzen mit fehlenden oder unbekannten Zahlen, hier nicht gezählt: {list}",
     liveNoUpdate: "Kein Update vom Spiel",
     liveNoReading: "Keine Messung",
     liveInterval: "Intervall",
@@ -130,6 +131,8 @@ export const de = {
     carriedTotal: "Alle {n} Allianzen: {kills} Kills gewonnen, {might} Might bei Beginn",
     carriedGapKey:
       "Balken: Kills-Anteil minus Might-Anteil, in Prozentpunkten. Rechts von 0 ist der Kills-Anteil höher.",
+    carriedWindows:
+      "Der Kills-Anteil wird bei Events mit mehreren Event-Fenstern nicht angezeigt, weil Members dazwischen die Allianz wechseln können.",
     carriedShares: "Might {might} · Kills {kills}",
     carriedTurnout: "{share} mit gewonnenen Kills",
     carriedSpread: "{low}–{high} über {n} Events",
@@ -173,6 +176,7 @@ export const de = {
     unpaired: "Nicht in beiden Messungen",
     notCounted:
       "{n} nicht gezählt: Sie sind zwischen den beiden Messungen beigetreten oder ausgetreten.",
+    left: "Nicht gezählt",
     allFights:
       "Gewonnene Kills zählen jeden Kampf im gewählten Bereich, im Angriff oder in der Verteidigung, auch nach der eigenen Zeit des Events.",
     presets: "Schnellauswahl",
@@ -187,7 +191,8 @@ export const de = {
     unread: "Allianzen ohne Messung zu dieser Zeit",
     missing: "Diese Allianz hat um {time} keine Messung.",
     nearest: "Auf {time} wechseln, die nächste Messung",
-    windows: "Dieser Bereich umfasst {n} Event-Fenster; die Zeit dazwischen wird nicht gezählt.",
+    windows:
+      "Änderungen bei Might und Kills während des Events zählen nur innerhalb der Event-Fenster. Unbekannte Kills werden nicht gezählt, daher können die Summen unvollständig sein.",
     gap: "Für diese Allianz fehlt eine Messung zwischen den Event-Fenstern, daher hat dieser Bereich keine Zahlen.",
     search: "Members suchen",
     searchAction: "Suchen",

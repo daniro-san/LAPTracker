@@ -3,7 +3,7 @@
 import { KillsMark } from "./brand/components/MoverMarks";
 import { copy } from "./copy";
 import { shareText } from "./discord-format";
-import { Colors, label, ROW, Section, SECTION, u } from "./event-image-parts";
+import { Colors, KNOWN, KnownKills, label, ROW, Section, SECTION, u } from "./event-image-parts";
 import type { AllianceTurnout, TurnoutLists } from "./queries";
 
 /** The bars: the first alliances by members with kills gained. */
@@ -55,9 +55,10 @@ export function turnoutBlock(lists: TurnoutLists, c: Colors) {
   const top = lists.withKills.slice(0, TURNOUT_ROWS);
   const parts = [
     <Section key="t" c={c} icon={KillsMark({})} color={c.yarn} text={t.turnout} />,
+    ...(lists.several ? [<KnownKills key="known" c={c} />] : []),
     ...top.map((a) => <TurnoutRow key={`t${a.unionId}`} c={c} t={a} />),
   ];
-  let height = SECTION + top.length * ROW;
+  let height = SECTION + (lists.several ? KNOWN : 0) + top.length * ROW;
   const lead = lists.topShare[0];
   if (lead) {
     const { tag, name } = label(lead);

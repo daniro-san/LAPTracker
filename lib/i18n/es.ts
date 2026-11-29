@@ -76,6 +76,7 @@ export const es = {
     livePulseHelp: "Kills ganados por los miembros de {n} alianzas en cada {min} minutos",
     liveBusiest: "Los {span} minutos más intensos hasta ahora: {from}–{to} · {share} de los Kills",
     liveBusiestDone: "Los {span} minutos más intensos: {from}–{to} · {share} de los Kills",
+    noTotal: "Alianzas con cifras que faltan o se desconocen, no contadas aquí: {list}",
     liveNoUpdate: "Sin actualización del juego",
     liveNoReading: "Sin lectura",
     liveInterval: "Intervalo",
@@ -129,6 +130,8 @@ export const es = {
     carriedTotal: "Todas las {n} alianzas: {kills} Kills ganados, {might} de Might al Inicio",
     carriedGapKey:
       "Barra: parte de Kills menos parte de Might, en puntos porcentuales. A la derecha de 0: la parte de Kills es mayor.",
+    carriedWindows:
+      "La parte de Kills no se muestra en eventos con varias ventanas, porque los miembros pueden cambiar de alianza entre ellas.",
     carriedShares: "Might {might} · Kills {kills}",
     carriedTurnout: "{share} con Kills",
     carriedSpread: "{low}–{high} en {n} eventos",
@@ -173,7 +176,8 @@ export const es = {
     unread: "Alianzas sin lectura a esa hora",
     missing: "Esta alianza no tiene lectura a las {time}.",
     nearest: "Usar {time}, la lectura más cercana",
-    windows: "Este rango abarca {n} ventanas del evento; el tiempo entre ellas no se cuenta.",
+    windows:
+      "Los cambios de Might y Kills durante el evento solo cuentan dentro de las ventanas del evento. Los Kills desconocidos no se cuentan, así que los totales pueden estar incompletos.",
     gap: "Falta una lectura entre las ventanas de este evento para esta alianza, así que este rango no tiene cifras.",
     search: "Buscar Members",
     searchAction: "Buscar",
@@ -182,6 +186,7 @@ export const es = {
     previous: "Anterior",
     next: "Siguiente",
     notCounted: "{n} no cuentan: salieron o entraron entre las dos lecturas.",
+    left: "No contados",
     allFights:
       "Los Kills ganados cuentan cada combate del tramo elegido, atacando o defendiendo, incluso después de la hora del evento.",
     presets: "Tramos rápidos",

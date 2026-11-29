@@ -1,7 +1,8 @@
 // "Day by day" on the player page (issue 773): each reading of the player (the daily update, an event's
 // Start or End) against the one before it, newest first, 14 a page: when and what was read, the alliance,
 // Might and Kills with their change, a rename, a move to another alliance, and the days with no reading
-// the change spans. Built from the same readings as the growth card, so the page has one history. The same
+// the change spans. A change that would read as the result of an event with several windows is not shown
+// when it can count the time between them (`spansWindows`, D160). Built from the same readings as the growth card, so the page has one history. The same
 // list at every width; the two figures sit side by side from 360 px.
 import { TextLink } from "@/lib/brand/components/TextLink";
 import type { Dictionary } from "@/lib/copy";
@@ -12,6 +13,7 @@ import { allianceLabel, type Clock } from "./format";
 import { Delta, Num } from "./Num";
 import { Kind } from "./PlayerProgress";
 import { LABEL } from "./StatTable";
+import { WindowsNote } from "./WindowsNote";
 
 const MUTED = "text-ink/70";
 const PAGE = 14;
@@ -19,7 +21,38 @@ const PAGE = 14;
 const tagOf = (a: { unionId: number; tag: string | null }) =>
   allianceLabel(a.tag ?? String(a.unionId), null);
 
-function Line({ step, clock, copy }: { step: ProgressStep; clock: Clock; copy: Dictionary }) {
+/**
+ * Whether the step's change would read as the result of an event with several windows (`several`: their ids)
+ * while it can count the time between them: it ends at that event's own End, or is a daily update compared
+ * with its Start. Another event's line keeps its change. The alliance's member history has the same rule
+ * (lib/queries/member-history.ts).
+ */
+export const spansWindows = (
+  { reading, previous }: ProgressStep,
+  several: ReadonlySet<number>,
+): boolean => {
+  const at = (r: ProgressStep["previous"], phase: "before" | "after") =>
+    r?.event?.phase === phase && several.has(r.event.id);
+  return (
+    previous !== null &&
+    (at(reading, "after") || (reading.event === null && at(previous, "before")))
+  );
+};
+
+/** `hidden`: the change is not shown (`spansWindows`); `note`: the windows note says why, under the totals. */
+function Line({
+  step,
+  hidden,
+  note,
+  clock,
+  copy,
+}: {
+  step: ProgressStep;
+  hidden: boolean;
+  note: boolean;
+  clock: Clock;
+  copy: Dictionary;
+}) {
   const { reading: r, previous: p } = step;
   const l = copy.ledger;
   const h = copy.history;
@@ -45,7 +78,7 @@ function Line({ step, clock, copy }: { step: ProgressStep; clock: Clock; copy: D
             <dd className="font-medium">
               <Num n={r[key]} />
             </dd>
-            {p && (
+            {p && !hidden && (
               <dd className="text-sm">
                 <Delta delta={step[key]} base={p[key]} stack />
               </dd>
@@ -53,6 +86,7 @@ function Line({ step, clock, copy }: { step: ProgressStep; clock: Clock; copy: D
           </div>
         ))}
       </dl>
+      <WindowsNote several={note} copy={copy} className="mt-1" />
       {step.movedFrom && (
         <p className="mt-1 text-sm">
           {fill(h.moved, { tag: tagOf(r), from: tagOf(step.movedFrom) })}
@@ -77,6 +111,7 @@ const href = (uid: number, before: Date | null) =>
 export function PlayerDays({
   uid,
   steps,
+  several,
   before,
   clock,
   copy,
@@ -84,6 +119,8 @@ export function PlayerDays({
   uid: number;
   /** Newest first (`progressSteps`). */
   steps: ProgressStep[];
+  /** The events with several windows. */
+  several: ReadonlySet<number>;
   /** The page's cursor: readings older than this; null for the newest page. */
   before: Date | null;
   clock: Clock;
@@ -93,6 +130,7 @@ export function PlayerDays({
   const h = copy.history;
   const rest = before ? steps.filter((s) => s.reading.at < before) : steps;
   const page = rest.slice(0, PAGE);
+  const hidden = page.map((s) => spansWindows(s, several));
   const older = rest.length > PAGE ? (page.at(-1)?.reading.at ?? null) : null;
   return (
     <section id="days" className="mt-8 scroll-mt-20">
@@ -102,10 +140,13 @@ export function PlayerDays({
         <p className={`text-sm ${MUTED}`}>{h.none}</p>
       ) : (
         <ul className="drawn-card px-3">
-          {page.map((s) => (
+          {page.map((s, i) => (
             <Line
               key={`${s.reading.at.getTime()}|${s.reading.unionId}`}
               step={s}
+              hidden={hidden[i] === true}
+              // Once for the lines of one event, which follow each other.
+              note={hidden[i] === true && hidden[i - 1] !== true}
               clock={clock}
               copy={copy}
             />

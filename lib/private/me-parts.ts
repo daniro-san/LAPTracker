@@ -4,7 +4,7 @@
 // a day with no read is "No reading" and never counts (D127); "none" is a read that lists them with nothing
 // that day. A day's quest points come from the week's running total (`questDay`, #739). The thanks for
 // their own kills gained in the last KvK (issue 793) sums the event's windows (D160).
-import { killsGain, windowedStart } from "../compute";
+import { killsGain, knownKills, windowedStart, type Measured } from "../compute";
 import { betweenSlots } from "../queries/windows";
 import type { OwnDay, OwnEventRead } from "../repo/me";
 import { KVK_MINUTE, raidOf } from "../shield-check";
@@ -148,7 +148,7 @@ export function recoveryLine(
 /**
  * "Thanks for the 1.2M kills you gained in KvK (Sat, Nov 21)." from the member's own reads of the last KvK
  * (`ownEventReads`): End − Start as the sum of the event's windows (D160, `windowedStart`), with the kills
- * gain rule (`killsGain`, D15). Null with no KvK, when the member is not in a fresh Start, End or read
+ * gain rule (D15: `killsGain`, or `knownKills` with several windows). Null with no KvK, when the member is not in a fresh Start, End or read
  * between windows (INVARIANT freshness.no-stale-delta), or when they gained none: never a zero or a fall.
  */
 export function killsThanks(
@@ -161,9 +161,11 @@ export function killsThanks(
   const [start, end] = [edge("before"), edge("after")];
   if (!event || !start?.isFresh || !end?.isFresh) return null;
   const between = event.reads.filter((r) => r.between).map((r) => ({ ...r, value: r }));
-  const from = windowedStart(start, betweenSlots(between, end.window));
+  const from = windowedStart<Measured>(start, betweenSlots(between, end.window));
   if (!from.isFresh) return null;
-  const gain = killsGain(from.totalKills, end.totalKills);
+  const gain = from.windowKills
+    ? (knownKills([...from.windowKills, end.totalKills]) ?? 0)
+    : killsGain(from.totalKills, end.totalKills);
   return gain > 0
     ? fill(t["me.kvk.thanks"], { kills: f.compact(gain), date: f.date(event.day) })
     : null;

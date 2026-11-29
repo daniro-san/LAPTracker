@@ -21,6 +21,7 @@ import {
   LIMIT,
   NEXT_DAY,
   ownRow,
+  pageHtml,
   type Phase,
   ran,
   READINGS,
@@ -201,5 +202,35 @@ describe("a run that was killed (D160)", () => {
       .where(ownRow("after", 2));
     for (const ms of [LIMIT, LIMIT + 1, LIMIT + RUN_STALE_AFTER_MS + 1, minutes(24 * 60)])
       expect(await gapsAt(c, later("15:15", ms))).toEqual({});
+  });
+
+  it("names a killed window 1 End with every row saved on the event page, and no figure counts the gap", async () => {
+    const c = await ran([]);
+    // Each known member's kills: +7 in window 1, +500 between the windows, +3 in window 2.
+    const added: Record<string, number> = { "02:00": 0, "02:45": 7, "14:15": 507, "15:15": 510 };
+    const good = c.ctx.v1.fetchAlliance;
+    for (const time of READINGS) {
+      c.ctx.v1.fetchAlliance = async (...args) => {
+        const a = await good(...args);
+        const members = a.members.map((m) => ({
+          ...m,
+          kills: m.kills === null ? null : m.kills + (added[time] as number),
+        }));
+        const known = members.filter((m) => m.kills !== null);
+        return { ...a, members, totalKills: known.reduce((t, m) => t + (m.kills as number), 0) };
+      };
+      await c.tickAt(time);
+    }
+    c.ctx.v1.fetchAlliance = good;
+    await leaveRunning("after", 1, utc("02:45"));
+    c.ctx.publicCache.invalidate();
+    c.clock.now = NEXT_DAY;
+    const text = (await pageHtml(c.event.id)).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+    expect(text).toContain(
+      "A reading in window 1 is incomplete or was interrupted. Some figures can be blank or leave out part of the event.",
+    );
+    // Two known members each: 2 × (7 + 3). With the gap the change would be 1,006 to 1,020.
+    expect(text.match(/Kills 1\.32K 1,320 ▲ \+ 20 20 \( \+6\.7% \)/g)).toHaveLength(IDS.length);
+    expect(text).not.toMatch(/1,0(06|14|20)\b|\+ ?1\.0[0-2]K/);
   });
 });
