@@ -178,3 +178,8 @@ export const ownMemberScope = (
   const note = bothListsNote(covers, copy);
   return memberScope(movers, null, undefined, note === null ? undefined : { killsGains: note });
 };
+
+/** The tab Biggest changes opens on: the first with a row, so it does not open on empty lists. */
+export const firstTab = (scopes: readonly MoverScope[]): MoverTab =>
+  MOVER_TABS.find((t) => scopes.some((s) => t.lists.some((k) => s.lists[k]?.length)))?.key ??
+  "mightGains";
