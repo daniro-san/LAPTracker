@@ -18,13 +18,17 @@ import { fill, plural } from "@/lib/words";
 import { AllianceWeekLine, allianceWeekParts } from "./AllianceWeekLine";
 import { LINK } from "./BoardText";
 import { checkInLink } from "./CheckInLine";
+import { Fold } from "./Fold";
 import { HomeNotedLink } from "./HomeNotedLink";
+import { THANKS_FOLD_OVER } from "./MembersThanks";
 import { shareThanksProps, type ShareThanksProps, type ThanksSwitches } from "./share-thanks-data";
 import { ShareThanks } from "./ShareThanks";
 
 /**
  * D109's progress, its own block under the top lists, with "Share the thanks" (D114): one line per reason
- * with the names after it, as the shared post lists them (issue 772), never one run-on sentence.
+ * with the names after it, as the shared post lists them (issue 772), never one run-on sentence. With more
+ * than 12 different people, the lines start as one fold (#975) that says how many people are thanked;
+ * Share stays outside it.
  */
 function SayThanks(props: {
   t: WorkspaceDictionary;
@@ -34,27 +38,37 @@ function SayThanks(props: {
 }) {
   const { t, language } = props;
   const groups = reasonGroups(props.share.people, language);
+  const n = props.share.people.length;
+  const lines = (
+    <ul className="max-w-sm space-y-1 text-body-sm">
+      {groups.map((g) => (
+        <li key={g.label}>
+          {g.label}
+          {reasonColon(language)}
+          {g.names.map((name, i) => (
+            <span key={i}>
+              {i > 0 && ", "}
+              <bdi translate="no" className="font-semibold">
+                {name}
+              </bdi>
+            </span>
+          ))}
+        </li>
+      ))}
+    </ul>
+  );
   return (
     <div className="py-2">
       {groups.length > 0 && (
         <>
           <h3 className="text-body-sm font-semibold text-ink/75">{t["thanks.progress"]}</h3>
-          <ul className="max-w-sm space-y-1 text-body-sm">
-            {groups.map((g) => (
-              <li key={g.label}>
-                {g.label}
-                {reasonColon(language)}
-                {g.names.map((name, i) => (
-                  <span key={i}>
-                    {i > 0 && ", "}
-                    <bdi translate="no" className="font-semibold">
-                      {name}
-                    </bdi>
-                  </span>
-                ))}
-              </li>
-            ))}
-          </ul>
+          {n > THANKS_FOLD_OVER ? (
+            <Fold className="max-w-sm" summary={fill(t["thanks.inThanks"], { n })}>
+              <div className="pb-2">{lines}</div>
+            </Fold>
+          ) : (
+            lines
+          )}
         </>
       )}
       <ShareThanks nudge={props.nudge} {...props.share} />

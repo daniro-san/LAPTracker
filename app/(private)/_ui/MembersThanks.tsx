@@ -1,31 +1,88 @@
 // The Members page's thanks box (issues 296, 347, 404, 465), rendered on the server: top donors, then who
 // helped and did quests every day this week (names only), then progress this week in name order, not a
-// ranking (D109), with "Share the thanks" under it (D114).
+// ranking (D109), with "Share the thanks" under it (D114). Each list says how many people it holds; one of
+// more than 12 starts as a fold (#975, owner's choice A), on phones and computers, whose summary is its
+// heading, its reason and that count, so the next list and Share stay near. Every name is one tap away, the
+// fold never picks some names to show, and nothing says who is missing.
+import type { ReactNode } from "react";
+
 import type { WorkspaceDictionary } from "@/lib/private/dictionary";
 import { progressText, type CardFormats } from "@/lib/private/member-card";
 import type { MembersView } from "@/lib/private/members";
+import { fill, plural } from "@/lib/words";
 
+import { Fold } from "./Fold";
 import type { ShareThanksProps } from "./share-thanks-data";
 import { ShareThanks } from "./ShareThanks";
 
-/** A group of names in name order, no numbers, never who is missing (D75). */
-function NameGroup(props: { title: string; why: string; names: string[] }) {
+/** A list of more than this many people starts closed (#975). */
+export const THANKS_FOLD_OVER = 12;
+
+/** "99 people", in the officer's language. */
+function people(n: number, t: WorkspaceDictionary, f: CardFormats) {
+  const forms = { one: t["thanks.peopleOne"], other: t["thanks.people"] };
+  return fill(plural(n, forms, f.language), { n: f.number(n) });
+}
+
+/**
+ * One thanks list: its heading with its count ("Helped the alliance every day this week · 99 people") and
+ * its reason, then the list; a fold whose summary says the same when it holds more than 12 people.
+ */
+function ThanksList(props: { title: string; why?: string; n: number; children: ReactNode }) {
+  if (props.n > THANKS_FOLD_OVER)
+    return (
+      <Fold
+        className="mt-2"
+        wide
+        summary={
+          <>
+            <span className="block">{props.title}</span>
+            {props.why && (
+              <span className="block text-body-sm font-normal text-ink/75">{props.why}</span>
+            )}
+          </>
+        }
+      >
+        <div className="pb-2">{props.children}</div>
+      </Fold>
+    );
   return (
     <div className="mt-4 border-t-2 border-rule pt-2">
       <h3 className="font-semibold">{props.title}</h3>
-      <p className="text-body-sm text-ink/75">{props.why}</p>
+      {props.why && <p className="text-body-sm text-ink/75">{props.why}</p>}
+      {props.children}
+    </div>
+  );
+}
+
+/** A group of names in name order, flowing on as few lines as fit, no numbers, never who is missing (D75). */
+function NameGroup(props: {
+  title: string;
+  why: string;
+  names: string[];
+  t: WorkspaceDictionary;
+  f: CardFormats;
+}) {
+  const last = props.names.length - 1;
+  return (
+    <ThanksList
+      title={`${props.title} · ${people(props.names.length, props.t, props.f)}`}
+      why={props.why}
+      n={props.names.length}
+    >
       {/* ph-no-capture: names grouped by their coins, quests or Alliance Duel points never reach session
           replay. */}
-      <ul className="ph-no-capture text-body-sm">
-        {props.names.map((name) => (
-          <li key={name}>
+      <ul className="ph-no-capture break-words text-body-sm">
+        {props.names.map((name, i) => (
+          <li key={name} className="inline">
             <bdi translate="no" className="font-semibold">
               {name}
             </bdi>
+            {i < last && ", "}
           </li>
         ))}
       </ul>
-    </div>
+    </ThanksList>
   );
 }
 
@@ -60,8 +117,9 @@ export function MembersThanks(props: {
   const donors = view.thanks.donors;
   const { help, quests } = view.thanks.steady;
   const improved = view.thanks.improved;
-  const people = props.share.people;
-  if (donors.length + help.length + quests.length + people.length + improved.length === 0)
+  const sharing = props.share.people;
+  const progress = view.thanks.progress;
+  if (donors.length + help.length + quests.length + sharing.length + improved.length === 0)
     return null;
   return (
     <section aria-labelledby="thanks" className="drawn-card mt-4 px-4 py-3">
@@ -78,6 +136,8 @@ export function MembersThanks(props: {
           title={t["thanks.help"]}
           why={t["thanks.helpWhy"]}
           names={help.map((x) => x.name)}
+          t={t}
+          f={f}
         />
       )}
       {quests.length > 0 && (
@@ -85,20 +145,30 @@ export function MembersThanks(props: {
           title={t["thanks.quests"]}
           why={t["thanks.questsWhy"]}
           names={quests.map((x) => x.name)}
+          t={t}
+          f={f}
         />
       )}
       {/* Issue 467: who improved in Alliance Duel, in name order, not a ranking; never who did not. */}
       {improved.length > 0 && (
-        <NameGroup title={t["thanks.improved"]} why={t["thanks.improvedWhy"]} names={improved} />
+        <NameGroup
+          title={t["thanks.improved"]}
+          why={t["thanks.improvedWhy"]}
+          names={improved}
+          t={t}
+          f={f}
+        />
       )}
-      {/* D114: its own block under the top lists, with the share button. */}
-      {people.length > 0 && (
-        <div className="mt-4 border-t-2 border-rule pt-2">
-          {view.thanks.progress.length > 0 && (
-            <>
-              <h3 className="font-semibold">{t["thanks.progress"]}</h3>
+      {/* D114: its own block under the top lists, with the share button, which stays outside the fold. */}
+      {sharing.length > 0 && (
+        <>
+          {progress.length > 0 && (
+            <ThanksList
+              title={`${t["thanks.progress"]} · ${people(progress.length, t, f)}`}
+              n={progress.length}
+            >
               <ul className="text-body-sm">
-                {view.thanks.progress.map((p) => (
+                {progress.map((p) => (
                   <li key={p.uid}>
                     <bdi translate="no" className="font-semibold">
                       {p.name}
@@ -107,10 +177,12 @@ export function MembersThanks(props: {
                   </li>
                 ))}
               </ul>
-            </>
+            </ThanksList>
           )}
-          <ShareThanks {...props.share} />
-        </div>
+          <div className={progress.length > 0 ? "" : "mt-4 border-t-2 border-rule pt-2"}>
+            <ShareThanks {...props.share} />
+          </div>
+        </>
       )}
     </section>
   );

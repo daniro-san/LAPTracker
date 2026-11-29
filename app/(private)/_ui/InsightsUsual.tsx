@@ -11,8 +11,8 @@ import type { InsightsView } from "@/lib/private/insights";
 import { usualWords } from "@/lib/private/insights-usual-words";
 import { serverDay } from "@/lib/schedule";
 
+import { Fold } from "./Fold";
 import { Card } from "./InsightsBars";
-import { Fold } from "./InsightsMore";
 import { ZonesCard } from "./InsightsZones";
 import { Times } from "./YourTime";
 
