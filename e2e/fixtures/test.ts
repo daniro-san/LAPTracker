@@ -56,10 +56,17 @@ const alone = (re: string) => new RegExp(`(?<!(?<!\\\\)[\\w.])${re}(?![\\w])`);
 const SEPARATOR = "[,.\\s\\u00a0\\u202f]?";
 /** A figure as sent or as printed. */
 const figure = (n: number) => alone(String(n).replace(/\B(?=(\d{3})+$)/g, SEPARATOR));
-/** Any number in the alliance's thousand whose hundreds are `hundreds`, with or without decimals. */
+/**
+ * Any number in the alliance's thousand whose hundreds are `hundreds`, with or without decimals. X or Y, also
+ * any divided by 1,000 ("713579.1025") or with an exponent ("7.13579e+8"), which has no hundreds to tell them.
+ */
 const square = (side: Side, hundreds: string) => {
-  const thousands = String(SQUARES[side]).replace(/(?=\d{3}$)/, SEPARATOR);
-  return alone(`${thousands}${SEPARATOR}[${hundreds}]\\d{2}`);
+  const digits = String(SQUARES[side]);
+  const thousands = digits.replace(/(?=\d{3}$)/, SEPARATOR);
+  const whole = `${thousands}${SEPARATOR}[${hundreds}]\\d{2}`;
+  const divided = `${thousands}[.,]\\d+`;
+  const exponent = `${digits[0]}[.,]${digits.slice(1)}\\d*e\\+?8`;
+  return alone(`(?:${whole}|${divided}|${exponent})`);
 };
 /** Both alliances' last online fall on 29 February, which the card prints without the year (EN, PT, FR). */
 const FORMATTED_LAST_ONLINE = /\bFeb 29\b|\b29 Feb\b|\b29 de fev|\b29 févr/i;
@@ -78,8 +85,8 @@ function sentinelPatterns(side: Side): [string, RegExp][] {
   const s = SENTINELS[side];
   return [
     // Any member's square, and any average of members' squares (`placeOf`).
-    ["x", square(side, "1-4")],
-    ["y", square(side, "5-9")],
+    ["x", square(side, "0-2")],
+    ["y", square(side, "3-9")],
     ["last_online_at", alone(s.lastOnline.slice(0, 4))],
     ["joined_at", alone(s.joined.slice(0, 4))],
     ["active", figure(s.active)],

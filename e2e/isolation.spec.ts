@@ -528,15 +528,24 @@ test.describe("no answer carries a private roster field", () => {
     });
   };
 
+  /** Something was found, and only `whose` squares: a shortened number does not always tell X from Y. */
+  const ofSquares = (whose: Side, found: string[]) =>
+    found.length > 0 && found.every((label) => label === `${whose}.x` || label === `${whose}.y`);
+
   test("the scan finds any members' places and averages on every answer, the KvK map's too", () => {
     for (const side of sides) {
       const squares = averagesOf(side, 1).flatMap(({ x, y }) => [x, y]);
       expect(new Set(squares).size).toBe(squares.length);
-      // An average is never outside its members, so these bounds hold for every group.
-      const [least, most] = [Math.min(...squares), Math.max(...squares)];
+      // An average is never outside its members, and rounding keeps the order, so these bounds hold for
+      // every group: rounded to 10, to 100 or as a 32-bit float, it stays in the thousand, and to six
+      // digits it is the thousand itself.
       const thousand = SQUARES[side] * 1000;
-      expect(Math.floor(least / 100) * 100).toBeGreaterThanOrEqual(thousand + 100);
-      expect(Math.ceil(most / 100) * 100).toBeLessThan(thousand + 1000);
+      for (const bound of [Math.min(...squares), Math.max(...squares)]) {
+        for (const near of [10, 100].map((unit) => Math.round(bound / unit) * unit))
+          expect(Math.floor(near / 1000)).toBe(SQUARES[side]);
+        expect(Math.floor(Math.fround(bound) / 1000)).toBe(SQUARES[side]);
+        expect(Number(bound.toPrecision(6))).toBe(thousand);
+      }
     }
     const urls = sides
       .map(surfacesOf)
@@ -592,11 +601,39 @@ test.describe("no answer carries a private roster field", () => {
       for (const { whose, value } of places)
         for (const write of written) {
           const body = write(value);
-          const found = leaksIn(url, body);
-          expect(found, `${body} on ${url}`).toHaveLength(1);
-          expect([`${whose}.x`, `${whose}.y`], `${body} on ${url}`).toContain(found[0]);
+          expect(ofSquares(whose, leaksIn(url, body)), `${body} on ${url}`).toBe(true);
         }
   });
+
+  // Three ways that a number can lose its last digits (toPrecision keeps 6, 7 or 8 of them).
+  const shortened: [string, ((n: number) => string)[]][] = [
+    [
+      "with an exponent",
+      [
+        ...[6, 7, 8].map((digits) => (n: number) => n.toPrecision(digits)),
+        (n) => n.toExponential().replace(".", ",").replace("+", ""),
+      ],
+    ],
+    [
+      "divided by 1,000",
+      [(n) => `${n / 1000}`, (n) => (n / 1000).toLocaleString("en", { maximumFractionDigits: 3 })],
+    ],
+    ["as a 32-bit float", [(n) => `${Math.fround(n)}`]],
+  ];
+  for (const [name, ways] of shortened)
+    test(`the scan finds a place, or an average of 2 or 3, ${name}`, () => {
+      const desk = `/w/${slug("a")}`;
+      const urls = ["/events/2", `${desk}/board`, ...surfacesOf("a").maps];
+      const values = sides.flatMap((whose) =>
+        [1, 2, 3].flatMap((n) =>
+          averagesOf(whose, n).flatMap(({ x, y }) => [x, y].map((value) => ({ whose, value }))),
+        ),
+      );
+      for (const url of urls.map((path) => new URL(path, BASE_URL).href))
+        for (const { whose, value } of values)
+          for (const body of ways.map((write) => `<p>${write(value)}</p>`))
+            expect(ofSquares(whose, leaksIn(url, body)), `${body} on ${url}`).toBe(true);
+    });
 
   for (const side of sides) {
     const { maps, elsewhere, rivalMap } = surfacesOf(side);

@@ -78,9 +78,30 @@ PR #936, issue #928, under D163 amendments 2026-11-28f (PR #938) and 2026-11-28g
 
 ## Verified
 
+**The privacy check after the review of 3ca4c0b2 (P1).** Where it differs from the lines below, this part is the newer one. Only the e2e seed and tests changed, not the app.
+
+- **The gap**: 3ca4c0b2's nine-digit scan missed three ways to write a number that the old six-digit scan (dev 40ff8bb1) found: `toPrecision(6)` ("7.13579e+8"), a value divided by 1,000 ("713579.1025"), and a 32-bit float (b's average X for members 1 and 2 becomes 824681088, outside 100 to 999). In the reviewer's 93,696 cases (61 formats, 64 answers), 2,520 that the old scan found were missed. The scan found 5,355 that the old one missed.
+- **The fix** is the one the reviewer tested. The scan's patterns, the hundreds and the places are the same as in that version:
+  - `square()` also finds the thousand followed by `.` or `,` and decimals, and the number with an exponent: `7.13579…e+8`, also with a comma or without the `+`.
+  - Every place is in the lower half of its thousand: X is `101 + k²` and Y is `311 + k²`. Rounding to six digits then never goes up to the next thousand.
+  - The hundreds are 0 to 2 for X and 3 to 9 for Y, so 000 to 099 is found too.
+- **Old and new scans**:
+  - The reviewer's 93,696 cases: 0 found by the old scan and missed by this one, and 9,198 found by this one only.
+  - 72 ways to write a number, for one member and every group of 2 and 3 (168,480 cases on a public page, the board and a map page): 0 and 26,795.
+  - Every possible group's average, and the same rounded down, up, to 10 and to 100 (43,500 values): the old scan missed 9,210 and this one 0.
+  - No average of any group (4,095 for a, 255 for b) is outside its thousand, also as a 32-bit float or rounded to 10, 100 or six digits.
+  - The added patterns match nothing in 82 saved answers, and their digits are nowhere in the code outside e2e.
+- **New tests**: one for each of the three formats. Each covers both alliances, one member and averages of 2 and 3, on `/events/2`, the board, the map page and the map API's card. The exponent test covers `toPrecision` with 6, 7 and 8 digits, and an exponent with a comma and no `+`. The block-limit test now also checks 10, 100, a 32-bit float and six digits. A shortened number can be reported as X, Y or both, so these tests and the older "however it is written" test need at least one report, all for that alliance's X or Y. Reporting nothing, or another alliance, still fails them.
+- **Checks on this code, before dev was merged**, with production builds from the e2e suite:
+  - The changed specs (isolation, desk, desk-insights), phone and wide: 62 passed, 1 skipped, 0 failed.
+  - The 14 leaks in the table below, put in again one at a time: all caught, with the same failed tests and reports as in the table. Every file was put back byte for byte.
+  - Both map tests and all the scan tests, with the clock moved for the runner, build, servers and the database's `now()`: 18 of 18 passed on 2 December (a normal week) and on 9 December (an Origin of Chaos week). The browser's clock was not moved, because these tests use no browser.
+  - The RSC type check: when the request gets the HTML page, both map tests fail on its type. Without the type check, both pass. The spec was put back byte for byte.
+  - Each part of the fix was undone on its own before the stop, and a scan test failed each time. This was not run again after the exponent pattern was changed to the reviewer's.
+
 **The privacy check after the review of fdd4e1ff (T1, T2 and the RSC type).** Where it differs from the lines below, this part is the newer one. Only the e2e seed and tests changed, not the app.
 
-- **T1, averages**: fdd4e1ff looked for each member's place and for full rosters' centres, so it missed averages of other groups. In the old seed (dev 40ff8bb1), all members of an alliance had one place, so any average was that place. Now every place of an alliance is in one thousand: 713,579,xxx for a and 824,681,xxx for b, with X from 100 to 499 and Y from 500 to 899 (`SQUARES`, `placeOf`). The scan flags **any** number from 100 to 999 in that thousand, also with decimals or thousands separators. An average is never outside its members, so this covers every group. Values rounded to 10 or 100 stay in the range too.
+- **T1, averages**: fdd4e1ff looked for each member's place and for full rosters' centres, so it missed averages of other groups. In the old seed (dev 40ff8bb1), all members of an alliance had one place, so any average was that place. Now every place of an alliance is in one thousand: 713,579,xxx for a and 824,681,xxx for b, with X from 100 to 499 and Y from 500 to 899 (`SQUARES`, `placeOf`). (P1 above has the present ranges.) The scan flags **any** number from 100 to 999 in that thousand, also with decimals or thousands separators. An average is never outside its members, so this covers every group. Values rounded to 10 or 100 stay in the range too.
   - On the two map answers, only the whole `"clusters":[…]` list is taken out before the scan, as plain or escaped JSON. It must be exactly the other alliance's tag, member count, X and Y for a seeded KvK, and nothing more. All the rest of the answer is scanned. The same centre anywhere else is a leak. This includes the same numbers outside the list, another label, one more centre, one more field, or the desk's own centre. The separate centre check was removed, because the block finds a centre too.
   - **Nine digits, not six**: a first try with 713,xxx and 824,xxx had false matches on public pages. `5f:I[824896,[…` is a module id of Next's bundler, and it changes with the build. Any six-digit block could match one, so no part of the answer is skipped, and the numbers are longer instead.
   - **RSC text in the browser**: `text/x-component` names no charset, so Chrome's RSC text reached the scan as UTF-8 read as windows-1252 ("MSH Â· 8", "29 fÃ©vr"). The exact list did not match, and "29 févr" and figures with no-break spaces could not be found in those answers, on dev too. The scan now turns such text back into UTF-8 (`rscText`). It is strict, and a text that was not read that way is not changed. ASCII text does not change.
@@ -277,9 +298,12 @@ PR #936, issue #928, under D163 amendments 2026-11-28f (PR #938) and 2026-11-28g
 - **e2e**: give the seeded event rows invented places (a different one for each member), so e2e reads a map with people on it. Allow our own places only in Insights, its API's card and the timeline, and check that another alliance's event places fail there.
 - **e2e, other alliances' places on the map**: in that test, also use different event places and roster places for each alliance, so a leak shows which rows it comes from.
 - **e2e, older RSC tests**: check that each one that asks for an RSC answer is signed in, with a marker of the real page. A redirect drops the cookie, so a test can scan a signed-out answer.
-- **Values that both the old and new scans miss**: "713.6K" (and other short forms), a number next to letters, exponents, other number formats, and dates that do not say 29 February in one of the scan's known formats (such as "02/29", "29.02" or "February 29").
+- **Values that both the old and new scans miss**: a number next to letters, short forms ("714K", "713.6K"), HTML entities between the thousands, Indian and Swiss separators, Arabic digits, an exponent with a capital E, and other number formats. Also dates that do not say 29 February in one of the scan's known formats (such as "02/29", "29.02" or "February 29").
+- **`?part=card&part=list`** is a card for the scan but a list for the API, so the scan takes the exact centre out of that answer.
+- **A chunk boundary inside the list of centres**: if Next cuts the HTML's RSC inside `"clusters":[…]`, the exact list does not match, and the test fails with no leak. None of the 12 answers checked had this.
+- **`public.spec.ts:367`** had an unreadable answer on phone in the reviewer's full run, then passed alone. Its test follow-up is in #969. The cause is not proven.
 - **The other alliance's uids**: the new tests look for them in the map API's card only. Also look in the Insights HTML and RSC.
-- **Two older tests fail on some dates** (see T2 above): desk.spec:69 (Home) and desk-insights:508 (KvK recovery day).
+- **Two older tests fail on some dates** (see T2 above): desk.spec:69 (Home) and desk-insights:508 (KvK recovery day). Issue #968 has both. The reviewer found the same errors on dev (33fcf447), so this branch does not cause them.
 - **public.spec:140** fails on Sundays. A separate PR fixes the player chart on dev. When it merges, merge dev here once and run the full suite.
 - **Release gate**: `e2e` failed on every push of this branch while `ci` passed. Check both before a review or a merge.
 - **Centres**: how exact a centre may be, and centres close to a member's place. The orchestrator is handling this and D163 separately. Nothing changed here.

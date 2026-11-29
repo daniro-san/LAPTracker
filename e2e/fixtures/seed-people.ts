@@ -40,19 +40,20 @@ export const LAST_ONLINE = {
 } as const;
 
 /**
- * The thousand that all of an alliance's map squares are in: 713,579,100 to 713,579,999. Nine digits, because
+ * The thousand that all of an alliance's map squares are in: 713,579,000 to 713,579,999. Nine digits, because
  * the pages' own code has six-digit numbers that change with the build (its module ids, in every RSC answer).
  */
 export const SQUARES = { a: 713_579, b: 824_681 } as const;
 
 /**
- * Member k's own map place, another one for every member. X is from 100 to 499 in the alliance's thousand and
- * Y from 500 to 899, so the average of any members' X or Y is in it too, also rounded to 10 or 100: the scan
- * looks for any number there (test.ts).
+ * Member k's own map place, another one for every member. In the alliance's thousand, X is from 100 to 299 and
+ * Y from 300 to 499, so the average of any members' X or Y is in it too, also rounded to 10 or 100 or as a
+ * 32-bit float: the scan looks for any number there (test.ts). All are in its lower half, so a number with
+ * six digits (7.13579e+8) never rounds up out of it.
  */
 export function placeOf(side: Side, k: number) {
   const base = SQUARES[side] * 1000;
-  return { x: base + 101 + 3 * k * k, y: base + 511 + 3 * k * k };
+  return { x: base + 101 + k * k, y: base + 311 + k * k };
 }
 
 const A_NAMES = [
