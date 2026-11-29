@@ -55,11 +55,12 @@ export interface KvkEvent {
   /** The event's server day. */
   day: string;
   /**
-   * The read "now" is taken from: the newest for the newest event; for an older one, its last recovery
-   * read before the next event, so a later KvK's loss never shows as this one's.
+   * The read "now" is taken from: the newest for the newest event; for an older one, its last read after
+   * the End and before the next event, so a later KvK's loss never shows as this one's. Null: an older
+   * event with no such read has no "now" and no recovery (#1013, D75).
    */
-  nowDay: string;
-  /** Members counted: in the Start, End and "now" reads, with a might in each. */
+  nowDay: string | null;
+  /** Members counted: in the Start, End and "now" reads, with a might in each (no "now": both event reads). */
   members: number;
   /** Members of the "now" read not counted: joined since, missing from one event read, or no might. */
   others: number;
@@ -67,7 +68,7 @@ export interface KvkEvent {
   left: number;
   before: number;
   after: number;
-  now: number;
+  now: number | null;
   /** Each read from the day after, for a week until the next event: the share of the loss back. */
   days: KvkDay[];
   /** The newest event only: every counted member in name order, and who might want help. */
@@ -80,6 +81,15 @@ const sum = (list: readonly number[]) => list.reduce((a, b) => a + b, 0);
 /** The share of the loss from `before` to `after` that `then` has back; null when nothing was lost. */
 const recovered = (before: number, after: number, then: number) =>
   before > after ? (then - after) / (before - after) : null;
+
+/** A member counted for an event; no "now" (null) only when the event has no "now" read. */
+interface Counted {
+  uid: number;
+  before: number;
+  after: number;
+  name: string;
+  now: number | null;
+}
 
 function eventOf(
   e: EventMight,
@@ -96,16 +106,17 @@ function eventOf(
   const later = after
     .filter((r) => r.day > day && r.day < addDays(day, 7))
     .slice(0, RECOVERY_READS);
-  // An older event's "now" is its own night read when no later day before the next event has a read (#967).
-  const last = (
-    newest.event ? reads.at(-1) : (later.at(-1) ?? after.at(-1) ?? reads.at(-1))
-  ) as RosterRead;
-  const nowOf = new Map(last.members.flatMap((m) => (m.power === null ? [] : [[m.uid, m]])));
+  // An older event's "now" is its own night read when no later day before the next event has a read (#967),
+  // and none when it has no read at all before the next event: never another KvK's read (#1013).
+  const last = newest.event ? reads.at(-1) : (later.at(-1) ?? after.at(-1));
+  const nowOf =
+    last && new Map(last.members.flatMap((m) => (m.power === null ? [] : [[m.uid, m]])));
   const both = [...e.before].flatMap(([uid, b]) => {
     const a = e.after.get(uid);
     return b && a !== null && a !== undefined ? [{ uid, before: b, after: a }] : [];
   });
-  const counted = both.flatMap((m) => {
+  const counted = both.flatMap((m): Counted[] => {
+    if (!nowOf) return [{ ...m, name: "", now: null }];
     const now = nowOf.get(m.uid);
     return now ? [{ ...m, name: now.name, now: now.power as number }] : [];
   });
@@ -131,7 +142,7 @@ function eventOf(
           uid: m.uid,
           name: m.name,
           lost: (m.before - m.after) / m.before,
-          back: m.now / m.before,
+          back: (m.now as number) / m.before,
         }))
         .sort((a, b) => a.name.localeCompare(b.name))
     : [];
@@ -139,13 +150,13 @@ function eventOf(
     at: e.at,
     afterAt: e.afterAt,
     day,
-    nowDay: last.day,
+    nowDay: last?.day ?? null,
     members: counted.length,
-    others: last.members.filter((m) => !inCount.has(m.uid)).length,
-    left: both.filter((m) => !last.members.some((n) => n.uid === m.uid)).length,
+    others: last ? last.members.filter((m) => !inCount.has(m.uid)).length : 0,
+    left: last ? both.filter((m) => !last.members.some((n) => n.uid === m.uid)).length : 0,
     before: sum(counted.map((m) => m.before)),
     after: sum(counted.map((m) => m.after)),
-    now: sum(counted.map((m) => m.now)),
+    now: last ? sum(counted.map((m) => m.now as number)) : null,
     days,
     people,
     help: people
