@@ -39,11 +39,20 @@ export const LAST_ONLINE = {
   b: ["Fri, Feb 29", "sex., 29 de fev", "ven. 29 févr"],
 } as const;
 
-/** Member k's own map place: six digits, another one for every member, and never an alliance's centre
- * (isolation.spec.ts checks it). */
+/**
+ * The thousand that all of an alliance's map squares are in: 713,579,100 to 713,579,999. Nine digits, because
+ * the pages' own code has six-digit numbers that change with the build (its module ids, in every RSC answer).
+ */
+export const SQUARES = { a: 713_579, b: 824_681 } as const;
+
+/**
+ * Member k's own map place, another one for every member. X is from 100 to 499 in the alliance's thousand and
+ * Y from 500 to 899, so the average of any members' X or Y is in it too, also rounded to 10 or 100: the scan
+ * looks for any number there (test.ts).
+ */
 export function placeOf(side: Side, k: number) {
-  const base = side === "a" ? 713_579 : 824_681;
-  return { x: base + 101 * k * k, y: base + 50_000 + 103 * k * k };
+  const base = SQUARES[side] * 1000;
+  return { x: base + 101 + 3 * k * k, y: base + 511 + 3 * k * k };
 }
 
 const A_NAMES = [
@@ -92,19 +101,6 @@ export const uidOf = (side: Side, k: number) => ALLIANCES[side].unionId * 10 + k
 /** Lantern Keep's member who left during the last event, and the one who joined. */
 export const LEAVER = 10;
 export const JOINER = 11;
-/**
- * The mean of the places on each roster `side` has in the seed, the newest first: the centre that the other
- * alliance's desk may show on its KvK map (D163), and no one's place.
- */
-export function centresOf(side: Side) {
-  const all = ALLIANCES[side].names.map((_, k) => k);
-  const rosters = side === "b" ? [all] : [LEAVER, JOINER].map((out) => all.filter((k) => k !== out));
-  return rosters.map((roster) => {
-    const mean = (axis: "x" | "y") =>
-      roster.reduce((sum, k) => sum + placeOf(side, k)[axis], 0) / roster.length;
-    return { x: mean("x"), y: mean("y") };
-  });
-}
 /** The member each workspace's member session is linked to (approved, D142). */
 export const LINKED_MEMBER = 3;
 export const LINKED = { a: uidOf("a", LINKED_MEMBER), b: uidOf("b", LINKED_MEMBER) };

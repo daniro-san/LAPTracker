@@ -78,6 +78,45 @@ PR #936, issue #928, under D163 amendments 2026-11-28f (PR #938) and 2026-11-28g
 
 ## Verified
 
+**The privacy check after the review of fdd4e1ff (T1, T2 and the RSC type).** Where it differs from the lines below, this part is the newer one. Only the e2e seed and tests changed, not the app.
+
+- **T1, averages**: fdd4e1ff looked for each member's place and for full rosters' centres, so it missed averages of other groups. In the old seed (dev 40ff8bb1), all members of an alliance had one place, so any average was that place. Now every place of an alliance is in one thousand: 713,579,xxx for a and 824,681,xxx for b, with X from 100 to 499 and Y from 500 to 899 (`SQUARES`, `placeOf`). The scan flags **any** number from 100 to 999 in that thousand, also with decimals or thousands separators. An average is never outside its members, so this covers every group. Values rounded to 10 or 100 stay in the range too.
+  - On the two map answers, only the whole `"clusters":[…]` list is taken out before the scan, as plain or escaped JSON. It must be exactly the other alliance's tag, member count, X and Y for a seeded KvK, and nothing more. All the rest of the answer is scanned. The same centre anywhere else is a leak. This includes the same numbers outside the list, another label, one more centre, one more field, or the desk's own centre. The separate centre check was removed, because the block finds a centre too.
+  - **Nine digits, not six**: a first try with 713,xxx and 824,xxx had false matches on public pages. `5f:I[824896,[…` is a module id of Next's bundler, and it changes with the build. Any six-digit block could match one, so no part of the answer is skipped, and the numbers are longer instead.
+  - **RSC text in the browser**: `text/x-component` names no charset, so Chrome's RSC text reached the scan as UTF-8 read as windows-1252 ("MSH Â· 8", "29 fÃ©vr"). The exact list did not match, and "29 févr" and figures with no-break spaces could not be found in those answers, on dev too. The scan now turns such text back into UTF-8 (`rscText`). It is strict, and a text that was not read that way is not changed. ASCII text does not change.
+- **Old, fdd4e1ff and new, on the same kinds of value**: 28 ways to write a value, 14 kinds of answer, both sides as viewer and as owner, with one member and averages of 2, 3, 7 and every other size.
+  - Every possible group's average, and the same rounded down, up, to 10 and to 100 (43,500 values on a public page): the old scan missed 9,210, fdd4e1ff 42,926 and the new one 0.
+  - The old and new scans found 100% in JSON, escaped RSC, arrays, X or Y alone, text, rounded down and up, 1 and 2 decimals, the five separators, EN, PT-BR and FR numbers, CSV, after a tab in JSON, with a minus, and in an attribute. fdd4e1ff also found 100% for one member, but only 0 to 4% for averages. Rounded to 10: old 46 to 63%, fdd4e1ff 0 to 17%, new 100%. Rounded to 100: old 0%, fdd4e1ff 0 to 1%, new 100%.
+  - No form, group or answer is found less often by the new scan than by the old one. None of the three finds "713.6K", a number next to letters ("x713579px") or an exponent.
+- **T2, dates**: from 6 to 12 December (and every 4 weeks), event 2 is an Origin of Chaos, so the newest KvK is event 1. The two map tests now choose the KvK with `isKvkDay` (`kvksOf`). Its centre comes from the seeded roster of that KvK's own day, with the leaver and without the joiner for event 1 (`centreOn`). It never comes from the app's answer. On fdd4e1ff's tests with 9 December, the same two tests failed.
+  - The date runs moved the clock of the runner, seed, build, servers, browser and the database's `now()` together, to 15:00 UTC. They ran isolation (phone), desk.spec and desk-insights (phone and wide) on 2 December (a normal week), 6, 9 and 12 December, and 3 January. The seeded events and `now()` were checked each time. **Both map tests passed on all five dates, with 0 privacy reports.**
+  - desk.spec's member card test, which fdd4e1ff changed, passed on all five dates. On 2 December, "a's desk" in isolation.spec hit its 30 s limit while the load average was above 20. Isolation alone on that date passed (32 of 32).
+  - Two older tests fail on some dates, on phone and wide. They fail the same way with dev's app and dev's tests (40ff8bb1) on the same dates, in the same date setup. They are follow-ups: desk.spec:69 (Home) on 2, 6 and 9 December and 3 January, and desk-insights:508 (KvK recovery day) on 6, 9 and 12 December and 3 January. The second one looks for the older KvK in a closed row, but in an Origin of Chaos week it is the newest. The cause of the first is not known. The date setup could also cause it. On the real date, both pass.
+- **The RSC test** also needs the answer to be `text/x-component` (the HTML and JSON answers are checked for their types too). Proof: with the `rsc` header removed, the server sends the signed-in HTML page. Both tests then fail on its type. Without this type check, they pass on that HTML. The spec was put back byte for byte.
+- **New tests** (isolation.spec went from 28 tests to 32): places and the averages of 2, 3 and 7 members are found on the map page, map card, every other desk answer in the list, board, Me, export and public pages. These are checked for both alliances, so our own members' averages on the board and public pages are included. X and Y are also checked alone. More tests cover each way to write a number on the home page, board and map, each side's exact centre with averages beside it, every list that is not exact, and the RSC text.
+- **Leaks put into the app**: each was built for production and caught, and each file was put back byte for byte (14 of 14). All 14 were type-checked before these runs. They use rows stored in the local database:
+
+| Leak | Failed tests | Reported |
+| --- | --- | --- |
+| 1. Page: another alliance's member's place | 11 | a.x, a.y, b.x, b.y |
+| 2. Page: the other side's last online | 11 | last online |
+| 3. Map API: another alliance's member's place | 2 | a.x, a.y, b.x, b.y |
+| 4. Map API: the other side's last online | 2 | last online |
+| 5. Board: our own last online | 3 | last online |
+| 6 and 7. Page: average of 2, and of 3, of another alliance's members | 11 each | a.x, a.y, b.x, b.y |
+| 8 and 9. Map API: average of 2, and of 3, of another alliance's members | 2 each | a.x, a.y, b.x, b.y |
+| 10. Board: average of 2 of another alliance's members | 3 | b.x, b.y |
+| 11. Board: average of 3 of our own members | 3 | a.x, a.y |
+| 12 and 13. Public event page: average of 2, and of 3, Moss Hollow members | 1 each | b.x, b.y |
+| 14. Public event page: average of 2 Lantern Keep members | 1 | a.x, a.y |
+
+  - The public leaks are on the page that `/events/1` and `/events/2` share. The test stopped at `/events/1`, which it reads first. `/events/2` itself is covered by the scan rules.
+- **Results** on 29 November, a Sunday in server time, with a production build:
+  - The changed specs (isolation, desk, desk-insights), phone and wide: 59 passed, 1 skipped.
+  - **The full suite**, phone and wide: 137 passed, 11 skipped, 2 failed, and **0 privacy reports** in all the answers it scans. The two failures are `public.spec.ts:140` on phone and on wide: expected "28 Nov · 40.7M", received "28 Nov, 14:00 · 37.0M · event reading". This is the known player chart bug on Sundays, which a separate PR will fix on dev. Nothing else failed.
+  - Related tests: 1 file, 3 tests. `pnpm check`: 2,638 passed, 4 skipped. Only this file changed after that.
+- **Not tested**: the iPhone (WebKit) project, where RSC text may be read in another way. The full suite on the other dates (only the three specs ran there) and other times of day. CI's own build and machine. A map with people on it is still not in e2e.
+
 **The e2e privacy check (CI run 46210588797 at df4c5251).**
 
 - **It had failed on every push of this branch**, with 17 failed tests each time: 8 desk-insights tests on phone and the same 8 on wide, and the isolation test "a's desk". The two failures found first were 2629f0e8 (run 46205271528) and 2e12151a (run 46209262277). The others were 70e84eda (46184991092), de63645b (46191932755), d7c95254 (46196796950), 3912de0e (46197606711) and df4c5251 (46210588797). The `ci` workflow passed each time. Nobody looked at `e2e`. These handoffs said that e2e had not been run locally, and did not check its CI result.
@@ -91,7 +130,7 @@ PR #936, issue #928, under D163 amendments 2026-11-28f (PR #938) and 2026-11-28g
 - **Nothing was removed from the answers.** The screen uses the values that were checked: all 12 people without a place can be opened with Find, and their sheets show every fact sent. With places inside the grid, the centre is drawn and labelled. Centres are sent with their decimals, as on dev. The drawing uses them, but less detail would also do. The product code did not change.
 - **The check is stricter** (`e2e/fixtures/seed-people.ts`, `seed.ts`, `test.ts`; `isolation.spec.ts`; `desk.spec.ts` uses the opened member's own place):
   - Every member has their own place (`placeOf`), and no centre is on a member's place. The check looks for every member's place of both alliances, not for one value. A member's place, our own included, is still a leak on the map's two answers.
-  - Centres (`centresOf`) are a new check. A centre is a leak everywhere except on the other alliance's desk, in `/w/<slug>/insights` and the API's `?part=card`.
+  - Centres had a check of their own (`centresOf`). It was replaced (see T1 above).
   - 29 February stays as the day. Its weekday now tells whose it is, because the years differ: Sunday for a, Friday for b. On the map's two answers, only our own side's exact weekday and date are allowed (`LAST_ONLINE`, in EN, PT-BR and FR). The other side's date, and 29 February with no weekday, are still leaks there. Everything is as strict as before on other answers, such as the board, public pages, other desk pages, the debrief, the API's list and timeline, and the export. The year check did not change. No field was allowed on every desk page, no pattern was made looser, and no spec was skipped. The member card's own rule did not change.
   - New tests read both desks in three languages (HTML, RSC, card, list and one timeline). Each must have our own date. The centre must be exactly the expected one, and `x` and `y` may be only in the castle and the centre. They also check all the rules above. Seven tests were added.
   - The new RSC test first failed for a good reason. Next redirects an RSC request, and Playwright's request client drops the session cookie on that redirect, so the test read a signed-out answer. It now asks for `?_rsc` and follows no redirect. The test that our own date is there found this.
@@ -236,8 +275,14 @@ PR #936, issue #928, under D163 amendments 2026-11-28f (PR #938) and 2026-11-28g
 ## Next
 
 - **e2e**: give the seeded event rows invented places (a different one for each member), so e2e reads a map with people on it. Allow our own places only in Insights, its API's card and the timeline, and check that another alliance's event places fail there.
+- **e2e, other alliances' places on the map**: in that test, also use different event places and roster places for each alliance, so a leak shows which rows it comes from.
+- **e2e, older RSC tests**: check that each one that asks for an RSC answer is signed in, with a marker of the real page. A redirect drops the cookie, so a test can scan a signed-out answer.
+- **Values that both the old and new scans miss**: "713.6K" (and other short forms), a number next to letters, exponents, other number formats, and dates that do not say 29 February in one of the scan's known formats (such as "02/29", "29.02" or "February 29").
+- **The other alliance's uids**: the new tests look for them in the map API's card only. Also look in the Insights HTML and RSC.
+- **Two older tests fail on some dates** (see T2 above): desk.spec:69 (Home) and desk-insights:508 (KvK recovery day).
+- **public.spec:140** fails on Sundays. A separate PR fixes the player chart on dev. When it merges, merge dev here once and run the full suite.
 - **Release gate**: `e2e` failed on every push of this branch while `ci` passed. Check both before a review or a merge.
-- **Centres**: a rounded centre would send less detail than its decimals. A real alliance's centre can also be equal or close to a member's place when its members have almost the same place. D163 allows centres of 3 or more. Both are for the privacy reviewer to decide, and nothing changed here.
+- **Centres**: how exact a centre may be, and centres close to a member's place. The orchestrator is handling this and D163 separately. Nothing changed here.
 - **Find** shows 8 results. A new match can make the focused result the ninth one, so it is no longer shown and the focus is lost. Not fixed here.
 - **`kvkMapView`** reads the list of KvKs before the readings, in separate statements. If the End is stored in between, the card can briefly show the KvK's old state (running) with the new readings. This comes from the code and has not been reproduced. Not fixed here.
 - **Issue #929: places that must follow the new kills rule.** The kills rule is unchanged here. The review's list was checked against the code, and every name exists:
