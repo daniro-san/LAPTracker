@@ -9,7 +9,7 @@ import type { ReactNode } from "react";
 import type { Dictionary } from "@/lib/copy";
 import { fill } from "@/lib/words";
 
-import { LineChart } from "./charts/LineChart";
+import { LineChart, type ChartPoint } from "./charts/LineChart";
 import { dayDate, type Clock } from "./format";
 import { changeLine, GROWTH_RANGES, inRange, type GrowthRange } from "./growth";
 import { LABEL } from "./StatTable";
@@ -18,15 +18,13 @@ export interface GrowthSeries {
   /** Unique on the page: the readout's id. */
   key: string;
   label: string;
-  /** One point per daily read, oldest first; every series of a card has the same days. */
-  points: { day: string; value: number }[];
+  /** One point per daily read, oldest first; every series of a card has the same days. `at`: when the game's
+   * data was read, needed beside `marks` to put both in their real order; without it the day is the place. */
+  points: { day: string; value: number; at?: Date }[];
   /** Readings of another cadence (an event's Start or End), drawn as hollow dots off the line. */
   marks?: { at: Date; value: number }[];
   format: (n: number) => string;
 }
-
-/** `dayDate` is noon of the day: a mark or window from the range's first day on is in the range. */
-const HALF_DAY_MS = 12 * 3_600_000;
 
 function Ranges({
   range,
@@ -76,14 +74,15 @@ export function GrowthCard({
   lead?: ReactNode;
   /** Event windows, from Start to End, marked on every chart. */
   bands?: { from: Date; to: Date }[];
-  /** A line under the first chart. */
-  note?: ReactNode;
+  /** A line under the first chart, from the windows drawn on it, each with its own Start and End. */
+  note?: (drawn: { from: Date; to: Date }[]) => ReactNode;
 }) {
   const shown = series.map((s) => {
     const points = inRange(s.points, range);
-    const from = points[0] ? dayDate(points[0].day).getTime() - HALF_DAY_MS : Infinity;
+    // From the first daily read on, so the chart starts where its change line does.
+    const from = points[0]?.at?.getTime() ?? Infinity;
     const marks = (s.marks ?? []).filter((m) => m.at.getTime() >= from);
-    return { ...s, points, marks, from };
+    return { ...s, points, marks };
   });
   const enough = shown.every((s) => s.points.length >= 2);
   return (
@@ -99,16 +98,23 @@ export function GrowthCard({
           {lead && <p className="mb-3">{lead}</p>}
           {shown.map((s, i) => {
             const line = changeLine(s.points, s.format, copy);
+            const readings: ChartPoint[] = [
+              ...s.points.map((p) => {
+                const day = dayDate(p.day);
+                return { at: p.at ?? day, day, value: p.value };
+              }),
+              ...s.marks.map((m) => ({ ...m, mark: true })),
+            ].sort((a, b) => a.at.getTime() - b.at.getTime());
+            // A window that began before the first reading is drawn from that reading on.
+            const start = (readings[0] as ChartPoint).at;
+            const drawn = bands.filter((b) => b.to >= start);
             return (
               <div key={s.key} className={i > 0 ? "mt-4" : undefined}>
                 <h3 className={LABEL}>{s.label}</h3>
                 {line && <p className="mb-1 tabular-nums">{line}</p>}
                 <LineChart
-                  points={[
-                    ...s.points.map((p) => ({ at: dayDate(p.day), value: p.value })),
-                    ...s.marks.map((m) => ({ ...m, mark: true })),
-                  ].sort((a, b) => a.at.getTime() - b.at.getTime())}
-                  bands={bands.filter((b) => b.to.getTime() >= s.from)}
+                  points={readings}
+                  bands={drawn.map((b) => (b.from < start ? { ...b, from: start } : b))}
                   label={s.label}
                   value={s.format}
                   date={clock.day}
@@ -117,7 +123,7 @@ export function GrowthCard({
                   readout={{ id: `growth-${s.key}` }}
                   copy={copy}
                 />
-                {i === 0 && note}
+                {i === 0 && note?.(drawn)}
               </div>
             );
           })}
