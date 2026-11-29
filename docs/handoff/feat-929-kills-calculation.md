@@ -78,7 +78,7 @@ Spec example 12 changes. Ana is #1, because Bo isn't in BLUE's list at both read
 ### What the check does
 
 - **Coverage:** before comparing anything, the SQL plans up to 7 ranges: Start → End, Start → 12:00, 12:00 → 14:00, 12:00 → End, one with a missing alliance, one step between samples, and one with a different missing alliance or a null. Each type is saved as `compared`, `does_not_exist` (with the SQL's reason) or `not_proven`.
-- **Compared:** the window's readings with their keys, order, kind, slot, rows and times, `complete`, `end` and `endFailed`. (`end` and `endFailed` only if no later window has begun.) On each range: every alliance and member, statuses, figures, limits, places, times, reasons, totals, splits, nearby figures, links, list order and own lists. `killsTotals` reads all ranges in one call. Each player's timeline is compared on each range. Two players per range are also read again through `playerEventKills`. They are the players with the most switches and steps.
+- **Compared:** the window's readings with their keys, order, kind, slot, rows and times, `complete`, `end` and `endFailed`. (`end` and `endFailed` only if no later window has begun.) On each range: the From and To keys the reader answered with (`range_key`, because the cache keeps a result only under them), every alliance and member, statuses, figures, limits, places, times, reasons, totals, splits, nearby figures, links, list order and own lists. `killsTotals` reads all ranges in one call. Each player's timeline is compared on each range. Two players per range are also read again through `playerEventKills`. They are the players with the most switches and steps.
 - **`pass`:** every planned range was compared, every other type has a reason, at least one range, alliance, member and timeline was compared, both sides agree, no gain is impossible, and `off_list` is 0. An incomplete End can pass.
 - **`nothing_usable`:** with no planned range, an End can pass only if all of this is true. A separate query, which doesn't use the plan's SQL, finds no usable row in any finished sample or After. Every type of range has a reason why it doesn't exist. Both sides have the same readings, and at least one. The End taken is one of them. The reader gives no result for Start → End. The row then has `nothing_usable: true` and the number of `readings`. An off-list row still blocks it.
 - **`mismatch`:** any difference. Anything else is `not_proven`, with a fixed reason: `started`, `timeout`, `too_many_statements`, `too_many_values`, `too_many_ranges`, `too_large`, `sql_failed`, `reader_failed`, `not_one_state`, `nothing_compared`, `incomplete_coverage`, `off_list` or `bad_gain`.
@@ -132,6 +132,15 @@ The prefixes of `times_apart` and `overlap`, and all of `not_newer`, are decisio
 - In `nearby`, the reader gives every alliance's time, but only loads the members it needs. `history` has every other listing of someone who is listed twice.
 
 ## Verified
+
+### After merging `dev` (`40568de6`, with #955, #957, #959, #970, #984 and #987)
+
+- **Merge:** one text conflict, the dependency line in `docs/ARCHITECTURE.md`; both edges are kept. `dev` changed none of the new kills files or anything they read except `lib/schema.ts` (one comment), `lib/db.ts` and the query errors of #984. `QueryError` keeps code 57014, so a statement timeout is still `timeout`. The calculation didn't change, so the 24,000 generated histories weren't run again.
+- **#957 against this rule,** in a scratch test (not committed) on 400 invented events with two windows each, every same-window range of both readers: the 1,685 members that `eventKills` counts have the same gain in `killsRange`, with 0 differences. Members with no value (`never`, `unknown`) are "Not counted" in #957 and have no gain here. Neither reader counts the time between windows. `eventKills` gives no Start → End across windows (400 of 400), and the 27 cross-window gains of #957 that could be checked equal the sum of the two windows' gains here. Every other difference comes from this rule's own statuses (`two_lists`, `not_read`, `not_newer`, switchers in no alliance total), or from `end`: when the End has no usable row, it is the newest sample here, and in #957 it is the After with no data (17 ranges, not compared).
+- **The reviewer's reference, on `f75fbbe8`:** its outputs for the 2,445 saved, 1,500 new and 11 extra cases are byte for byte the same as on `162c11b3`, so the two accepted causes below are still the only differences. Its 4 probes pass, with `ends` added as before.
+- **New:** a test that an admin-only End is never taken and uses none of the `ends` (decision 21's `claim-admin-events` gap), and `range_key`: the check now proves the From and To keys of each answer (probe P4 showed that a wrong `from` wasn't found). Removing either rule fails its new test with an assertion. The files were restored and their hashes checked.
+- **`pnpm check` on `f75fbbe8`:** passed, 3,148 tests passed and 25 skipped, along with the 117 related tests. The skipped tests are in 4 files that need a setting: OCR (`OCR_TEST=1`), live upstream (`LAP_LIVE_TEST=1`, which spends API quota) and #959's two real-Postgres files, which need a local database.
+- **Test notes:** A duration over 10 s on a test that passed isn't a timeout: Vitest's duration includes `beforeEach` and `afterEach` (here `truncateAll` on PGlite, under the 140 s hook limit), but `testTimeout` covers only the body. The two `kills-check` tests that timed out at load average 32 run several full checks on PGlite in one body. That is a load problem, not a bug in the code, but they can fail CI on a busy runner. No limit was changed.
 
 ### Calculation
 
@@ -273,7 +282,7 @@ All 14 checks passed and took under 90 s. At 50 ms, fixed CPU work took 544–56
 
 **Before V2, in this order:**
 
-1. When the coordinator asks, after #957 (#954's PR) merges, merge `dev` once. Don't do it earlier, and don't use the round 1 change for #954. Update the proof and repeat every check in Verified, including the breaks and the comparison. A new independent reviewer then checks the final commit, and all its CI must pass, including e2e.
+1. Done: `dev` was merged once, after #957 (see Verified). A new independent reviewer checks the final commit, and all its CI must pass, including e2e.
 2. Check C against the final behaviour of #951 and #959. If a rule, a query or how rows are saved changes, raise `KILLS_CHECK_VERSION` in `lib/kills-check.ts` and `settings(version)` in the report.
 
 **V2, in this order:**
