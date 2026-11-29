@@ -113,6 +113,13 @@ describe("a reading that did not run", () => {
     expect(await gapsAt(c, NEXT_DAY)).toEqual(missing ? { missingWindows: missing } : {});
   });
 
+  it("says nothing before its limit when a later window's Start read nothing", async () => {
+    const c = await ran(["02:00", "02:45", "14:15"], ["14:15"]);
+    expect(await gapsAt(c, utc("14:16"))).toEqual({});
+    expect(await gapsAt(c, later("14:15", LIMIT))).toEqual({});
+    expect(await gapsAt(c, later("14:15", LIMIT + 1))).toEqual({ missingWindows: [2] });
+  });
+
   it("is also missing when its run read nothing", async () => {
     const c = await ran(READINGS, ["15:15"]);
     expect(await gapsAt(c, later("15:15", LIMIT))).toEqual({});
