@@ -1,28 +1,34 @@
 # fix/951-ooc-windows
 
-Origin of Chaos on 2026-12-05 (issue #951), based on `origin/dev` 40ff8bb1. It has part 1 (#955) and does not need part 2 (#959). It has no temporary re-run block and no migration. All times are server time.
+Origin of Chaos on 2026-12-05 (issue #951), with `origin/dev` a568605e merged in (ba2a8c18). It has part 1 (#955) and does not need part 2 (#959). It has no temporary re-run block and no migration. All times are server time.
 
 ## Built
 
-The owner approved the limits in commits 2, 5 and 6, each in its own commit. Later tests and notes mention them, so if one is left out, edit those too.
+The owner approved when runs may start: the limits in commits 2, 5 and 6, each in its own commit. Commit 2 also has the orchestrator's cut-off of answers, which the owner did not approve. Later tests and notes mention them, so if one is left out, edit those too.
 
 1. **Base.**
    - If window 1's Start never set the event's list, a later window's Before sets it in the same conditional update. It does so only if the event has no list and no alliance row. A sample or an After never sets it.
    - From when window 2's Before is due (12:15), a **first** End of window 1 is refused with 409 `window_over`. The time comes from `event_windows`.
-   - The event list, the event's detail, the public API, the pages and the public Discord message say which window is missing. /admin's "Needs you" names the event for two weeks.
-2. **The owner's limit** ("ok pro origin of chaos", recorded on #951). From the same moment, retries and forced runs of window 1's End, `stale=1` included, are refused with 409 `window_closed`. A run still reading then, the first one included, sends no more `/v1` calls. It stores no answer that arrives from that moment on, and closes `partial` with the error `window 2 was due`.
+   - The event list, the event's detail, the public API and the pages say which window is missing. The public Discord message does too, for what was already missing when it was posted. /admin's "Needs you" names the event for two weeks.
+2. **The owner's limit** ("ok pro origin of chaos", recorded on #951). From the same moment, retries and forced runs of window 1's End, `stale=1` included, are refused with 409 `window_closed`. **The rest of this commit is the orchestrator's rule, not the owner's**, so that late answers can't add kills from window 2. It can't happen with today's times, because this End can't start after 01:30. A run still reading then, the first one included, sends no more `/v1` calls. It stores no answer that arrives from that moment on, and closes `partial` with the error `window 2 was due`.
 3. **Incomplete windows.** The same places name a window in which some alliances were not read. They also name window 2 when its End ran without its Before. The owner's approval says that the page says so when window 1 is incomplete, and the first commit only covered a missing window.
 4. **Handoff and one comment fix** (bd89b312).
 5. **The owner's 45-minute limit on retries and forced runs** (f23756dd; "1 sim, 2 sim", [recorded on #951](https://github.com/daniro-san/LAPTracker/issues/951#issuecomment-7249119101)). In an event with more than one window, a retry, forced run or `stale=1` of any window's Start or End that begins more than `SNAPSHOT_WINDOW_MIN` after its stored due time is refused with 409 `retry_too_late`.
 6. **The owner's 45-minute limit on first runs** (4534f038; the same approval). It covers ticks and admins and answers 409 `run_too_late`. The error guide and the README now say "if that is still allowed" where they suggest another run.
 7. **A correction** (659724ce): window 1's End never affects the public "Game data is delayed" banner. A comment, the D62 note and this file said that it could. The test of it could not fail, so commit 6 removed it.
-8. **The last commit:** a test of a first run that was killed before it read anything, the claim comment, and this file.
+8. **5e88451e:** a test of a first run that was killed before it read anything, the claim comment, and this file.
+9. **The review's fixes** (after ba2a8c18). **No rule for which runs are allowed was added, removed or changed.** `lib/collector-claim.ts`, `lib/collector.ts`, `lib/run.ts` and `lib/tick.ts` are unchanged.
+   - **A lost last window is now reported.** The note used the newest window with a saved row. It now uses the stored windows and `SNAPSHOT_WINDOW_MIN`, and needs both readings of every window, the last End too. The rules are in `lib/queries/window-gaps.ts` and D160, amendment 2026-11-29b.
+   - **Time and the caches:** the shared list keeps only facts, and each page and response works out the answer. For 150 s after a reading closes, a page that would show a note reads the windows again, because the cached list may not know about a run that began in time. The API isn't stored in the CDN while time alone could change its answer. Pages left open refresh themselves.
+   - **/admin warns before it deletes:** "Take it again?" and "Read them again?" say what is deleted first and that it may not be possible to recover it. They say not to accept if any of it is usable. Only the text changed.
+   - **Corrected:** who decided the cut-off at 12:15, what the recorded approvals say, late answers, and what a refused run stores (D28 and D63 needed no change).
+   - **Tests** for the gaps that the review found.
 
 ## Decisions
 
 - D160, amendment 2026-11-28c (orchestrator). D62 and D63 have dated notes of the owner's approval, with what it does not change. The collector rules and the README are updated.
 - **The check is in the claim.** There, it is certain whether the run is the first one. A live run is checked first, so the answer is still `snapshot_running`. The windows are now read before the claim instead of after it, so a Start or End runs no extra statement.
-- **An answer counts when it arrives, not when its call was sent.** An answer that arrived just before the limit and is still being checked when the run closes is dropped, as at the 100 s deadline (D25). The run's error is not `deadline`, because /admin would then say that the game's API was slow. The public banner never reads window 1's End.
+- **An answer counts when it arrives, not when its call was sent** (the orchestrator's cut-off). An answer that arrived just before the limit and is still being checked when the run closes is dropped, as at the 100 s deadline (D25). The run's error is not `deadline`, because /admin would then say that the game's API was slow. The public banner never reads window 1's End.
 - **A first End is limited only in window 1, and so are retries.** With three or four windows, the Ends of windows 2 and 3 have the same risk. No rule was made for them.
 - **Window 2 on /admin is not built**, because it is neither small nor safe. A retry of its Before during the fight would save a late reading, and the fight's start (12:30) is not stored. Retries and forced runs still hide or delete rows first. Each window would need its own route option, checks, buttons and confirmation. The README says what an admin can do.
 - **The 45-minute check is one rule in the claim,** so a tick, an admin and any later caller all get it. `Deps.lateAfterMs` is required, and `executeSnapshot` sets it from `SNAPSHOT_WINDOW_MIN`, so no caller can leave it out. Exactly 45 minutes is allowed. The time is this server's clock at the claim, before #959 makes `started_at` later than the one it replaces. Apart from the new `eventWindows` read moving before the claim (commit 2), no reader, writer or lock changed for these limits.
@@ -33,7 +39,7 @@ The owner approved the limits in commits 2, 5 and 6, each in its own commit. Lat
 ### What an admin can and can't do for window 2
 
 - The scheduler runs window 2's Before from 12:15 until just before 13:00 and its After from 13:15 until just before 14:00, if that phase has no row. It never runs a phase again.
-- /admin and `tick.yml`'s `before` and `after` always run window 1. A press during window 2 is refused and is never saved as window 2's reading. If window 2's Before or After is missing, failed or refused, don't press either one: tell the maintainer. /admin can't recover it, and no other way was built.
+- /admin and `tick.yml`'s `before` and `after` always run window 1. A press during window 2 is refused and is never saved as window 2's reading. The refused claim stores nothing. If the event has no row yet, the press makes it first and clears the public cache, as on dev. A tick also writes its usual heartbeat row. If window 2's Before or After is missing, failed or refused, don't press either one: tell the maintainer. /admin can't recover it, and no other way was built.
 
 ## Deviations
 
@@ -51,15 +57,28 @@ The owner approved the limits in commits 2, 5 and 6, each in its own commit. Lat
   - Retries and forced runs with the End complete, partial, failed and abandoned; a live run; window 1's Start; one-window rounds; and a third window.
   - A run that is still reading at the limit: `/v1` answers, fallback answers, errors, the quota check and a read that hangs.
   - **The 45-minute limits** (`lib/late-run-limit.test.ts`), for all four readings. After 45 minutes, retries and forced runs are refused when the snapshot is complete, partial, failed or abandoned, or its first run was killed before it read anything. First runs are refused too. At exactly 45 minutes, retries, forced runs, first runs and a run after a killed one still work. The 1 ms after it is refused. Each refusal leaves events, snapshots, alliance rows, member rows and run logs unchanged. It sends no quota, alliance, tag, ranks board or fallback call, and no message. (`stale=1` was not tested at exactly 45 minutes, only its refusal. For a Start it answers `event_started`.)
-  - **Ticks:** each reading is chosen until 1 ms before 45 minutes, and not at exactly 45, as before. A tick that is on time, or that arrives before 45 minutes and claims at exactly 45, runs. One that claims later answers 409 and changes nothing. One that finds the reading saved by another caller is idle.
+  - **Ticks:** each reading is chosen until 1 ms before 45 minutes, and not at exactly 45, as before. A tick that is on time, or that arrives before 45 minutes and claims at exactly 45, runs. One that claims later answers 409 and changes no reading; it still writes its heartbeat row. One that finds the reading saved by another caller is idle.
   - A moved stored time and another `SNAPSHOT_WINDOW_MIN` both move the limit. A press during window 2 is never saved as its reading. A late answer of a run that began in time is stored. A KvK (2026-12-12, from the real schedule) and a manual round still allow first runs, retries and forced runs days later. In this schedule, every one-window Saturday is a KvK.
 - **Deliberate breaks of the 45-minute limits, then restored exactly:** 12 (9 for commit 5 and 3 for commit 6), all caught. Commit 6 had made two older tests pass without checking anything, because their late first End was now refused. One got its setup back, and turning off the 12:15 read limit now fails it. The other was the banner test, which could never fail, so it was removed. The other older tests that begin late now run without the 45-minute limits, or with due times inside them.
 - **Earlier deliberate breaks, then restored:** 28, on the commits before the 45-minute limits. They were not all run again after them. 24 were caught at first. The other 4 (the in-memory rule for rows, the last late answer, a late error and a missing Start) got better tests, and all 28 are now caught.
 - **Real pages:** the real tick and collector filled Postgres 18 with two invented events, and the app ran on it. The event page, home, alliance page, its history, compare, the fight clock and the player page each showed the missing-window note in English, and the event page also showed it in Portuguese. `GET /api/events` and `GET /api/events/[id]` returned `missingWindows`. The incomplete-window note and /admin's row were checked only in tests, not in the app.
-- **Test merge with the fixed #959 (42b8fb66):** saved locally as c99ed9e1, on no branch. It has this branch up to 659724ce and the killed-run test. The last commit's other changes are only a comment and this file. There were conflicts in 11 files (`.claude/rules/collector.md`, `lib/collector-claim.ts`, `lib/collector-ids.ts`, `lib/collector.ts`, `lib/copy-admin.ts`, `lib/event-list.test.ts`, `lib/repo/events.ts`, `lib/repo/index.ts`, `lib/repo/memory.ts`, `lib/run.ts` and `lib/tick.ts`). Every rule of both PRs stays: the claim returns a `RunClaim` and takes the windows; `setFirstAllianceIds` takes the claim, then the window; the run sets `readsUntil`; and the tick is idle for both `snapshot_taken_over` and `retry_too_late`. 235 tests in 19 files passed. **On local Postgres 18, on c99ed9e1's files, 16 tests passed:** all 14 of `lib/claimed-writes-postgres.test.ts`, and the temporary list-race file. Its 200 races between window 1's Start and window 2's Before gave both runs the same list, and each of them won at least once. **Whichever PR merges second needs these conflicts resolved.** The steps are in the agent's scratch file `resolve959b.py`. If the review changes #959, this test must be repeated.
-- **All three together: c99ed9e1 and #957 (6d5adef5).** One conflict, in D160, where both PRs add notes at the end. Keep both. `pnpm check` passed (2,688 passed, 18 skipped). On the app with local Postgres, invented data and an empty Next cache, "During the event" no longer counts the gap: the false +90 does not appear, no alliance gain is shown, and the alliances are listed as having no event total. The missing-window note was on all 8 pages checked, in Portuguese too on the event page, and both API routes returned `missingWindows`. Without #957, an older check showed that false +90. #957's page code was not changed. That app data has no late run, so the 45-minute limits were only checked in tests.
-- **Not tested:** the block or part 3 with this branch (both are still to do); a late press in the app itself; Neon's pooler; production.
-- Related tests and `pnpm check`: the results are in the agent's report.
+- **The earlier test merges** (c99ed9e1, and that with #957 at 6d5adef5) are replaced by the steps below.
+- **Combined test merge: this branch, then #959 (42b8fb66), then #957 (455381f9).** Both PRs may still change. **After any change to #959, #957 or this branch, repeat every step and check below.** Nothing from these merges is on this branch.
+  1. `git worktree add --detach <dir> fix/951-ooc-windows`, then `pnpm install --frozen-lockfile` in it.
+  2. `git merge --no-commit 42b8fb66` has 11 conflicts: `.claude/rules/collector.md`, `lib/collector-claim.ts`, `lib/collector-ids.ts`, `lib/collector.ts`, `lib/copy-admin.ts`, `lib/event-list.test.ts`, `lib/repo/events.ts`, `lib/repo/index.ts`, `lib/repo/memory.ts`, `lib/run.ts` and `lib/tick.ts`. They are the same files as before. Both PRs' rules stay. The claim returns a `RunClaim` and takes the windows. `setFirstAllianceIds` takes the claim, then the window, and writes inside `claimedWrite`. The run sets `readsUntil`. A tick is idle for both `snapshot_taken_over` and `retry_too_late`. In `lib/event-list.test.ts`, the in-memory test passes `claim = { id, startedAt: START }` to `insertAllianceRow` and to both list calls.
+  3. `pnpm exec prettier --write lib/repo/index.ts`, `pnpm typecheck`, then commit with the hooks on.
+  4. `git merge --no-commit 455381f9` has 5 conflicts: `app/api/events/[id]/route.ts`, D160, `lib/notify.ts`, `lib/queries/events.ts` and `lib/run-notify.ts`. Keep both sides, with these changes:
+     - **`lib/queries/events.ts`:** ask for `several` once. Keep both imports and #957's two `several` lines, drop this branch's `windows` count, and use `...(several && { windowReads: … })`.
+     - **The event route:** leave out `several`, `between` and `gapsChangeAt`.
+  5. `pnpm typecheck` and `pnpm exec eslint .`, then commit with the hooks on.
+  6. Run `pnpm check`, the related tests, the page checks, and the 14 tests of `lib/claimed-writes-postgres.test.ts` on a local Postgres 18, with `CLAIM_TEST_DATABASE_URL` and the local bridge.
+  - The agent's scratch scripts for steps 2 and 4 are `fix970/resolve959.py` and `fix970/resolve957.py`. They stop if a conflict has changed. Still read every resolved hunk.
+  - **What to check:** a lost window 2 is reported on every page and both API routes, and the kills between windows (900,000 for each member in the page data) never count in a figure.
+- **Not tested:** the block or part 3 with this branch (both are still to do); the real CDN; a late press in the app itself; Neon's pooler; production.
+- **The review's fixes:**
+  - **27 new tests** (`app/_ui/MissingWindows.test.ts`) use the real tick, collector, cached event page, fight clock, "Needs you" and both API routes. All of these readers must agree. Two more checks are in `lib/late-run-limit.test.ts`.
+  - **27 deliberate breaks:** all were caught, and every file was restored with the same hash. They include the old rule, one millisecond early and late, a live or killed run, stale rows, a running reading, and the old cache.
+  - The final runs of `pnpm check`, e2e, the 252-combination matrix, the pages, the combined merge and the query measurements, with their commits, are in the agent's report.
 
 ## Open issues
 
@@ -70,10 +89,28 @@ The owner approved the limits in commits 2, 5 and 6, each in its own commit. Lat
 - **Part 3 can't remove these limits.** As designed, it would not stop these late reads: a failed alliance has no data to protect, and an answer read at 10:00 is fresh when it arrives.
 - **A Start can still count kills from its fight.** Window 1's fight starts at 00:10 and window 2's at 12:30, but a Start may begin until 00:45 or 13:00. The fight's start in window 2 is not stored, so there is no rule for it (#960). `stale=1` on a Start is refused from the event's own start (D63).
 - **An answer can arrive after the limit** when its run began in time. No new rule was added.
-  - **Latest time:** a run's `/v1` reads end 100 s after its claim, so in a running process the last one can arrive **46 min 40 s after the due time**, then take a moment to store. A fallback answer that arrives after the run's deadline is not stored. If a process freezes, its answer can be stored later, unless another run has taken the snapshot over (D43, #959). Window 1's End still stores nothing that arrives from 12:15.
-  - **Risk:** up to 100 s more play than the approved 45 minutes. That can add kills, but is small next to the 45 minutes already allowed. Cutting a run off at 45 minutes would lose more data.
+  - **There is no guaranteed latest time.** If nothing is slow, a running process ends its `/v1` reads by about 46 min 40 s after the due time. #970 alone can't guarantee that: the 100 s start after the claim is written. In the review's test, a claim at exactly 45:00 whose write took 10 minutes read every alliance at 55 minutes.
+  - **#959** counts the 100 s from the claim's time. A run that stalls past them before its reads sends no `/v1` call, and once another run has taken over, the old run's writes are refused. Each server still uses its own clock. A process that freezes just before or during a write can still store that row when it wakes, unless another run has taken over or the database ended its transaction. The platform's limits (120 s for `/api/snapshot`, 300 s for `/api/tick`) are function settings, not a guarantee of when an answer is read or stored. D160, "Late answers", has the details.
+  - **Risk:** kills from after the limit. In the usual case, that is up to about 100 s more than the approved 45 minutes, but a slow write can add more. Cutting a run off at 45 minutes would lose more data.
   - **Recommendation:** keep it as it is. If the owner wants a strict limit, first ask whether losing the readings in progress is acceptable.
-- **/admin has no explanation for the error `window 2 was due`.** It says to send the details to the maintainer, which is safe. Follow-up.
+- **When window 2's End is lost, Discord says nothing.** No message is sent, so the Start's message can't get a warning. **For the owner to choose:** a new message, an edit of the Start's message, or nothing. Nothing was built.
+- **The note covers only stored windows.** Missing times are never guessed. An event with no stored window, or only one, has no limit in the claim, so nothing is ever called lost. Its figures are still blank when a reading between its windows is missing. With two or more stored windows, a saved row of a window that isn't stored adds no note.
+- **If the stored window times are changed directly in the database,** the shared list keeps the old times until the next run or other public data write, or for up to an hour and one more view. A note could then be early or late. Change them well before the event, then check **Schedule** on /admin and the event's stored times.
+- **Small limits of the note:**
+  - Between a claim's time and the moment its row is written, no reader can see that run. The note can then appear too early, until the row is written.
+  - A tick's run that is still reading after 150 s is called missing. If it later stores usable rows, the note goes away.
+  - A page without JavaScript, or one that the browser restores with Back, can show the old state until it is refreshed.
+  - If the database can't be reached in the 150 s after a lost reading closes, pages that need the new read say that the data is unavailable.
+- **Follow-ups (not built):**
+  - A test of the note on compare.
+  - /admin help for the error `window 2 was due`. It now says to send the details to the maintainer, which is safe.
+  - "Window 1, 2 has no usable Start or End" needs a plural. Its 17 languages make it a separate change.
+  - Kills by time says "KvK" for Origin of Chaos.
+  - #959's takeover text: "Check the newer run on the Runs page. Press again only if it's still needed and allowed."
+  - A Discord update for a lost window (above).
+  - #960.
+  - A manual round's "Record again" confirmation says that the press replaces the snapshot. It doesn't say that the old data is deleted first.
+  - "{count} alliances in this snapshot are stale" needs a singular, and its call count doesn't include alliances that failed or were never read. Both were there before.
 - **Late rows that are already saved** are still used in figures. **Follow-up, with #960:** leave a row out of figures when it was read too late for its window. That needs about 25 read paths, which have not all been traced, and each would need the windows' times. It also needs rules for rows with no source time and for late Starts. It is not built.
 
 ### What the 45-minute limits do
@@ -89,7 +126,7 @@ Only for scheduled events with more than one window, for every window. A third o
 
 The code uses the stored times and `SNAPSHOT_WINDOW_MIN`, not this table.
 
-- **Refused later than that:** retries, forced runs, `stale=1`, and first runs from ticks or admins. A refused run changes and sends nothing. A tick that arrives before 45 minutes but claims after them used to run, and is now refused.
+- **Refused later than that:** retries, forced runs, `stale=1`, and first runs from ticks or admins. A refused claim changes no reading and sends nothing. (A press can still create a missing event row, and a tick writes its heartbeat row.) A tick that arrives before 45 minutes but claims after them used to run, and is now refused.
 - **Still allowed:** early Ends of window 1, all runs up to and including exactly 45 minutes (a tick only chooses a reading before 45), and all late runs of KvK, other one-window events, manual rounds and rehearsals.
 - **Not covered:** late rows already saved (#960), kills at the start of a fight, and answers that arrive late (both above).
 - **What can be lost:** any reading that does not begin in time, and any failed or stale alliance not read again in time. Nothing on /admin recovers them, including in window 2 if its tick fails.
@@ -97,7 +134,7 @@ The code uses the stored times and `SNAPSHOT_WINDOW_MIN`, not this table.
 
 ## Next
 
-1. **Before release:** the coordinator checks that production's `SNAPSHOT_WINDOW_MIN` is 45 (/admin → **Schedule** shows it). If it is not, the release waits for the owner. When the event's row exists, check its stored window times too: the owner may still change them.
+1. **Before release:** the coordinator checks that production's `SNAPSHOT_WINDOW_MIN` is 45 (/admin → **Schedule** shows it). If it is not, the release waits for the owner. When the event's row exists, check its stored window times too: the owner may still change them. **If the owner sends times with less than 45 minutes between window 1's End and window 2's Start, stop and ask before using them.** In the review's test, with a 10-minute gap and no End for window 1, window 2's Start ran 35 minutes late. Today's gap is 11.5 hours, and no rule was built for this.
    - **While old and new versions run together, and after a rollback,** the old version still accepts late runs. Until production has served the new version for at least 5 minutes, don't press Before or After or run `tick.yml` with `before` or `after`. After a rollback, don't press them for such an event until the fix is live again and has served production for 5 minutes. First runs from the scheduler must still run.
 2. Review and release this PR with its group, outside event and rehearsal times and with no run open. Follow D160's, D133's and, if it is in the same release, D43's steps. Use the longest wait: 5 minutes with #959.
    - **Mixed versions:** once the event has a list, either version's window 2 Before reads it. If it has none, the old version's Before reads nothing, and no tick runs it again. So don't release during an Origin of Chaos. First runs must still run during the release and after a rollback. There is no migration.
