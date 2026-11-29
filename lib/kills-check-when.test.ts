@@ -117,6 +117,19 @@ describe("which End it takes, and what stops it", () => {
     expect([await killsCheck(db, first), await killsCheck(db, first)]).toEqual(["pass", "none"]);
     expect(await killsCheck(db, { ...DEPS, ends: 2 })).toBe("pass");
   });
+
+  it("never takes the End of an admin-only event, so it uses none of the Ends allowed", async () => {
+    await storeEvent(db, {
+      day: 0,
+      expected: [RED, BLUE, GREEN],
+      readings: READINGS.filter((r) => r.key === "start" || r.key === "end"),
+      values: { visibility: "admin" },
+    });
+    const shown = await store(1);
+    const one = { ...DEPS, ends: 1 };
+    expect([await killsCheck(db, one), await killsCheck(db, one)]).toEqual(["pass", "none"]);
+    expect((await rowsOf()).map((r) => r.snapshotId)).toEqual([shown.ids.get("end")]);
+  });
 });
 
 describe("when it runs", () => {

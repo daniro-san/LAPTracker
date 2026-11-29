@@ -14,11 +14,25 @@ import { BLUE, GREEN, reading, RED, row } from "./kills.test-helpers";
 import { storeEvent } from "./queries/kills.test-helpers";
 import { runLogs } from "./schema";
 
+/** When set, the reader's answers name this From key instead of their own. */
+const renamed = vi.hoisted(() => ({ from: null as string | null }));
+vi.mock("./queries/kills", async (importOriginal) => {
+  const real = await importOriginal<typeof import("./queries/kills")>();
+  return {
+    ...real,
+    eventKills: async (...args: Parameters<typeof real.eventKills>) => {
+      const result = await real.eventKills(...args);
+      return result && renamed.from !== null ? { ...result, from: renamed.from } : result;
+    },
+  };
+});
+
 let db: Db;
 beforeAll(async () => {
   db = await openTestDb();
 });
 beforeEach(async () => {
+  renamed.from = null;
   await truncateAll(db);
 });
 
@@ -85,6 +99,13 @@ describe("a run that must not pass", () => {
     expect(data).toMatchObject({ result: "mismatch", reason: null });
     expect(Number((data.mismatches as Record<string, number>).member_gain)).toBeGreaterThan(0);
     expect(JSON.stringify(data)).not.toMatch(/Member|7319/);
+  });
+
+  it("finds a range that the reader answered under another key", async () => {
+    await store();
+    renamed.from = "2026-01-01T13:00Z";
+    expect(await killsCheck(db, DEPS)).toBe("mismatch");
+    expect(Object.keys((await onlyRow()).data.mismatches as object)).toEqual(["range_key"]);
   });
 
   it("finds a row that only one side reads", async () => {

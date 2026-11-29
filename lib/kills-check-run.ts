@@ -263,6 +263,8 @@ async function compareFigures(
   counts.result_bytes = Math.max(counts.result_bytes, Buffer.byteLength(JSON.stringify(result)));
   if (counts.result_bytes > limits.resultBytes) throw new Stop("too_large");
   addAll(counts.mismatches, compareAnswers(answer, result, totals));
+  // The range it answered, by its keys: the cache keeps a result only under the keys asked for.
+  if (result.from !== from || result.to !== to) addAll(counts.mismatches, { range_key: 1 });
   countCompared(counts, answer, result, totals.alliances.length);
   return result;
 }
