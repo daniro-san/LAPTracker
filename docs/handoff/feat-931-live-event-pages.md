@@ -53,7 +53,7 @@ Items 1 and 4, caching the alliance page's figures (the rest of item 3) and the 
 
 | Item | Cause and change | Commit and test |
 | --- | --- | --- |
-| A live page replaced by the browser's error page | Next loads the whole page when `router.refresh()` cannot reach the server. A refresh now starts only in the step that got an answer, and the random wait is before the question. Without answers the page stays, says so and recovers. | `99172697`, `live-poll.test.ts`, `net.cjs` |
+| A live page replaced by the browser's error page | Next loads the whole page when `router.refresh()` cannot reach the server. A refresh now starts only in the step that got an answer, and the random wait is before the question. Without answers the page stays, says so and recovers. | `99172697`, `48b5ca72`, `live-poll.test.ts`, `net.cjs` |
 | An End that never finishes | Pages ask as usual until 60 minutes after the End's time (`SNAPSHOT_WINDOW_MIN` plus one tick, the time `/` also waits). Then they ask every 5 minutes for 60 more minutes, then stop. They say "the End has not been read". | `8ebd384c`, `6abd027b`, `end-run.test.ts`, `SoFar.test.ts`, `event-rows.test.ts`, 360 px |
 | A missing alliance that is not named | The lists used the rows found, so an alliance with no row was not missing. `expectedAlliances` uses `events.alliance_ids`. One warning comes before the first name of each ranking. | `291d9907`, `coverage.test.ts`, `CoverageNote.test.ts`. **PR C replaces this one commit.** |
 | Labels cut off at 360 px | The time is first in each option, in every language. | `ec79db86`, `kills-range-choice.test.ts` |
@@ -98,11 +98,13 @@ The results under "Before the reviews" are from before both reviews. The full e2
   - **End, after:** 0 or 1 px in 60 of 60 measurements (3 runs). Details, focus and rows were kept.
   - **New sample, after:** 0 px in 40 of 40 (2 runs). I did not repeat the review's 107 px before-measurement.
   - **Scrolled 700 px down or 500 px up while the End's update was on its way:** 1 px in 8 of 8.
-- **Connection**, one run for each of four page types and both engines.
+- **Connection**, for each of four page types and both engines. I ran it twice: once before and once after `48b5ca72`, which stopped using the browser's connection event. The results below are from the second run; the first gave the same counts. In the first run, the test also sent that event.
   - **Offline for 20 s:** kept, said so and recovered in 8 of 8. Each page made 1 or 2 polls, with no refresh or page load.
-  - **Lost after the answer:** the time from the answer to the refresh's own request was 2 to 24 ms (16 measurements, including the cut-off ones). If the connection drops then, Chromium shows its error page (4 of 4), and WebKit keeps the page (4 of 4). This limit is accepted for now. `experimental.useOffline` would cover it, but it is experimental, changes the whole app and sends a request up to every 3 s while offline. A Server Action that refreshes would be the app's first, and Next gives it the default scroll behaviour. Check again when Next has a stable option.
+  - **Lost after the answer:** the time from the answer to the refresh's own request was 2 to 24 ms (32 measurements in the two runs, including the cut-off ones). If the connection drops then, Chromium shows its error page (4 of 4), and WebKit keeps the page (4 of 4). This limit is accepted for now. `experimental.useOffline` would cover it, but it is experimental, changes the whole app and sends a request up to every 3 s while offline. A Server Action that refreshes would be the app's first, and Next gives it the default scroll behaviour. Check again when Next has a stable option.
   - **Response cut off part of the way:** kept in 7 of 8. Chromium's fight clock was replaced.
 - **Pages** at 360 px (light and dark), 640 and 1280 px in Chrome: a missing leader, a failed End, an unknown alliance list, two windows and a finished event. No sideways scroll. The missing-leader warning was 4.6 screens below the section's title and is now 0.6, above the first name, also with a search and on page 2.
+- **Checks.** The first `pnpm check` failed on one test: the private-field guard found the browser event's name, which is also a protected field's. `48b5ca72` removes it from the code, and the guard is unchanged. The second `pnpm check` passed: 463 test files and 2,592 tests, with 2 files and 4 tests skipped.
+- **e2e.** Only the running-event test of `e2e/public.spec.ts` was run, with the scheduled event: it passed on phone and wide. `next build` logged a database error when it refreshed an old local cache entry, because a build does not use the local database bridge. The build worked.
 - **Not tested:** real phones, and the notice together with the analytics question. I did not open every screenshot.
 
 **Before the reviews:**
