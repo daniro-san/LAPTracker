@@ -20,6 +20,9 @@ export const POLL_MAX_MS = 5 * 60_000;
 export const pollWait = (failures: number, everyMs = POLL_MS) =>
   Math.min(everyMs * 2 ** failures, POLL_MAX_MS);
 
+/** While no answer comes, how often to look at what the browser says of the connection. It sends nothing. */
+export const CONNECTED_CHECK_MS = 2_000;
+
 export interface LivePollOptions {
   /** The newest reading's key when the page was rendered; null when its figures came from different
    * readings, so the first answer refreshes it. */
@@ -37,12 +40,14 @@ export interface LivePollOptions {
   newest: () => Promise<string | null>;
   refresh: () => void;
   hidden: () => boolean;
+  /** Whether the browser has a connection. When it is back, one question; only an answer shows more. */
+  connected: () => boolean;
   /** The answers stopped (true: the page may be out of date), or came back. */
   stale?: (stale: boolean) => void;
   random?: () => number;
 }
 
-/** Starts the page's polling. `shown`: the tab is visible again. `online`: the connection may be back. `stop`:
+/** Starts the page's polling. `shown`: the tab is visible again. `stop`:
  * the page goes or renders again. */
 export function startLivePoll({
   reading,
@@ -53,6 +58,7 @@ export function startLivePoll({
   newest,
   refresh,
   hidden,
+  connected,
   stale = () => undefined,
   random = Math.random,
 }: LivePollOptions) {
@@ -67,6 +73,18 @@ export function startLivePoll({
   let stopped = false;
   let asking = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let watch: ReturnType<typeof setInterval> | undefined;
+  /** Watches the connection while no answer comes. */
+  const watchConnection = () => {
+    clearInterval(watch);
+    if (failures === 0) return;
+    let was = connected();
+    watch = setInterval(() => {
+      const now = connected();
+      if (now && !was) askNow();
+      was = now;
+    }, CONNECTED_CHECK_MS);
+  };
 
   const arm = () => {
     clearTimeout(timer);
@@ -81,6 +99,7 @@ export function startLivePoll({
     const now = Date.now();
     if ((key === null) !== failures > 0) stale(key === null);
     failures = key === null ? failures + 1 : 0;
+    watchConnection();
     const due = key !== null && (key !== reading || now >= wordsAt);
     // Hidden meanwhile: what is due stays due, and the question `shown` asks finds it again.
     if (due && !hidden()) {
@@ -106,12 +125,9 @@ export function startLivePoll({
       if (failures === 0 && (now >= polling || now >= wordsAt)) askNow();
       else arm();
     },
-    /** The browser says so; only an answer shows it. One question, when the last one had no answer. */
-    online() {
-      if (failures > 0) askNow();
-    },
     stop() {
       stopped = true;
+      clearInterval(watch);
       clearTimeout(timer);
     },
   };

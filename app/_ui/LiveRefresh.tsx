@@ -62,14 +62,13 @@ export function LiveRefresh({
       newest: () => newestReading(eventId),
       refresh: () => router.refresh(),
       hidden: () => document.hidden,
+      connected: () => navigator.onLine,
       stale: setStale,
     });
     document.addEventListener("visibilitychange", poll.shown);
-    window.addEventListener("online", poll.online);
     return () => {
       poll.stop();
       document.removeEventListener("visibilitychange", poll.shown);
-      window.removeEventListener("online", poll.online);
     };
   }, [eventId, reading, renderedAt, refreshAt, pollFrom, everyMs, stopAt, router]);
   // Always there, so a screen reader hears the words when they come.

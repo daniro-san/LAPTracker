@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  CONNECTED_CHECK_MS,
   POLL_MAX_MS,
   POLL_MS,
   pollWait,
@@ -14,7 +15,7 @@ afterEach(() => void vi.useRealTimers());
 
 /** A page rendered with reading "a"; `answer` is what the next polls get. */
 function page(options: Partial<LivePollOptions> = {}) {
-  const state = { answer: "a" as string | null, hidden: false };
+  const state = { answer: "a" as string | null, hidden: false, connected: true };
   const newest = vi.fn(async () => state.answer);
   const refresh = vi.fn();
   const poll = startLivePoll({
@@ -24,6 +25,7 @@ function page(options: Partial<LivePollOptions> = {}) {
     newest,
     refresh,
     hidden: () => state.hidden,
+    connected: () => state.connected,
     random: () => 0.5,
     ...options,
   });
@@ -163,11 +165,12 @@ describe("startLivePoll", () => {
     const stale = vi.fn();
     const p = page({ refreshInMs: 1000, stale, random: () => 0 });
     p.state.answer = null;
+    p.state.connected = false;
     await p.wait(1000);
     expect(stale.mock.calls).toEqual([[true]]);
     p.state.answer = "a";
-    p.poll.online();
-    await p.wait(REFRESH_SPREAD_MS);
+    p.state.connected = true;
+    await p.wait(CONNECTED_CHECK_MS);
     expect(stale.mock.calls).toEqual([[true], [false]]);
     expect(p.refresh).toHaveBeenCalledTimes(1);
   });
@@ -175,12 +178,19 @@ describe("startLivePoll", () => {
   it("asks once when the connection is back, not once per event", async () => {
     const p = page({ random: () => 0 });
     p.state.answer = null;
+    p.state.connected = false;
     await p.wait(POLL_MS);
-    p.poll.online();
-    p.poll.online();
-    p.poll.shown();
-    await p.wait(0);
+    p.state.connected = true;
+    await p.wait(CONNECTED_CHECK_MS * 5);
     expect(p.newest).toHaveBeenCalledTimes(2);
+  });
+
+  it("only waits longer when the connection looks fine and the server does not answer", async () => {
+    const p = page({ random: () => 0 });
+    p.state.answer = null;
+    await p.wait(POLL_MS);
+    await p.wait(POLL_MS * 2 - 1);
+    expect(p.newest).toHaveBeenCalledTimes(1);
   });
 
   it("asks as often as it is told, and not past the time it is given, though no answer comes", async () => {
@@ -189,14 +199,15 @@ describe("startLivePoll", () => {
     await p.wait(every * 3);
     expect(p.newest).toHaveBeenCalledTimes(3);
     p.state.answer = null;
+    p.state.connected = false;
     await p.wait(stop);
     const asked = p.newest.mock.calls.length;
     await p.wait(24 * 60 * 60_000);
     expect(p.newest).toHaveBeenCalledTimes(asked);
     // Its words are old: a tab shown again, or a connection that is back, still asks once.
     p.state.answer = "a";
-    p.poll.online();
-    await p.wait(0);
+    p.state.connected = true;
+    await p.wait(CONNECTED_CHECK_MS);
     expect([p.newest.mock.calls.length, p.refresh.mock.calls.length]).toEqual([asked + 1, 1]);
   });
 
