@@ -47,4 +47,4 @@ Closes #967.
 
 What was missing from the task prompt? It named "Docs stay true" as a CLAUDE.md rule before origin/dev had it (it came with the rebase onto 3501b4b3). It also named "player event" and "compare" previews, which do not exist as cards.
 
-PR: (added by the orchestrator)
+https://github.com/daniro-san/LAPTracker/pull/1012
