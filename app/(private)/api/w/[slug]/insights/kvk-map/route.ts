@@ -1,12 +1,14 @@
 // /api/w/[slug]/insights/kvk-map — the open KvK map's own requests (D163 amendment 2026-11-28f), in the
 // officer's desk language, so a check never reloads Insights.
-// GET ?part=list: the KvK's readings with no member; ?part=card: the whole card. The rest of the query is the
-// page's own (`mapEvent`, `reading`, the other levels), read as the page reads it. 404 with nothing to show.
+// GET ?part=list: the KvK's readings with no member; ?part=card: the whole card, or the same readings and no
+// map when the one asked for is not there. The rest of the query is the page's own (`mapEvent`, `reading`,
+// the other levels), read as the page reads it. 404 with nothing to show.
 // POST: one own member's timeline through one KvK; a POST, so the uid is never in an address. Same origin,
-// JSON; 404 when the KvK is not one the map can open or no reading of it has the member; 429 rate_limited.
+// JSON; 404 when the KvK is not one the map can open or no reading of it has the member; 409 changed when
+// the stored readings are not the open map's (`version`); 429 rate_limited.
 // Both: officers only (401 signed_out; a member's session too, D105), own alliance, 403 turned_off with
 // Insights off (D126). Never cached or logged; 0 upstream calls.
-import { cardModel, listModel } from "@/app/(private)/_ui/kvk-map-card-data";
+import { listModel, openModel } from "@/app/(private)/_ui/kvk-map-card-data";
 import type { AppContext } from "@/lib/app-context";
 import type { Db } from "@/lib/db";
 import { requireWorkspace, type WorkspaceAccess } from "@/lib/private/access";
@@ -80,8 +82,7 @@ export async function GET(request: Request, { params }: Params): Promise<Respons
         const list = await kvkMapList(db, access, now, cfg, askedOf(levels));
         return list && listModel(list, context);
       }
-      const view = await kvkMapView(db, access, now, cfg, askedOf(levels));
-      return view.map && cardModel({ ...view, map: view.map }, context);
+      return openModel(await kvkMapView(db, access, now, cfg, askedOf(levels)), context);
     });
     return body ? Response.json(body, { headers: NO_STORE }) : privateError(404, "not_found");
   });
@@ -100,6 +101,7 @@ export async function POST(request: Request, { params }: Params): Promise<Respon
       kvkTimeline(db, access, now, cfg, parsed.data),
     );
     if (!steps) return privateError(404, "not_found");
+    if (steps === "changed") return privateError(409, "changed");
     const rows = timelineRows(steps, {
       t: WORKSPACE_DICTIONARIES[language],
       language,

@@ -69,8 +69,8 @@ export interface SceneData {
   shields: boolean;
   /** The KvK and reading shown: a group's list closes when it changes. */
   reading: string;
-  /** The route and the KvK a member's timeline is read from; `newest` changes with a new reading. */
-  timeline: { url: string; event: number; newest: string };
+  /** The route and the KvK a member's timeline is read from. */
+  timeline: { url: string; event: number };
 }
 
 /** The fit view frames everything round the castle; the other is a box of `span` squares round (cx, cy). */

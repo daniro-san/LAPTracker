@@ -2,7 +2,8 @@
 
 // The KvK map card's content (D163 amendment 2026-11-28f), drawn from its words (kvk-map-card-data.ts): the
 // KvK and reading pickers, the reading's time, the readout round the scene, and under it the lines, the
-// members with no marker by why, and the legend. While the KvK runs it checks for a new reading on its own
+// members with no marker by why, and the legend; with its reading gone, only the pickers and that it is gone.
+// While the KvK runs it checks the stored readings on its own, and also when a timeline finds they changed
 // (kvk-map-live.ts), without reloading Insights. The readout and the scene follow a member by uid, so the
 // zoom, filters and chosen member stay. The figure and the name lists are ph-no-capture.
 import Link from "next/link";
@@ -11,35 +12,38 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Readout } from "@/app/_ui/charts/Readout";
 
 import { Caret } from "./InsightsSets";
-import type { CardModel, LegendRow, Picker } from "./kvk-map-card-data";
+import type { CardModel, LegendRow, OpenModel, Picker } from "./kvk-map-card-data";
 import { checked, waitFor, whenDue, type AskPart } from "./kvk-map-live";
 import { Castle, Group, House } from "./KvkMapArt";
+import { TimelineContext, type TimelineSource } from "./KvkMapControls";
 import { KvkMapScene } from "./KvkMapScene";
 import { KvkReadingSelect } from "./KvkReadingSelect";
 
 /** The model the server gave, or what a check made of it. A new one from the server (another KvK or reading
- * was opened) always wins. */
-function useLive(given: CardModel): CardModel {
-  const [live, setLive] = useState({ given, model: given, failed: 0 });
-  const now = live.given === given ? live : { given, model: given, failed: 0 };
-  const { model, failed } = now;
+ * was opened) always wins. `check` checks at once, also for a KvK that is over; only one check runs. */
+function useLive(given: OpenModel) {
+  const first = { given, model: given, failed: 0, checking: false };
+  const [live, setLive] = useState(first);
+  const { model, failed, checking } = live.given === given ? live : first;
   const { waitMs } = model.list;
   useEffect(() => {
-    if (waitMs === null) return;
-    return whenDue(waitFor(waitMs, failed > 0), (signal) => {
+    if (waitMs === null && !checking) return;
+    return whenDue(checking ? 0 : waitFor(waitMs ?? 0, failed), (signal) => {
       const ask = (async (part: string) => {
         const res = await fetch(`${model.url}&part=${part}`, { signal });
+        if (res.status === 404) return "gone";
         return res.ok ? ((await res.json()) as unknown) : null;
       }) as AskPart;
       void checked(model, ask)
         .catch(() => null)
         .then((next) => {
           if (signal.aborted) return;
-          setLive({ given, model: next ?? model, failed: next ? 0 : failed + 1 });
+          const after = { model: next ?? model, failed: next ? 0 : failed + 1 };
+          setLive({ given, ...after, checking: false });
         });
     });
-  }, [given, model, waitMs, failed]);
-  return model;
+  }, [given, model, waitMs, failed, checking]);
+  return { model, checking, check: () => setLive({ given, model, failed, checking: true }) };
 }
 
 const STEP =
@@ -57,15 +61,19 @@ function Step({ to, label, glyph }: { to: string | undefined; label: string; gly
   );
 }
 
-/** ‹ the select ›: the readings in time order, each with its own address, and the way back to the newest. */
-function Readings({ model }: { model: CardModel }) {
+/** ‹ the select ›: the readings in time order, each with its own address, and the way back to the newest,
+ * which goes under them on a phone so the select keeps its width. */
+function Readings({ model }: { model: OpenModel }) {
   const { labels, list } = model;
   const { options, chosen }: Picker = list.readings;
+  const next = chosen < 0 ? undefined : options[chosen + 1];
   return (
     <div className="mt-1 flex flex-wrap items-center gap-1">
-      <Step to={options[chosen - 1]?.href} label={labels.prev} glyph="‹" />
-      <KvkReadingSelect label={labels.reading} chosen={chosen} options={options} />
-      <Step to={options[chosen + 1]?.href} label={labels.next} glyph="›" />
+      <div className="flex min-w-64 flex-1 items-center gap-1">
+        <Step to={options[chosen - 1]?.href} label={labels.prev} glyph="‹" />
+        <KvkReadingSelect label={labels.reading} chosen={chosen} options={options} />
+        <Step to={next?.href} label={labels.next} glyph="›" />
+      </div>
       {list.latest && (
         <Link
           href={list.latest}
@@ -134,19 +142,18 @@ const Legend = ({ rows }: { rows: LegendRow[] }) => (
   </ul>
 );
 
-/** `children` (the castle form) comes from the server and stays through a check. */
-export function KvkMapBody({ model: given, children }: { model: CardModel; children: ReactNode }) {
-  const model = useLive(given);
+/** The map and everything that is made from the same reading. */
+function Shown({
+  model,
+  live,
+}: {
+  model: CardModel;
+  live: Pick<TimelineSource, "check" | "checking">;
+}) {
   const { labels, list } = model;
+  const { url, event } = model.scene.timeline;
   return (
     <>
-      <p className="text-body-sm text-ink/80">{model.based}</p>
-      {list.events && (
-        <div className="mt-1 flex">
-          <KvkReadingSelect label={labels.event} {...list.events} />
-        </div>
-      )}
-      <Readings model={model} />
       <Lines lines={model.above} />
       <figure className="ph-no-capture mt-1">
         <Readout
@@ -157,7 +164,9 @@ export function KvkMapBody({ model: given, children }: { model: CardModel; child
           prompt={labels.prompt}
           words={{ earlier: labels.stepPrev, later: labels.stepNext }}
         >
-          <KvkMapScene data={model.scene} words={model.words} />
+          <TimelineContext value={{ url, event, version: list.version, ...live }}>
+            <KvkMapScene data={model.scene} words={model.words} />
+          </TimelineContext>
         </Readout>
       </figure>
       <Lines lines={model.below} />
@@ -165,6 +174,30 @@ export function KvkMapBody({ model: given, children }: { model: CardModel; child
         <Absent key={group.title} {...group} />
       ))}
       <Legend rows={model.legend} />
+    </>
+  );
+}
+
+/** `children` (the castle form) comes from the server and stays through a check. */
+export function KvkMapBody({ model: given, children }: { model: OpenModel; children: ReactNode }) {
+  const { model, ...live } = useLive(given);
+  const { labels, list } = model;
+  return (
+    <>
+      {model.kind === "map" && <p className="text-body-sm text-ink/80">{model.based}</p>}
+      {list.events && (
+        <div className="mt-1 flex">
+          <KvkReadingSelect label={labels.event} {...list.events} />
+        </div>
+      )}
+      <Readings model={model} />
+      {model.kind === "map" ? (
+        <Shown model={model} live={live} />
+      ) : (
+        <p role="status" className="mt-1 text-body-sm">
+          {labels.missing}
+        </p>
+      )}
       {children}
     </>
   );

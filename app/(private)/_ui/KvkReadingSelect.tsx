@@ -22,6 +22,11 @@ export function KvkReadingSelect(props: {
         }}
         className="drawn-field min-h-11 w-full min-w-0 px-2 tabular-nums"
       >
+        {props.chosen < 0 && (
+          <option value={-1} disabled>
+            —
+          </option>
+        )}
         {props.options.map((o, i) => (
           <option key={i} value={i}>
             {o.label}

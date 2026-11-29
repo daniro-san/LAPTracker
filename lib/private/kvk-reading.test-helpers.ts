@@ -9,5 +9,6 @@ export function readingOf(
   o: Partial<EventReading> = {},
 ): EventReading {
   const usable = members !== null;
-  return { kind, dueAt: at, readAt: usable ? at : null, runEndedAt: at, usable, members, ...o };
+  const times = { dueAt: at, readAt: usable ? at : null, runEndedAt: at };
+  return { kind, ...times, usable, version: usable ? 1 : null, members, ...o };
 }

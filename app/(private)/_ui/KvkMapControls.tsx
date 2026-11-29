@@ -1,19 +1,18 @@
 "use client";
 
 // The KvK map scene's controls (issue 817; D163 amendment 2026-11-28f): Fit, +, −, Find and
-// Names in one row (each 44 px) over the map, the other layers and the filters under it, the list to choose from in a tapped group, and a member's sheet: their
-// facts, their timeline (read when the sheet opens, for that member only) and
+// Names in one row (each 44 px) over the map, the other layers and the filters under it, the list to choose from in a tapped group, and a member's sheet: what
+// a place and a time are, in it too, since it covers the note on a phone, their facts, their timeline (read when the sheet opens, for that member only) and
 // the member card's link. Find also moves the readout to its member, and says why one has no marker. Nothing
 // is hover-only; every word comes from the server.
-import { useEffect, useState, type Dispatch } from "react";
+import { createContext, use, useEffect, useEffectEvent, useState, type Dispatch } from "react";
 
 import { useReadoutGo } from "@/app/_ui/charts/Readout";
 import { chip } from "@/lib/brand/components/controls";
 import { Sheet, type SheetWords } from "@/lib/brand/components/Sheet";
-import type { TimelineRow } from "@/lib/private/kvk-map-words";
 import { fill } from "@/lib/words";
 
-import { askTimeline } from "./kvk-map-live";
+import { askTimeline, type TimelineAnswer, type TimelineOf } from "./kvk-map-live";
 import {
   canZoomIn,
   everyone,
@@ -31,8 +30,11 @@ const BUTTON =
   "tint-button inline-flex min-h-11 min-w-11 items-center justify-center px-2 text-body-sm font-semibold disabled:opacity-40";
 
 export interface SceneWords {
-  /** What a last known place is and is not: always beside the plot. */
+  /** What a last known place is and is not: always beside the plot, and in a member's sheet, which covers
+   * it on a phone. */
   note: string;
+  /** The sheet's and the timeline's times are not the places'. */
+  times: string;
   fit: string;
   zoomIn: string;
   zoomOut: string;
@@ -225,21 +227,41 @@ export function Filters({ data, words, state, dispatch }: Props) {
   );
 }
 
-type Timeline = { key: string; rows: TimelineRow[] | null };
+/** Where a timeline comes from: the card's own readings, and its check for when they changed. */
+export interface TimelineSource extends TimelineOf {
+  check: () => void;
+  checking: boolean;
+}
+export const TimelineContext = createContext<TimelineSource>({
+  url: "",
+  event: 0,
+  version: "",
+  check: () => undefined,
+  checking: false,
+});
 
-/** The member's timeline: asked for when the sheet opens, and again when a new reading is stored. */
-function MemberTimeline({ data, words, uid }: Pick<Props, "data" | "words"> & { uid: number }) {
-  const { url, event, newest } = data.timeline;
+type Timeline = { key: string; answer: TimelineAnswer };
+
+/** The member's timeline: asked for when the sheet opens, and again when the card's readings change. An
+ * answer from other readings is never shown: the card checks, and the timeline is then asked for again. */
+function MemberTimeline({ words, uid }: Pick<Props, "words"> & { uid: number }) {
+  const { url, event, version, check, checking } = use(TimelineContext);
   const [tries, setTries] = useState(0);
   const [got, setGot] = useState<Timeline | null>(null);
-  const key = [event, uid, newest, tries].join("|");
+  const key = [event, uid, version, tries].join("|");
+  const take = useEffectEvent((answer: TimelineAnswer) => {
+    setGot({ key, answer });
+    if (answer === "changed") check();
+  });
   useEffect(
-    () => askTimeline({ url, event, uid }, (rows) => setGot({ key, rows })),
-    [url, event, uid, key],
+    () => askTimeline({ url, event, version }, uid, (answer) => take(answer)),
+    [url, event, version, uid, key],
   );
   const w = words.timeline;
-  if (got?.key !== key) return <p className="mt-1 text-body-sm">{w.loading}</p>;
-  if (!got.rows)
+  const changed = got?.answer === "changed";
+  if (got?.key !== key || (changed && checking))
+    return <p className="mt-1 text-body-sm">{w.loading}</p>;
+  if (!got.answer || got.answer === "changed")
     return (
       <p role="status" className="mt-1 text-body-sm">
         {w.failed}{" "}
@@ -263,14 +285,18 @@ function MemberTimeline({ data, words, uid }: Pick<Props, "data" | "words"> & { 
               </th>
             ))}
             {[w.kills, w.might].map((head) => (
-              <th key={head} scope="col" className="py-1 ps-1 text-right font-medium">
+              <th
+                key={head}
+                scope="col"
+                className="py-1 ps-1 text-right font-medium whitespace-nowrap"
+              >
                 {head}
               </th>
             ))}
           </tr>
         </thead>
         <tbody>
-          {got.rows.map(([reading, place, kills, might], i) => (
+          {got.answer.map(([reading, place, kills, might], i) => (
             <tr key={i} className="border-t border-rule align-top">
               <th scope="row" className="py-1 pe-2 text-left font-normal whitespace-nowrap">
                 {reading}
@@ -333,6 +359,8 @@ export function ScenePick({ data, words, state, dispatch }: Props) {
       <div className="ph-no-capture">
         {d ? (
           <>
+            <p className="text-body-sm leading-snug font-medium">{words.note}</p>
+            <p className="mt-2 text-body-sm font-semibold">{words.times}</p>
             <dl className="text-body-sm">
               {d.facts.map(([label, value]) => (
                 <div
@@ -345,7 +373,8 @@ export function ScenePick({ data, words, state, dispatch }: Props) {
               ))}
             </dl>
             <h3 className="mt-3 font-semibold">{words.timeline.head}</h3>
-            <MemberTimeline key={d.uid} data={data} words={words} uid={d.uid} />
+            <p className="text-body-sm font-semibold">{words.times}</p>
+            <MemberTimeline key={d.uid} words={words} uid={d.uid} />
             <a
               href={d.href}
               className="mt-2 inline-flex min-h-11 items-center font-semibold text-plum underline underline-offset-4"

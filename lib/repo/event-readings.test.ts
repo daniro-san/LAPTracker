@@ -55,6 +55,11 @@ async function alliance(snapshotId: number, o: Partial<typeof allianceSnapshots.
   return row?.id ?? 0;
 }
 
+const membersOf = (allianceSnapshotId: number) =>
+  db
+    .insert(memberSnapshots)
+    .values([1, 2].map((uid) => ({ allianceSnapshotId, uid, name: `Invented ${uid}` })));
+
 const SAMPLE = {
   memberUids: [1, 2],
   memberNames: ["Invented 1", "Invented 2"],
@@ -103,7 +108,9 @@ describe("an event's readings", () => {
     ];
     const end = await run({ phase: "after", windowN: 2, startedAt: at("14:00") });
     for (const id of [start, ...middle, end])
-      await alliance(id, { sourceUpdatedAt: middle.includes(id) ? at("11:15") : at("10:00") });
+      await membersOf(
+        await alliance(id, { sourceUpdatedAt: middle.includes(id) ? at("11:15") : at("10:00") }),
+      );
     for (const list of [
       await readings.eventReadings(db, OURS, eventId),
       await readings.readingTimes(db, OURS, eventId),
@@ -157,5 +164,64 @@ describe("an event's readings", () => {
     expect(await readings.readingTimes(db, OURS, eventId)).toEqual(
       all.map(({ members: _, ...time }) => time),
     );
+  });
+
+  it("never give a usable reading without its members when its rows change between two steps", async () => {
+    const snapshot = await run({});
+    const start = await alliance(snapshot, { rawJson: { members: [{ uid: 1, x: 4, y: 6 }] } });
+    await membersOf(start);
+    let selects = 0;
+    const changing = new Proxy(db, {
+      get(target, key) {
+        // A re-run clears the rows as soon as the first statement has been answered.
+        if (key === "select" && ++selects === 2) {
+          void target.delete(memberSnapshots).execute();
+          void target.delete(allianceSnapshots).execute();
+        }
+        const value = Reflect.get(target, key) as unknown;
+        return typeof value === "function" ? (value.bind(target) as unknown) : value;
+      },
+    });
+    const [got] = await readings.eventReadings(changing, OURS, eventId);
+    expect([got?.usable, got?.members?.length]).toEqual([true, 2]);
+    expect(selects).toBe(1);
+  });
+
+  it("are not usable when their members are missing or do not match, in all three reads", async () => {
+    await alliance(await run({}), { rawJson: { members: [{ uid: 1, x: 4, y: 6 }] } });
+    const broken: Partial<typeof allianceSnapshots.$inferInsert>[] = [
+      { ...SAMPLE, memberUids: null },
+      { ...SAMPLE, memberUids: [] },
+      { ...SAMPLE, memberNames: null },
+      { ...SAMPLE, memberNames: ["Invented 1"] },
+      { ...SAMPLE, memberX: [501] },
+      { ...SAMPLE, memberY: [701] },
+      { ...SAMPLE, memberKills: [1] },
+      { ...SAMPLE, memberPower: [1] },
+    ];
+    for (const [n, row] of broken.entries())
+      await alliance(await run({ phase: "sample", slotAt: at(`11:${10 + n}`) }), {
+        ...row,
+        sourceUpdatedAt: at("11:00"),
+      });
+    const all = await readings.eventReadings(db, OURS, eventId);
+    expect(all.map((r) => [r.usable, r.members, r.readAt])).toEqual(
+      Array.from({ length: 9 }, () => [false, null, null]),
+    );
+    expect(await readings.memberReadings(db, OURS, eventId, 1)).toEqual(all);
+    expect(await readings.readingTimes(db, OURS, eventId)).toEqual(
+      all.map(({ members: _, ...time }) => time),
+    );
+  });
+});
+
+describe("an event's End", () => {
+  it("has not run when only an After between windows has (D160)", async () => {
+    await run({});
+    await run({ phase: "after", betweenWindows: true, startedAt: at("11:00") });
+    const ended = async () => (await readings.allianceEvents(db, OURS)).map((e) => e.endRan);
+    expect(await ended()).toEqual([false]);
+    await run({ phase: "after", windowN: 2, startedAt: at("14:00") });
+    expect(await ended()).toEqual([true]);
   });
 });

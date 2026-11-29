@@ -2,16 +2,16 @@
 // officers' map: Start, the samples, End. Event rows only, never a daily roster. A place is the tracker's
 // last known place for the member, not where they were at that reading (D163 amendment 2026-11-28f).
 // lib/private passes its WorkspaceAccess's own union id. Places never go to logs, analytics or AI.
-import { aliasedTable, and, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
+import { aliasedTable, and, desc, eq, isNull, ne, sql, type SQLWrapper } from "drizzle-orm";
 
 import type { Db } from "../db";
 import { allianceSnapshots, events, memberSnapshots, snapshots } from "../schema";
 import { num } from "./workspace-rosters";
 
+type Places = { uid: unknown; x: unknown; y: unknown }[];
+
 /** Only uid, x and y leave a Start's or End's stored answer. */
-export const placesOf = sql<
-  { uid: unknown; x: unknown; y: unknown }[]
->`coalesce((select jsonb_agg(jsonb_build_object('uid', m->'uid', 'x', m->'x', 'y', m->'y')) from jsonb_array_elements(${allianceSnapshots.rawJson}->'members') m), '[]'::jsonb)`;
+export const placesOf = sql<Places>`coalesce((select jsonb_agg(jsonb_build_object('uid', m->'uid', 'x', m->'x', 'y', m->'y')) from jsonb_array_elements(${allianceSnapshots.rawJson}->'members') m), '[]'::jsonb)`;
 
 /** A scheduled event the alliance is read for. */
 export interface AllianceEvent {
@@ -85,8 +85,11 @@ export interface ReadingTime {
   readAt: Date | null;
   /** When the run ended: our call was made by then. A resumed run's is the resume's. */
   runEndedAt: Date | null;
-  /** The alliance has a usable row: fresh and not failed. */
+  /** The alliance has a usable row: fresh, not failed, and with all its members. */
   usable: boolean;
+  /** That row's id, null with none. A row is never changed, only deleted and inserted again, so a new id
+   * also tells new data with the same time. */
+  version: number | null;
 }
 
 /** A reading with its members; null when the alliance has no usable row. */
@@ -94,33 +97,19 @@ export interface EventReading extends ReadingTime {
   members: ReadingMember[] | null;
 }
 
-/** The Start's and End's members, per row id, with their places from that row's raw_json. */
-async function startEndMembers(db: Db, ids: number[]): Promise<Map<number, ReadingMember[]>> {
-  const [rows, raws] = await Promise.all([
-    db
-      .select({
-        id: memberSnapshots.allianceSnapshotId,
-        uid: memberSnapshots.uid,
-        name: memberSnapshots.name,
-        kills: memberSnapshots.kills,
-        power: memberSnapshots.power,
-      })
-      .from(memberSnapshots)
-      .where(inArray(memberSnapshots.allianceSnapshotId, ids)),
-    db
-      .select({ id: allianceSnapshots.id, members: placesOf })
-      .from(allianceSnapshots)
-      .where(inArray(allianceSnapshots.id, ids)),
-  ]);
-  return new Map(
-    raws.map((raw) => {
-      const at = new Map(raw.members.map((m) => [num(m.uid), { x: num(m.x), y: num(m.y) }]));
-      const members = rows
-        .filter((r) => r.id === raw.id)
-        .map(({ id: _, ...m }) => ({ ...m, ...(at.get(m.uid) ?? { x: null, y: null }) }));
-      return [raw.id, members] as const;
-    }),
-  );
+/** A Start's or End's member row: uid, name, kills, might. */
+type SideMember = [number, string, string | null, string | null];
+
+/** A Start's or End's members, with their places from that row's raw_json. */
+function sideMembers(rows: SideMember[], places: Places): ReadingMember[] {
+  const at = new Map(places.map((m) => [num(m.uid), { x: num(m.x), y: num(m.y) }]));
+  return rows.map(([uid, name, kills, power]) => ({
+    uid,
+    name,
+    ...(at.get(uid) ?? { x: null, y: null }),
+    kills: numberOf(kills),
+    power: numberOf(power),
+  }));
 }
 
 const KIND = { before: "start", sample: "sample", after: "end" } as const;
@@ -149,16 +138,31 @@ function timeOf(r: TimeRow): ReadingTime {
   const kind = KIND[r.phase];
   const due = { start: r.beforeAt, sample: r.slotAt as Date, end: r.afterAt };
   const { readAt, runEndedAt } = r;
-  return { kind, dueAt: due[kind], readAt, runEndedAt, usable: r.id !== null };
+  return { kind, dueAt: due[kind], readAt, runEndedAt, usable: r.id !== null, version: r.id };
 }
 
-/** The alliance's usable row: a failed or stale one does not join, so its reading reads as one with none. */
+const UIDS = allianceSnapshots.memberUids;
+
+/** A sample's array is as long as its uids, or was not stored. */
+const asLong = (column: SQLWrapper) =>
+  sql`coalesce(cardinality(${column}), cardinality(${UIDS})) = cardinality(${UIDS})`;
+
+/** The row has its members: a Start's or End's member rows, or a sample's arrays, which must match. */
+const complete = sql`case when ${snapshots.phase} = 'sample'
+  then cardinality(${UIDS}) > 0 and cardinality(${allianceSnapshots.memberNames}) = cardinality(${UIDS})
+    and ${asLong(allianceSnapshots.memberX)} and ${asLong(allianceSnapshots.memberY)}
+    and ${asLong(allianceSnapshots.memberPower)} and ${asLong(allianceSnapshots.memberKills)}
+  else exists (select 1 from member_snapshots m where m.alliance_snapshot_id = ${allianceSnapshots.id}) end`;
+
+/** The alliance's usable row: one that failed, is stale or lacks its members does not join, so its reading
+ * reads as one with none, in every read below. */
 const usableRow = (unionId: number) =>
   and(
     eq(allianceSnapshots.snapshotId, snapshots.id),
     eq(allianceSnapshots.unionId, unionId),
     eq(allianceSnapshots.isFresh, true),
     isNull(allianceSnapshots.error),
+    complete,
   );
 
 /** The event's finished Start, samples and End, never a Before or After between windows (D160). */
@@ -196,9 +200,10 @@ const numberOf = (v: string | null | undefined) =>
 
 /**
  * The event's finished readings of one alliance with every member. `eventId` comes from `allianceEvents`,
- * which holds the event rules. Three statements, each bounded to that event and this alliance (D149: the
- * snapshots by `snapshots_event_window_phase_unique` and `snapshots_event_slot_unique`). A sample's members
- * are its parallel arrays, matched to `member_uids` by position.
+ * which holds the event rules. One statement, so a re-run can never take a row's members away between two
+ * steps, bounded to that event and this alliance (D149: the snapshots by
+ * `snapshots_event_window_phase_unique` and `snapshots_event_slot_unique`). A sample's members are its
+ * parallel arrays, matched to `member_uids` by position; its stored answer is not opened.
  */
 export async function eventReadings(
   db: Db,
@@ -214,16 +219,18 @@ export async function eventReadings(
       y: allianceSnapshots.memberY,
       power: sql<(string | null)[] | null>`${allianceSnapshots.memberPower}::text[]`,
       kills: sql<(string | null)[] | null>`${allianceSnapshots.memberKills}::text[]`,
+      rows: sql<
+        SideMember[] | null
+      >`case when ${snapshots.phase} <> 'sample' then (select jsonb_agg(jsonb_build_array(m.uid, m.name, m.kills::text, m.power::text)) from member_snapshots m where m.alliance_snapshot_id = ${allianceSnapshots.id}) end`,
+      places: sql<Places | null>`case when ${snapshots.phase} <> 'sample' then ${placesOf} end`,
     })
     .from(snapshots)
     .innerJoin(events, eq(events.id, snapshots.eventId))
     .leftJoin(allianceSnapshots, usableRow(unionId))
     .where(finishedOf(eventId));
-  const ids = rows.flatMap((r) => (r.phase !== "sample" && r.id !== null ? [r.id] : []));
-  const sides = await startEndMembers(db, ids);
   const membersOf = (r: (typeof rows)[number]): ReadingMember[] | null => {
     if (r.id === null) return null;
-    if (r.phase !== "sample") return sides.get(r.id) ?? [];
+    if (r.phase !== "sample") return sideMembers(r.rows ?? [], r.places ?? []);
     return (r.uids ?? []).map((uid, i) => ({
       uid,
       name: r.names?.[i] ?? "",

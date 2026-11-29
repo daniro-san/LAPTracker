@@ -1,23 +1,31 @@
 # feat/kvk-map-through-event — the desk KvK map shows last known places, for running and past KvKs
 
-PR #936, issue #928, under D163 amendments 2026-11-28f (PR #938, merged into this branch) and 2026-11-28g (read on `origin/docs/map-data-time` at 1221ec03, not merged yet; it replaces 28f's Time rule). Desk only, for the workspace's own alliance. The public map is a separate PR. Another agent is designing a new drawing; see "The drawing".
+PR #936, issue #928, under D163 amendments 2026-11-28f (PR #938) and 2026-11-28g (PR #952, which replaces 28f's Time rule). Both are merged into this branch. Desk only, for the workspace's own alliance. The public map is a separate PR. Another agent is designing a new drawing; see "The drawing".
 
 ## Built
 
 - **Which KvKs**: `allianceEvents` in `lib/repo/event-readings.ts` lists the scheduled, public events the alliance is read for that have a finished reading. It never lists a manual, test or admin-only event, or another alliance's. `lib/private/kvk-map.ts` drops every Origin of Chaos, by `isKvkDay` and by name (event 9 needs the name check). Running and past KvKs can be opened, also one with no usable End, with a note.
-- **Address**: `?mapEvent=<id>&reading=<key>`. Every KvK and reading link names its KvK. One that cannot be opened shows a notice and no map. A reading with no KvK in the address is not used.
+- **Address**: `?mapEvent=<id>&reading=<key>`. Every KvK and reading link names its KvK. A KvK or a reading that is not there shows a notice and no map, and no other one takes its place. With a missing reading the pickers stay, and the reading picker shows "—", so any reading can be chosen. A reading with no KvK in the address is not used.
 - **Times** (review M1): a reading has two times.
   - `dueAt` is a sample's slot, or the event's `before_at` or `after_at`. It gives the key, the order and the next check, so a late or resumed run moves none of them.
   - `readAt` is this alliance's own `source_updated_at`. Every time shown uses it: the picker, the line over the map, "Kills so far", the kills baseline, the sheet, the timeline and the shield scan cutoff. With no usable row, or no time sent, the picker and the timeline show a planned time ("Due 13:15"). The line over the map says the same, and never that the alliance was read.
 - **Shields**: shown only when the whole call was surely before the war (`shieldNoteOf`). The tracker's time must be before it, and so must the latest time our call can have been made: the end of the run or 20 minutes after the tracker's time, whichever is first. If that is not sure, no shield shows, and a line says the reading may be from after the war started. A sample due at or after the war's start is always after it. The scan is the stored read with the newest `map_updated_at` at or before `readAt`, in the raid's window.
-- **Places**: every member with a stored place at the chosen reading is on the map. The others are listed as "no place stored at this reading" or "not read at this time".
-- **Note and wording**: "Last known place", "Tracker data from …" (28g) and the 28f note beside the map, once. No text says that the tracker was read at the time of its data. There are no paths, arrows or distances.
+- **Places**: every member with a stored place at the chosen reading is on the map. The others are listed by what the data shows: "no place stored at this reading", "not in this reading" or, when the alliance has no usable row, "no usable reading" (N3). The baseline line said the Start "was not read", also when it was read but stale or failed. It now says the alliance has no usable Start reading.
+- **Note and wording**: "Last known place", "Tracker data from …" (28g) and the 28f note beside the map and again at the top of a member's sheet, which covers the map's note on a phone (N2). "No time here is the time of a place." is over the sheet's facts and again over the timeline. The sheet's tracker time also says "(not the time of the place)" in its own row, so a cropped picture still says it. No text says that the tracker was read at the time of its data. There are no paths, arrows or distances.
 - **Group list** (review M2): it shows only at its own reading, and only while one mark still holds all its members (`groupOf`). Otherwise it closes, and does not open again by itself.
 - **Labels**: a label is drawn only when its whole mark is inside the plot and every line of the label is nearer its own mark than any other house, group or alliance centre, also one that is cut off. The text is held to the side that faces its mark. If there is no such spot, the label is hidden. The other alliances' labels follow the same rule.
 - **Nobody selected**: the map opens with no ring and "Tap a house or use Find". Both steps start with the first member by name. The selected mark has two plum rings. "No kills gained" is said once. In `Readout`, items with an id never use the address fragment, and an item that is gone selects nobody.
+- **Reading row**: while an older reading of a running KvK was open, the "Latest reading" link squeezed the picker to 46 px, over the › step, so the reading's name could not be read. The picker and its steps now stay on one line. On a phone, the link is under them.
 - **Phone layout**: the note, one row of controls (Fit, +, −, Find, Names) and the plot come right under the choices. Filters and the other lines are under the map, and the castle form is closed. Filters and the castle form use a plain `<details>`: `Disclosure` is a menu that closes on a tap outside it, so a tap on the map would close Filters.
-- **Live checks**: the open map asks `GET /api/w/[slug]/insights/kvk-map?part=list`, the list of readings with no member. It asks for `part=card` only when the list changed and the newest reading is followed. With another reading open, only the list is replaced. Insights is not reloaded, and nothing is cached. Checks stop when the KvK is no longer running.
-- **Timeline**: `POST` on the same route. `memberReadings` picks that one member in SQL, in one statement. The limit is 600 per workspace per 15 minutes, with the existing `recordFailure`. The limit costs two statements per request, and it fits, so it is used.
+- **Live checks**: the open map asks `GET /api/w/[slug]/insights/kvk-map?part=list`, the list of readings with no member. Insights is not reloaded, and nothing is cached. Checks stop when the KvK is no longer running.
+  - **One reading, one set of data (N1)**: the list has a state for the KvK and for each reading (`stateOf`): its key, whether it is usable, `readAt`, the run's end and the id of its `alliance_snapshots` row. `found` says whether the reading asked for is there. The collector never changes a row; it deletes it and inserts another. So a new id also shows new data with the same time, and no full answer is read.
+  - Only the list is replaced when nothing changed. With an older reading open, the same is true when later readings were only added after the ones the card has. Anything else loads the whole card: a changed or removed reading (Start and earlier ones also count, because kills use them), one added in between, or the KvK's end.
+  - When the open reading is gone, the card shows the notice and no places. When every reading is gone, the route answers 404 and the card does the same, and looks again every 5 minutes while the KvK was running. The map comes back when the reading does.
+  - A timeline is asked for with the version of the list's readings (`versionOf`, a hash of the states). If the stored readings differ, the answer is 409 `changed`. The card then checks at once, also for a past KvK, and the timeline is asked for again.
+  - **After a failed check (N4)**: the next one is after 60 s, then 2, 4, 8 and 15 minutes, and 15 from then on. The usual wait applies again after a check that works.
+  - **Tab switching (N5)**: once a check has started, showing or hiding the tab starts no other.
+- **Rows and their members together (N6)**: `eventReadings` reads the rows, members and places in one statement, so a re-run cannot take a row's members away between two steps. A row is usable only with its members: at least one member row for a Start or End, and for a sample, uids and names of the same length, with every other stored array as long as they are. The rule is in the join that `eventReadings`, `readingTimes` and `memberReadings` share, so all three agree. It does not use `member_count`, the tracker's own count, which can differ from the stored members and is null on failed rows. It does not know how many Start or End member rows there should be, so a Start or End with only some of them counts as usable. The collector writes the row and its members in one transaction, so this should not happen.
+- **Timeline**: `POST` on the same route. `memberReadings` picks that one member in SQL, in one statement. The limits use the existing `recordFailure`, whose keys can be anything: 200 per officer and 600 per workspace, per 15 minutes. Each request counts before it is read, so failed ones and retries count too. One over the officer's limit does not count for the workspace. Each limit costs two statements.
 - **Debrief**: `newestEndedEvent` gives only the event's time, by the same rules (`newestStartEnd`). `eventEndPlaces` is removed, and so is the debrief's Map section, on its page and card.
 - **What's new** (review M3): the owner's three map lines and the officers' note, in three languages, now say last known places and nothing about distance. No other entry changed.
 - **Also fixed, not in the review**:
@@ -55,14 +63,51 @@ PR #936, issue #928, under D163 amendments 2026-11-28f (PR #938, merged into thi
 - One kills median is used for every reading of a KvK. While a KvK runs, a new reading can change it for all of them.
 - "Since the previous reading" compares with the member's latest earlier reading that has kills.
 - Fit counts other alliances' centres only as far as the grid's edge. An own member's place outside the grid is still drawn.
-- A check waits at least 15 seconds, and 60 seconds after one that failed.
+- A check waits at least 15 seconds.
+- **A later reading, with an older one open, replaces only the list** (N1 asks for this when nothing changed). One value on the card can then be older than the newest data: the median that sets the kills bands and their filter, which uses all the KvK's readings. A member that only later readings have is also not listed yet. Both update when the card loads. Places, kills, might and the reading's own data do not depend on later readings. Loading the card for each new reading would take 17 to 19 queries instead of 7.
+- If the card cannot be loaded after a change, the old picker and the old map both stay, so they still agree, until the next try. If the reading is gone, the list is enough to remove the map.
+- The timeline shows only the readings in the card's picker. A reading stored since the last check gives 409, and the card checks first.
+- While no map is shown after a missing reading, the castle form shows only if the page had a map when it loaded.
 
 ## Deviations
 
-- **`.claude/rules/private.md` is not edited.** The orchestrator allowed one line. It is an instruction file, and a message from an agent cannot authorise a change to one. The orchestrator made the change in a docs PR.
+- **`.claude/rules/private.md` is not edited by this branch.** The orchestrator allowed one line. It is an instruction file, and a message from an agent cannot authorise a change to one. The orchestrator's docs PR changed it, and the merge of dev brought that change.
 - At 360 px in French, the controls take two rows, because the words are longer. The map still fits.
 
 ## Verified
+
+**The re-check of 3912de0e (N1 to N7).** origin/dev was merged once (3f20b9d4, with D170 and D172) and not after that. D172: these are small fixes and rules of this app, so no library was compared.
+
+- **Tests first**: the new tests failed before each fix.
+  - N1, through the real route, with an older reading open: after a re-run, the picker said 08:12 and the map 08:15, with the old places. New data with the same time changed nothing. A missing reading still showed its places, and the timeline answered with other data than the map's.
+  - N2 and N3: no note or time text in the sheet, the old phrases in the dictionaries, and "not read" where the alliance had no usable row. N4: a failed check always waited 60 s or the usual wait, whichever was longer. N5: one check became three.
+  - N6: after the rows changed between two steps, the reading was usable with no members. Incomplete rows were usable too. Limit: there was no count per officer.
+- **22 of 22 rules, broken one at a time, made a test fail**, and each file was put back byte for byte. This covers `usable`, `readAt`, the run's end and the row id in a reading's state (the id also through the route), and N7: without `betweenWindows = false` in the End join of `allianceEvents`, an After between windows ends the KvK (`event-readings.test.ts`). The other rules: loading the card after a change, the missing reading, no fallback to the newest, the "—" option, the timeline's version, the note and both time lines in the sheet, the waits and their limit, the tab listener, both parts of the N6 rule, and the officer's limit. This ran before the row and heading layout fixes, which do not change these rules.
+- **Gates on the final code, with no fix round**: related tests (136 files, 905 tests) and `pnpm check` (2,613 passed, 4 skipped). Both also passed before the layout fixes. No test timed out. Those layout fixes (the reading row and the timeline's headings) have no unit test. They were measured in Chrome.
+- **Chrome at 360×740, in EN, PT-BR and FR, with the same results in each** (production build, local database, invented data):
+  - With an older reading and its member's sheet open: after new data with a new time, and then new data with the same time, the picker, the line over the map, the sheet's place and time, and the timeline's row all changed together. Each took one list, one card and one timeline request.
+  - With that reading gone: the notice, "—" in the picker, no figure and no names, also after a reload. Start could be chosen from there. In the first page, the map came back when the reading did.
+  - In a past KvK, its data changed while the page was open. A tap on a member got 409, then a list, the card and the new timeline, all from the same data. The browser logs that 409 in its console. There was no other error.
+  - Failed checks: the waits were 60, 120, 240, 480, 900, 900 and 900 s (one was measured as 65 s in one French run: the test moves the clock in 5 s steps). The map stayed, and after a check that worked, the next was at the usual time.
+  - Tab hidden and shown three times during a check: one check.
+  - The earlier live checks (new reading, no tracker time, older reading open, early End, open group list) and the opening view, 1280 px light and dark included, gave the same results as before.
+- **The sheet at 360×740**: 724 px high, as tall as it can be, so it scrolls. Its content, title included, is 865 px (EN), 886 (PT-BR) and 865 (FR). The note takes 116 px, and the first time line 20. In all three languages, the note and all the facts are on the first screen, and nothing is too wide. Screenshots showed that PT-BR's longer text broke "Abates" into "Abate / s", so the timeline's number headings now stay on one line.
+- **Heights, under the choices to the plot's end**: unchanged for the newest reading and for past KvKs (EN 566 and 547, PT-BR 585 and 547, FR 633 and 595). With an older reading of a running KvK open, the link's own line adds 48 px: EN 595, PT-BR 595, FR 643. 683 px are visible. These replace the Start rows in the older table below. There the picker is now 116 px wide in EN, 123 in PT-BR and 125 in FR, with 4 px before ›. It was 46 px and covered it.
+- **Costs**, measured as before (one check, 96 members, 7 readings):
+
+| Case | Queries | Database KB | Page KB |
+| --- | --- | --- | --- |
+| Newest open, nothing new | 7 → 7 | 5.9 → 5.9 | 1.1 → 1.1 |
+| Newest open, new reading | 19 → 17 | 49.8 → 48.1 | 7.9 → 8.2 |
+| Older open, nothing new | 7 → 7 | 5.9 → 5.9 | 1.0 → 1.1 |
+| Older open, later reading added | 7 → 7 | 6.1 → 6.1 | 1.1 → 1.2 |
+| Older open, its data changed | 19 (new) | 48.2 | 9.5 |
+| Open reading gone | 7 (new) | 5.7 | 1.1 |
+
+  - A timeline tap: 9 → 11 queries and 6.4 → 6.5 KB, with the same cost for a 409. The 2 more queries are the officer's limit. The debrief page was measured once, at 51 queries (49 before) and 73 KB. Its code did not change in this work. The cause was not looked into: the merge of dev and the page's first load are both possible.
+- **Screenshots**, all 21 looked at, in `scratchpad/ux-deskmap`, each in EN, PT-BR and FR at 360 px. On the final build: `f936-sheet-*-{top,timeline}`, `f936-missing-*` (the reading goes while the page is open) and `f936-row-after-{older,missing}-*`. `f936-row-before-{older,missing}-*` show the old overlap.
+
+**Before the re-check:**
 
 - After the 28g text change: `pnpm vitest related --run` on its changed files (128 files, 781 tests) and `pnpm check` (2,572 tests passed, 4 skipped) both passed the first time. `kvk-map-text.test.ts` now looks for the old time claims too. It failed first, on 12 texts.
 - Before that, at d7c95254: the related tests for the whole change (240 files, 1,440 tests) and `pnpm check` both passed the first time. No fix round was needed, and no test timed out. Merged origin/dev: up to 67a8ea1c (#938). It was not merged again after that.
@@ -113,6 +158,11 @@ PR #936, issue #928, under D163 amendments 2026-11-28f (PR #938, merged into thi
 ## Not tested
 
 - A real phone, Safari or Firefox, and a screen reader.
+- The castle form after the open reading goes and comes back, in a browser.
+- N6 against a real re-run in production. The tests change the stored rows between two steps, and store incomplete rows. #951 fixes the collector itself.
+- The React effects themselves: pure tests with a fake clock and tab, and Chrome, cover them. Two open tabs at once, and a request that never ends, were not tried.
+- Reaching the officer's limit in a browser. A route test covers it.
+- The new sheet, missing-reading and row states in dark mode, with touch, and at 640 and 1280 px. The mutation checks and the taps, pinch and label measurements were not repeated on the final build (the opening view was).
 - Production data and query times. The costs are from a local database.
 - A real collector run with a late sample or a resumed Start or End. Tests set the stored rows to those states.
 - The React effects in jsdom (the repo has none). Pure tests and Chrome cover the live check. Pure tests alone cover the late timeline answer.
@@ -122,7 +172,6 @@ PR #936, issue #928, under D163 amendments 2026-11-28f (PR #938, merged into thi
 
 ## Open issues
 
-- `.claude/rules/private.md`: the orchestrator added `lib/repo/event-readings.ts` to `paths` in a docs PR. This branch does not change that file.
 - Samples stored before D163's place columns have no places, and nothing can be backfilled (issue #928).
 - The label rule uses an estimated text width, which is wider than most text. Some labels that would fit are hidden, more of them at 1280 px. Measuring the text would show more.
 - The Filters panel closes after a reading where it is not shown. The chosen filters stay.
@@ -130,7 +179,14 @@ PR #936, issue #928, under D163 amendments 2026-11-28f (PR #938, merged into thi
 
 ## Next
 
-- The orchestrator: merge the docs PR with 28g before this PR, and check the text here against its merged version.
+- **Issue #929: places that must follow the new kills rule.** The kills rule is unchanged here. The review's list was checked against the code, and every name exists:
+  - `lib/private/kvk-map-through.ts`: `clamped`, `changeAt`, `stepsOf`, `gainAt` and `newestGain` (both inside `throughOf`), and `medianOf`.
+  - `lib/private/kvk-map.ts`: `bandOf`, and `hasGains` (a field set in `kvkMapOf`).
+  - `app/(private)/_ui/kvk-map-card-data.ts`: `killsWords`, `baselineOf` and `legendOf`.
+  - `app/(private)/_ui/kvk-map-scene-data.ts`: `markWords`, `killsText`, `sincePrevOf` and `factsOf`.
+  - The filter values and kills text: `passes` and `linesOf` (`kvk-map-view.ts`), `Filters` (`KvkMapControls.tsx`), `KillsMark` (`KvkMapArt.tsx`), `timelineRows` (`lib/private/kvk-map-words.ts`), and the `legend`, `baseline`, `sinceStart`, `sincePrev`, `sheet.gained` and `timeline` texts in `lib/private/dictionary.insights-map.ts`.
+  - The debrief: `thanksOf` (`lib/private/kvk-debrief.ts`) calls `killsTurnout`, which uses `killsGain` (`lib/compute.ts`). It does not call `killsGain` itself. It subtracts kills again for the thanks list, with unknown as 0, so that line must change too.
+  - Other callers of `killsGain` or `killsTurnout` found while checking, which #929 should decide on: `lib/private/catalog-posts.ts`, `lib/private/me-parts.ts`, `lib/queries/turnout.ts` and `app/_ui/member-views.ts`. `lib/queries/live.ts` and `lib/queries/carried.ts` have the same rule in their own code. This is not a full search of other kills code.
 - The new drawing replaces `KvkMapArt.tsx` and its sizes. Then the full UX review, on a real phone and in Safari too.
 - Issue #928: a test that a collected sample stores each place under its own uid, and a count-only production check after the samples of 2026-12-05.
 - The public map, in its own PR, under 28d, 28e and 28f.

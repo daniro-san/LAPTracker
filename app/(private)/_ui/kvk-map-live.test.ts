@@ -1,15 +1,18 @@
-// The open KvK map's own requests (kvk-map-live.ts): a check that changes nothing, a new reading while the
-// newest is followed or another one is open, a check that fails, and a timeline answer that comes late.
-import { describe, expect, it, vi } from "vitest";
+// The open KvK map's own requests (kvk-map-live.ts): a check that changes nothing, a later reading while the
+// newest is followed or another one is open, a reading the map was made from that changed or is gone, the
+// wait after a check that failed, a hidden tab, and a timeline answer that comes late or is for other data.
+// The whole way through the route is in its own test.
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { CardModel, ListModel } from "./kvk-map-card-data";
-import { askTimeline, checked, waitFor, type AskPart } from "./kvk-map-live";
+import { askTimeline, checked, waitFor, whenDue, type AskPart } from "./kvk-map-live";
 
 const list = (o: Partial<ListModel> = {}) =>
-  ({ signature: "a", follows: true, waitMs: 1, ...o }) as ListModel;
-const card = (o: Partial<ListModel> = {}, based = "old") => ({ based, list: list(o) }) as CardModel;
+  ({ states: ["e", "1"], found: true, follows: true, waitMs: 1, ...o }) as ListModel;
+const card = (o: Partial<ListModel> = {}, based = "old") =>
+  ({ kind: "map", based, list: list(o) }) as CardModel;
 
-function asking(answers: { list: ListModel | null; card?: CardModel | null }) {
+function asking(answers: { list: ListModel | "gone" | null; card?: CardModel | null }) {
   const asked: string[] = [];
   const ask = ((part: "list" | "card") => {
     asked.push(part);
@@ -26,26 +29,104 @@ describe("a check for a new reading", () => {
   });
 
   it("asks for the map when a reading was stored and the newest is followed", async () => {
-    const next = card({ signature: "b" }, "new");
-    const { asked, ask } = asking({ list: list({ signature: "b" }), card: next });
+    const states = ["e", "1", "2"];
+    const next = card({ states }, "new");
+    const { asked, ask } = asking({ list: list({ states }), card: next });
     expect(await checked(card(), ask)).toBe(next);
     expect(asked).toEqual(["list", "card"]);
   });
 
-  it("replaces only the list while another reading is open", async () => {
-    const other = { follows: false };
-    const { asked, ask } = asking({ list: list({ ...other, signature: "b" }) });
-    expect(await checked(card(other), ask)).toEqual(card({ ...other, signature: "b" }));
+  it("replaces only the list when a later reading was stored and another one is open", async () => {
+    const other = { follows: false, states: ["e", "1", "2"] };
+    const { asked, ask } = asking({ list: list(other) });
+    expect(await checked(card({ follows: false }), ask)).toEqual(card(other));
     expect(asked).toEqual(["list"]);
   });
 
-  it("changes nothing when it fails, and waits longer before the next one", async () => {
+  it("asks for the map when the KvK or any reading it was made from changed, also an older one open", async () => {
+    const before = { follows: false, states: ["e", "1", "2"] };
+    for (const states of [
+      ["e ended", "1", "2"],
+      ["e", "1 changed", "2"],
+      ["e", "1", "2 changed"],
+      ["e", "1", "between", "2"],
+      ["e", "1"],
+    ]) {
+      const next = card({ ...before, states }, "new");
+      const { asked, ask } = asking({ list: list({ ...before, states }), card: next });
+      expect(await checked(card(before), ask)).toBe(next);
+      expect(asked).toEqual(["list", "card"]);
+    }
+  });
+
+  it("shows no map once its reading or every reading is gone, and asks for it when it is back", async () => {
+    const open = { ...card({ follows: false }), labels: {} } as CardModel;
+    const away = asking({ list: list({ follows: false, found: false }) });
+    const missing = await checked(open, away.ask);
+    expect([missing?.kind, missing?.list.found, away.asked]).toEqual(["missing", false, ["list"]]);
+    expect(missing).not.toHaveProperty("based");
+    const none = await checked(open, asking({ list: "gone" }).ask);
+    expect([none?.kind, none?.list.readings]).toEqual(["missing", { options: [], chosen: -1 }]);
+    for (const gone of [missing, none]) {
+      if (!gone) throw new Error("no model");
+      const back = asking({ list: list({ follows: false }), card: open });
+      expect(await checked(gone, back.ask)).toBe(open);
+    }
+  });
+
+  it("changes nothing when it fails", async () => {
     expect(await checked(card(), asking({ list: null }).ask)).toBeNull();
-    const half = asking({ list: list({ signature: "b" }), card: null });
+    const half = asking({ list: list({ states: ["b"] }), card: null });
     expect(await checked(card(), half.ask)).toBeNull();
-    expect([waitFor(1, false), waitFor(1, true), waitFor(900_000, true)]).toEqual([
-      15_000, 60_000, 900_000,
-    ]);
+  });
+
+  it("is tried again 60 s after a failure, then after twice as long each time, up to 15 minutes", () => {
+    expect([waitFor(1, 0), waitFor(900_000, 0)]).toEqual([15_000, 900_000]);
+    for (const usual of [1, 900_000, 3_600_000])
+      expect([1, 2, 3, 4, 5, 6, 99].map((failed) => waitFor(usual, failed))).toEqual([
+        60_000, 120_000, 240_000, 480_000, 900_000, 900_000, 900_000,
+      ]);
+  });
+});
+
+describe("a check that is due", () => {
+  const tab = Object.assign(new EventTarget(), { hidden: false });
+  const show = (shown: boolean) => {
+    tab.hidden = !shown;
+    tab.dispatchEvent(new Event("visibilitychange"));
+  };
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.stubGlobal("document", tab);
+    tab.hidden = false;
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("starts once, however often the tab is switched while it runs", () => {
+    const run = vi.fn();
+    const stop = whenDue(1_000, run);
+    vi.advanceTimersByTime(1_000);
+    for (const shown of [false, true, false, true]) {
+      show(shown);
+      vi.advanceTimersByTime(5_000);
+    }
+    expect(run).toHaveBeenCalledTimes(1);
+    stop();
+  });
+
+  it("waits in a hidden tab, and starts when the tab is seen again", () => {
+    const run = vi.fn();
+    const stop = whenDue(1_000, run);
+    show(false);
+    vi.advanceTimersByTime(5_000);
+    expect(run).not.toHaveBeenCalled();
+    show(true);
+    vi.advanceTimersByTime(0);
+    expect(run).toHaveBeenCalledTimes(1);
+    stop();
   });
 });
 
@@ -58,7 +139,8 @@ describe("a member's timeline", () => {
     // A server that answers whatever was asked, also after the question was dropped.
     const send = vi.fn(() => new Promise<Response>((answer) => answers.push(answer)));
     const done = vi.fn();
-    const ask = (uid: number) => askTimeline({ url: "/x", event: 1, uid }, done, send);
+    const ask = (uid: number) =>
+      askTimeline({ url: "/x", event: 1, version: "v" }, uid, done, send);
     const drop = ask(1);
     drop();
     ask(2);
@@ -71,10 +153,14 @@ describe("a member's timeline", () => {
 
   it("hands over nothing when it was refused or did not come", async () => {
     const done = vi.fn();
-    const question = { url: "/x", event: 1, uid: 1 };
-    askTimeline(question, done, () => Promise.resolve(new Response(null, { status: 429 })));
-    askTimeline(question, done, () => Promise.reject(new Error("offline")));
+    const about = { url: "/x", event: 1, version: "v" };
+    const answer = (status: number) => () => Promise.resolve(new Response(null, { status }));
+    askTimeline(about, 1, done, answer(429));
+    askTimeline(about, 1, done, () => Promise.reject(new Error("offline")));
     await flush();
     expect(done.mock.calls).toEqual([[null], [null]]);
+    askTimeline(about, 1, done, answer(409));
+    await flush();
+    expect(done.mock.calls[2]).toEqual(["changed"]);
   });
 });

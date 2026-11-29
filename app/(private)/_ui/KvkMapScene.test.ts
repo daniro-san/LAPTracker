@@ -1,7 +1,7 @@
 // The KvK map's scene (D163 amendment 2026-11-28f): the castle large and centred at Fit, under the members
 // and taking no tap; members too close together as one group whose list has them all, so a tap means one
 // mark; kills as text; a shield with its scan's time; filters that match nobody; Find telling apart no
-// place, not read and no such member; a member, zoom and filters kept across readings; pan and pinch.
+// place, not in the reading and no such member; what a place and a time are, in the sheet too; a member, zoom and filters kept across readings; pan and pinch.
 // Invented names, places and kills.
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -68,7 +68,11 @@ const readings = [
   },
 ];
 /** The scene at a reading, with Birch's shield scan unless `scans` is null (the war has started). */
-function at(key: string | null, scans: "yes" | null = "yes") {
+function at(
+  key: string | null,
+  scans: "yes" | null = "yes",
+  language: keyof typeof WORKSPACE_DICTIONARIES = "en",
+) {
   const through = throughOf(
     readings.map((r) => readingOf(r.kind, r.at, r.members)),
     key,
@@ -81,8 +85,9 @@ function at(key: string | null, scans: "yes" | null = "yes") {
     clusters: [{ tag: "RIV", members: 94, x: 600, y: 300 }],
     clustersAt: WAR,
   });
-  const ctx = { map, t, language: "en" as const, zone: "Etc/GMT+2" };
-  return { data: sceneOf(ctx, "alpha"), words: sceneWordsOf(map, t, "en") };
+  const copy = WORKSPACE_DICTIONARIES[language];
+  const ctx = { map, t: copy, language, zone: "Etc/GMT+2" };
+  return { data: sceneOf(ctx, "alpha"), words: sceneWordsOf(map, copy, language) };
 }
 const { data, words } = at(null);
 const render = (state: SceneState, d: SceneData = data) =>
@@ -120,9 +125,9 @@ describe("the castle and the fit view", () => {
     expect(plot).toContain("RIV · 94");
   });
 
-  it("has the note once, beside the plot and outside anything to open, and nothing about distance", () => {
+  it("has the note beside the plot and outside anything to open, also with a sheet open, and nothing about distance", () => {
     const html = render(step(START, { type: "pick", i: 1 }));
-    expect(html.split(t["insights.map.note"].slice(0, 60))).toHaveLength(2);
+    expect(html.split(t["insights.map.note"].slice(0, 60))).toHaveLength(3);
     expect(html.indexOf("data-note")).toBeLessThan(html.indexOf("data-level"));
     // Fit, +, −, Find and Names are over the plot; the filters are under it, closed.
     expect(html.indexOf('data-layer="names"')).toBeLessThan(html.indexOf("data-level"));
@@ -253,7 +258,7 @@ describe("kills, shields, filters and Find", () => {
     expect(findOf(everyone(data), "Zed")).toEqual([]);
     expect(data.absent.map((p) => [p.name, p.why])).toEqual([
       ["Elm", "no place stored at this reading"],
-      ["Fern", "not read at this time"],
+      ["Fern", "not in this reading"],
     ]);
     expect(step(START, { type: "find", i: 2 })).toMatchObject({
       selected: 3,
@@ -268,7 +273,7 @@ describe("kills, shields, filters and Find", () => {
   it("lists a member's facts, with the tracker's read time apart from the place", () => {
     expect(data.dots[1]?.facts).toEqual([
       ["Last known place", "X 437, Y 617"],
-      ["Tracker data from", "Sat, Nov 21, 10:15 ST"],
+      ["Tracker data from", "Sat, Nov 21, 10:15 ST (not the time of the place)"],
       ["Might", "12.4M"],
       ["Kills gained since Start", "11"],
       ["Since the previous reading", "11"],
@@ -283,6 +288,43 @@ describe("kills, shields, filters and Find", () => {
   });
 });
 
+describe("a member's sheet on its own", () => {
+  it("has the note, and says its times and the timeline's are not the places', in every language", () => {
+    for (const language of ["en", "pt-BR", "fr"] as const) {
+      const copy = WORKSPACE_DICTIONARIES[language];
+      const { data: scene, words: said } = at(null, "yes", language);
+      const sheetOf = (state: SceneState) => {
+        const html = renderToStaticMarkup(
+          createElement(SceneView, {
+            data: scene,
+            words: said,
+            state,
+            dispatch: () => undefined,
+          }),
+        );
+        return html.slice(html.indexOf("<dialog"));
+      };
+      const sheet = sheetOf(step(START, { type: "pick", i: 1 }));
+      const note = sheet.indexOf(copy["insights.map.note"]);
+      expect(note).toBeGreaterThan(0);
+      expect(note).toBeLessThan(sheet.indexOf("<dl"));
+      const times = copy["insights.map.times"];
+      const [before, between, after] = sheet.split(times);
+      expect(before).toContain("<h2");
+      expect(between).toContain("<dl");
+      // The timeline's own line is under its heading, before its rows.
+      expect(between).toContain(copy["insights.map.timeline.head"]);
+      expect(after).toContain(copy["insights.map.timeline.loading"]);
+      expect(sheet.split(times)).toHaveLength(3);
+      // The tracker's time says it in its own row too.
+      const row = scene.dots[1]?.facts.find(([label]) => label === copy["insights.map.sheet.read"]);
+      const end = { en: "(not the time of the place)", "pt-BR": "(não é a hora do lugar)" };
+      const text = { ...end, fr: "(pas l’heure du lieu)" };
+      expect(row?.[1].endsWith(text[language])).toBe(true);
+    }
+  });
+});
+
 describe("moving the map", () => {
   it("keeps the member, zoom and filters when the reading changes or did not read them", () => {
     const cedar = step(START, { type: "band", value: "more" }, { type: "find", i: 2 });
@@ -292,7 +334,7 @@ describe("moving the map", () => {
     const gone = {
       ...data,
       dots: data.dots.filter((d) => d.uid !== 3),
-      absent: [{ ...dot, why: "not read at this time" }],
+      absent: [{ ...dot, why: "not in this reading" }],
     };
     expect(render(cedar, gone)).toMatch(/<dialog[^]*Cedar/);
     expect(cedar.filters.band).toEqual(["more"]);

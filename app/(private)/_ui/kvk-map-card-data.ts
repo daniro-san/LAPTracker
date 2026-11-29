@@ -1,16 +1,11 @@
 // The KvK map card in words (D163 amendment 2026-11-28f), made on the server so the client card formats
-// nothing: `listModel` is the KvK and reading pickers and the next check (no member), `cardModel` the whole
+// nothing: `listModel` is the KvK and reading pickers and the next check (no member), `openModel` the whole
 // card. The page renders the first one; the open card asks its route for either (KvkMapBody).
 import type { WorkspaceDictionary, WorkspaceLanguage } from "@/lib/private/dictionary";
 import { levelHref, type InsightsLevels } from "@/lib/private/insights-days-words";
 import { compact, whole } from "@/lib/private/insights-format";
-import type {
-  KvkMap,
-  KvkMapAbsent,
-  KvkMapDot,
-  KvkMapList,
-  KvkMapView,
-} from "@/lib/private/kvk-map";
+import type { KvkMapAbsent, KvkMapDot, KvkMapList, KvkMapView } from "@/lib/private/kvk-map";
+import { stateOf, versionOf } from "@/lib/private/kvk-map-through";
 import { readingLabel, whenIn } from "@/lib/private/kvk-map-words";
 import { fill, plural } from "@/lib/words";
 
@@ -39,6 +34,7 @@ export interface CardContext {
 
 export interface Picker {
   options: { href: string; label: string }[];
+  /** -1 when none of them is shown. */
   chosen: number;
 }
 
@@ -46,10 +42,15 @@ export interface Picker {
 export interface ListModel {
   events: Picker | null;
   readings: Picker;
-  /** The address that follows the running KvK, while another reading is open. */
+  /** The address that follows the running KvK while another reading is open, or the KvK's newest reading
+   * when the one asked for is not there. */
   latest: string | null;
-  /** Changes when the KvK, a reading, its time or its use changes. */
-  signature: string;
+  /** The KvK's state, then each reading's (`stateOf`), in the pickers' order. */
+  states: string[];
+  /** One value for every reading's state: a timeline is asked for with it. */
+  version: string;
+  /** False when the address names a reading the KvK does not have. */
+  found: boolean;
   /** The newest reading is followed: a new one replaces the one shown. */
   follows: boolean;
   /** While the KvK runs: how long to wait before the next check. */
@@ -62,11 +63,30 @@ export interface LegendRow {
   count: string | null;
 }
 
-export interface CardModel {
+/** The pickers alone: what the card is while the reading it was opened at is not there. */
+export interface MissingModel {
+  kind: "missing";
   event: number;
   /** The route both parts are asked from, with the address's own query. */
   url: string;
   list: ListModel;
+  labels: Record<
+    | "event"
+    | "reading"
+    | "prev"
+    | "next"
+    | "latest"
+    | "missing"
+    | "prompt"
+    | "stepPrev"
+    | "stepNext",
+    string
+  >;
+}
+
+/** The whole card. Everything in it but `list` is made from one read of the stored readings. */
+export interface CardModel extends Omit<MissingModel, "kind"> {
+  kind: "map";
   based: string;
   above: string[];
   below: string[];
@@ -75,11 +95,9 @@ export interface CardModel {
   words: SceneWords;
   absent: { title: string; members: { uid: number; name: string }[] }[];
   legend: LegendRow[];
-  labels: Record<
-    "event" | "reading" | "prev" | "next" | "latest" | "prompt" | "stepPrev" | "stepNext",
-    string
-  >;
 }
+
+export type OpenModel = CardModel | MissingModel;
 
 /** The address of one KvK at one reading; null is its newest. */
 export const hrefOf = (
@@ -96,7 +114,7 @@ export const hrefOf = (
 
 /** The pickers of the KvK and reading shown, and when to look for a new one. */
 export function listModel(list: KvkMapList, ctx: CardContext): ListModel {
-  const { events, event, readings, chosen, refresh } = list;
+  const { events, event, readings, chosen, found, refresh } = list;
   const { levels, t, language, zone } = ctx;
   const follows = levels.mapEvent === null || levels.reading === null;
   const shown = events.findIndex((e) => e.id === event.id);
@@ -119,12 +137,10 @@ export function listModel(list: KvkMapList, ctx: CardContext): ListModel {
       })),
       chosen,
     },
-    latest: event.live && !follows ? hrefOf(ctx, event.id, null) : null,
-    signature: JSON.stringify([
-      event.id,
-      event.live,
-      readings.map((r) => [r.key, r.usable, r.readAt]),
-    ]),
+    latest: (event.live || !found) && !follows ? hrefOf(ctx, event.id, null) : null,
+    states: [JSON.stringify([event.id, event.live]), ...readings.map(stateOf)],
+    version: versionOf(readings),
+    found,
     follows,
     waitMs: refresh && refresh.at.getTime() - refresh.renderedAt.getTime(),
   };
@@ -181,7 +197,6 @@ function aboveOf(ctx: Ctx): string[] {
   const { readAt } = shownOf(map);
   const newest = map.chosen === map.readings.length - 1;
   return said([
-    map.found ? null : t["insights.map.readingMissing"],
     map.noEnd ? t["insights.map.noEnd"] : null,
     timeLine(ctx),
     map.event.live && newest && readAt
@@ -239,7 +254,7 @@ function legendOf({ map, t, language }: Ctx): LegendRow[] {
 
 /** The members with no marker, by why. */
 const absentOf = ({ map, t, language }: Ctx): CardModel["absent"] =>
-  (["noPlace", "notRead"] as const).flatMap((why) => {
+  (["noPlace", "notRead", "noRow"] as const).flatMap((why) => {
     const members = map.absent.filter((m) => m.why === why);
     if (members.length === 0) return [];
     const title = fill(t[`insights.map.list.${why}`], { n: whole(members.length, language) });
@@ -260,15 +275,37 @@ function urlOf({ slug, levels }: CardContext): string {
   return `/api/w/${slug}/insights/kvk-map?${q}`;
 }
 
-/** The whole card; null when the view has no map. */
-export function cardModel(view: KvkMapView & { map: KvkMap }, context: CardContext): CardModel {
-  const { events, map } = view;
+/** What the card is with or without its map. */
+function frameOf(list: KvkMapList, context: CardContext): Omit<MissingModel, "kind"> {
+  const { t } = context;
+  return {
+    event: list.event.id,
+    url: urlOf(context),
+    list: listModel(list, context),
+    labels: {
+      event: t["insights.map.event.label"],
+      reading: t["insights.map.pick.label"],
+      prev: t["insights.map.pick.prev"],
+      next: t["insights.map.pick.next"],
+      latest: t["insights.map.pick.latest"],
+      missing: t["insights.map.readingMissing"],
+      prompt: t["insights.map.prompt"],
+      stepPrev: t["insights.map.prev"],
+      stepNext: t["insights.map.next"],
+    },
+  };
+}
+
+/** The whole card, or only its pickers when the reading asked for is not there; null with neither. */
+export function openModel(view: KvkMapView, context: CardContext): OpenModel | null {
+  const { events, map, missing } = view;
+  if (missing) return { kind: "missing", ...frameOf(missing, context) };
+  if (!map) return null;
   const { slug, t, language, zone } = context;
   const ctx: Ctx = { map, t, language, zone };
   return {
-    event: map.event.id,
-    url: urlOf(context),
-    list: listModel({ ...map, events }, context),
+    kind: "map",
+    ...frameOf({ ...map, events }, context),
     based: basedOf(ctx),
     above: aboveOf(ctx),
     below: belowOf(ctx),
@@ -277,15 +314,5 @@ export function cardModel(view: KvkMapView & { map: KvkMap }, context: CardConte
     words: sceneWordsOf(map, t, language),
     absent: absentOf(ctx),
     legend: legendOf(ctx),
-    labels: {
-      event: t["insights.map.event.label"],
-      reading: t["insights.map.pick.label"],
-      prev: t["insights.map.pick.prev"],
-      next: t["insights.map.pick.next"],
-      latest: t["insights.map.pick.latest"],
-      prompt: t["insights.map.prompt"],
-      stepPrev: t["insights.map.prev"],
-      stepNext: t["insights.map.next"],
-    },
   };
 }

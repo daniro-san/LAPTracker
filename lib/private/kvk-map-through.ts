@@ -2,12 +2,15 @@
 // known places and kills, and one member's steps from reading to reading. Pure; lib/private/kvk-map.ts adds
 // the rest. A place is the tracker's last known place, which can be hours old: never where a member was at
 // the reading, where a kill happened or whether they fought (D163 amendment 2026-11-28f, D75).
+import { createHash } from "node:crypto";
+
 import type { EventReading, ReadingMember, ReadingTime } from "../repo/event-readings";
 
 export type { ReadingTime };
 
-/** Why a member has no marker: the reading has them but stored no place, or did not read them. */
-export type Unplaced = "noPlace" | "notRead";
+/** Why a member has no marker: the reading has them but stored no place, it does not have them, or the
+ * alliance has no usable reading there. */
+export type Unplaced = "noPlace" | "notRead" | "noRow";
 
 export type LastKnownPlace = { x: number; y: number } | Unplaced;
 
@@ -31,11 +34,13 @@ export interface KvkStep extends ReadingTime {
 /** Which of an event's readings is shown: what the picker needs, with no member. */
 export interface KvkReadings {
   /** Start, the samples, End; `key` is the address's `reading`. */
-  readings: (ReadingTime & { key: string })[];
+  readings: KeyedReading[];
+  /** -1 when the address names a reading this event does not have: no other one takes its place. */
   chosen: number;
-  /** False when the address names a reading this event does not have. */
   found: boolean;
 }
+
+export type KeyedReading = ReadingTime & { key: string };
 
 export interface KvkThrough extends KvkReadings {
   /** The Start read the alliance: kills since Start are known. */
@@ -53,20 +58,29 @@ export interface KvkThrough extends KvkReadings {
 /** A reading's key in the address: "start", "end", or a sample's slot as an ISO time. */
 const readingKey = (r: ReadingTime) => (r.kind === "sample" ? r.dueAt.toISOString() : r.kind);
 
-/** The readings and the one `key` names, or the newest; null with none. */
+/** The readings and the one `key` names, or the newest with no key; null with none. */
 export function readingsOf(list: ReadingTime[], key: string | null): KvkReadings | null {
   if (list.length === 0) return null;
-  const readings = list.map(({ kind, dueAt, readAt, runEndedAt, usable }) => {
-    const time = { kind, dueAt, readAt, runEndedAt, usable };
+  const readings = list.map(({ kind, dueAt, readAt, runEndedAt, usable, version }) => {
+    const time = { kind, dueAt, readAt, runEndedAt, usable, version };
     return { ...time, key: readingKey(time) };
   });
-  const asked = readings.findIndex((r) => r.key === key);
-  const chosen = asked < 0 ? readings.length - 1 : asked;
-  return { readings, chosen, found: key === null || asked >= 0 };
+  const chosen = key === null ? readings.length - 1 : readings.findIndex((r) => r.key === key);
+  return { readings, chosen, found: chosen >= 0 };
 }
 
-const placeOf = (m: ReadingMember | undefined): LastKnownPlace =>
-  !m ? "notRead" : m.x === null || m.y === null ? "noPlace" : { x: m.x, y: m.y };
+/** Everything that changes when a reading's data or times do. */
+export const stateOf = (r: KeyedReading): string =>
+  JSON.stringify([r.key, r.usable, r.readAt, r.runEndedAt, r.version]);
+
+/** One short value for all the readings' states: what a timeline is asked with. */
+export const versionOf = (readings: KeyedReading[]): string =>
+  createHash("sha256").update(readings.map(stateOf).join()).digest("base64url");
+
+const placeOf = (m: ReadingMember | undefined, usable: boolean): LastKnownPlace => {
+  if (!m) return usable ? "notRead" : "noRow";
+  return m.x === null || m.y === null ? "noPlace" : { x: m.x, y: m.y };
+};
 
 const clamped = (n: number | null) => (n === null ? null : Math.max(0, n));
 
@@ -83,7 +97,7 @@ export function stepsOf(readings: EventReading[], uid: number): KvkStep[] | null
   if (!at.some(Boolean)) return null;
   return readings.map(({ members: _, ...time }, i) => ({
     ...time,
-    place: placeOf(at[i]),
+    place: placeOf(at[i], time.usable),
     gain: clamped(changeAt(at, "kills", i)),
     might: changeAt(at, "power", i),
   }));
@@ -95,11 +109,12 @@ function medianOf(gains: (number | null)[]): number | null {
   return up[Math.floor((up.length - 1) / 2)] ?? null;
 }
 
-/** The event at the reading `key` names, or at its newest one; null with no reading. */
+/** The event at the reading `key` names, or at its newest one with no key; null when it is not there. */
 export function throughOf(readings: EventReading[], key: string | null): KvkThrough | null {
   const shown = readingsOf(readings, key);
-  if (!shown) return null;
+  if (!shown?.found) return null;
   const { chosen } = shown;
+  const usable = readings[chosen]?.usable ?? false;
   const byUid = readings.map((r) => new Map((r.members ?? []).map((m) => [m.uid, m])));
   const start = readings[0]?.kind === "start" && readings[0].members ? readings[0] : null;
   const gainAt = (uid: number, i: number) => {
@@ -119,7 +134,7 @@ export function throughOf(readings: EventReading[], key: string | null): KvkThro
       .map(([uid, name]) => ({
         uid,
         name,
-        place: placeOf(byUid[chosen]?.get(uid)),
+        place: placeOf(byUid[chosen]?.get(uid), usable),
         gain: gainAt(uid, chosen),
         sincePrev: clamped(
           changeAt(

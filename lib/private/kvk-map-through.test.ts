@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { EventReading } from "../repo/event-readings";
-import { stepsOf, throughOf } from "./kvk-map-through";
+import { readingsOf, stateOf, stepsOf, throughOf, versionOf } from "./kvk-map-through";
 import { readingOf } from "./kvk-reading.test-helpers";
 
 const at = (time: string) => new Date(`2026-11-21T${time}:00.000Z`);
@@ -24,14 +24,34 @@ const readings: EventReading[] = [
 ];
 
 describe("the KvK map through one event", () => {
-  it("opens on the newest reading and says when the one asked for is not there", () => {
+  it("has another state when anything about a reading changes", () => {
+    const of = (o: Partial<EventReading> = {}) =>
+      readingsOf([readingOf("start", at("12:00"), [m(1, 1, 1)], o)], null);
+    const [before] = [of()];
+    const changes: Partial<EventReading>[] = [
+      { kind: "end" },
+      { usable: false },
+      { readAt: at("12:01") },
+      { readAt: null },
+      { runEndedAt: at("12:01") },
+      { version: 2 },
+    ];
+    if (!before) throw new Error("no reading");
+    for (const change of changes) {
+      const after = of(change);
+      expect(after?.readings.map(stateOf)).not.toEqual(before.readings.map(stateOf));
+      expect(versionOf(after?.readings ?? [])).not.toBe(versionOf(before.readings));
+    }
+    expect(of()?.readings.map(stateOf)).toEqual(before.readings.map(stateOf));
+  });
+
+  it("opens on the newest reading, and on none when the one asked for is not there", () => {
     expect(throughOf(readings, null)).toMatchObject({ chosen: 3, found: true });
     expect(throughOf(readings, "start")).toMatchObject({ chosen: 0, found: true });
     expect(throughOf(readings, at("12:15").toISOString())).toMatchObject({ chosen: 1 });
-    expect(throughOf(readings, at("09:00").toISOString())).toMatchObject({
-      chosen: 3,
-      found: false,
-    });
+    const none = at("09:00").toISOString();
+    expect(readingsOf(readings, none)).toMatchObject({ chosen: -1, found: false });
+    expect(throughOf(readings, none)).toBeNull();
     expect(throughOf([], null)).toBeNull();
   });
 
@@ -50,17 +70,17 @@ describe("the KvK map through one event", () => {
     expect(keys.map((key) => throughOf(readings, key)?.median)).toEqual([30, 30, 30, 30]);
   });
 
-  it("tells no place stored at a reading from not read at that time", () => {
+  it("tells no place stored, not in the reading and no usable reading apart", () => {
     const places = (key: string) => throughOf(readings, key)?.members.map((p) => p.place);
     expect(places(at("12:15").toISOString())).toEqual([{ x: 1, y: 1 }, "noPlace", "notRead"]);
-    expect(places(at("12:30").toISOString())).toEqual(["notRead", "notRead", "notRead"]);
+    expect(places(at("12:30").toISOString())).toEqual(["noRow", "noRow", "noRow"]);
   });
 
   it("gives one member's timeline, and none for someone no reading has", () => {
     expect(stepsOf(readings, 1)?.map((s) => [s.place, s.gain, s.might])).toEqual([
       [{ x: 1, y: 1 }, null, null],
       [{ x: 1, y: 1 }, 20, 100],
-      ["notRead", null, null],
+      ["noRow", null, null],
       [{ x: 1, y: 1 }, 30, -200],
     ]);
     expect(stepsOf(readings, 99)).toBeNull();

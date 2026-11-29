@@ -1,6 +1,7 @@
 // Text D163 amendments 2026-11-28f and 2026-11-28g removed, anywhere people read about the KvK map: What's new (the owner's
 // notes and the officers', in three languages) and the desk's words. Nothing says where members were at a
-// reading, how near the castle they are, or that the tracker's data time is when it was read (28g).
+// reading, how near the castle they are, that the tracker's data time is when it was read (28g), or that a
+// member or the Start "was not read": a reading can be there without them, or be stale, failed or incomplete.
 import { describe, expect, it } from "vitest";
 
 import { patchNotes } from "../patch-notes";
@@ -16,6 +17,8 @@ const REMOVED = [
   /tracker read at|leitura do rastreador|rastreador lido|rastreador, leitura do dia/i,
   /relevé du tracker|tracker consulté|tracker, relevé du jour/i,
   /(?:Start reading|leitura do Início|relevé de début) \(\{time\}/i,
+  /^not read at this time|^não lidos? neste horário|^pas relevés? à ce moment/i,
+  /Start was not read|o Início desta aliança não foi lido|le début n’a pas été relevé/i,
   /près, à mi-(?:distance|chemin) (?:ou|et) loin|distance (?:au|du) (?:point du )?château/i,
 ];
 
@@ -48,6 +51,13 @@ describe("text about the KvK map", () => {
       "Leitura do rastreador em {date}",
       "Relevé du tracker le {date}",
       "Kills are counted from the Start reading ({time} ST).",
+      "not read at this time",
+      "Not read at this time ({n})",
+      "não lido neste horário",
+      "Não lidos neste horário ({n})",
+      "pas relevé à ce moment",
+      "Pas relevés à ce moment ({n})",
+      "This alliance’s Start was not read, so kills since Start are not known.",
     ];
     expect(old.filter((s) => !REMOVED.some((r) => r.test(s)))).toEqual([]);
   });

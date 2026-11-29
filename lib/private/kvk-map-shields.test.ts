@@ -22,6 +22,7 @@ import {
   slot,
   started,
   THEIRS,
+  timeline,
   useKvkDb,
   view,
 } from "./kvk-map.test-helpers";
@@ -67,8 +68,12 @@ describe("a reading's time", () => {
       [slot("13:45"), at("13:45")],
       ["end", at("13:10")],
     ]);
-    const steps = await kvkTimeline(db, access(), LATER, CFG, { event: id, uid: 1 });
-    expect(steps?.map((s) => s.readAt)).toEqual([at("10:00"), at("13:45"), at("13:10")]);
+    const steps = await kvkTimeline(db, access(), LATER, CFG, await timeline(id, 1));
+    expect(Array.isArray(steps) && steps.map((s) => s.readAt)).toEqual([
+      at("10:00"),
+      at("13:45"),
+      at("13:10"),
+    ]);
   });
 
   it("is the internal fallback's own too, and unknown without one or without a usable row", async () => {
@@ -108,6 +113,7 @@ describe("a reading's time", () => {
       isFresh: true,
       sourceUpdatedAt: at("10:14"),
       memberUids: [7],
+      memberNames: ["Invented 7"],
     });
     const theirs = { workspaceId: ids.theirs, unionId: THEIRS } as ReturnType<typeof access>;
     const asked = { event: id, reading: slot("10:15") };
@@ -245,6 +251,7 @@ describe("the shields before the war", () => {
           readAt: at("11:30"),
           runEndedAt: null,
           usable: true,
+          version: 1,
           ...o,
         },
         at("12:00"),

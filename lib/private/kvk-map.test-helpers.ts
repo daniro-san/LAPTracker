@@ -5,9 +5,11 @@ import { beforeAll, beforeEach } from "vitest";
 
 import type { Db } from "../db";
 import { openTestDb, truncateAll } from "../db.test-helpers";
+import { readingTimes } from "../repo/event-readings";
 import { allianceSnapshots, events, memberSnapshots, snapshots, workspaces } from "../schema";
 import type { WorkspaceAccess } from "./access";
 import { kvkMapView } from "./kvk-map";
+import { readingsOf, versionOf } from "./kvk-map-through";
 
 export const OURS = 900_001;
 export const THEIRS = 900_002;
@@ -141,4 +143,9 @@ export const started = async (day = DAY, o: Partial<typeof events.$inferInsert> 
 };
 export const view = (now: Date, asked?: { event: number | null; reading: string | null }) =>
   kvkMapView(db, access(), now, CFG, asked);
+/** What an open map asks one member's timeline with. */
+export async function timeline(eventId: number, uid: number) {
+  const list = readingsOf(await readingTimes(db, OURS, eventId), null);
+  return { event: eventId, uid, version: versionOf(list?.readings ?? []) };
+}
 export const LATER = at("12:00", "2026-11-30");

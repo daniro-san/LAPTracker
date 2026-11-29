@@ -24,6 +24,7 @@ import {
   slot,
   started,
   THEIRS,
+  timeline,
   useKvkDb,
   view,
 } from "./kvk-map.test-helpers";
@@ -55,8 +56,8 @@ describe("the KvKs the map can open", () => {
     const newest = (await view(at("12:35"))).map;
     expect([newest?.chosen, newest?.dots]).toEqual([2, []]);
     expect(newest?.absent.map((m) => [m.uid, m.why])).toEqual([
-      [1, "notRead"],
-      [2, "notRead"],
+      [1, "noRow"],
+      [2, "noRow"],
     ]);
     const chosen = (await view(at("12:35"), { event: id, reading: slot("12:15") })).map;
     expect(chosen?.dots.map((d) => d.x)).toEqual([501, 502]);
@@ -117,7 +118,7 @@ describe("the KvKs the map can open", () => {
         found: false,
         map: null,
       });
-      expect(await kvkTimeline(db, access(), LATER, CFG, { event: id, uid: 1 })).toBeNull();
+      expect(await kvkTimeline(db, access(), LATER, CFG, await timeline(id, 1))).toBeNull();
     }
   });
 });
@@ -135,15 +136,15 @@ describe("a reading's last known places", () => {
       [2, 502, 702, 20],
     ]);
     expect(JSON.stringify(map)).not.toMatch(/Invented 7|\b507\b/);
-    expect(await kvkTimeline(db, access(), LATER, CFG, { event: id, uid: 7 })).toBeNull();
-    const steps = await kvkTimeline(db, access(), LATER, CFG, { event: id, uid: 2 });
-    expect(steps?.map((s) => s.place)).toEqual([
+    expect(await kvkTimeline(db, access(), LATER, CFG, await timeline(id, 7))).toBeNull();
+    const steps = await kvkTimeline(db, access(), LATER, CFG, await timeline(id, 2));
+    expect(Array.isArray(steps) && steps.map((s) => s.place)).toEqual([
       { x: 402, y: 602 },
       { x: 502, y: 702 },
     ]);
   });
 
-  it("are missing as not read for a stale or failed row and as no place for a null or absent one", async () => {
+  it("are missing for no usable row when it is stale or failed, and as no place for a null or absent one", async () => {
     const id = await started();
     await sample(id, "12:15", [[OURS, [1, 2]]], { isFresh: false });
     await sample(id, "12:30", [[OURS, [1, 2]]], { error: "upstream 500" });
@@ -153,11 +154,11 @@ describe("a reading's last known places", () => {
       const { map } = await view(LATER, { event: id, reading: slot(time) });
       return map?.absent.map((m) => [m.uid, m.why]);
     };
-    const notRead = [
-      [1, "notRead"],
-      [2, "notRead"],
+    const noRow = [
+      [1, "noRow"],
+      [2, "noRow"],
     ];
-    expect([await why("12:15"), await why("12:30")]).toEqual([notRead, notRead]);
+    expect([await why("12:15"), await why("12:30")]).toEqual([noRow, noRow]);
     expect(await why("12:45")).toEqual([
       [1, "noPlace"],
       [2, "noPlace"],
@@ -270,8 +271,8 @@ describe("the list an open map checks", () => {
     ]) {
       const now = at("12:35");
       const list = await kvkMapList(db, access(), now, CFG, asked);
-      const { events, map } = await view(now, asked);
-      const { event: kvk, readings, chosen, found, refresh } = map ?? {};
+      const { events, map, missing } = await view(now, asked);
+      const { event: kvk, readings, chosen, found, refresh } = map ?? missing ?? {};
       expect(list).toEqual({ events, event: kvk, readings, chosen, found, refresh });
       expect(JSON.stringify(list)).not.toMatch(/Invented|50[12]/);
     }

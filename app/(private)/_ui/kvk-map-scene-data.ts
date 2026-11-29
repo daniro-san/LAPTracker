@@ -85,7 +85,10 @@ function factsOf(m: Member, ctx: Ctx): [string, string][] {
   const { readAt } = shownOf(map);
   const rows: [string, string | null][] = [
     [t["insights.map.sheet.place"], placeWords("why" in m ? m.why : { x: m.x, y: m.y }, t)],
-    [t["insights.map.sheet.read"], readAt && when(readAt)],
+    [
+      t["insights.map.sheet.read"],
+      readAt && fill(t["insights.map.sheet.readAt"], whenIn(zone, language, readAt)),
+    ],
     [t["insights.map.sheet.might"], m.might === null ? none : compact(m.might, language)],
     [t["insights.map.sheet.gained"], shownOf(map).kind === "start" ? null : known(m.gain)],
     [t["insights.map.sheet.sincePrev"], sincePrevOf(m) === null ? null : known(m.sincePrev)],
@@ -127,7 +130,6 @@ export function sceneOf(ctx: Ctx, slug: string): SceneData {
     timeline: {
       url: `/api/w/${slug}/insights/kvk-map`,
       event: map.event.id,
-      newest: map.readings.at(-1)?.key ?? "",
     },
   };
 }
@@ -136,6 +138,7 @@ export function sceneOf(ctx: Ctx, slug: string): SceneData {
 export function sceneWordsOf(map: KvkMap, t: WorkspaceDictionary, language: string): SceneWords {
   return {
     note: t["insights.map.note"],
+    times: t["insights.map.times"],
     fit: t["insights.map.fit"],
     zoomIn: t["insights.map.zoomIn"],
     zoomOut: t["insights.map.zoomOut"],

@@ -25,6 +25,7 @@ import {
   memberReadings,
   readingTimes,
   type AllianceEvent,
+  type EventReading,
   type ReadingTime,
 } from "../repo/event-readings";
 import { mapClusters, type MapCluster } from "../repo/map-clusters";
@@ -38,6 +39,7 @@ import {
   readingsOf,
   stepsOf,
   throughOf,
+  versionOf,
   type KvkReadings,
   type KvkStep,
   type KvkThrough,
@@ -122,6 +124,8 @@ export interface KvkMapView {
   /** False when the address names an event that is not one of `events`: nothing is shown in its place. */
   found: boolean;
   map: KvkMap | null;
+  /** The KvK's readings when the address names one it does not have; no map is shown in its place. */
+  missing: KvkMapList | null;
 }
 
 /** What the map adds beside the event's readings. */
@@ -241,16 +245,17 @@ async function kvksOf(
 
 type Kvk = Awaited<ReturnType<typeof kvksOf>>[number];
 
-/** One KvK's map at the reading `key` names; null when it has no reading. The shields come from the stored
- * reads made from Friday's night window until the war starts. */
+/** One KvK's map at the reading `key` names; null when it does not have it. The shields come from the
+ * stored reads made from Friday's night window until the war starts. */
 async function mapOfKvk(
   db: Db,
   access: WorkspaceAccess,
   { id, at, live }: Kvk,
+  readings: EventReading[],
   key: string | null,
   zone: string,
 ): Promise<KvkMap | null> {
-  const through = throughOf(await eventReadings(db, access.unionId, id), key);
+  const through = throughOf(readings, key);
   const shown = through?.readings[through.chosen];
   if (!through || !shown) return null;
   const day = dayIn(zone, at.getTime());
@@ -320,7 +325,8 @@ async function askedKvk(
 
 /**
  * The own alliance's map as of `now`: the KvK `asked.event` names (an id the list does not hold shows
- * nothing), else the newest, at the reading `asked.reading` names, else its newest (its End once stored).
+ * nothing), else the newest, at the reading `asked.reading` names (one it does not have shows no map), else
+ * its newest (its End once stored).
  */
 export async function kvkMapView(
   db: Db,
@@ -330,10 +336,27 @@ export async function kvkMapView(
   asked: KvkAsked = { event: null, reading: null },
 ): Promise<KvkMapView> {
   const { events, kvk } = await askedKvk(db, access, now, cfg, asked);
-  if (!kvk) return { events, found: asked.event === null, map: null };
-  const map = await mapOfKvk(db, access, kvk, keyOf(asked), cfg.zone);
-  const refresh = map && refreshOf(kvk, map, now, cfg.everyMin);
-  return { events, found: true, map: map && { ...map, refresh } };
+  if (!kvk) return { events, found: asked.event === null, map: null, missing: null };
+  const stored = await eventReadings(db, access.unionId, kvk.id);
+  const list = listOf(events, kvk, stored, now, cfg, asked);
+  if (list && !list.found) return { events, found: true, map: null, missing: list };
+  const map = list && (await mapOfKvk(db, access, kvk, stored, keyOf(asked), cfg.zone));
+  return { events, found: true, map: map && { ...map, refresh: list.refresh }, missing: null };
+}
+
+/** One KvK's readings with no member; null with none. */
+function listOf(
+  events: ShownKvk[],
+  kvk: Kvk,
+  stored: ReadingTime[],
+  now: Date,
+  { everyMin }: KvkMapConfig,
+  asked: KvkAsked,
+): KvkMapList | null {
+  const shown = readingsOf(stored, keyOf(asked));
+  if (!shown) return null;
+  const event = { id: kvk.id, at: kvk.at, live: kvk.live };
+  return { events, event, ...shown, refresh: refreshOf(kvk, shown, now, everyMin) };
 }
 
 /** The same KvK and readings with no member (two small statements); null when there is nothing to show. */
@@ -346,41 +369,50 @@ export async function kvkMapList(
 ): Promise<KvkMapList | null> {
   const { events, kvk } = await askedKvk(db, access, now, cfg, asked);
   if (!kvk) return null;
-  const shown = readingsOf(await readingTimes(db, access.unionId, kvk.id), keyOf(asked));
-  if (!shown) return null;
-  const event = { id: kvk.id, at: kvk.at, live: kvk.live };
-  return { events, event, ...shown, refresh: refreshOf(kvk, shown, now, cfg.everyMin) };
+  const stored = await readingTimes(db, access.unionId, kvk.id);
+  return listOf(events, kvk, stored, now, cfg, asked);
 }
 
-/** At most this many timelines per workspace per 15 minutes: far above officers tapping through a map. */
-const TIMELINES = 600;
+/** At most this many timelines per 15 minutes: an officer tapping through every member twice, and several
+ * such officers in one workspace. */
+const TIMELINES = { user: 200, workspace: 600 };
 
-/** Counts one timeline of the workspace; false once it is past TIMELINES in 15 minutes. */
+/** Counts one timeline, before it is read, so failed ones count too. One past the officer's own limit does
+ * not count against the workspace: nobody can use up the others' by trying again. */
 export async function timelineAllowed(
   db: Db,
   access: WorkspaceAccess,
   now: Date,
 ): Promise<boolean> {
-  const key = `kvk-timeline:ws:${access.workspaceId}`;
-  return (await recordFailure(db, key, WINDOW_MS, now)) <= TIMELINES;
+  const count = (who: string) => recordFailure(db, `kvk-timeline:${who}`, WINDOW_MS, now);
+  if ((await count(`user:${access.user.id}`)) > TIMELINES.user) return false;
+  return (await count(`ws:${access.workspaceId}`)) <= TIMELINES.workspace;
 }
 
-/** What the timeline route takes: one of the map's KvKs and one member. */
+/** What the timeline route takes: one of the map's KvKs, one member, and the version of the readings the
+ * open map has (`versionOf`). */
 export const timelineInput = z
-  .object({ event: z.number().int().positive(), uid: z.number().int().positive() })
+  .object({
+    event: z.number().int().positive(),
+    uid: z.number().int().positive(),
+    version: z.string().max(100),
+  })
   .strict();
 
-/** One own member's steps through one of the alliance's KvKs; null when either is not one of them. */
+/** One own member's steps through one of the alliance's KvKs; null when either is not one of them, and
+ * "changed" when the stored readings are no longer the ones the open map has. */
 export async function kvkTimeline(
   db: Db,
   access: WorkspaceAccess,
   now: Date,
   cfg: Pick<KvkMapConfig, "zone" | "windowMin">,
-  { event, uid }: z.infer<typeof timelineInput>,
-): Promise<KvkStep[] | null> {
+  { event, uid, version }: z.infer<typeof timelineInput>,
+): Promise<KvkStep[] | "changed" | null> {
   const kvks = await kvksOf(db, access, now, cfg);
   if (!kvks.some((e) => e.id === event)) return null;
-  return stepsOf(await memberReadings(db, access.unionId, event, uid), uid);
+  const stored = await memberReadings(db, access.unionId, event, uid);
+  if (versionOf(readingsOf(stored, null)?.readings ?? []) !== version) return "changed";
+  return stepsOf(stored, uid);
 }
 
 const square = z.number().int().min(GRID.min).max(GRID.max);

@@ -4,7 +4,7 @@
 // checks for new readings without reloading Insights. The note that says what a place is and is not stays
 // beside the plot. A reading's time is the tracker's own, never the time of a place, and nothing is counted,
 // filtered, ranked or labelled by distance from the castle. The KvK and the reading are in the address
-// (`?mapEvent=&reading=`): a KvK that cannot be opened says so and no other takes its place. Nobody is
+// (`?mapEvent=&reading=`): a KvK or a reading that is not there says so and no other takes its place. Nobody is
 // selected until someone is chosen (D75); the readout then names them, with ‹ › steps (D158 rule 7 (a)). On
 // a phone the note, the controls and the plot come right under the choices; the rest is under the map.
 import Link from "next/link";
@@ -15,7 +15,7 @@ import type { InsightsLevels } from "@/lib/private/insights-days-words";
 import type { KvkMapView } from "@/lib/private/kvk-map";
 
 import { Card } from "./InsightsBars";
-import { cardModel, hrefOf, MAP_CARD } from "./kvk-map-card-data";
+import { hrefOf, MAP_CARD, openModel } from "./kvk-map-card-data";
 import { KvkCastleForm } from "./KvkCastleForm";
 import { KvkMapBody } from "./KvkMapBody";
 
@@ -29,7 +29,8 @@ export function KvkMapCard(props: {
   const { view, levels, slug, t, language } = props;
   const title = t["insights.map.head"];
   const { events, found, map } = view;
-  if (!map) {
+  const model = openModel(view, { slug, levels, t, language, zone: getEnv().SERVER_TZ });
+  if (!model) {
     const why = !found ? "event.missing" : events.length > 0 ? "event.empty" : "none";
     return (
       <Card id={MAP_CARD} title={title} based={[t[`insights.map.${why}`]]}>
@@ -46,11 +47,10 @@ export function KvkMapCard(props: {
       </Card>
     );
   }
-  const context = { slug, levels, t, language, zone: getEnv().SERVER_TZ };
   return (
     <Card id={MAP_CARD} title={title} based={[]}>
-      <KvkMapBody model={cardModel({ ...view, map }, context)}>
-        <KvkCastleForm slug={slug} castle={map.castle.saved ? map.castle : null} t={t} />
+      <KvkMapBody model={model}>
+        {map && <KvkCastleForm slug={slug} castle={map.castle.saved ? map.castle : null} t={t} />}
       </KvkMapBody>
     </Card>
   );

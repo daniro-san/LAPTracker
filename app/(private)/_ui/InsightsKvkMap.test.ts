@@ -10,7 +10,7 @@ import { describe, expect, it, vi } from "vitest";
 import { WORKSPACE_DICTIONARIES, type WorkspaceLanguage } from "@/lib/private/dictionary";
 import { levelsOf } from "@/lib/private/insights-days-words";
 import { kvkMapOf, type KvkMapMore, type KvkMapView } from "@/lib/private/kvk-map";
-import { throughOf } from "@/lib/private/kvk-map-through";
+import { readingsOf, throughOf } from "@/lib/private/kvk-map-through";
 import { readingOf } from "@/lib/private/kvk-reading.test-helpers";
 
 import { KvkMapCard } from "./InsightsKvkMap";
@@ -52,7 +52,12 @@ function card(o: {
   const through = throughOf(o.readings ?? [START, SAMPLE, END], key);
   if (!through) throw new Error("no reading");
   const event = { id: 354, at: WAR, live };
-  const view = o.view ?? { events: EVENTS, found: true, map: kvkMapOf(event, through, o.more) };
+  const view = o.view ?? {
+    events: EVENTS,
+    found: true,
+    map: kvkMapOf(event, through, o.more),
+    missing: null,
+  };
   const levels = levelsOf(key ? { mapEvent: "354", reading: key, flow: "2026-11-16" } : {});
   return renderToStaticMarkup(
     createElement(KvkMapCard, {
@@ -153,7 +158,7 @@ describe("the KvK map card", () => {
   });
 
   it("shows a notice and no map for a KvK it cannot open", () => {
-    const html = card({ view: { events: EVENTS, found: false, map: null } });
+    const html = card({ view: { events: EVENTS, found: false, map: null, missing: null } });
     expect(html).toContain("That KvK is not available here, so no map is shown.");
     expect(html).toContain("Open the newest KvK");
     expect(html).not.toMatch(/<figure|Alder/);
@@ -169,11 +174,33 @@ describe("the KvK map card", () => {
     expect(html).toMatch(
       /<details class="group\/set ph-no-capture[^>]*><summary[^>]*>No place stored at this reading \(1\)/,
     );
-    expect(html).toContain("Not read at this time (1)");
+    expect(html).toContain("Not in this reading (1)");
+    // With no usable reading it is the alliance's that is missing, not the member's.
+    const missed = card({ readings: [START, readingOf("sample", at("14:15"), null)] });
+    expect(missed).toContain("No usable reading (2)");
+    expect(missed).not.toContain("in this reading");
     expect(html).toContain("1 member with a last known place.");
   });
 
-  it("says when a KvK is running, has no usable End, or has no such reading", () => {
+  it("says when the reading asked for is not there, with the others to choose and nobody's place", () => {
+    for (const live of [true, false]) {
+      const list = readingsOf([START, SAMPLE, END], at("09:00").toISOString());
+      if (!list) throw new Error("no reading");
+      const missing = { ...list, events: EVENTS, event: { id: 354, at: WAR, live }, refresh: null };
+      const view = { events: EVENTS, found: true, map: null, missing };
+      const html = card({ view, key: "start", live });
+      expect(html).toContain("This reading is not available, so no map is shown.");
+      expect(html).toContain("Latest reading");
+      // The picker shows none of them, so each can be chosen.
+      expect(html).toMatch(/<option value="-1" disabled="" selected="">—<\/option>/);
+      expect(html).toMatch(/<option value="2">End 14:00<\/option>/);
+      // No step from a reading that is not there.
+      expect(html).not.toMatch(/aria-label="(?:Earlier|Later) reading"/);
+      expect(html).not.toMatch(/<figure|Alder|data-castle|Castle point|with a last known place/);
+    }
+  });
+
+  it("says when a KvK is running or has no usable End", () => {
     const running = card({ readings: [START, SAMPLE], live: true });
     expect(running).toContain("Kills so far, as of 12:15 server time (ST).");
     expect(running).not.toContain("Latest reading");
@@ -181,7 +208,6 @@ describe("the KvK map card", () => {
       "Latest reading",
     );
     expect(card({ readings: [START, SAMPLE] })).toContain("This KvK has no usable End reading.");
-    expect(card({ key: at("09:00").toISOString() })).toContain("This KvK has no such reading.");
   });
 
   it("tells no places stored from not read, and still draws the plot", () => {
