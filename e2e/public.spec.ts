@@ -78,7 +78,10 @@ async function seededLedger(page: Page) {
   await expect(page.getByRole("link", tags)).toHaveCount(5 + inKills);
 }
 
-test("the home page shows the last event's ledger with the seeded figures", async ({ page }) => {
+test("the home page shows the last event's ledger with the seeded figures", async ({
+  page,
+  guards,
+}) => {
   await page.goto("/");
   await expect(
     page.getByRole("heading", { level: 1, name: "Server 325 · Event Ledger" }),
@@ -93,7 +96,7 @@ test("the home page shows the last event's ledger with the seeded figures", asyn
   const url = (await card.getAttribute("content")) ?? "";
   const id = /\/img\/card\/event\/(\d+)$/.exec(url)?.[1];
   expect(id).toBeTruthy();
-  await page.goto(`/events/${id}`);
+  await leave(guards, () => page.goto(`/events/${id}`));
   await expect(card).toHaveAttribute("content", url);
 });
 
