@@ -66,9 +66,10 @@ function claimAt(c: Chaos, at: Date) {
   };
 }
 
-/** Everything a refused run could change or spend: the rows, each kind of upstream call and the messages. */
+/** Everything a refused run could change or spend: the rows, each kind of upstream call, the messages and the
+ * caches. */
 async function watch(c: Chaos) {
-  const spent = { quota: 0, alliance: 0, tag: 0, board: 0, fallback: 0 };
+  const spent = { quota: 0, alliance: 0, tag: 0, board: 0, fallback: 0, cleared: 0 };
   const { v1, internal } = c.ctx;
   const [quota, alliance, tag] = [v1.fetchQuota, v1.fetchAlliance, v1.fetchAllianceByTag];
   const [board, fallback] = [internal.fetchRanks, internal.fetchAlliance];
@@ -76,6 +77,8 @@ async function watch(c: Chaos) {
   v1.fetchAlliance = (...a) => (spent.alliance++, alliance(...a));
   v1.fetchAllianceByTag = (...a) => (spent.tag++, tag(...a));
   internal.fetchRanks = (...a) => (spent.board++, board(...a));
+  c.ctx.eventCache.invalidate = () => void spent.cleared++;
+  c.ctx.publicCache.invalidate = () => void spent.cleared++;
   internal.fetchAlliance = (...a) => (spent.fallback++, fallback(...a));
   const state = async () => ({
     events: await db.select().from(events).orderBy(asc(events.id)),
@@ -148,6 +151,22 @@ describe("a retry or a forced run in an event with several windows", () => {
         summary: { status: "complete" },
       });
     });
+  });
+
+  it("without `stale` is refused before it would be asked about stale rows", async () => {
+    const r = READINGS[1];
+    const c = await upTo(r);
+    await c.tickAt(r.due);
+    await db.update(allianceSnapshots).set({ isFresh: false });
+    await db.update(snapshots).set({ status: "partial" });
+    const event = await getEventInfo(db, c.event.id);
+    if (!event) throw new Error("event gone");
+    const press = (ms: number) => {
+      c.clock.now = afterDue(r, ms);
+      return executeSnapshot(c.ctx, db, { event, phase: "after", force: false, origin: ORIGIN });
+    };
+    expect(await press(LIMIT)).toMatchObject(tooLate("snapshot_stale"));
+    expect(await press(LIMIT + 1)).toMatchObject(tooLate("retry_too_late"));
   });
 
   it("that begins in time stores an answer that arrives after the 45 minutes", async () => {
