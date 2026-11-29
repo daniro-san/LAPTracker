@@ -118,6 +118,24 @@ describe("a retry or a forced run in an event with several windows", () => {
       },
     );
 
+    it("is refused after 45 minutes, and allowed at exactly 45, when its first run was killed before it read anything", async () => {
+      const c = await upTo(r);
+      const killed = await startSnapshot(db, c.event.id, r.phase, utc(r.due), null, r.window);
+      expect(killed).toEqual(expect.any(Number));
+      const { before, state } = await watch(c);
+      c.clock.now = afterDue(r, LIMIT + 1);
+      for (const options of [{}, { force: true }])
+        expect(await c.press(r.phase, { window: r.window, ...options })).toMatchObject(
+          tooLate("retry_too_late"),
+        );
+      expect(await state()).toEqual(before);
+      c.clock.now = afterDue(r, LIMIT);
+      expect(await c.press(r.phase, { window: r.window })).toMatchObject({
+        ok: true,
+        summary: { snapshotId: killed, status: "complete" },
+      });
+    });
+
     it.each([{}, { force: true }])("runs at exactly 45 minutes (%o)", async (options) => {
       const c = await upTo(r);
       const good = c.ctx.v1.fetchAlliance;

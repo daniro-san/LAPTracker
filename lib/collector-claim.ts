@@ -8,8 +8,8 @@ import type { EventWindow } from "./repo/events";
  * the caller has not said whether to read them again (D63), or a sample's slot already has its row ("taken",
  * D69). Or it is window 1's After and window 2's Before is due: "window-over" for its first run,
  * "window-closed" for a retry or a forced run (D62 amendment, 2026-11-28). Or, in an event with several
- * windows, it is too late: "late-retry" for a retry or a forced run (D62 amendment,
- * 2026-11-29), "late-first" for a first run (D160 amendment, 2026-11-29). */
+ * windows, it is too late: "late-retry" for a retry or a forced run (D62 amendment, 2026-11-29),
+ * "late-first" for a first run (D160 amendment, 2026-11-29). */
 export class RunRefusedError extends Error {
   override name = "RunRefusedError";
   constructor(
@@ -70,10 +70,11 @@ function refuseLateAfter(existing: SnapshotRow | null, limit: Date | null, now: 
 }
 
 /** INVARIANT event.no-late-run: in an event with several windows, a run (first, retry or forced; `stale`
- * included; a tick's or an admin's) is refused when it begins more than `lateAfterMs` after its phase is due, from the stored windows: it would
- * count time outside its window (the owner's limits, D28, D62, D63 and D160 amendments, 2026-11-29). It looks only at when
- * a run begins, which is the time its claim stores, so a tick delayed before its claim is refused too. It comes before "complete" and "stale", because /admin
- * answers those by offering a run that would be refused too. */
+ * included; a tick's or an admin's) is refused when it begins more than `lateAfterMs` after its phase's stored
+ * due time, because it would count time outside its window (the owner's limits: D28, D62, D63 and D160
+ * amendments, 2026-11-29). A run begins at its claim, on this server's clock, so a tick that is delayed before
+ * its claim can be refused too. When an answer arrives does not matter here. This check comes before
+ * "complete" and "stale", because /admin answers those by offering a run that would be refused too. */
 function refuseLateRun(
   deps: ClaimDeps,
   existing: SnapshotRow | null,
