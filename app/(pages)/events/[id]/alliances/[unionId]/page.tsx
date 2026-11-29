@@ -191,15 +191,21 @@ function crumbsFor(data: Loaded, eventId: number, label: string, clock: Clock, c
   ];
 }
 
-/** The figures the page shows: the stored ones, or with no End those so far. */
+/** The figures the page shows: the stored ones, or with no End those so far. `skipsGap`: their changes leave
+ * out what happened between windows (D160). */
 function shownOf({ detail, soFar, change }: Loaded, copy: Dictionary) {
   if (!soFar?.at) {
     const canDelta = canChange(detail);
-    return { detail, canDelta, metrics: totalsMetrics(detail, canDelta, change, copy) };
+    return {
+      detail,
+      canDelta,
+      metrics: totalsMetrics(detail, canDelta, change, copy),
+      skipsGap: detail.changeFrom !== undefined,
+    };
   }
   const canDelta = soFar.change !== null;
   const metrics = totalsMetrics(soFar.detail, canDelta, undefined, copy, soFar.change);
-  return { detail: soFar.detail, canDelta, metrics };
+  return { detail: soFar.detail, canDelta, metrics, skipsGap: soFar.progress.skipsGap };
 }
 
 /** The page's "So far" line while there is no End; null otherwise. */
@@ -294,7 +300,7 @@ export default async function AlliancePage({ params, searchParams }: Props) {
   ]);
   if (!data) notFound();
   const { events, homeId, history, names, ledger, statement, movers } = data;
-  const { detail, canDelta, metrics } = shownOf(data, copy);
+  const { detail, canDelta, metrics, skipsGap } = shownOf(data, copy);
   const line = soFarLine(data, clock, copy);
   const now = detail.after ?? detail.before;
   const label = allianceLabel(now?.tag ?? String(unionId), now?.name ?? null);
@@ -321,7 +327,7 @@ export default async function AlliancePage({ params, searchParams }: Props) {
           copy={copy}
         />
         <NameTimeline names={names} clock={clock} copy={copy} />
-        <GapNote show={canDelta && detail.changeFrom !== undefined} copy={copy} />
+        <GapNote show={canDelta && skipsGap} copy={copy} />
         <Summary
           detail={detail}
           metrics={metrics}
