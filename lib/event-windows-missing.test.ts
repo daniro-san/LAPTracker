@@ -4,28 +4,21 @@
 import { and, asc, eq } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { PUBLIC_WEBHOOK, TEST_ENV, testContext } from "./app-context.test-helpers";
+import { PUBLIC_WEBHOOK } from "./app-context.test-helpers";
+import { chaos, utc, W1_END, W2_START } from "./chaos.test-helpers";
 import { runSample, runSnapshot } from "./collector";
 import { IDS, minutes } from "./collector.test-helpers";
 import type { Db } from "./db";
 import { openTestDb, truncateAll } from "./db.test-helpers";
 import { getEventDetail, listEvents } from "./queries";
-import { duePhases, findOrCreateEvent, getEventInfo } from "./repo/events";
+import { duePhases } from "./repo/events";
 import { depsOf, listOf, newRound, ORIGIN, ROUND_IDS, setTracked } from "./rerun.test-helpers";
 import { executeSnapshot } from "./run";
-import { eventsAround } from "./schedule";
 import { allianceSnapshots, events, snapshots } from "./schema";
 import { UpstreamError } from "./sources/types";
-import { runTick } from "./tick";
 
 vi.mock("./event-image", () => ({ eventImage: async () => new Uint8Array([1]) }));
 vi.setConfig({ testTimeout: 60_000 });
-
-const CFG = { ...TEST_ENV, SAMPLE_EVERY_MIN: 15 };
-/** A time on Saturday 2026-12-05, UTC: "02:00" is 00:00 ST. */
-const utc = (hhmm: string) => new Date(`2026-12-05T${hhmm}:00Z`);
-const W1_END = utc("02:45"); // 00:45 ST
-const W2_START = utc("14:15"); // 12:15 ST
 
 let db: Db;
 beforeAll(async () => {
@@ -35,35 +28,6 @@ beforeEach(async () => {
   await truncateAll(db);
   await setTracked(db, "2026-12-04", IDS);
 });
-
-/** The scheduled event of 2026-12-05 from the real schedule, and a context at `hhmm` UTC. */
-async function chaos(hhmm: string) {
-  const t = testContext(db, CFG);
-  t.clock.now = utc(hhmm);
-  const planned = eventsAround(t.clock.now, CFG).find((e) => e.windows.length === 2);
-  if (!planned) throw new Error("no Origin of Chaos in the schedule");
-  expect(planned.windows).toEqual([
-    { beforeAt: utc("02:00"), afterAt: W1_END },
-    { beforeAt: W2_START, afterAt: utc("15:15") },
-  ]);
-  const event = await findOrCreateEvent(db, planned);
-  const press = async (phase: "before" | "after", options: { force?: boolean } = {}) => {
-    const info = await getEventInfo(db, event.id);
-    if (!info) throw new Error("event gone");
-    return executeSnapshot(t.ctx, db, {
-      event: info,
-      phase,
-      force: options.force ?? false,
-      stale: false,
-      origin: ORIGIN,
-    });
-  };
-  const tickAt = async (time: string) => {
-    t.clock.now = new Date(utc(time).getTime() + 20_000);
-    return runTick(t.ctx, db, ORIGIN);
-  };
-  return { ...t, event, press, tickAt };
-}
 
 const phasesOf = (eventId: number) =>
   db
@@ -79,7 +43,7 @@ const missing = async (eventId: number) => ({
 
 describe("window 2 when window 1 never set the event's list", () => {
   it("reads its Before, its samples and its End with one list when window 1 never ran", async () => {
-    const c = await chaos("14:00");
+    const c = await chaos(db, "14:00");
     for (const [time, window] of [
       ["14:15", "before"],
       ["14:30", "sample"],
@@ -98,7 +62,7 @@ describe("window 2 when window 1 never set the event's list", () => {
     for (const status of ["running", "failed"] as const) {
       await truncateAll(db);
       await setTracked(db, "2026-12-04", IDS);
-      const c = await chaos("14:00");
+      const c = await chaos(db, "14:00");
       await db.insert(snapshots).values({
         eventId: c.event.id,
         phase: "before",
@@ -115,7 +79,7 @@ describe("window 2 when window 1 never set the event's list", () => {
   });
 
   it("keeps window 1's list when its Start set one, even if the Start failed and the set has changed", async () => {
-    const c = await chaos("02:00");
+    const c = await chaos(db, "02:00");
     c.ctx.v1.fetchAlliance = () => Promise.reject(new UpstreamError(503));
     await c.tickAt("02:00");
     await setTracked(db, "2026-12-05", [67_120_099]);
@@ -127,7 +91,7 @@ describe("window 2 when window 1 never set the event's list", () => {
   });
 
   it("sets no list when the event already has rows: they may have used another one", async () => {
-    const c = await chaos("14:00");
+    const c = await chaos(db, "14:00");
     const [old] = await db
       .insert(snapshots)
       .values({
@@ -189,7 +153,7 @@ describe("a first End of window 1", () => {
     ["on time", "02:45"],
     ["late, one millisecond before window 2's Before is due", "14:14:59.999"],
   ])("still runs %s", async (_, at) => {
-    const c = await chaos("02:00");
+    const c = await chaos(db, "02:00");
     await c.tickAt("02:00");
     c.clock.now = new Date(`2026-12-05T${at.length > 5 ? at : `${at}:00`}Z`);
     expect(await c.press("after")).toMatchObject({ ok: true, summary: { status: "complete" } });
@@ -198,7 +162,7 @@ describe("a first End of window 1", () => {
   it.each([{}, { force: true }])(
     "is refused from when window 2's Before is due (%o), with no call, row or message",
     async (options) => {
-      const c = await chaos("02:00");
+      const c = await chaos(db, "02:00");
       await c.tickAt("02:00");
       c.clock.now = W2_START;
       const spent = [c.v1.calls.length, c.posts.length, c.edits.length];
@@ -214,21 +178,8 @@ describe("a first End of window 1", () => {
     },
   );
 
-  it("is not refused when it is not the first: D62's retry and D28's force still work (owner)", async () => {
-    const c = await chaos("02:00");
-    await c.tickAt("02:00");
-    const good = c.ctx.v1.fetchAlliance;
-    c.ctx.v1.fetchAlliance = () => Promise.reject(new UpstreamError(503));
-    await c.tickAt("02:45");
-    c.ctx.v1.fetchAlliance = good;
-    c.clock.now = new Date(W2_START.getTime() + minutes(1));
-
-    expect(await c.press("after")).toMatchObject({ ok: true, summary: { status: "complete" } });
-    expect(await c.press("after", { force: true })).toMatchObject({ ok: true });
-  });
-
   it("is never due in the tick once window 2's Before is, even with the longest due window", async () => {
-    const c = await chaos("02:00");
+    const c = await chaos(db, "02:00");
     const LONGEST_MIN = 240; // lib/env.ts: SNAPSHOT_WINDOW_MIN's maximum
     const due = async (at: Date) =>
       (await duePhases(db, at, minutes(LONGEST_MIN)))
@@ -239,7 +190,7 @@ describe("a first End of window 1", () => {
   });
 
   it("does not limit a first Start of window 1 (a late one is saved, as today)", async () => {
-    const c = await chaos("14:20");
+    const c = await chaos(db, "14:20");
     expect(await c.press("before")).toMatchObject({ ok: true, summary: { status: "complete" } });
   });
 
@@ -259,7 +210,7 @@ describe("a first End of window 1", () => {
 describe("what readers are told about a missing window", () => {
   /** Ticks at each time, with every alliance read failing at the times in `down`. */
   async function run(times: string[], down: string[] = []) {
-    const c = await chaos("02:00");
+    const c = await chaos(db, "02:00");
     const good = c.ctx.v1.fetchAlliance;
     for (const time of times) {
       c.ctx.v1.fetchAlliance = down.includes(time)
@@ -279,6 +230,12 @@ describe("what readers are told about a missing window", () => {
     ],
     ["window 1, when its Start is missing", ["02:45", "14:15", "15:15"], [], [1]],
     ["window 1, when its End is missing", ["02:00", "14:15", "15:15"], [], [1]],
+    [
+      "window 1, when no alliance was read at its Start but its End was read",
+      ["02:00", "02:45", "14:15"],
+      ["02:00"],
+      [1],
+    ],
     ["window 1, when no alliance was read at its End", ["02:00", "02:45", "14:15"], ["02:45"], [1]],
     ["window 1, once window 2's Before has run but not its End", ["02:00", "14:15"], [], [1]],
     ["nothing yet, before window 2 starts", ["02:00"], [], undefined],

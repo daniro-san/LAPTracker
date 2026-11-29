@@ -1,16 +1,18 @@
 // The collector's claim on a snapshot row (plan Phase 3): who may run it, and which rows a re-run
 // drops before it reads (D62, D63). Split from lib/collector.ts, which re-exports RunRefusedError.
 import { RUN_STALE_AFTER_MS } from "./compute";
-import type { Phase, Repo, SnapshotRow } from "./repo";
+import type { Phase, Repo, SnapshotPhase, SnapshotRow } from "./repo";
 import type { EventWindow } from "./repo/events";
 
 /** The run did not start: the snapshot is complete (pass force), another run holds it, or it has
  * stale rows and the caller has not said whether to read them again (D63), or a sample's slot already
- * has its row ("taken", D69), or it is window 1's first After and window 2 has begun ("window-over"). */
+ * has its row ("taken", D69), or it is window 1's After and window 2 has begun ("window-over" for its first run, "window-closed" for a
+ * later one ("window-over"). */
 export class RunRefusedError extends Error {
   override name = "RunRefusedError";
   constructor(
-    readonly reason: "complete" | "running" | "no-event" | "stale" | "taken" | "window-over",
+    readonly reason:
+      "complete" | "running" | "no-event" | "stale" | "taken" | "window-over" | "window-closed",
     /** For "stale": how many rows are stale. */
     readonly staleCount?: number,
   ) {
@@ -36,18 +38,24 @@ async function refuseWhileStale(
   if (count > 0) throw new RunRefusedError("stale", count);
 }
 
-/** INVARIANT event.first-after-in-own-window (D160 amendment, 2026-11-28c): from when window 2's Before is due,
- * window 1's first After is refused, because it would count window 2's kills too. Only the first:
- * a retry or a forced run keeps D28's, D62's and D63's rules. */
-function refuseLateFirstAfter(
-  existing: SnapshotRow | null,
-  phase: Phase,
-  { window, windows }: { window: number; windows: readonly EventWindow[] },
-  now: Date,
-): void {
-  const next = window === 1 ? windows.find((w) => w.n === 2) : undefined;
-  if (!existing && phase === "after" && next && next.beforeAt <= now)
-    throw new RunRefusedError("window-over");
+/**
+ * When window 1's After must be read by: when window 2's Before is due, from the stored windows. Null for any
+ * other phase or window, and with one window. A third or fourth window has no such rule yet.
+ */
+export function windowEndLimit(
+  phase: SnapshotPhase,
+  window: number,
+  windows: readonly EventWindow[],
+): Date | null {
+  if (phase !== "after" || window !== 1) return null;
+  return windows.find((w) => w.n === 2)?.beforeAt ?? null;
+}
+
+/** INVARIANT event.after-in-own-window: from `windowEndLimit` on, window 1's After is refused, because it
+ * would count window 2's kills too: its first run (D160 amendment, 2026-11-28c), and its retries and forced
+ * runs, `stale` included (the owner's limit, D62 and D63 amendments, 2026-11-28). */
+function refuseLateAfter(existing: SnapshotRow | null, limit: Date | null, now: Date): void {
+  if (limit && now >= limit) throw new RunRefusedError(existing ? "window-closed" : "window-over");
 }
 
 /** `stale`: true reads the stale rows again, false keeps them, undefined refuses while any exist.
@@ -66,11 +74,11 @@ export async function claim(
   const { force, stale, window } = options;
   const existing: SnapshotRow | null = await deps.repo.findSnapshot(eventId, phase, window);
   const now = deps.now();
-  refuseLateFirstAfter(existing, phase, options, now);
-  if (existing?.status === "complete" && !force) throw new RunRefusedError("complete");
   // INVARIANT run.stale-after-150s: a run left at running this long may be taken over.
   const live = now.getTime() - (existing?.startedAt.getTime() ?? 0) < RUN_STALE_AFTER_MS;
   if (existing?.status === "running" && live) throw new RunRefusedError("running");
+  refuseLateAfter(existing, windowEndLimit(phase, window, options.windows), now);
+  if (existing?.status === "complete" && !force) throw new RunRefusedError("complete");
   await refuseWhileStale(deps, existing, options);
   const id = await deps.repo.startSnapshot(eventId, phase, now, existing, window);
   if (id === null) throw new RunRefusedError("running");

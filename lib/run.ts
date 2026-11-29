@@ -58,6 +58,7 @@ const REFUSALS = {
   "event-started": { status: 409, code: "event_started" },
   taken: { status: 409, code: "sample_taken" },
   "window-over": { status: 409, code: "window_over" },
+  "window-closed": { status: 409, code: "window_closed" },
 } as const;
 
 /** The collector threw past its own handling: the claimed row is closed as failed, with 0 calls

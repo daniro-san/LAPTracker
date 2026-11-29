@@ -5,6 +5,7 @@ import fc from "fast-check";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { runSample, runSnapshot, type Deps } from "./collector";
+import { errorRow } from "./collector-rows";
 import { EVENT_ID, fakeInternal, fakeV1, minutes, silentLogger } from "./collector.test-helpers";
 import type { Db } from "./db";
 import { openTestDb, truncateAll } from "./db.test-helpers";
@@ -147,6 +148,14 @@ describe("an event's alliance list", () => {
     expect(refused.status).toBe("failed");
     expect(r.v1.calls).toEqual([]);
     expect(await listOf(db, r.event.id)).toEqual([]);
+  });
+
+  it("on the in-memory repo too: a later window's Start sets none once the event has a row", async () => {
+    const repo = createMemoryRepo([{ id: EVENT_ID, allianceIds: [] }], ROUND_IDS);
+    const id = (await repo.startSnapshot(EVENT_ID, "before", START, null)) ?? 0;
+    await repo.insertAllianceRow(id, errorRow(ROUND_IDS[0] as number, "v1 http 503"), []);
+    expect(await repo.setFirstAllianceIds(EVENT_ID, NEWER, 2)).toEqual([]);
+    expect(await repo.setFirstAllianceIds(EVENT_ID, NEWER)).toEqual(NEWER);
   });
 
   it("is not asked of the board again: a Start's re-run reads it once, as its cross-check, even with an empty tracked set", async () => {
