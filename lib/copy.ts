@@ -108,6 +108,9 @@ export const en = {
     /** The player page's section of every reading (#270): daily reads and events' Start and End. */
     /** Its summary line, the player's might change in percent: `You: +4.1% since Nov 9.` */
     progressMight: "You: {change} since {date}.",
+    /** The same, when the chart's newest reading is an event's Start or End, after the last daily update: the
+     * change stops at that update, as the change line under it says. */
+    progressMightToDaily: "You: {change} since {date}, up to the last daily update.",
     /** After it, when both readings are of one alliance: the change of that alliance's typical member (the
      * median member). `{tag}` is `[OGs]`. */
     progressMedian: "Typical {tag} member: {percent}.",

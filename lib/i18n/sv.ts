@@ -68,6 +68,7 @@ export const sv = {
     alliances: "Allianser",
     movers: "Största förändringarna i eventet",
     progressMight: "Du: {change} sedan {date}.",
+    progressMightToDaily: "Du: {change} sedan {date}, fram till den senaste dagliga uppdateringen.",
     progressMedian: "Typisk medlem i {tag}: {percent}.",
     rankIn: "i {tag}",
     progressEvents: "Event (Början till Slut), deras avläsningar som ihåliga prickar: {dates}",

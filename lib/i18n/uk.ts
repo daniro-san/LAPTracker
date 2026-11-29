@@ -68,6 +68,7 @@ export const uk = {
     alliances: "Альянси",
     movers: "Найбільші зміни в цій події",
     progressMight: "Ви: {change} з {date}.",
+    progressMightToDaily: "Ви: {change} з {date}, до останнього щоденного оновлення.",
     progressMedian: "Типовий учасник {tag}: {percent}.",
     rankIn: "в {tag}",
     progressEvents: "Подія (від Початку до Кінця); її знімки позначено порожніми крапками: {dates}",

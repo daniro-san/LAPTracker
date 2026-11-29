@@ -68,6 +68,7 @@ export const nl = {
     alliances: "Allianties",
     movers: "Grootste veranderingen in dit event",
     progressMight: "Jij: {change} sinds {date}.",
+    progressMightToDaily: "Jij: {change} sinds {date}, tot de laatste dagelijkse meting.",
     progressMedian: "Typisch lid van {tag}: {percent}.",
     rankIn: "in {tag}",
     progressEvents: "Event (Begin tot Einde), de metingen als open stippen: {dates}",

@@ -68,6 +68,7 @@ export const zhCN = {
     alliances: "联盟",
     movers: "本次活动的最大变化",
     progressMight: "你：自 {date} 以来 {change}。",
+    progressMightToDaily: "你：自 {date} 以来 {change}，截至最后一次每日更新。",
     progressMedian: "{tag} 的典型成员：{percent}。",
     rankIn: "在 {tag}",
     progressEvents: "活动（开始至结束），读数以空心点表示：{dates}",
