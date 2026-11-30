@@ -26,7 +26,9 @@ Issue #779. Owner decision of 2026-11-30 on the issue: the invented-names rule a
 - Structural diff of all 66 recorded JSON files against HEAD: same keys in the same order, same array lengths, only the four name paths changed, each string the same length. A second run of the neutraliser changes nothing.
 - A private scan (word boundaries) of every tracked file for the 1,966 fixture names and the names #617 removed: what is left is alliance tags (`PSY`, `TmS`, `VNC`, `RPD`), the Portuguese word "Nossos", and "Galen Thorne" (see Open issues).
 - Deliberate break: one fixture `nick_name` set back to a raw value. The guard test failed and named the file. The file was restored and its SHA-256 matched.
-- `pnpm vitest related --run` on the changed code and tests, `pnpm check` and the full e2e suite: see the report for exit codes.
+- `pnpm vitest related --run` on the 11 changed code and test files: 119 files, 707 tests passed.
+- `pnpm check` on commit 8d27c4b6: exit 0 (3,567 tests passed, 27 skipped).
+- Full e2e suite (`pnpm test:e2e`, phone and wide) on commit 8d27c4b6: exit 0, 146 passed, 11 skipped.
 
 ## Open issues
 
