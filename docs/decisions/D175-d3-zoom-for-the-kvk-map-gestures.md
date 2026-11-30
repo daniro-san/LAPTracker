@@ -37,3 +37,5 @@ Why: the owner approved continuing the map track on 2026-11-30, with map A2 buil
   - No other d3 module is added without a new decision.
   - Within one release of the flag going on for good, the square scene, `markersOf` and its gesture code are removed.
   - If Safari's pinch can't be handled within d3-zoom, the gestures are replaced with the platform code sketched above, behind `gestureOf` and the camera.
+
+**Amendment 2026-11-30b (build agent, issue 1071): one finger moves the map in the expanded layer.** Expand (`app/(private)/_ui/MapExpand.tsx`) puts a true-scale map (the desk KvK map, the map planner) in a fixed layer over the whole window, with real fullscreen where the browser allows it. There is no page to scroll in that layer, so `gestureOf` also takes a one-finger touch there, and the plot's `touch-action` is `none` instead of `pan-y`. Outside the layer the rule above is unchanged: one finger and a plain wheel stay with the page. Double-tap zoom stays off in the layer too.
