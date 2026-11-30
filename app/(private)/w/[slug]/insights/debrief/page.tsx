@@ -1,6 +1,7 @@
 // /w/[slug]/insights/debrief (issue 872): Insights → KvK → Debrief, the meeting after a KvK on one screen.
 // Officers only, own alliance (D71), under the Insights switch (D126); from data already stored (0 upstream
-// calls). Thanks, Roll call, Recovery, Opponent, then the card to download for the leaders' channel.
+// calls). Thanks (each member's might change under their kills, issue 920), When the kills came (issue 924),
+// Roll call, Recovery, Opponent, then the card to download for the leaders' channel.
 // People first (D75): names only in the thanks list (members who gained kills) and the roll call's ✓ lists,
 // both in name order with no ranking word. Bars follow D68/D158 (labels and numbers in
 // HTML). Names are ph-no-capture. An Origin of Chaos week has no debrief (#806). Fighting in the mud (issue
@@ -14,9 +15,11 @@ import { getEnv } from "@/lib/env";
 import { isOn } from "@/lib/flags";
 import { calendarDates } from "@/lib/private/calendar-words";
 import type { WorkspaceDictionary, WorkspaceLanguage } from "@/lib/private/dictionary";
+import { percent } from "@/lib/private/insights-format";
 import { kvkWords } from "@/lib/private/insights-more-words";
 import { kvkDebriefView, type KvkDebrief } from "@/lib/private/kvk-debrief";
 import { opponentWords, signed, thanksLine } from "@/lib/private/kvk-debrief-card";
+import { kvkWhenWords } from "@/lib/private/kvk-debrief-when";
 import { mudLine } from "@/lib/private/kvk-mud";
 import { serverClock } from "@/lib/private/read-status";
 import { fill } from "@/lib/words";
@@ -57,6 +60,10 @@ function Thanks({ d, t, language }: Props) {
   return (
     <Card id="debrief-thanks" title={t["debrief.thanks.head"]} based={[]}>
       <Line>{thanksLine(d, { t, language })}</Line>
+      {d.top !== null && (
+        <Line>{fill(t["debrief.thanks.top"], { share: percent(d.top / d.gained, language) })}</Line>
+      )}
+      {d.thanks.some((p) => p.might !== null) && <Line>{t["debrief.thanks.mightNote"]}</Line>}
       {d.thanks.length > 0 && (
         <ul className="ph-no-capture mt-1 text-body-sm">
           {d.thanks.map((p) => (
@@ -64,7 +71,14 @@ function Thanks({ d, t, language }: Props) {
               <bdi translate="no" className="min-w-0 truncate font-semibold">
                 {p.name}
               </bdi>
-              <span className="whitespace-nowrap tabular-nums">{signed(p.gain, language)}</span>
+              <span className="flex flex-col items-end whitespace-nowrap tabular-nums">
+                <span>{signed(p.gain, language)}</span>
+                {p.might !== null && (
+                  <span className="text-ink/70">
+                    {fill(t["debrief.thanks.might"], { change: signed(p.might, language) })}
+                  </span>
+                )}
+              </span>
               {d.mud && (
                 <span className="basis-full text-ink/70">{mudLine(p.mud, d.mud.fights, t)}</span>
               )}
@@ -73,6 +87,16 @@ function Thanks({ d, t, language }: Props) {
         </ul>
       )}
       <p className="mt-2 border-t border-rule pt-2 text-body-sm">{t["debrief.thanks.support"]}</p>
+    </Card>
+  );
+}
+
+function When({ d, t, language }: Props) {
+  if (!d.when || d.thanks.length === 0) return null;
+  const w = kvkWhenWords(d.when, d.gained, { t, language }, getEnv().SERVER_TZ);
+  return (
+    <Card id="debrief-when" title={t["debrief.when.head"]} based={[w.lead]}>
+      {w.rows.length > 0 && <Bars rows={w.rows} noData={t["nodata.mark"]} tone="ink" />}
     </Card>
   );
 }
@@ -194,6 +218,7 @@ function Sections(props: Props) {
         {fill(t["debrief.lead"], { date: calendarDates(language).short(d.day) })}
       </p>
       <Thanks {...props} />
+      <When {...props} />
       <Mud {...props} />
       <RollCall {...props} />
       <Recovery {...props} />
