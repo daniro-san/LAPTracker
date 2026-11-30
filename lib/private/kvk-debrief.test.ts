@@ -236,17 +236,15 @@ describe("kvkDebriefView", () => {
       { unionId: THEIRS, uid: 7, readAt: NOW, rawJson: { uid: 7, history: rows(7) } },
     ]);
     const d = await shown();
-    expect(d.thanks.map((p) => p.mud)).toEqual([{ n: 2, notSeen: 5 }, null]);
-    expect(d.mud?.slots).toBe(8);
-    expect(d.mud?.readings.map((r) => [r.inMud, r.seen])).toEqual([
-      [1, 1],
-      [1, 1],
-      [0, 0],
-      [0, 0],
-      [0, 1],
-      [0, 0],
-      [0, 0],
-      [0, 0],
+    expect(d.thanks.map((p) => p.mud)).toEqual([{ n: 2, notSeen: 0 }, null]);
+    expect(d.mud?.fights).toBe(2);
+    expect(d.mud?.readings.map((r) => [r.inMud, r.seen, r.fight])).toEqual([
+      [1, 1, true],
+      [1, 1, true],
+      [0, 0, false],
+      [0, 0, false],
+      [0, 1, false],
+      ...Array<[number, number, boolean]>(11).fill([0, 0, false]),
     ]);
     expect(findBlockedKeys(d)).toEqual([]);
     expect(JSON.stringify(d)).not.toMatch(/\b(?:523|477|777|333)\b/);

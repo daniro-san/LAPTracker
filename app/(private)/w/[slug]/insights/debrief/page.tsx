@@ -17,6 +17,7 @@ import type { WorkspaceDictionary, WorkspaceLanguage } from "@/lib/private/dicti
 import { kvkWords } from "@/lib/private/insights-more-words";
 import { kvkDebriefView, type KvkDebrief } from "@/lib/private/kvk-debrief";
 import { opponentWords, signed, thanksLine } from "@/lib/private/kvk-debrief-card";
+import { mudLine } from "@/lib/private/kvk-mud";
 import { serverClock } from "@/lib/private/read-status";
 import { fill } from "@/lib/words";
 
@@ -65,15 +66,7 @@ function Thanks({ d, t, language }: Props) {
               </bdi>
               <span className="whitespace-nowrap tabular-nums">{signed(p.gain, language)}</span>
               {d.mud && (
-                <span className="basis-full text-ink/70">
-                  {p.mud
-                    ? fill(t["debrief.mud.member"], {
-                        n: p.mud.n,
-                        m: d.mud.slots,
-                        k: p.mud.notSeen,
-                      })
-                    : t["debrief.mud.nodata"]}
-                </span>
+                <span className="basis-full text-ink/70">{mudLine(p.mud, d.mud.fights, t)}</span>
               )}
             </li>
           ))}
@@ -94,12 +87,13 @@ function Mud({ d, t }: Props) {
       <Line>
         {fill(t["debrief.mud.lead"], { from: clock(m.from), to: clock(m.to), d: MUD_TILES })}
       </Line>
+      {any && m.fights === 0 && <Line>{t["debrief.mud.nofight"]}</Line>}
       {any ? (
         <ul className="mt-1 text-body-sm">
           {m.readings.map((r) => (
             <li key={r.at.getTime()} className={`${ROW} flex-wrap`}>
               <span className="tabular-nums">
-                {fill(t["debrief.mud.at"], { time: clock(r.at) })}
+                {fill(t[r.fight ? "debrief.mud.atFight" : "debrief.mud.at"], { time: clock(r.at) })}
               </span>
               <span className="tabular-nums">
                 {fill(t["debrief.mud.row"], { n: r.inMud, seen: r.seen })}

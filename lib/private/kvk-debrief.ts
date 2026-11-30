@@ -55,12 +55,12 @@ export interface KvkDebrief {
    * with none set, with Raid prep's check off, or while either side lacks a usable read.
    */
   raid: { tag: string; server: number; us: MemberChange; them: MemberChange } | null;
-  /** Fighting in the mud per reading of the war (counts only); null when the event is not found. */
+  /** Fighting in the mud per reading of the event (counts only); null when the event is not found. */
   mud: {
     from: Date;
     to: Date;
-    slots: number;
-    readings: { at: Date; inMud: number; seen: number }[];
+    fights: number;
+    readings: { at: Date; inMud: number; seen: number; fight: boolean }[];
   } | null;
 }
 
@@ -188,6 +188,6 @@ export async function kvkDebriefView(
     recovery: recovery ? { ...recovery, people: [], help: [] } : null,
     opponent,
     raid,
-    mud: mud && { from: mud.from, to: mud.to, slots: mud.slots, readings: mud.readings },
+    mud: mud && { from: mud.from, to: mud.to, fights: mud.fights, readings: mud.readings },
   };
 }

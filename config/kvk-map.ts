@@ -23,8 +23,8 @@ export const CASTLE_ZONE = [
 export const MUD_TILES = 30;
 
 /**
- * How long a KvK's war lasts from its war time (12:00 to 14:00 ST). Not the End read's time: an End can be
- * scheduled later (event 354's ran at 16:15 ST), and on 2026-11-28 the history rows showed members in the
- * castle zone until 13:45 ST, one at 14:00 and none after (issue 1005). Awaits the owner's confirmation.
+ * How long a KvK event runs from its war time: 12:00 to 16:00 ST (game fact, owner, 2026-11-29). The fight
+ * is usually decided in 30 minutes to an hour, but the event clock runs on to 16:00; once one server takes
+ * the castle, the others' members slowly leave the mud. Not the End read's time, which can be later.
  */
-export const KVK_WAR_MIN = 120;
+export const KVK_EVENT_MIN = 240;

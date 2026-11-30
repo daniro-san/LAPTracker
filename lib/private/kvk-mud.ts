@@ -1,15 +1,18 @@
 // "Fighting in the mud" (issue 1005 phase 1, D163 amendment 2026-11-29): at each 15-minute reading of a
-// KvK's war, whether a member's city stood within MUD_TILES of a castle-zone point, on any server (an
+// KvK event (12:00–16:00 ST), whether a member's city stood within MUD_TILES of a castle-zone point, on any server (an
 // opponent's castle is an attack, our own a defence). The source is the history[] rows of our own members'
 // player reads (D132), each with its own observed_at: no new upstream call. Officers only, behind
 // requireWorkspace, for the workspace's own alliance. x and y are read here and never leave this module: the
-// view carries counts only. Never sorted, filtered, coloured or scored by; "not seen" never counts against
+// view carries counts only. A fight reading is one where at least one member with data is in the mud; a
+// member's line counts only those, so a reading after the fight ended counts for nothing either way. Never sorted, filtered, coloured or scored by; "not seen" never counts against
 // anyone, and a member with no row at all is "no data", never 0 (D75).
 import { sql } from "drizzle-orm";
 
-import { CASTLE_ZONE, KVK_WAR_MIN, MUD_TILES } from "../../config/kvk-map";
+import { CASTLE_ZONE, KVK_EVENT_MIN, MUD_TILES } from "../../config/kvk-map";
 import type { Db } from "../db";
 import { slotOf } from "../schedule";
+import { fill } from "../words";
+import type { WorkspaceDictionary } from "./dictionary";
 
 /** The readings' grid: every 15 minutes from the hour, as the event's samples (D69). */
 export const MUD_SLOT_MIN = 15;
@@ -25,30 +28,38 @@ export interface PlaceRow {
   y: number;
 }
 
-/** A member's line: in the mud at `n` of the war's readings, and not seen at `notSeen` of them. */
+/** A member's line: in the mud at `n` of the fight readings, and not seen at `notSeen` of them. */
 export interface MudLine {
   n: number;
   notSeen: number;
 }
 
 export interface KvkMud {
-  /** The war: KVK_WAR_MIN from the KvK's war time. */
+  /** The event: KVK_EVENT_MIN from the KvK's war time. */
   from: Date;
   to: Date;
-  /** M: the war's readings. */
-  slots: number;
-  /** Per reading, in time order: members in the mud, and members with a history row. */
-  readings: { at: Date; inMud: number; seen: number }[];
-  /** Per member with at least one row in the war; a member who is absent has no data. */
+  /** M: the fight readings, those with at least one member in the mud; 0 when no fight is seen. */
+  fights: number;
+  /** Per reading of the event, in time order: members in the mud, members with a history row, and whether
+   * it is a fight reading. */
+  readings: { at: Date; inMud: number; seen: number; fight: boolean }[];
+  /** Per member with at least one row in the event; a member who is absent has no data. */
   members: Map<number, MudLine>;
+}
+
+/** A member's line: no row at all is no data; with no fight reading, no fight is seen (never "0 of 0"). */
+export function mudLine(line: MudLine | null, fights: number, t: WorkspaceDictionary): string {
+  if (!line) return t["debrief.mud.nodata"];
+  if (fights === 0) return t["debrief.mud.nofight.member"];
+  return fill(t["debrief.mud.member"], { n: line.n, m: fights, k: line.notSeen });
 }
 
 /** Whether a city stands within MUD_TILES of a castle-zone point: the larger of |dx| and |dy|. */
 export const inTheMud = (p: { x: number; y: number }) =>
   CASTLE_ZONE.some((c) => Math.max(Math.abs(p.x - c.x), Math.abs(p.y - c.y)) <= MUD_TILES);
 
-/** The start of each reading of the war [from, to), on the 15-minute grid. */
-export function warSlots(from: Date, to: Date): number[] {
+/** The start of each reading of the event [from, to), on the 15-minute grid. */
+export function eventSlots(from: Date, to: Date): number[] {
   const slots: number[] = [];
   for (let t = slotOf(from, MUD_SLOT_MIN).getTime(); t < to.getTime(); t += SLOT_MS) slots.push(t);
   return slots;
@@ -56,7 +67,8 @@ export function warSlots(from: Date, to: Date): number[] {
 
 /**
  * The counts of `uids` from their history rows: each row inside [from, to) goes to its 15-minute reading,
- * and the newest row per member and reading decides it. Rows of other uids or outside the war are ignored.
+ * and the newest row per member and reading decides it. Rows of other uids or outside the event are ignored.
+ * Members are counted at the fight readings only.
  */
 export function kvkMudOf(
   rows: readonly PlaceRow[],
@@ -64,7 +76,7 @@ export function kvkMudOf(
   from: Date,
   to: Date,
 ): KvkMud {
-  const slots = warSlots(from, to);
+  const slots = eventSlots(from, to);
   const newest = new Map<number, Map<number, PlaceRow>>();
   for (const r of rows) {
     const t = r.at.getTime();
@@ -75,23 +87,25 @@ export function kvkMudOf(
     if (!had || had.at.getTime() < t) bySlot.set(slot, r);
     newest.set(r.uid, bySlot);
   }
-  const members = new Map<number, MudLine>();
-  for (const [uid, bySlot] of newest) {
-    const n = [...bySlot.values()].filter(inTheMud).length;
-    members.set(uid, { n, notSeen: slots.length - bySlot.size });
-  }
   const readings = slots.map((slot) => {
     const seen = [...newest.values()].flatMap((bySlot) => bySlot.get(slot) ?? []);
-    return { at: new Date(slot), inMud: seen.filter(inTheMud).length, seen: seen.length };
+    const inMud = seen.filter(inTheMud).length;
+    return { at: new Date(slot), inMud, seen: seen.length, fight: inMud > 0 };
   });
-  return { from, to, slots: slots.length, readings, members };
+  const fights = readings.filter((r) => r.fight).map((r) => r.at.getTime());
+  const members = new Map<number, MudLine>();
+  for (const [uid, bySlot] of newest) {
+    const rows = fights.flatMap((slot) => bySlot.get(slot) ?? []);
+    members.set(uid, { n: rows.filter(inTheMud).length, notSeen: fights.length - rows.length });
+  }
+  return { from, to, fights: fights.length, readings, members };
 }
 
 /**
- * The war's counts for the own alliance's `uids` at scheduled event `eventId`, KVK_WAR_MIN from its war
- * time (never its End's time, which can be later): its history rows from the
- * alliance's player reads made from the war's start until a week after its end. Only uid, observed_at, x and
- * y are taken from raw_json, in SQL, and only rows with numeric values inside the war (observed_at in epoch
+ * The counts for the own alliance's `uids` at scheduled event `eventId`, KVK_EVENT_MIN from its war time
+ * (never its End's time): its history rows from the alliance's player reads made from the event's start
+ * until a week after its end. Only uid, observed_at, x and y are taken from raw_json, in SQL, and only rows
+ * with numeric values inside the event (observed_at in epoch
  * seconds, as measured, D132). Null when the event is not found.
  */
 export async function kvkMudView(
@@ -106,7 +120,7 @@ export async function kvkMudView(
   const w = event.rows[0];
   if (!w) return null;
   const from = new Date(w.from);
-  const to = new Date(from.getTime() + KVK_WAR_MIN * 60_000);
+  const to = new Date(from.getTime() + KVK_EVENT_MIN * 60_000);
   const rows =
     uids.length === 0
       ? { rows: [] }
