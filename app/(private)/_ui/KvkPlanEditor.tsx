@@ -9,26 +9,27 @@
 // the members who said "I'm in" from their own page, "(asked)", each with Confirm (into the role, saved at
 // once) and Decline; off while the plan has unsaved changes, so an answer never drops an officer's edits.
 // Issue 1032: under each name in the sheet, the lines the page wrote (top squad, usual hours), in name order.
-// Issue 1064: the sheet closed counts as `ws_kvk_plan_picker_opened`, with whether anyone was added in it.
+// Issue 1064: the role sheet closed counts as `ws_kvk_plan_picker_opened`, with whether anyone was added in it.
+// Issue 1053: the Teams section (KvkTeams) under the roles, saved with them; Save waits while a suggested
+// team is neither accepted nor cleared.
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { track } from "@/lib/analytics/events";
 import { buttonClass } from "@/lib/brand/components/Button";
 import { chip, FIELD } from "@/lib/brand/components/controls";
-import { Sheet, type SheetWords } from "@/lib/brand/components/Sheet";
+import type { SheetWords } from "@/lib/brand/components/Sheet";
 import type { KvkPlanWords } from "@/lib/private/dictionary.kvk-plan";
 import { NOTE_MAX, ROLE_MAX, ROLE_NAME_MAX } from "@/lib/private/kvk-plan-message";
-import { searchRoster } from "@/lib/private/roster-search";
 import { fill } from "@/lib/words";
 
 import { Labeled, TextInput } from "./CalendarFields";
+import { PeopleSheet, type Member } from "./KvkPeopleSheet";
 import { Asks, type Ask, type Reply } from "./KvkPlanAsks";
+import { KvkTeams, type Team } from "./KvkTeams";
 import { newRequestId } from "./request-id";
 import { RefusalLine, SIGNED_OUT } from "./SignedOut";
 
-/** `lines`: issue 1032's words under the name in the sheet. */
-type Member = { uid: number; name: string; away: boolean; lines: string[] };
 type Role = { key: number; name: string; uids: number[] };
 type State = "idle" | "saving" | "saved" | "making" | "answering";
 
@@ -104,87 +105,6 @@ function RoleCard(props: {
   );
 }
 
-function PeopleSheet(props: {
-  role: Role;
-  members: Member[];
-  words: KvkPlanWords;
-  sheet: SheetWords;
-  onAdd: (uid: number) => void;
-  onClose: () => void;
-}) {
-  const { words, role } = props;
-  const [query, setQuery] = useState("");
-  const [picked, setPicked] = useState(false);
-  const coming = props.members.filter((m) => !m.away);
-  const shown = query.trim() === "" ? coming : searchRoster(query, coming);
-  const close = () => {
-    track("ws_kvk_plan_picker_opened", { role_picked: picked });
-    props.onClose();
-  };
-  return (
-    <Sheet
-      labelledBy="kvk-pick-title"
-      onCancel={close}
-      title={fill(words["kvkPlan.pick.title"], { role: role.name })}
-      words={props.sheet}
-    >
-      {props.members.length === 0 ? (
-        <p className="mt-3">{words["kvkPlan.pick.noRoster"]}</p>
-      ) : (
-        <Labeled
-          id="kvk-pick-q"
-          label={words["kvkPlan.pick.search"]}
-          hint={words["kvkPlan.pick.hint"]}
-        >
-          <TextInput
-            id="kvk-pick-q"
-            type="search"
-            autoComplete="off"
-            maxLength={64}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-        </Labeled>
-      )}
-      {query.trim() !== "" && shown.length === 0 && (
-        <p className="mt-3">{words["kvkPlan.pick.none"]}</p>
-      )}
-      <ul className="ph-no-capture mt-2">
-        {shown.map((m) => {
-          const added = role.uids.includes(m.uid);
-          return (
-            <li key={m.uid} className="border-t border-rule">
-              <button
-                type="button"
-                disabled={added}
-                onClick={() => {
-                  setPicked(true);
-                  props.onAdd(m.uid);
-                }}
-                className="flex min-h-11 w-full items-center justify-between gap-3 py-2 text-left disabled:opacity-60"
-              >
-                <span className="min-w-0">
-                  <span translate="no" className="block truncate font-semibold">
-                    {m.name}
-                  </span>
-                  {m.lines.map((line) => (
-                    <span key={line} className="block text-body-sm">
-                      {line}
-                    </span>
-                  ))}
-                </span>
-                <span className="shrink-0 text-body-sm text-plum">
-                  {added ? words["kvkPlan.pick.added"] : words["kvkPlan.pick.add"]}
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-    </Sheet>
-  );
-}
-
 type Answer = { code?: string; rev?: number; id?: number } | null;
 
 async function postPlan(slug: string, body: object): Promise<{ ok: boolean; json: Answer }> {
@@ -204,9 +124,10 @@ const SAVE_REFUSAL: Record<string, keyof KvkPlanWords> = {
 /** The line under the buttons: what is happening, or why "Make the message" is off. */
 function statusOf(
   words: KvkPlanWords,
-  s: { unnamed: boolean; state: State; dirty: boolean; saved: boolean },
+  s: { unnamed: boolean; pending: boolean; state: State; dirty: boolean; saved: boolean },
 ): string {
   if (s.unnamed) return words["kvkPlan.nameEmpty"];
+  if (s.pending) return words["kvkPlan.teams.acceptFirst"];
   if (s.state === "saving") return words["kvkPlan.saving"];
   if (s.state === "making") return words["kvkPlan.making"];
   if (s.dirty) return words["kvkPlan.makeSaveFirst"];
@@ -222,6 +143,13 @@ type Props = {
   /** No plan saved yet: the roles are the suggestions. */
   suggested: boolean;
   note: string;
+  /** The saved teams (issue 1053). */
+  teams: { lead: number; uids: number[] }[];
+  /** The rally role's name in every desk language and in the officer's; whether squads are on; the KvK's hour. */
+  rallyNames: string[];
+  rally: string;
+  squadsOn: boolean;
+  time: string;
   rev: number;
   members: Member[];
   noticeId: number | null;
@@ -237,6 +165,9 @@ function usePlan(props: Props) {
   const router = useRouter();
   const [roles, setRoles] = useState<Role[]>(() => props.roles.map((r, key) => ({ key, ...r })));
   const [note, setNote] = useState(props.note);
+  const [teams, setTeams] = useState<Team[]>(() =>
+    props.teams.map((t) => ({ ...t, suggested: false })),
+  );
   const [rev, setRev] = useState(props.rev);
   const [dirty, setDirty] = useState(false);
   const [saved, setSaved] = useState(!props.suggested);
@@ -251,7 +182,8 @@ function usePlan(props: Props) {
     setState("saving");
     setError(null);
     const plan = roles.map((r) => ({ name: r.name.trim(), uids: r.uids }));
-    const body = { action: "save", entry: props.entry, rev, roles: plan, note };
+    const kept = teams.map((t) => ({ lead: t.lead, uids: t.uids }));
+    const body = { action: "save", entry: props.entry, rev, roles: plan, note, teams: kept };
     const { ok, json } = await postPlan(props.slug, body);
     if (ok && json?.rev !== undefined) {
       setRev(json.rev);
@@ -295,7 +227,15 @@ function usePlan(props: Props) {
     setNote(value);
     changed();
   };
-  return { roles, note, dirty, saved, state, error, editRoles, editNote, save, make, answer };
+  const editTeams = (change: Team[]) => {
+    setTeams(change);
+    changed();
+  };
+  const pending = teams.some((t) => t.suggested);
+  return {
+    ...{ roles, note, teams, pending, dirty, saved, state, error },
+    ...{ editRoles, editNote, editTeams, save, make, answer },
+  };
 }
 
 function PlanActions(props: {
@@ -311,7 +251,7 @@ function PlanActions(props: {
     <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-rule pt-3">
       <button
         type="button"
-        disabled={busy || props.unnamed || (!plan.dirty && plan.saved)}
+        disabled={busy || props.unnamed || plan.pending || (!plan.dirty && plan.saved)}
         onClick={() => void plan.save()}
         className={buttonClass("secondary")}
       >
@@ -386,6 +326,7 @@ export function KvkPlanEditor(props: Props) {
           </button>
         </p>
       )}
+      <KvkTeams {...props} teams={plan.teams} onChange={plan.editTeams} roles={roles} />
       <div className="mt-4 border-t border-rule pt-3">
         <Labeled id="kvk-note" label={words["kvkPlan.note"]} hint={words["kvkPlan.noteHint"]}>
           <textarea
@@ -408,12 +349,16 @@ export function KvkPlanEditor(props: Props) {
       />
       {pickRole && (
         <PeopleSheet
-          role={pickRole}
+          title={fill(words["kvkPlan.pick.title"], { role: pickRole.name })}
           members={props.members}
           words={words}
           sheet={props.sheet}
+          state={(uid) => (pickRole.uids.includes(uid) ? "added" : "add")}
           onAdd={(uid) => set({ ...pickRole, uids: [...pickRole.uids, uid] })}
-          onClose={() => setPicking(null)}
+          onClose={(picked) => {
+            track("ws_kvk_plan_picker_opened", { role_picked: picked });
+            setPicking(null);
+          }}
         />
       )}
     </>

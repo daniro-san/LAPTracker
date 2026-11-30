@@ -3,7 +3,7 @@
 import { and, eq } from "drizzle-orm";
 
 import type { Db } from "../db";
-import { kvkPlans, type KvkRole } from "../schema";
+import { kvkPlans, type KvkRole, type KvkTeam } from "../schema";
 
 export type KvkPlanRow = typeof kvkPlans.$inferSelect;
 
@@ -20,14 +20,14 @@ export async function findKvkPlan(
 }
 
 /**
- * Writes the roles and the note when the stored plan is still at `rev` (0: not saved yet). Null when another
+ * Writes the roles, the note and, when given, the teams (issue 1053) when the stored plan is still at `rev` (0: not saved yet). Null when another
  * save came first: the officer's version is stale.
  */
 export async function writeKvkPlan(
   db: Db,
   key: { workspaceId: number; entryId: number },
   rev: number,
-  plan: { roles: KvkRole[]; note: string },
+  plan: { roles: KvkRole[]; note: string; teams?: KvkTeam[] },
   by: number,
   now: Date,
 ): Promise<KvkPlanRow | null> {
