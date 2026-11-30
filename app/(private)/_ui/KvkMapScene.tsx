@@ -95,16 +95,27 @@ export function MarkGlyph(props: {
 
 /** A label, its text held to the side of its box that faces its mark. A member's label is a tap target of
  * its own (`at`); another alliance's is not. */
-export function Label(props: { box: LabelBox; lines: string[]; at?: number; chosen?: boolean }) {
-  const { box, lines, at, chosen = false } = props;
+export function Label(props: {
+  box: LabelBox;
+  lines: string[];
+  at?: number;
+  chosen?: boolean;
+  /** The engraved map's boxed name tag (issue 928); another alliance's label stays plain. */
+  tag?: boolean;
+}) {
+  const { box, lines, at, chosen = false, tag = false } = props;
   const { x, y, w, h, ax, ay } = box;
   const look =
-    at === undefined ? `pointer-events-none ${CLUSTER_LABEL}` : `cursor-pointer ${LABEL}`;
+    at === undefined
+      ? `pointer-events-none ${tag ? "text-xs leading-tight text-ink" : CLUSTER_LABEL}`
+      : tag
+        ? `cursor-pointer px-1 py-px text-xs leading-[1.2] font-semibold tabular-nums ${chosen ? "bg-plum text-paper" : "bg-(--map-sheet) text-ink shadow-[inset_0_0_0_1px_var(--map-line)]"}`
+        : `cursor-pointer ${LABEL}`;
   return (
     <span
       data-at={at}
       data-label=""
-      className={`absolute w-max ${look} ${chosen ? "font-semibold" : ""}`}
+      className={`absolute w-max ${look} ${chosen && !tag ? "font-semibold" : ""}`}
       style={{
         left: `${x + ax * w}%`,
         top: `${y + ay * h}%`,
@@ -113,11 +124,23 @@ export function Label(props: { box: LabelBox; lines: string[]; at?: number; chos
         textAlign: ax === 0 ? "left" : ax === 1 ? "right" : "center",
       }}
     >
-      {lines.map((line, n) => (
-        <bdi key={n} translate="no" className="block truncate">
-          {line}
-        </bdi>
-      ))}
+      {box.flat ? (
+        // A clear mark between a name and its number: "Willow6 0" must never read as 60.
+        <span className="flex gap-1">
+          {lines.map((line, n) => (
+            <bdi key={n} translate="no" className={n === 0 ? "min-w-0 truncate" : "shrink-0"}>
+              {n > 0 && "· "}
+              {line}
+            </bdi>
+          ))}
+        </span>
+      ) : (
+        lines.map((line, n) => (
+          <bdi key={n} translate="no" className="block truncate">
+            {line}
+          </bdi>
+        ))
+      )}
     </span>
   );
 }

@@ -77,6 +77,86 @@ html:has([data-map-expanded]) {
   overflow: hidden;
 }
 
+/* The engraved KvK map (issue 928, map A2; KvkMapEngraved.tsx): its sheet, the desk beyond the grid, roofs,
+   shade and lines, mixed from the theme's paper, ink and plum, so they follow both themes. A drawing's lines
+   are `.e-ink` in light and `.e-scratch` in dark. */
+.engraved {
+  --map-sheet: color-mix(in srgb, var(--paper) 88%, white);
+  --map-desk: color-mix(in srgb, var(--paper) 90%, var(--ink));
+  --map-roof: color-mix(in srgb, var(--plum) 20%, var(--map-sheet));
+  --map-shade: color-mix(in srgb, var(--ink) 15%, var(--map-sheet));
+  --map-line: color-mix(in srgb, var(--ink) 70%, var(--map-sheet));
+}
+.engraved .e-scratch {
+  display: none;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .engraved {
+    --map-sheet: color-mix(in srgb, var(--paper) 94%, var(--ink));
+    --map-desk: color-mix(in srgb, var(--paper) 72%, black);
+    --map-roof: color-mix(in srgb, var(--plum) 34%, var(--map-sheet));
+    --map-shade: color-mix(in srgb, black 62%, var(--map-sheet));
+    --map-line: color-mix(in srgb, var(--ink) 72%, var(--map-sheet));
+  }
+  :root:not([data-theme="light"]) .engraved .e-ink {
+    display: none;
+  }
+  :root:not([data-theme="light"]) .engraved .e-scratch {
+    display: inline;
+  }
+}
+:root[data-theme="dark"] .engraved {
+  --map-sheet: color-mix(in srgb, var(--paper) 94%, var(--ink));
+  --map-desk: color-mix(in srgb, var(--paper) 72%, black);
+  --map-roof: color-mix(in srgb, var(--plum) 34%, var(--map-sheet));
+  --map-shade: color-mix(in srgb, black 62%, var(--map-sheet));
+  --map-line: color-mix(in srgb, var(--ink) 72%, var(--map-sheet));
+}
+:root[data-theme="dark"] .engraved .e-ink {
+  display: none;
+}
+:root[data-theme="dark"] .engraved .e-scratch {
+  display: inline;
+}
+
+/* The engraved map's paper grain (KvkMapFrame.tsx): fractal noise in a 160 px tile the browser paints once
+   and repeats, faint, multiplied in light and screened in dark. Under every mark. */
+.map-grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .45 0 0 0 0 .38 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)'/%3E%3C/svg%3E");
+  opacity: 0.18;
+  mix-blend-mode: multiply;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .map-grain {
+    opacity: 0.08;
+    mix-blend-mode: screen;
+  }
+}
+:root[data-theme="dark"] .map-grain {
+  opacity: 0.08;
+  mix-blend-mode: screen;
+}
+
+/* A followed member's trail on the KvK map draws on from its first place when another reading is shown
+   (KvkMapFollow.tsx); the line is drawn at once where motion is reduced. */
+.trail-draw {
+  stroke-dasharray: 1;
+  animation: trail-draw 700ms ease-out both;
+}
+@keyframes trail-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .trail-draw {
+    animation: none;
+  }
+}
+
 /* A roll call's sticky "the rest" bar (RollCallRest.tsx) is on the page: a control that gets the focus
    scrolls clear of it and of the bottom tabs, never under them (WCAG 2.4.11, issue 585). Below 768 the bar
    sits on the tabs; from 768 the tabs are a rail and the bar is at the window's foot. */

@@ -10,7 +10,7 @@ import { mapPlanView } from "@/lib/private/map-plan";
 import { fill } from "@/lib/words";
 
 import { SignedInFrame } from "../../../../_ui/Frame";
-import { expandWordsOf } from "../../../../_ui/kvk-map-scene-data";
+import { expandWordsOf, frameWordsOf } from "../../../../_ui/kvk-map-scene-data";
 import { planWordsOf } from "../../../../_ui/map-plan-words";
 import { MapPlanEditor } from "../../../../_ui/MapPlanEditor";
 import { openRollCall } from "../../../../_ui/roll-call-page";
@@ -70,6 +70,7 @@ export default async function MapPlanPage({
             zoomOut: t["insights.map.zoomOut"],
             add: w["mapPlan.add"],
             axes: t["insights.map.axes"],
+            frame: frameWordsOf(t, language),
           },
         }}
       />

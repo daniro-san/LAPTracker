@@ -1,0 +1,307 @@
+"use client";
+
+// What the desk's true-scale KvK map draws over its frame's sheet (KvkMapFrame.tsx), at one view: each
+// member's 3 × 3 ground up close, the followed member's trail, other alliances, the marks (buildings with their
+// kills plates, shields, groups' rings, the chosen member's ring), the groups' numbers, the boxed name tags,
+// a tapped turret's name, the castle's dial when it is out of view, and the tap targets on top. Drawings are
+// KvkMapEngraved.tsx's; where things go is kvk-map-true-scale.ts's and kvk-map-view.ts's.
+import { useReadoutAt } from "@/app/_ui/charts/Readout";
+
+import { ENGRAVED } from "./kvk-map-art-size";
+import { labelRoom } from "./kvk-map-sheet";
+import {
+  castleAway,
+  castleSide,
+  groundSide,
+  HIT_PX,
+  offPlot,
+  pastEdgeOf,
+  projectIn,
+  PX,
+  turretsAt,
+  type CastleAway,
+  type Size,
+  type TurretName,
+} from "./kvk-map-true-scale";
+import {
+  labelsOf,
+  linesOf,
+  placeOf,
+  roomIn,
+  type LabelBox,
+  type Marker,
+  type SceneData,
+  type SceneDot,
+  type SceneState,
+} from "./kvk-map-view";
+import type { SceneWords } from "./KvkMapControls";
+import { Building, ChosenRing, Dial, Ground, Jar, Other, Plate, Rings } from "./KvkMapEngraved";
+import { FollowLayer, type Follow } from "./KvkMapFollow";
+import { Label, targetOf } from "./KvkMapScene";
+import type { View } from "./useMapView";
+
+/** A name tag's letter, as a share of the plain label's room for one: a tag's 12 px semibold letters average
+ * about 6.7 px (Source Sans 3). */
+const TAG_LETTER = 0.88;
+const SVG = "pointer-events-none absolute inset-0 size-full";
+
+/** A box in pixels as the share of the plot the labels' CSS places it by. */
+const shareOf = (b: { x: number; y: number; w: number; h: number }, { w, h }: Size) => ({
+  x: (b.x / w) * 100,
+  w: (b.w / w) * 100,
+  y: (b.y / h) * 100,
+  h: (b.h / h) * 100,
+});
+
+/** A drawing in the square plot's units at a point in pixels, at the phone's size. */
+const scaled = (p: { cx: number; cy: number }) => `translate(${p.cx} ${p.cy}) scale(${PX})`;
+
+/** The castle's dial at the plot's edge, a 44 px tap that goes to it, and "Castle" beside it. */
+function CastleMark({ away, size, word }: { away: CastleAway; size: Size; word: string }) {
+  const box = {
+    x: Math.min(Math.max(away.at.cx - 40, 2), size.w - 82),
+    y: away.at.cy + (away.at.cy > size.h / 2 ? -42 : 24),
+    w: 80,
+    h: 20,
+  };
+  return (
+    <>
+      <svg
+        data-castle-go=""
+        className="pointer-events-auto absolute size-11 cursor-pointer overflow-visible"
+        style={{ left: away.at.cx - 22, top: away.at.cy - 22 }}
+        viewBox="-22 -22 44 44"
+      >
+        <Dial angle={away.angle} />
+      </svg>
+      <Label box={{ ...shareOf(box, size), ax: 0.5, ay: 0.5 }} lines={[word]} tag />
+    </>
+  );
+}
+
+/** Members Fit leaves out: an arrow at the edge towards them with how many, a tap that frames them all. */
+export function PastEdge({ data, view }: { data: SceneData; view: View }) {
+  const { cam, size } = view;
+  return pastEdgeOf(data, cam, size, offPlot(data, cam, size)).map((m) => (
+    <span
+      key={m.members[0]}
+      data-past-edge=""
+      className="pointer-events-auto absolute flex size-11 -translate-1/2 cursor-pointer items-center justify-center"
+      style={{ left: m.at.cx, top: m.at.cy }}
+    >
+      <svg viewBox="-11 -11 22 22" className="absolute inset-0 size-full overflow-visible">
+        <g transform={`rotate(${m.angle})`}>
+          <path d="M4-7L17 0L4 7Z" className="fill-ink stroke-(--map-sheet)" strokeWidth={1.5} />
+        </g>
+        <circle r={7.5} className="fill-(--map-sheet) stroke-ink" strokeWidth={1.2} />
+      </svg>
+      <span className="relative text-xs leading-none font-semibold tabular-nums">
+        {m.members.length}
+      </span>
+    </span>
+  ));
+}
+
+/** The marks again as targets, above the labels: a tap on a building is always that building. */
+const Targets = ({ marks }: { marks: Marker[] }) => (
+  <svg className={SVG}>
+    {marks.map((m) => (
+      <circle
+        key={m.members[0]}
+        cx={m.cx}
+        cy={m.cy}
+        r={HIT_PX / 2}
+        {...targetOf(m)}
+        className="pointer-events-auto cursor-pointer fill-transparent"
+      />
+    ))}
+  </svg>
+);
+
+/** The turrets' targets while they are drawn, and the name of the one tapped: nothing more. */
+function Turrets({
+  view,
+  named,
+  words,
+}: {
+  view: View;
+  named: TurretName | null;
+  words: SceneWords;
+}) {
+  const turrets = turretsAt(view.cam, view.size);
+  if (!turrets) return null;
+  const tapped = turrets.at.find((t) => t.name === named);
+  return (
+    <>
+      {tapped && (
+        <span
+          data-turret-name=""
+          className="pointer-events-none absolute -translate-x-1/2 bg-(--map-sheet) px-1 py-px text-xs font-semibold shadow-[inset_0_0_0_1px_var(--map-line)]"
+          style={{ left: tapped.cx, top: tapped.cy + turrets.side / 2 + 2 }}
+        >
+          {words.a2.turrets[tapped.name]}
+        </span>
+      )}
+      <svg className={SVG}>
+        {turrets.at.map((t) => (
+          <circle
+            key={t.name}
+            data-turret={t.name}
+            cx={t.cx}
+            cy={t.cy}
+            r={Math.max(turrets.side / 2, 11)}
+            className="pointer-events-auto cursor-pointer fill-transparent"
+          />
+        ))}
+      </svg>
+    </>
+  );
+}
+
+/** A mark's plate is drawn only whole on the plot and clear of the chosen member's ring, so two bars never
+ * read as one nor a cut plate as another band. */
+const plateFits = (m: Marker, size: Size, chosen: Marker | undefined) => {
+  const [x, y1, y2] = [3.2 * PX, ENGRAVED.foot * PX, 6.6 * PX];
+  const whole = m.cx - x >= 0 && m.cx + x <= size.w && m.cy - y1 >= 0 && m.cy + y2 <= size.h;
+  const clear =
+    !chosen ||
+    chosen === m ||
+    Math.hypot(m.cx - chosen.cx, m.cy - chosen.cy) > (ENGRAVED.selected.reach + 6.6 + 2) * PX;
+  return whole && clear;
+};
+
+type Ctx = {
+  data: SceneData;
+  state: SceneState;
+  view: View;
+  marks: Marker[];
+  isChosen: (m: Marker) => boolean;
+};
+
+const firstOf = (data: SceneData, m: Marker) => data.dots[m.members[0] as number] as SceneDot;
+const shieldSeen = ({ data, state }: Ctx, d: SceneDot) =>
+  state.layers.shields && data.shields && d.shield === "on";
+
+/** Each mark's lines and where its tag goes; the other alliances' labels after them. */
+function tagsOf(ctx: Ctx): { lines: string[][]; boxes: (LabelBox | null)[] } {
+  const { data, state, view, marks, isChosen } = ctx;
+  const { cam, size } = view;
+  const to = projectIn(cam, size);
+  const clusters = data.clusters.map((c) => ({ ...to(c.x, c.y), label: c.label }));
+  const kindOf = (m: Marker) =>
+    m.members.length > 1 ? "group" : shieldSeen(ctx, firstOf(data, m)) ? "shield" : "house";
+  const lines = [
+    ...marks.map((m) =>
+      m.members.length > 1 ? [] : linesOf(firstOf(data, m), data, state.layers),
+    ),
+    ...clusters.map((c) => [c.label]),
+  ];
+  const sizes = { extent: ENGRAVED.extent, selected: ENGRAVED.selected };
+  const places = [
+    ...marks.map((m) => placeOf(m, kindOf(m), isChosen(m), PX, sizes)),
+    ...clusters.map((c) => placeOf(c, "cluster", false, PX, sizes)),
+  ];
+  const { box, avoid } = labelRoom(cam, size);
+  const wide = roomIn(box, PX, castleSide(cam) * ENGRAVED.castleSpan + 2 * PX, avoid, true);
+  const room = { ...wide, letter: wide.letter * TAG_LETTER };
+  const castle = to(data.castle.x, data.castle.y);
+  return { lines, boxes: labelsOf(lines, places, castle, marks.findIndex(isChosen), room) };
+}
+
+/** Each member's ground up close, under the trail and the marks. */
+function Grounds({ view, marks }: Pick<Ctx, "view" | "marks">) {
+  const side = groundSide(view.cam);
+  if (side === null) return null;
+  return (
+    <svg className={SVG}>
+      {marks.map(
+        (m) =>
+          m.members.length === 1 && <Ground key={m.members[0]} x={m.cx} y={m.cy} side={side} />,
+      )}
+    </svg>
+  );
+}
+
+/** The other alliances and the marks, in pixels. */
+function Marks(ctx: Ctx) {
+  const { data, state, view, marks, isChosen } = ctx;
+  const to = projectIn(view.cam, view.size);
+  const chosen = marks.find(isChosen);
+  const plates = state.layers.kills && data.hasGains;
+  return (
+    <svg className={SVG}>
+      {data.clusters.map((c, i) => (
+        <g key={i} transform={scaled(to(c.x, c.y))}>
+          <Other />
+        </g>
+      ))}
+      {marks.map((m) => {
+        const one = m.members.length === 1;
+        const d = firstOf(data, m);
+        return (
+          <g key={m.members[0]} transform={scaled(m)} data-mark="">
+            {isChosen(m) && <ChosenRing />}
+            {one && shieldSeen(ctx, d) && <Jar />}
+            {one ? <Building /> : <Rings />}
+            {one && plates && plateFits(m, view.size, chosen) && <Plate band={d.band} />}
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+/** The groups' numbers, in HTML over their rings. */
+const Counts = ({ marks }: { marks: Marker[] }) =>
+  marks.map(
+    (m) =>
+      m.members.length > 1 && (
+        <span
+          key={m.members[0]}
+          data-count=""
+          className="pointer-events-none absolute -translate-1/2 text-[13px] leading-none font-semibold tabular-nums [text-shadow:0_0_2px_var(--map-sheet),0_0_2px_var(--map-sheet)]"
+          style={{ left: m.cx, top: m.cy }}
+        >
+          {m.members.length}
+        </span>
+      ),
+  );
+
+/** Everything on the plot at the view, over the frame's sheet. */
+export function Field(props: {
+  data: SceneData;
+  words: SceneWords;
+  state: SceneState;
+  view: View;
+  marks: Marker[];
+  follow?: Follow | undefined;
+  named: TurretName | null;
+}) {
+  const { data, words, view, marks, follow, named } = props;
+  const at = useReadoutAt();
+  const ctx: Ctx = { ...props, isChosen: (m) => at !== null && m.members.includes(at) };
+  const { lines, boxes } = tagsOf(ctx);
+  const away = castleAway(view.cam, view.size, data.castle);
+  return (
+    <>
+      <Grounds view={view} marks={marks} />
+      <FollowLayer
+        follow={follow}
+        at={data.readingIndex}
+        to={projectIn(view.cam, view.size)}
+        s={view.cam.s}
+      />
+      <Marks {...ctx} />
+      <Counts marks={marks} />
+      {boxes.map((box, n) => {
+        const mark = marks[n];
+        const on = mark ? { at: mark.members[0] as number, chosen: ctx.isChosen(mark) } : {};
+        const share = box && { ...box, ...shareOf(box, view.size) };
+        return share && <Label key={n} box={share} lines={lines[n] ?? []} tag {...on} />;
+      })}
+      {away && <CastleMark away={away} size={view.size} word={words.castle} />}
+      <Turrets view={view} named={named} words={words} />
+      <Targets marks={marks} />
+    </>
+  );
+}

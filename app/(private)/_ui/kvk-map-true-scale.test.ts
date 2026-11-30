@@ -32,34 +32,10 @@ import {
   TURRETS,
   type Camera,
 } from "./kvk-map-true-scale";
-import { START, type SceneData, type SceneDot } from "./kvk-map-view";
+import { data, dot, WIDE } from "./kvk-map-true-scale.test-helpers";
+import { START, type SceneDot } from "./kvk-map-view";
 import { TimelineTable } from "./KvkMapTimeline";
 import { TrueSceneView } from "./KvkMapTrueScale";
-
-const WIDE = { w: 1200, h: 600 };
-const dot = (uid: number, x: number, y: number): SceneDot => ({
-  uid,
-  name: `Member ${uid}`,
-  kills: null,
-  facts: [],
-  href: `/w/alpha/members/${uid}`,
-  x,
-  y,
-  band: "unknown",
-  shield: "unknown",
-  shieldText: null,
-});
-const data = (dots: SceneDot[], clusters: SceneData["clusters"] = []): SceneData => ({
-  dots,
-  absent: [],
-  castle: { x: 500, y: 500 },
-  clusters,
-  hasGains: false,
-  shields: false,
-  reading: "start",
-  readingIndex: 0,
-  timeline: { url: "", event: 1 },
-});
 
 describe("true scale", () => {
   it("draws a place 3 × 3 tiles and the castle with its turrets 21 × 21, on one scale for X and Y", () => {
@@ -94,9 +70,11 @@ describe("true scale", () => {
     expect(fromTransform(toTransform(cam, WIDE), WIDE)).toEqual(cam);
   });
 
-  it("zooms from the whole grid with Fit's margin on the shorter side to 15 tiles across it", () => {
-    expect(limitsOf(WIDE)).toEqual({ min: (600 - 24 * PX) / 1000, max: 40 });
-    expect(clampCam({ cx: 500, cy: 500, s: 100 }, WIDE).s).toBe(40);
+  it("zooms from the whole grid with Fit's margin on the shorter side to 10 tiles across a phone's plot", () => {
+    // The closest zoom is the prototype's: about 29 px a tile on every plot, never more than the plot's side.
+    expect(limitsOf(WIDE)).toEqual({ min: (600 - 24 * PX) / 1000, max: (100 * PX) / 10 });
+    expect(clampCam({ cx: 500, cy: 500, s: 100 }, WIDE).s).toBeCloseTo(29.3);
+    expect(limitsOf({ w: 240, h: 240 }).max).toBe(24);
   });
 
   it("centres the grid on an axis where it is narrower than the plot, and never shows past its edge else", () => {
@@ -262,12 +240,10 @@ describe("the scene's castle line", () => {
     expect(near).not.toContain("map view");
     expect(near).not.toContain("data-castle-arrow");
     expect(near).toContain('data-castle-line=""');
+    // The castle's X and Y tabs, on the frame outside the plot, only while it is in view.
     expect(near).toContain('data-castle-tick="across"');
-    expect(near).toContain(
-      "below and to the left of the map are the castle&#x27;s X (500) and Y (500)",
-    );
+    expect(near).toContain('data-castle-tick="down"');
     expect(off).not.toContain("data-castle-tick=");
-    expect(off).not.toContain("below and to the left of the map");
     expect(off).toContain("Ctrl or ⌘ with the wheel, or two fingers");
   });
 });
@@ -333,7 +309,7 @@ describe("a member through the readings (issue 1044)", () => {
     expect(html.match(/data-trail-dot=""/g)).toHaveLength(1);
     expect(html).toMatch(/data-trail-now="" cx="550" cy="350"/);
     // The later reading's place is not drawn.
-    expect(html).not.toContain("580");
+    expect(html).not.toMatch(/580,320|cx="580"/);
     expect(render({ data: { ...scene, readingIndex: 1 }, follow })).not.toContain("data-trail");
   });
 

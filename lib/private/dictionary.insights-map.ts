@@ -47,8 +47,6 @@ export const insightsMapEn = {
   "insights.map.castle.arrow": "Castle",
   "insights.map.castle.views.one": "Castle: {n} map view away",
   "insights.map.castle.views.other": "Castle: {n} map views away",
-  "insights.map.castle.ticks":
-    "The marks below and to the left of the map are the castle's X ({x}) and Y ({y}).",
   "insights.map.zoomHint":
     "Zoom: Ctrl or ⌘ with the wheel, or two fingers. A plain wheel or one finger scrolls the page.",
   "insights.map.tap":
@@ -61,9 +59,7 @@ export const insightsMapEn = {
     "Castle: a reference point at ({x}, {y}). It says nothing about which server a place is on.",
   "insights.map.legend.group": "Several members close together on the map",
   "insights.map.legend.footprint": "A member's place: 3 × 3 map squares, to scale",
-  "insights.map.legend.castleSquare":
-    "The castle with its four turrets: 21 × 21 map squares, to scale",
-  "insights.map.legend.beyond": "Grey beyond the edge: not part of the game's map",
+  "insights.map.legend.beyond": "Hatched beyond the border: not part of the game’s map",
   "insights.map.legend.shield": "Shield seen (ring, with the scan’s time in ST)",
   "insights.map.legend.notSeen": "No shield seen in the scan",
   "insights.map.legend.noReading": "No reading",
@@ -157,6 +153,39 @@ export const insightsMapEn = {
     "Faint line and dots: the chosen member’s places from player history at this KvK’s readings up to this one. Square: the first. Ring: this reading.",
   "insights.map.legend.ghost":
     "Dashed outline: an older place tapped in a member’s list, not where they are now",
+  "insights.map.inMap": "Last known; may be hours old or on another server",
+  "insights.map.scale.one": "Scale: {n} coordinate",
+  "insights.map.scale.other": "Scale: {n} coordinates",
+  "insights.map.back": "Back to the previous view",
+  "insights.map.view.one": "In this view: {n} member",
+  "insights.map.view.other": "In this view: {n} members",
+  "insights.map.view.group": "{n} members near each other at this zoom",
+  "insights.map.view.zoom": "Zoom in",
+  "insights.map.view.list": "List",
+  "insights.map.promptA2": "Open a number to zoom in, or a building to see whose it is.",
+  "insights.map.fit.most":
+    "Fit shows {shown} of {all} members. Arrows at the edge point to the rest, with how many.",
+  "insights.map.fit.all": "Show everyone",
+  "insights.map.mud.label": "Mud",
+  "insights.map.turret.north": "North turret",
+  "insights.map.turret.south": "South turret",
+  "insights.map.turret.east": "East turret",
+  "insights.map.turret.west": "West turret",
+  "insights.map.legend.rings":
+    "A number is how many members are near each other at this zoom. It is not a base or a formation.",
+  "insights.map.legend.dial":
+    "The dial points to the castle when it is out of view; tap it to go there. The line above the buttons says how many map views away the castle is. It is never a member’s distance, and says nothing about reach, travel or danger.",
+  "insights.map.legend.castleA2":
+    "The castle at ({x}, {y}): 21 × 21 map squares, with a turret in each corner (tap one for its name). The two dark tabs on the map’s edges are at its X and Y. Zoomed out it is a symbol; zoomed in it is drawn at its size. A mark on it does not mean anyone is inside or holds it.",
+  "insights.map.legend.sheet":
+    "The grid, the border and the hatching beyond it are decoration, not terrain. The numbers are X (along the bottom) and Y (on the left).",
+  "insights.map.legend.mud":
+    "Mud: the Royal City’s square around the castle (the KvK’s fighting zone)",
+  "insights.map.legend.other":
+    "TAG · n: another alliance and its members, at the centre of their last known places",
+  "insights.map.legend.edge": "Arrow at the edge: members Fit leaves out, with how many",
+  "insights.map.legend.hidden":
+    "Some names are hidden when there is no room. Zoom in, or use Find or the list.",
 };
 
 type MapWords = Record<keyof typeof insightsMapEn, string>;
@@ -206,8 +235,6 @@ export const insightsMapPt: MapWords = {
   "insights.map.castle.arrow": "Castelo",
   "insights.map.castle.views.one": "Castelo: a {n} vista do mapa",
   "insights.map.castle.views.other": "Castelo: a {n} vistas do mapa",
-  "insights.map.castle.ticks":
-    "As marcas abaixo e à esquerda do mapa são o X ({x}) e o Y ({y}) do castelo.",
   "insights.map.zoomHint":
     "Zoom: Ctrl ou ⌘ com a roda do mouse, ou dois dedos. A roda sozinha ou um dedo rola a página.",
   "insights.map.tap":
@@ -220,9 +247,7 @@ export const insightsMapPt: MapWords = {
     "Castelo: um ponto de referência em ({x}, {y}). Não diz em qual servidor um lugar está.",
   "insights.map.legend.group": "Vários membros próximos no mapa",
   "insights.map.legend.footprint": "O lugar de um membro: 3 × 3 quadrados do mapa, em escala",
-  "insights.map.legend.castleSquare":
-    "O castelo com suas quatro torres: 21 × 21 quadrados do mapa, em escala",
-  "insights.map.legend.beyond": "Cinza além da borda: fora do mapa do jogo",
+  "insights.map.legend.beyond": "Hachurado além da borda: fora do mapa do jogo",
   "insights.map.legend.shield": "Escudo visto (anel, com a hora da varredura em ST)",
   "insights.map.legend.notSeen": "Nenhum escudo visto na varredura",
   "insights.map.legend.noReading": "Sem leitura",
@@ -316,6 +341,39 @@ export const insightsMapPt: MapWords = {
     "Linha e pontos suaves: os lugares do membro escolhido no histórico do jogador, nas leituras desta KvK até esta. Quadrado: o primeiro. Anel: esta leitura.",
   "insights.map.legend.ghost":
     "Contorno tracejado: um lugar anterior tocado na lista de um membro, não onde ele está agora",
+  "insights.map.inMap": "Último lugar conhecido; pode ter horas ou ser em outro servidor",
+  "insights.map.scale.one": "Escala: {n} coordenada",
+  "insights.map.scale.other": "Escala: {n} coordenadas",
+  "insights.map.back": "Voltar à vista anterior",
+  "insights.map.view.one": "Nesta vista: {n} membro",
+  "insights.map.view.other": "Nesta vista: {n} membros",
+  "insights.map.view.group": "{n} membros próximos neste zoom",
+  "insights.map.view.zoom": "Aproximar",
+  "insights.map.view.list": "Lista",
+  "insights.map.promptA2": "Abra um número para aproximar ou uma construção para ver de quem é.",
+  "insights.map.fit.most":
+    "Ver tudo mostra {shown} de {all} membros. Setas na borda apontam para os demais, com quantos são.",
+  "insights.map.fit.all": "Mostrar todos",
+  "insights.map.mud.label": "Mud",
+  "insights.map.turret.north": "Torre norte",
+  "insights.map.turret.south": "Torre sul",
+  "insights.map.turret.east": "Torre leste",
+  "insights.map.turret.west": "Torre oeste",
+  "insights.map.legend.rings":
+    "O número é quantos membros estão próximos neste zoom. Não é uma base nem uma formação.",
+  "insights.map.legend.dial":
+    "O mostrador aponta para o castelo quando ele está fora da vista; toque nele para ir até lá. A linha acima dos botões diz a quantas vistas do mapa o castelo está. Nunca é a distância de um membro e não diz nada sobre alcance, viagem ou perigo.",
+  "insights.map.legend.castleA2":
+    "O castelo em ({x}, {y}): 21 × 21 casas do mapa, com uma torre em cada canto (toque em uma para ver o nome). As duas abas escuras nas bordas do mapa ficam no X e no Y dele. De longe é um símbolo; de perto é desenhado no seu tamanho. Uma marca sobre ele não quer dizer que alguém esteja lá dentro ou o controle.",
+  "insights.map.legend.sheet":
+    "A grade, a borda e o hachurado além dela são decoração, não terreno. Os números são X (embaixo) e Y (à esquerda).",
+  "insights.map.legend.mud":
+    "Mud: o quadrado da Cidade Real em volta do castelo (a zona de luta da KvK)",
+  "insights.map.legend.other":
+    "TAG · n: outra aliança e seus membros, no centro dos últimos lugares conhecidos deles",
+  "insights.map.legend.edge": "Seta na borda: membros que Ver tudo deixa de fora, com quantos são",
+  "insights.map.legend.hidden":
+    "Alguns nomes ficam ocultos quando não há espaço. Aproxime, ou use Buscar ou a lista.",
 };
 
 export const insightsMapFr: MapWords = {
@@ -365,8 +423,6 @@ export const insightsMapFr: MapWords = {
   "insights.map.castle.arrow": "Château",
   "insights.map.castle.views.one": "Château : à {n} vue de carte",
   "insights.map.castle.views.other": "Château : à {n} vues de carte",
-  "insights.map.castle.ticks":
-    "Les repères sous la carte et à sa gauche sont le X ({x}) et le Y ({y}) du château.",
   "insights.map.zoomHint":
     "Zoom : Ctrl ou ⌘ avec la molette, ou deux doigts. La molette seule ou un doigt fait défiler la page.",
   "insights.map.tap":
@@ -379,9 +435,7 @@ export const insightsMapFr: MapWords = {
     "Château : un point de repère en ({x}, {y}). Il ne dit pas sur quel serveur se trouve un lieu.",
   "insights.map.legend.group": "Plusieurs membres proches sur la carte",
   "insights.map.legend.footprint": "Le lieu d’un membre : 3 × 3 cases de la carte, à l’échelle",
-  "insights.map.legend.castleSquare":
-    "Le château et ses quatre tourelles : 21 × 21 cases de la carte, à l’échelle",
-  "insights.map.legend.beyond": "Gris au-delà du bord : hors de la carte du jeu",
+  "insights.map.legend.beyond": "Hachures au-delà de la bordure : hors de la carte du jeu",
   "insights.map.legend.shield": "Bouclier vu (anneau, avec l’heure du scan en ST)",
   "insights.map.legend.notSeen": "Aucun bouclier vu dans le scan",
   "insights.map.legend.noReading": "Aucun relevé",
@@ -475,4 +529,39 @@ export const insightsMapFr: MapWords = {
     "Trait fin et points : les lieux du membre choisi, issus de l’historique du tracker aux relevés de cette KvK jusqu’à celui-ci. Carré : le premier. Anneau : ce relevé.",
   "insights.map.legend.ghost":
     "Contour en tirets : un ancien lieu touché dans la liste d’un membre, pas son lieu actuel",
+  "insights.map.inMap":
+    "Dernier lieu connu ; peut dater de plusieurs heures ou être sur un autre serveur",
+  "insights.map.scale.one": "Échelle : {n} coordonnée",
+  "insights.map.scale.other": "Échelle : {n} coordonnées",
+  "insights.map.back": "Revenir à la vue précédente",
+  "insights.map.view.one": "Dans cette vue : {n} membre",
+  "insights.map.view.other": "Dans cette vue : {n} membres",
+  "insights.map.view.group": "{n} membres proches à ce zoom",
+  "insights.map.view.zoom": "Zoomer",
+  "insights.map.view.list": "Liste",
+  "insights.map.promptA2": "Ouvrez un nombre pour zoomer, ou un bâtiment pour voir à qui il est.",
+  "insights.map.fit.most":
+    "Tout voir montre {shown} membres sur {all}. Des flèches au bord indiquent les autres, avec leur nombre.",
+  "insights.map.fit.all": "Montrer tout le monde",
+  "insights.map.mud.label": "Mud",
+  "insights.map.turret.north": "Tourelle nord",
+  "insights.map.turret.south": "Tourelle sud",
+  "insights.map.turret.east": "Tourelle est",
+  "insights.map.turret.west": "Tourelle ouest",
+  "insights.map.legend.rings":
+    "Le nombre indique combien de membres sont proches à ce zoom. Ce n’est ni une base ni une formation.",
+  "insights.map.legend.dial":
+    "Le cadran pointe vers le château quand il est hors de la vue ; touchez-le pour y aller. La ligne au-dessus des boutons dit à combien de vues de la carte se trouve le château. Ce n’est jamais la distance d’un membre, et cela ne dit rien de la portée, du trajet ou du danger.",
+  "insights.map.legend.castleA2":
+    "Le château en ({x}, {y}) : 21 × 21 cases de la carte, avec une tourelle à chaque coin (touchez-en une pour son nom). Les deux onglets foncés sur les bords de la carte sont à son X et à son Y. De loin c’est un symbole ; de près il est dessiné à sa taille. Une marque dessus ne veut pas dire que quelqu’un y est ou le tient.",
+  "insights.map.legend.sheet":
+    "La grille, la bordure et les hachures au-delà sont un décor, pas un terrain. Les nombres sont X (en bas) et Y (à gauche).",
+  "insights.map.legend.mud":
+    "Mud : le carré de la Cité royale autour du château (la zone de combat de la KvK)",
+  "insights.map.legend.other":
+    "TAG · n : une autre alliance et ses membres, au centre de leurs derniers lieux connus",
+  "insights.map.legend.edge":
+    "Flèche au bord : les membres que Tout voir laisse de côté, avec leur nombre",
+  "insights.map.legend.hidden":
+    "Certains noms sont masqués faute de place. Zoomez, ou utilisez Chercher ou la liste.",
 };
