@@ -93,6 +93,7 @@ Words already used in `lib/i18n/fr.ts`. Reuse them so the pages stay consistent;
 | Pace | rythme | `race.*` — an alliance's middle weekly change in might, carried forward as a place at a week ahead; arithmetic only, never a forecast |
 | changed alliance | changé d’alliance | `ledger.killsSwitched` — a mark after a member's name in a Kills list: they moved to another alliance between the two readings; their own gain, no alliance total counts it |
 | Tracker data | données du suivi | `killsRange.trackerSpan` — the earliest and latest tracker times of the readings under the chosen range; `suivi` as in `alliances suivies` |
+| Standby | Remplaçant | `calendar.role.standby`, `calendar.roles.standby`, `calendar.field.standby`, `me.caravan.standby` — ready to step in for a Coachman or VIP seat; not a caravan role |
 
 - Might, Kills, Members and Level: the word in "Game terms (from the game)" below, also inside labels (`± Might`); English where that section has none. Never coin one (D52).
 - Counts read `Label: {n}` so no plural forms are needed.

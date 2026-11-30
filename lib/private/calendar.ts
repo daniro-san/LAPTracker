@@ -17,13 +17,14 @@ import {
 } from "../repo/calendar";
 import { noticeInWorkspace } from "../repo/notices";
 import { latestRoster } from "../repo/workspace-rosters";
-import type { FieldEdits } from "../schema";
+import type { FieldEdits, StandbyPick } from "../schema";
 import type { WorkspaceAccess } from "./access";
 import {
   firstWeek,
   inPlan,
   layOut,
   fits,
+  isPick,
   WEEK_FIELDS,
   type EntryRow,
   type Field,
@@ -116,19 +117,23 @@ type Done =
   { ok: true } | { ok: false; code: "not_found" | "invalid" | "not_in_alliance" | "same_person" };
 export type EditResult = Done | { ok: false; code: "stale"; conflicts: Conflict[] };
 
+/** A caravan pick's current value, in the shape a change of it carries (plus the member's name). */
+function pickValueOf(row: OccurrenceRow | null, field: Field): unknown {
+  if (field === "standby") return row?.standby ?? [];
+  if (field === "coach") return row?.coachUid ? { uid: row.coachUid, name: row.coachName } : null;
+  return row?.secondKind
+    ? { kind: row.secondKind, uid: row.secondUid, name: row.secondName }
+    : null;
+}
+
 /** A field's current value, in the shape a change of it carries (plus the picked member's name). */
 function valueOf(entry: EntryRow, row: OccurrenceRow | null, field: Field): unknown {
+  if (isPick(field)) return pickValueOf(row, field);
   switch (field) {
     case "slot":
       return { weekday: weekdayIndex(entry.day), minute: entry.minute };
     case "when":
       return row?.day ? { day: row.day, minute: row.minute } : null;
-    case "coach":
-      return row?.coachUid ? { uid: row.coachUid, name: row.coachName } : null;
-    case "second":
-      return row?.secondKind
-        ? { kind: row.secondKind, uid: row.secondUid, name: row.secondName }
-        : null;
     case "notice":
       return entry.noticeId;
     default:
@@ -138,13 +143,9 @@ function valueOf(entry: EntryRow, row: OccurrenceRow | null, field: Field): unkn
 
 type Patch = Record<string, unknown>;
 
-/** The columns a change writes. `names` is the roster, by uid, for the caravan's picks. */
-function columnsOf(c: FieldChange, entry: EntryRow, names: Map<number, string>): Patch | null {
+/** The columns a caravan pick writes; null when a picked member is not on the roster `names`. */
+function pickColumns(c: FieldChange, names: Map<number, string>): Patch | null {
   switch (c.field) {
-    case "slot":
-      return { day: addDays(firstWeek(entry), c.value.weekday), minute: c.value.minute };
-    case "when":
-      return c.value ? { day: c.value.day, minute: c.value.minute } : { day: null, minute: null };
     case "coach": {
       if (!c.value) return { coachUid: null, coachName: null };
       const name = names.get(c.value.uid);
@@ -157,6 +158,23 @@ function columnsOf(c: FieldChange, entry: EntryRow, names: Map<number, string>):
         ? null
         : { secondKind: c.value.kind, secondUid: c.value.uid, secondName: name };
     }
+    case "standby": {
+      const standby = c.value.map((m) => ({ uid: m.uid, name: names.get(m.uid) }));
+      return standby.some((m) => m.name === undefined) ? null : { standby };
+    }
+    default:
+      return null;
+  }
+}
+
+/** The columns a change writes. `names` is the roster, by uid, for the caravan's picks. */
+function columnsOf(c: FieldChange, entry: EntryRow, names: Map<number, string>): Patch | null {
+  if (isPick(c.field)) return pickColumns(c, names);
+  switch (c.field) {
+    case "slot":
+      return { day: addDays(firstWeek(entry), c.value.weekday), minute: c.value.minute };
+    case "when":
+      return c.value ? { day: c.value.day, minute: c.value.minute } : { day: null, minute: null };
     case "notice":
       return { noticeId: c.value };
     default:
@@ -193,7 +211,7 @@ export async function editEntry(
   if (typeof linked === "number" && !(await noticeInWorkspace(db, access.workspaceId, linked))) {
     return { ok: false, code: "invalid" };
   }
-  const picks = changes.some((c) => c.field === "coach" || c.field === "second");
+  const picks = changes.some((c) => isPick(c.field));
   const names = picks
     ? new Map((await pickableMembers(db, access)).map((m) => [m.uid, m.name]))
     : new Map<number, string>();
@@ -248,13 +266,28 @@ const stamp = (edits: FieldEdits, rev: number, w: Write, fields: Field[]) => ({
   ...Object.fromEntries(fields.map((f) => [f, { v: rev, by: w.by, at: w.now.toISOString() }])),
 });
 
+/**
+ * False when one person would hold both seats, or a seated member is sent for standby. Standby is never
+ * seated (issue 1059): a standby picked for a seat leaves standby, and the standby field is written too.
+ */
+function onePersonOnePick(row: Split, old: OccurrenceRow | null): boolean {
+  const coach = "coachUid" in row.patch ? row.patch.coachUid : old?.coachUid;
+  const second = "secondUid" in row.patch ? row.patch.secondUid : old?.secondUid;
+  if (coach != null && coach === second) return false;
+  const seated = [coach, second].filter((u) => u != null);
+  const standby = (row.patch.standby ?? old?.standby ?? []) as StandbyPick[];
+  if (!standby.some((m) => seated.includes(m.uid))) return true;
+  if ("standby" in row.patch) return false;
+  row.patch.standby = standby.filter((m) => !seated.includes(m.uid));
+  row.fields.push("standby");
+  return true;
+}
+
 async function write(tx: Parameters<Parameters<Db["transaction"]>[0]>[0], w: Write): Promise<Done> {
   const parts = split(w);
   if (parts === null) return { ok: false, code: "not_in_alliance" };
   const { entry, row } = parts;
-  const coach = "coachUid" in row.patch ? row.patch.coachUid : w.row?.coachUid;
-  const second = "secondUid" in row.patch ? row.patch.secondUid : w.row?.secondUid;
-  if (coach != null && coach === second) return { ok: false, code: "same_person" };
+  if (!onePersonOnePick(row, w.row)) return { ok: false, code: "same_person" };
   if (entry.fields.length > 0) {
     const rev = w.entry.rev + 1;
     const edits = stamp(w.entry.edits, rev, w, entry.fields);
@@ -285,9 +318,11 @@ async function conflicts(
   return s.stale.map(({ field, value }) => {
     const edit = editOf(field);
     // A picked member is sent as a uid; the sentence names them from the roster.
-    const mine =
-      value && typeof value === "object" && "uid" in value
-        ? { ...value, name: roster.get(value.uid) ?? "" }
+    const named = (m: { uid: number }) => ({ ...m, name: roster.get(m.uid) ?? "" });
+    const mine = Array.isArray(value)
+      ? value.map(named)
+      : value && typeof value === "object" && "uid" in value
+        ? named(value)
         : value;
     return {
       field,

@@ -113,6 +113,21 @@ describe("a member's own week (D142)", () => {
     expect(asked).toEqual(["caravan 2026-11-05 840", "shield 2026-11-07 720"]);
   });
 
+  it("says a caravan standby like a seat (issue 1059)", () => {
+    const seat = { movedTo: null, planned: "2026-10-29", minute: 840, coach: false, second: null };
+    const lines = neededLines(
+      { team: null, seats: [seat], marks: [] },
+      "2026-11-02",
+      t,
+      (d) => d,
+      () => ({ at: 1, end: 2 }),
+      { now: Date.parse("2026-11-01T14:00:00Z"), zone: "Etc/GMT+2" },
+    );
+    expect(lines.map((l) => l.line)).toEqual([
+      "Alliance Caravan, 2026-11-05: you are on standby, ready to step in for a seat.",
+    ]);
+  });
+
   // KvK Saturday 2026-11-21: the raid at the reset (00:00 ST), KvK at 12:00 ST, its End read at 16:15 ST.
   const SERVER = "Etc/GMT+2";
   const noMarks = (

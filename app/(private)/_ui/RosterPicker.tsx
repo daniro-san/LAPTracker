@@ -1,9 +1,10 @@
 "use client";
 
-// Choosing a caravan seat's member (issues 300, 354): up to three suggestions first, each one tap; then type
-// part of a name and the alliance's newest roster is filtered as you type, by name key (D74), so case,
-// accents, emoji and decoration do not matter. The member in the other seat is shown but cannot be chosen:
-// one person never holds both seats.
+// Choosing a caravan seat's or standby's member (issues 300, 354, 1059): the suggestions first, each one tap;
+// then type part of a name and the alliance's newest roster is filtered as you type, by name key (D74), so
+// case, accents, emoji and decoration do not matter. Members already in another pick that this one can't
+// share are shown with that pick's name but cannot be chosen: one person never holds both seats, and a
+// standby is never seated.
 import { useState } from "react";
 
 import { Sheet } from "@/lib/brand/components/Sheet";
@@ -17,10 +18,12 @@ import { sheetWords } from "./sheet-words";
 /** The suggestions, each one tap; or where to look when nobody qualifies. */
 function Suggested({
   suggested,
+  how,
   words,
   onPick,
 }: {
   suggested: SuggestedMember[];
+  how: string;
   words: CalendarSheetWords;
   onPick: (m: Member) => void;
 }) {
@@ -32,7 +35,7 @@ function Suggested({
       {suggested.length === 0 ? (
         <p className="mt-1 text-body-sm">{words["calendar.suggest.none"]}</p>
       ) : (
-        // ph-no-capture (issue 549): the suggestions come in order of the week's quest points.
+        // ph-no-capture (issue 549): the suggestions come in order of the week's blended signals.
         <ul className="ph-no-capture mt-1">
           {suggested.map((m) => (
             <li key={m.uid} className="border-t border-rule">
@@ -55,7 +58,7 @@ function Suggested({
           ))}
         </ul>
       )}
-      <p className="mt-1 text-[12px] leading-4 text-ink/70">{words["calendar.suggest.how"]}</p>
+      <p className="mt-1 text-[12px] leading-4 text-ink/70">{how}</p>
     </section>
   );
 }
@@ -63,11 +66,11 @@ function Suggested({
 export function RosterPicker(props: {
   role: string;
   roster: Member[];
-  /** Up to three suggested members, with their reasons (issue 354). */
+  /** The suggested members, with their reasons (issues 354, 1059), and how they are chosen. */
   suggested: SuggestedMember[];
-  /** The member in the other seat, and that seat's name. */
-  taken: Member | null;
-  takenRole: string;
+  how: string;
+  /** Members this pick can't take, each with the name of the pick they are in. */
+  taken: { uid: number; role: string }[];
   words: CalendarSheetWords;
   onPick: (m: Member) => void;
   onClose: () => void;
@@ -106,12 +109,12 @@ export function RosterPicker(props: {
       )}
       <ul className="mt-2">
         {found.map((m) => {
-          const taken = m.uid === props.taken?.uid;
+          const taken = props.taken.find((x) => x.uid === m.uid);
           return (
             <li key={m.uid} className="border-t border-rule">
               <button
                 type="button"
-                disabled={taken}
+                disabled={taken !== undefined}
                 onClick={() => props.onPick(m)}
                 className="flex min-h-11 w-full items-center justify-between gap-3 py-2 text-left disabled:opacity-60"
               >
@@ -119,7 +122,7 @@ export function RosterPicker(props: {
                   {m.name}
                 </span>
                 <span className="shrink-0 text-body-sm text-plum">
-                  {taken ? props.takenRole : words["calendar.pick.choose"]}
+                  {taken ? taken.role : words["calendar.pick.choose"]}
                 </span>
               </button>
             </li>

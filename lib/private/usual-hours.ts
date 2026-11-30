@@ -70,6 +70,12 @@ export function usualOf(times: Iterable<number>, now: Date, serverZone: string):
 export const bandHours = (b: Band): number[] =>
   Array.from({ length: ((b.to - b.from + 24) % 24) + 1 }, (_, i) => (b.from + i) % 24);
 
+/** Whether server hour `hour` is in the usual hours these readings give; null with too few readings. */
+export function usualAt(times: number[], hour: number, now: Date, zone: string): boolean | null {
+  const { band } = usualOf(times, now, zone);
+  return band && bandHours(band).includes(hour);
+}
+
 /** The alliance's usual hours: the members counted, and for each server hour the members whose band holds it. */
 export interface HourCounts {
   /** The members of the newest daily update. */

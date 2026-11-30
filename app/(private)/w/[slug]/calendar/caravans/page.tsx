@@ -1,11 +1,12 @@
-// /w/[slug]/calendar/caravans (issue 300): the week's Alliance Caravans and their picks, one Coachman plus a
-// VIP or a Guardian, from the alliance's own newest roster (D71: only its own members). `?week=` as on Week.
+// /w/[slug]/calendar/caravans (issues 300, 1059): the week's Alliance Caravans and their picks, one Coachman
+// plus a VIP or a Guardian, and up to two standby, from the alliance's own newest roster (D71: only its own
+// members). `?week=` as on Week.
 import { getEnv } from "@/lib/env";
 import { calendarDays, pickableMembers } from "@/lib/private/calendar";
 import { addDays } from "@/lib/private/calendar-time";
 import { caravanSuggestions } from "@/lib/private/caravans";
 
-import { agendaItem, calendarWords, suggestionWords } from "../../../../_ui/calendar-data";
+import { agendaItem, calendarWords, caravanSuggestionWords } from "../../../../_ui/calendar-data";
 import { openCalendar } from "../../../../_ui/calendar-page";
 import { CalendarNav } from "../../../../_ui/CalendarNav";
 import { CalendarWeekBar } from "../../../../_ui/CalendarWeekBar";
@@ -31,7 +32,7 @@ export default async function CaravansPage({
       return {
         caravans,
         roster,
-        suggested: await caravanSuggestions(db, access, caravans, getEnv().SERVER_TZ),
+        suggested: await caravanSuggestions(db, access, caravans, getEnv().SERVER_TZ, new Date()),
       };
     },
     "calendar/caravans",
@@ -40,7 +41,7 @@ export default async function CaravansPage({
   const { t, language } = ctx;
   const caravans = page.data.caravans.map((p) => agendaItem(p, ctx));
   const suggested = Object.fromEntries(
-    [...page.data.suggested].map(([key, list]) => [key, suggestionWords(list, ctx)]),
+    [...page.data.suggested].map(([key, picks]) => [key, caravanSuggestionWords(picks, ctx)]),
   );
   // Name order, not might order: the picker is not a ranking (D75).
   const roster = [...page.data.roster].sort((a, b) => a.name.localeCompare(b.name, language));

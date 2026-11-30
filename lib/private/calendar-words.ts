@@ -115,7 +115,13 @@ const EMPTY: Partial<Record<Conflict["field"], CalendarKey>> = {
   when: "calendar.value.planned",
   coach: "calendar.value.nobody",
   second: "calendar.value.nobody",
+  standby: "calendar.value.nobody",
 };
+
+/** "Standby: A, B": the caravan's standby by public name (issue 1059); names only, nothing else. */
+export function standbyText(list: readonly { name: string }[], t: WorkspaceDictionary): string {
+  return fill(t["calendar.roles.standby"], { names: list.map((m) => isolate(m.name)).join(", ") });
+}
 
 /** An object value (a day and time, or a picked member) in words. */
 function objectText(
@@ -139,7 +145,9 @@ function objectText(
 /** A field's newer value in words, for the 409 sentence. */
 function valueText(c: Conflict, t: WorkspaceDictionary, language: WorkspaceLanguage): string {
   const v = c.value as Record<string, unknown> | string | number | boolean | null;
-  if (v === null || v === "") return t[EMPTY[c.field] ?? "calendar.value.empty"];
+  if (v === null || v === "" || (Array.isArray(v) && v.length === 0))
+    return t[EMPTY[c.field] ?? "calendar.value.empty"];
+  if (Array.isArray(v)) return standbyText(v, t);
   if (typeof v === "boolean") return t[v ? "calendar.value.on" : "calendar.value.off"];
   if (typeof v === "object") return objectText(c.field, v, t, language);
   if (c.field === "notice") return t["calendar.value.linked"];
