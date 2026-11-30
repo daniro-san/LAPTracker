@@ -49,7 +49,10 @@ New copy, translated into 17 languages: `members.notNewer` and `history.throughK
   - `app/_ui/event-gains-through.test.ts`, 4 tests. On: player 21's lines are +5, +3 "changed alliance", +2, equal to `playerEventKills`' steps. Player 11 with an unknown value at 12:15 gets "+80 · since 12:00" at 12:30. Two windows: window 2's first change is from its own Start. Off: the lines equal dev's `throughEvent(readings)`.
   - `app/_ui/event-gains-members.test.ts`: the alliance page's drawn Kills tab (see above).
 - **Deliberate breaks, one per rule: 19 of 19 caught by an assertion,** each file restored and its hash checked (`d4breaks/run.py` and `run2.py` in the scratchpad): 7 for the Members list (own list ignored, gain ignored, order ignored, percent kept, switch mark dropped, unknown counted as 0, `both_lists` line never), 6 for the pulse and fight clock (totals ignored, an unaddable interval kept, the fight clock ignoring them, shares kept, the Start key, the switch ignored), 5 for "Through the event" (steps across windows, steps ignored, "since" dropped, switch mark dropped, the switch ignored), and 1 for the alliance page's drawn `both_lists` line. Two first missed their pattern after Prettier reflowed the lines, and were run again with the reflowed text.
-- `pnpm vitest related --run`, `pnpm check` and e2e: in the report to the orchestrator.
+- `pnpm vitest related --run` on the 25 changed code files (absolute paths; `lib/copy.ts` left out because every test imports it, and `pnpm check` runs them all): 226 files passed and 3 skipped, 1,868 tests passed and 23 skipped.
+- `pnpm check` through `heavy.sh` on `c35b2a7f`: passed. 518 test files passed and 5 skipped, 3,490 tests passed and 27 skipped, i18n up to date in 17 languages.
+- e2e `e2e/public.spec.ts` on `phone` (360 px) and `wide` (1280 px) through `heavy.sh`, on a production build of `c35b2a7f` and my own local Postgres 18 with `password` auth: 24 of 24 passed. These run with the switch off. No e2e runs with it on.
+- **Not checked:** the "3–12" rank column by eye at 360 px. No invented event has a range that long, and I took no screenshot.
 
 ## Open issues
 
