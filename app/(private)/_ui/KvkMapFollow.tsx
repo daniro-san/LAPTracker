@@ -46,7 +46,7 @@ type To = (x: number, y: number) => { cx: number; cy: number };
 type Chosen = SceneDot | SceneAbsent | null;
 
 /** The chosen member's place at this reading, or null when they have none here. */
-const placedOf = (m: Chosen) => (m && "x" in m ? m : null);
+const placedOf = (m: Chosen) => (m && !("why" in m) ? m : null);
 
 /** The readout's member, followed by uid from reading to reading (null while nobody is chosen), and their
  * place at this reading. */
