@@ -67,6 +67,8 @@ export const ptBR = {
     names: "Nomes",
     alliances: "Alianças",
     movers: "Maiores mudanças neste evento",
+    killsBothLists: "As posições incluem só quem estava nesta aliança nas duas leituras.",
+    killsSwitched: "trocou aliança",
     progressMight: "Você: {change} desde {date}.",
     progressMightToDaily: "Você: {change} desde {date}, até a última atualização diária.",
     progressMedian: "Membro típico de {tag}: {percent}.",

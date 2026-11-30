@@ -27,6 +27,7 @@ import { LABEL } from "./StatTable";
 import { WindowsNote } from "./WindowsNote";
 
 function Row({ m }: { m: MoverItem }) {
+  const copy = useCopy();
   return (
     <li>
       <Link href={m.href} className="tint-button flex min-h-11 items-center gap-2 py-1">
@@ -43,6 +44,9 @@ function Row({ m }: { m: MoverItem }) {
             {m.label}
             {m.tag && <span className="text-sm text-ink/70"> [{m.tag}]</span>}
             {m.at && <span className="text-sm tabular-nums text-ink/70"> · {m.at}</span>}
+            {m.switched && (
+              <span className="text-sm text-ink/70"> · {copy.ledger.killsSwitched}</span>
+            )}
           </span>
           <span className="ml-auto text-sm tabular-nums">
             <Delta delta={m.delta} base={m.base} memberMark={m.mark} />
@@ -91,11 +95,14 @@ function MoverList({
   title,
   up,
   items,
+  note,
   copy,
 }: {
   title: string | null;
   up: boolean | null;
   items: MoverItem[];
+  /** A line under the list (`MoverScope.notes`). */
+  note: string | undefined;
   copy: Dictionary;
 }) {
   return (
@@ -116,6 +123,7 @@ function MoverList({
           ))}
         </ol>
       )}
+      {note && <p className="py-1 text-sm text-ink/70">{note}</p>}
     </div>
   );
 }
@@ -155,7 +163,7 @@ export function Movers({ scopes, several, note = null }: Props) {
       const items = s.lists[k];
       if (!items) return [];
       const up = k === "rankUp" ? true : k === "rankDown" ? false : null;
-      return [{ key: `${s.key}-${k}`, title: s.title, up, items }];
+      return [{ key: `${s.key}-${k}`, title: s.title, up, items, note: s.notes?.[k] }];
     }),
   );
   return (
@@ -204,8 +212,8 @@ export function Movers({ scopes, several, note = null }: Props) {
               <Head word={copy.ledger[current.word]} up={current.up} copy={copy} />
             </p>
           )}
-          {sections.map((s) => (
-            <MoverList key={s.key} title={s.title} up={s.up} items={s.items} copy={copy} />
+          {sections.map(({ key, ...s }) => (
+            <MoverList key={key} {...s} copy={copy} />
           ))}
         </div>
       </div>

@@ -67,6 +67,8 @@ export const uk = {
     names: "Імена",
     alliances: "Альянси",
     movers: "Найбільші зміни в цій події",
+    killsBothLists: "Місця враховують лише учасників цього альянсу на обох знімках.",
+    killsSwitched: "змінили альянс",
     progressMight: "Ви: {change} з {date}.",
     progressMightToDaily: "Ви: {change} з {date}, до останнього щоденного оновлення.",
     progressMedian: "Типовий учасник {tag}: {percent}.",

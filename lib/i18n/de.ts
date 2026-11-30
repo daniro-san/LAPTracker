@@ -67,6 +67,9 @@ export const de = {
     names: "Namen",
     alliances: "Allianzen",
     movers: "Größte Änderungen in diesem Event",
+    killsBothLists:
+      "Die Ränge zählen nur Members, die bei beiden Messungen in dieser Allianz waren.",
+    killsSwitched: "Allianz gewechselt",
     progressMight: "Du: {change} seit {date}.",
     progressMightToDaily: "Du: {change} seit {date}, bis zum letzten Tagesabruf.",
     progressMedian: "Typisches Mitglied von {tag}: {percent}.",

@@ -149,6 +149,7 @@ Words already used in `lib/i18n/ja.ts`. Reuse them so the pages stay consistent;
 | Pre-KvK (from Start)      | Pre-KvK（開始から）       | `killsRange.preKvk` — a KvK's whole event, Start to End, the leaders' fights before the KvK included                                                                                   |
 | So far / latest reading   | ここまで / 最新の読み取り | `ledger.soFar*`, `killsRange.ahead`, `members.joinedSoFar`, `members.leftSoFar`, `members.latestUnknown` — an event with no End yet; its figures read to the latest reading            |
 | Fighting in the mud       | Fighting in the mud       | `kvkMud.title` — the players' own game term, kept in English in every language; `kvkMud.lead`, `kvkMud.row*` use "in the mud" as is                                                    |
+| Changed alliance          | 同盟移動                  | `ledger.killsSwitched` — a mark after a member's name in a Kills list when they moved to another alliance between the two readings; 移動 as in `flow.title`                            |
 
 - Might, Kills, Members and Level: the word in "Game terms (from the game)" below, also inside labels (`± Might`); English where that section has none. Never coin one (D52).
 - Counts read `Label: {n}` so no plural forms are needed.

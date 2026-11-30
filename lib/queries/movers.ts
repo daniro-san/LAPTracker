@@ -12,7 +12,7 @@ import {
   type RankMoverInput,
 } from "../compute";
 import type { Db } from "../db";
-import type { KillsResult } from "../kills";
+import { ownMembers, topOf, type KillsResult, type OwnList, type Place } from "../kills";
 import { topAllianceGains } from "../kills-shown";
 import type { Standing } from "../live";
 import { allianceSnapshots, memberSnapshots } from "../schema";
@@ -290,4 +290,63 @@ export async function memberMoversSoFar(
     .filter((m) => unionId === undefined || m.unionId === unionId)
     .sort((x, y) => x.uid - y.uid);
   return moverLists(listed, MEMBER_MOVERS);
+}
+
+/** One member of D173's Kills list: their known gain and place, and whether they changed alliance between the
+ * two readings (a personal gain that no alliance total counts). */
+export interface MemberKills {
+  row: MemberMover;
+  place: Place;
+  rank: number;
+  delta: number;
+  base: null;
+  switched: boolean;
+}
+
+/**
+ * D173 (`D173_FIGURES_ON`): Biggest changes' member Kills list from one result, by place (`topOf`): across the
+ * server, or `unionId`'s own list (`ownMembers`), whose places are among the people `covers` names. No places,
+ * so no list, when the readings can't be compared. Each row's alliance is the one listing them at the later
+ * reading.
+ */
+export function memberKills(
+  result: KillsResult | null,
+  unionId?: number,
+): { killsGains: MemberKills[]; covers: OwnList["covers"] } {
+  const own = result && unionId !== undefined ? ownMembers(result, unionId) : null;
+  const tags = new Map(result?.alliances.map((a) => [a.unionId, a.tag]));
+  const killsGains = topOf(own?.members ?? result?.members ?? [], MEMBER_MOVERS).flatMap((m) => {
+    const home = unionId ?? m.to[0] ?? m.from[0];
+    if (!m.place || m.gain === null || home === undefined) return [];
+    return [
+      {
+        row: {
+          uid: m.uid,
+          name: m.name,
+          unionId: home,
+          tag: tags.get(home) ?? null,
+          before: null,
+          after: null,
+        },
+        place: m.place,
+        rank: m.place[0],
+        delta: m.gain,
+        base: null,
+        switched: m.status === "switched",
+      },
+    ];
+  });
+  const covers = own ? own.covers : result?.comparable ? "to_list" : null;
+  return { killsGains, covers };
+}
+
+/** The member lists with D173's Kills list (`memberKills`); undefined `gains` keeps them as they are. */
+export function withMemberKills(
+  lists: MoverLists<MemberMover> | null,
+  gains: KillsResult | null | undefined,
+  unionId?: number,
+): MoverLists<MemberMover> | null {
+  if (gains === undefined) return lists;
+  const { killsGains } = memberKills(gains, unionId);
+  return { mightGains: lists?.mightGains ?? [], mightLosses: lists?.mightLosses ?? [], killsGains };
 }

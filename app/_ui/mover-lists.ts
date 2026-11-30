@@ -35,6 +35,8 @@ export interface MoverItem {
   mark: boolean;
   /** So far only: the time of a figure older than the newest reading. */
   at?: string | null;
+  /** D173's member Kills list: the two readings list them in different alliances. */
+  switched?: boolean;
 }
 
 export type MoverKey = keyof AllianceMoverLists;
@@ -45,6 +47,8 @@ export interface MoverScope {
   title: string | null;
   /** The Rank lists exist for alliances only. */
   lists: Partial<Record<MoverKey, MoverItem[]>>;
+  /** A line under one list: who D173's places are among. */
+  notes?: Partial<Record<MoverKey, string>>;
 }
 
 /** The Movers section's anchor: the event page's "Grandma noticed ↓" jump link points here. */
@@ -63,7 +67,7 @@ export type MoverTab = (typeof MOVER_TABS)[number]["key"];
 const listKeys = ["mightGains", "mightLosses", "killsGains"] as const;
 
 /** A list's row, with D173's kills place when it has one (`KillsTop`). */
-type ListRow<R> = MoverLists<R>["mightGains"][number] & { place?: Place };
+type ListRow<R> = MoverLists<R>["mightGains"][number] & { place?: Place; switched?: boolean };
 
 function lists<R>(lists: MoverLists<R> | null, item: (m: ListRow<R>) => MoverItem) {
   return Object.fromEntries(listKeys.map((k) => [k, (lists?.[k] ?? []).map(item)]));
@@ -127,18 +131,23 @@ export function allianceScope(
   };
 }
 
+/** `notes`: a line under a list (`MoverScope.notes`). D173's Kills rows show their place, a range such as `1–2`,
+ * and whether the member changed alliance. */
 export function memberScope(
   movers: MoverLists<MemberMover> | null,
   title: string | null,
   older?: OlderTime,
-) {
+  notes?: MoverScope["notes"],
+): MoverScope {
   return {
     key: "members",
     title,
+    ...(notes && { notes }),
     lists: lists(movers, (m) => ({
       key: String(m.row.uid),
       href: `/players/${m.row.uid}`,
-      rank: { n: m.rank },
+      rank: { n: m.place ? placeText(m.place) : m.rank },
+      ...(m.switched && { switched: true }),
       label: m.row.name,
       tag: m.row.tag,
       delta: m.delta,

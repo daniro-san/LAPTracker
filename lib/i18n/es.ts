@@ -67,6 +67,8 @@ export const es = {
     names: "Nombres",
     alliances: "Alianzas",
     movers: "Lo que más cambió en este evento",
+    killsBothLists: "Los lugares incluyen solo a Members de esta alianza en las dos lecturas.",
+    killsSwitched: "cambió de alianza",
     progressMight: "Tú: {change} desde {date}.",
     progressMightToDaily: "Tú: {change} desde {date}, hasta la última actualización diaria.",
     progressMedian: "Miembro típico de {tag}: {percent}.",

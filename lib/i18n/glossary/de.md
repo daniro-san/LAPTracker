@@ -202,6 +202,8 @@ Words already used in `lib/i18n/de.ts`. Reuse them so the pages stay consistent;
 | Fighting in the mud                     | Fighting in the mud (kept)             | `kvkMud.title` — the players' own game term; "in the mud" stays English in every string                                                                                     |
 | fight readings                          | Kampfmessungen                         | `kvkMud.row`, `kvkMud.rowUnknown`, `kvkMud.lead` — readings with at least one member in the mud                                                                             |
 | place (a tile a member's city stood on) | Ort                                    | `kvkMud.lead`, `kvkMud.noPlaces` — a stored place, not a score; it does not show where a kill happened                                                                      |
+| changed alliance (a member's move)      | Allianz gewechselt                     | `ledger.killsSwitched` — a member listed in another alliance at the other reading; same as `flow.totals`                                                                    |
+| places (a ranked list's positions)      | Ränge                                  | `ledger.killsBothLists` — the positions in a Kills list, the same word as Rang                                                                                              |
 
 - Might, Kills, Members and Level: the word in "Game terms (from the game)" below, also inside labels (`± Might`); English where that section has none. Never coin one (D52).
 - Counts read `Label: {n}` so no plural forms are needed.

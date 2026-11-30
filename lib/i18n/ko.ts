@@ -68,6 +68,8 @@ export const ko = {
     names: "이름",
     alliances: "연맹",
     movers: "이번 이벤트의 가장 큰 변화",
+    killsBothLists: "순위에는 두 읽기 모두 이 연맹에 있던 멤버만 들어가요.",
+    killsSwitched: "연맹 이동",
     progressMight: "내 변화: {date} 이후 {change}.",
     progressMightToDaily: "내 변화: {date} 이후 {change}, 마지막 일일 업데이트까지.",
     progressMedian: "{tag} 전형적인 멤버: {percent}.",

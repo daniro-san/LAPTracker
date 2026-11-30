@@ -16,7 +16,7 @@ import {
 } from "./events";
 import { eventMatchup } from "./kvk";
 import { readingKey } from "./live";
-import { allianceMovers, memberMovers, memberMoversSoFar } from "./movers";
+import { allianceMovers, memberMovers, memberMoversSoFar, withMemberKills } from "./movers";
 import { allianceNames } from "./names";
 import { eventRanks } from "./ranks";
 import { rosterChanges, type RosterChange } from "./rosters";
@@ -223,7 +223,7 @@ export async function getEventPage(
   const changeFrom = before && windowedStartRows(before.alliances, detail.between ?? []);
   const movers = {
     alliances: endAllianceMovers(changeFrom, after, ranks, ownGains),
-    members,
+    members: withMemberKills(members, ownGains),
   };
   const coverage = endCoverage(changeFrom, after, read.expected);
   const names = new Map(read.names);

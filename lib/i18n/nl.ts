@@ -67,6 +67,8 @@ export const nl = {
     names: "Namen",
     alliances: "Allianties",
     movers: "Grootste veranderingen in dit event",
+    killsBothLists: "Plaatsen tellen alleen leden die bij beide metingen in deze alliantie zaten.",
+    killsSwitched: "alliantie gewisseld",
     progressMight: "Jij: {change} sinds {date}.",
     progressMightToDaily: "Jij: {change} sinds {date}, tot de laatste dagelijkse meting.",
     progressMedian: "Typisch lid van {tag}: {percent}.",
