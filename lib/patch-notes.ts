@@ -255,6 +255,19 @@ export const ownerTodo: OwnerTodo[] = [
 
 export const patchNotes: PatchNote[] = [
   {
+    version: "v5.75.0",
+    date: "2026-11-30",
+    title:
+      "Player data dated by when it was true, where we fought, a member's places, and the kills check",
+    changes: [
+      "Player reads are dated by when their data was true, not when we read them. The tracker's player profile is often about a day old, while its map is about two hours old. Raid prep, shields, the member card, recruit checks, language, usual hours and squads now each use their own clock.",
+      "KvK debrief: officers can set on /admin whether we attacked or defended and on which server. The debrief shows it. The KvK kills shortcut now follows the official clock, 12:00 to 16:00 ST, and ends at the End when it comes earlier.",
+      "Desk KvK map: tap a member to see their last known places across the KvK, with the server and the time of each one. A failed reading says so instead of looking like the member was away.",
+      "The new kills rule (members in both rosters only) now covers more pages behind its switch, which is still off. A one-off check in production compares it with an independent calculation on stored events before the switch is turned on.",
+    ],
+    prs: [1021, 1022, 1025, 1027, 1028],
+  },
+  {
     version: "v5.74.0",
     date: "2026-11-30",
     title: "Trusted KvK figures, the desk's KvK map, Fighting in the mud and public navigation",
