@@ -55,4 +55,27 @@ describe("a member's own week (D142)", () => {
     const marks = await ownMarks(db, ws, 101, SATURDAY);
     expect(marks.map((m) => [m.day, m.minute])).toEqual([[SATURDAY, 1080]]);
   });
+
+  it("finds the member on a caravan's standby as a seat with no seat kind (issue 1059)", async () => {
+    const [caravan] = await db
+      .insert(calendarEntries)
+      .values({ workspaceId: ws, kind: "caravan", day: "2026-11-03", minute: 840 })
+      .returning({ id: calendarEntries.id });
+    await db.insert(calendarOccurrences).values({
+      workspaceId: ws,
+      entryId: caravan?.id ?? 0,
+      week: WEEK,
+      coachUid: 102,
+      coachName: "Bea",
+      secondKind: "vip",
+      secondUid: 103,
+      secondName: "Cy",
+      standby: [{ uid: 101, name: "Ana" }],
+    });
+    const seat = async (uid: number) =>
+      (await ownSeats(db, ws, uid, WEEK)).map((s) => [s.coach, s.second]);
+    expect(await seat(101)).toEqual([[false, null]]);
+    expect(await seat(103)).toEqual([[false, "vip"]]);
+    expect(await seat(104)).toEqual([]);
+  });
 });

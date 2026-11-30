@@ -4,21 +4,16 @@
 // Names in one row (each 44 px) over the map, the other layers and the filters under it, the list to choose from in a tapped group, and a member's sheet: what
 // a place and a time are, in it too, since it covers the note on a phone, their facts, their timeline (read when the sheet opens, for that member only) and
 // the member card's link. Find also moves the readout to its member, and says why one has no marker. Nothing
-// is hover-only; every word comes from the server.
-import { createContext, use, useEffect, useEffectEvent, useState, type Dispatch } from "react";
+// is hover-only; every word comes from the server. The timeline itself is KvkMapTimeline.tsx.
+import { useState, type Dispatch } from "react";
 
 import { useReadoutGo } from "@/app/_ui/charts/Readout";
 import { chip } from "@/lib/brand/components/controls";
 import { Sheet, type SheetWords } from "@/lib/brand/components/Sheet";
+import type { MudWords } from "@/lib/kvk-mud";
 import { fill } from "@/lib/words";
 
-import {
-  askTimeline,
-  type Notice,
-  type TimelineAnswer,
-  type TimelineData,
-  type TimelineOf,
-} from "./kvk-map-live";
+import type { Notice } from "./kvk-map-live";
 import {
   canZoomIn,
   everyone,
@@ -32,7 +27,7 @@ import {
   type SceneState,
   type Shield,
 } from "./kvk-map-view";
-import { TimelineTable } from "./KvkMapTimeline";
+import { MemberTimeline } from "./KvkMapTimeline";
 
 export const BUTTON_LOOK =
   "tint-button inline-flex min-h-11 min-w-11 items-center justify-center text-body-sm font-semibold disabled:opacity-40";
@@ -60,8 +55,14 @@ export interface SceneWords {
   /** The true-scale plot's line under it for the castle's X and Y marks, and how to zoom. */
   castleTicks: string;
   zoomHint: string;
-  /** The true-scale plot's own legend rows: a place's footprint, the castle's square, the grey beyond the grid. */
-  legend: { footprint: string; castleSquare: string; beyond: string };
+  /** The true-scale plot's own legend rows: a place's footprint, the castle's square, the grey beyond the
+   * grid, a member's trail and an older place (issue 1044). */
+  legend: Record<"footprint" | "castleSquare" | "beyond" | "trail" | "ghost", string>;
+  /** The true-scale plot's older place (issue 1044): its line, its tag on the plot, how to hide it, how a
+   * place is written and the line that says a place can be tapped. */
+  ghost: Record<"label" | "tag" | "hide" | "place" | "tap", string>;
+  /** A place's distance from the mud, in words. */
+  mud: MudWords;
   locale: string;
   layers: Record<keyof Layers, string>;
   filters: string;
@@ -273,93 +274,6 @@ export function Filters({ data, words, state, dispatch }: Props) {
       {data.shields &&
         group(words.shieldHead, "shield", ["on", "not_seen", "unknown"], words.shields)}
     </details>
-  );
-}
-
-/** Where a timeline comes from: the card's own readings, and its check for when they changed. */
-export interface TimelineSource extends TimelineOf {
-  check: () => void;
-  checking: boolean;
-}
-export const TimelineContext = createContext<TimelineSource>({
-  url: "",
-  event: 0,
-  version: "",
-  check: () => undefined,
-  checking: false,
-});
-
-/** The rows, or what is said over the room the old ones keep. */
-function TimelineView(props: {
-  words: SceneWords["timeline"];
-  data: TimelineData | null;
-  shown: boolean;
-  loading: boolean;
-  failed: boolean;
-  onRetry: () => void;
-}) {
-  const { words, data, shown, loading, failed, onRetry } = props;
-  return (
-    <div className="grid">
-      {!shown && (
-        <p
-          role="status"
-          className="sticky top-20 col-start-1 row-start-1 mt-1 self-start text-body-sm"
-        >
-          {loading ? words.loading : words.failed}{" "}
-          {failed && (
-            <button
-              type="button"
-              className="tint-button inline-flex min-h-11 items-center px-2 font-semibold underline"
-              onClick={onRetry}
-            >
-              {words.retry}
-            </button>
-          )}
-        </p>
-      )}
-      {data && (
-        <div className={`col-start-1 row-start-1 ${shown ? "" : "invisible"}`}>
-          <TimelineTable data={data} words={words} />
-        </div>
-      )}
-    </div>
-  );
-}
-
-/** The newest answer, and the newest data, which only keeps its room while other data is asked for. */
-type Timeline = { key: string; answer: TimelineAnswer; data: TimelineData | null };
-
-const isData = (answer: TimelineAnswer | undefined): answer is TimelineData =>
-  typeof answer === "object" && answer !== null;
-
-/** The member's timeline: asked for when the sheet opens, and again when the card's readings change. An
- * answer from other readings is never shown: the card checks, and the timeline is then asked for again.
- * Until it comes, the old rows are hidden but keep their height, so the sheet does not scroll by itself;
- * Try again stays too, so it keeps the focus. */
-function MemberTimeline({ words, uid }: Pick<Props, "words"> & { uid: number }) {
-  const { url, event, version, check, checking } = use(TimelineContext);
-  const [tries, setTries] = useState(0);
-  const [got, setGot] = useState<Timeline | null>(null);
-  const key = [event, uid, version, tries].join("|");
-  const take = useEffectEvent((answer: TimelineAnswer) => {
-    setGot((was) => ({ key, answer, data: isData(answer) ? answer : (was?.data ?? null) }));
-    if (answer === "changed") check();
-  });
-  useEffect(
-    () => askTimeline({ url, event, version }, uid, (answer) => take(answer)),
-    [url, event, version, uid, key],
-  );
-  const loading = got?.key !== key || (got.answer === "changed" && checking);
-  const data = got?.data ?? null;
-  const shown = !loading && isData(got?.answer);
-  const failed = got !== null && !isData(got.answer);
-  return (
-    <TimelineView
-      {...{ data, shown, loading, failed }}
-      words={words.timeline}
-      onRetry={() => setTries(tries + 1)}
-    />
   );
 }
 

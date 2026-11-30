@@ -13,7 +13,7 @@ const discord =
     if (url.endsWith("/users/@me"))
       return Response.json({
         id: "200000000000000001",
-        username: "kasoar_77",
+        username: "tavish_77",
         global_name: globalName,
       });
     return Response.json({ nick, roles: [] });
@@ -32,8 +32,8 @@ const nameFrom = async (globalName: string | null, nick: string | null) => {
 
 describe("the officer's name at sign-in (issue 334)", () => {
   it("is the server nickname, else the global display name, else the username", async () => {
-    expect(await nameFrom("Kasoar", "Kasoar•Thorne")).toBe("Kasoar•Thorne");
-    expect(await nameFrom("Kasoar", null)).toBe("Kasoar");
-    expect(await nameFrom(null, null)).toBe("kasoar_77");
+    expect(await nameFrom("Tavish", "Tavish•Fearne")).toBe("Tavish•Fearne");
+    expect(await nameFrom("Tavish", null)).toBe("Tavish");
+    expect(await nameFrom(null, null)).toBe("tavish_77");
   });
 });

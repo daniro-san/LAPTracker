@@ -20,7 +20,7 @@ beforeEach(async () => {
   await truncateAll(db);
   await saveWorkspace(db, { unionId: OGS, slug: "ogs", discordGuildId: "1", leaderRoleIds: ["2"] });
   await saveWorkspace(db, { unionId: NSE, slug: "nse", discordGuildId: "3", leaderRoleIds: ["4"] });
-  await roster(OGS, "2026-11-15", { 11: "Kasoar•Thorne", 12: "LadyLi" });
+  await roster(OGS, "2026-11-15", { 11: "Tavish•Fearne", 12: "LadySu" });
   await roster(NSE, "2026-11-15", { 21: "Grimm" });
 });
 
@@ -56,7 +56,7 @@ async function signedIn(slug: string, discordName: string): Promise<WorkspaceAcc
 
 describe("the officer's display name (issue 334)", () => {
   it("is trimmed and must have 1 to 32 characters", () => {
-    expect(cleanName("  Kasoar  ")).toBe("Kasoar");
+    expect(cleanName("  Tavish  ")).toBe("Tavish");
     expect(cleanName("   ")).toBeNull();
     expect(cleanName("a".repeat(32))).toBe("a".repeat(32));
     expect(cleanName("a".repeat(33))).toBeNull();
@@ -65,35 +65,35 @@ describe("the officer's display name (issue 334)", () => {
   });
 
   it("is what the header shows, and the next sign-in keeps it", async () => {
-    const access = await signedIn("ogs", "Kasoar (Discord)");
+    const access = await signedIn("ogs", "Tavish (Discord)");
     expect(await renameOfficer(db, access, " ")).toBe("invalid_name");
-    await renameOfficer(db, access, "  Kasoar ");
-    const next = await signedIn("ogs", "Kasoar (Discord)");
-    expect(next.user.displayName).toBe("Kasoar");
+    await renameOfficer(db, access, "  Tavish ");
+    const next = await signedIn("ogs", "Tavish (Discord)");
+    expect(next.user.displayName).toBe("Tavish");
   });
 });
 
 describe('"This is me", between two workspaces (D71)', () => {
   it("suggests and links a player of the workspace's own alliance only, and unlinks", async () => {
-    const ogs = await signedIn("ogs", "Kasoar");
+    const ogs = await signedIn("ogs", "Tavish");
     // The nickname is one part of the joined game name: the matcher's one match (D74).
     const view = await profileView(db, ogs);
     // Each candidate carries its rank and might, to tell look-alike names apart.
-    expect(view.suggestions).toEqual([{ uid: 11, name: "Kasoar•Thorne", rank: "R3", might: 1000 }]);
+    expect(view.suggestions).toEqual([{ uid: 11, name: "Tavish•Fearne", rank: "R3", might: 1000 }]);
     // The search's roster is OGs' own: NSE's player is not in it.
     expect(view.roster.map((p) => p.uid)).toEqual([11, 12]);
     // NSE's player is not in OGs' roster.
     expect(await linkPlayer(db, ogs, 21, NOW)).toBe("not_in_alliance");
     expect(await linkPlayer(db, ogs, 11, NOW)).toMatchObject({
-      player: { uid: 11, name: "Kasoar•Thorne" },
+      player: { uid: 11, name: "Tavish•Fearne" },
     });
-    expect((await signedIn("ogs", "Kasoar")).user.playerUid).toBe(11);
+    expect((await signedIn("ogs", "Tavish")).user.playerUid).toBe(11);
     // NSE's officer sees nothing of it.
-    expect((await signedIn("nse", "Kasoar")).user.playerUid).toBeNull();
+    expect((await signedIn("nse", "Tavish")).user.playerUid).toBeNull();
 
-    const unlinked = await unlinkPlayer(db, await signedIn("ogs", "Kasoar"));
+    const unlinked = await unlinkPlayer(db, await signedIn("ogs", "Tavish"));
     expect(unlinked.player).toBeNull();
-    expect((await signedIn("ogs", "Kasoar")).user.playerUid).toBeNull();
+    expect((await signedIn("ogs", "Tavish")).user.playerUid).toBeNull();
   });
 
   it("refuses a player another user of the workspace holds (D142: one user per player)", async () => {

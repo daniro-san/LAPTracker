@@ -60,7 +60,7 @@ async function add(kind: unknown) {
       },
       body: JSON.stringify({
         action: "add",
-        attacker: { name: "Stene", tag: "1b8R" },
+        attacker: { name: "Brune", tag: "7q2K" },
         victimUid: null,
         day: "2026-11-06",
         time: "20:00",
@@ -105,15 +105,15 @@ describe("POST /api/w/[slug]/thefts, action server (D97, amended 2026-11-19)", (
     expect(await add("ops")).toBe(200);
     const server = (attacker: string, value: number | null) =>
       post({ action: "server", attacker, server: value });
-    expect(await server("name:stene", 0)).toBe(400);
+    expect(await server("name:brune", 0)).toBe(400);
     expect(await server("name:nobody", 325)).toBe(404);
-    expect(await server("name:stene", 412)).toBe(200);
-    expect(await server("name:stene", null)).toBe(200);
+    expect(await server("name:brune", 412)).toBe(200);
+    expect(await server("name:brune", null)).toBe(200);
     expect(await db.select({ server: theftAttackers.server }).from(theftAttackers)).toEqual([
       { server: null },
     ]);
     await db.update(thefts).set({ deletedAt: T0 });
-    expect(await server("name:stene", 325)).toBe(404);
+    expect(await server("name:brune", 325)).toBe(404);
   });
 });
 

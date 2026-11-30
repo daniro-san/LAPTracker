@@ -28,8 +28,8 @@ Base: `origin/dev` at 34d75bc. Branch `session/11d-screenshot-reader`. No route,
 - **Result shape.** `parseAllianceDuelRanking` returns a flat array of rows, each carrying `scope` and `day` (`day` is a string the caller chooses, for example the server date), plus `flags` (`order`, `rank`, `gap`, `points`). `parseDonationRanking` rows carry `flags` too. Secret operations entries carry `raw`, the line the player was read from, for the review screen. `name` is `""` and `tag` is `""` when the OCR did not read them; `at` is `null` when the time was not read.
 - **Tags are returned as read.** The OCR reads `OGs` as `0Gs` or `065`. The parser does not repair tags; the alliance is known from context in `My Alliance` lists.
 - **Secret operations.** An entry with no readable sentence under its name comes back with `kind: null` (a person says which it is). Entry type from the sentence under the name: `d.rob` (theft), `aid` (help) in French; the English and Portuguese keywords (`stole`, `helped`, `roubou`, `ajudou`) are built from the French structure and are not checked against the game. Tests for them use invented lines and say so.
-- **Matching.** `matchName` never picks between two members with one key. A part of a joined name (`Kasoar` for `Kasoar•Thorne`, either direction) matches only when one member has it and the part has at least 3 characters. Approximate matches are always `unsure`, never `matched`.
-- **`nameKey` look-alikes.** Cyrillic а в е к м н о р с т у х і ј ѕ and Greek α ε ι κ ν ο ρ τ υ χ map to Latin. Accents are removed, so `Vińs` equals `Vins`. `º` becomes `o` by NFKC (`Baltazaro12º` has the key `baltazaro12o`).
+- **Matching.** `matchName` never picks between two members with one key. A part of a joined name (`Tavish` for `Tavish•Fearne`, either direction) matches only when one member has it and the part has at least 3 characters. Approximate matches are always `unsure`, never `matched`.
+- **`nameKey` look-alikes.** Cyrillic а в е к м н о р с т у х і ј ѕ and Greek α ε ι κ ν ο ρ τ υ χ map to Latin. Accents are removed, so `Pińo` equals `Pino`. `º` becomes `o` by NFKC (`Melchoiro34º` has the key `melchoiro34o`).
 - **Pasted ranking.** The last row is taken as the pinned row only when both ranks are known and break the sequence, or its value is above the row before.
 - **`readScreenshot(image)` has no `kind` argument.** All three screens read best as one block of lines (page segmentation mode 6, the same setting for each), so a `kind` would be an unused parameter.
 
@@ -63,8 +63,8 @@ Base: `origin/dev` at 34d75bc. Branch `session/11d-screenshot-reader`. No route,
 | total | 88/88 | 87/88 | 88/88 | 63 / 12 (12) / 13 | 0 | mean 776 |
 
   - The only wrong number: image 31, row 33, `42,831,997` read for `42,831,971`. The order check cannot see it (it is below the row above).
-  - Of 78 names that belong to a roster member, 63 matched, 12 were unsure with the right member listed, and 3 found nothing. Names that are not in the roster (other alliances' players, thieves, `BeksWiFeY`) gave `none` or an unsure list; none was matched to a member.
-  - Gold, blue and bronze rows (ranks 1 to 3) lose their names: `ny21dvl` was read as `vi` and `Ker`. `Kasoar•Thorne` was read as `KasoarsThorne` (unsure, right member).
+  - Of 78 names that belong to a roster member, 63 matched, 12 were unsure with the right member listed, and 3 found nothing. Names that are not in the roster (other alliances' players, thieves, `TorvaiLeX`) gave `none` or an unsure list; none was matched to a member.
+  - Gold, blue and bronze rows (ranks 1 to 3) lose their names: `bq47mzk` was read as `vi` and `Ker`. `Tavish•Fearne` was read as `TavishsFearne` (unsure, right member).
   - This table is a one-off measurement, run by hand with the truth typed from the pictures; no test repeats it. The tests guard: the parsers on the recorded text of all 12 pictures; the name matcher on the names read from pages 28 and 31 (no name matched to a member it does not belong to, at least ten matched); the real OCR on pages 27, 22 and 53 under `OCR_TEST=1`. Re-run after the review fixes (parsers changed): the same table.
 - **Time and memory.** One worker, English data, 12 pictures: 0.46 to 1.9 s per picture, mean 0.78 s (last run), load average 23 to 36 on 10 cores (other agents). Under the heaviest load of the session a page took up to 27 s and the worker start 8 s. Worker start in the lightest run: 0.14 s. Peak resident memory of the whole process, including `tsx`: 145 to 178 MB. Not measured on Vercel.
 - Phone-size input: images 27, 28 and 22 enlarged to 1170 px wide (synthetic, not real phone screenshots) through `prepare.ts`: 8 of 8, 8 of 8 and 7 of 7 rows.
@@ -77,12 +77,12 @@ Base: `origin/dev` at 34d75bc. Branch `session/11d-screenshot-reader`. No route,
 3. **Only plain PNG is enlarged or reduced.** A JPEG or a 16-bit or interlaced PNG reaches Tesseract unchanged. A PNG with no pixels or over 40 million pixels (before or after resizing) throws `ImageRefusedError`; the route must turn it into a 4xx. A 1170 px JPEG read 8 of 8 rows unchanged; a small JPEG will not. The upload route should limit size and may re-encode.
 4. **The Daily tab.** No screenshot of it exists. `parseAllianceDuelRanking` takes `scope: "daily"` and `day` and tags the rows; its layout is assumed to equal the Weekly tab. Check against a real picture.
 5. **English and Portuguese Secret Operations wording** is unverified (the keywords above). Add a real report in each language before relying on it.
-6. **Tags and medal rows.** Tags come back as the OCR read them (`0Gs`, `065`). The names of ranks 1 to 3 are mostly unreadable; the review screen must make the officer fix them. A thief's name with a misread closing bracket comes back with an empty tag and the tag glued to the name (`dpxjone234`, `ANMcinalice`).
+6. **Tags and medal rows.** Tags come back as the OCR read them (`0Gs`, `065`). The names of ranks 1 to 3 are mostly unreadable; the review screen must make the officer fix them. A thief's name with a misread closing bracket comes back with an empty tag and the tag glued to the name (`qrzlomb567`, `YRTrolabeth`).
 7. **Pinned row, two ways to be wrong.** A pinned row survives when its rank is unread and its points are below the row above. On Alliance Duel pages a real last row whose number was not read is dropped when the pinned row is not read either (its number and tag both lost). No picture in the set shows either.
 8. **`wasm-feature-detect` 1.10.1** (a dependency of `tesseract.js`) was published 2026-11-11, five days before this session. The lockfile pins it. An override to 1.9.0 (2026-08-11) is possible; not done.
 9. **Time of an entry has no year or zone.** `at` is `MM-DD HH:MM` in server time (UTC-2, `SERVER_TZ`). The caller supplies the year from the import date.
 10. **No name candidates query yet.** `matchName` takes `{uid, names[]}` with the current name first and past names after. Building them from `nameHistory` / `sightingsOf` (`lib/queries/players.ts`) and `daily_rosters.member_names` is the UI session's job; no database code was written here.
-11. **Images 55 and 56** (the thief's "Info de Docteur" card) have no parser and are not committed.
+11. **Images 55 and 56** (the thief's "Info de Guérisseur" card) have no parser and are not committed.
 12. **Name keys are recomputed per call; build an index only if a roster grows past a few thousand names.**
 13. **`openScreenshotReader` has a unit test with a mocked worker** (settings refused: the worker is terminated and the error rethrown). Reading with the real worker is covered only under `OCR_TEST=1`.
 14. **`OCR_TEST` threshold.** The opt-in test needs at least 90% of the recorded lines to match, because the WebAssembly core is chosen by CPU features and may differ slightly between machines. It passed with 100% here.
@@ -101,9 +101,11 @@ Plan changes needed: none in `docs/IMPLEMENTATION_PLAN.md`; D74 holds the depend
 - Rows 1 to 3 of an Alliance Duel page almost never have a readable name; expect an officer to pick the member for those.
 - A page has about 7 to 8 rows (about 13 pages cover 101 members); one picture takes 0.4 to 1.1 s on a free core, so a 13-picture import is under about 15 s of OCR plus upload time, if the function gets a CPU of its own.
 - The same members appear on consecutive pages when the list is scrolled partway; the import must de-duplicate by rank or uid. Page 28 shows one member twice (real row and pinned row); the parser already removes the pinned copy.
-- Secret Operations: the thief's tag may be empty. The thief's server comes from the "Info de Docteur" card (images 55 and 56), which has no parser; the issue (#321) can start with an officer typing the server.
+- Secret Operations: the thief's tag may be empty. The thief's server comes from the "Info de Guérisseur" card (images 55 and 56), which has no parser; the issue (#321) can start with an officer typing the server.
 - Alliance Duel points per member per day and per week, and the daily-against-weekly disagreement flag from the owner's comment on #299, are not built; they need the storage design.
 - Decision numbers: D74 is this one; D72 is the end-of-day read (see the 11a handoff); D73 was not seen.
 </adjustments>
 
 https://github.com/daniro-san/LAPTracker/pull/323
+
+**Note 2026-11-30 (fix/779-invented-names):** real player names in this file were replaced with invented ones for privacy (issue 779). Nothing else changed.

@@ -5,7 +5,8 @@
 // requireWorkspace, for the workspace's own alliance. x and y are read here and never leave this module: the
 // debrief's view carries counts only; the map's places at one fight reading (`mudPlacesAt`) carry x and y to
 // the desk map only, as its other places (D163 amendment 2026-11-29b), and so do one member's rows through the
-// event (`memberHistory`, issue 972), each with its server and observed_at. Per reading it also counts the members
+// event (`memberHistory`, issue 972), each with its server and observed_at, and their trail (`trailOf`, issue
+// 1044). Per reading it also counts the members
 // who gained kills in that 15-minute step (D173's known gains, `stepGainers`): outside the mud with a known
 // place, or with no place row there. A fight reading is one where at least one member with data is in the mud; a
 // member's line counts only those. A member who has already left while others are still in the mud counts as
@@ -82,6 +83,20 @@ export function eventSlots(from: Date, to: Date): number[] {
   return slots;
 }
 
+/** Each member's newest row per 15-minute reading, by uid then by the reading's start (epoch ms): the row
+ * that decides the reading. */
+function newestBySlot<T extends PlaceRow>(rows: readonly T[]): Map<number, Map<number, T>> {
+  const newest = new Map<number, Map<number, T>>();
+  for (const r of rows) {
+    const slot = slotOf(r.at, MUD_SLOT_MIN).getTime();
+    const bySlot = newest.get(r.uid) ?? new Map<number, T>();
+    const had = bySlot.get(slot);
+    if (!had || had.at < r.at) bySlot.set(slot, r);
+    newest.set(r.uid, bySlot);
+  }
+  return newest;
+}
+
 /**
  * The counts of `uids` from their history rows: each row inside [from, to) goes to its 15-minute reading,
  * and the newest row per member and reading decides it. Rows of other uids or outside the event are ignored.
@@ -96,16 +111,7 @@ export function kvkMudOf(
   gainers: SlotGainers = new Map(),
 ): KvkMud {
   const slots = eventSlots(from, to);
-  const newest = new Map<number, Map<number, PlaceRow>>();
-  for (const r of rows) {
-    const t = r.at.getTime();
-    if (!uids.has(r.uid) || t < from.getTime() || t >= to.getTime()) continue;
-    const slot = slotOf(r.at, MUD_SLOT_MIN).getTime();
-    const bySlot = newest.get(r.uid) ?? new Map<number, PlaceRow>();
-    const had = bySlot.get(slot);
-    if (!had || had.at.getTime() < t) bySlot.set(slot, r);
-    newest.set(r.uid, bySlot);
-  }
+  const newest = newestBySlot(rows.filter((r) => uids.has(r.uid) && r.at >= from && r.at < to));
   const readings = slots.map((slot): MudReading => {
     const seen = [...newest.values()].flatMap((bySlot) => bySlot.get(slot) ?? []);
     const inMud = seen.filter(inTheMud).length;
@@ -235,6 +241,28 @@ export async function memberHistory(
 ): Promise<ServerPlaceRow[]> {
   const w = await windowOf(db, eventId);
   return w ? onceEach(await historyRows(db, unionId, [uid], w)) : [];
+}
+
+/** One point of a member's trail on the desk map (issue 1044): reading `i` of the event's list, and the place
+ * of the history row that decides that reading. */
+export interface TrailPoint {
+  i: number;
+  x: number;
+  y: number;
+}
+
+/** One member's trail through the event's readings: at each sample, their newest history row in its 15
+ * minutes, as the mud counts decide it; a Start, an End and a sample with no row have no point. `rows` are
+ * one member's, from `memberHistory`. */
+export function trailOf(
+  rows: readonly PlaceRow[],
+  readings: readonly { kind: string; dueAt: Date }[],
+): TrailPoint[] {
+  const bySlot = [...newestBySlot(rows).values()][0];
+  return readings.flatMap(({ kind, dueAt }, i) => {
+    const r = kind === "sample" ? bySlot?.get(dueAt.getTime()) : undefined;
+    return r ? [{ i, x: r.x, y: r.y }] : [];
+  });
 }
 
 /** One server's last known places at a fight reading. `home`: the members' own server, from each read. */

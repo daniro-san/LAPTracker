@@ -3,7 +3,8 @@
 // server (kvk-map-card-data.ts); KvkMapBody draws them round a small client scene (KvkMapScene, D68) and
 // checks for new readings without reloading Insights. The note that says what a place is and is not stays
 // beside the plot. A reading's time is the tracker's own, never the time of a place, and nothing is counted,
-// filtered, ranked or labelled by distance from the castle. The KvK and the reading are in the address
+// filtered or ranked by distance from the castle; at true scale the readout says how far a member's own
+// place is from the mud (issue 1044, D163 amendment 2026-11-30d). The KvK and the reading are in the address
 // (`?mapEvent=&reading=`): a KvK or a reading that is not there says so and no other takes its place. Nobody is
 // selected until someone is chosen (D75); the readout then names them, with ‹ › steps (D158 rule 7 (a)). On
 // a phone the note, the controls and the plot come right under the choices; the rest is under the map.

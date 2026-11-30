@@ -1,6 +1,8 @@
 // Words the KvK map's card and its timeline route share: a time in ST, a reading's short name, a last known
 // place or why there is none, one member's timeline rows, and their last known places with the source, the
-// server and the data's own time of each (issue 972).
+// server and the data's own time of each (issue 972); each place with its time, for the desk map's older
+// place (issue 1044), and the words for a place's distance from the mud.
+import type { MudWords } from "../kvk-mud";
 import { fill } from "../words";
 import { clockIn, dayIn } from "./calendar-time";
 import { calendarDates } from "./calendar-words";
@@ -12,8 +14,23 @@ import type { ServerPlaceRow } from "./kvk-mud";
 /** Reading, kills gained, might change. */
 export type TimelineRow = [string, string, string];
 
-/** A last known place (or "Not seen"), its source with the data's time, and its server. */
-export type PlaceItem = [string, string, string];
+/** A place and the tracker's time of it ("14:07"), as a tap draws it on the desk map (issue 1044). */
+export interface PlaceAt {
+  x: number;
+  y: number;
+  time: string;
+}
+
+/** A last known place (or "Not seen"), its source with the data's time, its server, and the place with its
+ * time when it has both. */
+export type PlaceItem = [string, string, string, PlaceAt | null];
+
+/** "In the mud" and "N tiles from the mud" in the desk's language. */
+export const mudWordsOf = (t: WorkspaceDictionary, language: WorkspaceLanguage): MudWords => ({
+  in: t["insights.map.mud.in"],
+  away: { one: t["insights.map.mud.away.one"], other: t["insights.map.mud.away.other"] },
+  locale: language,
+});
 
 /** "Sat, Nov 21" and "14:00" of `at` in ST. */
 export function whenIn(zone: string, language: WorkspaceLanguage, at: Date) {
@@ -70,20 +87,26 @@ export function placeItems(
   { t, language, zone }: { t: WorkspaceDictionary; language: WorkspaceLanguage; zone: string },
 ): PlaceItem[] {
   const unknown = t["insights.map.mud.unknown"];
+  const time = (at: Date) => whenIn(zone, language, at).time;
+  // An alliance reading's place has the tracker's time only when it sent one (28g).
+  const placeAt = ({ place, readAt }: KvkStep): PlaceAt | null =>
+    typeof place === "string" || !readAt ? null : { ...place, time: time(readAt) };
   const read = steps.map((s) => ({
     at: (s.readAt ?? s.dueAt).getTime(),
     item: [
       notSeenWords(s.place, t),
       fill(t["insights.map.places.alliance"], { reading: readingLabel(s, t, zone) }),
       unknown,
+      placeAt(s),
     ] satisfies PlaceItem,
   }));
   const seen = history.map((r) => ({
     at: r.at.getTime(),
     item: [
       placeWords(r, t),
-      fill(t["insights.map.places.history"], { time: whenIn(zone, language, r.at).time }),
+      fill(t["insights.map.places.history"], { time: time(r.at) }),
       r.sid === null ? unknown : fill(t["insights.map.mud.server"], { sid: r.sid }),
+      { x: r.x, y: r.y, time: time(r.at) },
     ] satisfies PlaceItem,
   }));
   return [...read, ...seen].sort((a, b) => a.at - b.at).map((p) => p.item);

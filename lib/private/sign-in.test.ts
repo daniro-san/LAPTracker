@@ -202,6 +202,25 @@ describe("workspace sign-in (D71)", () => {
     expect(await db.select().from(workspaceSessions)).toEqual([]);
   });
 
+  it("sends a state with no cookie (another browser, issue 1063) to the sign-in page, counting nothing", async () => {
+    const start = await startSignIn(db, deps(), "ogs", ORIGIN, false);
+    const query = new URLSearchParams({ state: cookieValue(start, STATE_COOKIE) ?? "", code: "x" });
+    const step = await finishSignIn(db, deps(), {
+      query,
+      stateCookie: undefined,
+      cookies: jar(undefined),
+      ip: "198.51.100.2",
+      origin: ORIGIN,
+    });
+    expect(step).toMatchObject({
+      kind: "redirect",
+      location: "/w/ogs?e=browser",
+      failure: "browser",
+    });
+    expect(await db.select().from(authAttempts)).toEqual([]);
+    expect(await db.select().from(workspaceSessions)).toEqual([]);
+  });
+
   it("serves a session for 24 hours after its role check; a page asks for a renewal after 23 hours", async () => {
     const { token } = await signIn("ogs", "officer");
     const at = (ms: number) => new Date(T0.getTime() + ms);

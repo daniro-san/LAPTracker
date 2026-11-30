@@ -41,17 +41,18 @@ export function gameWeek(day: string): string[] {
  */
 export type DayValue = number | "none" | null | "later";
 
-/** Per day of `week`, the member's donations (`daily_tech`) in that day's end-of-day read. */
+/** Per day of `week`, the member's donations (`daily_tech`), or another daily field, in that day's end-of-day read. */
 export function weekDonations(
   reads: readonly RosterRead[],
   week: string[],
   uid: number,
+  field: "dailyTech" | "dailyHonor" = "dailyTech",
 ): DayValue[] {
   const newest = reads.at(-1)?.day ?? "";
   return week.map((day) => {
     if (day > newest) return "later";
     const member = reads.find((r) => r.day === day)?.members.find((m) => m.uid === uid);
-    return member ? (member.dailyTech ?? "none") : null;
+    return member ? (member[field] ?? "none") : null;
   });
 }
 

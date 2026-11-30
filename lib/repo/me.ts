@@ -228,8 +228,12 @@ export async function ownTeam(
   return row?.variant ?? null;
 }
 
-/** The member's Alliance Caravan seats in the week starting `week`: the day, its time and the seat. A moved
- * occurrence has its own day and time; otherwise the planned entry's. */
+/** The member's Alliance Caravan seats and standby (issue 1059) in the week starting `week`: the day, its time
+ * and the seat. A moved occurrence has its own day and time; otherwise the planned entry's. */
+/** A standby list (jsonb) that holds `uid`. */
+const onStandby = (standby: typeof calendarOccurrences.standby, uid: number) =>
+  sql<boolean>`${standby} @> ${JSON.stringify([{ uid }])}::jsonb`;
+
 export async function ownSeats(db: Db, workspaceId: number, uid: number, week: string) {
   const o = calendarOccurrences;
   return db
@@ -238,7 +242,7 @@ export async function ownSeats(db: Db, workspaceId: number, uid: number, week: s
       planned: calendarEntries.day,
       minute: sql<number | null>`coalesce(${o.minute}, ${calendarEntries.minute})`,
       coach: sql<boolean>`${o.coachUid} = ${uid}`,
-      second: o.secondKind,
+      second: sql<string | null>`case when ${o.secondUid} = ${uid} then ${o.secondKind} end`,
     })
     .from(o)
     .innerJoin(calendarEntries, eq(calendarEntries.id, o.entryId))
@@ -249,7 +253,7 @@ export async function ownSeats(db: Db, workspaceId: number, uid: number, week: s
         eq(calendarEntries.kind, "caravan"),
         live(calendarEntries),
         eq(o.cancelled, false),
-        or(eq(o.coachUid, uid), eq(o.secondUid, uid)),
+        or(eq(o.coachUid, uid), eq(o.secondUid, uid), onStandby(o.standby, uid)),
       ),
     );
 }

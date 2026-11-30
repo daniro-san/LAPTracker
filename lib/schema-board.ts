@@ -85,3 +85,18 @@ export const thanksTakedowns = pgTable("thanks_takedowns", {
   takenBy: integer("taken_by").references(() => workspaceUsers.id, { onDelete: "set null" }),
   takenAt: tstz("taken_at").notNull(),
 });
+
+/**
+ * The alliance link (D177, issue 1054): one row per workspace once an officer made a link, so one active
+ * link at most. `token_hash` is the sha256 of the link's secret, never the secret; null while the link is
+ * turned off. Making a new link replaces the hash, so the old link stops at once. `rotated_at` is when the
+ * link was last made or turned off, which Alliance settings shows.
+ */
+export const allianceLinks = pgTable("alliance_links", {
+  workspaceId: integer("workspace_id")
+    .primaryKey()
+    .references(() => workspaces.id, { onDelete: "cascade" }),
+  tokenHash: text("token_hash"),
+  rotatedAt: tstz("rotated_at").notNull(),
+  rotatedBy: integer("rotated_by").references(() => workspaceUsers.id, { onDelete: "set null" }),
+});

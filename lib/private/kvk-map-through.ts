@@ -22,6 +22,9 @@ export interface ThroughMember {
   /** Kills gained since Start, and since their previous reading with kills; null when not known. */
   gain: number | null;
   sincePrev: number | null;
+  /** The place is the same as at the reading before this one (issue 1044): it says only that the tracker
+   * returned the same place, never that the member stood still (28f). */
+  repeated: boolean;
 }
 
 /** One member at one reading: the changes are since their previous reading that sent the figure. */
@@ -82,6 +85,10 @@ const placeOf = (m: ReadingMember | undefined, usable: boolean): LastKnownPlace 
   return m.x === null || m.y === null ? "noPlace" : { x: m.x, y: m.y };
 };
 
+/** Both readings stored the same place for the member. */
+const samePlace = (a: ReadingMember | undefined, b: ReadingMember | undefined) =>
+  a?.x != null && a.y != null && a.x === b?.x && a.y === b.y;
+
 const clamped = (n: number | null) => (n === null ? null : Math.max(0, n));
 
 /** The change of one figure at reading `i` since the newest earlier one that sent it. */
@@ -135,6 +142,7 @@ export function throughOf(readings: EventReading[], key: string | null): KvkThro
         uid,
         name,
         place: placeOf(byUid[chosen]?.get(uid), usable),
+        repeated: samePlace(byUid[chosen]?.get(uid), byUid[chosen - 1]?.get(uid)),
         gain: gainAt(uid, chosen),
         sincePrev: clamped(
           changeAt(

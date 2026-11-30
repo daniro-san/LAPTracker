@@ -4,8 +4,8 @@
 import { isolate } from "@/lib/copy";
 import { DUEL_DAYS, type Field, type Kind, type Placed } from "@/lib/private/calendar-model";
 import { addDays, hhmm, mondayOf, weekdayIndex, zonedInstant } from "@/lib/private/calendar-time";
-import { calendarDates, endOf, stOf, titleOf } from "@/lib/private/calendar-words";
-import type { Suggestion } from "@/lib/private/caravan-suggest";
+import { calendarDates, endOf, standbyText, stOf, titleOf } from "@/lib/private/calendar-words";
+import type { CaravanPick, Reason, Suggestion } from "@/lib/private/caravan-suggest";
 import type { WorkspaceDictionary, WorkspaceLanguage } from "@/lib/private/dictionary";
 import type { CalendarKey, CalendarWords } from "@/lib/private/dictionary.calendar";
 import { fill, plural } from "@/lib/words";
@@ -63,6 +63,8 @@ export interface AgendaItem {
   tags: string[];
   coach: Member | null;
   second: Seat | null;
+  /** The caravan's standby members (issue 1059), not seats. */
+  standby: Member[];
   form: FormValues;
 }
 
@@ -89,7 +91,7 @@ export const calendarWords = (t: WorkspaceDictionary): CalendarSheetWords =>
 function rolesLine(p: Placed, t: WorkspaceDictionary): string | null {
   if (p.entry.kind !== "caravan") return null;
   const r = p.row;
-  if (!r?.coachUid && !r?.secondKind) return null;
+  if (!r?.coachUid && !r?.secondKind && !r?.standby.length) return null;
   const seat = (role: string, name: string | null | undefined) =>
     name
       ? fill(t["calendar.roles.who"], { role, name: isolate(name) })
@@ -97,7 +99,8 @@ function rolesLine(p: Placed, t: WorkspaceDictionary): string | null {
   const second = r.secondKind
     ? t[`calendar.role.${r.secondKind}` as CalendarKey]
     : t["calendar.role.second"];
-  return `${seat(t["calendar.role.coach"], r.coachName)} · ${seat(second, r.secondName)}`;
+  const seats = `${seat(t["calendar.role.coach"], r.coachName)} · ${seat(second, r.secondName)}`;
+  return r.standby.length ? `${seats} · ${standbyText(r.standby, t)}` : seats;
 }
 
 function tagsOf(p: Placed, plannedDay: string, { t, language }: CalendarCtx): string[] {
@@ -112,14 +115,18 @@ function tagsOf(p: Placed, plannedDay: string, { t, language }: CalendarCtx): st
   ];
 }
 
-/** The caravan's two seats as picked this week. */
-function seatsOf(r: Placed["row"]): { coach: Member | null; second: Seat | null } {
+/** The caravan's two seats and its standby as picked this week. */
+function seatsOf(r: Placed["row"]): {
+  coach: Member | null;
+  second: Seat | null;
+  standby: Member[];
+} {
   const coach = r?.coachUid && r.coachName ? { uid: r.coachUid, name: r.coachName } : null;
   const second =
     r?.secondKind && r.secondUid && r.secondName
       ? { kind: r.secondKind as Seat["kind"], uid: r.secondUid, name: r.secondName }
       : null;
-  return { coach, second };
+  return { coach, second, standby: (r?.standby ?? []).map((m) => ({ uid: m.uid, name: m.name })) };
 }
 
 function formOf(p: Placed, plannedDay: string, language: WorkspaceLanguage): FormValues {
@@ -295,26 +302,43 @@ export interface SuggestedMember extends Member {
   why: string;
 }
 
-/** "Did daily quests this week · last role 12 days ago", or the role part alone (D75: nothing about inactivity). */
+/** One reason in words; the wait reads "no caravan role yet" or "last role 12 days ago". */
+function reasonText(r: Reason, { t, language }: Pick<CalendarCtx, "t" | "language">): string {
+  if (r.kind !== "wait") return t[REASON_KEYS[r.kind]];
+  if (r.days === null) return t["calendar.suggest.never"];
+  const forms = { one: t["calendar.suggest.last.one"], other: t["calendar.suggest.last.other"] };
+  return fill(plural(r.days, forms, language), { n: r.days });
+}
+
+const REASON_KEYS = {
+  usual: "calendar.suggest.usual",
+  quests: "calendar.suggest.active",
+  tech: "calendar.suggest.tech",
+  coins: "calendar.suggest.coins",
+  lost: "calendar.suggest.lost",
+} as const;
+
+/** "Did daily quests this week · last role 12 days ago": the top one or two reasons, all good news (D75). */
 export function suggestionWords(
   list: readonly Suggestion[],
-  { t, language }: Pick<CalendarCtx, "t" | "language">,
+  ctx: Pick<CalendarCtx, "t" | "language">,
 ): SuggestedMember[] {
   return list.map((s) => {
-    const role =
-      s.lastRoleDays === null
-        ? t["calendar.suggest.never"]
-        : fill(
-            plural(
-              s.lastRoleDays,
-              { one: t["calendar.suggest.last.one"], other: t["calendar.suggest.last.other"] },
-              language,
-            ),
-            { n: s.lastRoleDays },
-          );
-    const why = s.activeThisWeek
-      ? `${t["calendar.suggest.active"]} · ${role}`
-      : role.charAt(0).toLocaleUpperCase(language) + role.slice(1);
-    return { uid: s.uid, name: s.name, why };
+    const why = s.reasons.map((r) => reasonText(r, ctx)).join(" · ");
+    return {
+      uid: s.uid,
+      name: s.name,
+      why: why.charAt(0).toLocaleUpperCase(ctx.language) + why.slice(1),
+    };
   });
 }
+
+/** Each pick's suggestions in words, for the Caravans board. */
+export const caravanSuggestionWords = (
+  picks: Record<CaravanPick, readonly Suggestion[]>,
+  ctx: Pick<CalendarCtx, "t" | "language">,
+): Record<CaravanPick, SuggestedMember[]> => ({
+  coach: suggestionWords(picks.coach, ctx),
+  second: suggestionWords(picks.second, ctx),
+  standby: suggestionWords(picks.standby, ctx),
+});

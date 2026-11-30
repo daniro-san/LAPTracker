@@ -100,17 +100,17 @@ Closes #334 (owner feedback after the first real sign-in on production, approved
 - **Local e2e** against a production build (`pnpm build` + `next start` on :3147).
   - Setup:
     - db:local on 54357, with its bridge on 54358;
-    - the Discord stub on 54397. Its member read returns `nick: "DucktorJones 🦆"`; a second account has no nick and `global_name` "Zed";
+    - the Discord stub on 54397. Its member read returns `nick: "OwltorBrowns 🦆"`; a second account has no nick and `global_name` "Zed";
     - the seed: the OGs and NSE workspaces, OGs' newest roster with the 101 uids and names of the scrubbed fixture, and an NSE roster with one player;
     - playwright-core with system Chrome.
   - No upstream call, no real Discord call, no `/api/quota`.
   - **45 of 49 checks passed.** The 4 that failed were one existing problem: in PT, the header's "Sair" was 39.75 px wide. It is fixed in the follow-up, and the follow-up e2e below passes.
   - Passed:
-    - the header shows "Signed in as DucktorJones 🦆"; `display_name` holds the nick;
+    - the header shows "Signed in as OwltorBrowns 🦆"; `display_name` holds the nick;
     - the account without a nick shows "Zed";
     - the help button holds the drawn mark and no text, and is 44 × 44. It opens the "How this works" sheet; Replay starts at "1 of 3";
     - "This is me":
-      - it suggests exactly DucktorJones (the emoji is ignored by `nameKey`);
+      - it suggests exactly OwltorBrowns (the emoji is ignored by `nameKey`);
       - "That's me" stores uid 340357857605, Remove the link clears it, and it links again;
       - the sheet opens with focus on its title;
     - the name:
@@ -142,14 +142,14 @@ Closes #334 (owner feedback after the first real sign-in on production, approved
   - Every header control is at least 44 px at 360 and 1280, light and dark, in EN, PT and FR. PT "Sair" is 44 × 44.
   - The search, as Zed (no nickname, no suggestion):
     - the sheet says "Search for your name below." (worded "We couldn't find a player with a name like yours. Search for your name below." since the review);
-    - "LADYLI" finds LadyLi-rosan, and "vins" finds Vińs;
+    - "LADYSU" finds LadySu-moore, and "pino" finds Pińo;
     - "nseonly" (NSE's player) shows the no-match line;
     - "e" shows 6 rows;
-    - "Vińs · That's me" stores uid 341057265989;
+    - "Pińo · That's me" stores uid 341057265989;
     - the route still refuses NSE's player with 400 `not_in_alliance`;
-    - the PT label "Procurar na aliança" finds Vińs.
+    - the PT label "Procurar na aliança" finds Pińo.
 - **Review e2e (PR #341, items 3–7)**, on a rebuilt production build. The seed's `raw_json` has `rank_code` and `rank_label` only. **36 of 36 checks passed**:
-  - The header stays two rows with "DucktorJones 🦆" in EN, PT and FR at 360 px:
+  - The header stays two rows with "OwltorBrowns 🦆" in EN, PT and FR at 360 px:
     - the name and Sign out share one row, and the account line is 49 px tall;
     - the name truncates;
     - no sideways scroll. The first run caught FR scrolling sideways by 29 px, which the account line's `min-w-0` fixed.
@@ -160,11 +160,11 @@ Closes #334 (owner feedback after the first real sign-in on production, approved
     - the header text under it is 4.59:1, computed from the page's computed colours;
     - light is 6.49:1.
   - "This is me":
-    - DucktorJones's candidate reads "R4 · God of War · Might 52.8M";
+    - OwltorBrowns's candidate reads "R4 · God of War · Might 52.8M";
     - the search is shown next to a suggestion;
     - the undo line is shown;
     - linking shows "This isn't me", and tapping it unlinks;
-    - Zed sees the new no-match words; "lady" finds "LadyLi-rosan · R5 · Might 49.9M"; a no-hit search shows the new words;
+    - Zed sees the new no-match words; "lady" finds "LadySu-moore · R5 · Might 49.9M"; a no-hit search shows the new words;
     - no "newest read" in the sheet.
 - **Screenshots** (not committed) in `/private/tmp/claude-502/-Users-danilordasilva-orca-workspaces-LAPTracker-unicornfish/147759e3-1cdb-4ccd-b74a-1001498a1e18/scratchpad/11n-shots/`:
   - `home-{360,1280}-{light,dark}-{en,pt-BR}.png`;
@@ -209,3 +209,5 @@ Plan changes needed: none.
 </adjustments>
 
 https://github.com/daniro-san/LAPTracker/pull/341
+
+**Note 2026-11-30 (fix/779-invented-names):** real player names in this file were replaced with invented ones for privacy (issue 779). Nothing else changed.

@@ -124,6 +124,7 @@ describe("the full upstream answers (D170)", () => {
       // Written by officers or members, or read from their screenshots; a fact can be the tracker's one might number.
       "calendar_entries.edits",
       "calendar_occurrences.edits",
+      "calendar_occurrences.standby",
       "garrison_plans.enemy_history",
       "garrison_plans.pairs",
       "kvk_plans.roles",

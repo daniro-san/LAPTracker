@@ -2,6 +2,7 @@
 // calls and thefts, imports, and the key and data requests. Invented names and values only.
 import type { Db } from "./db";
 import { memberFollowUps, rollCallMarks, rollCallResults, rollCalls, rollCallTeam } from "./schema";
+import { allianceLinks } from "./schema-board";
 import {
   joinRequests,
   postRuns,
@@ -184,6 +185,13 @@ export async function seedImports(db: Db, ws: number) {
     differ: 0,
     savedAt: SEED_AT,
   });
+}
+
+/** The alliance link's hash (D177): never downloaded, deleted with the workspace. */
+export async function seedAllianceLink(db: Db, ws: number, officer: number) {
+  await db
+    .insert(allianceLinks)
+    .values({ workspaceId: ws, tokenHash: `hash-${ws}`, rotatedAt: SEED_AT, rotatedBy: officer });
 }
 
 /** The squads read on the workspace's key, the key itself (sealed: a marker) and the data requests. */

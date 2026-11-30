@@ -1,7 +1,7 @@
-// The e2e suite's ports, database and server environment (issue 477). Every value is a placeholder: Discord's
-// API and PostHog point at 127.0.0.1:9, where nothing answers; the tracker, Groq and the filler workspaces'
-// notice webhooks reach the stub (e2e/stub-server.mjs), which answers only a workspace key's test, Translate
-// and a webhook post; the notification webhooks and push are left unset. Every key of .env.example the app
+// The e2e suite's ports, database and server environment (issue 477). Every value is a placeholder: PostHog
+// points at 127.0.0.1:9, where nothing answers; the tracker, Groq, Discord's API and the filler workspaces'
+// notice webhooks reach the stub (e2e/stub-server.mjs), which answers only a workspace key's test, Translate,
+// a webhook post and Discord's sign-in (issue 1063); the notification webhooks and push are left unset. Every key of .env.example the app
 // reads is set here, empty when unused, because Next does not let .env.local override a variable already set.
 import { FILLERS } from "./fixtures/seed-people";
 
@@ -47,7 +47,8 @@ export const SERVER_ENV: Record<string, string> = {
   LAP_API_KEY: "lap_e2e-placeholder",
   LAP_API_BASE_URL: `${STUB_URL}/v1`,
   LAP_SITE_BASE_URL: `${NOWHERE}/api`,
-  DISCORD_API_BASE_URL: `${NOWHERE}/discord`,
+  // The stub answers the sign-in's token exchange and reads (issue 1063); every other Discord call fails as before.
+  DISCORD_API_BASE_URL: `${STUB_URL}/discord`,
   POSTHOG_API_BASE_URL: `${NOWHERE}/posthog`,
   DATABASE_URL,
   DATABASE_URL_UNPOOLED: "",
@@ -68,8 +69,10 @@ export const SERVER_ENV: Record<string, string> = {
   NOTIFY_WEBHOOK_PUBLIC: "",
   NOTIFY_WEBHOOK_ADMIN: "",
   NOTIFY_ADMIN_MENTION: "",
-  DISCORD_CLIENT_ID: "",
-  DISCORD_CLIENT_SECRET: "",
+  // Sign-in through Discord is set up, so the invite's sign-in runs against the stub (issue 1063). No bot token:
+  // the desk's bot features stay off as before.
+  DISCORD_CLIENT_ID: "700000000000000900",
+  DISCORD_CLIENT_SECRET: "e2e-placeholder-client-secret",
   DISCORD_PUBLIC_KEY: "",
   DISCORD_BOT_TOKEN: "",
   VERCEL_ENV: "",

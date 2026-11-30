@@ -2,12 +2,13 @@
 // nothing: `listModel` is the KvK and reading pickers and the next check (no member), `openModel` the whole
 // card. The page renders the first one; the open card asks its route for either (KvkMapBody).
 import { CASTLE } from "@/config/kvk-map";
+import { mudWords } from "@/lib/kvk-mud";
 import type { WorkspaceDictionary, WorkspaceLanguage } from "@/lib/private/dictionary";
 import { levelHref, type InsightsLevels } from "@/lib/private/insights-days-words";
 import { compact, whole } from "@/lib/private/insights-format";
 import type { KvkMapAbsent, KvkMapDot, KvkMapList, KvkMapView } from "@/lib/private/kvk-map";
 import { stateOf, versionOf, type Unplaced } from "@/lib/private/kvk-map-through";
-import { readingLabel, whenIn } from "@/lib/private/kvk-map-words";
+import { mudWordsOf, readingLabel, whenIn } from "@/lib/private/kvk-map-words";
 import { fill, plural } from "@/lib/words";
 
 import {
@@ -57,8 +58,18 @@ export interface ListModel {
 }
 
 export interface LegendRow {
-  /** footprint, castleSquare and beyond: the true-scale plot's rows (issue 928, flag `kvk-map-a2`). */
-  mark: "castle" | "group" | "shield" | "footprint" | "castleSquare" | "beyond" | null;
+  /** footprint, castleSquare, beyond, trail and ghost: the true-scale plot's rows (issues 928 and 1044, flag
+   * `kvk-map-a2`). */
+  mark:
+    | "castle"
+    | "group"
+    | "shield"
+    | "footprint"
+    | "castleSquare"
+    | "beyond"
+    | "trail"
+    | "ghost"
+    | null;
   label: string;
   count: string | null;
 }
@@ -90,7 +101,7 @@ export interface CardModel extends Omit<MissingModel, "kind"> {
   based: string;
   above: string[];
   below: string[];
-  items: { id: number; label: string; line: string }[];
+  items: { id: number; label: string; line: string; mudLine?: string }[];
   scene: SceneData;
   words: SceneWords;
   /** `why` stays the same while its title's count changes. */
@@ -156,22 +167,28 @@ function killsWords(m: KvkMapDot | KvkMapAbsent, { map, t, language }: Ctx): str
   return [band, ...line(gain, "sinceStart"), ...line(sincePrevOf(m), "sincePrev")];
 }
 
-/** The readout's line per member, in name order, then those with no marker: place or why, kills, shield. */
+/** The readout's line per member, in name order, then those with no marker: place or why, kills, shield.
+ * `mudLine` is the true-scale map's (issue 1044, flag `kvk-map-a2`): beside the place, its distance from the
+ * mud and whether it repeats the reading before; null with no place. */
 export function itemsOf(ctx: Ctx) {
-  const { map, t } = ctx;
-  return [...map.dots, ...map.absent].map((m) => ({
-    id: m.uid,
-    label: m.name,
-    line: [
-      "why" in m
-        ? t[`insights.map.why.${m.why}`]
-        : fill(t["insights.map.lastPlace"], { x: m.x, y: m.y }),
-      ...killsWords(m, ctx),
-      "why" in m ? null : shieldLine(m, ctx),
-    ]
-      .filter((part) => part !== null)
-      .join(" · "),
-  }));
+  const { map, t, language } = ctx;
+  const join = (parts: (string | null)[]) => parts.filter((part) => part !== null).join(" · ");
+  return [...map.dots, ...map.absent].map((m) => {
+    const rest = [...killsWords(m, ctx), "why" in m ? null : shieldLine(m, ctx)];
+    if ("why" in m)
+      return { id: m.uid, label: m.name, line: join([t[`insights.map.why.${m.why}`], ...rest]) };
+    const place = fill(t["insights.map.lastPlace"], { x: m.x, y: m.y });
+    const near = [
+      mudWords(m, mudWordsOf(t, language)),
+      m.repeated ? t["insights.map.samePlace"] : null,
+    ];
+    return {
+      id: m.uid,
+      label: m.name,
+      line: join([place, ...rest]),
+      mudLine: join([place, ...near, ...rest]),
+    };
+  });
 }
 
 const said = (lines: (string | null)[]) => lines.filter((line) => line !== null);

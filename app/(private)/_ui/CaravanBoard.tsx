@@ -1,14 +1,16 @@
 "use client";
 
 // The week's Alliance Caravans and their picks (issue 300): one Coachman, plus a VIP or a Guardian, never
-// both (owner, 2026-11-16). Members come from the alliance's newest roster, found by typing part of a name.
-// The picker suggests up to three members first (issue 354); the full list is in name order. Removing a
-// pick asks first.
+// both (owner, 2026-11-16), and up to two standby ready to step in for a seat (issue 1059). Members come
+// from the alliance's newest roster, found by typing part of a name. The picker suggests members first
+// (issues 354, 1059); the full list is in name order. Removing a pick asks first.
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { buttonClass } from "@/lib/brand/components/Button";
 import { isolate } from "@/lib/copy";
+import type { CaravanPick } from "@/lib/private/caravan-suggest";
+import { STANDBY } from "@/lib/private/caravan-suggest";
 import { fill } from "@/lib/words";
 
 import type { AgendaItem, CalendarSheetWords, Member, SuggestedMember } from "./calendar-data";
@@ -20,7 +22,8 @@ import { RefusalLine } from "./SignedOut";
 import { Times } from "./YourTime";
 
 type SeatKind = "vip" | "guardian";
-type Field = "coach" | "second";
+type Field = CaravanPick;
+type Picking = { item: AgendaItem; field: Field; kind: SeatKind; slot: number };
 type Note = { key: string; error?: string; stale?: Stale[]; retry?: () => void };
 
 /** A button too small for a full one (DESIGN.md "Workspace components"): the soft drawn frame, plum. */
@@ -138,11 +141,43 @@ function useSeats(slug: string, words: CalendarSheetWords) {
   return { busy, note, save, keep };
 }
 
+/** A standby list as the edit sends it: uids only. */
+const uidsOf = (list: readonly Member[]) => list.map((m) => ({ uid: m.uid }));
+
+/** The caravan's standby rows (issue 1059): ready to step in for a seat, never seated. */
+function StandbyRows(props: {
+  item: AgendaItem;
+  words: CalendarSheetWords;
+  seats: ReturnType<typeof useSeats>;
+  onPick: (slot: number) => void;
+}) {
+  const { item, words, seats } = props;
+  return (
+    <>
+      <h3 className="mt-4 text-body-sm font-semibold">{words["calendar.role.standby"]}</h3>
+      <p className="text-body-sm text-ink/75">{words["calendar.standby.hint"]}</p>
+      {Array.from({ length: STANDBY }, (_, slot) => (
+        <SeatRow
+          key={slot}
+          role={`${words["calendar.role.standby"]} ${slot + 1}`}
+          member={item.standby[slot] ?? null}
+          words={words}
+          busy={seats.busy}
+          onChoose={() => props.onPick(Math.min(slot, item.standby.length))}
+          onRemove={() =>
+            void seats.save(item, "standby", uidsOf(item.standby.filter((_, i) => i !== slot)))
+          }
+        />
+      ))}
+    </>
+  );
+}
+
 function CaravanCard(props: {
   item: AgendaItem;
   words: CalendarSheetWords;
   seats: ReturnType<typeof useSeats>;
-  onPick: (field: Field, kind: SeatKind) => void;
+  onPick: (field: Field, kind: SeatKind, slot?: number) => void;
 }) {
   const { item, words, seats } = props;
   // Shown at once; a seated member moves with it, and a refused move shows the saved kind again.
@@ -193,6 +228,12 @@ function CaravanCard(props: {
         onChoose={() => props.onPick("second", kind)}
         onRemove={() => void seats.save(item, "second", null)}
       />
+      <StandbyRows
+        item={item}
+        words={words}
+        seats={seats}
+        onPick={(slot) => props.onPick("standby", kind, slot)}
+      />
       {note?.error && (
         <RefusalLine text={note.error} className="mt-3 border-l-4 border-seal pl-3 text-body-sm" />
       )}
@@ -209,20 +250,42 @@ function CaravanCard(props: {
   );
 }
 
+/** What a pick can't take: one person never holds both seats, and a standby is never seated. */
+function takenFor(p: Picking, words: CalendarSheetWords): { uid: number; role: string }[] {
+  const { item } = p;
+  const coach = item.coach && { uid: item.coach.uid, role: words["calendar.role.coach"] };
+  const second = item.second && {
+    uid: item.second.uid,
+    role: words[`calendar.role.${item.second.kind}`],
+  };
+  const standby = item.standby
+    .filter((_, i) => i !== p.slot)
+    .map((m) => ({ uid: m.uid, role: words["calendar.role.standby"] }));
+  const all = { coach: [second], second: [coach], standby: [coach, second, ...standby] }[p.field];
+  return all.filter((x) => x !== null);
+}
+
+/** The value a pick of `m` saves. */
+function pickValue(p: Picking, m: Member): unknown {
+  if (p.field === "coach") return { uid: m.uid };
+  if (p.field === "second") return { kind: p.kind, uid: m.uid };
+  const next = [...p.item.standby];
+  next[p.slot] = m;
+  return uidsOf(next);
+}
+
 export function CaravanBoard(props: {
   items: AgendaItem[];
   roster: Member[];
-  /** Per caravan week (`entry:week`), up to three suggested members with their reasons. */
-  suggested: Record<string, SuggestedMember[]>;
+  /** Per caravan week (`entry:week`), each pick's suggested members with their reasons. */
+  suggested: Record<string, Record<CaravanPick, SuggestedMember[]>>;
   words: CalendarSheetWords;
   slug: string;
 }) {
   const { items, words } = props;
   useFreshOnReturn();
   const seats = useSeats(props.slug, words);
-  const [picking, setPicking] = useState<{ item: AgendaItem; field: Field; kind: SeatKind } | null>(
-    null,
-  );
+  const [picking, setPicking] = useState<Picking | null>(null);
   if (items.length === 0) {
     return <p className="drawn-card mt-4 px-4 py-5">{words["calendar.caravans.none"]}</p>;
   }
@@ -236,25 +299,28 @@ export function CaravanBoard(props: {
           item={item}
           words={words}
           seats={seats}
-          onPick={(field, kind) => setPicking({ item, field, kind })}
+          onPick={(field, kind, slot = 0) => setPicking({ item, field, kind, slot })}
         />
       ))}
       {picking && (
         <RosterPicker
-          role={picking.field === "coach" ? words["calendar.role.coach"] : role(picking.kind)}
-          roster={props.roster}
-          suggested={props.suggested[picking.item.key] ?? []}
-          taken={picking.field === "coach" ? picking.item.second : picking.item.coach}
-          takenRole={
-            picking.field === "coach"
-              ? role(picking.item.second?.kind ?? "vip")
-              : words["calendar.role.coach"]
+          role={
+            picking.field === "second"
+              ? role(picking.kind)
+              : words[`calendar.role.${picking.field}`]
           }
+          roster={props.roster}
+          suggested={props.suggested[picking.item.key]?.[picking.field] ?? []}
+          how={
+            words[
+              picking.field === "standby" ? "calendar.suggest.how.standby" : "calendar.suggest.how"
+            ]
+          }
+          taken={takenFor(picking, words)}
           words={words}
           onPick={(m) => {
-            const { item, field, kind } = picking;
             setPicking(null);
-            void seats.save(item, field, field === "coach" ? { uid: m.uid } : { kind, uid: m.uid });
+            void seats.save(picking.item, picking.field, pickValue(picking, m));
           }}
           onClose={() => setPicking(null)}
         />

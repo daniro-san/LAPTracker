@@ -90,11 +90,18 @@ export const calendarEntries = pgTable(
   ],
 );
 
+/** A caravan's standby member (issue 1059): uid and the public name it was picked under. */
+export interface StandbyPick {
+  uid: number;
+  name: string;
+}
+
 /**
  * One week of an entry, written only when that week differs from the plan: moved (`day` and `minute`),
  * cancelled, or an Alliance Caravan's picks. `week` is the Monday of the week the plan puts it in, so a
  * moved week keeps its picks. The caravan's second seat is one kind and one member: a VIP or a Guardian,
- * never both.
+ * never both. `standby` (issue 1059): up to two members ready to step in for a seat, never seated; not a
+ * caravan role.
  */
 export const calendarOccurrences = pgTable(
   "calendar_occurrences",
@@ -115,6 +122,7 @@ export const calendarOccurrences = pgTable(
     secondKind: text("second_kind"),
     secondUid: big("second_uid"),
     secondName: text("second_name"),
+    standby: jsonb("standby").$type<StandbyPick[]>().notNull().default([]),
     rev: integer("rev").notNull().default(0),
     edits: jsonb("edits").$type<FieldEdits>().notNull().default({}),
   },

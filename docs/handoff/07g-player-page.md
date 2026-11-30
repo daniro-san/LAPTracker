@@ -35,7 +35,7 @@ None from IMPLEMENTATION_PLAN.md. DESIGN.md "one row shape, three depths" still 
 ## Open issues
 
 - `StatTable`'s `Lead` still centres the rank against a two-line lead (`items-center`), so alliance-page member rows with a `sub` line have the same 10 px rank offset. Left for the alliance session; a note is in the shared session-notes folder.
-- At 360 px the breadcrumbs wrap and leave `› Bella-Vendetta` alone on a second line (shared `Breadcrumbs`).
+- At 360 px the breadcrumbs wrap and leave `› Ivbfr-Dgidlvkj` alone on a second line (shared `Breadcrumbs`).
 - At ≥ 640 px the Details control still takes its own row under each history row (shared `MoreBar`).
 
 ## Next
@@ -50,3 +50,5 @@ Plan changes needed: none.
 </adjustments>
 
 https://github.com/daniro-san/LAPTracker/pull/37
+
+**Note 2026-11-30 (fix/779-invented-names):** real player names in this file were replaced with invented ones for privacy (issue 779). Nothing else changed.

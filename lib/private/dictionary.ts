@@ -4,6 +4,7 @@
 // and !.
 import { baseTag, DESK_LANGUAGES, isDeskLanguage, type DeskLanguage } from "../desk-languages";
 import { activityEn } from "./dictionary.activity";
+import { allianceLinkEn } from "./dictionary.alliance-link";
 import { boardEn } from "./dictionary.board";
 import { calendarEn } from "./dictionary.calendar";
 import { dataEn } from "./dictionary.data";
@@ -56,6 +57,8 @@ const en = {
   "signin.e.denied": "Discord did not confirm the sign-in. Try again.",
   "signin.e.discord": "Discord did not answer. Try again in a minute.",
   "signin.e.not_configured": "Sign-in is not set up yet. The site owner has to finish it first.",
+  "signin.e.browser":
+    "Your sign-in came back in a different browser, so it did not finish. Tap Sign in with Discord to start again here.",
   "noaccess.title": "No access",
   "noaccess.not_member":
     "This Discord account is not in the alliance’s Discord server. Join the server, or sign in with the account you use there.",
@@ -296,6 +299,7 @@ const en = {
   ...featuresEn,
   ...feedbackEn,
   ...recruitEn,
+  ...allianceLinkEn,
 } as const;
 
 export type WorkspaceKey = keyof typeof en;

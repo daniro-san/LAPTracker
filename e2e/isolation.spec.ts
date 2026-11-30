@@ -19,6 +19,7 @@ import {
   lastRosterDay,
   LEAVER,
   LINKED,
+  LINK_SECRETS,
   memberUid,
   placeOf,
   seededAt,
@@ -254,6 +255,12 @@ test.describe("no answer carries a private roster field", () => {
       ],
     ],
     [
+      // D177: the alliance link, with no session: its secret is the only way in.
+      "a's alliance link",
+      null,
+      [[`/w/${slug("a")}/link?k=${LINK_SECRETS.a}`, "Next 7 days in the alliance"]],
+    ],
+    [
       "a's board",
       "member",
       [
@@ -300,6 +307,24 @@ test.describe("no answer carries a private roster field", () => {
       }
     });
   }
+
+  test("the alliance link names no member and sends no Referer; a wrong workspace's secret is not found", async () => {
+    const ctx = await api(null);
+    const res = await ctx.get(`/w/${slug("a")}/link?k=${LINK_SECRETS.a}`);
+    expect(res.status()).toBe(200);
+    const body = await res.text();
+    // D177's allow-list: no member's name (the thanks card), no own page, no map, no sign-out.
+    for (const name of ALLIANCES.a.names) expect(body).not.toContain(name);
+    expect(body).not.toContain(`/w/${slug("a")}/board/me`);
+    expect(body).not.toContain(`/w/${slug("a")}/insights`);
+    expect(res.headers()["referrer-policy"]).toBe("no-referrer");
+    expect(res.headers()["x-robots-tag"]).toBe("noindex, nofollow");
+    expect(body).toContain('<meta name="referrer" content="no-referrer"/>');
+    // b's secret on a's address, and a's on b's: one wrong link each, under the IP's limit of 5.
+    expect((await ctx.get(`/w/${slug("a")}/link?k=${LINK_SECRETS.b}`)).status()).toBe(404);
+    expect((await ctx.get(`/w/${slug("b")}/link?k=${LINK_SECRETS.a}`)).status()).toBe(404);
+    await ctx.dispose();
+  });
 
   // "Download our data" (D125 "Never in it"): no file of the ZIP carries any private roster field or the
   // photo URL, by sentinel or as a key; no CSV has a column named after one of them; no file names Moss

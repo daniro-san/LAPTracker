@@ -33,7 +33,7 @@ Closes #270
 
 ## Verified
 - `pnpm check`: `All matched files use Prettier code style!` · eslint clean · `tsc --noEmit` clean · `Test Files 60 passed | 1 skipped (61)`, `Tests 272 passed | 1 skipped (273)` · drift: `No schema changes, nothing to migrate` · `i18n: 17 languages up to date with English`.
-- Local run: `pnpm db:local:start/migrate/seed` (`seeded 20 alliances × 3 events and 12 daily reads, 1 rehearsal`), `pnpm dev:local --port 3471`, `http://localhost:3471/players/340581761349` (xCage, OGs): 18 readings, summary `Might +4.18M (+3.9%) since Oct 24. Median member of [OGs]: +4.1%.`, aria-labels `Might: 101M on Oct 17, 112M on Oct 31` and `Kills: 5.06M on Oct 17, 5.95M on Oct 31`.
+- Local run: `pnpm db:local:start/migrate/seed` (`seeded 20 alliances × 3 events and 12 daily reads, 1 rehearsal`), `pnpm dev:local --port 3471`, `http://localhost:3471/players/340581761349` (bLmij, OGs): 18 readings, summary `Might +4.18M (+3.9%) since Oct 24. Median member of [OGs]: +4.1%.`, aria-labels `Might: 101M on Oct 17, 112M on Oct 31` and `Kills: 5.06M on Oct 17, 5.95M on Oct 31`.
 - 360 px, light and dark, cookies cleared, CDP device metrics and `prefers-color-scheme`: `document.documentElement.scrollWidth` = 360 in all three captures (no horizontal scroll). The Details control is `MoreBar`'s, `min-h-11` (44 px).
 - Screenshots: `docs/screenshots/08zzzx-player-progress-light.png`, `docs/screenshots/08zzzx-player-progress-dark.png`, `docs/screenshots/08zzzx-player-progress-light-details.png`.
 - Spot-check of translations: de `Tagesverlauf` (= the course of one day) changed to `Tägliche Entwicklung`, vi `Tiến độ` (dropped "daily") to `Tiến độ hằng ngày`, both with their glossary rows; the other 15 read as the English.
@@ -76,7 +76,7 @@ Prompt sketch for #276 (chart in the Discord picture): "Draw a might line inside
 - **Seed**: `scripts/seed-daily.ts` keeps kills at the End reading's value; might still drifts. `scripts/seed-data.ts` changed too, because the event readings come from it: an End reading's might is 95 % of the drifted figure, and kills only step up at an event (End kills equal the next Start's). Event pages in the seed now show war losses and kills gained only during events.
 - **D68** has an amendment bullet with what Satori needs (measured); the Discord variant is not built.
 - **Tests**: 7 in `LineChart.test.ts` (flat range, one label, dots limit, same-day time, mark width and ticks, plus the two kept), 2 in `PlayerProgress.test.ts` (summary, doubled full stop).
-- **Verified**: 360, 390 and 412 px, light and dark, Chrome, no horizontal scroll, with players of 2, 18 and 60 readings and a 0-kills player (a synthetic series added to the local database only); WebKit at 390 dark. The three screenshots are replaced (same names, the seeded xCage, 18 readings).
+- **Verified**: 360, 390 and 412 px, light and dark, Chrome, no horizontal scroll, with players of 2, 18 and 60 readings and a 0-kills player (a synthetic series added to the local database only); WebKit at 390 dark. The three screenshots are replaced (same names, the seeded bLmij, 18 readings).
 
 ## Merge with dev (2026-11-16)
 
@@ -93,3 +93,5 @@ Prompt sketch for #276 (chart in the Discord picture): "Draw a might line inside
 - Left: the read has no window and `daily_rosters.member_uids` no index (open issues 3 and 4). At about 7,300 rows a year this is cheap; an index needs a migration, and another session is adding migration 0020. The event-reading branch of the summary still has no test.
 
 https://github.com/daniro-san/LAPTracker/pull/288
+
+**Note 2026-11-30 (fix/779-invented-names):** real player names in this file were replaced with invented ones for privacy (issue 779). Nothing else changed.

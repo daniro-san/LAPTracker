@@ -69,6 +69,8 @@ export const DESK_FEATURES = [
   "posts",
   // Issue 868: a `/join` request approved or declined on Members → Requests. Never who or the typed name.
   "join_request",
+  // D177: Alliance settings → Alliance link, a new link made ("save") or turned off ("delete"). Never the link.
+  "alliance_link",
 ] as const;
 export type DeskFeature = (typeof DESK_FEATURES)[number];
 
@@ -156,6 +158,7 @@ export type SignInVia = "workspace" | "chooser";
 export const SIGN_IN_FAILURES = [
   "rate_limited",
   "bad_state",
+  "browser",
   "not_configured",
   "denied",
   "discord",

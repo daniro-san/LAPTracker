@@ -89,9 +89,11 @@ Words already used in `lib/i18n/fr.ts`. Reuse them so the pages stay consistent;
 | Joins & leaves | Arrivées et départs | `alliancePage.movesTab` — the alliance page's tab; the filters reuse `Arrivés` / `Partis` (`members.joined`, `members.left`) |
 | Alliance page | Page de l’alliance | `alliancePage.alliancePage` — the public alliance page's link; `alliancePage.inEvent` reads `Dans {event}` |
 | fighting outside · fight readings | combat à l’extérieur · relevés de combat | `kvkMud.*` — a member with a place outside the mud who gained Kills by the next reading; a reading with a member in the mud. `in the mud` stays English (the game's term family) |
+| older place | ancien lieu | `insights.map.ghost.*`, `insights.map.legend.ghost` — an earlier place a member's list was tapped to show; not where they are now |
 | Pace | rythme | `race.*` — an alliance's middle weekly change in might, carried forward as a place at a week ahead; arithmetic only, never a forecast |
 | changed alliance | changé d’alliance | `ledger.killsSwitched` — a mark after a member's name in a Kills list: they moved to another alliance between the two readings; their own gain, no alliance total counts it |
 | Tracker data | données du suivi | `killsRange.trackerSpan` — the earliest and latest tracker times of the readings under the chosen range; `suivi` as in `alliances suivies` |
+| Standby | Remplaçant | `calendar.role.standby`, `calendar.roles.standby`, `calendar.field.standby`, `me.caravan.standby` — ready to step in for a Coachman or VIP seat; not a caravan role |
 
 - Might, Kills, Members and Level: the word in "Game terms (from the game)" below, also inside labels (`± Might`); English where that section has none. Never coin one (D52).
 - Counts read `Label: {n}` so no plural forms are needed.
@@ -125,3 +127,4 @@ The Officers' Desk and the members' board (`lib/private/dictionary*.ts`, the tra
 | Calendar       | Agenda                  | `tab.days`                                                                      |
 | server time    | heure du serveur        | written out only in a line that also says ST; never "heure serveur" on the desk |
 | daily update   | mise à jour quotidienne | the end-of-day roster update (docs/GLOSSARY.md "daily read"); never "relevé"    |
+| Alliance link  | Lien de l’alliance      | `alink.head`, `howto.link` — the read-only link for members without Discord     |

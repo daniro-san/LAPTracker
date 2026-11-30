@@ -5,7 +5,7 @@
 //   through node:dns);
 // - a socket opened to an IP address that is not loopback (tls and every client above open theirs through
 //   net.Socket.prototype.connect), so an address that needs no lookup is caught too.
-// The configured Discord API and PostHog hosts are 127.0.0.1:9, which is loopback; the tracker is the stub
+// The configured PostHog host is 127.0.0.1:9, which is loopback; the tracker and Discord's API are the stub
 // (e2e/stub-server.mjs). Groq's chat endpoint and Discord's webhooks have fixed https URLs in the app, so
 // fetch sends those to the stub at E2E_STUB_URL instead: the app's code and its URLs are unchanged.
 import dns from "node:dns";

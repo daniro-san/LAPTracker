@@ -28,6 +28,7 @@ import {
 
 import { compactLarge } from "../../lib/compact";
 import { errorsCopy } from "../../lib/copy-errors";
+import { clockShift, shiftDate } from "../clock";
 import { BASE_URL } from "../env";
 import {
   ALLIANCES,
@@ -124,6 +125,8 @@ function allowedAt(
     // D142: the member's own figures, for the link's uid only. Every member of an alliance has the same
     // seeded figures, so whose they are is not told apart here; another alliance's still is.
     if (path === `/w/${slug}/board/me`) return { side, fields: DAILY_FIELDS };
+    // D177: the alliance link's page shows the board's week and notices only: no private roster field.
+    if (path === `/w/${slug}/link`) return { side, fields: [] };
     // The export ZIP's files (D125 "Never in it"): no private roster field at all, the desk's own included.
     if (path === `/api/w/${slug}/data-export`) return { side, fields: [] };
     // The desk's pages and answers.
@@ -365,6 +368,8 @@ export interface Guards {
 export const test = base.extend<{ guards: Guards }>({
   guards: [
     async ({ context }, use) => {
+      // On another date (E2E_DATE), the browser's clock moves with the run's other clocks.
+      if (clockShift() !== 0) await context.addInitScript(shiftDate, clockShift());
       const outbound: string[] = [];
       const leaks: string[] = [];
       const reads: Promise<void>[] = [];

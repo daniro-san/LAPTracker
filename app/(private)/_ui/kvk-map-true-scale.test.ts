@@ -10,6 +10,7 @@ import { kvkMapOf } from "@/lib/private/kvk-map";
 import { throughOf } from "@/lib/private/kvk-map-through";
 import { readingOf } from "@/lib/private/kvk-reading.test-helpers";
 
+import { GhostContext, type GhostHost } from "./GhostPlace";
 import { RING } from "./kvk-map-art-size";
 import { sceneOf, sceneWordsOf } from "./kvk-map-scene-data";
 import {
@@ -22,6 +23,7 @@ import {
   gestureOf,
   HALF,
   HIT_PX,
+  keptInView,
   limitsOf,
   marksOf,
   projectIn,
@@ -31,6 +33,7 @@ import {
   type Camera,
 } from "./kvk-map-true-scale";
 import { START, type SceneData, type SceneDot } from "./kvk-map-view";
+import { TimelineTable } from "./KvkMapTimeline";
 import { TrueSceneView } from "./KvkMapTrueScale";
 
 const WIDE = { w: 1200, h: 600 };
@@ -54,6 +57,7 @@ const data = (dots: SceneDot[], clusters: SceneData["clusters"] = []): SceneData
   hasGains: false,
   shields: false,
   reading: "start",
+  readingIndex: 0,
   timeline: { url: "", event: 1 },
 });
 
@@ -260,5 +264,108 @@ describe("the scene's castle line", () => {
     expect(off).not.toContain("data-castle-tick=");
     expect(off).not.toContain("below and to the left of the map");
     expect(off).toContain("Ctrl or ⌘ with the wheel, or two fingers");
+  });
+});
+
+describe("a member through the readings (issue 1044)", () => {
+  const t = WORKSPACE_DICTIONARIES.en;
+  const reading = readingOf("sample", new Date("2026-11-21T14:15:00Z"), [
+    { uid: 1, name: "Alder", x: 420, y: 610, kills: null, power: 1 },
+  ]);
+  const through = throughOf([reading], null);
+  if (!through) throw new Error("no reading");
+  const map = kvkMapOf({ id: 354, at: new Date("2026-11-21T14:00:00Z"), live: false }, through);
+  const scene = sceneOf({ map, t, language: "en", zone: "Etc/GMT+2" }, "alpha");
+  const words = sceneWordsOf(map, t, "en");
+  const follow = {
+    trail: [],
+    ghost: null,
+    words: { ...words.ghost, mud: words.mud },
+    hide: () => undefined,
+  };
+  // One pixel per tile, centred on the castle: tile (x, y) is drawn at (600 + x − 500, 300 − y + 500).
+  const cam = { cx: 500, cy: 500, s: 1 };
+  const render = (o: Partial<Parameters<typeof TrueSceneView>[0]>) =>
+    renderToStaticMarkup(
+      createElement(TrueSceneView, {
+        data: scene,
+        words,
+        state: START,
+        dispatch: () => undefined,
+        view: { size: WIDE, cam },
+        ...o,
+      }),
+    );
+
+  it("keeps the chosen member's new place in view at the same zoom, and leaves a view that shows it", () => {
+    const near = { cx: 500, cy: 500, s: 4 };
+    expect(keptInView(near, WIDE, [{ x: 520, y: 510 }])).toBeNull();
+    expect(keptInView(near, WIDE, [{ x: 800, y: 300 }])).toEqual({ cx: 800, cy: 300, s: 4 });
+    // An older place with the newest one: both on the plot, zoomed out only as far as they need.
+    const both = keptInView(near, WIDE, [
+      { x: 400, y: 500 },
+      { x: 800, y: 500 },
+    ]);
+    expect(both && { cx: both.cx, cy: both.cy }).toEqual({ cx: 600, cy: 500 });
+    expect(
+      both &&
+        keptInView(both, WIDE, [
+          { x: 400, y: 500 },
+          { x: 800, y: 500 },
+        ]),
+    ).toBeNull();
+  });
+
+  it("draws the trail up to the reading shown: a square at the first, a dot per reading, a ring at this one", () => {
+    const trail = [
+      { i: 0, x: 400, y: 400 },
+      { i: 1, x: 450, y: 450 },
+      { i: 2, x: 480, y: 480 },
+    ];
+    const html = render({ data: { ...scene, readingIndex: 1 }, follow: { ...follow, trail } });
+    expect(html).toContain('points="500,400 550,350"');
+    expect(html.match(/data-trail-start=""/g)).toHaveLength(1);
+    expect(html.match(/data-trail-dot=""/g)).toHaveLength(1);
+    expect(html).toMatch(/data-trail-now="" cx="550" cy="350"/);
+    // The later reading's place is not drawn.
+    expect(html).not.toContain("580");
+    expect(render({ data: { ...scene, readingIndex: 1 }, follow })).not.toContain("data-trail");
+  });
+
+  it("draws a tapped place see-through with its label and the mud, and the member's newest place stays solid", () => {
+    const html = render({ follow: { ...follow, ghost: { x: 520, y: 500, time: "12:05" } } });
+    expect(html).toMatch(/data-ghost="" x="[\d.]+" y="[\d.]+".*stroke-dasharray="4 3"/);
+    expect(html).toContain("Place at 12:05 ST, not where they are now · In the mud");
+    expect(html).toContain("Hide older place");
+    expect(html).toContain('data-at="0"');
+    expect(render({ follow })).not.toContain("data-ghost");
+  });
+
+  it("makes a written place with its time a 44 px button only where a map can show it", () => {
+    const data: Parameters<typeof TimelineTable>[0]["data"] = {
+      rows: [],
+      places: [
+        [
+          "X 401, Y 601",
+          "Alliance reading, 12:15 ST",
+          "Server not known",
+          { x: 401, y: 601, time: "12:15" },
+        ],
+      ],
+      trail: [],
+    };
+    const table = (host: GhostHost | null) =>
+      renderToStaticMarkup(
+        createElement(
+          GhostContext,
+          { value: host },
+          createElement(TimelineTable, { data, words: words.timeline }),
+        ),
+      );
+    const host = { show: () => undefined, words: { ...words.ghost, mud: words.mud } };
+    expect(table(host)).toMatch(/<button[^>]*data-ghost-place=""[^>]*min-h-11[^>]*>X 401, Y 601</);
+    expect(table(host)).toContain("Tap a place to see it on the map");
+    expect(table(null)).not.toContain("data-ghost-place");
+    expect(table(null)).toContain("X 401, Y 601");
   });
 });

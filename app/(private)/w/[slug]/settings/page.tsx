@@ -24,6 +24,7 @@ import { getEnv, type Env } from "@/lib/env";
 import { withPageDb } from "@/lib/page";
 import { requireWorkspace, type WorkspaceAccess } from "@/lib/private/access";
 import { allianceFeaturesView } from "@/lib/private/alliance-features";
+import { allianceLinkView, type AllianceLinkView } from "@/lib/private/alliance-link";
 import { workspaceBranding } from "@/lib/private/branding";
 import { agoText } from "@/lib/private/calendar-words";
 import { workspaceDefaultLanguage } from "@/lib/private/desk-language";
@@ -49,6 +50,7 @@ import { fill } from "@/lib/words";
 import { defaultTitle } from "@/lib/workspace-branding";
 
 import { AllianceFeatures } from "../../../_ui/AllianceFeatures";
+import { AllianceLinkCard } from "../../../_ui/AllianceLinkCard";
 import { BrandingCard } from "../../../_ui/BrandingCard";
 import { DeskLanguageCard } from "../../../_ui/DeskLanguageCard";
 import { siteBotOff } from "../../../_ui/discord-step";
@@ -112,6 +114,22 @@ function keyForm(
   return { state: view.state, last4: view.last4, quota, checked, siteKey: view.siteKey };
 }
 
+/**
+ * The alliance link's card (D177): whether a link works, and "Last changed 3 days ago" under it, or nothing
+ * before any link was made.
+ */
+function linkCard(
+  slug: string,
+  link: AllianceLinkView,
+  t: WorkspaceDictionary,
+  language: WorkspaceLanguage,
+  now: Date,
+) {
+  const at = link.rotatedAt;
+  const when = at && agoText(at.toISOString(), now, language, t["calendar.conflict.justNow"]);
+  return { slug, t, on: link.on, changed: when && fill(t["alink.changed"], { when }) };
+}
+
 /** Everything the page shows, read after requireWorkspace, in parallel. */
 async function readSettings(
   db: Db,
@@ -141,6 +159,7 @@ async function readSettings(
     branding,
     deskLanguage,
     headroom,
+    link,
   ] = await Promise.all([
     keyRead,
     toReviewCount(db, access, now),
@@ -160,6 +179,8 @@ async function readSettings(
     Promise.all([keyRead, featuresRead]).then(([v, f]) =>
       headroomView(db, access, v, f.estimate, now),
     ),
+    // D177: the alliance link opens the board's week and notices, so its card shows while the board is on.
+    featureOn(access, "board") ? allianceLinkView(db, access) : null,
   ]);
   return {
     headroom,
@@ -176,6 +197,7 @@ async function readSettings(
     glossary,
     branding,
     deskLanguage,
+    link,
   };
 }
 
@@ -220,7 +242,8 @@ function indexInput(
   page: Awaited<ReturnType<typeof readSettings>>,
   data: SettingsIndexInput["data"],
 ): SettingsIndexInput {
-  const { view, bot, channels, features, shield, push, callouts, posts, glossary, branding } = page;
+  const { view, bot, channels, features, shield, push, callouts, posts, glossary, branding, link } =
+    page;
   const allowed = features.groups.flatMap((g) => g.features);
   return {
     key: view.state,
@@ -230,6 +253,7 @@ function indexInput(
     shield: shield && { discord: shield.discord, channel: summaryChannel(channels) },
     push: Boolean(push),
     discord: { channels: channels.map((c) => c.state), botOff: siteBotOff(bot) },
+    link: link && { on: link.on },
     posts: posts && { on: posts.filter((p) => p.on).length, n: posts.length },
     callouts: callouts && {
       set: callouts.filter((c) => c.callout !== "").length,
@@ -347,6 +371,9 @@ function SettingsCards(props: {
         saving={Boolean(env.WORKSPACE_KEYS_SECRET)}
         t={t}
       />
+      {props.page.link && (
+        <AllianceLinkCard {...linkCard(slug, props.page.link, t, language, now)} />
+      )}
       {posts && <PostCatalog slug={slug} rows={posts} t={t} language={language} />}
       {callouts && <PostCallouts slug={slug} rows={callouts} t={t} language={language} />}
       {glossary && <GlossaryCard slug={slug} words={glossary} t={t} language={language} />}

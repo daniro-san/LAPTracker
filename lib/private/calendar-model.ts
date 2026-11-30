@@ -6,6 +6,7 @@ import { z } from "zod";
 import type { EntryRow } from "../calendar-layout";
 import { ELIXIR_WINDOWS, LEVEL_MAX } from "./calendar-kinds";
 import { isDay } from "./calendar-time";
+import { STANDBY } from "./caravan-suggest";
 
 // The week's layout is pure and shared with the tick's Raid prep fill (D137): lib/calendar-layout.ts.
 export {
@@ -79,7 +80,8 @@ const change = <F extends string, V extends z.ZodType>(field: F, value: V) =>
 /**
  * One field of an edit, with the version the officer was looking at. `slot` is a weekly entry's day of
  * the week (0 = Monday) and time for every week; `when` moves one week (null: back to the plan). The
- * caravan's `second` seat is one kind and one member, so a VIP and a Guardian can never both be set.
+ * caravan's `second` seat is one kind and one member, so a VIP and a Guardian can never both be set;
+ * `standby` is the caravan's whole standby list, up to STANDBY members, each once (issue 1059).
  */
 export const fieldChange = z.discriminatedUnion("field", [
   change("slot", z.object({ weekday: z.number().int().min(0).max(6), minute }).strict()),
@@ -99,12 +101,23 @@ export const fieldChange = z.discriminatedUnion("field", [
       .strict()
       .nullable(),
   ),
+  change(
+    "standby",
+    z
+      .array(z.object({ uid }).strict())
+      .max(STANDBY)
+      .refine((l) => new Set(l.map((m) => m.uid)).size === l.length),
+  ),
 ]);
 export type FieldChange = z.infer<typeof fieldChange>;
 export type Field = FieldChange["field"];
 
 /** Fields that live on one week's row; the rest live on the entry, for every week. */
-export const WEEK_FIELDS: readonly Field[] = ["when", "coach", "second"];
+export const WEEK_FIELDS: readonly Field[] = ["when", "coach", "second", "standby"];
+/** The Alliance Caravan's picks: its two seats and its standby list. */
+const PICKS = ["coach", "second", "standby"] as const satisfies readonly Field[];
+export const isPick = (f: Field): f is (typeof PICKS)[number] =>
+  (PICKS as readonly Field[]).includes(f);
 
 const VARIANTS: Partial<Record<string, readonly string[]>> = {
   cheese: ["I", "II"],
@@ -122,6 +135,7 @@ const FITS: Record<Field, Fits> = {
   title: (e) => e.kind === "other" || e.kind === "duel",
   coach: (e) => e.kind === "caravan",
   second: (e) => e.kind === "caravan",
+  standby: (e) => e.kind === "caravan",
   notes: () => true,
   link: () => true,
   forMembers: () => true,

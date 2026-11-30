@@ -1,8 +1,9 @@
 // GET /api/w/auth/callback — Discord's one redirect URI for every workspace (D73): the slug travels in
-// `state`. A bad state is refused and counted in auth_attempts; anything else ends in a redirect to the
-// page the officer came from (D99), the workspace, its sign-in page with a reason, or its no-access page.
-// A state starting `invite.` is a sign-in through a new alliance's invite link (D130); one starting `w.` is
-// the sign-in chooser at /w (D131).
+// `state`. A bad state is refused and counted in auth_attempts; a state with no state cookie (it came back in
+// another browser, issue 1063) goes to its sign-in page, which says so; anything else ends in a redirect to
+// the page the officer came from (D99), the workspace, its sign-in page with a reason, or its no-access page.
+// A state starting `invite.` is a sign-in through a new alliance's invite link (D130), checked against the
+// invite itself, so it finishes in any browser; one starting `w.` is the sign-in chooser at /w (D131).
 import { clientIp } from "@/lib/auth";
 import { CHOOSER_STATE_PREFIX, finishChooserSignIn } from "@/lib/private/chooser";
 import { privateError, redirectWith, requestCookies } from "@/lib/private/http";

@@ -183,6 +183,7 @@ describe("every label of a crowded map", () => {
       hasGains: true,
       shields: true,
       reading: "1 end",
+      readingIndex: 0,
       timeline: { url: "", event: 1 },
     };
   }

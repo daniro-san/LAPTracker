@@ -5,6 +5,7 @@ import type { Dictionary } from "@/lib/copy";
 import { isGeneratedName } from "@/lib/schedule";
 import { fill } from "@/lib/words";
 
+import type { Crumb } from "./Breadcrumbs";
 import type { Clock } from "./format";
 
 export interface LabeledEvent {
@@ -24,6 +25,12 @@ export const unnamedEvent = (at: Date, clock: Clock, copy: Dictionary) =>
 /** The one text for an event's label, wherever it is named in one line: its title, else its date. */
 export const eventLabel = (e: LabeledEvent, clock: Clock, copy: Dictionary) =>
   eventTitle(e) ?? unnamedEvent(e.eventAtUtc, clock, copy);
+
+/** `/events/[id]`'s breadcrumb (issue 1065): "Events › {event}", the way back to the list; `/` has none. */
+export const eventCrumbs = (e: LabeledEvent, clock: Clock, copy: Dictionary): Crumb[] => [
+  { key: "events", href: "/events", label: copy.site.events },
+  { key: "event", label: eventLabel(e, clock, copy) },
+];
 
 /** The manual round's mark: a pen to the eye, the words to a screen reader. */
 export function ManualMark({ copy }: { copy: Dictionary }) {

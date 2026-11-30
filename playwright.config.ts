@@ -7,6 +7,7 @@ import { rmSync } from "node:fs";
 
 import { defineConfig, devices } from "@playwright/test";
 
+import { clockShift } from "./e2e/clock";
 import {
   APP_PORT,
   BASE_URL,
@@ -21,14 +22,20 @@ import {
 
 const CI = Boolean(process.env.CI);
 const WEBKIT = process.env.E2E_WEBKIT === "1";
-const build = process.env.E2E_NO_BUILD === "1" ? "" : "pnpm exec next build && ";
+// On another date (E2E_DATE, e2e/clock.ts), the build and the servers load the same shift.
+const clock = clockShift() === 0 ? "" : "--import ./e2e/clock.ts";
+const build =
+  process.env.E2E_NO_BUILD === "1"
+    ? ""
+    : `${clock && `NODE_OPTIONS='${clock}' `}pnpm exec next build && `;
 // This run's outbound log starts absent, before any server starts. Workers load this file too; only the
 // runner (no TEST_WORKER_INDEX) deletes it.
 if (process.env.TEST_WORKER_INDEX === undefined) rmSync(OUTBOUND_LOG, { force: true });
 // The preload is for the servers only (`next start`, e2e/https-server.mjs): under NODE_OPTIONS, `next build` workers would load it too.
 // The public pages' shared reads (D143) are kept in .next/cache between server starts; this run's seed is new.
 const clearCache = `node -e "require('fs').rmSync('.next/cache/fetch-cache', { recursive: true, force: true })"`;
-const preload = "--import ./scripts/db-local-preload.mjs --import ./e2e/no-network.mjs";
+const preload =
+  `--import ./scripts/db-local-preload.mjs --import ./e2e/no-network.mjs ${clock}`.trim();
 const start = `${clearCache} && NODE_OPTIONS='${preload}' pnpm exec next start -H 127.0.0.1 -p ${APP_PORT}`;
 
 export default defineConfig({

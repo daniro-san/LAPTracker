@@ -178,6 +178,7 @@ export interface Needed {
     planned: string;
     minute: number | null;
     coach: boolean;
+    /** The second seat's kind when the member holds it; null for the Coachman or standby. */
     second: string | null;
   }[];
   marks: {
@@ -222,7 +223,7 @@ function stepOf(
 }
 
 /**
- * The member's week in plain lines, the soonest first: Elixir team, caravan seats, roll call marks. A mark
+ * The member's week in plain lines, the soonest first: Elixir team, caravan seats and standby, roll call marks. A mark
  * reads "your mark: “Shield up”", a record and not an order (issue 585); a Raid prep ✗ adds its next step
  * while it is still ahead at `now`. A Raid prep counts from its raid (`raidOf`, as its own page does): its
  * KvK Saturday, and KvK's start when it has no time of its own. `timeOf` gives each event's start and end
@@ -238,7 +239,13 @@ export function neededLines(
 ): NeededLine[] {
   const seats = n.seats.map((s) => {
     const day = s.movedTo ?? addDays(week, weekdayIndex(s.planned));
-    const seat = s.coach ? "coach" : s.second === "vip" ? "vip" : "guardian";
+    const seat = s.coach
+      ? "coach"
+      : s.second === null
+        ? "standby"
+        : s.second === "vip"
+          ? "vip"
+          : "guardian";
     return {
       day,
       line: fill(t[`me.caravan.${seat}`], { day: date(day) }),

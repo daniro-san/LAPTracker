@@ -138,7 +138,8 @@ describe("/api/w/[slug]/insights/kvk-map", () => {
       expect(zip.status).toBe(200);
       const files = [...unzip(new Uint8Array(await zip.arrayBuffer())).values()].join("\n");
       for (const text of [card, list, files, JSON.stringify(said), JSON.stringify(posts)])
-        expect(text).not.toMatch(/613|619|\b331\b/);
+        // Whole numbers only: a timestamp, id or request UUID may hold these digits by chance.
+        expect(text).not.toMatch(/\b613\b|\b619\b|\b331\b/);
     } finally {
       for (const spy of spies) spy.mockRestore();
     }

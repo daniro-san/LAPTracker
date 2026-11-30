@@ -30,6 +30,7 @@ import {
   SEED_AT,
   seedCallsAndThefts,
   seedImports,
+  seedAllianceLink,
   seedKeyAndData,
   seedNotices,
   seedRaid,
@@ -204,6 +205,7 @@ export async function seedEverything(
   });
   await seedImports(db, ws);
   await seedKeyAndData(db, ws, unionId, officer);
+  await seedAllianceLink(db, ws, officer);
   await seedRecruitReads(db, ws);
   await seedRaid(db, ws, officer);
 }

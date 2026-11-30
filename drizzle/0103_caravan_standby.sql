@@ -1,0 +1,1 @@
+ALTER TABLE "calendar_occurrences" ADD COLUMN "standby" jsonb DEFAULT '[]'::jsonb NOT NULL;

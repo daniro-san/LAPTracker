@@ -6,18 +6,22 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { CASTLE_ZONE, MUD_TILES } from "../../config/kvk-map";
 import type { Db } from "../db";
 import { openTestDb, truncateAll } from "../db.test-helpers";
+import { mudWords } from "../kvk-mud";
 import { findBlockedKeys } from "../queries/blocked-keys";
 import { events } from "../schema";
 import { playerReads } from "../schema-squads";
 import { WORKSPACE_DICTIONARIES } from "./dictionary";
+import { mudWordsOf } from "./kvk-map-words";
 import {
   eventSlots,
   inTheMud,
   kvkMudOf,
   kvkMudView,
+  memberHistory,
   mudLine,
   mudPlacesAt,
   mudPlacesOf,
+  trailOf,
   type PlaceRow,
   type ServerPlaceRow,
 } from "./kvk-mud";
@@ -157,6 +161,39 @@ describe("mudLine", () => {
   });
 });
 
+describe("a member on the desk map (issue 1044)", () => {
+  it("says In the mud within D tiles, and how many tiles past D outside it, by the same rule", () => {
+    const words = mudWordsOf(WORKSPACE_DICTIONARIES.en, "en");
+    const east = 509 + MUD_TILES;
+    expect(mudWords({ x: east, y: 500 }, words)).toBe("In the mud");
+    expect(inTheMud({ x: east, y: 500 })).toBe(true);
+    expect(mudWords({ x: east + 1, y: 500 }, words)).toBe("1 tile from the mud");
+    expect(inTheMud({ x: east + 1, y: 500 })).toBe(false);
+    // The larger of |dx| and |dy| to the nearest point (the south turret, 491): 391, then 30 off.
+    expect(mudWords({ x: 100, y: 300 }, words)).toBe("361 tiles from the mud");
+  });
+
+  it("draws the trail through each sample's newest row in its 15 minutes, with no point at a Start, an End or a sample with no row", () => {
+    const readings = [
+      { kind: "start", dueAt: at("11:45:00") },
+      { kind: "sample", dueAt: at("12:00:00") },
+      { kind: "sample", dueAt: at("12:15:00") },
+      { kind: "sample", dueAt: at("12:30:00") },
+      { kind: "end", dueAt: at("16:00:00") },
+    ];
+    const rows = [
+      row(1, "11:50:00", { x: 1, y: 1 }),
+      row(1, "12:10:00", { x: 520, y: 520 }),
+      row(1, "12:05:00", { x: 400, y: 400 }),
+      row(1, "12:20:00", { x: 600, y: 600 }),
+    ];
+    expect(trailOf(rows, readings)).toEqual([
+      { i: 1, x: 520, y: 520 },
+      { i: 2, x: 600, y: 600 },
+    ]);
+  });
+});
+
 describe("kvkMudView", () => {
   let db: Db;
   let eventId = 0;
@@ -242,6 +279,30 @@ describe("kvkMudView", () => {
     expect(m?.fights).toBe(1);
     expect(m?.members.get(1)).toEqual({ n: 1, notSeen: 0 });
     expect(m?.readings.map((r) => r.seen)).toEqual([1, ...Array<number>(15).fill(0)]);
+  });
+
+  it("never puts another alliance's rows in a member's trail (issue 1044, D163)", async () => {
+    await db.insert(playerReads).values([
+      {
+        unionId: OURS,
+        uid: 1,
+        readAt: at("21:30:00"),
+        rawJson: history([
+          { t: "12:05:00", x: 510, y: 510, sid: 325 },
+          { t: "12:20:00", x: 777, y: 777, sid: 328, union: OTHER }, // while in another alliance
+        ]),
+      },
+      {
+        unionId: OTHER,
+        uid: 1,
+        readAt: at("21:30:00"),
+        // Another alliance's read of the same uid, even with rows that name ours.
+        rawJson: history([{ t: "12:35:00", x: 888, y: 888, sid: 325 }]),
+      },
+    ]);
+    const samples = eventSlots(FROM, TO).map((t) => ({ kind: "sample", dueAt: new Date(t) }));
+    const trail = trailOf(await memberHistory(db, OURS, eventId, 1), samples);
+    expect(trail).toEqual([{ i: 0, x: 510, y: 510 }]);
   });
 
   it("gives the map the reading's places on the server each history row names, home from the read", async () => {

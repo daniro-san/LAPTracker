@@ -98,6 +98,15 @@ export const FILLERS = [
   { unionId: 900505, tag: "GLW", name: "Glass Wolves" },
 ];
 
+/**
+ * Alliances we know with no workspace, one per project, for the invite flow (issue 1063): a new invite cancels
+ * the open one of its alliance, so the projects never share one. Not on the ranks board.
+ */
+export const INVITEES: Record<string, { unionId: number; tag: string; name: string }> = {
+  phone: { unionId: 900606, tag: "NWA", name: "New Arrivals" },
+  wide: { unionId: 900707, tag: "NWB", name: "New Beginnings" },
+};
+
 export const uidOf = (side: Side, k: number) => ALLIANCES[side].unionId * 10 + k;
 /** Lantern Keep's member who left during the last event, and the one who joined. */
 export const LEAVER = 10;
@@ -149,6 +158,12 @@ export const WORKSPACES = [
 export const TOKENS = {
   a: { officer: "e2e-session-lnk-officer-token-000001", member: "e2e-session-lnk-member-token-000002" },
   b: { officer: "e2e-session-msh-officer-token-000003", member: "e2e-session-msh-member-token-000004" },
+} as const;
+
+/** Each workspace's alliance link secret (D177): 43 base64url characters, as the desk makes them. */
+export const LINK_SECRETS = {
+  a: "e2e-alliance-link-lnk-secret-00000000000001",
+  b: "e2e-alliance-link-msh-secret-00000000000002",
 } as const;
 
 /**

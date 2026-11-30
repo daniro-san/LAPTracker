@@ -715,6 +715,27 @@
       "when": 1796059706371,
       "tag": "0101_map_plans",
       "breakpoints": true
+    },
+    {
+      "idx": 102,
+      "version": "7",
+      "when": 1796061407453,
+      "tag": "0102_alliance_links",
+      "breakpoints": true
+    },
+    {
+      "idx": 103,
+      "version": "7",
+      "when": 1796068637965,
+      "tag": "0103_caravan_standby",
+      "breakpoints": true
+    },
+    {
+      "idx": 104,
+      "version": "7",
+      "when": 1796070862780,
+      "tag": "0104_invite_sign_in_state",
+      "breakpoints": true
     }
   ]
 }

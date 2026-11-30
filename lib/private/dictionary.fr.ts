@@ -48,6 +48,8 @@ export const fr: WorkspaceDictionary = {
   "signin.e.discord": "Discord n’a pas répondu. Réessayez dans une minute.",
   "signin.e.not_configured":
     "La connexion n’est pas encore configurée. Le propriétaire du site doit d’abord la terminer.",
+  "signin.e.browser":
+    "Votre connexion est revenue dans un autre navigateur, elle n’a donc pas abouti. Appuyez sur « Se connecter avec Discord » pour recommencer ici.",
   "noaccess.title": "Pas d’accès",
   "noaccess.not_member":
     "Ce compte Discord n’est pas sur le serveur Discord de l’alliance. Rejoignez le serveur, ou connectez-vous avec le compte que vous y utilisez.",
@@ -317,4 +319,46 @@ export const fr: WorkspaceDictionary = {
   ...featuresFr,
   ...feedbackFr,
   ...recruitFr,
+  // D177: the alliance link and the how-to's Discord and link sections.
+  "alink.head": "Lien de l’alliance",
+  "alink.lead":
+    "Un lien pour les membres sans Discord. Il ouvre une page en lecture seule avec les événements de cette semaine et les annonces marquées pour les membres, sans connexion. Collez-le dans le chat de l’alliance dans le jeu.",
+  "alink.never":
+    "Il n’affiche jamais la carte, la position de quelqu’un, les chiffres personnels ni la page personnelle d’un membre.",
+  "alink.on": "Un lien fonctionne actuellement",
+  "alink.off": "Aucun lien ne fonctionne actuellement",
+  "alink.changed": "Dernière modification : {when}",
+  "alink.make": "Créer un lien",
+  "alink.replace": "Créer un nouveau lien",
+  "alink.turnOff": "Désactiver",
+  "alink.new": "Votre nouveau lien",
+  "alink.once":
+    "Copiez-le maintenant : il n’est affiché qu’une seule fois. Pour obtenir de nouveau un lien, créez-en un nouveau.",
+  "alink.copy": "Copier le lien",
+  "alink.ask.replace": "Créer un nouveau lien ?",
+  "alink.ask.off": "Désactiver le lien de l’alliance ?",
+  "alink.ask.stops": "Le lien des membres cesse de fonctionner tout de suite.",
+  "alink.keep": "Garder le lien",
+  "alink.failed": "Impossible de modifier le lien. Réessayez.",
+  "alink.rateLimited": "Trop de modifications. Réessayez dans 15 minutes.",
+  "alink.page.lead": "Lecture seule. Vos officiers gardent cette page.",
+  "howto.discord": "Créer un serveur Discord pour votre alliance en 5 minutes",
+  "howto.discord.1":
+    "1. Dans Discord, touchez + (Ajouter un serveur), puis Créer le mien. Donnez-lui le nom de l’alliance.",
+  "howto.discord.2":
+    "2. Dans Paramètres du serveur → Rôles, créez deux rôles : un pour les R4 et R5, un pour les membres.",
+  "howto.discord.3":
+    "3. Créez un salon des annonces où seuls les officiers peuvent écrire, et un salon de discussion pour tout le monde.",
+  "howto.discord.4":
+    "4. Touchez Inviter des personnes, réglez l’invitation pour qu’elle n’expire jamais, et collez-la dans le chat de l’alliance dans le jeu.",
+  "howto.discord.5":
+    "5. Donnez à chaque membre qui arrive le rôle que votre bureau utilise pour les membres. Avec ce rôle, il se connecte au tableau des membres ici.",
+  "howto.link": "Le lien de l’alliance, pour les membres sans Discord",
+  "howto.link.body":
+    "Dans Réglages de l’alliance → Lien de l’alliance, touchez Créer un lien, copiez-le et collez-le dans le chat de l’alliance dans le jeu. Il ouvre les événements de cette semaine et les annonces marquées pour les membres, en lecture seule, sans connexion.",
+  "howto.link.never":
+    "Il n’affiche jamais la carte, la position de quelqu’un, les chiffres personnels ni la page personnelle d’un membre. Ceux-ci restent derrière la connexion Discord.",
+  "howto.link.when":
+    "Utilisez-le pour les membres qui ne peuvent pas utiliser Discord. Si le lien atteint quelqu’un hors de l’alliance, ou si un membre part en mauvais termes, créez un nouveau lien : l’ancien cesse aussitôt.",
+  "howto.link.open": "Ouvrir les Réglages de l’alliance",
 };
