@@ -184,16 +184,23 @@ export function castleAway(cam: Camera, size: Size, castle: { x: number; y: numb
 }
 
 /**
- * The castle's X and Y marks at the plot's bottom and left edges (issue 928, review of 2026-11-29): where its
- * point is across and down the plot, in pixels, or null where it is off the plot on that axis. A group's mark
- * can cover the small castle at Fit; these marks never sit under one. They show while the castle is in view;
- * off it, its arrow does instead.
+ * The castle's X and Y marks on the bottom and left edges of the grid's part of the plot (issue 928, review of
+ * 2026-11-29), in pixels: `across` and `down` are where its point is, or null where it is off the plot on that
+ * axis; `bottom` and `left` are the edges they stand on, so a mark is never on the grey beyond the grid. A
+ * group's mark can cover the small castle at Fit; these marks never sit under one. They show while the
+ * castle is in view; off it, its arrow does instead.
  */
 export function castleTicks(cam: Camera, size: Size, castle: { x: number; y: number }) {
   if (castleAway(cam, size, castle)) return null;
   const p = projectIn(cam, size)(castle.x, castle.y);
+  const room = labelRoom(cam, size);
   const on = (v: number, max: number) => (v >= 0 && v <= max ? v : null);
-  return { across: on(p.cx, size.w), down: on(p.cy, size.h) };
+  return {
+    across: on(p.cx, size.w),
+    down: on(p.cy, size.h),
+    bottom: room.y + room.h,
+    left: room.x,
+  };
 }
 
 /** Which events d3-zoom takes: a mouse or pen drag with the main button, the wheel only with Ctrl or ⌘ (a

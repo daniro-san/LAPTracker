@@ -151,17 +151,24 @@ describe("the castle's arrow and line", () => {
     expect(edge(500 - 60 - CASTLE_HALF - 0.1)?.views).toBe(1);
   });
 
-  it("marks the castle's X and Y on the bottom and left edges while it is in view, never with its arrow", () => {
+  it("marks the castle's X and Y on the grid's bottom and left edges while it is in view, never with its arrow", () => {
     const castle = { x: 500, y: 500 };
+    const edges = { bottom: WIDE.h, left: 0 };
     expect(castleTicks({ cx: 500, cy: 500, s: S }, WIDE, castle)).toEqual({
       across: 600,
       down: 300,
+      ...edges,
     });
     // Its square still on the plot, its point past the right edge: the Y mark only.
     expect(castleTicks({ cx: 500 - 65, cy: 500, s: S }, WIDE, castle)).toEqual({
       across: null,
       down: 300,
+      ...edges,
     });
+    // The whole grid at Fit on a wide plot: the marks stand on the grid's edges, not on the grey beside it.
+    const whole = castleTicks({ cx: 500.5, cy: 500.5, s: 0.6 }, WIDE, castle);
+    expect(whole?.left).toBeCloseTo(300);
+    expect(whole?.bottom).toBeCloseTo(600);
     expect(castleTicks({ cx: 500 + 150, cy: 500, s: S }, WIDE, castle)).toBeNull();
   });
 });

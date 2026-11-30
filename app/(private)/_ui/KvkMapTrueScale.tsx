@@ -139,16 +139,16 @@ function CastleMark({ away, size, word }: { away: CastleAway; size: Size; word: 
 
 type Ticks = ReturnType<typeof castleTicks>;
 
-/** The castle's X and Y marks on the plot's bottom and left edges, above the marks. */
-const CastleTicks = ({ ticks, size }: { ticks: Ticks; size: Size }) => (
+/** The castle's X and Y marks on the grid's bottom and left edges on the plot, above the marks. */
+const CastleTicks = ({ ticks }: { ticks: Ticks }) => (
   <svg className="pointer-events-none absolute inset-0 size-full">
     {ticks?.across != null && (
-      <g data-castle-tick="across" transform={scaled({ cx: ticks.across, cy: size.h })}>
+      <g data-castle-tick="across" transform={scaled({ cx: ticks.across, cy: ticks.bottom })}>
         <CastleTick cx={0} cy={0} angle={0} />
       </g>
     )}
     {ticks?.down != null && (
-      <g data-castle-tick="down" transform={scaled({ cx: 0, cy: ticks.down })}>
+      <g data-castle-tick="down" transform={scaled({ cx: ticks.left, cy: ticks.down })}>
         <CastleTick cx={0} cy={0} angle={90} />
       </g>
     )}
@@ -243,7 +243,7 @@ function Field({
           </g>
         ))}
       </svg>
-      <CastleTicks ticks={castleTicks(cam, size, data.castle)} size={size} />
+      <CastleTicks ticks={castleTicks(cam, size, data.castle)} />
       {away && <CastleMark away={away} size={size} word={words.castle} />}
       {marks.map(
         (m) =>
