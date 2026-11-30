@@ -82,7 +82,7 @@ describe("kvkMudOf", () => {
     ]);
   });
 
-  it("counts a 30-minute fight only at its 2 readings: members who left after it lose nothing", () => {
+  it("counts a 30-minute fight only at its 2 readings: members who left once it ended lose nothing", () => {
     const m = mud([
       ...rowsOf(1, "12:00", "12:30", IN),
       ...rowsOf(1, "12:30", "16:00", OUT), // went home after the fight

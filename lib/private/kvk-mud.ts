@@ -4,7 +4,8 @@
 // player reads (D132), each with its own observed_at: no new upstream call. Officers only, behind
 // requireWorkspace, for the workspace's own alliance. x and y are read here and never leave this module: the
 // view carries counts only. A fight reading is one where at least one member with data is in the mud; a
-// member's line counts only those, so a reading after the fight ended counts for nothing either way. Never sorted, filtered, coloured or scored by; "not seen" never counts against
+// member's line counts only those. A member who has already left while others are still in the mud counts as
+// not in the mud at that reading; a reading with nobody in the mud counts for no one. Never sorted, filtered, coloured or scored by; "not seen" never counts against
 // anyone, and a member with no row at all is "no data", never 0 (D75).
 import { sql } from "drizzle-orm";
 
