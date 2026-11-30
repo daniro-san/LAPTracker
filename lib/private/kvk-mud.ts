@@ -133,7 +133,8 @@ export type ServerPlaceRow = PlaceRow & { sid: number | null; homeSid: number | 
 /**
  * The own alliance's history rows of `uids` with observed_at in [from, to), from its player reads made from
  * `from` until a week after the event's end (`readsTo`). Only uid, observed_at, x, y and sid are taken from
- * raw_json, in SQL, and only rows with a numeric place and time (observed_at in epoch seconds, D132).
+ * raw_json, in SQL, and only rows with a numeric place and time (observed_at in epoch seconds, D132). Each row
+ * must name the own alliance itself: a row from while the member was in another alliance is never ours (D163).
  */
 async function historyRows(
   db: Db,
@@ -165,6 +166,7 @@ async function historyRows(
       and r.read_at >= ${from.toISOString()}::timestamptz
       and r.read_at < ${readsTo.toISOString()}::timestamptz
       and jsonb_typeof(h->'observed_at') = 'number'
+      and jsonb_typeof(h->'union_id') = 'number' and (h->>'union_id')::bigint = ${unionId}
       and jsonb_typeof(h->'x') = 'number' and jsonb_typeof(h->'y') = 'number'
       and (h->>'observed_at')::float8 >= ${from.getTime() / 1000}
       and (h->>'observed_at')::float8 < ${to.getTime() / 1000}`);

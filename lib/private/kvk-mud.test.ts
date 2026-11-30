@@ -162,13 +162,14 @@ describe("kvkMudView", () => {
   let eventId = 0;
   const OURS = 900_001;
   const OTHER = 900_002;
-  const history = (rows: { t: string; x: unknown; y: unknown; sid: number }[]) => ({
+  const history = (rows: { t: string; x: unknown; y: unknown; sid: number; union?: number }[]) => ({
     uid: 1,
     history: rows.map((r) => ({
       observed_at: at(r.t).getTime() / 1000,
       x: r.x,
       y: r.y,
       sid: r.sid,
+      union_id: r.union ?? OURS,
     })),
   });
   beforeAll(async () => {
@@ -225,6 +226,22 @@ describe("kvkMudView", () => {
     expect(m?.members.get(1)).toEqual({ n: 2, notSeen: 0 });
     expect(m?.members.has(2)).toBe(false);
     expect(m?.readings.map((r) => r.seen)).toEqual([1, 1, ...Array<number>(14).fill(0)]);
+  });
+
+  it("leaves out a row from while the member was in another alliance, even in the own alliance's read", async () => {
+    await db.insert(playerReads).values({
+      unionId: OURS,
+      uid: 1,
+      readAt: at("21:30:00"),
+      rawJson: history([
+        { t: "12:05:00", x: 500, y: 500, sid: 325 }, // ours: in the mud
+        { t: "12:20:00", x: 500, y: 500, sid: 328, union: OTHER }, // after moving to another alliance
+      ]),
+    });
+    const m = await kvkMudView(db, OURS, eventId, [1]);
+    expect(m?.fights).toBe(1);
+    expect(m?.members.get(1)).toEqual({ n: 1, notSeen: 0 });
+    expect(m?.readings.map((r) => r.seen)).toEqual([1, ...Array<number>(15).fill(0)]);
   });
 
   it("gives the map the reading's places on the server each history row names, home from the read", async () => {
