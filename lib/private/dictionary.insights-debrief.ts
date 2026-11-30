@@ -14,6 +14,21 @@ export const insightsDebriefEn = {
   "debrief.thanks.none": "No kills gained are known for this KvK.",
   "debrief.thanks.support":
     "Kills come from defending and reinforcing too, so everyone counts. Well done, all of you!",
+  "debrief.thanks.might": "Might {change}",
+  "debrief.thanks.mightNote":
+    "Under each member’s kills: their might change from Start to End. Kills count attacking and defending.",
+  "debrief.thanks.top": "The 5 biggest gains made {share} of the kills gained together.",
+  "debrief.when.head": "When the kills came",
+  "debrief.when.lead":
+    "The kills gained together, by time (ST). The KvK runs {open}–{close}; the war is often decided in the first hour.",
+  "debrief.when.prep": "Before {open}, from the Start",
+  "debrief.when.kvk": "{open}–{close}, the KvK",
+  "debrief.when.kvkToEnd": "{open} to the End, the KvK",
+  "debrief.when.after": "After {close}, to the End",
+  "debrief.when.unsplit": "No clear time",
+  "debrief.when.unsplitNote": "A reading lacks these members’ kills, so their gains are not split.",
+  "debrief.when.missing":
+    "No reading of the alliance at {time}, so the kills are not split by time.",
   "debrief.roll.head": "Roll call",
   "debrief.roll.lead": "The ✓ marks of this KvK’s {kind}, in name order.",
   "debrief.roll.empty": "No ✓ mark.",
@@ -49,6 +64,22 @@ export const insightsDebriefPt: DebriefWords = {
   "debrief.thanks.none": "Nenhum kill ganho é conhecido nesta KvK.",
   "debrief.thanks.support":
     "Kills também vêm de defender e de reforçar, então todo mundo conta. Muito bem, todos vocês!",
+  "debrief.thanks.might": "Poder {change}",
+  "debrief.thanks.mightNote":
+    "Abaixo dos kills de cada membro: a mudança de poder do Início ao Fim. Kills contam ao atacar e ao defender.",
+  "debrief.thanks.top": "Os 5 maiores ganhos somaram {share} dos kills ganhos juntos.",
+  "debrief.when.head": "Quando vieram os kills",
+  "debrief.when.lead":
+    "Os kills ganhos juntos, por horário (ST). A KvK vai das {open} às {close}; a guerra costuma ser decidida na primeira hora.",
+  "debrief.when.prep": "Antes das {open}, desde o Início",
+  "debrief.when.kvk": "{open}–{close}, a KvK",
+  "debrief.when.kvkToEnd": "Das {open} ao Fim, a KvK",
+  "debrief.when.after": "Depois das {close}, até o Fim",
+  "debrief.when.unsplit": "Sem horário claro",
+  "debrief.when.unsplitNote":
+    "Uma leitura não tem os kills desses membros, então os ganhos deles não são divididos.",
+  "debrief.when.missing":
+    "Nenhuma leitura da aliança às {time}, então os kills não são divididos por horário.",
   "debrief.roll.head": "Chamada",
   "debrief.roll.lead": "As marcas ✓ da {kind} desta KvK, em ordem alfabética.",
   "debrief.roll.empty": "Nenhuma marca ✓.",
@@ -84,6 +115,22 @@ export const insightsDebriefFr: DebriefWords = {
   "debrief.thanks.none": "Aucun Kill gagné n’est connu pour cette KvK.",
   "debrief.thanks.support":
     "Les Kills viennent aussi de la défense et du renfort, donc tout le monde compte. Bravo à tous !",
+  "debrief.thanks.might": "Puissance {change}",
+  "debrief.thanks.mightNote":
+    "Sous les Kills de chaque membre : sa variation de puissance du début à la fin. Les Kills comptent en attaque et en défense.",
+  "debrief.thanks.top": "Les 5 plus grands gains font {share} des Kills gagnés ensemble.",
+  "debrief.when.head": "Quand les Kills sont venus",
+  "debrief.when.lead":
+    "Les Kills gagnés ensemble, par heure (ST). La KvK dure de {open} à {close} ; la guerre se décide souvent dans la première heure.",
+  "debrief.when.prep": "Avant {open}, depuis le début",
+  "debrief.when.kvk": "{open}–{close}, la KvK",
+  "debrief.when.kvkToEnd": "De {open} à la fin, la KvK",
+  "debrief.when.after": "Après {close}, jusqu’à la fin",
+  "debrief.when.unsplit": "Sans heure claire",
+  "debrief.when.unsplitNote":
+    "Un relevé n’a pas les Kills de ces membres, donc leurs gains ne sont pas répartis.",
+  "debrief.when.missing":
+    "Aucun relevé de l’alliance à {time}, donc les Kills ne sont pas répartis par heure.",
   "debrief.roll.head": "Appel",
   "debrief.roll.lead": "Les marques ✓ de la {kind} de cette KvK, dans l’ordre alphabétique.",
   "debrief.roll.empty": "Aucune marque ✓.",

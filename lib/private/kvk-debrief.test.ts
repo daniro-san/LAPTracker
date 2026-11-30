@@ -177,11 +177,14 @@ describe("kvkDebriefView", () => {
   it("builds Thanks, Roll call and Recovery from the stored KvK; no opponent with none set", async () => {
     const d = await kvkDebriefView(db, access(), NOW, { cfg: CFG, matchup: true });
     expect(d?.day).toBe("2026-11-21");
+    // Might beside kills (issue 920): each thanked member's End − Start.
     expect(d?.thanks).toEqual([
-      { uid: 1, name: "Invented 1", gain: 30 },
-      { uid: 3, name: "Invented 3", gain: 10 },
+      { uid: 1, name: "Invented 1", gain: 30, might: -200 },
+      { uid: 3, name: "Invented 3", gain: 10, might: -300 },
     ]);
-    expect([d?.counted, d?.gained]).toEqual([3, 40]);
+    expect([d?.counted, d?.gained, d?.top]).toEqual([3, 40, 40]);
+    // No sample at the KvK's own time: no split (issue 924), never an estimate.
+    expect(d?.when).toEqual({ missing: AT });
     expect(d?.rollCall).toEqual({ shield: ["Invented 1"], wall: ["Invented 3"] });
     expect(d?.recovery).toMatchObject({
       day: "2026-11-21",
@@ -225,7 +228,7 @@ describe("kvkDebriefView", () => {
   it("draws a thanked member whose name the fonts cannot draw as their uid", async () => {
     const d = await shown();
     const card = debriefCard(
-      { ...d, thanks: [{ uid: 42, name: "龍の会 🔥", gain: 5 }] },
+      { ...d, thanks: [{ uid: 42, name: "龍の会 🔥", gain: 5, might: null }] },
       { t: WORKSPACE_DICTIONARIES.en, language: "en" },
     );
     expect(card.sections[0]?.rows).toEqual([{ label: "#42", value: "+5" }]);
