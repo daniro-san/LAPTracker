@@ -5,10 +5,11 @@
 import { cache } from "react";
 
 import { getAppContext } from "@/lib/app-context";
+import type { PlayerStep } from "@/lib/kills";
 import type { IntervalGains } from "@/lib/kills-shown";
 import { D173_FIGURES_ON } from "@/lib/kills-switch";
 import { withOwnDb } from "@/lib/page";
-import { cachedEventKills, killsTotals } from "@/lib/queries/kills";
+import { cachedEventKills, killsTotals, playerEventSteps } from "@/lib/queries/kills";
 
 /** Null: no comparable range (no reading after the Start yet, several windows, or an End being read again,
  * which is temporary: the next view reads it again). */
@@ -41,4 +42,17 @@ export async function loadPulseGains(
         );
   let next = 0;
   return pairs.map((p) => (p ? (totals?.[next++] ?? null) : null));
+}
+
+/** D173's kills gains of one player through one event ("Through the event", `playerEventSteps`), through the
+ * D143 cache; undefined while `D173_FIGURES_ON` is off. */
+export async function loadPlayerSteps(
+  uid: number,
+  eventId: number,
+): Promise<readonly PlayerStep[] | undefined> {
+  if (!D173_FIGURES_ON) return undefined;
+  const read = await getAppContext().publicCache.read("player-steps", [uid, eventId], () =>
+    withOwnDb(async (db) => ({ steps: await playerEventSteps(db, eventId, uid) })),
+  );
+  return read.steps;
 }

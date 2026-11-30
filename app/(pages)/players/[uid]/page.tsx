@@ -9,6 +9,7 @@ import { cache } from "react";
 import { Breadcrumbs } from "@/app/_ui/Breadcrumbs";
 import { PlayerCompareLink } from "@/app/_ui/ComparePicker";
 import { DossierHead } from "@/app/_ui/DossierHead";
+import { loadPlayerSteps } from "@/app/_ui/event-gains";
 import { loadLive, loadSoFar } from "@/app/_ui/event-page";
 import { ExactToggle } from "@/app/_ui/ExactToggle";
 import { allianceLabel, type Clock } from "@/app/_ui/format";
@@ -177,7 +178,9 @@ async function throughOf(
   const ended = readings.some((r) => r.kind === "after");
   const soFar = live && { ...live, at: latest?.at ?? null, inNewest, ended };
   const windows = Math.max(...readings.map((r) => (r.base ? 1 : (r.window ?? 1))));
-  return { options, selected, lines: throughEvent(readings), windows, keep, soFar };
+  // D173: each kills change is the player's known gain (`loadPlayerSteps`); undefined keeps today's.
+  const steps = await loadPlayerSteps(data.history.uid, selected);
+  return { options, selected, lines: throughEvent(readings, steps), windows, keep, soFar };
 }
 
 /** "So far" over "Through the event" while its event has no End, with the page's refresh. */

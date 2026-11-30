@@ -25,20 +25,31 @@ export interface ThroughEventOption {
   label: string;
 }
 
+/** D173's words beside a kills gain: the time it starts at when that is an earlier reading than the might
+ * change's, and "changed alliance". */
+function killsNote(r: ThroughReading, clock: Clock, copy: Dictionary) {
+  if (r.dKills === null) return undefined;
+  const words = [
+    r.killsSince && fill(copy.history.throughKillsSince, { time: clock.hhmm(r.killsSince) }),
+    r.switched && copy.ledger.killsSwitched,
+  ].filter(Boolean);
+  return words.length > 0 ? words.join(" · ") : undefined;
+}
+
 function ReadingLine({ r, clock, copy }: { r: ThroughReading; clock: Clock; copy: Dictionary }) {
   const kind =
     r.kind === "before" ? copy.status.start : r.kind === "after" ? copy.status.end : null;
   const fell = (r.dMight ?? 0) < 0;
   // A stale reading's figures are the game's older data: dimmed, beside the Stale mark.
   const stale = r.read && !r.isFresh;
-  const cell = (n: number | null, d: number | null) => (
+  const cell = (n: number | null, d: number | null, note?: string) => (
     <span className="min-w-0 text-right tabular-nums">
       <span className={`block font-medium ${stale ? MUTED : ""}`}>
         <Num n={n} />
       </span>
       {r.kind !== "before" && (
         <span className="block text-sm">
-          <Delta delta={d} base={null} />
+          <Delta delta={d} base={null} note={note} />
         </span>
       )}
     </span>
@@ -61,7 +72,7 @@ function ReadingLine({ r, clock, copy }: { r: ThroughReading; clock: Clock; copy
       {r.read ? (
         <>
           {cell(r.might, r.dMight)}
-          {cell(r.kills, r.dKills)}
+          {cell(r.kills, r.dKills, killsNote(r, clock, copy))}
         </>
       ) : (
         <span className={`col-span-2 text-sm ${MUTED}`}>{copy.history.throughMissing}</span>
@@ -142,8 +153,9 @@ function biggestKills(lines: ThroughLine[]) {
   let best: { dKills: number; dMight: number; since: Date; at: Date } | null = null;
   for (const l of lines) {
     if (l.kind !== "reading") continue;
-    const { dKills, dMight, since, at } = l.reading;
-    if (dKills === null || dKills <= 0 || dMight === null || !since) continue;
+    const { dKills, dMight, since, at, killsSince } = l.reading;
+    // A D173 gain from an earlier reading than the might change's is over another span.
+    if (dKills === null || dKills <= 0 || dMight === null || !since || killsSince) continue;
     if (!best || dKills > best.dKills) best = { dKills, dMight, since, at };
   }
   return best;

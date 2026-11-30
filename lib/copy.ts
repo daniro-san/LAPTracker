@@ -292,6 +292,9 @@ export const en = {
     throughStill: "no change",
     /** A reading where the alliance had no row or the player was not in it: `10:15 · no reading`. */
     throughMissing: "no reading",
+    /** D173: beside a kills gain that starts at an earlier reading than the line before (readings between had
+     * no known gain). */
+    throughKillsSince: "since {time}",
     /** The list's time column on the server's clock ("ST": server time). */
     throughTime: "Time (ST)",
     /** Above the list: the reading with the biggest kills rise, `kills +38.8K and might −5.2M`. */
