@@ -1,6 +1,6 @@
 # feat/928-a2-finish — map A2's leftovers, its reviews, and one castle point
 
-Part of #928. Cut on 2026-11-30 from `origin/feat/928-a2-map` (PR #1042, not merged yet), so this PR stacks on it.
+Part of #928. Cut on 2026-11-30 from `origin/feat/928-a2-map`; rebased onto `origin/dev` after PR #1042 was squash-merged.
 
 ## Built
 - **The castle's X and Y marks** (flag `kvk-map-a2` on):
@@ -37,7 +37,7 @@ Part of #928. Cut on 2026-11-30 from `origin/feat/928-a2-map` (PR #1042, not mer
 
 ## Verified
 - `pnpm vitest related --run` on the changed files: 138 files, 947 tests passed (after the last round).
-- `pnpm check` via heavy.sh on the final tree: passed (513 files, 3,482 tests; drift and i18n clean).
+- `pnpm check` via heavy.sh after the rebase onto `origin/dev`: passed (519 files, 3,519 tests; drift and i18n clean).
 - Deliberate breaks, each caught and restored (hash checked):
   - marks drawn while the castle is off the plot (2 tests failed);
   - the old `limitsOf.min` (2);
