@@ -2106,6 +2106,10 @@ export const ru: WorkspaceDictionary = {
   "insights.map.castle.arrow": "Замок",
   "insights.map.castle.views.one": "Замок: {n} экран карты отсюда",
   "insights.map.castle.views.other": "Замок: экранов карты отсюда: {n}",
+  "insights.map.castle.ticks":
+    "Метки под картой и слева от неё показывают X ({x}) и Y ({y}) замка.",
+  "insights.map.zoomHint":
+    "Масштаб: Ctrl или ⌘ с колесом мыши, или два пальца. Обычное колесо или один палец прокручивает страницу.",
   "insights.map.tap":
     "«Вписать» центрирует карту на замке. Нажмите на дом, чтобы увидеть, чей он, или на число, чтобы выбрать из участников там. Используйте +, два пальца или «Найти», чтобы приблизить.",
   "insights.map.legend.none": "Убийств не получено",
@@ -2115,6 +2119,9 @@ export const ru: WorkspaceDictionary = {
   "insights.map.legend.castle":
     "Замок: опорная точка на ({x}, {y}). Ничего не говорит о том, на каком сервере место.",
   "insights.map.legend.group": "Несколько участников рядом на карте",
+  "insights.map.legend.footprint": "Место участника: 3 × 3 квадрата карты, в масштабе",
+  "insights.map.legend.castleSquare": "Замок с четырьмя башнями: 21 × 21 квадрат карты, в масштабе",
+  "insights.map.legend.beyond": "Серое за краем: не входит в карту игры",
   "insights.map.legend.shield": "Щит виден (кольцо, время сканирования в ST)",
   "insights.map.legend.notSeen": "Щит при сканировании не виден",
   "insights.map.legend.noReading": "Нет чтения",
@@ -2127,7 +2134,7 @@ export const ru: WorkspaceDictionary = {
   "insights.map.shield.unsure":
     "Щиты не показываются: это чтение может быть сделано после начала войны.",
   "insights.map.clusters":
-    "Другие альянсы: последнее обновление трекера {date}, {time} ST; некоторые могут быть старше. Центр последних известных мест участников. Примечание у карты относится и к ним.",
+    "Другие альянсы: последнее обновление трекера {date}, {time} ST; некоторые могут быть старше. Центр последних известных мест участников. Примечание о последних известных местах относится и к ним.",
   "insights.map.cluster": "{tag} · {n}",
   "insights.map.place": "X {x}, Y {y}",
   "insights.map.lastPlace": "Последнее известное место: X {x}, Y {y}",
@@ -2140,16 +2147,6 @@ export const ru: WorkspaceDictionary = {
   "insights.map.prompt": "Нажмите на дом или используйте «Найти»",
   "insights.map.prev": "Предыдущий участник по имени",
   "insights.map.next": "Следующий участник по имени",
-  "insights.map.castle.head": "Точка замка (необязательно)",
-  "insights.map.castle.help":
-    "Опорная точка замка на карте, от 1 до 1000. Если не задана, это (500, 500). Только офицеры видят сохранённую точку; она не входит в копии и выгрузки.",
-  "insights.map.castle.x": "X",
-  "insights.map.castle.y": "Y",
-  "insights.map.castle.save": "Сохранить точку",
-  "insights.map.castle.clear": "Убрать точку",
-  "insights.map.castle.saved": "Сохранено.",
-  "insights.map.castle.failed":
-    "Не сохранено. Введите целые числа от 1 до 1000 и попробуйте снова.",
   "insights.map.fit": "Вписать",
   "insights.map.zoomIn": "Приблизить",
   "insights.map.zoomOut": "Отдалить",

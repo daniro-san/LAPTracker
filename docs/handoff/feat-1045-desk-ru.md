@@ -63,4 +63,6 @@ Issue #1045, PR 2 of 2. Cut from `chore/1045-desk-languages` (PR #1048, not merg
 
 What was missing from the task prompt? Whether Russian copy needs a native review before release; I treated it as a follow-up.
 
+Note 2026-11-30 (after the rebase onto #1049, the A2 map finish): Russian for its 5 new keys (`insights.map.castle.ticks`, `insights.map.zoomHint`, `insights.map.legend.footprint`, `insights.map.legend.castleSquare`, `insights.map.legend.beyond`) and the changed `insights.map.clusters`, from one `ru` translator run; the 8 keys of the removed castle point form deleted from `dictionary.ru.ts` and its stamps. Migration 0100 unchanged.
+
 PR: (added by the orchestrator)
