@@ -36,6 +36,7 @@ export const boardEn = {
   "board.lang.en": "English",
   "board.lang.pt-BR": "Portuguese",
   "board.lang.fr": "French",
+  "board.lang.ru": "Russian",
   "board.stale":
     "This translation may be behind the newest version. The other languages are one tap away.",
   "board.start": "Start here",
@@ -109,6 +110,7 @@ export const boardPt: BoardWords = {
   "board.lang.en": "inglês",
   "board.lang.pt-BR": "português",
   "board.lang.fr": "francês",
+  "board.lang.ru": "russo",
   "board.stale":
     "Esta tradução pode estar atrás da versão mais nova. Os outros idiomas estão a um toque.",
   "board.start": "Comece aqui",
@@ -179,6 +181,7 @@ export const boardFr: BoardWords = {
   "board.lang.en": "anglais",
   "board.lang.pt-BR": "portugais",
   "board.lang.fr": "français",
+  "board.lang.ru": "russe",
   "board.stale":
     "Cette traduction est peut-être en retard sur la dernière version. Les autres langues sont à un toucher.",
   "board.start": "Pour commencer",

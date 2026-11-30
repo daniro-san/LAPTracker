@@ -8,13 +8,9 @@
 // 2026-11-22). Nothing is logged but counts, and the webhook URL never is.
 import { createHash } from "node:crypto";
 
-import {
-  SHIELD_LANGUAGES,
-  SHIELD_POST,
-  type ShieldLanguage,
-  type ShieldPostWords,
-} from "./copy-shield";
+import { SHIELD_POST, type ShieldPostWords } from "./copy-shield";
 import type { Db } from "./db";
+import { deskLanguageOr } from "./desk-languages";
 import { discordClock } from "./discord-format";
 import { editOnly, sendOrEdit } from "./discord-send";
 import type { Env } from "./env";
@@ -272,8 +268,7 @@ async function messageOf(
         )
       : null;
   const morning = read && read.read > 0 ? read : null;
-  const lang = target.settings?.language as ShieldLanguage;
-  const language = SHIELD_LANGUAGES.includes(lang) ? lang : "en";
+  const language = deskLanguageOr(target.settings?.language);
   const words = SHIELD_POST[language];
   const url = `${deps.origin}/w/${target.slug}/roll-call?week=${mondayOf(day)}`;
   // D156: the alliance's own line above our title, while its `post_callouts` is on.

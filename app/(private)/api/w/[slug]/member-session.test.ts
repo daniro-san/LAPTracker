@@ -123,7 +123,7 @@ const FIXTURES: Record<string, Partial<Record<Method, Fixture>>> = {
     },
   },
   "raid-opponent/route.ts": { POST: { body: { action: "clear", saturday: "2026-11-28" } } },
-  "kvk-castle/route.ts": { POST: { body: { castleX: null, castleY: null } } },
+  "map-plans/route.ts": { POST: { body: { action: "delete", id: 1, requestId: ID } } },
   "insights/debrief/card/route.ts": { GET: {} },
   "insights/kvk-map/route.ts": {
     GET: { query: "?part=list" },

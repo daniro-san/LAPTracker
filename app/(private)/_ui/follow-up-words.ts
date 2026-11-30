@@ -1,5 +1,6 @@
 // The words the Follow-up list and its sheet need in the browser (issue 340), apart from the client
 // component so the page (a server component) can read the key list.
+import { DESK_LANGUAGES } from "@/lib/desk-languages";
 import type { WorkspaceDictionary } from "@/lib/private/dictionary";
 
 import { SHEET_KEYS } from "./sheet-words";
@@ -36,9 +37,7 @@ export const FOLLOW_UP_KEYS = [
   "followup.message",
   "followup.messageHelp",
   "followup.messageLang",
-  "followup.lang.en",
-  "followup.lang.pt-BR",
-  "followup.lang.fr",
+  ...DESK_LANGUAGES.map((l) => `followup.lang.${l}` as const),
   "followup.copyGame",
   "followup.copyDiscord",
   "followup.copied",

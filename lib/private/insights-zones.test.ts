@@ -281,7 +281,7 @@ describe("the Insights Time zones card (owner, 2026-11-22)", () => {
     expect(at("2026-11-28T15:00:00Z")).toBe("2026-12-05T14:00:00.000Z");
   });
 
-  it("gives the server hours most members are within their usual hours as ranges, through midnight", async () => {
+  it("gives the server hours most members are in daytime where they live as ranges, through midnight", async () => {
     expect(
       busiestHours([3, 3, ...Array<number>(9).fill(1), 3, 3, ...Array<number>(9).fill(1), 3, 3]),
     ).toEqual([
@@ -295,7 +295,7 @@ describe("the Insights Time zones card (owner, 2026-11-22)", () => {
     await zone(103, "Asia/Manila");
     const words = await card(access, NOW, TODAY);
     expect(words.details?.usual).toEqual({
-      line: "Within their usual hours for the most: 11:00–12:59 and 22:00–01:59 ST, 3 of the 3 members with a time zone (1 not recorded). A guess from their time zone, for times you set, like rallies.",
+      line: "Daytime where they live for the most members: 11:00–12:59 and 22:00–01:59 ST, 3 of the 3 members with a time zone (1 not recorded). A guess from their time zone, for times you set, like rallies.",
       hour: 11,
     });
   });

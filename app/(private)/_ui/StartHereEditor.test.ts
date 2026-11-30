@@ -33,8 +33,9 @@ describe("the Start here editor on the notices editor's parts (D116)", () => {
           en: text("Rally: a group attack."),
           "pt-BR": text("Rally: ataque."),
           fr: text(""),
+          ru: text(""),
         },
-        versions: { en: 2, "pt-BR": 1, fr: 0 },
+        versions: { en: 2, "pt-BR": 1, fr: 0, ru: 0 },
         max: { glossary: 4000, rules: 3000, ask: 1500 },
         t: WORKSPACE_DICTIONARIES.en,
         viewer: "en",
@@ -57,8 +58,13 @@ describe("the Start here editor on the notices editor's parts (D116)", () => {
 
   it("Translate fills drafts; Accept keeps one, Undo brings the other back; the source saves with it", () => {
     const start = startShDraft(
-      { en: text("Rally: a group attack.", "Be kind."), "pt-BR": text(""), fr: text("") },
-      { en: 0, "pt-BR": 0, fr: 0 },
+      {
+        en: text("Rally: a group attack.", "Be kind."),
+        "pt-BR": text(""),
+        fr: text(""),
+        ru: text(""),
+      },
+      { en: 0, "pt-BR": 0, fr: 0, ru: 0 },
     );
     expect(shTranslatePlan(start, "en", LANGUAGES, "en")).toEqual({
       from: "en",
@@ -86,8 +92,8 @@ describe("the Start here editor on the notices editor's parts (D116)", () => {
 
   it("Keep as is saves the language with the newest one, so neither is out of date after", () => {
     const saved = startShDraft(
-      { en: text("Old glossary."), "pt-BR": text("Glossário novo."), fr: text("") },
-      { en: 1, "pt-BR": 2, fr: 0 },
+      { en: text("Old glossary."), "pt-BR": text("Glossário novo."), fr: text(""), ru: text("") },
+      { en: 1, "pt-BR": 2, fr: 0, ru: 0 },
     );
     expect(shTabState(saved, "en")).toBe("stale");
     const kept = shKeep(saved, "en");
@@ -98,8 +104,13 @@ describe("the Start here editor on the notices editor's parts (D116)", () => {
   it("after Keep as is and Save, every written language is written, none out of date", () => {
     const kept = shKeep(
       startShDraft(
-        { en: text("Old glossary."), "pt-BR": text("Glossário novo."), fr: text("Glossaire.") },
-        { en: 1, "pt-BR": 2, fr: 2 },
+        {
+          en: text("Old glossary."),
+          "pt-BR": text("Glossário novo."),
+          fr: text("Glossaire."),
+          ru: text(""),
+        },
+        { en: 1, "pt-BR": 2, fr: 2, ru: 0 },
       ),
       "en",
     );

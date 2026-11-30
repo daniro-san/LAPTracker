@@ -16,6 +16,7 @@ import {
   unique,
 } from "drizzle-orm/pg-core";
 
+import { DESK_LANGUAGES_SQL, type DeskLanguage } from "./desk-languages";
 import { workspaces, workspaceUsers } from "./schema";
 
 const tstz = (name: string) => timestamp(name, { withTimezone: true });
@@ -24,9 +25,8 @@ const tstz = (name: string) => timestamp(name, { withTimezone: true });
 export const PUSH_USES = ["shield", "night_read", "claim", "roll_call"] as const;
 export type PushUse = (typeof PUSH_USES)[number];
 
-/** The desk's three languages (lib/private/dictionary.ts, which lib/ may not import). */
-export const PUSH_LANGUAGES = ["en", "pt-BR", "fr"] as const;
-export type PushLanguage = (typeof PUSH_LANGUAGES)[number];
+/** A notification's language: one of the desk's (lib/desk-languages.ts). */
+export type PushLanguage = DeskLanguage;
 
 export const pushSubscriptions = pgTable(
   "push_subscriptions",
@@ -56,7 +56,10 @@ export const pushSubscriptions = pgTable(
   (t) => [
     unique("push_subscriptions_endpoint_unique").on(t.workspaceId, t.endpointHash),
     index("push_subscriptions_user_idx").on(t.workspaceId, t.workspaceUserId),
-    check("push_subscriptions_language_check", sql`${t.language} in ('en', 'pt-BR', 'fr')`),
+    check(
+      "push_subscriptions_language_check",
+      sql`${t.language} in (${sql.raw(DESK_LANGUAGES_SQL)})`,
+    ),
   ],
 );
 

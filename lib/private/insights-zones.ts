@@ -10,7 +10,7 @@ import { clockAt, daytimeAt, factsToAsk, NO_QUERY, type MemberQuery } from "./me
 
 /** Members' query that lists "Not recorded yet": Missing info, time zone (`members?ask=timeZone`). */
 export const NOT_RECORDED: MemberQuery = { ...NO_QUERY, ask: "timeZone" };
-/** Members' query that lists the members within their usual hours at server hour `hour` (`members?day=H`). */
+/** Members' query that lists the members in daytime where they live at server hour `hour` (`members?day=H`). */
 export const usualAt = (hour: number): MemberQuery => ({
   ...NO_QUERY,
   time: { mode: "day", hour },
@@ -114,15 +114,15 @@ export function zoneGroups(c: ZoneCounts, m: Moments): ZoneGroup[] {
   );
 }
 
-/** For each server hour 0–23 of `today`: the members with a zone whose own clock is in their usual hours. */
-export function usualHours(c: ZoneCounts, today: string, serverZone: string): number[] {
+/** For each server hour 0–23 of `today`: the members with a zone whose own clock is in daytime where they live. */
+export function daytimeHours(c: ZoneCounts, today: string, serverZone: string): number[] {
   const clock = clockAt(today, serverZone);
   return Array.from({ length: 24 }, (_, hour) =>
     c.zones.reduce((sum, z) => sum + (daytimeAt(z.zone, hour, clock) ? z.uids.length : 0), 0),
   );
 }
 
-/** The server hours with the most members in their usual hours, as runs ([11, 12] is 11:00–12:59). */
+/** The server hours with the most members in daytime where they live, as runs ([11, 12] is 11:00–12:59). */
 export function busiestHours(byHour: number[]): { from: number; to: number; n: number }[] {
   const top = Math.max(0, ...byHour);
   if (top === 0) return [];

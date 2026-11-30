@@ -27,6 +27,7 @@ import {
   NOW,
   recentActivity,
 } from "./desk-activity.test-helpers";
+import type { WorkspaceLanguage } from "./dictionary";
 
 let db: Db;
 let ws: number;
@@ -227,7 +228,7 @@ describe("recent activity", () => {
 
     const me = (await browser(db, ws, "Rook")).visit(NOW);
     const items = await recentActivity(db, (await me) as WorkspaceAccess, NOW);
-    const plain = (language: "en" | "pt-BR" | "fr") => linesOf(items, language);
+    const plain = (language: WorkspaceLanguage) => linesOf(items, language);
     expect(plain("en")).toEqual([
       "Wren noted a member is fine",
       "Wren marked Thistle on a break until Nov\u00a024",

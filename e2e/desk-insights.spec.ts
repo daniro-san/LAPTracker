@@ -1,7 +1,7 @@
 // Insights' Time zones card (owner, 2026-11-22) on Lantern Keep's seed. ZONE_FACTS records time zones with no
 // summer time for some members, so the offsets and the reset's times hold on any seed date. The card says the
 // largest group and its reset without a tap. Its rows (west to east), the members with none recorded and the
-// hours most are within their usual hours sit behind the fold. "Add their time zone ›" opens Members
+// hours most are in daytime where they live sit behind the fold. "Add their time zone ›" opens Members
 // filtered on Missing info: time zone. Read-only. Every expected value is computed from the seed below, with
 // Intl as the clock, apart from the app's own code.
 import type { Page } from "@playwright/test";
@@ -65,7 +65,7 @@ const offsetText = (min: number) =>
 const cityOf = (zone: string) => (zone.split("/").at(-1) as string).replaceAll("_", " ");
 const hh = (h: number) => String(h).padStart(2, "0");
 
-/** What the card should say for the seed: its groups west to east, and the members in their usual hours. */
+/** What the card should say for the seed: its groups west to east, and the members in daytime where they live. */
 function expected() {
   const { today } = calendarOf(seededAt());
   const members = A.names.filter((_, k) => k !== LEAVER).length;
@@ -167,7 +167,7 @@ test("Time zones: the largest group and its reset, the groups west to east, and 
   await sees(missing, "Not counted in any group.");
   await sees(
     card,
-    `Within their usual hours for the most: ${e.hours} ST, ${e.top} of the ${e.known} members with a time zone (${e.members - e.known} not recorded).`,
+    `Daytime where they live for the most members: ${e.hours} ST, ${e.top} of the ${e.known} members with a time zone (${e.members - e.known} not recorded).`,
   );
 
   const add = card.getByRole("link", { name: "Add their time zone ›" });

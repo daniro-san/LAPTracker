@@ -199,8 +199,14 @@ describe("finishSourceMaps (D115)", () => {
     const said = await run;
     spy.mockRestore();
     expect(said).toContain(".next/static upload stopped after 0.5 s; no chunk changed");
-    expect(() => process.kill(Number(pid()), 0)).toThrow(
-      expect.objectContaining({ code: "ESRCH" }),
+    // The CLI's group is gone once it returns, but the dead child's entry may stay until its new parent reaps
+    // it, which a loaded machine can delay; so wait for the entry to go. A child that was not killed lives 5 s.
+    await vi.waitFor(
+      () =>
+        expect(() => process.kill(Number(pid()), 0)).toThrow(
+          expect.objectContaining({ code: "ESRCH" }),
+        ),
+      { timeout: 3_000, interval: 20 },
     );
     await new Promise((done) => setTimeout(done, 200));
     asBuilt();

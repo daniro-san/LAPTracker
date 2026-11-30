@@ -91,6 +91,7 @@ Words already used in `lib/i18n/fr.ts`. Reuse them so the pages stay consistent;
 | fighting outside · fight readings | combat à l’extérieur · relevés de combat | `kvkMud.*` — a member with a place outside the mud who gained Kills by the next reading; a reading with a member in the mud. `in the mud` stays English (the game's term family) |
 | Pace | rythme | `race.*` — an alliance's middle weekly change in might, carried forward as a place at a week ahead; arithmetic only, never a forecast |
 | changed alliance | changé d’alliance | `ledger.killsSwitched` — a mark after a member's name in a Kills list: they moved to another alliance between the two readings; their own gain, no alliance total counts it |
+| Tracker data | données du suivi | `killsRange.trackerSpan` — the earliest and latest tracker times of the readings under the chosen range; `suivi` as in `alliances suivies` |
 
 - Might, Kills, Members and Level: the word in "Game terms (from the game)" below, also inside labels (`± Might`); English where that section has none. Never coin one (D52).
 - Counts read `Label: {n}` so no plural forms are needed.
@@ -111,3 +112,16 @@ None sourced yet: Might, Kills, Members and Level stay English.
 | Pre-KvK (from Start)        | Pré-KvK (depuis le Début) | `killsRange.preKvk` — the quick range from Start to End, the leaders' fights before the KvK opens included; KvK stays English                                                 |
 | latest reading (no End yet) | dernier relevé            | `members.joinedSoFar`, `members.leftSoFar`, `ledger.soFar*` — the newest read of an event still running, standing in for the End; `Relevé inconnu` is `members.latestUnknown` |
 | usable reading              | relevé utilisable         | `ledger.coverage`, `ledger.coverageUnknown` — a reading an alliance's ranking can use; `Aucun relevé utilisable` lists the alliances without one                              |
+
+## Desk words
+
+The Officers' Desk and the members' board (`lib/private/dictionary*.ts`, the translate-copy skill's `desk` set). Where a row here and a row above name the same English, the desk uses this one.
+
+| English        | fr                      | Key and use                                                                     |
+| -------------- | ----------------------- | ------------------------------------------------------------------------------- |
+| Officers’ Desk | Bureau des officiers    | `app.name` — the desk's name                                                    |
+| Members’ board | Tableau des membres     | `board.name` — the members' page                                                |
+| Roll call      | Appel                   | `tab.mark`                                                                      |
+| Calendar       | Agenda                  | `tab.days`                                                                      |
+| server time    | heure du serveur        | written out only in a line that also says ST; never "heure serveur" on the desk |
+| daily update   | mise à jour quotidienne | the end-of-day roster update (docs/GLOSSARY.md "daily read"); never "relevé"    |

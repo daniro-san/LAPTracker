@@ -26,6 +26,7 @@ import {
   groupOf,
   type Layers,
   type Mark,
+  type Marker,
   type SceneAction,
   type SceneData,
   type SceneState,
@@ -33,8 +34,9 @@ import {
 } from "./kvk-map-view";
 import { TimelineTable } from "./KvkMapTimeline";
 
-const BUTTON =
-  "tint-button inline-flex min-h-11 min-w-11 items-center justify-center px-2 text-body-sm font-semibold disabled:opacity-40";
+export const BUTTON_LOOK =
+  "tint-button inline-flex min-h-11 min-w-11 items-center justify-center text-body-sm font-semibold disabled:opacity-40";
+const BUTTON = `${BUTTON_LOOK} px-2`;
 
 export interface SceneWords {
   /** What a last known place is and is not: always beside the plot, and in a member's sheet, which covers
@@ -52,6 +54,15 @@ export interface SceneWords {
   findNone: string;
   /** "Map squares: X {x1} to {x2}, Y {y1} to {y2}." */
   axes: string;
+  /** The true-scale plot's castle arrow, and its line in map views, by `plural` in `locale`. */
+  castle: string;
+  castleViews: { one: string; other: string };
+  /** The true-scale plot's line under it for the castle's X and Y marks, and how to zoom. */
+  castleTicks: string;
+  zoomHint: string;
+  /** The true-scale plot's own legend rows: a place's footprint, the castle's square, the grey beyond the grid. */
+  legend: { footprint: string; castleSquare: string; beyond: string };
+  locale: string;
   layers: Record<keyof Layers, string>;
   filters: string;
   filterNone: string;
@@ -79,11 +90,21 @@ export interface SceneWords {
   sheet: SheetWords;
 }
 
+/** Whether the view is Fit's, and what + and − can still do. */
+export interface ZoomNow {
+  fit: boolean;
+  canIn: boolean;
+  canOut: boolean;
+}
+
 export type Props = {
   data: SceneData;
   words: SceneWords;
   state: SceneState;
   dispatch: Dispatch<SceneAction>;
+  /** The true-scale plot's (kvk-map-true-scale.ts): its view and marks are not in `state`. */
+  zoom?: ZoomNow;
+  marks?: Marker[];
 };
 
 /** Find: a field and the members whose name holds what was typed, each a 44 px button; one with no marker
@@ -135,15 +156,17 @@ function Find({ data, words, dispatch }: Pick<Props, "data" | "words" | "dispatc
   );
 }
 
-/** A layer's on/off chip. */
-function LayerChip(props: Pick<Props, "words" | "state" | "dispatch"> & { layer: keyof Layers }) {
-  const { words, state, dispatch, layer } = props;
+/** A layer's on/off chip; `dense` with less room on its sides. */
+function LayerChip(
+  props: Pick<Props, "words" | "state" | "dispatch"> & { layer: keyof Layers; dense?: boolean },
+) {
+  const { words, state, dispatch, layer, dense = false } = props;
   return (
     <button
       type="button"
       aria-pressed={state.layers[layer]}
       data-layer={layer}
-      className={chip(state.layers[layer])}
+      className={`${chip(state.layers[layer])} ${dense ? "px-2!" : ""}`}
       onClick={() => dispatch({ type: "layer", key: layer })}
     >
       {words.layers[layer]}
@@ -151,47 +174,55 @@ function LayerChip(props: Pick<Props, "words" | "state" | "dispatch"> & { layer:
   );
 }
 
-/** Fit, +, −, Find and Names: 44 px each, in one row where they fit. */
-export function Controls({ data, words, state, dispatch }: Props) {
+/** Fit, +, −, Find and Names: 44 px each, in one row where they fit. The true-scale plot's row (`zoom`
+ * given) is denser, so it stays one row at 360 px in English, Portuguese and French (issue 928). */
+export function Controls({ data, words, state, dispatch, zoom }: Props) {
   const [finding, setFinding] = useState(false);
+  const dense = zoom !== undefined;
+  const button = dense ? `${BUTTON_LOOK} px-1.5` : BUTTON;
+  const now = zoom ?? {
+    fit: state.view.level === "fit",
+    canIn: canZoomIn(state.view),
+    canOut: state.view.level !== "fit",
+  };
   return (
     <>
-      <div className="mt-1 flex flex-wrap items-center gap-1">
+      <div className={`mt-1 flex flex-wrap items-center ${dense ? "gap-0.5" : "gap-1"}`}>
         <button
           type="button"
-          className={BUTTON}
-          aria-pressed={state.view.level === "fit"}
+          className={button}
+          aria-pressed={now.fit}
           onClick={() => dispatch({ type: "fit" })}
         >
           {words.fit}
         </button>
         <button
           type="button"
-          className={BUTTON}
+          className={button}
           aria-label={words.zoomIn}
-          disabled={!canZoomIn(state.view)}
+          disabled={!now.canIn}
           onClick={() => dispatch({ type: "in" })}
         >
           <span aria-hidden="true">+</span>
         </button>
         <button
           type="button"
-          className={BUTTON}
+          className={button}
           aria-label={words.zoomOut}
-          disabled={state.view.level === "fit"}
+          disabled={!now.canOut}
           onClick={() => dispatch({ type: "out" })}
         >
           <span aria-hidden="true">−</span>
         </button>
         <button
           type="button"
-          className={BUTTON}
+          className={button}
           aria-expanded={finding}
           onClick={() => setFinding(!finding)}
         >
           {words.find}
         </button>
-        <LayerChip layer="names" {...{ words, state, dispatch }} />
+        <LayerChip layer="names" dense={dense} {...{ words, state, dispatch }} />
       </div>
       {finding && <Find data={data} words={words} dispatch={dispatch} />}
     </>
@@ -364,9 +395,9 @@ function GroupList(props: Pick<Props, "data" | "dispatch"> & { members: number[]
 
 /** The sheet a tap opens: a member, or a group to choose one from. One dialog for both, so choosing a
  * member changes its content and leaves one step back to the map. */
-export function ScenePick({ data, words, state, dispatch }: Props) {
+export function ScenePick({ data, words, state, dispatch, marks }: Props) {
   const d = everyone(data).find((m) => m.uid === state.selected);
-  const group = d ? null : groupOf(data, state);
+  const group = d ? null : groupOf(data, state, marks);
   if (!d && !group) return null;
   return (
     <Sheet

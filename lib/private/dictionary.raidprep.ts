@@ -7,6 +7,7 @@
 // check, on this page, on Insights, in settings and in the Discord summary. French puts a no-break space
 // before : and ?. The first-glance words (issue 585) are in dictionary.raidprep-glance.ts, "Check by hand"
 // (issue 726) in dictionary.raidprep-hand.ts, the raid opponent (issue 861) in dictionary.raidprep-opponent.ts.
+import type { DeskLanguage } from "../desk-languages";
 import { glanceEn, glanceFr, glancePt } from "./dictionary.raidprep-glance";
 import { handEn, handFr, handPt } from "./dictionary.raidprep-hand";
 import { opponentEn, opponentFr, opponentPt } from "./dictionary.raidprep-opponent";
@@ -73,6 +74,7 @@ export const prepEn = {
   "roll.prep.lang.en": "English",
   "roll.prep.lang.pt-BR": "Portuguese",
   "roll.prep.lang.fr": "French",
+  "roll.prep.lang.ru": "Russian",
   "prep.settings.head": "Raid Shield check",
   "prep.settings.lead":
     "The tracker reads every member at the times below: the night check on Friday, before the reset, the after-reset check, and the morning check on Saturday. Nothing is read after 12:00 ST, when KvK starts.",
@@ -166,6 +168,7 @@ export const prepPt: PrepWords = {
   "roll.prep.lang.en": "inglês",
   "roll.prep.lang.pt-BR": "português",
   "roll.prep.lang.fr": "francês",
+  "roll.prep.lang.ru": "russo",
   "prep.settings.head": "Conferência do Escudo de raid",
   "prep.settings.lead":
     "O tracker lê todos os membros nos horários abaixo: a conferência da noite na sexta, antes do reset, a conferência após o reset e a conferência da manhã no sábado. Nada é lido depois das 12:00 ST, quando o KvK começa.",
@@ -257,6 +260,7 @@ export const prepFr: PrepWords = {
   "roll.prep.lang.en": "anglais",
   "roll.prep.lang.pt-BR": "portugais",
   "roll.prep.lang.fr": "français",
+  "roll.prep.lang.ru": "russe",
   "prep.settings.head": "Vérification du Bouclier de raid",
   "prep.settings.lead":
     "Le tracker lit chaque membre aux heures ci-dessous : la vérification du soir le vendredi, avant le reset, la vérification après le reset et la vérification du matin le samedi. Rien n’est lu après 12:00 ST, quand le KvK commence.",
@@ -340,5 +344,21 @@ export const PREP_MESSAGE = {
       home: "ramener vos troupes à la maison",
     },
   },
-} as const;
+  ru: {
+    text: "Привет, {name}, {when}, пожалуйста, {parts}. Спасибо!",
+    reset: "до сброса",
+    kvk: "до начала KvK в 12:00 ST",
+    shield: "включи щит",
+    check: "проверь, что щит всё ещё включён",
+    wall: "убери отряды со стены",
+    home: "верни войска домой",
+    and: "и",
+    all: {
+      text: "{name}: {when}, пожалуйста, {parts}. Спасибо!",
+      shield: "проверьте, что щит включён",
+      wall: "уберите отряды со стены",
+      home: "верните войска домой",
+    },
+  },
+} as const satisfies Record<DeskLanguage, object>;
 export type PrepMessageWords = (typeof PREP_MESSAGE)[keyof typeof PREP_MESSAGE];

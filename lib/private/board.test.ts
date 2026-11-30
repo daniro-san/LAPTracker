@@ -185,7 +185,7 @@ describe("the members' board (D105)", () => {
         names: [],
         requestId: randomUUID(),
       };
-      const names = { en: "English", "pt-BR": "Português", fr: "Français" };
+      const names = { en: "English", "pt-BR": "Português", fr: "Français", ru: "Русский" };
       const deps = { fetch, now: NOW, channels: { members: null, leaders: null }, names };
       expect((await shareThanks(db, by, share, deps)).ok).toBe(true);
     }

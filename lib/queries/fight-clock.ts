@@ -13,12 +13,13 @@ import { and, eq, exists, inArray, isNull, ne } from "drizzle-orm";
 
 import type { Db } from "../db";
 import { eventClock, offReason, type EventClock, type OffReason } from "../fight-clock";
-import { comparedIn } from "../live";
+import { pulseWithGains, type IntervalGains } from "../kills-shown";
+import { comparedIn, type Slice } from "../live";
 import { serverMinuteOfDay } from "../schedule";
 import { allianceSnapshots, events, snapshots } from "../schema";
 import { coverageOf, expectedAlliances, type Coverage } from "./coverage";
 import { listEvents, type EventSummary } from "./events";
-import { pulseOf, readingsOf, type ProgressRow } from "./live";
+import { pulseOf, pulsePairs, readingsOf, type ProgressRow } from "./live";
 import { publicEvent } from "./visibility";
 
 /** The ids among `ids` (all public events when omitted) that have a usable sample. */
@@ -60,6 +61,12 @@ export interface PulseOptions {
   /** `SERVER_TZ`: the clock the slots line up on. */
   serverTz: string;
   rowsOf: RowsOf;
+  /** D173's totals of an event's pulse intervals (`killsTotals`, in `pulsePairs`' order); undefined, or a
+   * function that gives undefined (`D173_FIGURES_ON` off), keeps today's pulse. */
+  pulseGains?: (
+    eventId: number,
+    pairs: ReturnType<typeof pulsePairs>,
+  ) => Promise<readonly (IntervalGains | null)[] | undefined>;
 }
 
 export interface EventPulse {
@@ -78,6 +85,27 @@ export interface EventPulse {
   several?: true;
 }
 
+type Today = Omit<ReturnType<typeof pulseOf>, "noTotal"> & { noTotal?: number[] | undefined };
+
+/** The event's pulse on D173's figures (`pulseWithGains`), as the event page's: no share, since the total and
+ * the bars count different people (orchestrator, 2026-11-30, issue 929), and no alliance left out of the
+ * slots. Today's while `pulseGains` gives nothing. */
+async function onGains(
+  today: Today,
+  eventId: number,
+  start: Slice | undefined,
+  pulseGains: PulseOptions["pulseGains"],
+): Promise<Today> {
+  const totals = start && (await pulseGains?.(eventId, pulsePairs(today.pulse, start.at)));
+  if (!totals) return today;
+  return {
+    ...today,
+    noTotal: undefined,
+    pulse: pulseWithGains(today.pulse, totals),
+    shares: false,
+  };
+}
+
 /**
  * The slots of each event on the server clock, in the order given: for a sampled event the per-slot kills,
  * shares, states and its busiest 30 minutes; for an unsampled one `sampled: false` and no slots. Events
@@ -86,7 +114,7 @@ export interface EventPulse {
 export async function eventPulses(
   db: Db,
   refs: readonly { id: number; done: boolean }[],
-  { everyMin, serverTz, rowsOf }: PulseOptions,
+  { everyMin, serverTz, rowsOf, pulseGains }: PulseOptions,
 ): Promise<EventPulse[]> {
   const sampled = await sampledEventIds(
     db,
@@ -102,9 +130,10 @@ export async function eventPulses(
     const read = readingsOf(await rowsOf(id, done));
     const { start } = read;
     // The event page's pulse and denominator (issue 902): the same share of the kills on both views.
-    const { pulse, total, noTotal, shares, rank } = start
+    const today = start
       ? pulseOf(start, read, everyMin)
       : { pulse: [], total: 0, noTotal: undefined, shares: false, rank: [] };
+    const { pulse, total, noTotal, shares, rank } = await onGains(today, id, start, pulseGains);
     const coverage = coverageOf(lists.get(id) ?? null, comparedIn(rank));
     out.push({
       id,

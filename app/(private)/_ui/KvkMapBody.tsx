@@ -6,6 +6,7 @@
 // While the KvK runs it checks the stored readings on its own, and also when a timeline finds they changed
 // (kvk-map-live.ts), without reloading Insights. The readout and the scene follow a member by uid, so the
 // zoom, filters and chosen member stay, and a line under the plot says when the open reading's map changed. The figure and the name lists are ph-no-capture.
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
@@ -18,6 +19,9 @@ import { Castle, Group, House } from "./KvkMapArt";
 import { TimelineContext, type TimelineSource } from "./KvkMapControls";
 import { KvkMapScene } from "./KvkMapScene";
 import { KvkReadingSelect } from "./KvkReadingSelect";
+
+/** The true-scale map, loaded only when its flag is on: d3-zoom stays off the page otherwise (D175). */
+const KvkMapTrueScale = dynamic(() => import("./KvkMapTrueScale").then((m) => m.KvkMapTrueScale));
 
 interface Live {
   given: OpenModel;
@@ -147,7 +151,43 @@ const SWATCH: Record<NonNullable<LegendRow["mark"]>, ReactNode> = {
   castle: <Castle cx={0} cy={0} size={11} />,
   group: <Group cx={0} cy={0} />,
   shield: <House shield cx={0} cy={0} />,
+  footprint: (
+    <rect
+      x={-4}
+      y={-4}
+      width={8}
+      height={8}
+      className="fill-ink/20 stroke-ink/60"
+      strokeWidth={1}
+    />
+  ),
+  castleSquare: (
+    <g className="fill-ink/45">
+      <rect
+        x={-5.5}
+        y={-5.5}
+        width={11}
+        height={11}
+        className="fill-ink/10 stroke-ink/60"
+        strokeWidth={1}
+      />
+      {[-1, 1].flatMap((sx) =>
+        [-1, 1].map((sy) => (
+          <rect key={`${sx},${sy}`} x={sx * 4 - 1.5} y={sy * 4 - 1.5} width={3} height={3} />
+        )),
+      )}
+    </g>
+  ),
+  beyond: <rect x={-6} y={-6} width={12} height={12} className="fill-ink/10" />,
 };
+
+/** The true-scale plot's own rows: what its footprints, the castle's square and the grey beyond the grid are. */
+const trueScaleRows = ({ legend }: CardModel["words"]): LegendRow[] =>
+  (["footprint", "castleSquare", "beyond"] as const).map((mark) => ({
+    mark,
+    label: legend[mark],
+    count: null,
+  }));
 
 /** Each mark drawn on its own, 16 px, with its words and count. */
 const Legend = ({ rows }: { rows: LegendRow[] }) => (
@@ -173,12 +213,15 @@ function Shown({
   model,
   live,
   notice,
+  trueScale,
 }: {
   model: CardModel;
   live: Pick<TimelineSource, "check" | "checking">;
   notice: Notice | null;
+  trueScale: boolean;
 }) {
   const { labels, list } = model;
+  const Scene = trueScale ? KvkMapTrueScale : KvkMapScene;
   const { url, event } = model.scene.timeline;
   return (
     <>
@@ -193,7 +236,7 @@ function Shown({
           words={{ earlier: labels.stepPrev, later: labels.stepNext }}
         >
           <TimelineContext value={{ url, event, version: list.version, ...live }}>
-            <KvkMapScene
+            <Scene
               data={model.scene}
               words={model.words}
               notice={notice && model.words.notices[notice]}
@@ -205,13 +248,19 @@ function Shown({
       {model.absent.map((group) => (
         <Absent key={group.why} {...group} />
       ))}
-      <Legend rows={model.legend} />
+      <Legend rows={trueScale ? [...model.legend, ...trueScaleRows(model.words)] : model.legend} />
     </>
   );
 }
 
-/** `children` (the castle form) comes from the server and stays through a check. */
-export function KvkMapBody({ model: given, children }: { model: OpenModel; children: ReactNode }) {
+/** `trueScale` draws the map at true scale (issue 928, the `kvk-map-a2` flag). */
+export function KvkMapBody({
+  model: given,
+  trueScale = false,
+}: {
+  model: OpenModel;
+  trueScale?: boolean;
+}) {
   const { model, notice, ...live } = useLive(given);
   const { labels, list } = model;
   return (
@@ -224,13 +273,12 @@ export function KvkMapBody({ model: given, children }: { model: OpenModel; child
       )}
       <Readings model={model} />
       {model.kind === "map" ? (
-        <Shown model={model} live={live} notice={notice} />
+        <Shown model={model} live={live} notice={notice} trueScale={trueScale} />
       ) : (
         <p role="status" className="mt-1 text-body-sm">
           {labels.missing}
         </p>
       )}
-      {children}
     </>
   );
 }

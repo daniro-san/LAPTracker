@@ -13,6 +13,7 @@ import { openTestDb, truncateAll } from "@/lib/db.test-helpers";
 import { getAllianceDetail, memberTurnout, rosterChanges } from "@/lib/queries";
 import { allianceSnapshots, events, memberSnapshots, snapshots } from "@/lib/schema";
 
+import { toRow } from "./member-row";
 import {
   filterFromUrl,
   filterMembers,
@@ -21,7 +22,6 @@ import {
   type MemberView,
   type SortKey,
 } from "./member-views";
-import { toRow } from "./MembersExplorer";
 import { StatTable } from "./StatTable";
 
 let db: Db;

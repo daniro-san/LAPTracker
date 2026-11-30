@@ -5,13 +5,22 @@
 // (Kills by time, 2026-11-28; `memberRange`).
 import type { ReactNode } from "react";
 
+import type { OwnList } from "@/lib/kills";
+import { bothListsNote } from "@/lib/kills-shown";
 import type { AllianceRow, MemberRow, Role } from "@/lib/queries";
 import type { MemberGap } from "@/lib/queries/windows";
 
 import { hhmmOn, onTwoDays, type Clock } from "./format";
-import { memberRange } from "./KillsByTime";
 import { requestCopy } from "./locale";
-import { arrivalOf, canCompare, filterFromUrl, MEMBERS_ID, viewsOf } from "./member-views";
+import { memberRange } from "./member-range";
+import {
+  arrivalOf,
+  canCompare,
+  filterFromUrl,
+  MEMBERS_ID,
+  viewsOf,
+  withKillsGains,
+} from "./member-views";
 import { MembersExplorer } from "./MembersExplorer";
 
 interface Detail {
@@ -50,7 +59,10 @@ export async function EventMembers({
   eventId,
   unionId,
   soFar = null,
+  kills,
 }: {
+  /** D173's own list of the alliance (`ownMembers`) for ± Kills and its order; undefined keeps today's. */
+  kills?: OwnList | undefined;
   /** The line over the list while the event has no End (`SoFarLine`): its latest reading is the End here. */
   soFar?: ReactNode;
   eventId: number;
@@ -66,7 +78,7 @@ export async function EventMembers({
   const range = await memberRange(eventId, unionId, params, page, clock, copy);
   const { before, after, membersBefore, membersAfter } = detail;
   const compared = canCompare(membersBefore, membersAfter);
-  const members = viewsOf(detail);
+  const members = withKillsGains(viewsOf(detail), kills);
   const initial = filterFromUrl(params, { canDelta, compared }, members);
   // A War turnout or Kill share row opened the list sorted by ± Kills: one line says why (D158 rule 7 (d)).
   const arrival = initial.sort === "killsDelta" ? arrivalIn(detail, params.from) : null;
@@ -96,6 +108,7 @@ export async function EventMembers({
           )
         }
         members={members}
+        killsNote={bothListsNote(kills?.covers, copy)}
         canDelta={canDelta}
         compared={compared}
         capacity={after?.capacity ?? before?.capacity ?? null}

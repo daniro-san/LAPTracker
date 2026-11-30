@@ -1,0 +1,69 @@
+// The desk's map plans (issue 1029, D176; the `map-planner` flag is on in e2e/env.ts) on Lantern Keep's seed:
+// an officer makes a KvK plan, places a spot with a tap on the map, adds the next one in the row, keeps the
+// first for a member, saves, sees it again after a reload, exports the PNG, deletes the plan and takes the
+// delete back. Each window makes its own plan, so the two projects never share one.
+import { ALLIANCES } from "./fixtures/seed";
+import { answered, deskFrame, expect, hydrated, leave, signIn, test } from "./fixtures/test";
+
+const A = ALLIANCES.a;
+const desk = `/w/${A.slug}`;
+const api = `/api/w/${A.slug}/map-plans`;
+const member = A.names[0] as string;
+
+test.beforeEach(async ({ context }) => {
+  await signIn(context, "a", "officer");
+});
+
+test("Map plans: make a KvK plan, place and keep spots, save, export, delete and undo", async ({
+  page,
+  guards,
+}, info) => {
+  const name = `Front row ${info.project.name} ${info.repeatEachIndex}`;
+  await page.goto(`${desk}/plans`);
+  await expect(page.getByRole("heading", { level: 1, name: "Map plans" })).toBeVisible();
+  await deskFrame(page, A);
+  await page.getByLabel("Name").fill(name);
+  await page.getByRole("button", { name: "KvK", exact: true }).click();
+  const create = page.getByRole("button", { name: "Create plan" });
+  await hydrated(create);
+  await answered(page, guards, api, () => create.click());
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+
+  // An empty plan opens with Add spots on: a tap places spot 1, "next to it" places spot 2 in the row.
+  await expect(page.getByRole("button", { name: "Add spots" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  const plot = page.locator("[data-plan-plot]");
+  await hydrated(page.getByRole("button", { name: "Fit" }));
+  await plot.click();
+  await expect(page.getByRole("heading", { name: /^1\. Spot at X \d+, Y \d+$/ })).toBeVisible();
+  await page.getByLabel("Kept for").selectOption({ label: member });
+  await page.getByRole("button", { name: "Add a spot next to it" }).click();
+  const list = page.getByRole("list").filter({ hasText: "Free" });
+  await expect(list.getByRole("button")).toHaveCount(2);
+  await expect(list.getByRole("button").first()).toContainText(member);
+
+  await answered(page, guards, api, () => page.getByRole("button", { name: "Save plan" }).click());
+  await expect(page.getByText("Saved.")).toBeVisible();
+  await leave(guards, () => page.reload());
+  await expect(page.getByRole("heading", { level: 2, name: "Spots (2)" })).toBeVisible();
+  await expect(page.getByText(member).first()).toBeVisible();
+
+  const download = page.waitForEvent("download");
+  await hydrated(page.getByRole("button", { name: "Export PNG" }));
+  await page.getByRole("button", { name: "Export PNG" }).click();
+  expect((await download).suggestedFilename()).toMatch(/^map-plan-\d+\.png$/);
+
+  await page.getByRole("button", { name: "Delete plan" }).click();
+  const ask = page.getByRole("alertdialog", { name: "Delete this plan?" });
+  await answered(page, guards, api, () =>
+    ask.getByRole("button", { name: "Delete", exact: true }).click(),
+  );
+  await expect(page.getByText("Plan deleted.")).toBeVisible();
+  await expect(page.getByRole("link", { name })).toHaveCount(0);
+  const undo = page.getByRole("button", { name: "Undo" });
+  await hydrated(undo);
+  await answered(page, guards, api, () => undo.click());
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+});

@@ -2,6 +2,8 @@
 // lib/kills.ts's members for the same readings: across the server on the event page, and the alliance's own
 // list on its page, whose places are among its members at both readings when the readings can't be compared.
 // Someone who changed alliance keeps a marked gain. Off, every figure is today's. Invented events on PGlite.
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { AppContext } from "@/lib/app-context";
@@ -9,6 +11,7 @@ import { testContext } from "@/lib/app-context.test-helpers";
 import { copy } from "@/lib/copy";
 import type { Db } from "@/lib/db";
 import { openTestDb, truncateAll } from "@/lib/db.test-helpers";
+import { textOf } from "@/lib/html.test-helpers";
 import { ownMembers, topOf, type KillsMember, type KillsReading } from "@/lib/kills";
 import { placeText } from "@/lib/kills-shown";
 import { eventKills } from "@/lib/queries/kills";
@@ -45,7 +48,9 @@ vi.mock("next/server", async (original) => ({
 
 const { loadEventPage } = await import("./event-page");
 const { loadAlliance } = await import("./alliance-page");
-const { memberScope } = await import("./mover-lists");
+const { memberScope, ownMemberScope } = await import("./mover-lists");
+const { LocaleProvider } = await import("./LocaleProvider");
+const { Movers } = await import("./Movers");
 
 vi.setConfig({ testTimeout: 60_000 });
 
@@ -75,6 +80,24 @@ const shown = (lists: Parameters<typeof memberScope>[0], notes?: Record<string, 
     note: scope.notes?.killsGains,
   };
 };
+
+type Alliance = NonNullable<Awaited<ReturnType<typeof loadAlliance>>>;
+
+/** The alliance page's Kills tab as drawn: the page's own scope (`ownMemberScope`), with only its Kills list,
+ * so that tab is the one a server render shows. */
+function drawnKills(page: Alliance) {
+  const scope = ownMemberScope(page.movers, page.killsCovers, copy);
+  const kills = { ...scope, lists: { killsGains: scope.lists.killsGains ?? [] } };
+  return textOf(
+    renderToStaticMarkup(
+      createElement(LocaleProvider, {
+        locale: "en",
+        copy,
+        children: createElement(Movers, { scopes: [kills] }),
+      }),
+    ),
+  );
+}
 
 /** lib/kills.ts's own top list, in the same shape. */
 const topRows = (members: readonly KillsMember[]) =>
@@ -110,6 +133,10 @@ describe("Biggest changes' Members tabs on D173's kills gained", () => {
     expect(own?.covers).toBe("to_list");
     expect(end?.killsCovers).toBe("to_list");
     expect(shown(end?.movers ?? null).rows).toEqual(topRows(own?.members ?? []));
+    // The page draws the switcher 21's mark, and no line on who the places are among.
+    const text = end ? drawnKills(end) : "";
+    expect(text).toMatch(/P21 \[T1\] · changed alliance/);
+    expect(text).not.toContain("Places include only");
   });
 
   it("say who an alliance's places are among when the readings can't be compared", async () => {
@@ -118,8 +145,12 @@ describe("Biggest changes' Members tabs on D173's kills gained", () => {
     const live = await store(READINGS.slice(0, 3));
     const page = await loadAlliance(live.eventId, 1);
     expect(page?.killsCovers).toBe("both_lists");
-    const note =
-      page?.killsCovers === "both_lists" ? { killsGains: copy.ledger.killsBothLists } : undefined;
+    const scope = page && ownMemberScope(page.movers, page.killsCovers, copy);
+    expect(scope?.notes?.killsGains).toBe(copy.ledger.killsBothLists);
+    expect(page && drawnKills(page)).toContain(
+      "Places include only members in this alliance at both readings.",
+    );
+    const note = scope?.notes;
     expect(shown(page?.movers ?? null, note)).toEqual({
       rows: [
         [11, "1", 80, false],

@@ -46,7 +46,7 @@ export const selfReportEn = {
   "self.home": "{player} sent their own info: {fields}",
   "self.card.onCardNone": "On the card: nothing yet",
   "self.notSent": "Not sent yet: {n}",
-  "self.notSent.one": "1 change",
+  "self.notSent.one": "{n} change",
   "self.notSent.other": "{n} changes",
   "self.away.head": "Days you are away",
   "self.away.lead":
@@ -117,7 +117,7 @@ export const selfReportPt: SelfReportWords = {
   "self.home": "{player} enviou os próprios dados: {fields}",
   "self.card.onCardNone": "No cartão: nada ainda",
   "self.notSent": "Ainda não enviado: {n}",
-  "self.notSent.one": "1 mudança",
+  "self.notSent.one": "{n} mudança",
   "self.notSent.other": "{n} mudanças",
   "self.away.head": "Dias em que você está ausente",
   "self.away.lead":
@@ -189,7 +189,7 @@ export const selfReportFr: SelfReportWords = {
   "self.home": "{player} a envoyé ses propres infos : {fields}",
   "self.card.onCardNone": "Sur la fiche : rien pour l’instant",
   "self.notSent": "Pas encore envoyé : {n}",
-  "self.notSent.one": "1 changement",
+  "self.notSent.one": "{n} changement",
   "self.notSent.other": "{n} changements",
   "self.away.head": "Vos jours d’absence",
   "self.away.lead":

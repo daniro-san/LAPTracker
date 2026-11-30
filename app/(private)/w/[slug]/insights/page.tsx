@@ -9,6 +9,7 @@ import { MarginNote } from "@/lib/brand/components/layout/MarginNote";
 import { PageHead } from "@/lib/brand/components/layout/PageHead";
 import { Spread } from "@/lib/brand/components/layout/Spread";
 import { getEnv } from "@/lib/env";
+import { isOn } from "@/lib/flags";
 import type { WorkspaceDictionary } from "@/lib/private/dictionary";
 import { channelNames } from "@/lib/private/discord-webhooks";
 import { thanksSwitches } from "@/lib/private/features";
@@ -58,6 +59,32 @@ function Margin({ t }: { t: WorkspaceDictionary }) {
   );
 }
 
+/** Issue 1029: the map plans, behind the `map-planner` flag. */
+const PlansLink = ({ slug, t }: { slug: string; t: WorkspaceDictionary }) => (
+  <a
+    href={`/w/${slug}/plans`}
+    className="inline-flex min-h-11 items-center font-semibold text-plum underline underline-offset-4"
+  >
+    {t["mapPlan.open"]}
+  </a>
+);
+
+/** The thanks sheet of "Quiet contributors". Its help names this list, not the week's growth list (D114's
+ * words stay on Members and Home). */
+function quietShare(
+  input: Omit<Parameters<typeof sharePropsFor>[0], "people">,
+  words: ReturnType<typeof insightsWords>,
+) {
+  const { t } = input;
+  const quiet = words.effort?.quiet ?? [];
+  const share = sharePropsFor({
+    ...input,
+    people: quiet.map((q) => ({ ...q, did: ["steady"], line: t["insights.quiet.deed"] })),
+  });
+  share.words["share.pick.help"] = t["insights.quiet.pickHelp"];
+  return share;
+}
+
 /** The page's read, after the access check (D71): the view, with the levels the address asks for. */
 const openInsights = (params: Promise<{ slug: string }>, levels: InsightsLevels) =>
   openRollCall(
@@ -66,7 +93,7 @@ const openInsights = (params: Promise<{ slug: string }>, levels: InsightsLevels)
     async (db, access, _today, _language, zone) => {
       const now = new Date();
       const env = getEnv();
-      const [view, channels, map] = await Promise.all([
+      const [view, channels, map, trueScale, planner] = await Promise.all([
         insightsView(db, access, now, zone, {
           pulseWeek: levels.pulse,
           pulseDay: levels.pulseDay,
@@ -80,8 +107,10 @@ const openInsights = (params: Promise<{ slug: string }>, levels: InsightsLevels)
           { zone, windowMin: env.SNAPSHOT_WINDOW_MIN, everyMin: env.SAMPLE_EVERY_MIN },
           askedOf(levels),
         ),
+        isOn("kvk-map-a2"),
+        isOn("map-planner"),
       ]);
-      return { view, channel: channels.members, now, map };
+      return { view, channel: channels.members, now, map, trueScale, planner };
     },
     "insights",
   );
@@ -100,18 +129,14 @@ export default async function InsightsPage({
   const words = insightsWords(data.view, t, language);
   const noData = t["nodata.mark"];
   const nav = { base: `/w/${slug}/insights`, levels };
-  const quiet = words.effort?.quiet ?? [];
-  const share = sharePropsFor({
-    slug,
-    t,
-    language,
-    today,
-    switches: { ...thanksSwitches(access), channel: data.channel },
-    people: quiet.map((q) => ({ ...q, did: ["steady"], line: t["insights.quiet.deed"] })),
-    roster: data.view.roster,
-  });
-  // The sheet's help names this list, not the week's growth list (D114's words stay on Members and Home).
-  share.words["share.pick.help"] = t["insights.quiet.pickHelp"];
+  const switches = { ...thanksSwitches(access), channel: data.channel };
+  const share = quietShare({ slug, t, language, today, switches, roster: data.view.roster }, words);
+  // At true scale (issue 928, the `kvk-map-a2` flag) the map uses the page's whole content width, under the
+  // spread; off, it stays in the main column.
+  const { trueScale } = data;
+  const map = (
+    <KvkMapCard view={data.map} levels={levels} trueScale={trueScale} {...{ slug, t, language }} />
+  );
   const main = !data.view.newest ? (
     <p className="mt-2">{t["insights.early"]}</p>
   ) : (
@@ -140,7 +165,7 @@ export default async function InsightsPage({
         followUp={data.view.kvkFollowUp}
         {...{ slug, t, noData, nav }}
       />
-      <KvkMapCard view={data.map} levels={levels} {...{ slug, t, language }} />
+      {!trueScale && map}
       {data.view.squads && (
         <SquadsCard squads={squadsWords(data.view.squads, { t, language })} t={t} noData={noData} />
       )}
@@ -162,8 +187,10 @@ export default async function InsightsPage({
       <PageHead title={t["members.view.insights"]} />
       <ViewSwitch slug={slug} open="insights" on={access.features.on} t={t} />
       <p className="mt-2 text-body-sm text-ink/80">{t["insights.lead"]}</p>
+      {data.planner && <PlansLink slug={slug} t={t} />}
       <div className="mt-4">
         <Spread main={main} margin={<Margin t={t} />} />
+        {trueScale && data.view.newest && map}
       </div>
     </SignedInFrame>
   );

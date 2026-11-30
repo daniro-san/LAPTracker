@@ -69,6 +69,10 @@ export const nl = {
     movers: "Grootste veranderingen in dit event",
     killsBothLists: "Plaatsen tellen alleen leden die bij beide metingen in deze alliantie zaten.",
     killsSwitched: "alliantie gewisseld",
+    killsTimesApart:
+      "Geen plaatsen of totaal: de gegevens van de allianties zijn van verschillende tijdstippen.",
+    killsOverlap:
+      "Geen plaatsen of totaal: de gegevens van de allianties overlappen te weinig in de tijd.",
     progressMight: "Jij: {change} sinds {date}.",
     progressMightToDaily: "Jij: {change} sinds {date}, tot de laatste dagelijkse meting.",
     progressMedian: "Typisch lid van {tag}: {percent}.",
@@ -216,6 +220,7 @@ export const nl = {
     missing: "Deze alliantie heeft geen meting om {time}.",
     latest: "{time} · tot nu toe",
     ahead: "{time} · tot nu toe {latest}",
+    trackerSpan: "Tracker-gegevens: {from} tot {to}",
     nearest: "Gebruik {time}, de dichtstbijzijnde meting",
     windows:
       "Verschillen in Might en Kills tijdens het event tellen alleen binnen de eventvensters. Onbekende Kills tellen niet mee, dus totalen kunnen onvolledig zijn.",
@@ -481,10 +486,12 @@ export const nl = {
     throughShow: "Toon",
     throughStill: "geen verschil",
     throughMissing: "geen meting",
+    throughKillsSince: "sinds {time}",
     throughTime: "Tijd (ST)",
     throughBiggest: "Grootste verandering: kills {kills} en might {might} tussen {from} en {to}.",
     throughStale: "Verouderd: de gegevens van het spel waren meer dan 20 minuten oud.",
     throughLink: "Minuut voor minuut",
+    throughEndTracker: "Einde · Tracker-gegevens",
   },
   settings: {
     language: "Taal",
@@ -608,6 +615,7 @@ export const nl = {
     endUnknown: "Einde onbekend",
     latestUnknown: "Meting onbekend",
     countedAsZero: "geteld als 0",
+    notNewer: "tijdstip van de tweede meting is niet later",
   },
   leadership: {
     title: "Leiding",

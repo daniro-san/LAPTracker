@@ -5,8 +5,9 @@
 // push, a public page or analytics.
 import { z } from "zod";
 
-import { SHIELD_POST, SHIELD_LANGUAGES, type ShieldLanguage } from "../copy-shield";
+import { SHIELD_POST } from "../copy-shield";
 import type { Db } from "../db";
+import { deskLanguageOr } from "../desk-languages";
 import { CALLOUT_LIMIT, calloutLength, cleanCallout, discordCallout } from "../post-callout";
 import { POST_CATALOG } from "../post-catalog";
 import { recordFailure } from "../repo/auth-attempts";
@@ -52,8 +53,7 @@ const isCatalog = (p: PostKey): p is CatalogPost =>
 
 /** The Raid Shield summary's title in the language the officers picked for it (D137). */
 function shieldTitle(language: WorkspaceLanguage | null) {
-  const lang = language as ShieldLanguage;
-  return SHIELD_POST[SHIELD_LANGUAGES.includes(lang) ? lang : "en"].title.replaceAll("*", "");
+  return SHIELD_POST[deskLanguageOr(language)].title.replaceAll("*", "");
 }
 
 /**

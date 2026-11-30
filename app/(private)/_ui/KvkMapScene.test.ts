@@ -8,7 +8,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { Readout } from "@/app/_ui/charts/Readout";
-import { WORKSPACE_DICTIONARIES } from "@/lib/private/dictionary";
+import { WORKSPACE_DICTIONARIES, WORKSPACE_LANGUAGES } from "@/lib/private/dictionary";
 import { kvkMapOf } from "@/lib/private/kvk-map";
 import { throughOf } from "@/lib/private/kvk-map-through";
 import { readingOf } from "@/lib/private/kvk-reading.test-helpers";
@@ -81,7 +81,6 @@ function at(
   );
   if (!through) throw new Error("no reading");
   const map = kvkMapOf({ id: 354, at: WAR, live: true }, through, {
-    castle: { x: 440, y: 620 },
     scans: scans && [{ uid: 2, shielding: 1, scanAt: new Date("2026-11-21T01:40:00Z") }],
     roster: [{ uid: 2, power: 12_400_000, lastOnlineAt: new Date("2026-11-21T20:30:00Z") }],
     clusters: [{ tag: "RIV", members: 94, x: 600, y: 300 }],
@@ -104,7 +103,7 @@ const plotOf = (html: string) =>
 describe("the castle and the fit view", () => {
   it("centres on the castle with everyone in view, also with nobody placed", () => {
     const f = fitOf(data);
-    expect([f.cx, f.cy]).toEqual([440, 620]);
+    expect([f.cx, f.cy]).toEqual([500, 500]);
     for (const p of [...data.dots, ...data.clusters]) {
       const { cx, cy } = project(f)(p.x, p.y);
       expect(Math.min(cx, cy, 100 - cx, 100 - cy)).toBeGreaterThanOrEqual(0);
@@ -292,7 +291,7 @@ describe("kills, shields, filters and Find", () => {
 
 describe("a member's sheet on its own", () => {
   it("has the note, and says its times and the timeline's are not the places', in every language", () => {
-    for (const language of ["en", "pt-BR", "fr"] as const) {
+    for (const language of WORKSPACE_LANGUAGES) {
       const copy = WORKSPACE_DICTIONARIES[language];
       const { data: scene, words: said } = at(null, "yes", language);
       const sheetOf = (state: SceneState) => {
@@ -321,7 +320,7 @@ describe("a member's sheet on its own", () => {
       // The tracker's time says it in its own row too.
       const row = scene.dots[1]?.facts.find(([label]) => label === copy["insights.map.sheet.read"]);
       const end = { en: "(not the time of the place)", "pt-BR": "(não é a hora do lugar)" };
-      const text = { ...end, fr: "(pas l’heure du lieu)" };
+      const text = { ...end, fr: "(pas l’heure du lieu)", ru: "(не время места)" };
       expect(row?.[1].endsWith(text[language])).toBe(true);
     }
   });

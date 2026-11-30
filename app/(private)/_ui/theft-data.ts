@@ -3,9 +3,13 @@
 // after hydration, so server and browser HTML never differ.
 import { SERVER } from "@/config/alliances";
 import { isolate } from "@/lib/copy";
-import type { WorkspaceDictionary, WorkspaceKey } from "@/lib/private/dictionary";
+import type {
+  WorkspaceDictionary,
+  WorkspaceKey,
+  WorkspaceLanguage,
+} from "@/lib/private/dictionary";
 import type { AllianceGroup, AttackerGroup, FollowUpState } from "@/lib/private/theft-groups";
-import { theftWarnings, type WarningLanguage } from "@/lib/private/theft-warning";
+import { theftWarnings } from "@/lib/private/theft-warning";
 import type { Contact } from "@/lib/private/thefts";
 import { fill } from "@/lib/words";
 
@@ -62,7 +66,7 @@ export interface AttackerCard {
    */
   server: { text: string; same: boolean; value: number | null; notKnown: boolean };
   /** The warning to paste, per language; null unless the attacker is on our server. */
-  warnings: Record<WarningLanguage, string> | null;
+  warnings: Record<WorkspaceLanguage, string> | null;
   entries: EntryCard[];
 }
 

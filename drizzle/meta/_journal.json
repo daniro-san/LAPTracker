@@ -701,6 +701,20 @@
       "when": 1796046610212,
       "tag": "0099_event_side",
       "breakpoints": true
+    },
+    {
+      "idx": 100,
+      "version": "7",
+      "when": 1796056730117,
+      "tag": "0100_desk_language_ru",
+      "breakpoints": true
+    },
+    {
+      "idx": 101,
+      "version": "7",
+      "when": 1796059706371,
+      "tag": "0101_map_plans",
+      "breakpoints": true
     }
   ]
 }

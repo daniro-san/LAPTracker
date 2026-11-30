@@ -4,12 +4,18 @@ import { describe, expect, it } from "vitest";
 
 import { dateWords } from "../date-words";
 import { fill } from "../words";
-import { pickWorkspaceLanguage, WORKSPACE_DICTIONARIES } from "./dictionary";
+import {
+  pickWorkspaceLanguage,
+  WORKSPACE_DICTIONARIES,
+  WORKSPACE_LANGUAGES,
+  type WorkspaceLanguage,
+} from "./dictionary";
 
 describe("the workspace dictionary (D71, #305)", () => {
-  it("has the same keys in en, pt-BR and fr, and no empty value", () => {
+  it("has every English key in every desk language of the list, and no empty value (#1045)", () => {
     const keys = Object.keys(WORKSPACE_DICTIONARIES.en).sort();
-    for (const [language, words] of Object.entries(WORKSPACE_DICTIONARIES)) {
+    for (const language of WORKSPACE_LANGUAGES) {
+      const words = WORKSPACE_DICTIONARIES[language] ?? {};
       expect(Object.keys(words).sort(), language).toEqual(keys);
       const empty = Object.entries(words).filter(([, v]) => v.trim() === "");
       expect(empty, language).toEqual([]);
@@ -17,13 +23,14 @@ describe("the workspace dictionary (D71, #305)", () => {
   });
 
   it("writes every time as ST and spells server time out only in a line that names ST (issue 585 batch 4)", () => {
-    const FULL = {
+    const FULL: Record<WorkspaceLanguage, RegExp> = {
       en: /server time/iu,
       "pt-BR": /horário do servidor/iu,
       fr: /heure du serveur/iu,
+      ru: /времени? сервера/iu,
     };
     for (const [language, words] of Object.entries(WORKSPACE_DICTIONARIES)) {
-      const full = FULL[language as keyof typeof FULL];
+      const full = FULL[language as WorkspaceLanguage];
       const values = Object.values(words);
       expect(
         values.some((v) => full.test(v)),
@@ -42,17 +49,19 @@ describe("the workspace dictionary (D71, #305)", () => {
   it("calls the end-of-day read the daily update, one word per language, never a read or a relevé (issue 585 batch 4 S2)", () => {
     // The glossary's UI word; the Raid Shield check's "reading", squad reads and a KvK's Start and End reads
     // are other things and keep their words.
-    const TERM = {
+    const TERM: Record<WorkspaceLanguage, RegExp> = {
       en: /\bdaily updates?\b/iu,
       "pt-BR": /\batualiza(?:ção|ções) diárias?/iu,
       fr: /\bmises? à jour quotidiennes?/iu,
+      ru: /ежедневн\S* обновлени/iu,
     };
     // Forms no line may use, whatever it is about. "no reading", "not read yet" and "sem leitura" are left out:
     // the shield lines still say them.
-    const OLD = {
+    const OLD: Record<WorkspaceLanguage, RegExp> = {
       en: /\bdaily reads?\b|\bend-of-day reads?\b|\broster read\b|\bno read\b|\bfirst read\b|\bday’s read\b|\bnightly roster\b/iu,
       "pt-BR": /\bleituras? diárias?|\bleitura da lista\b|\bsem leitura em\b|\blista da noite\b/iu,
       fr: /\brelevés? quotidiens?|\blectures? quotidiennes?|\bmise à jour du jour\b|\blecture de la liste\b|\b(?:sans|pas de) relevé|\bliste de la nuit\b/iu,
+      ru: /ежедневн\S* чтени|чтени\S* списка|ночн\S* списка/iu,
     };
     // Every line that names the daily update, in all three languages (S2 and the new-member lines): each
     // must say it with the one term, so an old form put back in any of them fails here.
@@ -99,8 +108,8 @@ describe("the workspace dictionary (D71, #305)", () => {
       "shots.pendingGroup",
     ] as const;
     for (const [language, words] of Object.entries(WORKSPACE_DICTIONARIES)) {
-      const term = TERM[language as keyof typeof TERM];
-      const old = OLD[language as keyof typeof OLD];
+      const term = TERM[language as WorkspaceLanguage];
+      const old = OLD[language as WorkspaceLanguage];
       const missing = NAMED.filter((k) => !term.test(words[k]));
       expect(missing, language).toEqual([]);
       expect(
@@ -110,13 +119,13 @@ describe("the workspace dictionary (D71, #305)", () => {
     }
   });
 
-  it("fills every Portuguese and French line that ends a sentence with a date from the sentence or year form, at its caller (issue 585 batch 4)", () => {
+  it("fills every non-English line that ends a sentence with a date from the sentence or year form, at its caller (issue 585 batch 4)", () => {
     // The short form ends in "." ("nov."), so a line ending "{date}." printed "nov..". Each such line is
     // traced to the code that makes its date, and that code must be a `sentence` or `withYear` form;
     // switching one caller to `day` (or a new caller of the line) fails here.
     const ending = /\{(date|day)\}\.(\s|$)/u;
     const keys = new Set(
-      (["pt-BR", "fr"] as const).flatMap((language) =>
+      WORKSPACE_LANGUAGES.filter((l) => l !== "en").flatMap((language) =>
         Object.entries(WORKSPACE_DICTIONARIES[language])
           .filter(([, text]) => ending.test(text))
           .map(([key]) => key),

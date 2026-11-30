@@ -70,6 +70,9 @@ export const sv = {
     killsBothLists:
       "Placeringarna räknar bara Members som fanns i alliansen vid båda avläsningarna.",
     killsSwitched: "bytte allians",
+    killsTimesApart: "Inga placeringar eller summa: allianserna har data från olika tider.",
+    killsOverlap:
+      "Inga placeringar eller summa: allianserna har inte tillräckligt med gemensam tid.",
     progressMight: "Du: {change} sedan {date}.",
     progressMightToDaily: "Du: {change} sedan {date}, fram till den senaste dagliga uppdateringen.",
     progressMedian: "Typisk medlem i {tag}: {percent}.",
@@ -215,6 +218,7 @@ export const sv = {
     missing: "Den här alliansen har ingen avläsning vid {time}.",
     latest: "{time} · hittills",
     ahead: "{time} · hittills {latest}",
+    trackerSpan: "Trackerdata: {from} till {to}",
     nearest: "Använd {time}, den närmaste avläsningen",
     windows:
       "Förändringar av Might och Kills under eventet räknas bara inom eventfönstren. Okända Kills räknas inte, så summorna kan vara ofullständiga.",
@@ -423,6 +427,8 @@ export const sv = {
     throughShow: "Visa",
     throughStill: "ingen förändring",
     throughMissing: "ingen avläsning",
+    throughKillsSince: "sedan {time}",
+    throughEndTracker: "Slut · Trackerdata",
     throughTime: "Tid (ST)",
     throughBiggest: "Största förändringen: Kills {kills} och Might {might} mellan {from} och {to}.",
     throughStale: "Inaktuell: spelets data var mer än 20 minuter gammal.",
@@ -551,6 +557,7 @@ export const sv = {
     endUnknown: "Slut okänt",
     latestUnknown: "Senaste okänd",
     countedAsZero: "räknas som 0",
+    notNewer: "andra datatiden är inte senare",
   },
   leadership: {
     title: "Ledning",

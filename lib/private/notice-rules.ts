@@ -5,14 +5,11 @@
 // changes up-to-date text by hand starts a new revision, so the other languages fall behind. A translation
 // takes the basis of the text it was made from. Saving a language that was behind (or empty) by hand
 // catches it up instead of starting a revision, so "Keep as is" and a hand fix clear the marker.
-import type { WorkspaceLanguage } from "./dictionary";
+import { DESK_LANGUAGES, type DeskLanguage } from "../desk-languages";
 
-export const NOTICE_LANGUAGES = [
-  "en",
-  "pt-BR",
-  "fr",
-] as const satisfies readonly WorkspaceLanguage[];
-export type NoticeLanguage = (typeof NOTICE_LANGUAGES)[number];
+/** A notice is written in every desk language (lib/desk-languages.ts). */
+export const NOTICE_LANGUAGES = DESK_LANGUAGES;
+export type NoticeLanguage = DeskLanguage;
 
 export const NOTICE_FIELDS = ["title", ...NOTICE_LANGUAGES, "for_members", "ends_on"] as const;
 export type NoticeField = (typeof NOTICE_FIELDS)[number];

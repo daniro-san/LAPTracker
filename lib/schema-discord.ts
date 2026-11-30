@@ -20,6 +20,7 @@ import {
   unique,
 } from "drizzle-orm/pg-core";
 
+import { DESK_LANGUAGES_SQL } from "./desk-languages";
 import { workspaces, workspaceUsers } from "./schema";
 
 const tstz = (name: string) => timestamp(name, { withTimezone: true });
@@ -177,7 +178,7 @@ export const workspacePosts = pgTable(
     ),
     check("workspace_posts_channel_check", sql`${t.channel} in ('members', 'leaders')`),
     check("workspace_posts_weekday_check", sql`${t.weekday} between 0 and 6`),
-    check("workspace_posts_language_check", sql`${t.language} in ('en', 'pt-BR', 'fr')`),
+    check("workspace_posts_language_check", sql`${t.language} in (${sql.raw(DESK_LANGUAGES_SQL)})`),
   ],
 );
 

@@ -7,7 +7,8 @@
 // paused. D122: from 1024 the ledger spread, the cards to act on in the main column and the notes to read
 // beside them (recent activity with who is on the desk now, then members this week) in the margin column.
 // Issue 585 slice 4: the main column opens with Follow-up's two numbers and "1 waiting in To review ↓", and
-// "Send screenshots" is a card of its own after "To review".
+// "Send screenshots" is a card of its own after "To review". Issue 1030: on KvK day, the Opponent card
+// before today and tomorrow.
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 
@@ -23,6 +24,7 @@ import { ACTIVITY_FIRST, activityPage, onDeskNow } from "@/lib/private/desk-acti
 import type { WorkspaceDictionary, WorkspaceLanguage } from "@/lib/private/dictionary";
 import { featureOn } from "@/lib/private/features";
 import { homeBadge, requestsCount, toReview, type ReviewItem } from "@/lib/private/import-view";
+import { kvkOpponent, type OpponentView } from "@/lib/private/kvk-opponent";
 import { cardFormats } from "@/lib/private/member-card";
 import { membersWithProgress, type MembersView } from "@/lib/private/members";
 import { reviewsForMe } from "@/lib/private/notice-reviews";
@@ -30,7 +32,7 @@ import { matchOnRead, toMatch } from "@/lib/private/pending-members";
 import { RENEW_MS } from "@/lib/private/session";
 import { returnPath, SLUG } from "@/lib/private/sign-in";
 import { thanksNudge } from "@/lib/private/thanks";
-import { serverDay } from "@/lib/schedule";
+import { isKvkDay, serverDay } from "@/lib/schedule";
 import { fill } from "@/lib/words";
 
 import { calendarWords, nextItems } from "../../_ui/calendar-data";
@@ -41,6 +43,7 @@ import { HomeMargin, type HomeDesk } from "../../_ui/HomeMargin";
 import { HomeFollowUp } from "../../_ui/HomeMembers";
 import { HomeNext } from "../../_ui/HomeNext";
 import { KeyCard } from "../../_ui/KeyCard";
+import { KvkOpponent } from "../../_ui/KvkOpponent";
 import { toMatchLine } from "../../_ui/member-lifecycle-data";
 import { NotificationsHint } from "../../_ui/NotificationsHint";
 import { PicturesDueCard } from "../../_ui/PicturesDue";
@@ -58,6 +61,7 @@ const NONE = {
   desk: null,
   reviews: [],
   nudge: false,
+  opponent: undefined,
 };
 type SignInError = (typeof ERRORS)[number];
 
@@ -178,6 +182,8 @@ function Home(props: {
   nudge: boolean;
   /** The Home tab's number, also said by the jump and the "To review" heading. */
   waiting: number;
+  /** On KvK day, the KvK's opponent (null: none saved); undefined on any other day (issue 1030). */
+  opponent: OpponentView | null | undefined;
 }) {
   const { t, language } = props;
   const slug = props.access.slug;
@@ -202,6 +208,14 @@ function Home(props: {
             <KeyCard slug={slug} t={t} state={props.desk.key} headroom={props.desk.headroom} />
             <HomeFollowUp slug={slug} t={t} language={language} followUp={props.desk.followUp} />
             <ReviewJump t={t} waiting={props.waiting} />
+            {props.opponent !== undefined && (
+              <KvkOpponent
+                view={props.opponent}
+                t={t}
+                language={language}
+                serverZone={getEnv().SERVER_TZ}
+              />
+            )}
             <NextUp slug={slug} t={t} items={props.next} />
             <PicturesDueCard slug={slug} t={t} language={language} items={props.desk.due} />
             <ToReview
@@ -245,7 +259,7 @@ async function readHome(slug: string, now: Date, zone: string, today: string) {
     // D106: a roster read since a new member was added may now list them, as on Members.
     const pending = await matchOnRead(db, access, now);
     const members = membersWithProgress(db, access, now, zone);
-    const [items, placed, view, names, activity, reviews, notes, nudge, requests] =
+    const [items, placed, view, names, activity, reviews, notes, nudge, requests, opponent] =
       await Promise.all([
         toReview(db, access, now),
         calendarDays(db, access, days.from, days.to),
@@ -256,10 +270,11 @@ async function readHome(slug: string, now: Date, zone: string, today: string) {
         cards(db, access, { now, zone }, members),
         thanksNudge(db, access, today),
         requestsCount(db, access, now),
+        isKvkDay(today) ? kvkOpponent(db, access, today, zone) : undefined,
       ]);
     const desk = { names, activity, now, requests, ...notes };
     const unmatched = toMatch(pending, view.readAt).length;
-    return { access, items, placed, view, toMatch: unmatched, desk, reviews, nudge };
+    return { access, items, placed, view, toMatch: unmatched, desk, reviews, nudge, opponent };
   });
 }
 
@@ -284,6 +299,7 @@ export default async function WorkspacePage({
     desk,
     reviews,
     nudge,
+    opponent,
   } = await readHome(slug, now, zone, today);
   const query = await searchParams;
   const back = askedPage(slug, query);
@@ -326,6 +342,7 @@ export default async function WorkspacePage({
         shared={shared}
         reviews={reviews}
         nudge={nudge}
+        opponent={opponent}
       />
     </SignedInFrame>
   );

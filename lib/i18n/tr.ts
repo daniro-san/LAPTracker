@@ -70,6 +70,8 @@ export const tr = {
     movers: "Bu etkinlikteki en büyük değişimler",
     killsBothLists: "Sıralar yalnızca iki okumada da bu ittifakta olan Members’ı kapsar.",
     killsSwitched: "ittifak değiştirdi",
+    killsTimesApart: "Sıra ve toplam yok: ittifakların verileri farklı zamanlara ait.",
+    killsOverlap: "Sıra ve toplam yok: ittifakların verileri yeterince ortak zamanı kapsamıyor.",
     progressMight: "Sen: {date} sonrası {change}.",
     progressMightToDaily: "Sen: {date} sonrası {change}, son günlük okumaya kadar.",
     progressMedian: "{tag} tipik üyesi: {percent}.",
@@ -217,6 +219,7 @@ export const tr = {
     missing: "Bu ittifakın {time} okuması yok.",
     ahead: "{time} · şimdiye kadar {latest}",
     latest: "{time} · şimdiye kadar",
+    trackerSpan: "Takip verisi: {from} ile {to} arası",
     nearest: "{time} kullan, en yakın okuma",
     windows:
       "Etkinlik sırasındaki Might ve Kills değişimleri yalnızca etkinlik pencereleri içinde sayılır. Bilinmeyen Kills sayılmaz, bu yüzden toplamlar eksik olabilir.",
@@ -481,6 +484,8 @@ export const tr = {
     throughShow: "Göster",
     throughStill: "değişim yok",
     throughMissing: "okuma yok",
+    throughKillsSince: "{time} sonrası",
+    throughEndTracker: "Bitiş · takip verisi",
     throughTime: "Saat (SS)",
     throughBiggest: "En büyük değişim: Kills {kills} ve Might {might}, {from} ile {to} arasında.",
     throughStale: "Eskimiş: oyunun verisi 20 dakikadan daha eskiydi.",
@@ -607,6 +612,7 @@ export const tr = {
     endUnknown: "Bitiş bilinmiyor",
     latestUnknown: "Son okuma bilinmiyor",
     countedAsZero: "0 sayıldı",
+    notNewer: "ikinci veri zamanı daha geç değil",
   },
   leadership: {
     title: "Liderlik",

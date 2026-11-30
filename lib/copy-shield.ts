@@ -2,8 +2,7 @@
 // picked in Alliance settings. Sent by the tick, outside lib/private, so its words live here. People first
 // (D75): "not seen yet" is a hint about the tracker's map scan, never a ✗; members without a reading are a
 // count, never named.
-export const SHIELD_LANGUAGES = ["en", "pt-BR", "fr"] as const;
-export type ShieldLanguage = (typeof SHIELD_LANGUAGES)[number];
+import type { DeskLanguage } from "./desk-languages";
 
 export interface ShieldPostWords {
   title: string;
@@ -26,7 +25,7 @@ export interface ShieldPostWords {
   sat: string;
 }
 
-export const SHIELD_POST: Record<ShieldLanguage, ShieldPostWords> = {
+export const SHIELD_POST: Record<DeskLanguage, ShieldPostWords> = {
   en: {
     title: "**Raid Shield check**",
     read: "{day} {time} ST: {n} of {total} with a shield seen",
@@ -71,5 +70,19 @@ export const SHIELD_POST: Record<ShieldLanguage, ShieldPostWords> = {
     link: "[Préparation du raid ↗](<{url}>)",
     fri: "Vérification du soir",
     sat: "Vérification du matin",
+  },
+  ru: {
+    title: "**Проверка Raid Shield**",
+    read: "{day} {time} ST: щит виден у {n} из {total}",
+    night: "{day} {time} ST: щит пока виден на {n} из {total} карт; карты обновятся после сброса",
+    unread: "не прочитано: {n}",
+    notSeenMorning: "Утром щит не виден: {names}",
+    away: "в отъезде, не в списке: {n}",
+    awayOne: "в отъезде, не в списке: {n}",
+    hint: "Трекер видит щиты при сканировании карты: щит, включённый позже, может ещё не отображаться.",
+    more: "и ещё {n}",
+    link: "[Подготовка к рейду ↗](<{url}>)",
+    fri: "Ночная проверка",
+    sat: "Утренняя проверка",
   },
 };

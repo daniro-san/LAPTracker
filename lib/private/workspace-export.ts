@@ -64,7 +64,12 @@ function cell(value: unknown, separator: string): string {
  * The separator Excel expects where each language is spoken (owner, 2026-11-19): ";" in Brazil and France,
  * whose decimal comma makes ";" their list separator, "," in English.
  */
-export const CSV_SEPARATOR: Record<WorkspaceLanguage, string> = { en: ",", "pt-BR": ";", fr: ";" };
+export const CSV_SEPARATOR: Record<WorkspaceLanguage, string> = {
+  en: ",",
+  "pt-BR": ";",
+  fr: ";",
+  ru: ";",
+};
 
 /** A CSV file: a BOM, the header, then one line per row, CRLF as Excel writes them. */
 function csv(columns: string[], rows: unknown[][], separator: string): Uint8Array {

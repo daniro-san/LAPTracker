@@ -1,6 +1,8 @@
-// The workspace's own words in English, Brazilian Portuguese and French (D71, issue #305): separate from
-// lib/copy.ts, so the public pages' i18n check and payload do not change. Names and game terms stay as the
-// officers write them (naming.md). French puts a no-break space before : ? and !.
+// The workspace's own words in every desk language (D71, issue #305; the list is lib/desk-languages.ts):
+// separate from lib/copy.ts, so the public pages' payload does not change; scripts/i18n-check.ts checks both.
+// Names and game terms stay as the officers write them (naming.md). French puts a no-break space before : ?
+// and !.
+import { baseTag, DESK_LANGUAGES, isDeskLanguage, type DeskLanguage } from "../desk-languages";
 import { activityEn } from "./dictionary.activity";
 import { boardEn } from "./dictionary.board";
 import { calendarEn } from "./dictionary.calendar";
@@ -15,12 +17,14 @@ import { importEn } from "./dictionary.import";
 import { insightsEn } from "./dictionary.insights";
 import { kvkPlanEn } from "./dictionary.kvk-plan";
 import { lifecycleEn } from "./dictionary.lifecycle";
+import { mapPlanEn } from "./dictionary.map-plan";
 import { membersEn } from "./dictionary.members";
 import { noticesEn } from "./dictionary.notices";
 import { profileEn } from "./dictionary.profile";
 import { pt } from "./dictionary.pt-BR";
 import { recruitEn } from "./dictionary.recruit";
 import { rollEn } from "./dictionary.rollcall";
+import { ru } from "./dictionary.ru";
 import { settingsEn } from "./dictionary.settings";
 import { shareEn } from "./dictionary.share";
 import { shotsEn } from "./dictionary.shots";
@@ -28,8 +32,8 @@ import { squadsEn } from "./dictionary.squads";
 import { theftsEn } from "./dictionary.thefts";
 import { translateEn } from "./dictionary.translate";
 
-export const WORKSPACE_LANGUAGES = ["en", "pt-BR", "fr"] as const;
-export type WorkspaceLanguage = (typeof WORKSPACE_LANGUAGES)[number];
+export const WORKSPACE_LANGUAGES = DESK_LANGUAGES;
+export type WorkspaceLanguage = DeskLanguage;
 
 const en = {
   ...calendarEn,
@@ -286,6 +290,7 @@ const en = {
   ...squadsEn,
   ...garrisonEn,
   ...kvkPlanEn,
+  ...mapPlanEn,
   ...settingsEn,
   ...dataEn,
   ...featuresEn,
@@ -300,22 +305,18 @@ export const WORKSPACE_DICTIONARIES: Record<WorkspaceLanguage, WorkspaceDictiona
   en,
   "pt-BR": pt,
   fr,
+  ru,
 };
 
 /** A Map, not an object: a header tag such as `constructor` or `__proto__` must find nothing. */
-const BASE = new Map<string, WorkspaceLanguage>([
-  ["en", "en"],
-  ["pt", "pt-BR"],
-  ["fr", "fr"],
-]);
+const BASE = new Map<string, WorkspaceLanguage>(WORKSPACE_LANGUAGES.map((l) => [baseTag(l), l]));
 
-/** Whether a cookie value is one of the desk's three languages. */
-export const isWorkspaceLanguage = (value: string | undefined): value is WorkspaceLanguage =>
-  WORKSPACE_LANGUAGES.includes(value as WorkspaceLanguage);
+/** Whether a cookie value is one of the desk's languages. */
+export const isWorkspaceLanguage = isDeskLanguage;
 
 /**
  * The switch's cookie, else the workspace's default (issue 438), else the first Accept-Language tag in one of
- * the three, else English.
+ * the desk's languages, else English.
  */
 export function pickWorkspaceLanguage(
   cookie: string | undefined,

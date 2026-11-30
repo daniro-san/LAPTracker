@@ -38,6 +38,13 @@ describe("What's new (issue 782)", () => {
     expect(titles([])).toEqual(expect.arrayContaining(insights));
     for (const title of insights) expect(titles(["insights"])).not.toContain(title);
   });
+
+  it("reads English for a note without the viewer's language (issue 1045)", () => {
+    const notes = patchNotes.flatMap((n) => n.officer ?? []);
+    const english = notes.filter((o) => o.title.ru === undefined).map((o) => o.title.en);
+    expect(english.length).toBeGreaterThan(0);
+    expect(whatsNew(withOff(), "ru").map((i) => i.title)).toEqual(expect.arrayContaining(english));
+  });
 });
 
 describe("Home's What's new line (issue 782)", () => {

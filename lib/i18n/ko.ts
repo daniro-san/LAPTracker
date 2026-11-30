@@ -70,6 +70,8 @@ export const ko = {
     movers: "이번 이벤트의 가장 큰 변화",
     killsBothLists: "순위에는 두 읽기 모두 이 연맹에 있던 멤버만 들어가요.",
     killsSwitched: "연맹 이동",
+    killsTimesApart: "순위와 합계가 없어요: 연맹들의 데이터 시각이 서로 달라요.",
+    killsOverlap: "순위와 합계가 없어요: 연맹들의 데이터가 같은 시간을 충분히 다루지 않아요.",
     progressMight: "내 변화: {date} 이후 {change}.",
     progressMightToDaily: "내 변화: {date} 이후 {change}, 마지막 일일 업데이트까지.",
     progressMedian: "{tag} 전형적인 멤버: {percent}.",
@@ -210,6 +212,7 @@ export const ko = {
     missing: "이 연맹은 {time}에 읽은 값이 없어요.",
     latest: "{time} · 지금까지",
     ahead: "{time} · 지금까지 {latest}",
+    trackerSpan: "추적 데이터: {from}–{to}",
     nearest: "가장 가까운 읽기 {time} 사용",
     windows:
       "이벤트 중 전투력과 처치의 변화는 각 이벤트 구간 안에서만 집계해요. 처치 수가 미상이면 집계하지 않으므로 합계가 완전하지 않을 수 있어요.",
@@ -468,6 +471,8 @@ export const ko = {
     throughShow: "보기",
     throughStill: "변화 없음",
     throughMissing: "읽기 없음",
+    throughKillsSince: "{time} 이후",
+    throughEndTracker: "종료 · 추적 데이터",
     throughTime: "서버 시간",
     throughBiggest: "가장 큰 변화: {from}부터 {to}까지 처치 {kills}, 전투력 {might}.",
     throughStale: "오래됨: 게임 데이터가 20분보다 오래된 값이었어요.",
@@ -594,6 +599,7 @@ export const ko = {
     endUnknown: "종료 미상",
     latestUnknown: "마지막 미상",
     countedAsZero: "0으로 집계",
+    notNewer: "두 번째 데이터 시각이 더 늦지 않음",
   },
   leadership: {
     title: "지도부",

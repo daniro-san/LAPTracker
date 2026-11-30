@@ -14,6 +14,7 @@ import { importFr } from "./dictionary.import";
 import { insightsFr } from "./dictionary.insights";
 import { kvkPlanFr } from "./dictionary.kvk-plan";
 import { lifecycleFr } from "./dictionary.lifecycle";
+import { mapPlanFr } from "./dictionary.map-plan";
 import { membersFr } from "./dictionary.members.fr";
 import { noticesFr } from "./dictionary.notices";
 import { recruitFr } from "./dictionary.recruit";
@@ -310,6 +311,7 @@ export const fr: WorkspaceDictionary = {
   ...squadsFr,
   ...garrisonFr,
   ...kvkPlanFr,
+  ...mapPlanFr,
   ...settingsFr,
   ...dataFr,
   ...featuresFr,

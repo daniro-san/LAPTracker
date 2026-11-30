@@ -4,7 +4,7 @@
 // a count opens, and a chart's next level: a week's days, with its path and the line saying they add up,
 // and a day's (D158 rule 7 (b)). French puts a no-break space before : ; ? !.
 export const drillEn = {
-  "drill.title.one": "{what}: 1 member",
+  "drill.title.one": "{what}: {n} member",
   "drill.title.other": "{what}: {n} members",
   "drill.joined": "Joined",
   "drill.left": "Left",
@@ -13,7 +13,7 @@ export const drillEn = {
   "drill.open.other": "Open these {n} in Members ›",
   "drill.set.from": "From Insights",
   "drill.set.clear": "Show every member",
-  "drill.set.former.one": "1 of them is no longer in the alliance:",
+  "drill.set.former.one": "{n} of them is no longer in the alliance:",
   "drill.set.former.other": "{n} of them are no longer in the alliance:",
   "drill.earlier": "Earlier",
   "drill.later": "Later",
@@ -51,7 +51,7 @@ export const drillEn = {
 type DrillWords = Record<keyof typeof drillEn, string>;
 
 export const drillPt: DrillWords = {
-  "drill.title.one": "{what}: 1 membro",
+  "drill.title.one": "{what}: {n} membro",
   "drill.title.other": "{what}: {n} membros",
   "drill.joined": "Entraram",
   "drill.left": "Saíram",
@@ -60,7 +60,7 @@ export const drillPt: DrillWords = {
   "drill.open.other": "Abrir estes {n} em Membros ›",
   "drill.set.from": "Vindo de Análises",
   "drill.set.clear": "Mostrar todos os membros",
-  "drill.set.former.one": "1 deles não está mais na aliança:",
+  "drill.set.former.one": "{n} deles não está mais na aliança:",
   "drill.set.former.other": "{n} deles não estão mais na aliança:",
   "drill.earlier": "Antes",
   "drill.later": "Depois",
@@ -96,7 +96,7 @@ export const drillPt: DrillWords = {
 };
 
 export const drillFr: DrillWords = {
-  "drill.title.one": "{what} : 1 membre",
+  "drill.title.one": "{what} : {n} membre",
   "drill.title.other": "{what} : {n} membres",
   "drill.joined": "Arrivés",
   "drill.left": "Partis",
@@ -105,7 +105,7 @@ export const drillFr: DrillWords = {
   "drill.open.other": "Ouvrir ces {n} dans Membres ›",
   "drill.set.from": "Depuis Analyses",
   "drill.set.clear": "Afficher tous les membres",
-  "drill.set.former.one": "1 d’entre eux n’est plus dans l’alliance :",
+  "drill.set.former.one": "{n} d’entre eux n’est plus dans l’alliance :",
   "drill.set.former.other": "{n} d’entre eux ne sont plus dans l’alliance :",
   "drill.earlier": "Avant",
   "drill.later": "Après",

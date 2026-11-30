@@ -224,7 +224,7 @@ describe("Translate for me: the other languages' buttons", () => {
   it("offers every language but the one shown, each a button only the asker may press", async () => {
     const { calls, fetcher } = discordStub(created());
     await runTranslation(deps(fetcher), job("channel", "me"));
-    expect(labels(calls[0]?.body)).toEqual(["English", "Português"]);
+    expect(labels(calls[0]?.body)).toEqual(["English", "Português", "Русский"]);
     expect(JSON.stringify(calls[0]?.body.components)).toContain(`:${ASKER}"`);
   });
 
@@ -243,7 +243,7 @@ describe("Translate for me: the other languages' buttons", () => {
         allowed_mentions: { parse: [] },
       },
     });
-    expect(labels(calls[0]?.body)).toEqual(["English", "Français"]);
+    expect(labels(calls[0]?.body)).toEqual(["English", "Français", "Русский"]);
   });
 
   it("after a press the translator failed: the line, the shown text kept, its buttons back", async () => {
@@ -253,7 +253,7 @@ describe("Translate for me: the other languages' buttons", () => {
     const body = calls[0]?.body ?? {};
     expect(body.content).toBe("The translator is busy. Try again in a minute.");
     expect("embeds" in body).toBe(false);
-    expect(labels(body)).toEqual(["Português", "Français"]);
+    expect(labels(body)).toEqual(["Português", "Français", "Русский"]);
     expect(JSON.stringify(body.components)).toContain(`"tm:p:e:${ASKER}"`);
   });
 
@@ -272,6 +272,6 @@ describe("Translate for me: the other languages' buttons", () => {
         footer: { text: "Already in English. Translate to:" },
       },
     ]);
-    expect(labels(calls[0]?.body)).toEqual(["Português", "Français"]);
+    expect(labels(calls[0]?.body)).toEqual(["Português", "Français", "Русский"]);
   });
 });

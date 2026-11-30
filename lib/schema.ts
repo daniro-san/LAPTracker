@@ -402,8 +402,9 @@ export const workspaces = pgTable("workspaces", {
   deletionRequestedBy: integer("deletion_requested_by"),
   purgeAfter: tstz("purge_after"),
   /**
-   * Insights → KvK's map (issue 791, D71 amendment 2026-11-27): the castle point the officers typed in, on
-   * the game map's grid; both null when none is set. Never in copies, exports, Discord, logs or analytics.
+   * Insights → KvK's map (issue 791, D71 amendment 2026-11-27): the castle point officers could type in.
+   * Unused since 2026-11-30 (the castle is always config/kvk-map.ts's CASTLE, issue 928); nothing reads or
+   * writes them. Never in copies, exports, Discord, logs or analytics.
    */
   castleX: integer("castle_x"),
   castleY: integer("castle_y"),
@@ -418,7 +419,7 @@ export const workspaces = pgTable("workspaces", {
   discordIconHash: text("discord_icon_hash"),
   /**
    * Alliance settings → Language (issue 438): the desk's language when a viewer has not switched it
-   * ("en" | "pt-BR" | "fr"); null follows the browser's Accept-Language.
+   * (one of lib/desk-languages.ts); null follows the browser's Accept-Language.
    */
   defaultLanguage: text("default_language"),
 });
@@ -475,6 +476,8 @@ export { workspaceSessions } from "./schema-sessions";
 
 // The workspace calendar (issue 300), in its own file for size.
 export * from "./schema-calendar";
+// The desk's map plans (issue 1029, D176), in their own file for size.
+export * from "./schema-map-plans";
 // The Roll call tab (issue 298), in its own file for size.
 export * from "./schema-rollcall";
 // The workspace's member facts and remembered sheet names (D80), in their own file for size.

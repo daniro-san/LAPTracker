@@ -26,6 +26,7 @@ const week: PostView = {
     en: "This week in the alliance",
     "pt-BR": "Esta semana na aliança",
     fr: "Cette semaine dans l’alliance",
+    ru: "Эта неделя в альянсе",
   },
   channels: [
     { channel: "members", name: "general" },
@@ -94,6 +95,7 @@ describe("the Posts card in Alliance settings (D159)", () => {
         en: "Shield up before the reset",
         "pt-BR": "Escudo ligado antes do reset",
         fr: "Bouclier actif avant le reset",
+        ru: "Щит до сброса",
       },
       channels: [{ channel: "members", name: "general" }],
       day: "Friday",
@@ -120,6 +122,7 @@ describe("the Posts card in Alliance settings (D159)", () => {
         en: "Welcome to our new members",
         "pt-BR": "Boas-vindas aos novos membros",
         fr: "Bienvenue aux nouveaux membres",
+        ru: "Добро пожаловать, новые участники",
       },
       channels: [{ channel: "members", name: "general" }],
       day: null,

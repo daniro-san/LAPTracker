@@ -4,6 +4,7 @@
 // together to tap apart, Find, the layers and filters, and where each label goes. Nothing is computed from
 // how near the castle a member is. Places are in map squares (Y grows upward, as in the game); the plot is
 // 100 units square.
+import { GRID } from "@/config/kvk-map";
 import type { KillBand } from "@/lib/private/kvk-map";
 import type { ShieldSuggestion } from "@/lib/shield-check";
 
@@ -17,8 +18,6 @@ const MIN_SPAN = 20;
 export const CLOSEST = 20;
 /** Find frames its member in at most this many map squares across. */
 const FIND_SPAN = 40;
-/** The grid's first and last square, on both axes. */
-const GRID = [1, 1000] as const;
 /** A tap target, in plot units: 15.5 of 100 is 45 px on the 293 px plot at 360 px, more when wider. Two
  * marks are never nearer than this, so their targets never overlap. */
 export const HIT = 15.5;
@@ -120,7 +119,7 @@ export const everyone = (data: SceneData): (SceneDot | SceneAbsent)[] => [
 
 const padded = (range: number) => (Math.max(range, MIN_SPAN) * 100) / (100 - 2 * PAD);
 
-const inGrid = (n: number) => Math.min(GRID[1], Math.max(GRID[0], n));
+export const inGrid = (n: number) => Math.min(GRID.last, Math.max(GRID.first, n));
 
 /** The fit view: centred on the castle, wide enough for every member and for the other alliances' centres
  * inside the grid (one outside it would shrink the members to a point). */
@@ -262,13 +261,16 @@ export function markersOf(data: SceneData, f: Frame, filters: Filters): Marker[]
 }
 
 /** The tapped group's members (indexes in `dots`) while its list may show: at its own reading, and only
- * while one mark still holds all of them; else null, so it never says members are together who are not. */
-export function groupOf(data: SceneData, s: SceneState): number[] | null {
+ * while one mark still holds all of them; else null, so it never says members are together who are not.
+ * `marks` are the plot's marks now (the true-scale plot measures its own). */
+export function groupOf(
+  data: SceneData,
+  s: SceneState,
+  marks: Marker[] = markersOf(data, frameIn(s.view, data), s.filters),
+): number[] | null {
   if (!s.group || s.group.reading !== data.reading) return null;
   const members = s.group.members.map((uid) => data.dots.findIndex((d) => d.uid === uid));
-  const mark = markersOf(data, frameIn(s.view, data), s.filters).find((m) =>
-    members.every((i) => m.members.includes(i)),
-  );
+  const mark = marks.find((m) => members.every((i) => m.members.includes(i)));
   return mark ? members : null;
 }
 
@@ -364,16 +366,37 @@ const boxAt = ({ cx, cy }: Point, size: number): Box => ({
 });
 
 /** The castle's drawing and 1 plot unit round it: a label goes there only when nowhere else is free. */
-export const keepOutOf = (castle: Point): Box => boxAt(castle, CASTLE + 2);
+export const keepOutOf = (castle: Point, size = CASTLE + 2): Box => boxAt(castle, size);
+
+/** Where labels go and how big they are, in the plot's units: `box` is where a label may be, `castle` the
+ * side of the box round the castle a label keeps out of. The square plot's room is PLOT; the true-scale plot
+ * (kvk-map-true-scale.ts) measures its own in pixels. */
+export interface Room {
+  box: Box;
+  line: number;
+  letter: number;
+  nameMax: number;
+  castle: number;
+}
+/** A room at `k` of the plot's units to a plot unit. */
+export const roomIn = (box: Box, k: number, castle: number): Room => ({
+  box,
+  line: LINE * k,
+  letter: LETTER * k,
+  nameMax: NAME_MAX * k,
+  castle,
+});
+export const PLOT = roomIn({ x: 0, y: 0, w: 100, h: 100 }, 1, CASTLE + 2);
 
 /** Something drawn on the plot that a label can stand by. */
 export interface Place extends Point, Extent {}
 
-/** A mark's size round its point: the selection's rings are part of the selected one. */
-export function placeOf(p: Point, kind: keyof typeof EXTENT, selected = false): Place {
+/** A mark's size round its point, `k` plot's units to a plot unit: the selection's rings are part of the
+ * selected one. */
+export function placeOf(p: Point, kind: keyof typeof EXTENT, selected = false, k = 1): Place {
   const extent = EXTENT[kind];
   const body = selected ? SELECTED.reach : extent.body;
-  return { cx: p.cx, cy: p.cy, body, reach: Math.max(body, extent.reach) };
+  return { cx: p.cx, cy: p.cy, body: body * k, reach: Math.max(body, extent.reach) * k };
 }
 
 /** Where a label's text goes: inside the box, held to the side (`ax`, `ay`: 0, 0.5 or 1 of the box) that
@@ -389,8 +412,8 @@ const SPACE = 0.2;
 const NEARER = 0.5;
 
 /** The 8 spots a label may take by its mark: under, above, right, left, then the corners. */
-function spotsOf({ cx, cy, reach }: Place, w: number, h: number): LabelBox[] {
-  const far = reach + SPACE;
+function spotsOf({ cx, cy, reach }: Place, w: number, h: number, space: number): LabelBox[] {
+  const far = reach + space;
   const near = far * 0.75;
   return (
     [
@@ -413,13 +436,21 @@ function gapTo(b: Box, p: Point, radius: number): number {
   return Math.hypot(dx, dy) - radius;
 }
 
-const inPlot = (b: Box) => b.x >= 0 && b.y >= 0 && b.x + b.w <= 100 && b.y + b.h <= 100;
+const inside = (b: Box, room: Box) =>
+  b.x >= room.x && b.y >= room.y && b.x + b.w <= room.x + room.w && b.y + b.h <= room.y + room.h;
 
 /** Every line of the label is nearer its own mark than any other, so none reads as another mark's. */
-const byItsOwn = (b: Box, lines: number, own: Place, others: Place[]) =>
-  Array.from({ length: lines }, (_, n) => ({ ...b, y: b.y + n * LINE, h: LINE })).every((line) => {
-    const mine = gapTo(line, own, own.body);
-    return others.every((o) => gapTo(line, o, o.reach) >= mine + NEARER);
+const byItsOwn = (
+  b: Box,
+  lines: number,
+  own: Place,
+  others: Place[],
+  line: number,
+  nearer: number,
+) =>
+  Array.from({ length: lines }, (_, n) => ({ ...b, y: b.y + n * line, h: line })).every((one) => {
+    const mine = gapTo(one, own, own.body);
+    return others.every((o) => gapTo(one, o, o.reach) >= mine + nearer);
   });
 
 /**
@@ -428,28 +459,34 @@ const byItsOwn = (b: Box, lines: number, own: Place, others: Place[]) =>
  * holds everything drawn, cut off or not. A label is never moved from its mark to fit: each spot is inside
  * the plot, off every other mark and label, and nearer its own mark than any other. It covers the castle
  * only when no other spot is free. `first` (the selected mark) is placed first, then the rest in order.
+ * `room` gives the plot's units (PLOT: the square plot's).
  */
 export function labelsOf(
   labels: string[][],
   places: Place[],
   castle: Point,
   first = -1,
+  room: Room = PLOT,
 ): (LabelBox | null)[] {
-  const keep = keepOutOf(castle);
+  const keep = keepOutOf(castle, room.castle);
+  // SPACE and NEARER are in plot units: they grow with the room's line, as the text does.
+  const k = room.line / LINE;
   const boxes: (LabelBox | null)[] = labels.map(() => null);
   const order = labels.map((_, i) => i).sort((a, b) => Number(b === first) - Number(a === first));
   for (const i of order) {
     const lines = labels[i] ?? [];
     const own = places[i] as Place;
-    if (lines.length === 0 || !inPlot(boxAt(own, 2 * own.reach))) continue;
+    if (lines.length === 0 || !inside(boxAt(own, 2 * own.reach), room.box)) continue;
     const others = places.filter((_, j) => j !== i);
+    const pad = 2 * (room.letter / LETTER);
     const width = (s: string, n: number) =>
-      n === 0 ? Math.min(NAME_MAX, s.length * LETTER + 2) : s.length * LETTER + 2;
-    const free = spotsOf(own, Math.max(...lines.map(width)), lines.length * LINE).filter(
+      n === 0 ? Math.min(room.nameMax, s.length * room.letter + pad) : s.length * room.letter + pad;
+    const spots = spotsOf(own, Math.max(...lines.map(width)), lines.length * room.line, SPACE * k);
+    const free = spots.filter(
       (b) =>
-        inPlot(b) &&
+        inside(b, room.box) &&
         !boxes.some((o) => o && overlaps(b, o)) &&
-        byItsOwn(b, lines.length, own, others),
+        byItsOwn(b, lines.length, own, others, room.line, NEARER * k),
     );
     boxes[i] = free.find((b) => !overlaps(b, keep)) ?? free[0] ?? null;
   }

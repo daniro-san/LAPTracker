@@ -1,6 +1,7 @@
 // The KvK map card in words (D163 amendment 2026-11-28f), made on the server so the client card formats
 // nothing: `listModel` is the KvK and reading pickers and the next check (no member), `openModel` the whole
 // card. The page renders the first one; the open card asks its route for either (KvkMapBody).
+import { CASTLE } from "@/config/kvk-map";
 import type { WorkspaceDictionary, WorkspaceLanguage } from "@/lib/private/dictionary";
 import { levelHref, type InsightsLevels } from "@/lib/private/insights-days-words";
 import { compact, whole } from "@/lib/private/insights-format";
@@ -56,7 +57,8 @@ export interface ListModel {
 }
 
 export interface LegendRow {
-  mark: "castle" | "group" | "shield" | null;
+  /** footprint, castleSquare and beyond: the true-scale plot's rows (issue 928, flag `kvk-map-a2`). */
+  mark: "castle" | "group" | "shield" | "footprint" | "castleSquare" | "beyond" | null;
   label: string;
   count: string | null;
 }
@@ -239,7 +241,7 @@ function legendOf({ map, t, language }: Ctx): LegendRow[] {
       map.hasGains ? map.dots.filter((d) => (d.band ?? "unknown") === b).length : 0,
     ),
   );
-  const { x, y } = map.castle;
+  const { x, y } = CASTLE;
   return [
     { mark: "castle", label: fill(t["insights.map.legend.castle"], { x, y }), count: null },
     { mark: "group", label: t["insights.map.legend.group"], count: null },

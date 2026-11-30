@@ -196,3 +196,4 @@ None sourced yet: Might, Kills, Members and Level stay English.
 | Not counted             | No contados                  | `killsRange.left` — the list heading of members left out of a range; "No contados (4)"                                     |
 | so far / latest reading | hasta ahora / última lectura | `ledger.soFar*`, `killsRange.ahead`, `members.joinedSoFar`, `leftSoFar`, `latestUnknown` — a running event, before its End |
 | usable reading          | lectura utilizable           | `ledger.coverage` — a reading the ranking can count; "Sin lectura utilizable: {list}" lists the alliances without one      |
+| Tracker data            | datos del tracker            | `killsRange.trackerSpan` — the times of an alliance's readings under a chosen range; "Datos del tracker: {from} a {to}"    |

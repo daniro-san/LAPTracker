@@ -1,8 +1,10 @@
 // The ready messages of Follow-up (issue 460, D140), written to the member in their own language: fixed
-// sentences put together by lib/private/ready-message.ts, never a translation request. English, Brazilian
-// Portuguese and French. People first (D75): a hello, never a complaint; a missing fact is a question.
+// sentences put together by lib/private/ready-message.ts, never a translation request, in every desk
+// language (lib/desk-languages.ts). People first (D75): a hello, never a complaint; a missing fact is a question.
 // Plain apostrophes, since the text is pasted into the game's mail; French keeps its no-break space
 // before ! ? : and a narrow one in 1 000.
+import type { DeskLanguage } from "../desk-languages";
+
 export const READY_MESSAGE = {
   en: {
     hello: "Hey {name}!",
@@ -60,6 +62,25 @@ export const READY_MESSAGE = {
     thanks: "Merci ! 🙂",
     fun: "Bon jeu ! 🙂",
   },
-} as const;
+  ru: {
+    hello: "Привет, {name}!",
+    welcome: "Привет, {name}, добро пожаловать в альянс! Рады, что ты с нами.",
+    idle: "Как у тебя дела? Всё в порядке?",
+    might: "Как идёт игра? Нужна помощь?",
+    kvk: "Как тебе прошёл KvK? Можем чем-то помочь?",
+    coins:
+      "Небольшой совет: помощь участникам альянса приносит монеты Помощи альянса, до 1 000 в день.",
+    ask: "Небольшой вопрос для таблицы альянса: напишешь мне {list}?",
+    squadMight: "мощь твоего основного отряда",
+    troopTier: "уровень твоих войск",
+    adTech: "свой AD Tech",
+    timeZone: "свой часовой пояс",
+    languages: "языки, на которых ты говоришь",
+    and: "и",
+    easy: "Просто интересуюсь, как ты 🙂",
+    thanks: "Спасибо! 🙂",
+    fun: "Хорошей игры! 🙂",
+  },
+} as const satisfies Record<DeskLanguage, object>;
 
 export type ReadyWords = Record<keyof (typeof READY_MESSAGE)["en"], string>;

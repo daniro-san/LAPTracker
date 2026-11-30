@@ -2,6 +2,7 @@
 // Discord pieces kept out of the model's reach, the "Translate for everyone" picker and its state, the
 // "Translate for me" reply and its language buttons, and the text of what is posted. No database, no network.
 import { WRITING_LANGUAGES, type WritingLanguage } from "../ai/notice-writing";
+import { DESK_LANGUAGE_NAMES, perDeskLanguage } from "../desk-languages";
 import {
   WORKSPACE_DICTIONARIES,
   type WorkspaceDictionary,
@@ -15,15 +16,13 @@ export const MAX_TRANSLATE_CHARS = 1500;
 const DISCORD_MESSAGE_CHARS = 2000;
 
 /** Each language's own name with its flag, as the picker and the posts show it. */
-export const HEADING: Record<WritingLanguage, string> = {
-  en: "🇬🇧 English",
-  "pt-BR": "🇧🇷 Português",
-  fr: "🇫🇷 Français",
-};
+export const HEADING = perDeskLanguage(
+  (l) => `${DESK_LANGUAGE_NAMES[l].flag} ${DESK_LANGUAGE_NAMES[l].name}`,
+);
 
 /**
- * Short words that only one of the three languages uses. Words two of them share are left out ("que",
- * "mais" and "nos" are French too).
+ * Short words that only one of the languages uses. Words two of them share are left out ("que", "mais" and
+ * "nos" are French too); the Russian ones are not Ukrainian words either ("мы", not "ми").
  */
 const MARKERS: Record<WritingLanguage, ReadonlySet<string>> = {
   en: new Set(
@@ -41,12 +40,19 @@ const MARKERS: Record<WritingLanguage, ReadonlySet<string>> = {
       " ",
     ),
   ),
+  ru: new Set(
+    "и что это мы вы все всем завтра сегодня спасибо пожалуйста как привет ребята нужно будет или они".split(
+      " ",
+    ),
+  ),
 };
-/** Letters only one of the three languages writes. */
+/** Letters only one of the languages writes. */
 const LETTERS: Record<WritingLanguage, RegExp> = {
   en: /(?!)/u,
   "pt-BR": /[ãõ]/u,
   fr: /[èùœë]/u,
+  // Cyrillic letters Ukrainian does not write.
+  ru: /[ыэъё]/u,
 };
 
 /**
@@ -129,8 +135,15 @@ export interface Picker {
   where: Where;
 }
 
-const CODE: Record<WritingLanguage, string> = { en: "e", "pt-BR": "p", fr: "f" };
+/** Each language's one letter in a component's custom_id. */
+const CODE: Record<WritingLanguage, string> = { en: "e", "pt-BR": "p", fr: "f", ru: "r" };
 const byCode = (c: string) => WRITING_LANGUAGES.find((l) => CODE[l] === c);
+/** The letters as a regex class body: "epf". */
+const CODES = WRITING_LANGUAGES.map((l) => CODE[l]).join("");
+const PICKER_ID = new RegExp(
+  `^tr:(?<action>[ltcp]):(?<message>\\d{1,20}):(?<user>\\d{1,20}):(?<from>[${CODES}x]):(?<to>[${CODES}]{0,${CODES.length}}):(?<where>[tc])$`,
+);
+const SWITCH_ID = new RegExp(`^tm:(?<to>[${CODES}]):(?<shown>[${CODES}]):(?<user>\\d{1,20})$`);
 /** The picker's actions: l the language select, t and c the Thread and Channel buttons, p Post. */
 const ACTIONS = ["l", "t", "c", "p"] as const;
 export type PickerAction = (typeof ACTIONS)[number];
@@ -148,10 +161,7 @@ export const pickerId = (action: PickerAction, p: Picker): string =>
   ].join(":");
 
 export function parsePickerId(id: string): { action: PickerAction; picker: Picker } | null {
-  const g =
-    /^tr:(?<action>[ltcp]):(?<message>\d{1,20}):(?<user>\d{1,20}):(?<from>[epfx]):(?<to>[epf]{0,3}):(?<where>[tc])$/.exec(
-      id,
-    )?.groups;
+  const g = PICKER_ID.exec(id)?.groups;
   const action = ACTIONS.find((a) => a === g?.action);
   if (!g || !action) return null;
   return {
@@ -231,13 +241,6 @@ export const languageList = (language: WorkspaceLanguage, languages: readonly Wr
 export const partlyLine = (to: WritingLanguage): string =>
   WORKSPACE_DICTIONARIES[to]["notices.draft.partly"];
 
-/** Each language's own name, as the "for me" buttons show it. */
-const NAME: Record<WritingLanguage, string> = {
-  en: "English",
-  "pt-BR": "Português",
-  fr: "Français",
-};
-
 /**
  * A "for me" language button: "tm:<to>:<shown>:<user>". `shown` is the language of the text the private
  * reply shows, which a press translates; only that user may press it.
@@ -248,7 +251,7 @@ const switchId = (to: WritingLanguage, shown: WritingLanguage, userId: string) =
 export function parseSwitchId(
   id: string,
 ): { to: WritingLanguage; shown: WritingLanguage; userId: string } | null {
-  const g = /^tm:(?<to>[epf]):(?<shown>[epf]):(?<user>\d{1,20})$/.exec(id)?.groups;
+  const g = SWITCH_ID.exec(id)?.groups;
   const to = byCode(g?.to ?? "");
   const shown = byCode(g?.shown ?? "");
   return to && shown && g?.user ? { to, shown, userId: g.user } : null;
@@ -261,7 +264,7 @@ export const switchRows = (shown: WritingLanguage, userId: string): unknown[] =>
     components: WRITING_LANGUAGES.filter((l) => l !== shown).map((l) => ({
       type: BUTTON,
       custom_id: switchId(l, shown, userId),
-      label: NAME[l],
+      label: DESK_LANGUAGE_NAMES[l].name,
       style: SECONDARY,
     })),
   },

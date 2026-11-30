@@ -20,6 +20,7 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 
+import { DESK_LANGUAGES_SQL } from "./desk-languages";
 import { dailyReads, workspaces, workspaceUsers } from "./schema";
 
 const tstz = (name: string) => timestamp(name, { withTimezone: true });
@@ -122,7 +123,7 @@ export const shieldSettings = pgTable(
     check("shield_settings_reset_check", sql`${t.resetMinute} between 15 and 615`),
     check("shield_settings_raid_start_check", sql`${t.raidStartMinute} between 0 and 120`),
     check("shield_settings_raid_end_check", sql`${t.raidEndMinute} between 0 and 120`),
-    check("shield_settings_language_check", sql`${t.language} in ('en', 'pt-BR', 'fr')`),
+    check("shield_settings_language_check", sql`${t.language} in (${sql.raw(DESK_LANGUAGES_SQL)})`),
   ],
 );
 

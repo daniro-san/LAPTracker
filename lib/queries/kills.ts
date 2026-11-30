@@ -296,6 +296,23 @@ export const playerEventKills = (
   });
 
 /**
+ * A player's steps in each window of the event, from the window's first reading to its last, so never across
+ * the time between two windows (D173 point 6). Each window is one `playerEventKills`; none for a window with
+ * one reading, or whose range is no longer one (a reading being read again).
+ */
+export async function playerEventSteps(db: Db, eventId: number, uid: number) {
+  const info = await killsReadings(db, eventId);
+  const steps: PlayerStep[] = [];
+  for (const window of new Set(info?.readings.map((r) => r.window))) {
+    const keys = (info?.readings ?? []).filter((r) => r.window === window).map((r) => r.key);
+    const [from, to] = [keys[0], keys.at(-1)];
+    if (from === undefined || to === undefined || from === to) continue;
+    steps.push(...((await playerEventKills(db, eventId, uid, { from, to }))?.steps ?? []));
+  }
+  return steps;
+}
+
+/**
  * For the one-off check only (lib/kills-check-run.ts; removed with it): every player of a window, and the
  * timeline `playerEventKills` gives each of them. Two selects for all of them.
  */

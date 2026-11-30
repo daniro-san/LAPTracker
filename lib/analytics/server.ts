@@ -43,6 +43,8 @@ export const DESK_FEATURES = [
   // D161: a KvK entry's plan saved ("save") and its message made into a notice draft ("draft"); a
   // member's "I'm in" confirmed ("approve") or declined ("decline", issue 831).
   "kvk_plan",
+  // D176: a desk map plan made ("create"), saved ("save"), deleted ("delete") or brought back ("undo_delete").
+  "map_plan",
   "tracker_key",
   "workspace_data",
   // D129: Alliance settings → Discord (the bot and commands check, the two webhooks and their test).

@@ -69,6 +69,8 @@ export const dataEn = {
     "Weeks of a Calendar entry that differ from the plan: moved, cancelled, caravan picks.",
   "data.file.garrison-plans": "Undead Siege garrison plans.",
   "data.file.kvk-plans": "KvK plans: the roles, who is in them by member id, and the note.",
+  "data.file.map-plans":
+    "Map plans: the type, the name, and each spot's X and Y with who it is kept for by member id.",
   "data.file.kvk-claims":
     "KvK roles members asked for from their own page, not answered yet: the role and the member id.",
   "data.file.notices": "Notices: who wrote them and when.",
@@ -176,6 +178,8 @@ export const dataPt: typeof dataEn = {
   "data.file.garrison-plans": "Planos de guarnição do Undead Siege.",
   "data.file.kvk-plans":
     "Planos da KvK: as funções, quem está nelas pelo id do membro, e o recado.",
+  "data.file.map-plans":
+    "Planos do mapa: o tipo, o nome, e o X e Y de cada lugar com para quem está reservado pelo id do membro.",
   "data.file.kvk-claims":
     "Funções da KvK que membros pediram na própria página, ainda sem resposta: a função e o id do membro.",
   "data.file.notices": "Avisos: quem escreveu e quando.",
@@ -288,6 +292,8 @@ export const dataFr: typeof dataEn = {
     "Les rôles de KvK que des membres ont demandés depuis leur page, sans réponse pour l’instant : le rôle et l’identifiant du membre.",
   "data.file.kvk-plans":
     "Les plans de la KvK : les rôles, qui y est par identifiant de membre, et la note.",
+  "data.file.map-plans":
+    "Les plans de la carte : le type, le nom, et le X et Y de chaque place avec pour qui elle est réservée par identifiant de membre.",
   "data.file.notices": "Les annonces : qui les a écrites et quand.",
   "data.file.notice-texts":
     "Chaque titre et texte enregistré de chaque annonce, dans toutes les langues.",

@@ -69,6 +69,8 @@ export const zhCN = {
     movers: "本次活动的最大变化",
     killsBothLists: "排名只计入两次读取时都在本联盟的成员。",
     killsSwitched: "更换联盟",
+    killsTimesApart: "没有排名和合计：各联盟的数据来自不同时间。",
+    killsOverlap: "没有排名和合计：各联盟的数据没有覆盖足够多的相同时段。",
     progressMight: "你：自 {date} 以来 {change}。",
     progressMightToDaily: "你：自 {date} 以来 {change}，截至最后一次每日更新。",
     progressMedian: "{tag} 的典型成员：{percent}。",
@@ -215,6 +217,7 @@ export const zhCN = {
     missing: "此联盟在 {time} 没有读取记录。",
     latest: "{time} · 目前",
     ahead: "{time} · 目前 {latest}",
+    trackerSpan: "数据时间：{from} 至 {to}",
     nearest: "改用 {time}，最近的读取",
     windows:
       "活动期间 Might 和 Kills 的变化，只计入各活动时段之内的部分。未知的 Kills 不计入，因此合计可能不完整。",
@@ -441,6 +444,8 @@ export const zhCN = {
     throughShow: "显示",
     throughStill: "无变化",
     throughMissing: "未读取",
+    throughKillsSince: "自 {time}",
+    throughEndTracker: "结束 · 数据时间",
     throughTime: "时间（ST）",
     throughBiggest: "最大变化：Kills {kills}，Might {might}，从 {from} 到 {to}。",
     throughStale: "过期：游戏数据已超过 20 分钟。",
@@ -564,6 +569,7 @@ export const zhCN = {
     endUnknown: "结束未知",
     latestUnknown: "最近读取未知",
     countedAsZero: "按 0 计算",
+    notNewer: "第二次数据时间未晚于第一次",
   },
   leadership: {
     title: "领导层",

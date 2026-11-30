@@ -70,6 +70,10 @@ export const fr = {
     killsBothLists:
       "Les places ne comptent que les membres présents dans cette alliance aux deux relevés.",
     killsSwitched: "changé d’alliance",
+    killsTimesApart:
+      "Ni places ni total : les données des alliances ne datent pas de la même heure.",
+    killsOverlap:
+      "Ni places ni total : les données des alliances ne couvrent pas une part suffisante de la même période.",
     progressMight: "Vous : {change} depuis {date}.",
     progressMightToDaily:
       "Vous : {change} depuis {date}, jusqu’à la dernière mise à jour quotidienne.",
@@ -221,6 +225,7 @@ export const fr = {
     missing: "Cette alliance n’a pas de relevé à {time}.",
     latest: "{time} · pour l’instant",
     ahead: "{time} · pour l’instant {latest}",
+    trackerSpan: "Données du suivi : {from} à {to}",
     nearest: "Utiliser {time}, le relevé le plus proche",
     windows:
       "Les évolutions de Might et de Kills pendant l’événement ne comptent que dans les fenêtres de l’événement. Les Kills inconnus ne sont pas comptés, donc les totaux peuvent être incomplets.",
@@ -488,6 +493,8 @@ export const fr = {
     throughShow: "Afficher",
     throughStill: "aucun changement",
     throughMissing: "aucun relevé",
+    throughKillsSince: "depuis {time}",
+    throughEndTracker: "Fin · données du suivi",
     throughTime: "Heure srv.",
     throughBiggest: "Plus forte évolution : Kills {kills} et Might {might} entre {from} et {to}.",
     throughStale: "Périmé : les données du jeu dataient de plus de 20 minutes.",
@@ -614,6 +621,7 @@ export const fr = {
     endUnknown: "Fin inconnue",
     latestUnknown: "Relevé inconnu",
     countedAsZero: "compté comme 0",
+    notNewer: "données du second relevé pas plus récentes",
   },
   leadership: {
     title: "Direction",

@@ -33,10 +33,10 @@ export const SENTINELS = {
 } as const;
 export const AVATAR_SENTINEL = "e2e-avatar-sentinel.invalid";
 
-/** Each alliance's last online day as the KvK map's sheet writes it, in EN, PT-BR and FR. */
+/** Each alliance's last online day as the KvK map's sheet writes it, in each desk language (EN, PT-BR, FR, RU). */
 export const LAST_ONLINE = {
-  a: ["Sun, Feb 29", "dom., 29 de fev", "dim. 29 févr"],
-  b: ["Fri, Feb 29", "sex., 29 de fev", "ven. 29 févr"],
+  a: ["Sun, Feb 29", "dom., 29 de fev", "dim. 29 févr", "вс, 29 февр"],
+  b: ["Fri, Feb 29", "sex., 29 de fev", "ven. 29 févr", "пт, 29 февр"],
 } as const;
 
 /**

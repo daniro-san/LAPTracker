@@ -111,6 +111,11 @@ export const en = {
     /** After a member's name in a Kills list when the two readings list them in different alliances (D173):
      * their own gain, which no alliance total counts. */
     killsSwitched: "changed alliance",
+    /** Over a kills list when the alliances' data times in one reading are more than 5 minutes apart (D173
+     * point 3, `times_apart`): each alliance's own figure still shows. */
+    killsTimesApart: "No places or total: the alliances' data is from different times.",
+    /** The same when their data shares under 80% of the range's time (D173 point 3, `overlap`). */
+    killsOverlap: "No places or total: the alliances' data doesn't cover enough of the same time.",
     /** The player page's section of every reading (#270): daily reads and events' Start and End. */
     /** Its summary line, the player's might change in percent: `You: +4.1% since Nov 9.` */
     progressMight: "You: {change} since {date}.",
@@ -184,6 +189,9 @@ export const en = {
     latest: "{time} · so far",
     /** An option for a time still ahead: the range runs to the latest reading until then. */
     ahead: "{time} · so far {latest}",
+    /** D173: under the chosen range, its readings' own tracker data times, the earliest and latest of each:
+     * `Tracker data: 11:58–12:01 to 13:59`. Kills show these, not when a run read them. */
+    trackerSpan: "Tracker data: {from} to {to}",
     /** A link to the same range with the nearest reading the alliance has instead. */
     nearest: "Use {time}, the nearest reading",
     /** Beside every total of an event with several windows (D15, D160), and in its link previews and
@@ -292,6 +300,12 @@ export const en = {
     throughStill: "no change",
     /** A reading where the alliance had no row or the player was not in it: `10:15 · no reading`. */
     throughMissing: "no reading",
+    /** D173: beside a kills gain that starts at an earlier reading than the line before (readings between had
+     * no known gain). */
+    throughKillsSince: "since {time}",
+    /** D173: under the End line's time, which is the tracker's data time of the player's End row, not when the
+     * End was read. */
+    throughEndTracker: "End · tracker data",
     /** The list's time column on the server's clock ("ST": server time). */
     throughTime: "Time (ST)",
     /** Above the list: the reading with the biggest kills rise, `kills +38.8K and might −5.2M`. */
@@ -412,6 +426,8 @@ export const en = {
     latestUnknown: "Latest unknown",
     /** Added after it while the list is sorted by ± Kills, which counts the unknown figure as 0. */
     countedAsZero: "counted as 0",
+    /** D173's `not_newer`, after a `—` gain: the member's second data time is not later than the first. */
+    notNewer: "second data time isn't later",
   },
   /** The alliance's R5 and titled R4 officers: a section on the alliance page, a mark in the member list. */
   leadership: {

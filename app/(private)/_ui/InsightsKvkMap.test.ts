@@ -7,7 +7,11 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
-import { WORKSPACE_DICTIONARIES, type WorkspaceLanguage } from "@/lib/private/dictionary";
+import {
+  WORKSPACE_DICTIONARIES,
+  WORKSPACE_LANGUAGES,
+  type WorkspaceLanguage,
+} from "@/lib/private/dictionary";
 import { levelsOf } from "@/lib/private/insights-days-words";
 import { kvkMapOf, type KvkMapMore, type KvkMapView } from "@/lib/private/kvk-map";
 import { readingsOf, throughOf } from "@/lib/private/kvk-map-through";
@@ -47,8 +51,9 @@ function card(o: {
   more?: KvkMapMore;
   view?: KvkMapView;
   language?: WorkspaceLanguage;
+  trueScale?: boolean;
 }) {
-  const { key = null, live = false, language = "en" } = o;
+  const { key = null, live = false, language = "en", trueScale = false } = o;
   const through = throughOf(o.readings ?? [START, SAMPLE, END], key);
   if (!through) throw new Error("no reading");
   const event = { id: 354, at: WAR, live };
@@ -66,6 +71,7 @@ function card(o: {
       slug: "alpha",
       t: WORKSPACE_DICTIONARIES[language],
       language,
+      trueScale,
     }),
   );
 }
@@ -117,7 +123,7 @@ describe("the readout's lines", () => {
 
 describe("the KvK map card", () => {
   it("always shows the note, outside anything to open, and says what the time is", () => {
-    for (const language of ["en", "pt-BR", "fr"] as const) {
+    for (const language of WORKSPACE_LANGUAGES) {
       const html = card({ language });
       const note = WORKSPACE_DICTIONARIES[language]["insights.map.note"];
       const before = html.slice(0, html.indexOf(note.slice(0, 40)));
@@ -134,7 +140,7 @@ describe("the KvK map card", () => {
     expect(html).not.toMatch(/Where members were|Places as of|End reading\b|Near|Mid-way|distance/);
   });
 
-  it("opens with nobody selected, with the rest under the map and the castle form closed", () => {
+  it("opens with nobody selected, with the rest under the map and no castle point to type", () => {
     const html = card({ more: { shieldNote: "after" } });
     expect(html).toMatch(/aria-live="polite"[^>]*>Tap a house or use Find<\/p>/);
     expect(html).not.toMatch(/data-selected|stroke-seal/);
@@ -143,8 +149,7 @@ describe("the KvK map card", () => {
       expect(html.indexOf(above)).toBeLessThan(plot);
     for (const below of ["Kills are counted from", "Shields are not shown", "Fit centres the map"])
       expect(html.indexOf(below)).toBeGreaterThan(plot);
-    expect(html).toMatch(/<details class="[^"]*"><summary[^>]*>Castle point \(optional\)/);
-    expect(html).not.toMatch(/<details[^>]* open/);
+    expect(html).not.toMatch(/Castle point|kvk-castle/);
   });
 
   it("puts the KvK and the reading in every link, with the other levels kept", () => {
@@ -259,7 +264,39 @@ describe("the KvK map card", () => {
   it("labels the clusters with the newest update among them, and says some may be older", () => {
     const clusters = [{ tag: "RIV", members: 94, x: 600, y: 300 }];
     expect(card({ more: { clusters, clustersAt: at("23:00") } })).toContain(
-      "Other alliances: newest tracker update Sat, Nov 21, 21:00 ST; some may be older. Centre of the members’ last known places. The note beside the map applies",
+      "Other alliances: newest tracker update Sat, Nov 21, 21:00 ST; some may be older. Centre of the members’ last known places. The note about last known places applies",
     );
+  });
+});
+
+describe("the true-scale flag (issue 928, kvk-map-a2)", () => {
+  const view = (): KvkMapView => {
+    const through = throughOf([START, SAMPLE, END], null);
+    if (!through) throw new Error("no reading");
+    const map = kvkMapOf({ id: 354, at: WAR, live: false }, through);
+    const places = [{ x: 512, y: 470, mud: true }];
+    const mud = { at: at("14:15"), inMud: 1, first: at("14:15"), last: at("14:20"), servers: [] };
+    return {
+      events: EVENTS,
+      found: true,
+      map,
+      missing: null,
+      mud: { ...mud, servers: [{ sid: 325, home: true, places }] },
+    };
+  };
+
+  it("off, draws today's square map and the mud's dots", () => {
+    const html = card({ view: view() });
+    expect(html).toBe(card({ view: view(), trueScale: false }));
+    expect(html).not.toContain("data-true-scale");
+    expect(html).toContain("aspect-square w-full max-w-md");
+    expect(html).not.toContain("data-castle-line");
+  });
+
+  it("on, leaves today's scene out (the true-scale one loads in the browser) and draws the mud as footprints", () => {
+    const html = card({ view: view(), trueScale: true });
+    expect(html).not.toContain("max-w-md touch-pan-y");
+    // The mud's plot: the castle with its turrets, and the place as a 3 × 3 footprint, not a dot.
+    expect(html).toMatch(/<rect x="510.5" y="-471.5" width="3" height="3"/);
   });
 });

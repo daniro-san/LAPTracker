@@ -1,22 +1,24 @@
 // Kills by time (officers' ask, 2026-11-28): members ranked by kills gained between two of an event's
 // readings, its Start, a 15-minute sample or its End. The event page shows every tracked alliance's members
 // in one list, 50 a page with a name search (`ServerKillsByTime`); the alliance page's member list takes the
-// same range while it sorts by kills (`memberRange`, MembersExplorer). The URL holds the range
+// same range while it sorts by kills (`memberRange` in app/_ui/member-range.ts, MembersExplorer). The URL holds the range
 // (`?kills_from=…&kills_to=…`), checked against the event's readings (`pickRange`); anything else reads
 // Start to End.
 import Link from "next/link";
 
 import { buttonClass } from "@/lib/brand/components/Button";
 import type { Dictionary } from "@/lib/copy";
+import type { KillsResult } from "@/lib/kills";
+import { rangePlace, whyNotes } from "@/lib/kills-shown";
 import {
   completeRange,
   type RangeRead,
   pickRange,
   RANGE_PARAMS,
   rangePage,
-  type EventProgress,
   type KillsRange,
   type PickedRange,
+  type RangeAlliance,
   type RangedMember,
 } from "@/lib/queries";
 import { fill } from "@/lib/words";
@@ -24,12 +26,11 @@ import { fill } from "@/lib/words";
 import { CoverageNote } from "./CoverageNote";
 import { loadSoFar } from "./event-page";
 import type { Clock } from "./format";
-import { choiceOf, kvkOf, missingNotes } from "./kills-range-choice";
+import { choiceOf, kvkOf } from "./kills-range-choice";
 import { MEMBERS_ID } from "./member-views";
 import { Num } from "./Num";
 import { sharedEventAllianceLabels, sharedKillsRange, sharedRangeReads } from "./public-reads";
-import { Figures, notCountedText, RangeForm, RangeNotes, type RangeChoice } from "./RangeForm";
-import { notInNewest } from "./SoFar";
+import { Figures, notCountedText, RangeForm, RangeNotes } from "./RangeForm";
 import { LABEL } from "./StatTable";
 
 export const KILLS_BY_TIME_ID = "kills-by-time";
@@ -37,14 +38,14 @@ export const KILLS_BY_TIME_ID = "kills-by-time";
 const SEARCH = "kills_q";
 const PAGE = "kills_page";
 
-type Search = Record<string, string | string[] | undefined>;
+export type Search = Record<string, string | string[] | undefined>;
 
 /** A chosen range, search or page of Kills by time: such a view is not indexed (event and alliance pages). */
 export const killsRangeIn = (sp: Search) =>
   [RANGE_PARAMS.from, RANGE_PARAMS.to, SEARCH, PAGE].some((k) => sp[k] !== undefined);
 
 /** `path?kills_from=…&kills_to=…[&more]#anchor`. */
-const rangeHref = (
+export const rangeHref = (
   path: string,
   range: { from: string; to: string },
   more: Record<string, string>,
@@ -62,97 +63,31 @@ const rangeHref = (
 const allianceHref = (eventId: number, unionId: number, range: { from: string; to: string }) =>
   rangeHref(`/events/${eventId}/alliances/${unionId}`, range, { sort: "killsDelta" }, MEMBERS_ID);
 
-/** A live range of one alliance that the newest reading left out: it runs to the alliance's own latest one. */
-const notInNote = (
-  progress: EventProgress | null,
-  { to, toKey }: PickedRange,
-  clock: Clock,
-  copy: Dictionary,
-) => {
-  const text = progress && toKey !== to.key ? notInNewest(progress, to.at, clock, copy) : null;
-  return text ? [{ text }] : [];
-};
-
 /** The windows note under the picker, in an event with several windows (as `WindowsNote`). */
-const windowsNote = (read: { several?: true }, copy: Dictionary) =>
+export const windowsNote = (read: { several?: true }, copy: Dictionary) =>
   read.several ? [{ text: copy.killsRange.windows }] : [];
-
-/** What the alliance page's member list needs for a range: the picker, and, for a range other than Start
- * to End, each member's kills gained and kills at the later reading (null: no figures for this range). */
-export interface MemberRange {
-  choice: RangeChoice;
-  /** The member list's address and anchor, where the picker submits. */
-  action: string;
-  isDefault: boolean;
-  data: {
-    rows: Pick<RangedMember, "uid" | "name" | "kills" | "total" | "place">[];
-    unpaired: { uid: number; name: string }[];
-    total: KillsRange["total"];
-    /** The event has several windows; absent with one. */
-    several?: true;
-  } | null;
-}
-
-/** The alliance page's range; null until the event has two readings. */
-export async function memberRange(
-  eventId: number,
-  unionId: number,
-  search: Search,
-  page: string,
-  clock: Clock,
-  copy: Dictionary,
-): Promise<MemberRange | null> {
-  const reads = await sharedRangeReads(eventId, unionId);
-  const range = reads && pickRange(reads, search);
-  if (!reads || !range) return null;
-  const [kvk, progress] = await Promise.all([kvkOf(eventId), loadSoFar(eventId)]);
-  const { choice, labelOf } = choiceOf(reads, range, kvk, progress, clock, copy);
-  const { isDefault } = choice;
-  const href = (from: string, to: string) =>
-    rangeHref(page, { from, to }, { sort: "killsDelta" }, MEMBERS_ID);
-  choice.notes = missingNotes(reads, range, href, labelOf, copy);
-  const action = `${page}#${MEMBERS_ID}`;
-  if (isDefault || choice.notes.length > 0) return { choice, action, isDefault, data: null };
-  const data = await sharedKillsRange(eventId, range.from, range.to, unionId);
-  if (data.alliances.length === 0) {
-    choice.notes = [{ text: copy.killsRange.gap }];
-    return { choice, action, isDefault, data: null };
-  }
-  choice.notes = [...notInNote(progress, range, clock, copy), ...windowsNote(range.from, copy)];
-  return {
-    choice,
-    action,
-    isDefault,
-    data: {
-      rows: data.ranked.map(({ uid, name, kills, total, place }) => ({
-        uid,
-        name,
-        kills,
-        total,
-        place,
-      })),
-      unpaired: data.unpaired.map(({ uid, name }) => ({ uid, name })),
-      total: data.total,
-      ...(range.from.several && { several: true }),
-    },
-  };
-}
 
 function ServerRows({
   rows,
   eventId,
   range,
+  copy,
 }: {
   rows: readonly RangedMember[];
   eventId: number;
   range: { from: string; to: string };
+  copy: Dictionary;
 }) {
   if (rows.length === 0) return <p className="flex min-h-11 items-center text-ink/70">—</p>;
   return (
     <ol className="mt-2 divide-y divide-rule">
       {rows.map((m) => (
         <li key={m.uid} className="flex min-h-11 items-center gap-2 py-1">
-          <span className={`w-9 shrink-0 tabular-nums ${LABEL}`}>{m.place}</span>
+          <span
+            className={`${m.places === undefined ? "w-9" : "min-w-9 whitespace-nowrap"} shrink-0 tabular-nums ${LABEL}`}
+          >
+            {rangePlace(m)}
+          </span>
           <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
             <Link href={`/players/${m.uid}`} className="text-link name-fit min-w-0 max-w-full py-3">
               {m.name}
@@ -165,6 +100,7 @@ function ServerRows({
                 [{m.tag}]
               </Link>
             )}
+            {m.switched && <span className="text-sm text-ink/70">{copy.ledger.killsSwitched}</span>}
           </span>
           <span className="ml-auto shrink-0 text-sm font-medium tabular-nums">
             {m.kills > 0 && "+"}
@@ -286,6 +222,14 @@ function Unpaired({
   );
 }
 
+/** D173 (point 4): the nearest readings with every alliance that can be compared, inside the range first, as
+ * lib/kills.ts finds them (`compare`); null when there are none. */
+function nearestComplete(reads: readonly RangeRead[], compare: KillsResult["compare"] | null) {
+  const pair = compare?.inside ?? compare?.around;
+  const [from, to] = [pair?.[0], pair?.[1]].map((key) => reads.find((r) => r.key === key));
+  return from && to ? { from, to } : null;
+}
+
 /** Before the search and the list: the alliances the range lacks, with the latest range that has each one,
  * when there is one. Its figures are read first: a row between its windows can be missing (D160). */
 async function Covered({
@@ -309,9 +253,12 @@ async function Covered({
   if (!coverage || (coverage.expected !== null && coverage.missing.length === 0)) return null;
   const labels = await sharedEventAllianceLabels(eventId);
   const tags = new Map(labels.flatMap((a) => (a.tag ? [[a.id, a.tag] as const] : [])));
-  const full = completeRange(reads, range);
-  const whole = full && (await sharedKillsRange(eventId, full.from, full.to, null)).coverage;
-  const link = full && whole?.expected != null && whole.missing.length === 0 ? full : null;
+  const link = data.gains ? nearestComplete(reads, data.gains.compare) : await todayComplete();
+  async function todayComplete() {
+    const full = completeRange(reads, range);
+    const whole = full && (await sharedKillsRange(eventId, full.from, full.to, null)).coverage;
+    return full && whole?.expected != null && whole.missing.length === 0 ? full : null;
+  }
   return (
     <CoverageNote coverage={coverage} tags={tags} copy={copy}>
       {link && (
@@ -369,6 +316,41 @@ async function Unread({
   );
 }
 
+/** The server list's totals, and the lines on what they leave out: on D173's figures (`gains`) why the range
+ * has no places or total, with several windows the alliances with no member counted. */
+function ServerFigures({
+  data,
+  out,
+  copy,
+}: {
+  data: KillsRange;
+  out: readonly RangeAlliance[];
+  copy: Dictionary;
+}) {
+  const c = copy.killsRange;
+  return (
+    <>
+      <Figures
+        items={[
+          [c.total, data.total],
+          [c.counted, data.gains?.counted ?? data.ranked.length],
+          [c.alliancesCounted, data.alliances.length - out.length],
+        ]}
+      />
+      {whyNotes(data.gains?.why, copy).map((text) => (
+        <p key={text} className="text-sm text-ink/70">
+          {text}
+        </p>
+      ))}
+      {out.length > 0 && (
+        <p className="text-sm text-ink/70">
+          {fill(copy.ledger.noTotal, { list: out.map(tagOf).join(", ") })}
+        </p>
+      )}
+    </>
+  );
+}
+
 /** The event page's section: every tracked alliance's members; nothing until the event has two readings. */
 export async function ServerKillsByTime({
   eventId,
@@ -410,27 +392,16 @@ export async function ServerKillsByTime({
         <p className="mb-2 text-sm">{c.intro}</p>
         <RangeForm choice={choice} action={`${path}#${KILLS_BY_TIME_ID}`} copy={copy} />
         <Covered {...{ data, eventId, reads, range, path, labelOf, copy }} />
-        <Figures
-          items={[
-            [c.total, data.total],
-            [c.counted, data.ranked.length],
-            [c.alliancesCounted, data.alliances.length - out.length],
-          ]}
-        />
-        {out.length > 0 && (
-          <p className="text-sm text-ink/70">
-            {fill(copy.ledger.noTotal, { list: out.map(tagOf).join(", ") })}
-          </p>
-        )}
+        <ServerFigures data={data} out={out} copy={copy} />
         <RangeNotes unpaired={0} isDefault={choice.isDefault} several={several} copy={copy} />
         <NameSearch path={path} range={keys} q={q} copy={copy} />
         {q && shown.matches === 0 ? (
           <p className="mt-2 flex min-h-11 items-center text-ink/70">{c.noMatch}</p>
         ) : (
-          <ServerRows rows={shown.rows} eventId={eventId} range={keys} />
+          <ServerRows rows={shown.rows} eventId={eventId} range={keys} copy={copy} />
         )}
         <Pager page={shown.page} pages={shown.pages} href={pageHref} copy={copy} />
-        <Unpaired data={data} several={several} copy={copy} />
+        <Unpaired data={data} several={several || data.gains !== undefined} copy={copy} />
         <Unread data={data} eventId={eventId} range={keys} copy={copy} />
       </div>
     </section>

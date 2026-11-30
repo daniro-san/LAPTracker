@@ -129,7 +129,7 @@ export interface TeamCandidate {
   squad: number | null;
 }
 
-/** "Within their usual hours" as the Members list says it (D98); null with no time zone recorded. */
+/** "Daytime where they live" as the Members list says it (D98); null with no time zone recorded. */
 export const awakeAt = (minute: number | null): boolean | null =>
   minute === null ? null : isDaytime(minute);
 

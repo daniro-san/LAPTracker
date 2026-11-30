@@ -316,6 +316,7 @@ Words already used in `lib/i18n/tr.ts`. Reuse them so the pages stay consistent;
 | in the mud                                               | in the mud (kept English)       | `kvkMud.*` — the place near the castle or a turret; part of the game's term Fighting in the mud, never translated                        |
 | fighting outside (a member off the mud who gained Kills) | dışarıda savaşan                | `kvkMud.lead`, `kvkMud.row`, `kvkMud.rowUnknown` — a member outside the mud who gained Kills by the next reading                         |
 | fight readings                                           | savaş okumaları                 | `kvkMud.row`, `kvkMud.lead` — readings with at least one member in the mud                                                               |
+| tracker data (times the tracker stored for readings)     | Takip verisi                    | `killsRange.trackerSpan` — the earliest and latest tracker times of the readings under a range                                           |
 
 - Might, Kills, Members and Level: the word in "Game terms (from the game)" below, also inside labels (`± Might`); English where that section has none. Never coin one (D52).
 - Counts read `Label: {n}` so no plural forms are needed.

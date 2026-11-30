@@ -47,7 +47,11 @@ const body = z.discriminatedUnion("kind", [
     .object({
       kind: z.literal("translate"),
       from: language,
-      to: z.array(language).min(1).max(2),
+      // Every language but the source.
+      to: z
+        .array(language)
+        .min(1)
+        .max(WRITING_LANGUAGES.length - 1),
       text,
       limit,
     })

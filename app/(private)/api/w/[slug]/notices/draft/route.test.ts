@@ -83,6 +83,14 @@ describe("POST /api/w/[slug]/notices/draft", () => {
       partly: [],
     });
     expect(asked).toHaveLength(2);
+    // Every language but the source in one request (issue 1045: three targets once Russian joined).
+    const all = await draft({ ...TRANSLATE, to: ["pt-BR", "fr", "ru"] });
+    expect(all.status).toBe(200);
+    expect(Object.keys(((await all.json()) as { drafts: object }).drafts)).toEqual([
+      "pt-BR",
+      "fr",
+      "ru",
+    ]);
 
     withAi(null);
     const off = await draft(TRANSLATE);

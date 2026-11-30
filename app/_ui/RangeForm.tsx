@@ -27,6 +27,8 @@ export interface RangeChoice {
   presets: { label: string; from: string; to: string }[];
   /** `Start · 12:00 to 14:00 (server time)`. */
   span: string;
+  /** D173 (`D173_FIGURES_ON`): `Tracker data: 11:58–12:01 to 13:59`, the range's own data times. */
+  tracker?: string;
   /** Lines under the picker: a reading the alliance lacks (with the nearest one as a link), windows. */
   notes: { text: string; link?: { href: string; label: string } }[];
 }
@@ -116,6 +118,7 @@ export function RangeForm({
       </form>
       {choice.soFar && <SoFarLine text={choice.soFar} />}
       <p className="mt-2 text-sm tabular-nums">{choice.span}</p>
+      {choice.tracker && <p className="text-sm tabular-nums text-ink/70">{choice.tracker}</p>}
       {choice.notes.map((n) => (
         <p key={n.text} className="mt-2 border-l-2 border-seal pl-3 text-sm">
           {n.text}{" "}
@@ -155,19 +158,22 @@ export const notCountedText = (n: number, several: boolean, copy: Dictionary) =>
   several ? `${copy.killsRange.left} (${n})` : fill(copy.killsRange.notCounted, { n });
 
 /** Muted lines under the totals: how many members are not counted, and, for a range other than Start to
- * End, that its kills count every fight in it (not with several windows, where the gap does not count). */
+ * End, that its kills count every fight in it (not with several windows, where the gap does not count).
+ * `noReason`: on D173's figures an unknown value also leaves a member out, so the count gives no reason. */
 export function RangeNotes({
   unpaired,
   isDefault,
   several = false,
+  noReason = false,
   copy,
 }: {
   unpaired: number;
   isDefault: boolean;
   several?: boolean | undefined;
+  noReason?: boolean;
   copy: Dictionary;
 }) {
-  const text = notCountedText(unpaired, several, copy);
+  const text = notCountedText(unpaired, several || noReason, copy);
   return (
     <>
       {unpaired > 0 && <p className="text-sm text-ink/70">{text}</p>}

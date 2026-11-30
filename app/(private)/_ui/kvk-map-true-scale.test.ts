@@ -1,0 +1,264 @@
+// The KvK map at true scale (issue 928, map A2): footprints and one scale on both axes, the limits and Fit,
+// the castle's arrow and "map views away" in 8 directions, the marks' grouping, which gestures the map takes,
+// and the scene's castle line. Invented places and names.
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+
+import { WORKSPACE_DICTIONARIES } from "@/lib/private/dictionary";
+import { kvkMapOf } from "@/lib/private/kvk-map";
+import { throughOf } from "@/lib/private/kvk-map-through";
+import { readingOf } from "@/lib/private/kvk-reading.test-helpers";
+
+import { RING } from "./kvk-map-art-size";
+import { sceneOf, sceneWordsOf } from "./kvk-map-scene-data";
+import {
+  CASTLE_HALF,
+  castleAway,
+  castleTicks,
+  clampCam,
+  fitOf,
+  fromTransform,
+  gestureOf,
+  HALF,
+  HIT_PX,
+  limitsOf,
+  marksOf,
+  projectIn,
+  PX,
+  toTransform,
+  TURRETS,
+  type Camera,
+} from "./kvk-map-true-scale";
+import { START, type SceneData, type SceneDot } from "./kvk-map-view";
+import { TrueSceneView } from "./KvkMapTrueScale";
+
+const WIDE = { w: 1200, h: 600 };
+const dot = (uid: number, x: number, y: number): SceneDot => ({
+  uid,
+  name: `Member ${uid}`,
+  kills: null,
+  facts: [],
+  href: `/w/alpha/members/${uid}`,
+  x,
+  y,
+  band: "unknown",
+  shield: "unknown",
+  shieldText: null,
+});
+const data = (dots: SceneDot[], clusters: SceneData["clusters"] = []): SceneData => ({
+  dots,
+  absent: [],
+  castle: { x: 500, y: 500 },
+  clusters,
+  hasGains: false,
+  shields: false,
+  reading: "start",
+  timeline: { url: "", event: 1 },
+});
+
+describe("true scale", () => {
+  it("draws a place 3 × 3 tiles and the castle with its turrets 21 × 21, on one scale for X and Y", () => {
+    expect(2 * HALF).toBe(3);
+    expect(2 * CASTLE_HALF).toBe(21);
+    // Confirmed in the game: the castle covers tiles 490–510, and each 3 × 3 turret fills one of its corners.
+    const tiles = (c: number, half: number) => [c - half + 0.5, c + half - 0.5];
+    expect(tiles(500, CASTLE_HALF)).toEqual([490, 510]);
+    expect(TURRETS.map((t) => [tiles(500 + t.dx, HALF), tiles(500 + t.dy, HALF)])).toEqual([
+      [
+        [490, 492],
+        [490, 492],
+      ],
+      [
+        [490, 492],
+        [508, 510],
+      ],
+      [
+        [508, 510],
+        [508, 510],
+      ],
+      [
+        [508, 510],
+        [490, 492],
+      ],
+    ]);
+    const cam = { cx: 500, cy: 500, s: 7 };
+    const at = projectIn(cam, WIDE);
+    const [o, east, north] = [at(500, 500), at(503, 500), at(500, 503)];
+    expect(east.cx - o.cx).toBeCloseTo(21);
+    expect(o.cy - north.cy).toBeCloseTo(21);
+    expect(fromTransform(toTransform(cam, WIDE), WIDE)).toEqual(cam);
+  });
+
+  it("zooms from the whole grid with Fit's margin on the shorter side to 15 tiles across it", () => {
+    expect(limitsOf(WIDE)).toEqual({ min: (600 - 24 * PX) / 1000, max: 40 });
+    expect(clampCam({ cx: 500, cy: 500, s: 100 }, WIDE).s).toBe(40);
+  });
+
+  it("centres the grid on an axis where it is narrower than the plot, and never shows past its edge else", () => {
+    expect(clampCam({ cx: 10, cy: 10, s: 0.6 }, WIDE)).toEqual({ cx: 500.5, cy: 500.5, s: 0.6 });
+    // 1200 px at 2 px a tile is 600 tiles: the centre stays 300 tiles inside the grid's edge.
+    expect(clampCam({ cx: 10, cy: 990, s: 2 }, WIDE)).toEqual({ cx: 300.5, cy: 850.5, s: 2 });
+  });
+
+  it("fits on the castle with every footprint inside the plot on both axes", () => {
+    const d = data([dot(1, 420, 610), dot(2, 590, 455)]);
+    const cam = fitOf(d, WIDE);
+    expect([cam.cx, cam.cy]).toEqual([500, 500]);
+    const at = projectIn(cam, WIDE);
+    for (const p of d.dots) {
+      const [a, b] = [at(p.x - HALF, p.y + HALF), at(p.x + HALF, p.y - HALF)];
+      expect(a.cx).toBeGreaterThanOrEqual(0);
+      expect(a.cy).toBeGreaterThanOrEqual(0);
+      expect(b.cx).toBeLessThanOrEqual(WIDE.w);
+      expect(b.cy).toBeLessThanOrEqual(WIDE.h);
+    }
+  });
+
+  it("draws a place on the grid's corner whole, with its mark's room, at the whole-grid Fit", () => {
+    const d = data([dot(1, 1, 1000), dot(2, 1000, 1)]);
+    for (const size of [WIDE, { w: 360, h: 360 }]) {
+      const at = projectIn(fitOf(d, size), size);
+      const [a, b] = [at(1 - HALF, 1000 + HALF), at(1000 + HALF, 1 - HALF)];
+      const room = (RING / 2) * PX;
+      expect(Math.min(a.cx, a.cy)).toBeGreaterThanOrEqual(room - 0.01);
+      expect(b.cx).toBeLessThanOrEqual(size.w - room + 0.01);
+      expect(b.cy).toBeLessThanOrEqual(size.h - room + 0.01);
+    }
+  });
+});
+
+describe("the castle's arrow and line", () => {
+  const S = 10;
+  // The view's centre, from the castle, in tiles: 240 east is 2 plot widths, 120 north 2 plot heights.
+  const views: [string, number, number, number][] = [
+    ["east", 240, 0, 2],
+    ["west", -150, 0, 1],
+    ["north", 0, 120, 2],
+    ["south", 0, -95, 2],
+    ["north-east", 240, 120, 2],
+    ["north-west", -90, 150, 3],
+    ["south-east", 330, -60, 3],
+    ["south-west", -100, -100, 2],
+  ];
+  it.each(views)(
+    "the view %s of the castle: the larger offset in plot widths or heights",
+    (_, x, y, n) => {
+      const cam = { cx: 500 + x, cy: 500 + y, s: S };
+      const away = castleAway(cam, WIDE, { x: 500, y: 500 });
+      expect(away?.views).toBe(n);
+      // The arrow is inside the plot, on the line from its middle towards the castle.
+      const at = away?.at ?? { cx: -1, cy: -1 };
+      expect(at.cx).toBeGreaterThan(0);
+      expect(at.cx).toBeLessThan(WIDE.w);
+      expect(at.cy).toBeGreaterThan(0);
+      expect(at.cy).toBeLessThan(WIDE.h);
+      const toCastle = Math.atan2(y * S, -x * S);
+      expect(((away?.angle ?? 0) * Math.PI) / 180).toBeCloseTo(toCastle);
+    },
+  );
+
+  it("says nothing while a turret's corner is on the plot, and 1 just past it", () => {
+    // The plot's right edge is 60 tiles east of the centre; the castle's west edge is 10.5 west of its point.
+    const edge = (cx: number) => castleAway({ cx, cy: 500, s: S }, WIDE, { x: 500, y: 500 });
+    expect(edge(500 - 60 - CASTLE_HALF + 0.1)).toBeNull();
+    expect(edge(500 - 60 - CASTLE_HALF - 0.1)?.views).toBe(1);
+  });
+
+  it("marks the castle's X and Y below and left of the plot while it is in view, never with its arrow", () => {
+    const castle = { x: 500, y: 500 };
+    expect(castleTicks({ cx: 500, cy: 500, s: S }, WIDE, castle)).toEqual({
+      across: 600,
+      down: 300,
+    });
+    // Its square still on the plot, its point past the right edge: the Y mark only.
+    expect(castleTicks({ cx: 500 - 65, cy: 500, s: S }, WIDE, castle)).toEqual({
+      across: null,
+      down: 300,
+    });
+    expect(castleTicks({ cx: 500 + 150, cy: 500, s: S }, WIDE, castle)).toBeNull();
+  });
+});
+
+describe("the marks", () => {
+  const S = 1;
+  const cam: Camera = { cx: 500, cy: 500, s: S };
+  const none = { band: [], shield: [] };
+  const marks = (dots: SceneDot[]) => marksOf(data(dots), cam, WIDE, none);
+
+  it("are one mark nearer than a tap target, and two at a tap target or more", () => {
+    const step = Math.floor(HIT_PX);
+    expect(marks([dot(1, 500, 500), dot(2, 500 + step, 500)])).toHaveLength(1);
+    expect(marks([dot(1, 500, 500), dot(2, 500 + step + 1, 500)])).toHaveLength(2);
+  });
+
+  it("put a group's mark on its member nearest the group's average place, never between places", () => {
+    const [m] = marks([dot(1, 500, 500), dot(2, 520, 500), dot(3, 540, 500)]);
+    expect(m).toMatchObject({ members: [0, 1, 2] });
+    expect(projectIn(cam, WIDE)(520, 500)).toEqual({ cx: m?.cx, cy: m?.cy });
+  });
+
+  it("keep a mark where it was when moving it would come within a tap target of another, then regroup", () => {
+    // 2 and 3 join 1's mark and 4 starts its own; the middle member, 2, is 40 px from 4, so the mark stays on
+    // 1. Each member then joins the nearest mark: 3 is nearer 4.
+    const got = marks([dot(1, 500, 500), dot(2, 520, 500), dot(3, 540, 500), dot(4, 560, 500)]);
+    expect(got.map((m) => [m.cx, m.members])).toEqual([
+      [600, [0, 1]],
+      [660, [2, 3]],
+    ]);
+  });
+});
+
+describe("gestures", () => {
+  const ev = (type: string, o: object = {}) => ({ type, ...o }) as unknown as Event;
+  it("leave a plain wheel and one finger to the page", () => {
+    expect(gestureOf(ev("wheel", { ctrlKey: false, metaKey: false }))).toBe(false);
+    expect(gestureOf(ev("touchstart", { touches: [1] }))).toBe(false);
+  });
+  it("take Ctrl or ⌘ with the wheel, two fingers and a main-button drag", () => {
+    expect(gestureOf(ev("wheel", { ctrlKey: true, metaKey: false }))).toBe(true);
+    expect(gestureOf(ev("wheel", { ctrlKey: false, metaKey: true }))).toBe(true);
+    expect(gestureOf(ev("touchstart", { touches: [1, 2] }))).toBe(true);
+    expect(gestureOf(ev("mousedown", { button: 0, ctrlKey: false }))).toBe(true);
+    expect(gestureOf(ev("mousedown", { button: 2, ctrlKey: false }))).toBe(false);
+  });
+});
+
+describe("the scene's castle line", () => {
+  const t = WORKSPACE_DICTIONARIES.en;
+  const reading = readingOf("start", new Date("2026-11-21T12:00:00Z"), [
+    { uid: 1, name: "Alder", x: 420, y: 610, kills: null, power: 1 },
+  ]);
+  const through = throughOf([reading], null);
+  if (!through) throw new Error("no reading");
+  const map = kvkMapOf({ id: 354, at: new Date("2026-11-21T14:00:00Z"), live: false }, through);
+  const scene = sceneOf({ map, t, language: "en", zone: "Etc/GMT+2" }, "alpha");
+  const words = sceneWordsOf(map, t, "en");
+  const render = (cam: Camera) =>
+    renderToStaticMarkup(
+      createElement(TrueSceneView, {
+        data: scene,
+        words,
+        state: START,
+        dispatch: () => undefined,
+        view: { size: WIDE, cam },
+      }),
+    );
+
+  it("names the map views to the castle off the plot, with its arrow, and nothing in view", () => {
+    const off = render({ cx: 500 + 150, cy: 500, s: 10 });
+    expect(off).toContain("Castle: 1 map view away");
+    expect(off).toContain("data-castle-arrow");
+    const near = render({ cx: 500, cy: 500, s: 10 });
+    expect(near).not.toContain("map view");
+    expect(near).not.toContain("data-castle-arrow");
+    expect(near).toContain('data-castle-line=""');
+    expect(near).toContain('data-castle-tick="across"');
+    expect(near).toContain(
+      "below and to the left of the map are the castle&#x27;s X (500) and Y (500)",
+    );
+    expect(off).not.toContain("data-castle-tick=");
+    expect(off).not.toContain("below and to the left of the map");
+    expect(off).toContain("Ctrl or ⌘ with the wheel, or two fingers");
+  });
+});

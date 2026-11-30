@@ -16,6 +16,7 @@ import {
 import type { Db } from "../db";
 import { allianceSnapshots, events, memberSnapshots, snapshots } from "../schema";
 import { severalWindows } from "./events";
+import { playerEventGains } from "./history-gains";
 import { rolesOf, type Role } from "./leadership";
 import { type Photo, photoColumns } from "./photo";
 import type { Ranks } from "./ranks";
@@ -73,6 +74,9 @@ export interface PlayerEventRow {
     power: number | null;
     kills: number | null;
     lv: number | null;
+    /** D173 (`D173_FIGURES_ON`): `kills` is the player's own known gain, with no percent; `switched`: its two
+     * readings list them in different alliances. Absent while it is off. */
+    gained?: { switched: boolean };
   } | null;
   /** Change vs the previous event's reference value, never before-of-one vs after-of-another. */
   step: SeriesStep;
@@ -338,6 +342,18 @@ async function betweenSightings(db: Db, uid: number) {
   return { between, several };
 }
 
+/** D173: each event's kills change inside it is the player's own gain (lib/queries/history-gains.ts). */
+async function withGains(db: Db, uid: number, rows: PlayerEventRow[]) {
+  const ids = rows.flatMap((r) => (r.inEvent ? [r.eventId] : []));
+  const gains = await playerEventGains(db, ids, uid);
+  if (!gains) return rows;
+  return rows.map((r) => {
+    const g = gains.get(r.eventId);
+    if (!r.inEvent || !g) return r;
+    return { ...r, inEvent: { ...r.inEvent, kills: g.gain, gained: { switched: g.switched } } };
+  });
+}
+
 /** One player across events, by uid (§3.8). Null when no real event has a roster row for the uid. */
 export async function playerHistory(db: Db, uid: number): Promise<PlayerHistory | null> {
   const [sightings, { between, several }] = await Promise.all([
@@ -369,7 +385,7 @@ export async function playerHistory(db: Db, uid: number): Promise<PlayerHistory 
       isFresh: latest.isFresh,
       role: roles.get(latest.allianceSnapshotId)?.get(uid) ?? null,
     },
-    rows: eventRows(sightings, between, several),
+    rows: await withGains(db, uid, eventRows(sightings, between, several)),
     names: nameHistory(sightedNames),
     alliances: allianceStays(sightings),
   };

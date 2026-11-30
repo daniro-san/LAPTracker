@@ -85,6 +85,7 @@ Words already used in `lib/i18n/ru.ts`. Reuse them so the pages stay consistent;
 | Pre-KvK (from Start)          | До KvK (с начала)              | `killsRange.preKvk` — a KvK event's whole range, Start to End, leaders' fights before the KvK opens included                                                                  |
 | So far / latest reading       | пока / последнее чтение        | `ledger.soFar*`, `killsRange.ahead`, `members.joinedSoFar`, `members.leftSoFar`, `members.latestUnknown` — a running event's figures as of its latest reading, before its End |
 | Fight readings                | чтения боёв                    | `kvkMud.row`, `kvkMud.lead` — readings with at least one member in the mud                                                                                                    |
+| Tracker data                  | данные трекера                 | `killsRange.trackerSpan` — the tracker's own data times of a range's readings                                                                                                 |
 
 - Might, Kills, Members and Level: the word in "Game terms (from the game)" below, also inside labels (`± Might`); English where that section has none. Never coin one (D52).
 - Counts read `Label: {n}` so no plural forms are needed.
@@ -108,3 +109,38 @@ The game's own word for each term, with the page that shows it in the game's tex
 | Bloc               | Блок                    | `balance.bloc`, `balance.noBloc`, `balance.clear` — a hypothetical group of alliances     |
 
 Nominative plural for the column headers (`Убийства`, `Участники`); lower case after an abbreviation (`Мин. мощь`). Level stays English: the game writes `ур.` before the number, not as a header.
+
+## Desk words
+
+The Officers' Desk and the members' board (`lib/private/dictionary*.ts`, the translate-copy skill's `desk` set). Where a row here and a row above name the same English, the desk uses this one. The desk speaks to the reader as «вы» (lower case), like an officer to members.
+
+| English              | ru                    | Key and use                                                                  |
+| -------------------- | --------------------- | ---------------------------------------------------------------------------- |
+| Officers’ Desk       | Штаб офицеров         | `app.name` — the desk's name                                                 |
+| Members’ board       | Доска участников      | `board.name` — the members' page                                             |
+| Home                 | Главная               | `tab.home`, `home.title`                                                     |
+| Members              | Участники             | `tab.members` — the game's word                                              |
+| Roll call            | Перекличка            | `tab.mark`                                                                   |
+| Calendar             | Календарь             | `tab.days`                                                                   |
+| Follow-up            | Внимание              | `tab.review` — members to check in with                                      |
+| More                 | Ещё                   | `desk.more`                                                                  |
+| Fine                 | Всё хорошо            | `status.fine`                                                                |
+| Check in             | Связаться             | `status.checkin` — a member to message                                       |
+| Notices              | Объявления            | `tab.notices`, `notices.*`                                                   |
+| Alliance settings    | Настройки альянса     | `settings.title`                                                             |
+| KvK plan             | План KvK              | `kvkPlan.title` — KvK stays English                                          |
+| Garrison plan        | План гарнизона        | `garrison.title`                                                             |
+| Squad                | Отряд                 | `squads.*`                                                                   |
+| Raid prep            | Подготовка к рейду    | `prep.*`                                                                     |
+| To review            | На проверку           | `shots.head` — screenshot drafts to check                                    |
+| Start here           | С чего начать         | the members' board's guide                                                   |
+| server time          | время сервера         | written out only in a line that also says ST; a time is always `{time} ST`   |
+| daily update         | ежедневное обновление | the end-of-day roster update (docs/GLOSSARY.md "daily read"); never «чтение» |
+| Alliance Help coins  | монеты Помощи альянса | `sheet.honor` and the daily coins                                            |
+| officer              | офицер                | R4 and R5                                                                    |
+| Sign in with Discord | Войти через Discord   | `signin.button`                                                              |
+| spot                 | точка                 | `mapPlan.spot*`, `mapPlan.spots*` — a place in a map plan                    |
+| Kept for             | Закреплена за         | `mapPlan.spot.member` — who a spot is kept for                               |
+| Free                 | Свободна              | `mapPlan.spots.free` — a spot kept for nobody                                |
+
+Game names stay English as on the other desk languages: Sanctuary, KvK, AD Tech, Raid Shield, Elixir Scramble, Secret Operations, R1–R5, ST. Might, Kills and Members use the game's words above (Мощь, Убийства, Участники).

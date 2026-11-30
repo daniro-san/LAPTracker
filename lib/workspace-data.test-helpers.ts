@@ -13,6 +13,7 @@ import {
   garrisonPlans,
   kvkClaims,
   kvkPlans,
+  mapPlans,
   memberFacts,
   memberSelfReports,
   nameAliases,
@@ -101,7 +102,7 @@ export async function seedWorkspace(db: Db, slug: string, unionId: number) {
   return { workspaceId, unionId, officer };
 }
 
-/** A KvK entry, its plan (D161) and a member's ask for a role (issue 831). */
+/** A KvK entry, its plan (D161), a member's ask for a role (issue 831) and a map plan (D176). */
 async function seedKvkPlan(db: Db, ws: number, by: { createdBy: number; createdAt: Date }) {
   const kvk = id(
     await db
@@ -113,6 +114,15 @@ async function seedKvkPlan(db: Db, ws: number, by: { createdBy: number; createdA
   await db.insert(kvkPlans).values({ workspaceId: ws, entryId: kvk, roles, rev: 1 });
   const asked = { workspaceId: ws, entryId: kvk, role: "Scout", uid: 102, askedAt: by.createdAt };
   await db.insert(kvkClaims).values(asked);
+  // D176: a map plan with one spot kept for a member.
+  const spots = [{ x: 120, y: 340, uid: 101 }];
+  await db.insert(mapPlans).values({
+    workspaceId: ws,
+    kind: "day",
+    name: "Home row",
+    items: spots,
+    requestId: `plan-${ws}`,
+  });
 }
 
 /** A row in every table the workspace owns (the squads rows need `seedRoster`'s daily read first). */

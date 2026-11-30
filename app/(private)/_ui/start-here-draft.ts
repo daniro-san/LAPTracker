@@ -5,6 +5,7 @@
 // save that last wrote it). A translation is saved together with the language it came from, so both carry
 // the same version and neither reads as out of date; "Keep as is" saves a language unchanged for the same
 // reason.
+import { perDeskLanguage } from "@/lib/desk-languages";
 import { NOTICE_LANGUAGES, type NoticeLanguage } from "@/lib/private/notice-rules";
 import type { StartHereText } from "@/lib/private/start-here";
 
@@ -188,7 +189,7 @@ export function textsOf(flat: Record<ShField, string>): Texts {
     rules: flat[`${l}.rules`],
     ask: flat[`${l}.ask`],
   });
-  return { en: one("en"), "pt-BR": one("pt-BR"), fr: one("fr") };
+  return perDeskLanguage(one);
 }
 
 /** The text differs from the saved one somewhere (Cancel asks first; Sign out asks first). */
