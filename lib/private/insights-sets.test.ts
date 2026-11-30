@@ -14,7 +14,7 @@ import { LANGUAGES } from "./fact-fields";
 import { insightsView } from "./insights";
 import { pickSetRef, SET_KINDS, type MemberSet, type SetRef } from "./insights-sets";
 import { insightsWords } from "./insights-words";
-import { nextKvk, nextReset, NOT_RECORDED, usualAt, usualHours } from "./insights-zones";
+import { nextKvk, nextReset, NOT_RECORDED, usualAt, daytimeHours } from "./insights-zones";
 import { zonesWords } from "./insights-zones-words";
 import { membersView } from "./members";
 import {
@@ -214,10 +214,10 @@ describe("Insights' counts open exactly the members they count (#678)", () => {
     expect(zonesWords(view.zones, moments, f).details?.missing).toBe(String(listed.length));
   });
 
-  it("counts the members in their usual hours at each server hour as Members' daytime filter lists them", async () => {
+  it("counts the members in daytime where they live at each server hour as Members' daytime filter lists them", async () => {
     const access = await alliance();
     const view = await insightsView(db, access, NOW, ZONE);
-    const byHour = usualHours(view.zones, TODAY, ZONE);
+    const byHour = daytimeHours(view.zones, TODAY, ZONE);
     const listed = await Promise.all(
       Array.from({ length: 24 }, (_, hour) => membersList(access, usualAt(hour))),
     );
@@ -285,7 +285,7 @@ describe("Insights' counts open exactly the members they count (#678)", () => {
     }
   });
 
-  it("links “Not recorded yet” and usual hours to Members with the very query they count with", () => {
+  it("links “Not recorded yet” and daytime hours to Members with the very query they count with", () => {
     for (const query of [NOT_RECORDED, ...Array.from({ length: 24 }, (_, h) => usualAt(h))])
       expect(pickQuery(new URLSearchParams(queryString(query, "rank")), LANGUAGES)).toEqual(query);
     expect(queryString(NOT_RECORDED, "rank")).toBe("ask=timeZone");

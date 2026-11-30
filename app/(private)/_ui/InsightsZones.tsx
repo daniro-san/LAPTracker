@@ -2,7 +2,7 @@
 // and how many have a time zone, show without a tap; the rows, "Not recorded yet" and the usual-hours line
 // sit behind "Show the details" (44 px), as the other cards. Each row: its cities and offset with the count,
 // its bar (a share of all the members, D158: label and number in HTML; "Not recorded yet" on the same scale), and now, the reset and
-// KvK on its clock; a tap on the row opens its members' names (issue 678). "Not recorded yet" and usual hours
+// KvK on its clock; a tap on the row opens its members' names (issue 678). "Not recorded yet" and daytime hours
 // link to Members' own filters, the rules their counts use. The rows are ph-no-capture.
 import type { ReactNode } from "react";
 

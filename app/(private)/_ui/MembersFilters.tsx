@@ -49,7 +49,7 @@ export interface FilterProps {
   onClose: () => void;
 }
 
-/** "Within their usual hours · 28": a count always follows its words. */
+/** "Daytime where they live · 28": a count always follows its words. */
 const counted = (label: string, n: number | string) => (
   <span>
     {label} <span className="text-ink/70 tabular-nums">· {n}</span>
