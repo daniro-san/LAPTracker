@@ -27,7 +27,7 @@ import { raidOf } from "../shield-check";
 import type { WorkspaceAccess } from "./access";
 import { dayIn, mondayOf } from "./calendar-time";
 import { KVK_EVENTS, kvkOf, type KvkEvent } from "./insights-kvk";
-import { kvkMudView, type MudLine } from "./kvk-mud";
+import { kvkMudView, type MudLine, type MudReading } from "./kvk-mud";
 import { raidOpponentView, type RaidOpponentView } from "./raid-opponent";
 
 /** The debrief is for a KvK of about the KvK card's month. */
@@ -60,7 +60,7 @@ export interface KvkDebrief {
     from: Date;
     to: Date;
     fights: number;
-    readings: { at: Date; inMud: number; seen: number; fight: boolean }[];
+    readings: MudReading[];
   } | null;
 }
 

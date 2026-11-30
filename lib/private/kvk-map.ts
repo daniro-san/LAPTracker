@@ -47,6 +47,7 @@ import {
   type ThroughMember,
   type Unplaced,
 } from "./kvk-map-through";
+import { mudPlacesAt, type MudPlaces } from "./kvk-mud";
 
 /** The map's grid, and the castle's point on it when the workspace saved none (D163 amendment 2026-11-28f). */
 const GRID = { min: 1, max: 1000 } as const;
@@ -127,6 +128,9 @@ export interface KvkMapView {
   map: KvkMap | null;
   /** The KvK's readings when the address names one it does not have; no map is shown in its place. */
   missing: KvkMapList | null;
+  /** At a sample that is a fight reading (Fighting in the mud, issue 1005 phase 1b): the members' places from
+   * their tracker history in that reading's 15 minutes, by server; else null. */
+  mud?: MudPlaces | null;
 }
 
 /** What the map adds beside the event's readings. */
@@ -337,12 +341,22 @@ export async function kvkMapView(
   asked: KvkAsked = { event: null, reading: null },
 ): Promise<KvkMapView> {
   const { events, kvk } = await askedKvk(db, access, now, cfg, asked);
-  if (!kvk) return { events, found: asked.event === null, map: null, missing: null };
+  if (!kvk) return { events, found: asked.event === null, map: null, missing: null, mud: null };
   const stored = await eventReadings(db, access.unionId, kvk.id);
   const list = listOf(events, kvk, stored, now, cfg, asked);
-  if (list && !list.found) return { events, found: true, map: null, missing: list };
+  if (list && !list.found) return { events, found: true, map: null, missing: list, mud: null };
   const map = list && (await mapOfKvk(db, access, kvk, stored, keyOf(asked), cfg.zone));
-  return { events, found: true, map: map && { ...map, refresh: list.refresh }, missing: null };
+  const mud = map && (await mudOfMap(db, access, map));
+  const shown = map && { ...map, refresh: list.refresh };
+  return { events, found: true, map: shown, missing: null, mud };
+}
+
+/** The history places at the map's reading when it is a sample (Fighting in the mud), for its members. */
+function mudOfMap(db: Db, access: WorkspaceAccess, map: KvkMap): Promise<MudPlaces | null> {
+  const shown = map.readings[map.chosen];
+  if (shown?.kind !== "sample") return Promise.resolve(null);
+  const uids = [...map.dots, ...map.absent].map((m) => m.uid);
+  return mudPlacesAt(db, access.unionId, map.event.id, uids, shown.dueAt);
 }
 
 /** One KvK's readings with no member; null with none. */

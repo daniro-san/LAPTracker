@@ -126,7 +126,7 @@ const exactRangeIn = ({ readings }: Index, from: string, to: string) =>
   );
 
 /** A reading with the members `membersOf` gives each row. */
-const withMembers = (
+export const withMembers = (
   { key, window, rows }: Found,
   membersOf: (row: Head) => KillsRow["members"],
 ): KillsReading => ({
@@ -187,7 +187,7 @@ async function readResult(
 }
 
 /** INVARIANT kills.one-state (D173): every answer is read in one snapshot of the database. */
-const inOneState = <T>(db: Db, read: (tx: Tx) => Promise<T>): Promise<T> =>
+export const inOneState = <T>(db: Db, read: (tx: Tx) => Promise<T>): Promise<T> =>
   db.transaction(read, { isolationLevel: "repeatable read", accessMode: "read only" });
 
 /** The public event's finished readings; null when it is not public. One select. */
