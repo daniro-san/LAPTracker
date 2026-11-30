@@ -38,6 +38,8 @@
 - Suggestions are computed in the browser from the members the page already has. The officer is editing leads and roles before Save, so a server call would need the unsaved plan anyway. The squad figures were already on the officer's page (picker lines, D161 amendment of 2026-11-30). No figure is rendered in the Teams section.
 - When the Squads switch is off, the Suggest button and the "not grouped yet" list are hidden, because nobody would have a squad reading. Teams can still be made by hand.
 
+- Rebase on #1073 (2026-11-30): the role picker's `ws_kvk_plan_picker_opened` event is kept. The shared sheet (`KvkPeopleSheet.tsx`) reports to `onClose(picked)` whether anyone was added, and `RoleSheet` in `KvkPlanEditor.tsx` sends the event with `role_picked`, as before. The team sheets send no event, so the event still means "a role's Add people sheet closed", as `docs/analytics/tracking-plan.md` says.
+
 ## Deviations
 
 - The task said "the KvK plan and board e2e specs". The repo has no KvK plan e2e spec (`desk-map-plans.spec.ts` is the map plan). I ran `board.spec.ts`, `desk-calendar.spec.ts` (it links the plan) and `desk-map-plans.spec.ts` at 360 px. I did not add a new e2e spec.

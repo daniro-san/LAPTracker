@@ -283,6 +283,27 @@ function PlanActions(props: {
   );
 }
 
+/** A role's "Add people"; closing it counts as `ws_kvk_plan_picker_opened` (issue 1064). */
+function RoleSheet(
+  props: Props & { role: Role; onAdd: (uid: number) => void; onDone: () => void },
+) {
+  const { role, words } = props;
+  return (
+    <PeopleSheet
+      title={fill(words["kvkPlan.pick.title"], { role: role.name })}
+      members={props.members}
+      words={words}
+      sheet={props.sheet}
+      state={(uid) => (role.uids.includes(uid) ? "added" : "add")}
+      onAdd={props.onAdd}
+      onClose={(picked) => {
+        track("ws_kvk_plan_picker_opened", { role_picked: picked });
+        props.onDone();
+      }}
+    />
+  );
+}
+
 export function KvkPlanEditor(props: Props) {
   const { words } = props;
   const plan = usePlan(props);
@@ -348,17 +369,11 @@ export function KvkPlanEditor(props: Props) {
         words={words}
       />
       {pickRole && (
-        <PeopleSheet
-          title={fill(words["kvkPlan.pick.title"], { role: pickRole.name })}
-          members={props.members}
-          words={words}
-          sheet={props.sheet}
-          state={(uid) => (pickRole.uids.includes(uid) ? "added" : "add")}
+        <RoleSheet
+          {...props}
+          role={pickRole}
           onAdd={(uid) => set({ ...pickRole, uids: [...pickRole.uids, uid] })}
-          onClose={(picked) => {
-            track("ws_kvk_plan_picker_opened", { role_picked: picked });
-            setPicking(null);
-          }}
+          onDone={() => setPicking(null)}
         />
       )}
     </>
