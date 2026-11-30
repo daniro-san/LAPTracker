@@ -3,6 +3,7 @@
 import { cache } from "react";
 
 import { getAppContext } from "@/lib/app-context";
+import { ownMembers, type KillsResult, type OwnList } from "@/lib/kills";
 import { withPageDb } from "@/lib/page";
 import {
   allianceHistory,
@@ -12,7 +13,6 @@ import {
   eventRanks,
   getAllianceDetail,
   homeEvent,
-  memberKills,
   memberMovers,
   memberMoversSoFar,
   rosterChanges,
@@ -65,6 +65,10 @@ async function soFarOfAlliance(
   };
 }
 
+/** The alliance's own list of D173's kills gained; with no result, nobody is compared. */
+const ownList = (gains: KillsResult | null, unionId: number): OwnList =>
+  gains ? ownMembers(gains, unionId) : { covers: null, members: [] };
+
 /** Shared by the page and its <title> within one request. */
 export const loadAlliance = cache((eventId: number, unionId: number) =>
   withPageDb(async (db) => {
@@ -89,6 +93,7 @@ export const loadAlliance = cache((eventId: number, unionId: number) =>
     const start = phases.find((s) => s.phase === "before");
     const soFar = await soFarOfAlliance(db, live, detail, eventId, unionId);
     const gains = await loadEventGains(eventId);
+    const ownKills = gains === undefined ? undefined : ownList(gains, unionId);
     return {
       // D173's kills gained, the event page's own (`loadEventGains`); undefined while it is off.
       gains,
@@ -114,7 +119,9 @@ export const loadAlliance = cache((eventId: number, unionId: number) =>
         gains,
         unionId,
       ),
-      killsCovers: gains === undefined ? undefined : memberKills(gains, unionId).covers,
+      killsCovers: ownKills?.covers,
+      // D173: the Members list's ± Kills and its order, from the same gains.
+      ownKills,
     };
   }),
 );

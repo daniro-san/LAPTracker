@@ -412,6 +412,8 @@ export const en = {
     latestUnknown: "Latest unknown",
     /** Added after it while the list is sorted by ± Kills, which counts the unknown figure as 0. */
     countedAsZero: "counted as 0",
+    /** D173's `not_newer`, after a `—` gain: the member's second data time is not later than the first. */
+    notNewer: "second data time isn't later",
   },
   /** The alliance's R5 and titled R4 officers: a section on the alliance page, a mark in the member list. */
   leadership: {

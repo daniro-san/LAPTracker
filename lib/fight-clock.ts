@@ -2,13 +2,7 @@
 // each event's slots on the server clock with their share of the event's kills, its busiest rolling
 // 30 minutes, which slots two events both cover, and why an event without samples is off. The slots come
 // from `serverPulse` (lib/live.ts), so a slot's state means the same here as on the event page.
-import {
-  BUSIEST_MIN_INTERVALS,
-  busiestSpan,
-  type AlliancePart,
-  type PulseSlot,
-  type PulseState,
-} from "./live";
+import { busiestOf, type AlliancePart, type PulseSlot, type PulseState } from "./live";
 
 /** An event created a day ahead, or running, has no After row yet: it is waiting for its readings for this long. */
 export const WAITING_MS = 24 * 60 * 60_000;
@@ -59,12 +53,6 @@ export interface EventClock {
   /** Null before 4 slots are compared, as on the event page. */
   busiest: ClockBusiest | null;
 }
-
-/** The event page's call, on the same pulse and total (issue 902): `busiestSpan` counts a loss as 0 itself. */
-const busiestOf = (pulse: readonly PulseSlot[], total: number | null) =>
-  pulse.filter((s) => s.kills !== null).length >= BUSIEST_MIN_INTERVALS
-    ? busiestSpan(pulse, total)
-    : null;
 
 /**
  * An event's slots from its `serverPulse` intervals (the Start, then each sample). The intervals are

@@ -4,8 +4,9 @@
 // alliance page, Biggest changes, and the End's picture and Discord message show the same figure for the same
 // readings (D173 point 7). A null result (no comparable range yet, or an event with several windows: D173
 // point 6) leaves every kills change unknown, never 0 (D15).
-import { topOf, type KillsAlliance, type KillsResult, type Place } from "./kills";
-import type { Standing } from "./live";
+import type { Dictionary } from "./copy";
+import { topOf, type KillsAlliance, type KillsResult, type OwnList, type Place } from "./kills";
+import { busiestOf, type PulseSlot, type Standing } from "./live";
 
 /** The alliance's known gain; null when the result has none for it, or there is no result. */
 export const gainOf = (result: KillsResult | null, unionId: number): number | null =>
@@ -37,21 +38,57 @@ export function standingsWithGains(
     );
 }
 
-/** An event's progress on D173's figures: the standings' kills, and the server's total only when the
- * alliances' times allow adding them (`ServerGain`). The pulse keeps its own rule until it moves too, so the
- * busiest time shows no share of a total it does not count the same way. */
+/** One pulse interval's D173 figures (`killsTotals` of its two readings): the server's known gain, null when
+ * the alliances' times don't allow adding them (`serverGain`), and each alliance's. */
+export interface IntervalGains {
+  server: { gain: number | null };
+  alliances: readonly { unionId: number; gain: number | null }[];
+}
+
+/**
+ * The pulse on D173's figures (D173 point 3 and PR C's "D must"): each interval's kills are the server's known
+ * gain between its two readings, and its parts each alliance's known gain. An interval today's pulse has as
+ * missing (a reading missed, or between two windows) stays missing, and so does one whose times don't allow
+ * a total. `totals` is in the pulse's order (`pulsePairs`).
+ */
+export function pulseWithGains(
+  pulse: readonly PulseSlot[],
+  totals: readonly (IntervalGains | null | undefined)[],
+): PulseSlot[] {
+  return pulse.map((slot, i) => {
+    const t = totals[i];
+    if (slot.state === "missing" || !t || t.server.gain === null)
+      return { ...slot, kills: null, alliances: 0, state: "missing", parts: [] };
+    const parts = t.alliances.flatMap((a) =>
+      a.gain === null ? [] : [{ unionId: a.unionId, kills: a.gain }],
+    );
+    const state = parts.some((p) => p.kills !== 0) ? "moved" : "still";
+    return { ...slot, kills: t.server.gain, alliances: parts.length, state, parts };
+  });
+}
+
+/**
+ * An event's progress on D173's figures: the standings' kills, the server's total only when the alliances'
+ * times allow adding them (`ServerGain`), and the pulse's intervals (`pulseWithGains`). The busiest time has
+ * no share: the total and the bars count different people (orchestrator, 2026-11-30, issue 929).
+ */
 export function progressWithGains<
   P extends {
     standings: Standing[];
     killsTotal: number | null;
-    busiest: { share: number | null } | null;
+    pulse: PulseSlot[];
+    noTotal?: number[] | undefined;
+    busiest: unknown;
   },
->(progress: P, result: KillsResult | null): P {
+>(progress: P, result: KillsResult | null, totals: readonly (IntervalGains | null)[]): P {
+  const pulse = pulseWithGains(progress.pulse, totals);
   return {
     ...progress,
+    noTotal: undefined,
     standings: standingsWithGains(progress.standings, result),
     killsTotal: result?.server.gain ?? null,
-    busiest: progress.busiest && { ...progress.busiest, share: null },
+    pulse,
+    busiest: busiestOf(pulse, null),
   };
 }
 
@@ -94,3 +131,8 @@ export function topAllianceGains<R>(
       : [],
   );
 }
+
+/** The line every use of an alliance's own list carries when its places are only among the members in it at
+ * both readings (`OwnList.covers`, D173 point 3); null otherwise. */
+export const bothListsNote = (covers: OwnList["covers"] | undefined, copy: Dictionary) =>
+  covers === "both_lists" ? copy.ledger.killsBothLists : null;

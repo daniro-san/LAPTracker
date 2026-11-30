@@ -11,8 +11,7 @@ import { and, desc, eq, ne, sql } from "drizzle-orm";
 import { RUN_STALE_AFTER_MS, runAbandoned } from "../compute";
 import type { Db } from "../db";
 import {
-  BUSIEST_MIN_INTERVALS,
-  busiestSpan,
+  busiestOf,
   comparedIn,
   dueReading,
   killsSinceStart,
@@ -31,6 +30,7 @@ import { getEventWindows, type EventWindow } from "../repo/events";
 import { events, snapshots } from "../schema";
 import { coverageOf, expectedAlliances, type Coverage } from "./coverage";
 import { betweenPairs, endWaitMs } from "./events";
+import { slotKey } from "./kills-range";
 import { progressRows, type ProgressRow } from "./progress-rows";
 import { publicEvent } from "./visibility";
 
@@ -208,6 +208,18 @@ export function pulseOf(
   const pulse = counted.size > 0 ? serverPulse(kept, everyMin * 60_000) : [];
   return { rank, total, pulse, noTotal, shares: false };
 }
+
+/** The keys of each pulse interval's two readings, for D173's totals (`killsTotals`): the Start's or a
+ * sample's slot; null for an interval with no comparison (a reading missed, or between two windows). */
+export const pulsePairs = (pulse: readonly PulseSlot[], startAt: Date) =>
+  pulse.map((s) =>
+    s.state === "missing"
+      ? null
+      : {
+          from: s.from.getTime() === startAt.getTime() ? "start" : slotKey(s.from),
+          to: slotKey(s.to),
+        },
+  );
 
 /**
  * The public event's progress from its rows (`progressRows`), as of `now`; null when it is not public, has
@@ -422,7 +434,6 @@ function figuresOf(
 ) {
   const latest = read.samples.length > 0 ? read.readings.at(-1) : undefined;
   const { rank, total: killsTotal, pulse, noTotal, shares } = pulseOf(start, read, everyMin);
-  const compared = pulse.filter((s) => s.kills !== null).length;
   return {
     latestAt: latest?.at ?? null,
     standings: rank,
@@ -432,7 +443,6 @@ function figuresOf(
     pulse,
     ...(noTotal && { noTotal }),
     ...(read.several && { several: true as const }),
-    busiest:
-      compared >= BUSIEST_MIN_INTERVALS ? busiestSpan(pulse, shares ? killsTotal : null) : null,
+    busiest: busiestOf(pulse, shares ? killsTotal : null),
   };
 }

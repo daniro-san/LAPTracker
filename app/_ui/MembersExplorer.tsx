@@ -10,33 +10,29 @@
 // range's kills (RangeMembers).
 import { useMemo, useState, type ReactNode } from "react";
 
-import { ROLE_TONE, RoleMark } from "@/lib/brand/components/RoleMark";
-import { rankDelta } from "@/lib/compute";
 import { type Dictionary } from "@/lib/copy";
 import { fill } from "@/lib/words";
 
 import type { MemberRange } from "./KillsByTime";
 import { useCopy } from "./LocaleProvider";
+import { toRow } from "./member-row";
 import {
   CHANGE_SORTS,
-  change,
   filterMembers,
   keepRange,
-  killsUnknownAt,
   mightSteps,
   plainFilter,
   type MemberFilter,
   type MemberView,
   type SortKey,
 } from "./member-views";
-import { CHIP, keepInUrl, ShowChips, ShowReads, STATUS, useFilterFromUrl } from "./MemberShow";
+import { CHIP, keepInUrl, ShowChips, ShowReads, useFilterFromUrl } from "./MemberShow";
 import { MightRange } from "./MightRange";
 import { Num } from "./Num";
-import { PlayerAvatar } from "./Pictures";
 import { RangeForm } from "./RangeForm";
 import { RangeMembers } from "./RangeMembers";
 import { ShowAllButton } from "./ShowFirst";
-import { LABEL, StatTable, type StatMetric, type StatRow } from "./StatTable";
+import { LABEL, StatTable, type StatRow } from "./StatTable";
 import { WindowsNote } from "./WindowsNote";
 
 const TOP = 20;
@@ -49,84 +45,6 @@ const SORTS: { key: SortKey; label: (copy: Dictionary) => string }[] = [
   { key: "lv", label: (c) => c.ledger.level },
   { key: "name", label: (c) => c.members.byName },
 ];
-
-type Field = "power" | "kills" | "lv";
-
-/** `compared`: both rosters exist. Without it (the After has not run) there are no changes to show.
- * `sort`: the list's order, for the note on a kills change the ± Kills order counts from 0. `soFar`: the
- * latest reading stands in for an End that has not run; it has no level, so a level is the Start's. */
-type Mode = { canDelta: boolean; compared: boolean; sort: SortKey; soFar?: boolean };
-
-/** "Start unknown" or "End unknown" after a `—` kills change; "· counted as 0" while ± Kills orders the
- * list, which counts the unknown figure as 0 (D15 amendment, #692). */
-function unknownKills(m: MemberView, mode: Mode, copy: Dictionary): Pick<StatMetric, "unknown"> {
-  const side = killsUnknownAt(m, mode.canDelta);
-  if (!side) return {};
-  const end = mode.soFar ? copy.members.latestUnknown : copy.members.endUnknown;
-  const text = side === "start" ? copy.members.startUnknown : end;
-  // With several windows no unknown counts as 0 (D15, amendment of 2026-11-28).
-  const asZero = mode.sort === "killsDelta" && m.gap === undefined;
-  return { unknown: asZero ? `${text} · ${copy.members.countedAsZero}` : text };
-}
-
-/** No change to show: one roster, or a level so far. */
-const isStill = (field: Field, mode: Mode) =>
-  !mode.compared || (mode.soFar === true && field === "lv");
-
-function metric(m: MemberView, label: string, field: Field, mode: Mode): StatMetric {
-  const now = m.after ?? m.before;
-  const still = isStill(field, mode);
-  const from = m.before && m.after && mode.canDelta && !still ? { from: m.before[field] } : {};
-  return {
-    label,
-    value: now?.[field] ?? null,
-    ...from,
-    delta: change(m, field, mode.canDelta),
-    ...(still ? { noChange: true } : {}),
-    base: field === "lv" ? null : (m.before?.[field] ?? null),
-  };
-}
-
-export function toRow(m: MemberView, mode: Mode, copy: Dictionary): StatRow {
-  const n = m.rank.after ?? m.rank.before;
-  return {
-    key: String(m.uid),
-    href: `/players/${m.uid}`,
-    rank: mode.compared
-      ? { n, move: mode.canDelta ? rankDelta(m.rank.before, m.rank.after) : null }
-      : { n },
-    lead: m.role ? (
-      <>
-        <bdi>{m.name}</bdi> <RoleMark role={m.role} />
-        <span className="sr-only">
-          {" "}
-          {m.role.kind === "officer" ? m.role.title : copy.leadership.leader}
-        </span>
-      </>
-    ) : (
-      m.name
-    ),
-    ...(m.role ? { tint: ROLE_TONE[m.role.kind].tint } : {}),
-    icon: <PlayerAvatar uid={m.uid} photo={m} />,
-    sub: (
-      <>
-        {m.status && (
-          <span className={`font-medium ${STATUS[m.status].tone}`}>
-            <span aria-hidden="true">{STATUS[m.status].sign} </span>
-            {copy.members[m.status]}
-          </span>
-        )}
-        {m.status && m.wasName && " · "}
-        {m.wasName && fill(copy.ledger.was, { name: m.wasName })}
-      </>
-    ),
-    metrics: [
-      metric(m, copy.ledger.might, "power", mode),
-      { ...metric(m, copy.ledger.kills, "kills", mode), ...unknownKills(m, mode, copy) },
-      metric(m, copy.ledger.level, "lv", mode),
-    ],
-  };
-}
 
 function SortChips({
   f,
@@ -375,6 +293,10 @@ function useMemberFilter(
 const listLine = (range: MemberRange | null, f: MemberFilter, soFar: ReactNode) =>
   range && killsSort(f) ? null : soFar;
 
+/** D173's line on who the ± Kills order's places are among, while the list keeps that order. */
+const gainsLine = (f: MemberFilter, note: string | null) =>
+  f.sort === "killsDelta" && note && <p className="mb-2 text-sm text-ink/70">{note}</p>;
+
 export function MembersExplorer({
   members,
   canDelta,
@@ -386,7 +308,10 @@ export function MembersExplorer({
   soFar = null,
   windows,
   arrival = null,
+  killsNote = null,
 }: {
+  /** D173's `both_lists` line (`OwnList.covers`), shown while the list sorts by ± Kills. */
+  killsNote?: string | null;
   range: MemberRange | null;
   /** The line over the list while the event has no End (`SoFarLine`); a range has its own. */
   soFar?: ReactNode;
@@ -420,6 +345,7 @@ export function MembersExplorer({
     <div>
       {whileArrived(f, arrival)}
       {listLine(range, f, soFar)}
+      {gainsLine(f, killsNote)}
       <div className="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:items-end">
         <input
           className="drawn-field min-h-11 w-full px-3 text-base"

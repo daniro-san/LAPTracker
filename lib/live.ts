@@ -266,6 +266,13 @@ export function busiestSpan(slots: readonly PulseSlot[], total: number | null): 
   return best;
 }
 
+/** The busiest span once `BUSIEST_MIN_INTERVALS` intervals were compared: the event page's and the fight
+ * clock's one call, on the same pulse and total (issue 902). */
+export const busiestOf = (pulse: readonly PulseSlot[], total: number | null) =>
+  pulse.filter((s) => s.kills !== null).length >= BUSIEST_MIN_INTERVALS
+    ? busiestSpan(pulse, total)
+    : null;
+
 /**
  * The next reading the page waits for and when to look again, or null once the event's End has had its
  * time (`END_WAIT_MS` after `afterAt`) or there are no samples (`everyMin` 0). A slot's sample is expected
