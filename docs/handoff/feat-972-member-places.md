@@ -50,4 +50,4 @@ Issue #972.
 
 What was missing from the task prompt? Whether the issue's flag and its castle plot were in scope, and which window bounds the history rows (I used the existing KvK window).
 
-PR: (added by the orchestrator)
+https://github.com/daniro-san/LAPTracker/pull/1025
