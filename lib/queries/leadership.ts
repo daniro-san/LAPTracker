@@ -6,7 +6,7 @@ import { and, desc, eq, inArray } from "drizzle-orm";
 
 import type { Db } from "../db";
 import { allianceSnapshots, events, memberSnapshots, snapshots } from "../schema";
-import { phaseSnapshot, publicEvent } from "./visibility";
+import { storedPhase, publicEvent } from "./visibility";
 
 /** The R5 leader, or an R4 officer with the title the game gives (`R4 · Diplomat` → `Diplomat`). */
 export type Role = { kind: "leader" } | { kind: "officer"; title: string };
@@ -93,7 +93,7 @@ export async function leaderNames(
         eq(memberSnapshots.rankCode, LEADER),
         inArray(events.id, recent),
         publicEvent,
-        phaseSnapshot,
+        storedPhase,
       ),
     )
     .orderBy(allianceSnapshots.unionId, desc(snapshots.startedAt));

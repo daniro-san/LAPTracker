@@ -91,6 +91,7 @@ function BarList({
   eventId,
   mine,
   soFar,
+  times,
 }: {
   title: string;
   help?: string;
@@ -99,6 +100,7 @@ function BarList({
   mine: number | null;
   /** No End yet: the alliance page has no kills change to sort by, so a row opens it as it is. */
   soFar: boolean;
+  times: Record<number, string>;
 }) {
   const copy = useCopy();
   const [all, setAll] = useState(false);
@@ -118,7 +120,10 @@ function BarList({
               <span className="flex items-center gap-2">
                 <AllianceBadge badgeId={t.badgeId} />
                 <span className="min-w-0 flex-1 truncate">{allianceLabel(t.tag, t.name)}</span>
-                <span className="shrink-0 text-sm tabular-nums">{figure}</span>
+                <span className="shrink-0 text-sm tabular-nums">
+                  {figure}
+                  {times[t.unionId] && ` · ${times[t.unionId]}`}
+                </span>
               </span>
               {t.unionId === mine && (
                 <span className="mt-0.5 block text-xs font-medium text-yarn">
@@ -143,7 +148,19 @@ function BarList({
   );
 }
 
-export function WhoFought({ eventId, lists }: { eventId: number; lists: TurnoutLists }) {
+export function WhoFought({
+  eventId,
+  lists,
+  note = null,
+  times = {},
+}: {
+  eventId: number;
+  lists: TurnoutLists;
+  /** The line under the help while the event has no End (`SoFarLine`). */
+  note?: ReactNode;
+  /** So far: by alliance, the time of a figure older than the newest reading. */
+  times?: Record<number, string>;
+}) {
   const copy = useCopy();
   const locale = useLocale();
   const mine = useMyAlliance();
@@ -171,6 +188,7 @@ export function WhoFought({ eventId, lists }: { eventId: number; lists: TurnoutL
       <p className="mb-2 text-body-sm text-ink/70">
         {lists.soFar ? l.foughtSoFarHelp : l.foughtHelp}
       </p>
+      {note}
       <WindowsNote several={lists.several} copy={copy} />
       <div className="drawn-card grid gap-x-6 px-3 py-2 lg:grid-cols-2">
         <BarList
@@ -179,6 +197,7 @@ export function WhoFought({ eventId, lists }: { eventId: number; lists: TurnoutL
           eventId={eventId}
           mine={mine}
           soFar={lists.soFar === true}
+          times={times}
         />
         <BarList
           title={l.topShare}
@@ -187,6 +206,7 @@ export function WhoFought({ eventId, lists }: { eventId: number; lists: TurnoutL
           eventId={eventId}
           mine={mine}
           soFar={lists.soFar === true}
+          times={times}
         />
       </div>
     </section>

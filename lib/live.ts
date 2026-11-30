@@ -24,9 +24,14 @@ export const OVERDUE_MS = 3 * MINUTE;
  * reading of that window and in its latest fresh reading of the window (issue 999), so a leaver's kills are
  * in neither `step` nor the total. Absent when the row has no members: the totals are compared then. Null,
  * only in an event with several windows, when none of them has a known gain (D15). `sure`: the steps up to
- * this reading count the same kills as `gained` (issue 963, `memberGains`); absent where `gained` is.
+ * this reading count the same kills as `gained` (issue 963, `memberGains`); absent where `gained` is. `members`: the alliance's member count.
  */
-export type Reading = Measured & { gained?: number | null; step?: number | null; sure?: boolean };
+export type Reading = Measured & {
+  gained?: number | null;
+  step?: number | null;
+  sure?: boolean;
+  members?: number | null;
+};
 
 /** One reading: its time and every alliance that was read (a failed alliance is absent). */
 export interface Slice {
@@ -46,8 +51,10 @@ export interface Standing {
   /** The time of the reading `latest` is from: the alliance's latest usable one, which is older than the
    * newest reading when the alliance was stale or not read in it; null when there is none yet. */
   at: Date | null;
+  /** `latest` is a usable sample: the alliance was read, and fresh, after the Start. */
+  usable: boolean;
   start: Measured;
-  latest: Measured;
+  latest: Reading;
   /** The sum of its windows' changes (D160) up to its latest usable reading (kills: its members' `gained`);
    * null when no reading of the alliance is usable, or one of the Befores and Afters the sum needs is not. */
   change: Change | null;
@@ -96,6 +103,7 @@ export function standings(
       return {
         unionId,
         at: slice?.at ?? null,
+        usable: usable !== undefined,
         start: from,
         latest: slice?.alliances.get(unionId) ?? from,
         change: slice ? changeTo(unionId, start, slice, between) : null,
@@ -106,6 +114,22 @@ export function standings(
         (b.change?.kills ?? Number.NEGATIVE_INFINITY) -
           (a.change?.kills ?? Number.NEGATIVE_INFINITY) || a.unionId - b.unionId,
     );
+}
+
+/** The alliances a ranking of the standings has: those with a change since the Start. */
+export const comparedIn = (rank: readonly Standing[]) =>
+  rank.flatMap((s) => (s.change ? [s.unionId] : []));
+
+/** What the figures so far are read from: the newest usable reading, the alliances whose own latest usable
+ * reading is older (with its time), and those with none since the Start. */
+export function soFarOf(rank: readonly Standing[]) {
+  const read = rank.flatMap((s) => (s.usable && s.at ? [{ unionId: s.unionId, at: s.at }] : []));
+  const at = read.length > 0 ? new Date(Math.max(...read.map((s) => s.at.getTime()))) : null;
+  return {
+    at,
+    older: read.filter((s) => at !== null && s.at < at),
+    missing: rank.filter((s) => !s.usable).map((s) => s.unionId),
+  };
 }
 
 /** `moved`: some alliance's numbers changed; `still`: alliances were compared and none changed (the game
@@ -290,4 +314,102 @@ export function overdueSlot(
     slot.getTime() < slotOf(afterAt, everyMin).getTime() &&
     now.getTime() - slot.getTime() > OVERDUE_MS;
   return due ? slot : null;
+}
+
+/** How long before the next window an open page starts to ask for readings again. */
+export const POLL_AHEAD_MS = 2 * MINUTE;
+
+/** How often an open page asks for a new reading; the poll adds a random wait (`app/_ui/live-poll.ts`). */
+export const POLL_EVERY_MS = 45_000;
+/** How often it asks once the wait for the End is over. */
+export const POLL_SLOW_MS = 5 * MINUTE;
+/** How long it asks that slowly: time for the End to be run by hand. Then it stops. */
+export const POLL_SLOW_FOR_MS = 60 * MINUTE;
+
+/** How an open page asks for new readings. `refreshAt`: when its words change though nothing is stored;
+ * `pollFrom`: when to start; `stopAt`: when to give up, whatever the answers. */
+export interface PollPlan {
+  everyMs: number;
+  refreshAt: Date;
+  pollFrom?: Date;
+  stopAt: Date;
+}
+
+/**
+ * The plan of an event with no End, or null when its page does not ask. `next`: the reading due. `runOverAt`:
+ * when the End's first run, going now, counts as killed; else null. `endMissing`: the End should be there and
+ * is not. `closesAt`: the wait for the End is over (the same time `homeEvent` waits).
+ */
+export function pollPlan(
+  now: Date,
+  closesAt: Date,
+  {
+    next,
+    runOverAt,
+    endMissing,
+  }: {
+    next: { refreshAt: Date; pollFrom?: Date } | null;
+    runOverAt: Date | null;
+    endMissing: boolean;
+  },
+): PollPlan | null {
+  const end = new Date(closesAt.getTime() + POLL_SLOW_FOR_MS);
+  if (runOverAt)
+    return {
+      everyMs: POLL_EVERY_MS,
+      refreshAt: runOverAt,
+      stopAt: new Date(Math.max(end.getTime(), runOverAt.getTime())),
+    };
+  if (next)
+    return {
+      everyMs: POLL_EVERY_MS,
+      refreshAt: next.refreshAt,
+      ...(next.pollFrom && { pollFrom: next.pollFrom }),
+      stopAt: end,
+    };
+  if (!endMissing || now >= end) return null;
+  return now < closesAt
+    ? { everyMs: POLL_EVERY_MS, refreshAt: closesAt, stopAt: end }
+    : { everyMs: POLL_SLOW_MS, refreshAt: end, stopAt: end };
+}
+
+/** An event window (D160) with whether its Before has finished and its After has a row. */
+export interface WindowState {
+  beforeAt: Date;
+  afterAt: Date;
+  started: boolean;
+  ended: boolean;
+}
+
+/**
+ * The reading an event with no End waits for, from its stored windows and the cadence: the next sample or
+ * After of the window that runs, or between two windows the next one's Before. A late Before or After is
+ * waited for until its run can no longer start (`lateMs`, SNAPSHOT_WINDOW_MIN). `refreshAt`: when the words
+ * change though nothing is stored; `overdue`: the time of a reading more than `OVERDUE_MS` late; `pollFrom`:
+ * between two windows, when an open page starts to ask again (`POLL_AHEAD_MS` before the next one). Null
+ * when no reading comes any more, or sampling is off.
+ */
+export function dueReading(
+  now: Date,
+  everyMin: number,
+  windows: readonly WindowState[],
+  sinceAt: Date,
+  lateMs: number,
+): { at: Date; refreshAt: Date; overdue: Date | null; pollFrom?: Date } | null {
+  const open = windows.find((w) => !w.ended && now.getTime() < w.afterAt.getTime() + lateMs);
+  if (everyMin <= 0 || !open) return null;
+  const closes = new Date(open.afterAt.getTime() + lateMs);
+  const waitFor = (at: Date) => {
+    const lateAt = new Date(at.getTime() + OVERDUE_MS + 1);
+    return now < lateAt
+      ? { at, refreshAt: lateAt, overdue: null }
+      : { at, refreshAt: closes, overdue: at };
+  };
+  if (!open.started) {
+    const due = now.getTime() < open.beforeAt.getTime() + lateMs ? open.beforeAt : open.afterAt;
+    return { ...waitFor(due), pollFrom: new Date(due.getTime() - POLL_AHEAD_MS) };
+  }
+  const next = nextReading(now, everyMin, open.afterAt, sinceAt);
+  if (!next) return waitFor(open.afterAt);
+  return { ...next, overdue: overdueSlot(now, everyMin, sinceAt, open.afterAt) };
 }

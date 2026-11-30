@@ -7,7 +7,7 @@
 // row's figure is the gap in points; the ratio is shown only as its range, for an alliance with enough events.
 // The bar is Bar's HTML boxes (D68, D158); every figure is also text. No member is named. A row opens the
 // alliance's member list sorted by kills gained, highest first (the section exists only once the End ran).
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import type { Carried, CarriedRow } from "@/lib/queries";
 import { fill } from "@/lib/words";
@@ -129,7 +129,16 @@ function Row({
   );
 }
 
-export function WhoCarried({ eventId, carried }: { eventId: number; carried: Carried }) {
+export function WhoCarried({
+  eventId,
+  carried,
+  note = null,
+}: {
+  eventId: number;
+  carried: Carried;
+  /** Over the card: the alliances it lacks (`CoverageNote`). */
+  note?: ReactNode;
+}) {
   const copy = useCopy();
   const locale = useLocale();
   const mine = useMyAlliance();
@@ -145,6 +154,7 @@ export function WhoCarried({ eventId, carried }: { eventId: number; carried: Car
       </h2>
       <p className="text-body-sm text-ink/70">{l.carriedHelp}</p>
       <p className="mb-2 mt-1 text-body-sm text-ink/70">{l.carriedRatioHelp}</p>
+      {note}
       <div className="drawn-card px-3 py-2">
         <p className="text-body-sm">
           {fill(l.carriedTotal, {

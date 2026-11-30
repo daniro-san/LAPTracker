@@ -1,7 +1,7 @@
 // An event's movers (#70): the biggest gains and losses in might and kills, for alliances and for
 // members, ranked by compute.topMovers. Member fields served: uid, name, power, kills and the alliance
 // they are in (§12.1); raw_json and avatar_url are never selected.
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 
 import {
   topMovers,
@@ -12,8 +12,10 @@ import {
   type RankMoverInput,
 } from "../compute";
 import type { Db } from "../db";
+import type { Standing } from "../live";
 import { allianceSnapshots, memberSnapshots } from "../schema";
 import type { Ranks } from "./ranks";
+import { gapsBefore, latestSamples } from "./so-far";
 import { betweenMembers, memberStart } from "./windows";
 
 /** Alliances per list, as in the Discord message; members per list (owner, 2026-11-05). */
@@ -52,6 +54,8 @@ export interface AllianceMover extends RankMoverInput {
   tag: string | null;
   name: string | null;
   badgeId: number | null;
+  /** So far only: the reading the change runs to. */
+  at?: Date | null;
 }
 
 /** A stale or failed side counts as unusable, as in the Discord movers. */
@@ -104,12 +108,47 @@ export function allianceMovers(
   };
 }
 
+/**
+ * Alliance movers while there is no End, from the standings so far: each alliance's change since Start at its
+ * own latest usable reading, the figures the standings show. No rank lists: the End ranks the alliances.
+ */
+export function allianceMoversSoFar(
+  standings: readonly Standing[],
+  labels: ReadonlyMap<
+    number,
+    Pick<AllianceMover, "tag" | "name" | "badgeId"> & { rank: number | null }
+  >,
+): MoverLists<AllianceMover> {
+  const rows = standings.map(({ unionId, at, start, change }): AllianceMover => {
+    const { rank = null, ...label } = labels.get(unionId) ?? {
+      tag: null,
+      name: null,
+      badgeId: null,
+    };
+    return {
+      unionId,
+      ...label,
+      at,
+      before: start,
+      after: change && {
+        isFresh: true,
+        totalPower: (start.totalPower ?? 0) + change.power,
+        totalKills: change.kills === null ? null : (start.totalKills ?? 0) + change.kills,
+      },
+      ledger: { before: rank, after: null },
+    };
+  });
+  return moverLists(rows, ALLIANCE_MOVERS);
+}
+
 export interface MemberMover extends MoverInput {
   uid: number;
   name: string;
   /** The alliance the member is in after the event: a switcher counts there (owner, 2026-11-05). */
   unionId: number;
   tag: string | null;
+  /** So far only: the reading the change runs to, the alliance's latest usable one. */
+  at?: Date;
 }
 
 /**
@@ -171,4 +210,56 @@ export async function memberMovers(
       };
     });
   return moverLists(members, MEMBER_MOVERS);
+}
+
+/**
+ * Member movers while there is no End (issue 931): the Start against each alliance's newest usable sample,
+ * on `memberMovers`' basis. A member two alliances list counts at the newer reading. Each row has its
+ * reading's time, because the readings can differ. Null before the first usable sample.
+ */
+export async function memberMoversSoFar(
+  db: Db,
+  eventId: number,
+  startId: number,
+  unionId?: number,
+): Promise<MoverLists<MemberMover> | null> {
+  const newest = await latestSamples(db, eventId);
+  if (newest.length === 0) return null;
+  const [gaps, rows] = await Promise.all([
+    gapsBefore(db, eventId, Math.max(...newest.map((s) => s.window))),
+    db
+      .select({
+        isFresh: allianceSnapshots.isFresh,
+        uid: memberSnapshots.uid,
+        power: memberSnapshots.power,
+        kills: memberSnapshots.kills,
+      })
+      .from(memberSnapshots)
+      .innerJoin(allianceSnapshots, eq(allianceSnapshots.id, memberSnapshots.allianceSnapshotId))
+      .where(and(eq(allianceSnapshots.snapshotId, startId), isNull(allianceSnapshots.error))),
+  ]);
+  const start = new Map(
+    rows.map((r) => [
+      r.uid,
+      { isFresh: r.isFresh, totalPower: r.power, totalKills: r.kills } satisfies Measured,
+    ]),
+  );
+  const members = new Map<number, MemberMover>();
+  for (const s of [...newest].sort((x, y) => x.at.getTime() - y.at.getTime()))
+    for (const m of s.members) {
+      const b = start.get(m.uid);
+      members.set(m.uid, {
+        uid: m.uid,
+        name: m.name,
+        unionId: s.unionId,
+        tag: s.tag,
+        at: s.at,
+        before: b ? memberStart(b, m.uid, gaps(s.window)) : null,
+        after: { isFresh: true, totalPower: m.power, totalKills: m.kills },
+      });
+    }
+  const listed = [...members.values()]
+    .filter((m) => unionId === undefined || m.unionId === unionId)
+    .sort((x, y) => x.uid - y.uid);
+  return moverLists(listed, MEMBER_MOVERS);
 }

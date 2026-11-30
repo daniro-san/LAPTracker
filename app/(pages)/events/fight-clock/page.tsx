@@ -10,15 +10,18 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { Readout, ReadoutLink } from "@/app/_ui/charts/Readout";
-import { loadFightClock } from "@/app/_ui/event-page";
+import { CoverageNote } from "@/app/_ui/CoverageNote";
+import { loadFightClock, loadLive, type Live } from "@/app/_ui/event-page";
 import { eventLabel, eventTitle, EventLabel } from "@/app/_ui/EventLabel";
 import { allianceLabel, type Clock } from "@/app/_ui/format";
+import { KeepPlace } from "@/app/_ui/KeepPlace";
+import { LivePage } from "@/app/_ui/LivePage";
 import { LIVE_DURING_ID } from "@/app/_ui/LiveProgress";
 import { PulseLegend } from "@/app/_ui/LivePulse";
 import { requestClock, requestCopy, requestLocale } from "@/app/_ui/locale";
 import { drillHref } from "@/app/_ui/member-views";
 import { MissingWindows } from "@/app/_ui/MissingWindows";
-import { sharedEventAllianceLabels } from "@/app/_ui/public-reads";
+import { sharedEventAllianceLabels, sharedEvents } from "@/app/_ui/public-reads";
 import { PulseSplit } from "@/app/_ui/PulseSplit";
 import {
   clockHeadline,
@@ -32,13 +35,14 @@ import {
 } from "@/app/_ui/PulseStrip";
 import { SiteFooter } from "@/app/_ui/SiteFooter";
 import { SiteHeader } from "@/app/_ui/SiteHeader";
+import { SoFarAll } from "@/app/_ui/SoFar";
 import { LABEL } from "@/app/_ui/StatTable";
 import { WindowsNote } from "@/app/_ui/WindowsNote";
 import { type Dictionary } from "@/lib/copy";
 import { getEnv } from "@/lib/env";
 import { clockColumns, type ClockSlot, type OffReason } from "@/lib/fight-clock";
 import { isOn } from "@/lib/flags";
-import { homeEvent, type FightClockEvent } from "@/lib/queries";
+import { homeEvent, isDone, type FightClockEvent } from "@/lib/queries";
 import { fill } from "@/lib/words";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -89,6 +93,37 @@ interface View {
   locale: string;
   /** The slot the address opens, with the alliances' names; null for none. */
   split: Split | null;
+  /** By event with no End: its progress and its alliances' tags (issue 931). */
+  live: LiveEvents;
+  /** By event whose kills lack an alliance: its alliances' tags. */
+  tags: Map<number, Map<number, string>>;
+}
+
+type LiveEvents = Map<number, Live & { tags: Map<number, string> }>;
+
+async function tagsOf(eventId: number) {
+  const labels = await sharedEventAllianceLabels(eventId);
+  return new Map(labels.map((a) => [a.id, a.tag ?? String(a.id)]));
+}
+
+/** The tags of each event whose kills lack an alliance, for its warning; other events read nothing. */
+async function tagsOfMissing(events: readonly FightClockEvent[]) {
+  const lacking = events.filter((e) => e.pulse.coverage?.missing.length);
+  return new Map(await Promise.all(lacking.map(async (e) => [e.id, await tagsOf(e.id)] as const)));
+}
+
+/** The sampled events with no End, read first: a reading stored before the clock's own read then shows as
+ * new on the page's next poll. */
+async function liveEvents(): Promise<LiveEvents> {
+  const open = (await sharedEvents()).filter((e) => e.sampled && !e.manual && !isDone(e));
+  const read = await Promise.all(
+    open.map(async ({ id }) => {
+      const live = await loadLive(id);
+      if (!live) return [];
+      return [[id, { ...live, tags: await tagsOf(id) }] as const];
+    }),
+  );
+  return new Map(read.flat());
 }
 
 interface Split {
@@ -180,6 +215,33 @@ function OffRow({ event, v }: { event: FightClockEvent; v: View }) {
   );
 }
 
+/** Under an event's heading: "So far" and its refresh while it runs, else which alliances its figures cover. */
+function RowStatus({ event, v }: { event: FightClockEvent; v: View }) {
+  const { clock, copy } = v;
+  const live = v.live.get(event.id);
+  return (
+    <>
+      {live?.soFar ? (
+        <SoFarAll progress={live.progress} tags={live.tags} clock={clock} copy={copy} />
+      ) : (
+        <CoverageNote
+          coverage={event.pulse.coverage}
+          tags={v.tags.get(event.id) ?? new Map<number, string>()}
+          copy={copy}
+        />
+      )}
+      {live && (
+        <LivePage
+          eventId={event.id}
+          progress={live.progress}
+          // The event list, which `liveEvents` read without an End, and the clock's own read.
+          ends={[false, isDone(event)]}
+        />
+      )}
+    </>
+  );
+}
+
 /** A sampled event: the heading links to its "During the event" section; under it the headline, the strip
  * drawn against its own busiest slot, the open slot's detail, and the figures under Details while the
  * `chart-details` flag is on. */
@@ -200,6 +262,7 @@ function SampledRow({ event, columns, v }: { event: FightClockEvent; columns: Co
         <Heading event={event} clock={clock} copy={copy} />
         <span className="block text-body-sm text-ink/70">{copy.ledger.liveDuring} ›</span>
       </Link>
+      <RowStatus event={event} v={v} />
       {(own.slots.length > 0 || !noTotal) && (
         <p className="mb-2 px-1 font-medium tabular-nums">
           {clockHeadline(own, everyMin, clock, copy, locale)}
@@ -282,6 +345,7 @@ export default async function FightClockPage({
 }: {
   searchParams: Promise<{ event?: string | string[]; at?: string | string[] }>;
 }) {
+  const live = await liveEvents();
   const [data, clock, copy, locale, details, query] = await Promise.all([
     loadFightClock(),
     requestClock(),
@@ -305,7 +369,8 @@ export default async function FightClockPage({
       ]),
     ),
   };
-  const v: View = { everyMin, details, clock, copy, locale, split };
+  const tags = await tagsOfMissing(events);
+  const v: View = { everyMin, details, clock, copy, locale, split, live, tags };
   const sampled = new Set(events.filter((e) => e.pulse.sampled).map((e) => e.id));
   return (
     <>
@@ -317,6 +382,7 @@ export default async function FightClockPage({
         clock={clock}
         copy={copy}
       />
+      <KeepPlace version={new Date().getTime()} />
       <main id="main" className="scroll-mt-20 mx-auto max-w-[960px] px-4 py-4 sm:px-6">
         <h1 className="mb-1 font-display text-display-lg leading-tight">{l.fightClock}</h1>
         <p className="mb-3 text-body-sm text-ink/70">{fill(l.fightClockLead, { min: everyMin })}</p>

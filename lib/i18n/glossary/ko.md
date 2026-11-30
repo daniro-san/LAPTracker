@@ -304,3 +304,11 @@ Level stays English: the game writes a level as `Lv.` before the number (`성당
 | Quick ranges         | 빠른 기간         | `killsRange.presets`, `killsRange.lastHour`, `killsRange.lastTwoHours` — the presets above the range selects |
 | Whole event          | 이벤트 전체       | `killsRange.wholeEvent` — the range from the event's Start to its End                                        |
 | Pre-KvK (from Start) | KvK 전 (시작부터) | `killsRange.preKvk` — the whole event from Start to End, the leaders' fights before the KvK opens included   |
+
+## Event with no End (#931)
+
+| English        | ko          | Key and use                                                                                                    |
+| -------------- | ----------- | -------------------------------------------------------------------------------------------------------------- |
+| So far         | 지금까지    | `ledger.soFar*`, `killsRange.ahead` — the figures of a running event, read up to its latest reading            |
+| Latest reading | 마지막 읽기 | `ledger.soFarNext`, `members.joinedSoFar`, `members.leftSoFar` — the newest reading while the event has no End |
+| Latest unknown | 마지막 미상 | `members.latestUnknown` — in place of `endUnknown` while the event has no End                                  |

@@ -38,7 +38,8 @@ export const showsMemberMark = (metrics: StatMetric[], history: HistoryRow[]) =>
 
 /** `change`: the alliance's roster change from Start to End (undefined when the rosters cannot be compared).
  * `changeFrom`: with several windows (D160), the Start Might and Kills are changed from, so each change is
- * the sum of the windows' changes; Members stay Start to End. */
+ * the sum of the windows' changes; Members stay Start to End. `soFar`: the change so far, as the event
+ * page's standings show it (issue 931), in place of the totals' own. */
 export function totalsMetrics(
   {
     before,
@@ -48,10 +49,11 @@ export function totalsMetrics(
   canDelta: boolean,
   change: RosterChange | undefined,
   copy: Dictionary,
+  soFar?: { power: number; kills: number | null } | null,
 ): StatMetric[] {
   const l = copy.ledger;
   const from = changeFrom ?? before;
-  return [
+  const metrics = [
     totalsMetric(
       l.might,
       [before?.totalPower, from?.totalPower],
@@ -75,4 +77,11 @@ export function totalsMetrics(
       canDelta,
     ),
   ];
+  if (!soFar) return metrics;
+  const changes = [soFar.power, soFar.kills];
+  // An unknown kills change stays unknown (D15), never the stored totals' difference.
+  return metrics.map((m, i) => ({
+    ...m,
+    delta: i < changes.length ? (changes[i] ?? null) : m.delta,
+  }));
 }

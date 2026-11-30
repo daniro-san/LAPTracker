@@ -9,6 +9,7 @@ import { RANGE_PARAMS } from "@/lib/queries/kills-range-params";
 import { fill } from "@/lib/words";
 
 import { Num } from "./Num";
+import { SoFarLine } from "./SoFarLine";
 import { LABEL } from "./StatTable";
 
 /** The picker's readings, labelled, and the chosen range, as server props a client component can take. */
@@ -16,7 +17,9 @@ export interface RangeChoice {
   options: { key: string; label: string }[];
   from: string;
   to: string;
-  /** The chosen range is the first to the last reading (Start to End). */
+  /** The range as a "So far" line when it runs to the latest reading of an event with no End, else null. */
+  soFar: string | null;
+  /** The chosen range is the Start to the End, or to the latest reading while there is none. */
   isDefault: boolean;
   /** The later reading's label, for the compact rows' `Total at 14:00`. */
   toLabel: string;
@@ -111,6 +114,7 @@ export function RangeForm({
           {c.action}
         </button>
       </form>
+      {choice.soFar && <SoFarLine text={choice.soFar} />}
       <p className="mt-2 text-sm tabular-nums">{choice.span}</p>
       {choice.notes.map((n) => (
         <p key={n.text} className="mt-2 border-l-2 border-seal pl-3 text-sm">

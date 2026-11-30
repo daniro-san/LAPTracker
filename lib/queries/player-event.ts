@@ -3,16 +3,17 @@
 // player's values leave the database: the Start's and End's member row by uid, and from each sample the one
 // element of the alliance row's arrays at the player's index (`array_position` on `member_uids`). Served
 // member fields: might and kills only. `throughEvent` turns the readings into the page's lines.
-import { and, asc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 
+import { endReadAt } from "../compute";
 import type { Db } from "../db";
 import type { SnapshotPhase } from "../repo";
 import { allianceSnapshots, events, memberSnapshots, snapshots } from "../schema";
-import { betweenWindows, phaseSnapshot, publicEvent } from "./visibility";
+import { betweenWindows, finishedRun, publicEvent, storedPhase } from "./visibility";
 
 export interface PlayerEventReading {
   kind: SnapshotPhase;
-  /** A sample's slot; the event's before_at or after_at for its Start or End. */
+  /** A sample's slot; the event's before_at for its Start; for its End, after_at or an early End's own time. */
   at: Date;
   /** Its event window (D160); absent in window 1. */
   window?: number;
@@ -31,65 +32,61 @@ const num = (v: string | null) => (v === null ? null : Number(v));
 const inWindow = (window: number) => (window > 1 ? { window } : {});
 
 /**
- * The player's readings through the public event, Start, samples by slot, End; a sample still running is
- * left out. Of the Befores and Afters between windows (D160) only the Befores are returned, as `base`, each
- * before its window's samples. Null when the event is not public or the player is in neither its Start nor
- * its End.
+ * The player's readings through the public event, Start, samples by slot, then the End once it has finished
+ * (none before: an End still ahead was not missed); a sample still running is left out. Of the Befores and
+ * Afters between windows (D160) only the Befores are returned, as `base`, each before its window's samples.
+ * With an End, a sample is read in the alliances of the player's Start and End. Without one, in every tracked
+ * alliance: the player may have switched since the Start, or joined the event's alliances after it. Null
+ * when the event is not public or the player is in none of these.
  */
 export async function playerEventReadings(
   db: Db,
   eventId: number,
   uid: number,
 ): Promise<PlayerEventReading[] | null> {
-  const read = await db
-    .select({
-      phase: snapshots.phase,
-      window: snapshots.windowN,
-      between: snapshots.betweenWindows,
-      startedAt: snapshots.startedAt,
-      beforeAt: events.beforeAt,
-      afterAt: events.afterAt,
-      unionId: allianceSnapshots.unionId,
-      isFresh: allianceSnapshots.isFresh,
-      might: sql<string | null>`${memberSnapshots.power}::text`,
-      kills: sql<string | null>`${memberSnapshots.kills}::text`,
-    })
-    .from(memberSnapshots)
-    .innerJoin(allianceSnapshots, eq(allianceSnapshots.id, memberSnapshots.allianceSnapshotId))
-    .innerJoin(snapshots, eq(snapshots.id, allianceSnapshots.snapshotId))
-    .innerJoin(events, eq(events.id, snapshots.eventId))
-    .where(
-      and(
-        eq(events.id, eventId),
-        publicEvent,
-        or(phaseSnapshot, and(betweenWindows, eq(snapshots.phase, "before"))),
-        ne(snapshots.status, "running"),
-        isNull(allianceSnapshots.error),
-        eq(memberSnapshots.uid, uid),
-      ),
-    )
-    .orderBy(asc(allianceSnapshots.id));
-  const phases = read.filter((r) => !r.between);
-  const first = phases[0];
-  if (!first) return null;
-  // The alliances the player was in at the Start or the End: a sample is read in those rows only.
-  const samples = await sampleRows(db, eventId, uid, [...new Set(phases.map((p) => p.unionId))]);
-  const phase = (kind: "before" | "after"): PlayerEventReading => {
+  const event = await eventOf(db, eventId);
+  if (!event) return null;
+  const { end } = event;
+  const [phases, bases] = await Promise.all([
+    phaseRows(db, eventId, uid),
+    baseRows(db, eventId, uid),
+  ]);
+  if (end && phases.length === 0) return null;
+  const unionIds = end ? [...new Set(phases.map((p) => p.unionId))] : null;
+  const samples = await sampleRows(db, eventId, uid, unionIds);
+  if (phases.length === 0 && !samples.some((s) => s.found)) return null;
+  const phase = (kind: "before" | "after", at: Date): PlayerEventReading => {
     const p = phases.find((r) => r.phase === kind);
     return {
       kind,
-      at: kind === "before" ? first.beforeAt : first.afterAt,
-      ...inWindow(p?.window ?? 1),
+      at,
       read: p !== undefined,
       isFresh: p?.isFresh ?? false,
       might: num(p?.might ?? null),
       kills: num(p?.kills ?? null),
     };
   };
+  const endRow = phases.find((p) => p.phase === "after");
+  return [
+    phase("before", event.beforeAt),
+    ...[...basesOf(bases), ...bySlot(samples)].sort((a, b) => windowOf(a) - windowOf(b)),
+    ...(end
+      ? [
+          {
+            ...phase("after", endReadAt(event.afterAt, end, endRow?.readAt ?? null)),
+            ...(end.window > 1 && { window: end.window }),
+          },
+        ]
+      : []),
+  ];
+}
+
+/** The samples as readings, one per slot. Two rows of one slot (the player in both alliances' reads): the
+ * first. */
+function bySlot(samples: Awaited<ReturnType<typeof sampleRows>>): PlayerEventReading[] {
   const slots = new Map<number, PlayerEventReading>();
   for (const s of samples) {
     const at = s.at as Date;
-    // Two rows of one slot (the player in both alliances' reads): the first, as the Start and End.
     if (slots.get(at.getTime())?.read) continue;
     slots.set(at.getTime(), {
       kind: "sample",
@@ -99,11 +96,40 @@ export async function playerEventReadings(
       isFresh: s.isFresh ?? false,
       might: num(s.might),
       kills: num(s.kills),
+      ...(s.window > 1 && { window: s.window }),
     });
   }
-  // Two rows of one Before: the first, as the Start and End.
-  const bases = read
-    .filter((r, i) => r.between && read.findIndex((x) => x.between && x.window === r.window) === i)
+  return [...slots.values()];
+}
+
+/** The player's rows at the Befores between windows (D160); two of one Before: the first. */
+const baseRows = (db: Db, eventId: number, uid: number) =>
+  db
+    .select({
+      window: snapshots.windowN,
+      startedAt: snapshots.startedAt,
+      isFresh: allianceSnapshots.isFresh,
+      might: sql<string | null>`${memberSnapshots.power}::text`,
+      kills: sql<string | null>`${memberSnapshots.kills}::text`,
+    })
+    .from(memberSnapshots)
+    .innerJoin(allianceSnapshots, eq(allianceSnapshots.id, memberSnapshots.allianceSnapshotId))
+    .innerJoin(snapshots, eq(snapshots.id, allianceSnapshots.snapshotId))
+    .where(
+      and(
+        eq(snapshots.eventId, eventId),
+        betweenWindows,
+        eq(snapshots.phase, "before"),
+        ne(snapshots.status, "running"),
+        isNull(allianceSnapshots.error),
+        eq(memberSnapshots.uid, uid),
+      ),
+    )
+    .orderBy(asc(allianceSnapshots.id));
+
+const basesOf = (rows: Awaited<ReturnType<typeof baseRows>>) =>
+  rows
+    .filter((r, i) => rows.findIndex((x) => x.window === r.window) === i)
     .map((r): PlayerEventReading => ({
       kind: "before",
       at: r.startedAt,
@@ -114,12 +140,56 @@ export async function playerEventReadings(
       might: num(r.might),
       kills: num(r.kills),
     }));
-  const inner = [...bases, ...slots.values()].sort((a, b) => windowOf(a) - windowOf(b));
-  return [phase("before"), ...inner, phase("after")];
+
+/** The public event's times, with its End once that has finished (a run again keeps it). */
+async function eventOf(db: Db, eventId: number) {
+  const [event] = await db
+    .select({
+      beforeAt: events.beforeAt,
+      afterAt: events.afterAt,
+      end: {
+        startedAt: snapshots.startedAt,
+        finishedAt: snapshots.finishedAt,
+        window: snapshots.windowN,
+      },
+    })
+    .from(events)
+    .leftJoin(
+      snapshots,
+      and(eq(snapshots.eventId, events.id), storedPhase, eq(snapshots.phase, "after")),
+    )
+    .where(and(eq(events.id, eventId), publicEvent));
+  return event;
 }
 
-/** Each finished sample of the event, with the player's element of these alliances' arrays (none: not read). */
-function sampleRows(db: Db, eventId: number, uid: number, unionIds: number[]) {
+/** The player's member rows at the event's Start and End. */
+const phaseRows = (db: Db, eventId: number, uid: number) =>
+  db
+    .select({
+      phase: snapshots.phase,
+      unionId: allianceSnapshots.unionId,
+      isFresh: allianceSnapshots.isFresh,
+      readAt: allianceSnapshots.sourceUpdatedAt,
+      might: sql<string | null>`${memberSnapshots.power}::text`,
+      kills: sql<string | null>`${memberSnapshots.kills}::text`,
+    })
+    .from(memberSnapshots)
+    .innerJoin(allianceSnapshots, eq(allianceSnapshots.id, memberSnapshots.allianceSnapshotId))
+    .innerJoin(snapshots, eq(snapshots.id, allianceSnapshots.snapshotId))
+    .where(
+      and(
+        eq(snapshots.eventId, eventId),
+        storedPhase,
+        finishedRun,
+        isNull(allianceSnapshots.error),
+        eq(memberSnapshots.uid, uid),
+      ),
+    )
+    .orderBy(asc(allianceSnapshots.id));
+
+/** Each finished sample of the event, with the player's element of these alliances' arrays (null: every
+ * alliance's; none: not read). */
+function sampleRows(db: Db, eventId: number, uid: number, unionIds: number[] | null) {
   const i = sql`array_position(${allianceSnapshots.memberUids}, ${uid}::bigint)`;
   return db
     .select({
@@ -136,7 +206,7 @@ function sampleRows(db: Db, eventId: number, uid: number, unionIds: number[]) {
       allianceSnapshots,
       and(
         eq(allianceSnapshots.snapshotId, snapshots.id),
-        inArray(allianceSnapshots.unionId, unionIds),
+        unionIds === null ? undefined : inArray(allianceSnapshots.unionId, unionIds),
         isNull(allianceSnapshots.error),
         sql`${i} is not null`,
       ),
@@ -148,7 +218,12 @@ function sampleRows(db: Db, eventId: number, uid: number, unionIds: number[]) {
         ne(snapshots.status, "running"),
       ),
     )
-    .orderBy(asc(snapshots.slotAt), asc(allianceSnapshots.id));
+    .orderBy(
+      asc(snapshots.slotAt),
+      // A player who switched can still be listed by the old alliance's stale read: the fresh one is first.
+      ...(unionIds === null ? [desc(allianceSnapshots.isFresh)] : []),
+      asc(allianceSnapshots.id),
+    );
 }
 
 /** A reading on the page, with its change from the previous fresh reading; null where either is missing. */
