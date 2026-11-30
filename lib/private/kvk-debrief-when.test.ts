@@ -65,6 +65,15 @@ describe("kvkWhen", () => {
     });
   });
 
+  it("closes at an End run early, by its data time, though it was due after the close", () => {
+    // Due 16:15, run by hand at 15:18 (its data from 15:17): there is no 16:00 sample, and none is needed.
+    const ran = { readAt: at("15:17"), runEndedAt: at("15:18") };
+    const early = [START, OPENED, { ...reading("end", "16:15", { 1: 165, 2: 220 }), ...ran }];
+    expect(kvkWhen(early, GAINERS, OPEN, CLOSE)).toEqual({
+      split: { open: OPEN, close: CLOSE, prep: 10, kvk: 75, after: null, unsplit: 0 },
+    });
+  });
+
   it("words: ST times in the labels, and no 'no clear time' row when nothing is unsplit", () => {
     const when = kvkWhen(READINGS, GAINERS, OPEN, CLOSE);
     if (!when) throw new Error("no split");

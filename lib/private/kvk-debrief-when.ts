@@ -3,6 +3,7 @@
 // A member's gain is split only when every reading has their kills, in order, and they add up to the gain
 // the Thanks list shows; otherwise all of it goes to "no clear time". Never estimated, so the parts always
 // add up to the kills gained together, and a missing reading means no split at all (D75, D173 point 4).
+import { endReadAt } from "../compute";
 import type { EventReading } from "../repo/event-readings";
 import { fill } from "../words";
 import { clockIn } from "./calendar-time";
@@ -16,7 +17,7 @@ export interface KvkWhen {
   prep: number;
   /** The KvK's own time to its close, or to the End when the End comes first. */
   kvk: number;
-  /** The close to the End; null when the End is at or before the close. */
+  /** The close to the End; null when the End was read at or before the close (an early End too). */
   after: number | null;
   /** Gains with no clear time: a reading lacks the member's kills, or they go down. */
   unsplit: number;
@@ -61,7 +62,13 @@ export function kvkWhen(
   if (!start || !end) return null;
   const opened = usableAt(readings, "sample", open);
   if (!opened) return { missing: open };
-  const endFirst = end.dueAt.getTime() <= close.getTime();
+  // When the End was read, as every other page says it (`endReadAt`): an End run early is read at its data time.
+  const endAt = endReadAt(
+    end.dueAt,
+    { startedAt: end.runEndedAt ?? end.dueAt, finishedAt: end.runEndedAt },
+    end.readAt,
+  );
+  const endFirst = endAt.getTime() <= close.getTime();
   const closed = endFirst ? end : usableAt(readings, "sample", close);
   if (!closed) return { missing: close };
   const at = [start, opened, closed, end].map(killsAt);

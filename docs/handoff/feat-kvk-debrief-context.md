@@ -32,6 +32,12 @@
 - **#941 waits** for the owner: which side (attack or defence) each past KvK was on, and approval of a new field plus /admin input. `kvk_opponents.result` is the battle only (owner, 2026-11-29) and must not set the side.
 - **#950 is a spike**, and its build waits on #929 (PR D) and #941.
 
+- **Early End fix (note 2026-11-30).** On production, event 354's End ran early, at 15:18 ST (due 16:15 ST), and there is no 16:00 sample. The first version compared the scheduled `after_at` with 16:00, so it refused the split. `kvkWhen` now takes the End's time from `endReadAt` (`lib/compute.ts`), the definition the kills range and player pages use: an End run early is read at its data time, otherwise at the earlier of `after_at` and when the run finished. It passes this alliance's own data time (`readAt` from `eventReadings`). The kills range passes the earliest usable row's. The proof SQL does the same per alliance and adds `end_run_early`.
+  - Test added: an End due 16:15, run with data at 15:17, splits with no After part.
+  - Deliberate breaks: going back to the scheduled time fails the new test, and `endFirst = false` fails two tests. Dropping the data time survives, correctly: `endReadAt` then uses when the early run finished, which is also before 16:00.
+  - Proof SQL on the local seed, in a transaction that rolls back: an early End's data time splits, with the parts adding up. A real late End (finished 16:16) with no 16:00 sample gives no split.
+  - `origin/dev` 313d92f1 (#945) is merged in with no conflict.
+
 ## Next
 - After PR D: move `kvkWhen`'s gainers onto `killsBetween`'s members, and add #920's might and #924's split, turnout and bar to the public pages through `lib/queries`, with translate-copy.
 - #941: once the owner answers, a decision, an `events` field for side and server set on /admin, and copy in every language.
