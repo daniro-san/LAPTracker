@@ -255,6 +255,53 @@ export const ownerTodo: OwnerTodo[] = [
 
 export const patchNotes: PatchNote[] = [
   {
+    version: "v5.77.0",
+    date: "2026-11-30",
+    title:
+      "Invites that work on phones, an alliance link for members without Discord, and caravan standby",
+    changes: [
+      "Invites: a new alliance's invite now finishes on a phone even when it was opened inside Discord and Discord sends the sign-in back to the phone's own browser. A normal sign-in that comes back in a different browser now explains what happened instead of showing an error.",
+      "Alliance link: officers can make a read-only link for members without Discord. It shows only the week's member events and the member notices, never the map, positions or personal figures, and officers can replace or turn it off at any time. The officers' guide explains how to set up a Discord server in five minutes.",
+      "Caravans: up to two standby members per caravan, ready to step in for the Coachman or VIP, suggested from who is usually online at that hour. Seat suggestions now weigh the week's quests, donations, Alliance Help and, in the week after a KvK, the might a member lost there, so the Coachman's resources help those rebuilding. Standby never counts as a caravan role.",
+      "Desk KvK map (still off behind its switch): follow a member across the readings, with a trail, how far they were from the mud, and older places drawn see-through.",
+      "Public pages: an event opened from Events keeps the Events tab and shows a breadcrumb back to the list.",
+      "Privacy: the repo's test data now uses invented player names only.",
+    ],
+    prs: [1057, 1060, 1061, 1062, 1063, 1066, 1067],
+    officer: [
+      {
+        title: {
+          en: "Caravan standby",
+          "pt-BR": "Reservas da caravana",
+          fr: "Remplaçants de caravane",
+          ru: "Запасные для каравана",
+        },
+        text: {
+          en: "Each caravan can now have two standby members, ready to step in if the Coachman or VIP can't make it. Suggestions put first those usually online at the caravan's hour. Seat suggestions also weigh quests, donations, Alliance Help and, after a KvK, the might a member lost there.",
+          "pt-BR":
+            "Cada caravana agora pode ter dois reservas, prontos para entrar se o Coachman ou o VIP não puder. As sugestões colocam primeiro quem costuma estar online no horário da caravana. As sugestões dos assentos também pesam quests, doações, Alliance Help e, depois de uma KvK, o poder que o membro perdeu nela.",
+          fr: "Chaque caravane peut maintenant avoir deux remplaçants, prêts à prendre la place du Coachman ou du VIP. Les suggestions placent d'abord ceux qui sont souvent en ligne à l'heure de la caravane. Les suggestions des postes tiennent aussi compte des quêtes, des dons, de l'Alliance Help et, après une KvK, du Might perdu.",
+          ru: "У каждого каравана теперь может быть двое запасных, готовых заменить Coachman или VIP. В подсказках сначала идут те, кто обычно в сети в час каравана. Подсказки для мест также учитывают задания, пожертвования, Alliance Help и, после KvK, потерянную там мощь.",
+        },
+      },
+      {
+        title: {
+          en: "A link for members without Discord",
+          "pt-BR": "Um link para membros sem Discord",
+          fr: "Un lien pour les membres sans Discord",
+          ru: "Ссылка для участников без Discord",
+        },
+        text: {
+          en: "On Alliance settings you can make a read-only link with the week's member events and notices, to paste in the game's alliance chat. It never shows the map, positions or personal figures. Replace it or turn it off at any time.",
+          "pt-BR":
+            "Em Configurações da aliança você pode criar um link só de leitura com os eventos e avisos da semana para os membros, para colar no chat da aliança no jogo. Ele nunca mostra o mapa, posições ou números pessoais. Troque ou desligue quando quiser.",
+          fr: "Dans les réglages de l'alliance, vous pouvez créer un lien en lecture seule avec les événements et annonces de la semaine pour les membres, à coller dans le chat d'alliance du jeu. Il ne montre jamais la carte, les positions ni les chiffres personnels. Remplacez-le ou désactivez-le quand vous voulez.",
+          ru: "В настройках альянса можно создать ссылку только для чтения с событиями и объявлениями недели для участников, чтобы вставить её в чат альянса в игре. Она никогда не показывает карту, позиции или личные цифры. Её можно заменить или отключить в любой момент.",
+        },
+      },
+    ],
+  },
+  {
     version: "v5.76.0",
     date: "2026-11-30",
     title:
