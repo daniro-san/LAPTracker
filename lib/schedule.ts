@@ -161,10 +161,6 @@ export function isKvkDay(day: string): boolean {
   return !isOriginOfChaosWeek({ y, m, d });
 }
 
-/** How long a KvK officially runs from its own time (`event_at_utc`): 12:00 to 16:00 ST (owner, 2026-11-29).
- * The war is often decided within the first hour; this is the game's clock, not the End read's time. */
-export const KVK_MINUTES = 240;
-
 /** The event day of `now`'s week: its EVENT_WEEKDAY on or before `now`, server time. */
 function thisWeekOf(now: Date, cfg: ScheduleConfig): Day {
   const local = wallClock(now, cfg.SERVER_TZ);

@@ -20,6 +20,7 @@ import {
   workspaces,
 } from "../schema";
 import { raidOpponents, raidReads } from "../schema-shield";
+import { playerReads } from "../schema-squads";
 import type { WorkspaceAccess } from "./access";
 import { WORKSPACE_DICTIONARIES } from "./dictionary";
 import { kvkDebriefView } from "./kvk-debrief";
@@ -179,8 +180,8 @@ describe("kvkDebriefView", () => {
     expect(d?.day).toBe("2026-11-21");
     // Might beside kills (issue 920): each thanked member's End − Start.
     expect(d?.thanks).toEqual([
-      { uid: 1, name: "Invented 1", gain: 30, might: -200 },
-      { uid: 3, name: "Invented 3", gain: 10, might: -300 },
+      { uid: 1, name: "Invented 1", gain: 30, might: -200, mud: null },
+      { uid: 3, name: "Invented 3", gain: 10, might: -300, mud: null },
     ]);
     expect([d?.counted, d?.gained, d?.top]).toEqual([3, 40, 40]);
     // No sample at the KvK's own time: no split (issue 924), never an estimate.
@@ -225,10 +226,39 @@ describe("kvkDebriefView", () => {
     },
   );
 
+  it("gives Fighting in the mud as counts only, never a place, and keeps it off the card (issue 1005)", async () => {
+    // Invented history of uid 1 (ours) and uid 7 (Bravo's): in the mud at 14:05 and 14:20, away at 15:00.
+    const rows = (uid: number) =>
+      [
+        ["14:05", 523, 477],
+        ["14:20", 477, 523],
+        ["15:00", 777, 333],
+      ].map(([t, x, y]) => ({ uid, observed_at: Date.parse(`2026-11-21T${t}:00Z`) / 1000, x, y }));
+    await db.insert(playerReads).values([
+      { unionId: OURS, uid: 1, readAt: NOW, rawJson: { uid: 1, history: rows(1) } },
+      { unionId: THEIRS, uid: 7, readAt: NOW, rawJson: { uid: 7, history: rows(7) } },
+    ]);
+    const d = await shown();
+    expect(d.thanks.map((p) => p.mud)).toEqual([{ n: 2, notSeen: 0 }, null]);
+    expect(d.mud?.fights).toBe(2);
+    expect(d.mud?.readings.map((r) => [r.inMud, r.seen, r.fight])).toEqual([
+      [1, 1, true],
+      [1, 1, true],
+      [0, 0, false],
+      [0, 0, false],
+      [0, 1, false],
+      ...Array<[number, number, boolean]>(11).fill([0, 0, false]),
+    ]);
+    expect(findBlockedKeys(d)).toEqual([]);
+    expect(JSON.stringify(d)).not.toMatch(/\b(?:523|477|777|333)\b/);
+    const card = JSON.stringify(debriefCard(d, { t: WORKSPACE_DICTIONARIES.en, language: "en" }));
+    expect(card).not.toMatch(/mud|Not seen/i);
+  });
+
   it("draws a thanked member whose name the fonts cannot draw as their uid", async () => {
     const d = await shown();
     const card = debriefCard(
-      { ...d, thanks: [{ uid: 42, name: "龍の会 🔥", gain: 5, might: null }] },
+      { ...d, thanks: [{ uid: 42, name: "龍の会 🔥", gain: 5, might: null, mud: null }] },
       { t: WORKSPACE_DICTIONARIES.en, language: "en" },
     );
     expect(card.sections[0]?.rows).toEqual([{ label: "#42", value: "+5" }]);

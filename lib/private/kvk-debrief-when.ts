@@ -1,5 +1,5 @@
 // The KvK debrief's "When the kills came" (issue 924): the thanked members' kills gained, Start to End,
-// split at the KvK's own time and at the end of its game clock (12:00 and 16:00 ST, `KVK_MINUTES`). Pure.
+// split at the KvK's own time and at the end of its game clock (12:00 and 16:00 ST, `KVK_EVENT_MIN`, config/kvk-map.ts). Pure.
 // A member's gain is split only when every reading has their kills, in order, and they add up to the gain
 // the Thanks list shows; otherwise all of it goes to "no clear time". Never estimated, so the parts always
 // add up to the kills gained together, and a missing reading means no split at all (D75, D173 point 4).

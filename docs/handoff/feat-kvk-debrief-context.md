@@ -4,7 +4,7 @@
 - **Might beside kills (#920), desk debrief only.** Each thanked member's row shows "Might −5.2M" under their kills gained: End − Start might from the same Start and End rows as Recovery (`scheduledEventMight`). Null when either might is unknown; then nothing is shown. One neutral note above the list: "Under each member's kills: their might change from Start to End. Kills count attacking and defending." No cause is claimed (D173 point 9).
 - **Top 5 share (#924 turnout).** "The 5 biggest gains made X% of the kills gained together." It shows only when more than 5 members gained kills. It is `killsTurnout`'s existing `top` (the Thanks list's own counting). No names, no top-1 share (#924's adversarial review).
 - **When the kills came (#924 breakdown).** A new card after Thanks, with bars and numbers in HTML (D68/D158): "Before 12:00, from the Start", "12:00–16:00, the KvK", "After 16:00, to the End", and "No clear time" when some gains can't be split. `lib/private/kvk-debrief-when.ts` (pure):
-  - It splits at the KvK's own time (`event_at_utc`) and at the end of the game's clock, `event_at_utc + KVK_MINUTES` (240 minutes, 12:00–16:00 ST; owner, 2026-11-29). `KVK_MINUTES` is new, in `lib/schedule.ts`.
+  - It splits at the KvK's own time (`event_at_utc`) and at the end of the game's clock, `event_at_utc + KVK_EVENT_MIN` (240 minutes, 12:00–16:00 ST; owner, 2026-11-29). That is #1017's constant in `config/kvk-map.ts`, so the mud card and this split read one clock.
   - It needs the alliance's usable sample at exactly those two times. With an End due at or before 16:00, the End is the close and the After row is left out ("12:00 to the End, the KvK"). A missing reading gives one line, "No reading of the alliance at 12:00, so the kills are not split by time", and no bars.
   - A member's gain is split only when the Start, both readings and the End all have their kills (listed once), the values never go down, and End − Start equals their Thanks gain. Otherwise all of it goes to "No clear time". Nothing is estimated, so the parts always add up to "Kills gained together".
   - Members come from `eventReadings` (one statement, own alliance, already used by the desk KvK map).
@@ -27,7 +27,7 @@
 - `pnpm check` on the final commit.
 
 ## Open issues
-- **Merging with PR #1017.** It keeps its own war length (`KVK_WAR_MIN` in `config/kvk-map.ts`) and is moving it to 12:00–16:00. After both merge, one of the two constants should import the other ("Reuse, one source"). Both PRs change the Thanks row on the page: #1017 adds the mud line under the kills, this PR adds the might line. Keep both lines, kills first.
+- **Merged with #1017 (note 2026-11-29).** `origin/dev` f15f10c3 is merged in. Each thanked member's row shows kills, then might (this PR), then the mud line (#1017). The cards run Thanks, When the kills came, then Fighting in the mud. My `KVK_MINUTES` was removed in favour of `KVK_EVENT_MIN`.
 - **The kills-range window.** `KVK_WINDOW` (10:45→14:00) predates the 12:00–16:00 fact. Changing it is the owner's call.
 - **#941 waits** for the owner: which side (attack or defence) each past KvK was on, and approval of a new field plus /admin input. `kvk_opponents.result` is the battle only (owner, 2026-11-29) and must not set the side.
 - **#950 is a spike**, and its build waits on #929 (PR D) and #941.
