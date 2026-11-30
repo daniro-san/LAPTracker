@@ -476,6 +476,7 @@ export const vi = {
     throughShow: "Hiện",
     throughStill: "không đổi",
     throughMissing: "chưa đọc",
+    throughKillsSince: "từ {time}",
     throughTime: "Giờ (GMC)",
     throughBiggest:
       "Thay đổi lớn nhất: tiêu diệt {kills} và Lực Chiến {might}, từ {from} đến {to}.",
@@ -606,6 +607,7 @@ export const vi = {
     endUnknown: "Kết thúc chưa rõ",
     latestUnknown: "Lần đọc mới nhất chưa rõ",
     countedAsZero: "tính là 0",
+    notNewer: "giờ dữ liệu của lần đọc thứ hai không muộn hơn",
   },
   leadership: {
     title: "Ban lãnh đạo",

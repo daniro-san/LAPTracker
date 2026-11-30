@@ -481,6 +481,7 @@ export const tr = {
     throughShow: "Göster",
     throughStill: "değişim yok",
     throughMissing: "okuma yok",
+    throughKillsSince: "{time} sonrası",
     throughTime: "Saat (SS)",
     throughBiggest: "En büyük değişim: Kills {kills} ve Might {might}, {from} ile {to} arasında.",
     throughStale: "Eskimiş: oyunun verisi 20 dakikadan daha eskiydi.",
@@ -607,6 +608,7 @@ export const tr = {
     endUnknown: "Bitiş bilinmiyor",
     latestUnknown: "Son okuma bilinmiyor",
     countedAsZero: "0 sayıldı",
+    notNewer: "ikinci veri zamanı daha geç değil",
   },
   leadership: {
     title: "Liderlik",

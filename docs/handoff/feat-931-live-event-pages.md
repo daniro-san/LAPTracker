@@ -202,6 +202,8 @@ Note 2026-11-30 (PR D2, branch feat/929-pr-d2, docs/handoff/feat-929-pr-d2.md): 
 
 Note 2026-11-30 (PR D3, branch feat/929-pr-d3, docs/handoff/feat-929-pr-d3.md): Biggest changes' Members tabs, War turnout with kill share vs might share (event page, End picture and message, merge simulator), and the End's tracker times now follow the switch too. Still not switched: the Members list's ± Kills and Kills sort, Kills by time and its shortcuts, "Through the event", the pulse and fight clock, compare, and the alliance and player histories.
 
+Note 2026-11-30 (PR D4, branch feat/929-pr-d4, docs/handoff/feat-929-pr-d4.md): the Members list's ± Kills and its ± Kills sort, the pulse and fight clock intervals (and the compare page's server pulse), and "Through the event" now follow the switch too. Still not switched: Kills by time and its shortcuts, the rest of compare, and the alliance and player histories.
+
 **Not switched yet, so the switch must stay off until they are:**
 
 - Biggest changes (`allianceMovers`, `memberMovers`), the Members list's ± Kills and Kills sort (`ownMembers` with the `both_lists` text), Kills by time (`killsRange`), War turnout, the pulse and fight clock totals (`serverGain`), "Through the event" (`playerSteps`), compare, the alliance and player histories, the event and alliance pictures' kills lines, and the End's Discord message and image.

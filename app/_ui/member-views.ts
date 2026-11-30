@@ -2,6 +2,7 @@
 // ledger rank by might inside the alliance in each roster (Phase 5e), and the member filter's rules:
 // sort by one figure, a might range picked on the roster's own steps, a name search, joined or left only.
 import { killsGain, knownKills, rankBy, rosterDiff } from "@/lib/compute";
+import type { GainStatus, OwnList } from "@/lib/kills";
 import type { MemberRow, Role } from "@/lib/queries";
 import type { MemberGap } from "@/lib/queries/windows";
 
@@ -23,6 +24,16 @@ export interface MemberView {
   rank: { before: number | null; after: number | null };
   /** R5 leader or titled R4 officer, from the roster the member is shown from; null otherwise. */
   role: Role | null;
+  /** D173's kills gained (issue 929): the ± Kills figure and its order from the alliance's own list
+   * (`ownMembers`); absent while `D173_FIGURES_ON` is off, and then today's rule holds. */
+  killsGained?: KillsGained;
+}
+
+/** A member's known gain (null: unknown, never 0), their place in `ownMembers`' order, and their status. */
+export interface KillsGained {
+  gain: number | null;
+  order: number;
+  status: GainStatus | null;
 }
 
 const stat = (m: MemberRow | undefined) =>
@@ -136,6 +147,20 @@ export const viewsOf = (d: {
   return views.map((m) => (m.before && m.after ? { ...m, gap: gaps.get(m.uid) ?? null } : m));
 };
 
+/** The views with D173's kills gained from the alliance's own list (`ownMembers`); undefined keeps them as they
+ * are. Someone in no list of the result has an unknown gain, after everyone it lists. */
+export function withKillsGains(views: MemberView[], own: OwnList | undefined): MemberView[] {
+  if (!own) return views;
+  const at = new Map(own.members.map((m, order) => [m.uid, { m, order }]));
+  return views.map((v) => {
+    const found = at.get(v.uid);
+    const killsGained = found
+      ? { gain: found.m.gain, order: found.order, status: found.m.status }
+      : { gain: null, order: own.members.length, status: null };
+    return { ...v, killsGained };
+  });
+}
+
 /** The R5 leader first, then the titled officers by might, highest first. */
 export function leadership(views: MemberView[]): MemberView[] {
   const leaders = views.filter((m) => m.role?.kind === "leader");
@@ -208,6 +233,7 @@ export function change(
   canDelta: boolean,
 ): number | null {
   if (!canDelta) return null;
+  if (field === "kills" && m.killsGained) return m.killsGained.gain;
   const d = gap(m.before?.[field], m.after?.[field]);
   if (field === "lv" || m.gap === undefined) return d;
   return windowsChange(m, field, d);
@@ -224,6 +250,8 @@ function windowsChange(m: MemberView, field: "power" | "kills", d: number | null
 /** The kills gain War turnout counts, so its gainers are the first rows: the change itself with several
  * windows (D160), else `killsGain`, a null as 0 (D15). */
 function killsOrder(m: MemberView, canDelta: boolean) {
+  // D173: the order lib/kills.ts sets, first in it first.
+  if (m.killsGained) return canDelta ? -m.killsGained.order : null;
   if (m.gap !== undefined) return change(m, "kills", canDelta);
   return canDelta && m.before && m.after ? killsGain(m.before.kills, m.after.kills) : null;
 }

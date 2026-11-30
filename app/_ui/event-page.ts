@@ -20,10 +20,16 @@ import {
   type PulseOptions,
   type RowsOf,
 } from "@/lib/queries/fight-clock";
-import { eventProgressOf, progressPlan, progressRows, readingKey } from "@/lib/queries/live";
+import {
+  eventProgressOf,
+  progressPlan,
+  progressRows,
+  pulsePairs,
+  readingKey,
+} from "@/lib/queries/live";
 import { withGaps } from "@/lib/queries/window-gaps";
 
-import { loadEventGains } from "./event-gains";
+import { loadEventGains, loadPulseGains } from "./event-gains";
 import { comparisonRows } from "./event-rows";
 import { allianceCard } from "./link-card-facts";
 import { requestClock, requestCopy } from "./locale";
@@ -113,8 +119,10 @@ export async function loadProgress(
   const { SAMPLE_EVERY_MIN: everyMin, SNAPSHOT_WINDOW_MIN: windowMin } = getAppContext().env;
   const progress = eventProgressOf(rows, { now, everyMin, windowMin, ...plan });
   const gains = progress && (await loadEventGains(detail.id));
-  // D173: the live strip, the standings and the alliance page's figures so far take the same gains.
-  return progress && gains !== undefined ? progressWithGains(progress, gains) : progress;
+  if (!progress || gains === undefined) return progress;
+  // D173: the live strip, the standings, the pulse and the alliance page's figures so far take the same gains.
+  const totals = await loadPulseGains(detail.id, pulsePairs(progress.pulse, progress.startAt));
+  return progressWithGains(progress, gains, totals ?? []);
 }
 
 /** The key of the event's newest finished reading, for the pages' poll; null for no such (public) event or no
@@ -165,7 +173,12 @@ export const progressRowsOf: RowsOf = (eventId, done) =>
 /** What the views across events need to read each event's slots (D86). */
 export const pulseOptions = (): PulseOptions => {
   const { env } = getAppContext();
-  return { everyMin: env.SAMPLE_EVERY_MIN, serverTz: env.SERVER_TZ, rowsOf: progressRowsOf };
+  return {
+    everyMin: env.SAMPLE_EVERY_MIN,
+    serverTz: env.SERVER_TZ,
+    rowsOf: progressRowsOf,
+    pulseGains: loadPulseGains,
+  };
 };
 
 /** The server fight clock's data (D86), once per request. Its rows come through the shared event cache. */

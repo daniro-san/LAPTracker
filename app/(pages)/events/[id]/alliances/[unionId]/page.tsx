@@ -25,7 +25,7 @@ import { LivePage } from "@/app/_ui/LivePage";
 import { notFoundTitle, requestClock, requestCopy, requestLocale } from "@/app/_ui/locale";
 import { leadership, viewsOf } from "@/app/_ui/member-views";
 import { MissingWindows } from "@/app/_ui/MissingWindows";
-import { memberScope } from "@/app/_ui/mover-lists";
+import { ownMemberScope } from "@/app/_ui/mover-lists";
 import { Movers } from "@/app/_ui/Movers";
 import { MyAllianceToggle } from "@/app/_ui/MyAlliance";
 import { Delta, Num, Rank } from "@/app/_ui/Num";
@@ -369,12 +369,7 @@ export default async function AlliancePage({ params, searchParams }: Props) {
         <AllianceStatementCard statement={statement} clock={clock} locale={locale} copy={copy} />
         <Leadership members={leadership(viewsOf(detail))} />
         <Movers
-          scopes={[
-            memberScope(movers, null, undefined, {
-              // D173: places among the members in this alliance at both readings only.
-              ...(data.killsCovers === "both_lists" && { killsGains: copy.ledger.killsBothLists }),
-            }),
-          ]}
+          scopes={[ownMemberScope(movers, data.killsCovers, copy)]}
           several={severalOf(detail)}
           note={line}
         />
@@ -382,6 +377,7 @@ export default async function AlliancePage({ params, searchParams }: Props) {
           {...{ detail, canDelta, clock, page, ...ids }}
           search={searchParams}
           soFar={line}
+          kills={data.ownKills}
         />
         <AllianceStanding unionId={unionId} clock={clock} copy={copy} />
         <AcrossEvents unionId={unionId} history={history} clock={clock} />

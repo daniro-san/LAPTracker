@@ -32,7 +32,10 @@ function Row({ m }: { m: MoverItem }) {
     <li>
       <Link href={m.href} className="tint-button flex min-h-11 items-center gap-2 py-1">
         {m.rank.move === undefined || typeof m.rank.n === "string" ? (
-          <span className={`w-7 shrink-0 tabular-nums ${LABEL}`}>{m.rank.n ?? "—"}</span>
+          // A place range such as "3–12" widens the column instead of running into the name.
+          <span className={`min-w-7 shrink-0 whitespace-nowrap tabular-nums ${LABEL}`}>
+            {m.rank.n ?? "—"}
+          </span>
         ) : (
           <span className="w-16 shrink-0">
             <Rank n={m.rank.n} move={m.rank.move} />

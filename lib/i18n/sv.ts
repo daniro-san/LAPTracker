@@ -423,6 +423,7 @@ export const sv = {
     throughShow: "Visa",
     throughStill: "ingen förändring",
     throughMissing: "ingen avläsning",
+    throughKillsSince: "sedan {time}",
     throughTime: "Tid (ST)",
     throughBiggest: "Största förändringen: Kills {kills} och Might {might} mellan {from} och {to}.",
     throughStale: "Inaktuell: spelets data var mer än 20 minuter gammal.",
@@ -551,6 +552,7 @@ export const sv = {
     endUnknown: "Slut okänt",
     latestUnknown: "Senaste okänd",
     countedAsZero: "räknas som 0",
+    notNewer: "andra datatiden är inte senare",
   },
   leadership: {
     title: "Ledning",

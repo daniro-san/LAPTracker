@@ -478,6 +478,7 @@ export const ptBR = {
     throughShow: "Mostrar",
     throughStill: "sem mudança",
     throughMissing: "sem leitura",
+    throughKillsSince: "desde {time}",
     throughTime: "Hora (HS)",
     throughBiggest: "Maior mudança: kills {kills} e might {might} entre {from} e {to}.",
     throughStale: "Desatualizado: os dados do jogo estavam com mais de 20 minutos.",
@@ -604,6 +605,7 @@ export const ptBR = {
     endUnknown: "Fim desconhecido",
     latestUnknown: "Leitura desconhecida",
     countedAsZero: "contado como 0",
+    notNewer: "a hora dos dados da 2ª leitura não é posterior",
   },
   leadership: {
     title: "Liderança",

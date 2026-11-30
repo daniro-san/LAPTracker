@@ -2,8 +2,8 @@
 // the Rank tab; one list per scope (alliances, members). Server side; app/_ui/Movers.tsx draws them.
 import { rankDelta } from "@/lib/compute";
 import type { Dictionary } from "@/lib/copy";
-import type { Place } from "@/lib/kills";
-import { placeText } from "@/lib/kills-shown";
+import type { OwnList, Place } from "@/lib/kills";
+import { bothListsNote, placeText } from "@/lib/kills-shown";
 import type {
   AllianceMover,
   AllianceMoverLists,
@@ -157,3 +157,14 @@ export function memberScope(
     })),
   };
 }
+
+/** The alliance page's Members tabs: D173's `both_lists` line under the Kills list when its places are only
+ * among the members in the alliance at both readings (`OwnList.covers`). */
+export const ownMemberScope = (
+  movers: MoverLists<MemberMover> | null,
+  covers: OwnList["covers"] | undefined,
+  copy: Dictionary,
+) => {
+  const note = bothListsNote(covers, copy);
+  return memberScope(movers, null, undefined, note === null ? undefined : { killsGains: note });
+};

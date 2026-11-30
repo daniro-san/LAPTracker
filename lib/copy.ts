@@ -292,6 +292,9 @@ export const en = {
     throughStill: "no change",
     /** A reading where the alliance had no row or the player was not in it: `10:15 · no reading`. */
     throughMissing: "no reading",
+    /** D173: beside a kills gain that starts at an earlier reading than the line before (readings between had
+     * no known gain). */
+    throughKillsSince: "since {time}",
     /** The list's time column on the server's clock ("ST": server time). */
     throughTime: "Time (ST)",
     /** Above the list: the reading with the biggest kills rise, `kills +38.8K and might −5.2M`. */
@@ -412,6 +415,8 @@ export const en = {
     latestUnknown: "Latest unknown",
     /** Added after it while the list is sorted by ± Kills, which counts the unknown figure as 0. */
     countedAsZero: "counted as 0",
+    /** D173's `not_newer`, after a `—` gain: the member's second data time is not later than the first. */
+    notNewer: "second data time isn't later",
   },
   /** The alliance's R5 and titled R4 officers: a section on the alliance page, a mark in the member list. */
   leadership: {

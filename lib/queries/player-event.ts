@@ -7,8 +7,10 @@ import { and, asc, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 
 import { endReadAt } from "../compute";
 import type { Db } from "../db";
+import type { PlayerStep } from "../kills";
 import type { SnapshotPhase } from "../repo";
 import { allianceSnapshots, events, memberSnapshots, snapshots } from "../schema";
+import { slotKey } from "./kills-range";
 import { betweenWindows, finishedRun, publicEvent, storedPhase } from "./visibility";
 
 export interface PlayerEventReading {
@@ -232,6 +234,11 @@ export interface ThroughReading extends PlayerEventReading {
   dKills: number | null;
   /** When the reading the changes are measured from was taken; null with no change. */
   since: Date | null;
+  /** D173: the kills change is a known gain from an earlier reading than `since` (readings between had none):
+   * that reading's time. */
+  killsSince?: Date;
+  /** D173: the two readings of the kills change list the player in different alliances. */
+  switched?: true;
 }
 
 /** A line of "Through the event": a reading, or a run of readings with no change or not read. */
@@ -256,13 +263,49 @@ const withChange = (
   since: usable ? (prev?.at ?? null) : null,
 });
 
+/** The reading's key in lib/kills.ts (lib/queries/kills-rows.ts): `start`, a later window's `w2-start`, a
+ * sample's slot, or `end`. */
+const keyOf = (r: PlayerEventReading) =>
+  r.base
+    ? `w${windowOf(r)}-start`
+    : r.kind === "before"
+      ? "start"
+      : r.kind === "after"
+        ? "end"
+        : slotKey(r.at);
+
+/** D173 (issue 929): the kills change is the player's known gain ending at this reading (`PlayerStep`), with
+ * the time it starts at when that is not `from`'s, and whether they changed alliance; undefined `steps` keeps
+ * today's. */
+function withStep(
+  reading: ThroughReading,
+  from: PlayerEventReading | null,
+  steps: readonly PlayerStep[] | undefined,
+  readings: readonly PlayerEventReading[],
+): ThroughReading {
+  if (!steps) return reading;
+  const step = steps.find((s) => s.to === keyOf(reading));
+  const rest = { ...reading, dKills: step?.gain ?? null };
+  if (!step) return rest;
+  const start = readings.find((r) => keyOf(r) === step.from);
+  const apart = start !== undefined && start !== from;
+  return {
+    ...rest,
+    ...(apart && { killsSince: start.at }),
+    ...(step.switched && { switched: true }),
+  };
+}
+
 /**
  * The readings as lines: each change from the previous fresh reading of the same event window, or from its
  * `base` (D160), with every run of readings of one window that changed nothing (both figures 0) and every
  * run not read folded into one line. The Start and the End are always their own line, so the figures they
- * anchor are always shown.
+ * anchor are always shown. `steps`: D173's kills gains (`playerEventSteps`); undefined keeps today's.
  */
-export function throughEvent(readings: readonly PlayerEventReading[]): ThroughLine[] {
+export function throughEvent(
+  readings: readonly PlayerEventReading[],
+  steps?: readonly PlayerStep[],
+): ThroughLine[] {
   const lines: ThroughLine[] = [];
   let prev: PlayerEventReading | null = null;
   let window = 1;
@@ -271,7 +314,7 @@ export function throughEvent(readings: readonly PlayerEventReading[]): ThroughLi
     const from: PlayerEventReading | null = windowOf(prev) === windowOf(r) ? prev : null;
     if (usable) prev = r;
     if (r.base) continue;
-    const reading = withChange(r, usable ? from : null, usable);
+    const reading = withStep(withChange(r, usable ? from : null, usable), from, steps, readings);
     const fold = foldOf(reading);
     const last = lines.at(-1);
     const apart = windowOf(r) !== window;

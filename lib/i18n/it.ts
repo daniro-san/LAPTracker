@@ -483,6 +483,7 @@ export const itIT = {
     throughShow: "Mostra",
     throughStill: "nessuna variazione",
     throughMissing: "nessuna lettura",
+    throughKillsSince: "da {time}",
     throughTime: "Ora (srv)",
     throughBiggest: "Variazione maggiore: Kills {kills} e Might {might} tra {from} e {to}.",
     throughStale: "Non aggiornato: i dati del gioco avevano più di 20 minuti.",
@@ -610,6 +611,7 @@ export const itIT = {
     endUnknown: "Fine sconosciuta",
     latestUnknown: "Lettura sconosciuta",
     countedAsZero: "contato come 0",
+    notNewer: "l’ora dei dati non è successiva",
   },
   leadership: {
     title: "Comando",

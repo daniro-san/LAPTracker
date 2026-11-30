@@ -482,6 +482,7 @@ export const pl = {
     throughShow: "Pokaż",
     throughStill: "bez zmian",
     throughMissing: "brak odczytu",
+    throughKillsSince: "od {time}",
     throughTime: "Czas (CS)",
     throughBiggest: "Największa zmiana: Kills {kills} i Might {might} między {from} a {to}.",
     throughStale: "Nieaktualne: dane gry były starsze niż 20 minut.",
@@ -608,6 +609,7 @@ export const pl = {
     endUnknown: "Koniec nieznany",
     latestUnknown: "Odczyt nieznany",
     countedAsZero: "liczone jako 0",
+    notNewer: "czas danych drugiego odczytu nie jest późniejszy",
   },
   leadership: {
     title: "Dowództwo",

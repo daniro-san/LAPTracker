@@ -481,6 +481,7 @@ export const nl = {
     throughShow: "Toon",
     throughStill: "geen verschil",
     throughMissing: "geen meting",
+    throughKillsSince: "sinds {time}",
     throughTime: "Tijd (ST)",
     throughBiggest: "Grootste verandering: kills {kills} en might {might} tussen {from} en {to}.",
     throughStale: "Verouderd: de gegevens van het spel waren meer dan 20 minuten oud.",
@@ -608,6 +609,7 @@ export const nl = {
     endUnknown: "Einde onbekend",
     latestUnknown: "Meting onbekend",
     countedAsZero: "geteld als 0",
+    notNewer: "tijdstip van de tweede meting is niet later",
   },
   leadership: {
     title: "Leiding",

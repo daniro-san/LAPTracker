@@ -470,6 +470,7 @@ export const ja = {
     throughShow: "表示",
     throughStill: "変化なし",
     throughMissing: "読み取りなし",
+    throughKillsSince: "{time} から",
     throughTime: "時刻（ST）",
     throughBiggest: "最も大きな変化：{from}から{to}の間に Kills {kills}、Might {might}。",
     throughStale: "古いデータ：ゲームのデータが20分以上前のものでした。",
@@ -597,6 +598,7 @@ export const ja = {
     endUnknown: "終了は不明",
     latestUnknown: "最新は不明",
     countedAsZero: "0として集計",
+    notNewer: "2回目のデータ時刻が後ではない",
   },
   leadership: {
     title: "指導部",

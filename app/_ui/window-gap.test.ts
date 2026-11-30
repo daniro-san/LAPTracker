@@ -14,8 +14,8 @@ import { eventProgress, progressRows } from "@/lib/queries/live";
 import { playerEventReadings, throughEvent } from "@/lib/queries/player-event";
 
 import { comparisonRows } from "./event-rows";
+import { toRow } from "./member-row";
 import { change, filterMembers, mightSteps, plainFilter, viewsOf } from "./member-views";
-import { toRow } from "./MembersExplorer";
 import { killsOf, seedWindows, utc, type Options, type Rosters } from "./window-gap.test-helpers";
 
 let db: Db;
