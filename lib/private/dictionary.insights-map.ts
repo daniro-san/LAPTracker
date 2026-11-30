@@ -47,6 +47,10 @@ export const insightsMapEn = {
   "insights.map.castle.arrow": "Castle",
   "insights.map.castle.views.one": "Castle: {n} map view away",
   "insights.map.castle.views.other": "Castle: {n} map views away",
+  "insights.map.castle.ticks":
+    "The marks on the bottom and left edges are the castle's X ({x}) and Y ({y}).",
+  "insights.map.zoomHint":
+    "Zoom: Ctrl or ⌘ with the wheel, or two fingers. A plain wheel or one finger scrolls the page.",
   "insights.map.tap":
     "Fit centres the map on the castle. Tap a house to see whose it is, or a number to choose from the members there. Use +, two fingers or Find to go close up.",
   "insights.map.legend.none": "No kills gained",
@@ -192,6 +196,10 @@ export const insightsMapPt: MapWords = {
   "insights.map.castle.arrow": "Castelo",
   "insights.map.castle.views.one": "Castelo: a {n} vista do mapa",
   "insights.map.castle.views.other": "Castelo: a {n} vistas do mapa",
+  "insights.map.castle.ticks":
+    "As marcas nas bordas de baixo e da esquerda são o X ({x}) e o Y ({y}) do castelo.",
+  "insights.map.zoomHint":
+    "Zoom: Ctrl ou ⌘ com a roda do mouse, ou dois dedos. A roda sozinha ou um dedo rola a página.",
   "insights.map.tap":
     "Ver tudo centraliza o mapa no castelo. Toque numa casa para ver de quem é, ou num número para escolher entre os membros ali. Use +, dois dedos ou Buscar para chegar perto.",
   "insights.map.legend.none": "Nenhum abate ganho",
@@ -337,6 +345,10 @@ export const insightsMapFr: MapWords = {
   "insights.map.castle.arrow": "Château",
   "insights.map.castle.views.one": "Château : à {n} vue de carte",
   "insights.map.castle.views.other": "Château : à {n} vues de carte",
+  "insights.map.castle.ticks":
+    "Les repères des bords bas et gauche sont le X ({x}) et le Y ({y}) du château.",
+  "insights.map.zoomHint":
+    "Zoom : Ctrl ou ⌘ avec la molette, ou deux doigts. La molette seule ou un doigt fait défiler la page.",
   "insights.map.tap":
     "Tout voir centre la carte sur le château. Touchez une maison pour voir à qui elle est, ou un nombre pour choisir parmi les membres. Utilisez +, deux doigts ou Chercher pour vous approcher.",
   "insights.map.legend.none": "Aucune élimination gagnée",

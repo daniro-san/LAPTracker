@@ -14,6 +14,7 @@ import { sceneOf, sceneWordsOf } from "./kvk-map-scene-data";
 import {
   CASTLE_HALF,
   castleAway,
+  castleTicks,
   clampCam,
   fitOf,
   fromTransform,
@@ -127,6 +128,14 @@ describe("the castle's arrow and line", () => {
     expect(edge(500 - 60 - CASTLE_HALF + 0.1)).toBeNull();
     expect(edge(500 - 60 - CASTLE_HALF - 0.1)?.views).toBe(1);
   });
+
+  it("marks the castle's X and Y on the bottom and left edges while it is in view, never with its arrow", () => {
+    const castle = { x: 500, y: 500 };
+    expect(castleTicks({ cx: 500, cy: 500, s: S }, WIDE, castle)).toEqual({ x: 600, y: 300 });
+    // Its square still on the plot, its point past the right edge: the Y mark only.
+    expect(castleTicks({ cx: 500 - 65, cy: 500, s: S }, WIDE, castle)).toEqual({ x: null, y: 300 });
+    expect(castleTicks({ cx: 500 + 150, cy: 500, s: S }, WIDE, castle)).toBeNull();
+  });
 });
 
 describe("the marks", () => {
@@ -202,5 +211,10 @@ describe("the scene's castle line", () => {
     expect(near).not.toContain("map view");
     expect(near).not.toContain("data-castle-arrow");
     expect(near).toContain('data-castle-line=""');
+    expect(near).toContain('data-castle-tick="x"');
+    expect(near).toContain("bottom and left edges are the castle&#x27;s X (500) and Y (500)");
+    expect(off).not.toContain("data-castle-tick=");
+    expect(off).not.toContain("bottom and left edges");
+    expect(off).toContain("Ctrl or ⌘ with the wheel, or two fingers");
   });
 });

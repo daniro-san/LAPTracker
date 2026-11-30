@@ -156,6 +156,8 @@ export function sceneWordsOf(map: KvkMap, t: WorkspaceDictionary, language: stri
       one: t["insights.map.castle.views.one"],
       other: t["insights.map.castle.views.other"],
     },
+    castleTicks: t["insights.map.castle.ticks"],
+    zoomHint: t["insights.map.zoomHint"],
     locale: language,
     layers: {
       shields: t["insights.map.layer.shields"],

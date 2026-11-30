@@ -6,7 +6,8 @@
 // size. Gestures are d3-zoom's (D175): a mouse drag pans, Ctrl or ⌘ with the wheel (a trackpad pinch) zooms,
 // two fingers pan and pinch; one finger and a plain wheel scroll the page, so it never gets stuck here. Fit,
 // +, −, Find and Names are the same controls as the square map's. Off the plot, the castle has an arrow at
-// the edge and a line above the controls in map views (D163 amendment 2026-11-30b). The plot is aria-hidden
+// the edge and a line above the controls in map views (D163 amendment 2026-11-30b); in view, two marks on the
+// bottom and left edges give its X and Y, explained under the plot, with how to zoom. The plot is aria-hidden
 // (the readout, the lists and the sheet say the same) and, with the sheet, inside ph-no-capture; nothing of
 // the view goes to the address, storage, logs or analytics. kvk-map-true-scale.ts holds the steps.
 import { select } from "d3-selection";
@@ -20,6 +21,7 @@ import { HOUSE, RING } from "./kvk-map-art-size";
 import {
   CASTLE_HALF,
   castleAway,
+  castleTicks,
   clampCam,
   edgesIn,
   EDGE,
@@ -59,6 +61,7 @@ import {
 import {
   CastleArrow,
   CastleGround,
+  CastleTick,
   Chosen,
   Cluster,
   Footprint,
@@ -134,6 +137,43 @@ function CastleMark({ away, size, word }: { away: CastleAway; size: Size; word: 
   );
 }
 
+type Ticks = ReturnType<typeof castleTicks>;
+
+/** The castle's X and Y marks on the plot's bottom and left edges, above the marks. */
+const CastleTicks = ({ ticks, size }: { ticks: Ticks; size: Size }) => (
+  <svg className="pointer-events-none absolute inset-0 size-full">
+    {ticks?.x != null && (
+      <g data-castle-tick="x" transform={scaled({ cx: ticks.x, cy: size.h })}>
+        <CastleTick cx={0} cy={0} angle={0} />
+      </g>
+    )}
+    {ticks?.y != null && (
+      <g data-castle-tick="y" transform={scaled({ cx: 0, cy: ticks.y })}>
+        <CastleTick cx={0} cy={0} angle={90} />
+      </g>
+    )}
+  </svg>
+);
+
+/** Under the plot: what the castle's edge marks are, while one shows (its room kept, so the lines under it
+ * don't move), and how to zoom. */
+const UnderPlot = ({
+  ticks,
+  words,
+  castle,
+}: {
+  ticks: Ticks;
+  words: SceneWords;
+  castle: SceneData["castle"];
+}) => (
+  <>
+    <p data-castle-ticks="" className="mt-1 min-h-lh text-body-sm text-ink/80 tabular-nums">
+      {ticks && (ticks.x ?? ticks.y) != null && fill(words.castleTicks, castle)}
+    </p>
+    <p className="text-body-sm text-ink/80">{words.zoomHint}</p>
+  </>
+);
+
 /** The marks again as targets, above the labels: a tap on a house is always that house. */
 const Targets = ({ marks }: { marks: Marker[] }) => (
   <svg className="pointer-events-none absolute inset-0 size-full">
@@ -203,6 +243,7 @@ function Field({
           </g>
         ))}
       </svg>
+      <CastleTicks ticks={castleTicks(cam, size, data.castle)} size={size} />
       {away && <CastleMark away={away} size={size} word={words.castle} />}
       {marks.map(
         (m) =>
@@ -263,6 +304,11 @@ export function TrueSceneView({
       >
         {view && <Field {...{ data, words, state, view, marks }} />}
       </div>
+      <UnderPlot
+        ticks={view && castleTicks(view.cam, view.size, data.castle)}
+        {...{ words }}
+        castle={data.castle}
+      />
       <NoMatch {...props} />
       <p className="mt-1 text-body-sm text-ink/80 tabular-nums">
         {view && fill(words.axes, edgesIn(view.cam, view.size))}

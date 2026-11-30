@@ -57,6 +57,9 @@ export interface SceneWords {
   /** The true-scale plot's castle arrow, and its line in map views, by `plural` in `locale`. */
   castle: string;
   castleViews: { one: string; other: string };
+  /** The true-scale plot's line under it for the castle's X and Y marks, and how to zoom. */
+  castleTicks: string;
+  zoomHint: string;
   locale: string;
   layers: Record<keyof Layers, string>;
   filters: string;
