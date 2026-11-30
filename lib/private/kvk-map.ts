@@ -14,6 +14,7 @@
 // and names never go to logs, analytics or AI.
 import { z } from "zod";
 
+import { CASTLE } from "../../config/kvk-map";
 import { dayIn } from "../calendar-time";
 import { FRESH_MAX_AGE_MS } from "../collector-rows";
 import type { Db } from "../db";
@@ -49,7 +50,7 @@ import {
 
 /** The map's grid, and the castle's point on it when the workspace saved none (D163 amendment 2026-11-28f). */
 const GRID = { min: 1, max: 1000 } as const;
-const CASTLE_DEFAULT: CastlePoint = { x: 500, y: 500 };
+const CASTLE_DEFAULT: CastlePoint = CASTLE;
 
 /** The window both limits below count in. */
 const WINDOW_MS = 15 * 60_000;

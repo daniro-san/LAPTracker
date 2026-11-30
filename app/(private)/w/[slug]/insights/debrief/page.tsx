@@ -3,9 +3,12 @@
 // calls). Thanks, Roll call, Recovery, Opponent, then the card to download for the leaders' channel.
 // People first (D75): names only in the thanks list (members who gained kills) and the roll call's ✓ lists,
 // both in name order with no ranking word. Bars follow D68/D158 (labels and numbers in
-// HTML). Names are ph-no-capture. An Origin of Chaos week has no debrief (#806).
+// HTML). Names are ph-no-capture. An Origin of Chaos week has no debrief (#806). Fighting in the mud (issue
+// 1005, D163 amendment 2026-11-29): one line under each thanked member's kills and a count per reading, never
+// sorted, coloured or scored by; the view carries counts only, never a place.
 import type { ReactNode } from "react";
 
+import { MUD_TILES } from "@/config/kvk-map";
 import { PageHead } from "@/lib/brand/components/layout/PageHead";
 import { getEnv } from "@/lib/env";
 import { isOn } from "@/lib/flags";
@@ -14,6 +17,8 @@ import type { WorkspaceDictionary, WorkspaceLanguage } from "@/lib/private/dicti
 import { kvkWords } from "@/lib/private/insights-more-words";
 import { kvkDebriefView, type KvkDebrief } from "@/lib/private/kvk-debrief";
 import { opponentWords, signed, thanksLine } from "@/lib/private/kvk-debrief-card";
+import { mudLine } from "@/lib/private/kvk-mud";
+import { serverClock } from "@/lib/private/read-status";
 import { fill } from "@/lib/words";
 
 import { SignedInFrame } from "../../../../_ui/Frame";
@@ -55,16 +60,50 @@ function Thanks({ d, t, language }: Props) {
       {d.thanks.length > 0 && (
         <ul className="ph-no-capture mt-1 text-body-sm">
           {d.thanks.map((p) => (
-            <li key={p.uid} className={ROW}>
+            <li key={p.uid} className={`${ROW} flex-wrap`}>
               <bdi translate="no" className="min-w-0 truncate font-semibold">
                 {p.name}
               </bdi>
               <span className="whitespace-nowrap tabular-nums">{signed(p.gain, language)}</span>
+              {d.mud && (
+                <span className="basis-full text-ink/70">{mudLine(p.mud, d.mud.fights, t)}</span>
+              )}
             </li>
           ))}
         </ul>
       )}
       <p className="mt-2 border-t border-rule pt-2 text-body-sm">{t["debrief.thanks.support"]}</p>
+    </Card>
+  );
+}
+
+function Mud({ d, t }: Props) {
+  const m = d.mud;
+  if (!m) return null;
+  const clock = (at: Date) => serverClock(getEnv().SERVER_TZ, at);
+  const any = m.readings.some((r) => r.seen > 0);
+  return (
+    <Card id="debrief-mud" title={t["debrief.mud.head"]} based={[]}>
+      <Line>
+        {fill(t["debrief.mud.lead"], { from: clock(m.from), to: clock(m.to), d: MUD_TILES })}
+      </Line>
+      {any && m.fights === 0 && <Line>{t["debrief.mud.nofight"]}</Line>}
+      {any ? (
+        <ul className="mt-1 text-body-sm">
+          {m.readings.map((r) => (
+            <li key={r.at.getTime()} className={`${ROW} flex-wrap`}>
+              <span className="tabular-nums">
+                {fill(t[r.fight ? "debrief.mud.atFight" : "debrief.mud.at"], { time: clock(r.at) })}
+              </span>
+              <span className="tabular-nums">
+                {fill(t["debrief.mud.row"], { n: r.inMud, seen: r.seen })}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <Line>{t["debrief.mud.none"]}</Line>
+      )}
     </Card>
   );
 }
@@ -149,6 +188,7 @@ function Sections(props: Props) {
         {fill(t["debrief.lead"], { date: calendarDates(language).short(d.day) })}
       </p>
       <Thanks {...props} />
+      <Mud {...props} />
       <RollCall {...props} />
       <Recovery {...props} />
       <Opponent {...props} />
