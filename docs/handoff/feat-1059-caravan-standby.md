@@ -41,7 +41,10 @@
 - Deliberate breaks, each restored and hash-checked: 12 of 12 caught. They covered: the 7-day exclusion, percentile (one figure dominates), a missing signal counted as zero, the Coachman's weight on might lost, the 7-day KvK window, standby usual hours first, a seated standby leaving standby, standby counted as a role, a seat counting from then, the board's standby query, the board line, and the roles line's names.
 - e2e (`heavy.sh`, phone): `desk-calendar.spec.ts` + `board.spec.ts`, 4 passed, exit 0. The first attempt failed 4/4 on 08P01 because my local cluster used scram auth; the project's clusters use `password`. No e2e spec opens the Caravans page.
 - Screenshots at 360 px, light and dark, from a temporary spec on the e2e harness (not committed): the Caravans page, the standby picker, the Calendar roles line, and the member's own page.
-- `pnpm check` (`heavy.sh`): see below, after the rebase onto #1057.
+- `pnpm check` (`heavy.sh`) after the rebase onto #1057: exit 0. 3,579 tests passed, 27 skipped; drift clean; i18n: 17 public and 3 desk languages up to date, no new stamps. The first run after the rebase failed only at prettier on `lib/i18n/glossary/ru.md` (the table merged by hand); formatted and run again.
+- e2e after the rebase (`heavy.sh`, phone, fresh build): `desk-calendar.spec.ts` + `board.spec.ts`, 4 passed, exit 0.
+
+Note 2026-11-30: PR #1057 merged first with `0102_alliance_links` and D177. This branch was rebased onto it: the migration was regenerated as `0103_caravan_standby` (one statement, the `standby` column), and the decision renamed to D178 with every reference fixed.
 
 ## Open issues
 
