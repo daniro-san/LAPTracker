@@ -11,6 +11,7 @@ Part of #1005 (phase 1, the officers' desk).
 - `lib/private/kvk-debrief.ts`: each `thanks` entry gets `mud: { n, notSeen } | null`; the view gets `mud: { from, to, slots, readings } | null` (counts and times only). The card (`kvk-debrief-card.tsx`) is unchanged and shows none of it.
 - `app/(private)/w/[slug]/insights/debrief/page.tsx`: under each thanked member's kills, "Fighting in the mud at N of M readings · Not seen K", or "Fighting in the mud: no data". A new card "Fighting in the mud" after Thanks: what the count means, then one row per reading, "12:00 ST · 3 in the mud · 7 with data". With no row at all in the war, one line says there is no data.
 - Copy: `lib/private/dictionary.insights-debrief.ts`, `debrief.mud.*` in EN, PT-BR and FR. "Fighting in the mud" stays in English in all three, as a game term. I wrote PT-BR and FR by hand; the workspace dictionaries do not go through the translate-copy skill, so no translate step needed telling.
+- Merge of origin/dev with PR #936 (note 2026-11-29): the debrief's Map section is gone (#936); the conflicts in `kvk-debrief.ts` and the debrief page kept #936's removal and this branch's Fighting in the mud. Reuse, one source: `config/kvk-map.ts` exports `CASTLE` (500, 500), `CASTLE_ZONE` builds on it, and #936's `CASTLE_DEFAULT` in `lib/private/kvk-map.ts` is now `CASTLE`. A castle point saved by a workspace (`workspaces.castle_x`, `castle_y`) still replaces it on the desk map.
 - Docs: D163 amendment 2026-11-29 (the owner's decision, the rule, the source, desk only, never sorted or scored, privacy). `docs/GLOSSARY.md`: "fighting in the mud".
 - Tests: `lib/private/kvk-mud.test.ts` (6 tests: distance at D and D+1 on both axes and the larger-of rule, each turret alone and the castle, newest row per reading, no rows versus not seen, the war's start and end edges, and on PGlite: another server's row counts, another alliance's reads and a read made before the war do not, a row without a place is not seen). `lib/private/kvk-debrief.test.ts`: one privacy test (counts on the view, no blocked key, none of the invented coordinates anywhere in the view, nothing on the card), and the existing expectations take the new `mud` field.
 
@@ -33,7 +34,6 @@ Part of #1005 (phase 1, the officers' desk).
 - `pnpm check` on the final commit: in the orchestrator report.
 
 ## Open issues
-- PR #936 (desk KvK map) adds `CASTLE_DEFAULT = { x: 500, y: 500 }` in `lib/private/kvk-map.ts`. After both merge, it should come from `CASTLE_ZONE` in `config/kvk-map.ts` (Reuse, one source). PR #936 also changes `kvk-debrief.ts`, its test and the debrief page; expect a small merge there.
 - Two history rows of one member with the same `observed_at` and different places (from two reads) are both kept; the first one read wins the reading. Not seen in data; not handled further.
 
 ## Next

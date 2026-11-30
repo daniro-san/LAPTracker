@@ -1,238 +1,422 @@
-// Insights → KvK's map (issue 791, D71 amendment 2026-11-27): where the own alliance's members were at the
-// newest KvK's End read, each dot in one of 3 bands of kills gained, and, only once the officers typed a
-// castle point, how many members were near, mid-way and far from it with the kills they gained. Officers
-// only, behind requireWorkspace, for the workspace's own alliance. Each dot carries its member's name, and
-// each distance band names its members (D163). Places and names never go to logs, analytics or AI. Nothing
-// here says why a member gained kills: the End read shows where a member was then, not where they fought.
-// Each member also carries their newest Raid Shield reading before that KvK (issue 817): the night and morning
-// reads of its raid, with the map scan's time as "as of". No reading is "unknown", never "unshielded" (D75).
-// For the zoom levels and the detail sheet (issue 817 part 2): each member's uid (the member card's link),
-// kills gained, ring and might and last seen from the newest daily update; the other tracked alliances as
-// clusters (tag, members, centre only) from the daily rosters of that KvK's day (D163 amendment 2026-11-28).
+// Insights → KvK's map (issues 791, 817; D163): the own alliance's members at their last known places, at any
+// stored reading of a KvK, running or past. Officers only, behind requireWorkspace, for the workspace's own
+// alliance, from data already stored (0 upstream calls). A place is the last one the tracker returned: it can
+// be hours old, can repeat and may be on another server, so nothing here says where a member was at a reading,
+// where a kill happened or who fought, and nothing counts, filters, ranks or labels by distance (D163
+// amendment 2026-11-28f). Places come from the event's own rows only, never a daily read. Every member's
+// place is sent, and one member's timeline only when asked (`kvkTimeline`). Kills bands use one median for
+// every reading of the event, and there are none at Start. A reading's time is the tracker's
+// own for this alliance (`readAt`), never our call's and never a place's. Surely before the war's start
+// (`raidOf`, `shieldNoteOf`), a shield is the stored read with the newest map scan at or before it, with
+// that scan's time; from the war's start
+// on there are none at all (D137). No reading is never "unshielded" (D75). Might and last seen come from the newest daily update, the other tracked alliances
+// (tag, members, centre only) from the daily rosters of that KvK's day, at the newest reading only. Places
+// and names never go to logs, analytics or AI.
 import { z } from "zod";
 
+import { CASTLE } from "../../config/kvk-map";
 import { dayIn } from "../calendar-time";
+import { FRESH_MAX_AGE_MS } from "../collector-rows";
 import type { Db } from "../db";
+import { nextReading } from "../live";
 import { recordFailure } from "../repo/auth-attempts";
-import { mapClusters, type MapCluster } from "../repo/map-clusters";
-import { shieldReadings, shieldSettingsOf } from "../repo/shield-checks";
 import {
-  endOfDayReads,
-  eventEndPlaces,
-  type EventEndPlaces,
-  type RosterMember,
-} from "../repo/workspace-rosters";
+  allianceEvents,
+  eventReadings,
+  memberReadings,
+  readingTimes,
+  type AllianceEvent,
+  type EventReading,
+  type ReadingTime,
+} from "../repo/event-readings";
+import { mapClusters, type MapCluster } from "../repo/map-clusters";
+import { shieldScans, shieldSettingsOf, type ShieldScan } from "../repo/shield-checks";
+import { endOfDayReads, type RosterMember } from "../repo/workspace-rosters";
 import { castleOf, saveCastle, type CastlePoint } from "../repo/workspaces";
 import { isKvkDay } from "../schedule";
-import {
-  passWindows,
-  raidOf,
-  suggestionOf,
-  timesOf,
-  type ShieldReading,
-  type ShieldSuggestion,
-} from "../shield-check";
+import { passWindows, raidOf, timesOf, type ShieldSuggestion } from "../shield-check";
 import type { WorkspaceAccess } from "./access";
-import { KVK_EVENTS } from "./insights-kvk";
+import {
+  readingsOf,
+  stepsOf,
+  throughOf,
+  versionOf,
+  type KvkReadings,
+  type KvkStep,
+  type KvkThrough,
+  type ThroughMember,
+  type Unplaced,
+} from "./kvk-map-through";
 
-/** The highest map square a castle point may name; the reads hold places from 0 to 999. */
-export const MAP_MAX = 999;
+/** The map's grid, and the castle's point on it when the workspace saved none (D163 amendment 2026-11-28f). */
+const GRID = { min: 1, max: 1000 } as const;
+const CASTLE_DEFAULT: CastlePoint = CASTLE;
 
-/** The map shows the newest KvK of about the KvK card's month (KVK_EVENTS Saturdays). */
-const SINCE_MS = KVK_EVENTS * 7 * 86_400_000;
+/** The window both limits below count in. */
+const WINDOW_MS = 15 * 60_000;
 
-/** "none": no kills gained; "fewer": up to the gainers' median; "more": above it. */
+/** One tick: a late End may still come this long after its window, and is looked for this often. */
+const TICK_EVERY_MS = 15 * 60_000;
+
+/** "none": no kills gained; "fewer": up to the event's median of the gainers; "more": above it. */
 export type KillBand = "none" | "fewer" | "more";
 
-export type Ring = "near" | "mid" | "far";
-
-export interface KvkMapDot {
-  /** For the member card's link only. */
+export interface KvkMapMember {
+  /** For the member card's link and the timeline only. */
   uid: number;
   name: string;
-  x: number;
-  y: number;
-  /** Null when the kills are not known on one side (not in the Start read, or no kills sent). */
-  band: KillBand | null;
-  /** The newest Raid Shield reading before that KvK: seen, not seen, or no reading (D75). */
-  shield: ShieldSuggestion;
-  /** That reading's map scan (or read) time; null with no reading. */
-  shieldAt: Date | null;
-  /** Kills gained in the KvK; null when not known. */
+  /** Kills gained since Start and since the member's previous reading; null when not known. */
   gain: number | null;
-  /** The distance band that counts the member; null without one (no castle point, kills not known). */
-  ring: Ring | null;
+  sincePrev: number | null;
+  /** Null when the kills are not known. */
+  band: KillBand | null;
+  /** What the newest map scan at or before this reading says; "unknown" with none (D75). */
+  shield: ShieldSuggestion;
+  /** When that scan saw it, never the place's time; null with none. */
+  scanAt: Date | null;
   /** Might and last seen in game from the newest daily update; null when it sent none. */
   might: number | null;
   lastSeen: Date | null;
 }
 
-/** A third of the members with known kills, by distance from the castle point (map squares). */
-export interface DistanceBand {
-  band: Ring;
-  from: number;
-  to: number;
-  members: number;
-  kills: number;
-  /** The band's members, in name order (D163). */
-  names: string[];
+export type KvkMapDot = KvkMapMember & { x: number; y: number };
+export type KvkMapAbsent = KvkMapMember & { why: Unplaced };
+
+/** The event shown: `live` until its End ran or is no longer waited for. */
+export interface ShownKvk {
+  id: number;
+  at: Date;
+  live: boolean;
 }
 
-export interface KvkMap {
-  at: Date;
-  endAt: Date;
-  /** In name order, so the readout's steps walk the members by name. */
+export interface KvkMap extends Omit<KvkThrough, "members"> {
+  event: ShownKvk;
+  /** The members with a place at this reading, then those without, each in name order. */
   dots: KvkMapDot[];
-  /** The gainers' median kills gained: "fewer" is up to it, "more" above it; null with no gainer. */
-  median: number | null;
-  /** Members of the End read with no place in it. */
-  unplaced: number;
-  castle: CastlePoint | null;
-  /** Near, mid, far; null without a castle point or with fewer than 3 members whose kills are known. */
-  bands: DistanceBand[] | null;
-  /** The newest map scan among the members' shield readings ("as of"); null with no reading. */
-  shieldAt: Date | null;
+  absent: KvkMapAbsent[];
+  /** The reading is surely from before the war's start: shields are shown. Else nothing about them is. */
+  shields: boolean;
+  /** Why shields are not shown; null when they are, or when the reading has no usable row. */
+  shieldNote: ShieldNote | null;
+  /** Not at Start, and someone gained kills by this reading: bands and kills are drawn. */
+  hasGains: boolean;
+  /** A finished KvK with no End reading of this alliance. */
+  noEnd: boolean;
+  /** The point the officers saved, else the grid's default. */
+  castle: CastlePoint & { saved: boolean };
   /** The other tracked alliances (tag, members, centre), and their rosters' newest time. */
   clusters: MapCluster[];
   clustersAt: Date | null;
+  /** While the KvK runs: when the page looks for a new reading, from when it was rendered. */
+  refresh: { at: Date; renderedAt: Date } | null;
 }
 
-const byName = (a: string, b: string) => a.localeCompare(b);
+/** "after": the war has started. "unsure": it may have, since the reading's time is not exact or not known. */
+export type ShieldNote = "after" | "unsure";
 
-const gainOf = (p: { before: number | null; after: number | null }) =>
-  p.before === null || p.after === null ? null : Math.max(0, p.after - p.before);
-
-/** Near, mid and far thirds of `known` by distance from `castle`, each with its range and kills. */
-function bandsOf(
-  known: { uid: number; name: string; x: number; y: number; gain: number }[],
-  castle: CastlePoint,
-): (DistanceBand & { uids: number[] })[] | null {
-  if (known.length < 3) return null;
-  const far = known
-    .map((p) => ({
-      d: Math.hypot(p.x - castle.x, p.y - castle.y),
-      gain: p.gain,
-      name: p.name,
-      uid: p.uid,
-    }))
-    .sort((a, b) => a.d - b.d);
-  const cuts = [0, Math.round(far.length / 3), Math.round((far.length * 2) / 3), far.length];
-  return (["near", "mid", "far"] as const).map((band, i) => {
-    const part = far.slice(cuts[i], cuts[i + 1]);
-    return {
-      band,
-      from: Math.round(part[0]?.d ?? 0),
-      to: Math.round(part.at(-1)?.d ?? 0),
-      members: part.length,
-      kills: part.reduce((a, p) => a + p.gain, 0),
-      names: part.map((p) => p.name).sort(byName),
-      uids: part.map((p) => p.uid),
-    };
-  });
+/** What changes when a reading is stored, with no member: for the open map's own check. */
+export interface KvkMapList extends KvkReadings, Pick<KvkMap, "event" | "refresh"> {
+  events: ShownKvk[];
 }
 
-/** What the map adds beside the End read: the newest daily update's members and the other alliances. */
+/** The KvKs the map can open, newest first, and the one it shows. */
+export interface KvkMapView {
+  events: ShownKvk[];
+  /** False when the address names an event that is not one of `events`: nothing is shown in its place. */
+  found: boolean;
+  map: KvkMap | null;
+  /** The KvK's readings when the address names one it does not have; no map is shown in its place. */
+  missing: KvkMapList | null;
+}
+
+/** What the map adds beside the event's readings. */
 export interface KvkMapMore {
+  castle?: CastlePoint | null;
+  /** The scans at this reading; null from the war's start on. */
+  scans?: ShieldScan[] | null;
+  shieldNote?: ShieldNote | null;
   roster?: Pick<RosterMember, "uid" | "power" | "lastOnlineAt">[];
   clusters?: MapCluster[];
   clustersAt?: Date | null;
 }
 
-/** The map of one End read: dots in kill bands with their shield, and near/mid/far only with a castle point. */
-export function kvkMapOf(
-  end: EventEndPlaces,
-  castle: CastlePoint | null,
-  readings: (ShieldReading & { uid: number })[] = [],
-  more: KvkMapMore = {},
-): KvkMap {
-  const read = new Map(readings.map((r) => [r.uid, r]));
-  const roster = new Map((more.roster ?? []).map((m) => [m.uid, m]));
-  const gains = end.places
-    .map((p) => ({ uid: p.uid, name: p.name, x: p.x, y: p.y, gain: gainOf(p) }))
-    .sort((a, b) => byName(a.name, b.name));
-  const up = gains.flatMap((p) => (p.gain !== null && p.gain > 0 ? [p.gain] : []));
-  up.sort((a, b) => a - b);
-  const median = up.length > 0 ? (up[Math.floor((up.length - 1) / 2)] as number) : null;
-  const band = (gain: number | null): KillBand | null =>
-    gain === null
-      ? null
-      : gain === 0
-        ? "none"
-        : median !== null && gain > median
-          ? "more"
-          : "fewer";
-  const scans = end.places.flatMap((p) => {
-    const r = read.get(p.uid);
-    return r && r.shielding !== null ? [(r.mapAt ?? r.readAt).getTime()] : [];
-  });
-  const known = gains.flatMap((p) => (p.gain === null ? [] : [{ ...p, gain: p.gain }]));
-  const banded = castle ? bandsOf(known, castle) : null;
-  const ring = new Map(banded?.flatMap((b) => b.uids.map((uid) => [uid, b.band] as const)));
-  return {
-    at: end.at,
-    endAt: end.endAt,
-    dots: gains.map((p) => {
-      const r = read.get(p.uid);
-      const m = roster.get(p.uid);
-      return {
-        uid: p.uid,
-        name: p.name,
-        x: p.x,
-        y: p.y,
-        band: band(p.gain),
-        shield: suggestionOf(r ?? null),
-        shieldAt: r && r.shielding !== null ? (r.mapAt ?? r.readAt) : null,
-        gain: p.gain,
-        ring: ring.get(p.uid) ?? null,
-        might: m?.power ?? null,
-        lastSeen: m?.lastOnlineAt ?? null,
-      };
-    }),
-    median,
-    unplaced: end.unplaced,
-    castle,
-    bands: banded?.map(({ uids: _, ...b }) => b) ?? null,
-    shieldAt: scans.length > 0 ? new Date(Math.max(...scans)) : null,
-    clusters: more.clusters ?? [],
-    clustersAt: more.clustersAt ?? null,
-  };
+function bandOf(gain: number | null, median: number | null): KillBand | null {
+  if (gain === null) return null;
+  if (gain === 0) return "none";
+  return median !== null && gain > median ? "more" : "fewer";
 }
 
 /**
- * The workspace's own alliance's map as of `now`; null with no KvK End read in the last month. The shields
- * are each member's newest reading from that KvK's raid: Friday's night read to KvK's start (`zone` is ST).
+ * Whether a reading's shields may show (D163 amendment 2026-11-28f: before the war only). The tracker's time
+ * is up to 20 minutes before our call, which is made by the end of the run: both must be before the war.
  */
-export async function kvkMapView(
+export function shieldNoteOf(r: ReadingTime, war: Date): ShieldNote | "shown" | null {
+  const start = war.getTime();
+  const read = r.readAt?.getTime() ?? null;
+  // A sample is never called before its slot. A Start or an End can be run early by hand (D163 28e).
+  const from = Math.max(r.kind === "sample" ? r.dueAt.getTime() : 0, read ?? 0);
+  if (from >= start) return "after";
+  if (!r.usable) return null;
+  if (read === null) return "unsure";
+  const ended = r.runEndedAt?.getTime() ?? Infinity;
+  const calledBy = Math.max(read, Math.min(ended, read + FRESH_MAX_AGE_MS));
+  return calledBy < start ? "shown" : "unsure";
+}
+
+/** Adds a member's band, shield scan and daily update figures. */
+function memberWith(median: number | null, more: KvkMapMore) {
+  const scans = new Map((more.scans ?? []).map((r) => [r.uid, r]));
+  const roster = new Map((more.roster ?? []).map((m) => [m.uid, m]));
+  const shieldOf = (scan: ShieldScan | undefined): ShieldSuggestion =>
+    !scan ? "unknown" : scan.shielding === 1 ? "on" : "not_seen";
+  return ({ uid, name, gain, sincePrev }: ThroughMember): KvkMapMember => ({
+    uid,
+    name,
+    gain,
+    sincePrev,
+    band: bandOf(gain, median),
+    shield: shieldOf(scans.get(uid)),
+    scanAt: scans.get(uid)?.scanAt ?? null,
+    might: roster.get(uid)?.power ?? null,
+    lastSeen: roster.get(uid)?.lastOnlineAt ?? null,
+  });
+}
+
+/** The map of one event at the reading `through` chose. */
+export function kvkMapOf(
+  event: ShownKvk,
+  { members, ...through }: KvkThrough,
+  more: KvkMapMore = {},
+): KvkMap {
+  const { readings, chosen } = through;
+  const memberOf = memberWith(through.median, more);
+  const { clusters = [], clustersAt = null } = chosen === readings.length - 1 ? more : {};
+  return {
+    ...through,
+    event,
+    dots: members.flatMap((m) =>
+      typeof m.place === "string" ? [] : [{ ...memberOf(m), ...m.place }],
+    ),
+    absent: members.flatMap((m) =>
+      typeof m.place === "string" ? [{ ...memberOf(m), why: m.place }] : [],
+    ),
+    shields: Array.isArray(more.scans),
+    shieldNote: more.shieldNote ?? null,
+    hasGains:
+      readings[chosen]?.kind !== "start" && members.some((m) => m.gain !== null && m.gain > 0),
+    noEnd: !event.live && readings.at(-1)?.kind !== "end",
+    castle: more.castle ? { ...more.castle, saved: true } : { ...CASTLE_DEFAULT, saved: false },
+    clusters,
+    clustersAt,
+    refresh: null,
+  };
+}
+
+/** The schedule facts the map needs: ST, how long a late End is waited for (SNAPSHOT_WINDOW_MIN and one
+ * tick, as `homeEvent`) and the minutes between samples (SAMPLE_EVERY_MIN). */
+export interface KvkMapConfig {
+  zone: string;
+  windowMin: number;
+  everyMin: number;
+}
+
+/** A KvK: never an Origin of Chaos (#877, as #806). Its first one, 2026-11-07, is before the cycle
+ * `isKvkDay` knows, so only its name tells it. */
+const isKvk = (e: AllianceEvent, zone: string) =>
+  isKvkDay(dayIn(zone, e.at.getTime())) && !/origin of chaos/i.test(e.name);
+
+/** The own alliance's KvKs, newest first, each with whether it is still running at `now`. */
+async function kvksOf(
   db: Db,
   access: WorkspaceAccess,
   now: Date,
+  { zone, windowMin }: Pick<KvkMapConfig, "zone" | "windowMin">,
+) {
+  const waitMs = windowMin * 60_000 + TICK_EVERY_MS;
+  const all = await allianceEvents(db, access.unionId);
+  return all
+    .filter((e) => isKvk(e, zone))
+    .map(({ id, at, afterAt, endRan }) => ({
+      id,
+      at,
+      afterAt,
+      live: !endRan && now.getTime() < afterAt.getTime() + waitMs,
+    }));
+}
+
+type Kvk = Awaited<ReturnType<typeof kvksOf>>[number];
+
+/** One KvK's map at the reading `key` names; null when it does not have it. The shields come from the
+ * stored reads made from Friday's night window until the war starts. */
+async function mapOfKvk(
+  db: Db,
+  access: WorkspaceAccess,
+  { id, at, live }: Kvk,
+  readings: EventReading[],
+  key: string | null,
   zone: string,
 ): Promise<KvkMap | null> {
-  const [end, castle, settings] = await Promise.all([
-    // KvKs only: never an Origin of Chaos (#877, as #806).
-    eventEndPlaces(db, access.unionId, new Date(now.getTime() - SINCE_MS), (at) =>
-      isKvkDay(dayIn(zone, at.getTime())),
-    ),
+  const through = throughOf(readings, key);
+  const shown = through?.readings[through.chosen];
+  if (!through || !shown) return null;
+  const day = dayIn(zone, at.getTime());
+  const { friday, kvk: war } = raidOf(day, { SERVER_TZ: zone });
+  const note = shieldNoteOf(shown, war);
+  const scansAt = async (readAt: Date) => {
+    const times = timesOf(await shieldSettingsOf(db, access.workspaceId));
+    const { from } = passWindows(friday, { SERVER_TZ: zone }, times).night;
+    return shieldScans(db, access.unionId, { from, to: war }, readAt);
+  };
+  const [castle, scans, [newest], others] = await Promise.all([
     castleOf(db, access.workspaceId),
-    shieldSettingsOf(db, access.workspaceId),
-  ]);
-  if (!end) return null;
-  const day = dayIn(zone, end.at.getTime());
-  const raid = raidOf(day, { SERVER_TZ: zone });
-  const from = passWindows(raid.friday, { SERVER_TZ: zone }, timesOf(settings)).night.from;
-  const [readings, [newest], others] = await Promise.all([
-    shieldReadings(db, access.unionId, from, raid.kvk),
+    note === "shown" && shown.readAt ? scansAt(shown.readAt) : null,
     endOfDayReads(db, access.unionId, 1),
     mapClusters(db, access.unionId, day),
   ]);
-  return kvkMapOf(end, castle, readings, {
+  return kvkMapOf({ id, at, live }, through, {
+    castle,
+    scans,
+    shieldNote: note === "shown" ? null : note,
     roster: newest?.members ?? [],
     clusters: others.clusters,
     clustersAt: others.at,
   });
 }
 
-const square = z.number().int().min(0).max(MAP_MAX);
+/** What the address asks for; a reading with no KvK beside it is not used: it could be another KvK's. */
+export interface KvkAsked {
+  event: number | null;
+  reading: string | null;
+}
+
+/** The address's KvK and reading, as `levelsOf` reads them. */
+export const askedOf = (levels: { mapEvent: string | null; reading: string | null }): KvkAsked => ({
+  event: levels.mapEvent === null ? null : Number(levels.mapEvent),
+  reading: levels.reading,
+});
+
+const keyOf = (asked: KvkAsked) => (asked.event === null ? null : asked.reading);
+
+/** While the KvK runs: when the next reading is due (by its slot), or the next tick. */
+function refreshOf(
+  { live, afterAt }: Kvk,
+  { readings }: KvkReadings,
+  now: Date,
+  everyMin: number,
+): KvkMap["refresh"] {
+  const last = readings.at(-1);
+  if (!live || !last) return null;
+  const next = nextReading(now, everyMin, afterAt, last.dueAt);
+  const at = next?.refreshAt ?? new Date(now.getTime() + TICK_EVERY_MS);
+  return { at, renderedAt: now };
+}
+
+/** The KvKs, and the one asked for: an id the list does not hold is none, never another one. */
+async function askedKvk(
+  db: Db,
+  access: WorkspaceAccess,
+  now: Date,
+  cfg: KvkMapConfig,
+  asked: KvkAsked,
+) {
+  const kvks = await kvksOf(db, access, now, cfg);
+  const events = kvks.map(({ id, at, live }) => ({ id, at, live }));
+  return { events, kvk: asked.event === null ? kvks[0] : kvks.find((e) => e.id === asked.event) };
+}
+
+/**
+ * The own alliance's map as of `now`: the KvK `asked.event` names (an id the list does not hold shows
+ * nothing), else the newest, at the reading `asked.reading` names (one it does not have shows no map), else
+ * its newest (its End once stored).
+ */
+export async function kvkMapView(
+  db: Db,
+  access: WorkspaceAccess,
+  now: Date,
+  cfg: KvkMapConfig,
+  asked: KvkAsked = { event: null, reading: null },
+): Promise<KvkMapView> {
+  const { events, kvk } = await askedKvk(db, access, now, cfg, asked);
+  if (!kvk) return { events, found: asked.event === null, map: null, missing: null };
+  const stored = await eventReadings(db, access.unionId, kvk.id);
+  const list = listOf(events, kvk, stored, now, cfg, asked);
+  if (list && !list.found) return { events, found: true, map: null, missing: list };
+  const map = list && (await mapOfKvk(db, access, kvk, stored, keyOf(asked), cfg.zone));
+  return { events, found: true, map: map && { ...map, refresh: list.refresh }, missing: null };
+}
+
+/** One KvK's readings with no member; null with none. */
+function listOf(
+  events: ShownKvk[],
+  kvk: Kvk,
+  stored: ReadingTime[],
+  now: Date,
+  { everyMin }: KvkMapConfig,
+  asked: KvkAsked,
+): KvkMapList | null {
+  const shown = readingsOf(stored, keyOf(asked));
+  if (!shown) return null;
+  const event = { id: kvk.id, at: kvk.at, live: kvk.live };
+  return { events, event, ...shown, refresh: refreshOf(kvk, shown, now, everyMin) };
+}
+
+/** The same KvK and readings with no member (two small statements); null when there is nothing to show. */
+export async function kvkMapList(
+  db: Db,
+  access: WorkspaceAccess,
+  now: Date,
+  cfg: KvkMapConfig,
+  asked: KvkAsked,
+): Promise<KvkMapList | null> {
+  const { events, kvk } = await askedKvk(db, access, now, cfg, asked);
+  if (!kvk) return null;
+  const stored = await readingTimes(db, access.unionId, kvk.id);
+  return listOf(events, kvk, stored, now, cfg, asked);
+}
+
+/** At most this many timelines per 15 minutes: an officer tapping through every member twice, and several
+ * such officers in one workspace. */
+const TIMELINES = { user: 200, workspace: 600 };
+
+/** Counts one timeline, before it is read, so failed ones count too. One past the officer's own limit does
+ * not count against the workspace: nobody can use up the others' by trying again. */
+export async function timelineAllowed(
+  db: Db,
+  access: WorkspaceAccess,
+  now: Date,
+): Promise<boolean> {
+  const count = (who: string) => recordFailure(db, `kvk-timeline:${who}`, WINDOW_MS, now);
+  if ((await count(`user:${access.user.id}`)) > TIMELINES.user) return false;
+  return (await count(`ws:${access.workspaceId}`)) <= TIMELINES.workspace;
+}
+
+/** What the timeline route takes: one of the map's KvKs, one member, and the version of the readings the
+ * open map has (`versionOf`). */
+export const timelineInput = z
+  .object({
+    event: z.number().int().positive(),
+    uid: z.number().int().positive(),
+    version: z.string().max(100),
+  })
+  .strict();
+
+/** One own member's steps through one of the alliance's KvKs; null when either is not one of them, and
+ * "changed" when the stored readings are no longer the ones the open map has. */
+export async function kvkTimeline(
+  db: Db,
+  access: WorkspaceAccess,
+  now: Date,
+  cfg: Pick<KvkMapConfig, "zone" | "windowMin">,
+  { event, uid, version }: z.infer<typeof timelineInput>,
+): Promise<KvkStep[] | "changed" | null> {
+  const kvks = await kvksOf(db, access, now, cfg);
+  if (!kvks.some((e) => e.id === event)) return null;
+  const stored = await memberReadings(db, access.unionId, event, uid);
+  if (versionOf(readingsOf(stored, null)?.readings ?? []) !== version) return "changed";
+  return stepsOf(stored, uid);
+}
+
+const square = z.number().int().min(GRID.min).max(GRID.max);
 
 /** The castle point an officer saves, or both null to clear it. */
 export const castleInput = z.union([
@@ -243,7 +427,6 @@ export type CastleInput = z.infer<typeof castleInput>;
 
 /** At most this many saves per 15 minutes per workspace: far above a person typing a point. */
 const SAVES = 30;
-const WINDOW_MS = 15 * 60_000;
 
 export async function saveCastlePoint(
   db: Db,

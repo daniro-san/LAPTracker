@@ -1,10 +1,9 @@
 // Insights → KvK → Debrief (issue 872): the post-war meeting on one screen, from data already stored (0
 // upstream calls). Officers only, behind requireWorkspace, for the workspace's own alliance (D71). The KvK is
-// the one the KvK map shows (the newest public scheduled event of the last 4 weeks with a fresh Start and End);
+// the newest public scheduled event of the last 4 weeks with a fresh Start and End;
 // an Origin of Chaos week has no debrief (#806). Thanks: the kills gained per member as the KvK recap counts
 // them (D159 post 5, `recapKills` and `killsTurnout`), only members who gained kills, in name order. Roll call:
-// the ✓ marks of that KvK's Raid prep (D103, D137), in name order. Map: kills gained by distance band, counts
-// only. Recovery: Insights' KvK cost and recovery for that KvK. Opponent: the matchup's Start to End (D152),
+// the ✓ marks of that KvK's Raid prep (D103, D137), in name order. Recovery: Insights' KvK cost and recovery for that KvK. Opponent: the matchup's Start to End (D152),
 // sums only, while the `kvk-matchup` flag is on. Nobody is ranked and nobody who gained nothing is named (D75).
 // Fighting in the mud (issue 1005, D163 amendment 2026-11-29): counts only, beside each thanked member's kills
 // and per reading for the alliance; never on the card.
@@ -17,23 +16,21 @@ import { recordFailure } from "../repo/auth-attempts";
 import { callsOfWeeks, newestMarks, type MarkRow } from "../repo/roll-call";
 import {
   endOfDayReads,
-  eventEndPlaces,
+  newestEndedEvent,
   recapKills,
   scheduledEventMight,
   type RecapMember,
   type RosterRead,
 } from "../repo/workspace-rosters";
-import { castleOf } from "../repo/workspaces";
 import { isKvkDay, type ScheduleConfig } from "../schedule";
 import { raidOf } from "../shield-check";
 import type { WorkspaceAccess } from "./access";
 import { dayIn, mondayOf } from "./calendar-time";
 import { KVK_EVENTS, kvkOf, type KvkEvent } from "./insights-kvk";
-import { kvkMapOf, type Ring } from "./kvk-map";
 import { kvkMudView, type MudLine } from "./kvk-mud";
 import { raidOpponentView, type RaidOpponentView } from "./raid-opponent";
 
-/** The KvK map's month: the debrief is for the KvK it shows. */
+/** The debrief is for a KvK of about the KvK card's month. */
 const SINCE_MS = KVK_EVENTS * 7 * 86_400_000;
 /** Daily updates read: from the day before that KvK to today, at most the month and a day or two. */
 const READS = KVK_EVENTS * 7 + 2;
@@ -49,9 +46,6 @@ export interface KvkDebrief {
   gained: number;
   /** That KvK's Raid prep ✓ marks by name, in name order; null with no Raid prep that week. */
   rollCall: { shield: string[]; wall: string[] } | null;
-  /** Near, mid and far: members and kills gained only; null without a castle point or with too few. */
-  bands: { band: Ring; members: number; kills: number }[] | null;
-  castle: boolean;
   /** Insights' cost and recovery of that KvK, without its per-member lists; null before a daily update. */
   recovery: KvkEvent | null;
   /** The matchup's Start to End, each side's sums; null with no opponent, before the End, or flag off. */
@@ -169,32 +163,28 @@ export async function kvkDebriefView(
   { cfg, matchup }: { cfg: ScheduleConfig; matchup: boolean },
 ): Promise<KvkDebrief | null> {
   const zone = cfg.SERVER_TZ;
-  const end = await eventEndPlaces(db, access.unionId, new Date(now.getTime() - SINCE_MS));
-  if (!end) return null;
-  const day = dayIn(zone, end.at.getTime());
+  const at = await newestEndedEvent(db, access.unionId, new Date(now.getTime() - SINCE_MS));
+  if (!at) return null;
+  const day = dayIn(zone, at.getTime());
   if (!isKvkDay(day)) return null;
-  const [castle, recap, events, reads, prep] = await Promise.all([
-    castleOf(db, access.workspaceId),
-    recapKills(db, access.unionId, end.at, new Date(end.at.getTime() + 1)),
-    scheduledEventMight(db, access.unionId, end.at),
+  const [recap, events, reads, prep] = await Promise.all([
+    recapKills(db, access.unionId, at, new Date(at.getTime() + 1)),
+    scheduledEventMight(db, access.unionId, at),
     endOfDayReads(db, access.unionId, READS),
     prepOf(db, access, day, zone),
   ]);
-  const event = events.find((e) => e.at.getTime() === end.at.getTime());
+  const event = events.find((e) => e.at.getTime() === at.getTime());
   const opponent = opponentOf(matchup && event ? await eventMatchup(db, event.id) : null);
   const raid = opponent ? null : raidResultOf(await raidOpponentView(db, access, day, cfg, now));
   const names = namesOf(reads, recap);
   const mud = event ? await mudOf(db, access, event.id, recap) : null;
   const thanks = thanksOf(recap);
-  const bands = kvkMapOf(end, castle).bands;
   const recovery = kvkOf(events, reads, zone, new Set(), now).events.find((e) => e.day === day);
   return {
     day,
     ...thanks,
     thanks: thanks.thanks.map((p) => ({ ...p, mud: mud?.members.get(p.uid) ?? null })),
     rollCall: prep && { shield: ticked(prep.shield, names), wall: ticked(prep.wall, names) },
-    bands: bands && bands.map(({ band, members, kills }) => ({ band, members, kills })),
-    castle: castle !== null,
     recovery: recovery ? { ...recovery, people: [], help: [] } : null,
     opponent,
     raid,

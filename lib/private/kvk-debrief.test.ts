@@ -1,13 +1,14 @@
 // Insights → KvK → Debrief (issue 872): each section from seeded data, no member who gained nothing named,
 // no debrief in an Origin of Chaos week, a card with no blocked roster key, and the own alliance only.
 // Against a real Postgres (PGlite). Invented names and places only.
+import { and, eq, inArray } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { TEST_ENV } from "../app-context.test-helpers";
 import type { Db } from "../db";
 import { openTestDb, truncateAll } from "../db.test-helpers";
 import { findBlockedKeys } from "../queries/blocked-keys";
-import { saveCastle } from "../repo/workspaces";
+import { newestEndedEvent } from "../repo/workspace-rosters";
 import {
   allianceSnapshots,
   dailyRosters,
@@ -124,8 +125,6 @@ describe("kvkDebriefView", () => {
         })),
       );
     }
-    await saveCastle(db, ids.ours, { x: 100, y: 100 });
-    await saveCastle(db, ids.theirs, { x: 999, y: 999 });
   });
 
   /** A public scheduled event at `at` with a Start and an End for both alliances. */
@@ -176,7 +175,7 @@ describe("kvkDebriefView", () => {
     }
   }
 
-  it("builds Thanks, Roll call, Map and Recovery from the stored KvK; no opponent with none set", async () => {
+  it("builds Thanks, Roll call and Recovery from the stored KvK; no opponent with none set", async () => {
     const d = await kvkDebriefView(db, access(), NOW, { cfg: CFG, matchup: true });
     expect(d?.day).toBe("2026-11-21");
     expect(d?.thanks).toEqual([
@@ -185,11 +184,6 @@ describe("kvkDebriefView", () => {
     ]);
     expect([d?.counted, d?.gained]).toEqual([3, 40]);
     expect(d?.rollCall).toEqual({ shield: ["Invented 1"], wall: ["Invented 3"] });
-    expect(d?.bands).toEqual([
-      { band: "near", members: 1, kills: 30 },
-      { band: "mid", members: 1, kills: 0 },
-      { band: "far", members: 1, kills: 10 },
-    ]);
     expect(d?.recovery).toMatchObject({
       day: "2026-11-21",
       before: 3000,
@@ -308,7 +302,7 @@ describe("kvkDebriefView", () => {
       them: { kills: 20, might: -200, members: 1 },
     });
     const card = debriefCard(d, { t: WORKSPACE_DICTIONARIES.en, language: "en" });
-    expect(card.sections[4]).toEqual({
+    expect(card.sections[3]).toEqual({
       head: "Opponent",
       lines: ["Raid opponent RIV (S328), Start to End of the raid:"],
       rows: [
@@ -328,13 +322,47 @@ describe("kvkDebriefView", () => {
     ).toBeNull();
   });
 
-  it("reads only the own alliance: its members, its Raid prep marks and its castle point", async () => {
+  it("keeps the KvK of its rules: a newer event that breaks one never takes its place", async () => {
+    const newer = new Date(AT.getTime() + 24 * 3_600_000);
+    const latest = async () => {
+      const rows = await db.select({ id: events.id, at: events.eventAtUtc }).from(events);
+      return rows.find((r) => r.at.getTime() === newer.getTime())?.id ?? 0;
+    };
+    const chosen = () => newestEndedEvent(db, OURS, new Date(AT.getTime() - 3_600_000));
+    expect(await chosen()).toEqual(AT);
+    await event(newer);
+    expect(await chosen()).toEqual(newer);
+    const id = await latest();
+    for (const broken of [{ manual: true }, { isTest: true }, { visibility: "admin" as const }]) {
+      await db.update(events).set(broken).where(eq(events.id, id));
+      expect(await chosen(), JSON.stringify(broken)).toEqual(AT);
+      await db
+        .update(events)
+        .set({ manual: false, isTest: false, visibility: "history" })
+        .where(eq(events.id, id));
+    }
+    const ends = db
+      .select({ id: snapshots.id })
+      .from(snapshots)
+      .where(and(eq(snapshots.eventId, id), eq(snapshots.phase, "after")));
+    for (const broken of [{ isFresh: false }, { error: "upstream 500" }]) {
+      const end = inArray(allianceSnapshots.snapshotId, ends);
+      await db.update(allianceSnapshots).set(broken).where(end);
+      expect(await chosen(), JSON.stringify(broken)).toEqual(AT);
+      await db.update(allianceSnapshots).set({ isFresh: true, error: null }).where(end);
+    }
+    expect(await chosen()).toEqual(newer);
+    // Its End is one between windows (D160), then it has none; and nothing is older than `since`.
+    await db.update(snapshots).set({ betweenWindows: true }).where(inArray(snapshots.id, ends));
+    expect(await chosen()).toEqual(AT);
+    expect(await newestEndedEvent(db, OURS, new Date(AT.getTime() + 1))).toBeNull();
+  });
+
+  it("reads only the own alliance: its members and its Raid prep marks", async () => {
     const d = await kvkDebriefView(db, access(), NOW, { cfg: CFG, matchup: true });
     expect(JSON.stringify(d)).not.toContain("Theirs");
     // Bravo's ✓ marks for uid 2 are not ours; ours has a ✗ for it and no wall mark.
     expect(d?.rollCall?.wall).toEqual(["Invented 3"]);
     expect(d?.rollCall?.shield).toEqual(["Invented 1"]);
-    // Our castle point (100, 100), not Bravo's: the nearest member is the one at (101, 101).
-    expect(d?.bands?.[0]).toEqual({ band: "near", members: 1, kills: 30 });
   });
 });

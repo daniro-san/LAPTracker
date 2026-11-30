@@ -2,9 +2,13 @@
 // Not player data. "Fighting in the mud" (D163 amendment 2026-11-29) counts a member whose city stands within
 // MUD_TILES of any of these points at a reading.
 
+/** The castle's point on the game's 1–1000 grid; the desk map's default when a workspace saved none (D163
+ * amendment 2026-11-28f). */
+export const CASTLE = { x: 500, y: 500 } as const;
+
 /** The castle and its four turrets, on the game's 1–1000 grid. */
 export const CASTLE_ZONE = [
-  { name: "castle", x: 500, y: 500 },
+  { name: "castle", ...CASTLE },
   { name: "south turret", x: 491, y: 491 },
   { name: "west turret", x: 491, y: 509 },
   { name: "north turret", x: 509, y: 509 },

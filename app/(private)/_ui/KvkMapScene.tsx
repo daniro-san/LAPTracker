@@ -1,288 +1,239 @@
 "use client";
 
-// The officers' KvK map's scene (issue 817 part 2): D68's small client part, with every number and word
-// computed on the server (kvk-map-view.ts holds the steps). Two zoom levels: the fit level shows everything,
-// the own members as small dots with near/mid/far counts round the castle point (or their count without
-// one) and each other tracked alliance as a muted "TAG · n" at its members' centre, never a name of theirs;
-// the city level shows each own member's house with its name, shield ring and (a layer chip) kills band.
-// Fit, +, −, Find and the chips are 44 px buttons; a drag pans the city level; nothing is hover-only. Only
-// the houses inside the visible box are drawn. A tap on a house or its name opens its sheet (and the
-// readout around the scene names it); Find does too. The plot is aria-hidden (the readout, the "Who"
-// lists and the sheet say the same) and, with the sheet, inside ph-no-capture.
-import { useReducer, useRef, type PointerEvent } from "react";
+// The officers' KvK map's scene (issue 817; D163 amendment 2026-11-28f): D68's small client part, with every
+// number and word computed on the server (kvk-map-view.ts holds the steps). The castle is drawn large as a
+// reference point, under everything, and takes no tap. Each member with a last known place is a house;
+// members too close together to tap apart are one house with their count, and a tap on it opens the list to
+// choose from. Fit centres on the castle; +, −, two fingers and Find go closer; a drag pans. A tap goes to
+// the house it is on, else to the label it is on, else to the one mark within reach. The note that says what
+// a place is stays beside the plot. No path, arrow or ring joins or measures places. The plot is aria-hidden
+// (the readout, the lists and the sheet say the same) and, with the sheet, inside ph-no-capture.
+// The drawing is KvkMapArt.tsx; this file is what moves and is tapped.
+import { useEffect, useReducer, useRef, type PointerEvent, type RefObject } from "react";
 
 import { useReadoutAt } from "@/app/_ui/charts/Readout";
-import {
-  CastleGlyph,
-  HouseGlyph,
-  NoReadingRing,
-  ShieldBubble,
-} from "@/lib/brand/components/MapGlyphs";
 import { fill } from "@/lib/words";
 
+import { HOUSE, RING } from "./kvk-map-art-size";
 import {
-  CASTLE,
-  HOUSE,
-  RING,
+  HIT,
   START,
   alongAxis,
   axisOf,
   edgesOf,
   frameIn,
+  groupOf,
   labelsOf,
-  passes,
+  linesOf,
+  markersOf,
+  placeOf,
   project,
   sceneStep,
-  visibleOf,
   type Axis,
-  type Box,
-  type Mark,
-  type Point,
+  type LabelBox,
+  type Marker,
   type SceneAction,
   type SceneData,
   type SceneDot,
   type SceneState,
-  type Shield,
 } from "./kvk-map-view";
-import { Chips, Controls, MemberSheet, type Props, type SceneWords } from "./KvkMapControls";
+import {
+  Castle,
+  Cluster,
+  CLUSTER_LABEL,
+  GROUND,
+  Group,
+  GroupCount,
+  House,
+  KillsMark,
+  LABEL,
+  Selected,
+} from "./KvkMapArt";
+import { Controls, Filters, ScenePick, type Props, type SceneWords } from "./KvkMapControls";
 
 export type { SceneWords };
 
-/** A house's tap target, in plot units: 15.5 of 100 is 45 px on the 293 px plot at 360 px, more when wider. */
-const HIT = 15.5;
 /** A drag starts past this many pixels; a shorter move is a tap. */
 const SLOP = 6;
-const HALO =
-  "[text-shadow:0_0_2px_var(--color-paper),0_0_2px_var(--color-paper),0_0_3px_var(--color-paper)]";
+/** What a tap on a mark does, read from the element: the readout's member, or a group to choose from. */
+const targetOf = (m: Marker) =>
+  m.members.length === 1 ? { "data-at": m.members[0] } : { "data-group": m.members.join(",") };
 
-/** The kills band's mark at a house's corner (the layer chip): plum and larger for more, hollow for none. */
-function BandMark({ band, cx, cy }: { band: Mark; cx: number; cy: number }) {
-  const [x, y] = [cx + HOUSE / 2, cy - HOUSE / 2];
-  if (band === "none")
-    return <circle cx={x} cy={y} r={1.3} className="fill-paper stroke-ink" strokeWidth={0.5} />;
-  if (band === "fewer") return <circle cx={x} cy={y} r={1.2} className="fill-ink/60" />;
-  if (band === "more") return <circle cx={x} cy={y} r={1.8} className="fill-plum" />;
-  return <circle cx={x} cy={y} r={0.8} className="fill-ink/30" />;
-}
+const seenShield = (d: SceneDot, data: SceneData, state: SceneState) =>
+  state.layers.shields && data.shields && d.shield === "on";
 
-/** A member's house at (cx, cy) with its shield ring: drawn when seen, dashed with no reading (D75). */
-export function Member({ shield, cx, cy }: { shield: Shield; cx: number; cy: number }) {
+/** One mark's drawing, inside its 45 px tap target. */
+function MarkGlyph(props: { mark: Marker; data: SceneData; state: SceneState; chosen: boolean }) {
+  const { mark, data, state, chosen } = props;
+  const p = { cx: mark.cx, cy: mark.cy };
+  const d = data.dots[mark.members[0] as number] as SceneDot;
+  const shield = seenShield(d, data, state);
   return (
-    <>
-      {shield === "on" && <ShieldBubble cx={cx} cy={cy} size={RING} className="text-plum" />}
-      {shield === "unknown" && (
-        <NoReadingRing cx={cx} cy={cy} size={RING} className="text-ink/60" />
+    <g {...targetOf(mark)} className="pointer-events-auto cursor-pointer">
+      {mark.members.length === 1 ? (
+        <g data-glyph={shield ? "shield" : "house"}>
+          <House shield={shield} {...p} />
+          {state.layers.kills && data.hasGains && <KillsMark band={d.band} {...p} />}
+        </g>
+      ) : (
+        <Group {...p} />
       )}
-      <HouseGlyph cx={cx} cy={cy} size={HOUSE} className="text-ink" />
-    </>
+      {chosen && (
+        <g data-selected="">
+          <Selected {...p} />
+        </g>
+      )}
+      <circle {...p} r={HIT / 2} className="fill-transparent" />
+    </g>
   );
 }
 
-/** A label in HTML over the plot (D68), centred on (cx, cy) in plot units, kept inside the plot. */
-function Tag({ at, className, children }: { at: Point; className: string; children: string }) {
-  const left = Math.min(92, Math.max(8, at.cx));
-  const top = Math.min(95, Math.max(2, at.cy));
+/** A label, its text held to the side of its box that faces its mark. A member's label is a tap target of
+ * its own (`at`); another alliance's is not. */
+function Label(props: { box: LabelBox; lines: string[]; at?: number; chosen?: boolean }) {
+  const { box, lines, at, chosen = false } = props;
+  const { x, y, w, h, ax, ay } = box;
+  const look =
+    at === undefined ? `pointer-events-none ${CLUSTER_LABEL}` : `cursor-pointer ${LABEL}`;
   return (
     <span
-      className={`absolute -translate-x-1/2 text-xs whitespace-nowrap ${HALO} ${className}`}
-      style={{ left: `${left}%`, top: `${top}%` }}
+      data-at={at}
+      data-label=""
+      className={`absolute w-max ${look} ${chosen ? "font-semibold" : ""}`}
+      style={{
+        left: `${x + ax * w}%`,
+        top: `${y + ay * h}%`,
+        maxWidth: `${w}%`,
+        transform: `translate(${-ax * 100}%, ${-ay * 100}%)`,
+        textAlign: ax === 0 ? "left" : ax === 1 ? "right" : "center",
+      }}
     >
-      <bdi translate="no">{children}</bdi>
-    </span>
-  );
-}
-
-/** The other alliances' muted discs at their members' centre, at either level. */
-function ClusterDiscs(props: {
-  clusters: SceneData["clusters"];
-  at: (x: number, y: number) => Point;
-}) {
-  return props.clusters.map((c, i) => (
-    <circle
-      key={i}
-      {...props.at(c.x, c.y)}
-      r={3.2}
-      className="fill-ink/15 stroke-ink/40"
-      strokeWidth={0.4}
-    />
-  ));
-}
-
-/** Near, mid and far counts stacked in one block beside the far ring (left of it when the castle sits right
- * of centre), so they never sit on one another however small the rings are drawn. */
-function RingCounts(props: { rings: SceneData["rings"]; castle: Point; reach: number }) {
-  const { castle, reach } = props;
-  const right = castle.cx <= 50;
-  const x = right ? castle.cx + reach + 2 : castle.cx - reach - 2;
-  const style = {
-    top: `${Math.min(80, Math.max(2, castle.cy - 7))}%`,
-    ...(right ? { left: `${Math.min(70, x)}%` } : { right: `${Math.min(70, 100 - x)}%` }),
-  };
-  return (
-    <span
-      className={`absolute flex flex-col text-xs leading-tight font-semibold whitespace-nowrap text-plum ${right ? "" : "items-end"} ${HALO}`}
-      style={style}
-    >
-      {props.rings.map((r) => (
-        <span key={r.ring}>{r.label}</span>
+      {lines.map((line, n) => (
+        <bdi key={n} translate="no" className="block truncate">
+          {line}
+        </bdi>
       ))}
     </span>
   );
 }
 
-/** The fit level: the own members as dots, the rings' counts round the castle (or the members' count), the
- * other alliances' clusters. Nothing here is a tap target. */
-function FitLevel({ data, state }: Pick<Props, "data" | "state">) {
-  const f = frameIn(state.view, data);
-  const at = project(f);
-  const castle = data.castle ? at(data.castle.x, data.castle.y) : null;
-  const shown = data.dots.filter((d) => passes(d, state.filters));
-  const own = data.dots.length > 0 && {
-    cx: data.dots.reduce((a, d) => a + at(d.x, d.y).cx, 0) / data.dots.length,
-    cy: data.dots.reduce((a, d) => a + at(d.x, d.y).cy, 0) / data.dots.length,
-  };
-  const k = 100 / f.span;
-  return (
-    <>
-      <svg viewBox="0 0 100 100" className="absolute inset-0 size-full">
-        <ClusterDiscs clusters={data.clusters} at={at} />
-        {castle &&
-          data.rings.map((r) => (
-            <circle
-              key={r.ring}
-              {...castle}
-              r={r.radius * k}
-              className="fill-none stroke-plum/50"
-              strokeWidth={0.4}
-              strokeDasharray="1.5 1.5"
-            />
-          ))}
-        {shown.map((d, i) => (
-          <circle key={i} {...at(d.x, d.y)} r={1.1} data-fit-dot="" className="fill-ink/70" />
-        ))}
-        {castle && <CastleGlyph {...castle} size={CASTLE * 0.6} className="text-ink" />}
-      </svg>
-      {data.clusters.map((c, i) => {
-        const p = at(c.x, c.y);
-        return (
-          <Tag key={i} at={{ cx: p.cx, cy: p.cy + 3.5 }} className="text-ink/70">
-            {c.label}
-          </Tag>
-        );
-      })}
-      {castle
-        ? data.rings.length > 0 && (
-            <RingCounts
-              rings={data.rings}
-              castle={castle}
-              reach={(data.rings.at(-1)?.radius ?? 0) * k}
-            />
-          )
-        : own && (
-            <Tag at={{ cx: own.cx, cy: own.cy + 3 }} className="font-semibold text-plum">
-              {data.ownLabel}
-            </Tag>
-          )}
-    </>
-  );
-}
-
-/** The city level: the houses inside the visible box that pass the filters, each with its name. */
-function CityLevel({ data, state }: Pick<Props, "data" | "state">) {
-  const f = frameIn(state.view, data);
-  const at = project(f);
-  const castle = data.castle ? at(data.castle.x, data.castle.y) : null;
-  const shown = visibleOf(data.dots, f).filter((i) =>
-    passes(data.dots[i] as SceneDot, state.filters),
-  );
-  const points = shown.map((i) => at((data.dots[i] as SceneDot).x, (data.dots[i] as SceneDot).y));
-  const labels = labelsOf(
-    shown.map((i) => data.dots[i] as { name: string }),
-    points,
-    castle,
-  );
-  const { layers } = state;
+/** Everything on the plot at the state's frame. */
+function Field({ data, state }: Pick<Props, "data" | "state">) {
   // The readout's member (a tap, Find or ‹ ›), read on every render so it survives pan, zoom and filters.
-  const chosen = useReadoutAt();
+  const at = useReadoutAt();
+  const f = frameIn(state.view, data);
+  const to = project(f);
+  const castle = to(data.castle.x, data.castle.y);
+  const marks = markersOf(data, f, state.filters);
+  const clusters = data.clusters.map((c) => ({ ...to(c.x, c.y), label: c.label }));
+  const isChosen = (m: Marker) => at !== null && m.members.includes(at);
+  const firstOf = (m: Marker) => data.dots[m.members[0] as number] as SceneDot;
+  const kindOf = (m: Marker) =>
+    m.members.length > 1 ? "group" : seenShield(firstOf(m), data, state) ? "shield" : "house";
+  // One set of rules for every label: a member's and another alliance's.
+  const lines = [
+    ...marks.map((m) => (m.members.length > 1 ? [] : linesOf(firstOf(m), data, state.layers))),
+    ...clusters.map((c) => [c.label]),
+  ];
+  const places = [
+    ...marks.map((m) => placeOf(m, kindOf(m), isChosen(m))),
+    ...clusters.map((c) => placeOf(c, "cluster")),
+  ];
+  const boxes = labelsOf(lines, places, castle, marks.findIndex(isChosen));
   return (
     <>
-      <svg viewBox="0 0 100 100" className="absolute inset-0 size-full">
-        <ClusterDiscs clusters={data.clusters} at={at} />
-        {shown.map((i, n) => {
-          const d = data.dots[i] as SceneDot;
-          const p = points[n] as Point;
-          return (
-            <g key={i} data-at={i} data-glyph={d.shield} className="group/dot cursor-pointer">
-              <Member shield={layers.shields ? d.shield : "not_seen"} {...p} />
-              {layers.bands && <BandMark band={d.band} {...p} />}
-              {chosen === i && (
-                <circle
-                  {...p}
-                  r={RING / 2 + 0.6}
-                  className="fill-none stroke-seal"
-                  strokeWidth={0.6}
-                />
-              )}
-              {/* A transparent target of at least 44 px round the house, so a finger finds it. */}
-              <circle {...p} r={HIT / 2} className="fill-transparent" />
-            </g>
-          );
-        })}
-        {/* The castle above the rings, so a member's ring never hides it; taps go through to the houses. */}
-        {castle && (
-          <CastleGlyph {...castle} size={CASTLE} className="pointer-events-none text-ink" />
-        )}
+      <svg viewBox="0 0 100 100" className="pointer-events-none absolute inset-0 size-full">
+        <g data-castle="">
+          <Castle {...castle} />
+        </g>
+        {clusters.map((c, i) => (
+          <g key={i} data-cluster="">
+            <Cluster cx={c.cx} cy={c.cy} />
+          </g>
+        ))}
+        {marks.map((m) => (
+          <MarkGlyph key={m.members[0]} mark={m} chosen={isChosen(m)} {...{ data, state }} />
+        ))}
       </svg>
-      {layers.names &&
-        shown.map((i, n) => {
-          const box = labels[n] as Box;
-          return (
-            <span
-              key={i}
-              data-at={i}
-              className={`absolute cursor-pointer px-0.5 text-center ${HALO} text-xs leading-tight before:absolute before:top-1/2 before:left-1/2 before:size-full before:min-h-11 before:min-w-11 before:-translate-1/2 before:content-[''] ${chosen === i ? "font-semibold" : ""}`}
-              style={{ left: `${box.x}%`, top: `${box.y}%`, width: `${box.w}%` }}
-            >
-              <bdi translate="no" className="block truncate">
-                {(data.dots[i] as SceneDot).name}
-              </bdi>
-            </span>
-          );
-        })}
+      {marks.map(
+        (m) =>
+          m.members.length > 1 && (
+            <GroupCount key={m.members[0]} cx={m.cx} cy={m.cy} n={m.members.length} />
+          ),
+      )}
+      {boxes.map((box, n) => {
+        const mark = marks[n];
+        const on = mark ? { at: mark.members[0] as number, chosen: isChosen(mark) } : {};
+        return box && <Label key={n} box={box} lines={lines[n] ?? []} {...on} />;
+      })}
+      {/* The drawn marks again as targets, above the labels: a tap on a house is always that house. */}
+      <svg viewBox="0 0 100 100" className="pointer-events-none absolute inset-0 size-full">
+        {marks.map((m) => (
+          <circle
+            key={m.members[0]}
+            cx={m.cx}
+            cy={m.cy}
+            r={m.members.length === 1 ? HOUSE * 0.75 : RING / 2}
+            {...targetOf(m)}
+            className="pointer-events-auto cursor-pointer fill-transparent"
+          />
+        ))}
+      </svg>
     </>
   );
 }
 
+type Spot = { x: number; y: number };
 /** A drag over the plot: the pointers down, the axis once past the slop (undefined before), and whether
- * it panned (then its click is not a tap). */
-type Drag = { at: Map<number, { x: number; y: number }>; axis: Axis | undefined; moved: boolean };
+ * it moved the map (then its click is not a tap). */
+type Drag = { at: Map<number, Spot>; axis: Axis | undefined; moved: boolean };
 
-/** The city level's drag (axisOf's rules); a pointer the browser takes for scrolling is cancelled. */
-function useDrag(city: boolean, dispatch: Props["dispatch"]) {
+/** The middle of two fingers and how far apart they are, in pixels. */
+function pairOf(at: Map<number, Spot>) {
+  const [a, b] = [...at.values()] as [Spot, Spot];
+  return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, far: Math.hypot(a.x - b.x, a.y - b.y) || 1 };
+}
+
+/** Two fingers: the map follows their middle and zooms by how much they moved apart. */
+function pinch(box: DOMRect, before: Drag["at"], after: Drag["at"], dispatch: Props["dispatch"]) {
+  const [a, b] = [pairOf(before), pairOf(after)];
+  const k = 100 / (box.width || 1);
+  dispatch({ type: "pan", dx: (b.x - a.x) * k, dy: (b.y - a.y) * k });
+  const at = { cx: (b.x - box.left) * k, cy: (b.y - box.top) * k };
+  dispatch({ type: "zoom", k: b.far / a.far, at });
+}
+
+/** The plot's drag (axisOf's rules) and pinch; a pointer the browser takes for scrolling is cancelled. */
+function useDrag(dispatch: Props["dispatch"]) {
   const drag = useRef<Drag | null>(null);
   const move = (e: PointerEvent<HTMLDivElement>) => {
     const d = drag.current;
     const last = d?.at.get(e.pointerId);
-    if (!d || !last || d.axis === null) return;
-    const [dx, dy] = [e.clientX - last.x, e.clientY - last.y];
+    if (!d || !last) return;
+    const box = e.currentTarget.getBoundingClientRect();
+    const now = { x: e.clientX, y: e.clientY };
+    if (d.at.size === 2) {
+      const before = new Map(d.at);
+      d.at.set(e.pointerId, now);
+      [d.axis, d.moved] = ["any", true];
+      return pinch(box, before, d.at, dispatch);
+    }
+    if (d.axis === null) return;
+    const [dx, dy] = [now.x - last.x, now.y - last.y];
     if (d.axis === undefined) {
       if (Math.hypot(dx, dy) < SLOP) return;
-      d.axis = axisOf(e.pointerType, d.at.size, dx, dy);
+      d.axis = axisOf(e.pointerType, dx, dy);
       if (d.axis === null) return;
       e.currentTarget.setPointerCapture(e.pointerId);
     }
     d.moved = true;
-    d.at.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    // Two fingers move the box by their mean: each finger's move counts for half.
-    const k = 100 / ((e.currentTarget.clientWidth || 1) * d.at.size);
+    d.at.set(e.pointerId, now);
+    const k = 100 / (box.width || 1);
     dispatch({ type: "pan", ...alongAxis(d.axis, dx * k, dy * k) });
   };
   const down = (e: PointerEvent<HTMLDivElement>) => {
-    if (!city) return;
-    // A new gesture, or a second finger joining one before it panned: the axis is decided again.
     if (!drag.current || drag.current.at.size === 0)
       drag.current = { at: new Map(), axis: undefined, moved: false };
-    else if (!drag.current.moved) drag.current.axis = undefined;
     drag.current.at.set(e.pointerId, { x: e.clientX, y: e.clientY });
   };
   const up = (e: PointerEvent<HTMLDivElement>) => {
@@ -292,16 +243,30 @@ function useDrag(city: boolean, dispatch: Props["dispatch"]) {
   return { drag, move, down, up };
 }
 
-/** The plot: a drag pans the city level (and is not a tap); a tap on a house or a name opens its sheet.
- * touch-action: pan-y leaves a vertical swipe to the page, so a phone never gets stuck on the map. */
+/** Two fingers on the plot never scroll or zoom the page (React's touch listeners cannot say so). */
+function useTwoFingers(ref: RefObject<HTMLDivElement | null>) {
+  useEffect(() => {
+    const el = ref.current;
+    const hold = (e: TouchEvent) => {
+      if (e.touches.length > 1 && e.cancelable) e.preventDefault();
+    };
+    el?.addEventListener("touchmove", hold, { passive: false });
+    return () => el?.removeEventListener("touchmove", hold);
+  }, [ref]);
+}
+
+/** The plot: a drag or a pinch moves the map (and is not a tap); a tap opens a member or a group.
+ * touch-action: pan-y leaves a one-finger vertical swipe to the page, so a phone never gets stuck here. */
 function Plot({ data, state, dispatch }: Omit<Props, "words">) {
-  const city = state.view.level === "city";
-  const { drag, move, down, up } = useDrag(city, dispatch);
+  const { drag, move, down, up } = useDrag(dispatch);
+  const ref = useRef<HTMLDivElement>(null);
+  useTwoFingers(ref);
   return (
     <div
+      ref={ref}
       aria-hidden="true"
       data-level={state.view.level}
-      className={`relative mt-2 aspect-square w-full max-w-md touch-pan-y overflow-hidden border border-rule select-none ${city ? "cursor-grab" : ""}`}
+      className={`relative mt-1 aspect-square w-full max-w-md touch-pan-y overflow-hidden select-none ${GROUND}`}
       onPointerDown={down}
       onPointerMove={move}
       onPointerUp={up}
@@ -312,35 +277,77 @@ function Plot({ data, state, dispatch }: Omit<Props, "words">) {
         drag.current = null;
       }}
       onClick={(e) => {
-        const at = (e.target as Element).closest<HTMLElement | SVGElement>("[data-at]");
-        if (at) dispatch({ type: "pick", i: Number(at.dataset.at) });
+        const el = (e.target as Element).closest<HTMLElement | SVGElement>(
+          "[data-at], [data-group]",
+        );
+        if (!el) return;
+        const { at, group } = el.dataset;
+        if (group) dispatch({ type: "group", members: group.split(",").map(Number) });
+        else dispatch({ type: "pick", i: Number(at) });
       }}
     >
-      {city ? <CityLevel data={data} state={state} /> : <FitLevel data={data} state={state} />}
+      <Field data={data} state={state} />
     </div>
   );
 }
 
-/** The scene for a given state: what the client component draws, and what tests render. */
-export function SceneView(props: Props) {
-  const f = frameIn(props.state.view, props.data);
+/** Says when the filters leave nobody on the map, with the way to clear them. It is under the plot, so
+ * the plot does not move when a check changes whom they hide. */
+function NoMatch({ data, words, state, dispatch }: Props) {
+  if (data.dots.length === 0) return null;
+  if (markersOf(data, frameIn({ level: "fit" }, data), state.filters).length > 0) return null;
+  return (
+    <p role="status" className="mt-2 flex flex-wrap items-center gap-x-2 text-body-sm">
+      {words.filterNone}
+      <button
+        type="button"
+        className="tint-button inline-flex min-h-11 items-center px-2 font-semibold underline"
+        onClick={() => dispatch({ type: "clear" })}
+      >
+        {words.filterClear}
+      </button>
+    </p>
+  );
+}
+
+/** The scene for a given state: what the client component draws, and what tests render. `notice` says
+ * what may have changed under the reader. */
+export function SceneView({ notice = null, ...props }: Props & { notice?: string | null }) {
+  const { data, words, state, dispatch } = props;
   return (
     <>
-      <Controls {...props} />
-      <Chips {...props} />
-      <Plot data={props.data} state={props.state} dispatch={props.dispatch} />
-      <p className="mt-1 text-body-sm text-ink/80 tabular-nums">
-        {fill(props.words.axes, edgesOf(f))}
-      </p>
-      <MemberSheet {...props} />
+      <div className="gap-x-4 sm:flex sm:items-start">
+        <p
+          data-note=""
+          className="text-body-sm leading-snug font-medium sm:order-last sm:mt-2 sm:flex-1"
+        >
+          {words.note}
+        </p>
+        <div className="w-full max-w-md">
+          <Controls {...props} />
+          <Plot data={data} state={state} dispatch={dispatch} />
+          <NoMatch {...props} />
+          <p className="mt-1 text-body-sm text-ink/80 tabular-nums">
+            {fill(words.axes, edgesOf(frameIn(state.view, data)))}
+          </p>
+          <p role="status" className="text-body-sm font-medium">
+            {notice}
+          </p>
+        </div>
+      </div>
+      <Filters {...props} />
+      <ScenePick {...props} />
     </>
   );
 }
 
-export function KvkMapScene({ data, words }: { data: SceneData; words: SceneWords }) {
+export function KvkMapScene(props: { data: SceneData; words: SceneWords; notice: string | null }) {
+  const { data, words, notice } = props;
   const [state, dispatch] = useReducer(
     (s: SceneState, a: SceneAction) => sceneStep(data, s, a),
     START,
   );
-  return <SceneView data={data} words={words} state={state} dispatch={dispatch} />;
+  // A group that no longer holds is forgotten, so its list never opens again by itself.
+  if (state.group && !groupOf(data, state)) dispatch({ type: "close" });
+  return <SceneView {...{ data, words, notice, state, dispatch }} />;
 }
