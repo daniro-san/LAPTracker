@@ -4,7 +4,7 @@ import { buttonClass } from "@/lib/brand/components/Button";
 import type { ChooserRow } from "@/lib/private/chooser";
 import type { WorkspaceDictionary } from "@/lib/private/dictionary";
 
-const ERRORS = ["denied", "discord", "not_configured"] as const;
+const ERRORS = ["denied", "discord", "not_configured", "browser"] as const;
 
 /** The alliances open on this device, one tap each, then "Missing an alliance?" and the sign-in again. */
 function ChooserList({ rows, t }: { rows: ChooserRow[]; t: WorkspaceDictionary }) {

@@ -25,6 +25,7 @@ import {
   LINKED,
   LINKED_MEMBER,
   LINK_SECRETS,
+  INVITEES,
   KVK_ENTRY,
   placeOf,
   PROJECTS,
@@ -558,6 +559,9 @@ export function seedSql(now: Date): string {
   return [
     "begin;",
     `insert into alliances (union_id, tag, name, first_seen_day, last_seen_day) values ${alliances.join(", ")};`,
+    `insert into alliances (union_id, tag, name, first_seen_day, last_seen_day) values ${Object.values(INVITEES)
+      .map((x) => `(${x.unionId}, '${x.tag}', ${q(x.name)}, '${first}', '${last}')`)
+      .join(", ")};`,
     `insert into alliance_board (day, union_id, tag, name, power, power_rank, kills, kills_rank, pulled_at) values ${board.join(", ")};`,
     `insert into tracked_sets (day, alliance_ids, source, created_at) values ('${last}', '{${all.map((x) => x.unionId)}}', 'board', '${last}T22:00:00-02:00');`,
     ...dailyReads(cal.today, cal.events[1] as string),

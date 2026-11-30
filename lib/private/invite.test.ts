@@ -22,8 +22,10 @@ import { workspaces, workspaceUsers } from "../schema";
 import { allianceInvites } from "../schema-invites";
 import { requireWorkspace } from "./access";
 import { inviteView, openInviteLink } from "./invite";
+import { finishInviteSignIn, startInviteSignIn } from "./invite-sign-in";
 import { inviteStep, STEPS, type InviteInput } from "./invite-steps";
 import {
+  browser,
   deps,
   discord,
   env,
@@ -32,12 +34,15 @@ import {
   MEMBER_ROLE,
   NOT_MANAGED,
   openedInvite,
+  ORIGIN,
   OTHER_GUILD,
   R5_ROLE,
   signInThrough,
+  stateOf,
   WACK,
 } from "./invite.test-helpers";
 import { SESSION_COOKIE } from "./session";
+import { STATE_MS } from "./sign-in";
 
 let db: Db;
 beforeAll(async () => {
@@ -256,6 +261,70 @@ describe("the invite link (D130)", () => {
       expect(await inviteStep(db, deps(), b.jar, step)).toEqual({ ok: false, code: "not_yours" });
     }
     expect(await inviteStep(db, deps(), b.jar, step)).toEqual({ ok: false, code: "rate_limited" });
+  });
+});
+
+describe("a sign-in that comes back in another browser (issue 1063)", () => {
+  const IP = "203.0.113.20";
+  /** Discord's answer to the state, opened in `b`. */
+  const callback = (b: ReturnType<typeof browser>, state: string, now = T0) =>
+    finishInviteSignIn(db, deps(now), {
+      query: new URLSearchParams({ code: "code-test", state }),
+      jar: b.jar,
+      ip: IP,
+      origin: ORIGIN,
+    });
+  const counted = () => currentCount(db, `w:ip:${IP}`, IP_WINDOW_MS, T0);
+
+  it("finishes in a browser with none of the first one's cookies, and the workspace is made there", async () => {
+    const inApp = await openedInvite(db);
+    const phone = browser();
+    const step = await signInThrough(db, inApp, T0, phone);
+    expect(step).toMatchObject({ kind: "redirect", location: "/w/invite" });
+    const view = await inviteView(db, phone.jar, env, T0);
+    expect(view.state === "open" && view.signedIn?.name).toBe("vellamo");
+    expect(await inviteStep(db, deps(), phone.jar, { action: "server", guild_id: GUILD })).toEqual({
+      ok: true,
+    });
+    const finish: InviteInput = {
+      action: "finish",
+      leader_role_ids: [R5_ROLE],
+      member_role_ids: [],
+    };
+    expect(await inviteStep(db, deps(), phone.jar, finish)).toMatchObject({
+      ok: true,
+      slug: "wack",
+    });
+    expect(await db.select().from(workspaces)).toHaveLength(1);
+  });
+
+  it("refuses and counts a state used once already, one past its 10 minutes, and one this invite never made", async () => {
+    const inApp = await openedInvite(db);
+    const first = stateOf(await startInviteSignIn(db, deps(), inApp.jar, ORIGIN));
+    expect(await callback(browser(), first)).toMatchObject({ kind: "redirect" });
+    expect(await callback(browser(), first)).toEqual({
+      kind: "refused",
+      status: 400,
+      code: "bad_state",
+    });
+    const late = stateOf(await startInviteSignIn(db, deps(), inApp.jar, ORIGIN));
+    const after = new Date(T0.getTime() + STATE_MS);
+    expect(await callback(browser(), late, after)).toMatchObject({ code: "bad_state" });
+    const forged = `${late.slice(0, late.lastIndexOf("."))}.${"x".repeat(43)}`;
+    expect(await callback(browser(), forged)).toMatchObject({ code: "bad_state" });
+    expect(await counted()).toBe(3);
+  });
+
+  it("signs in through the link opened again in a new browser; the first browser's unused state stops working", async () => {
+    const inApp = await openedInvite(db);
+    const abandoned = stateOf(await startInviteSignIn(db, deps(), inApp.jar, ORIGIN));
+    const again = browser();
+    const opened = await openInviteLink(db, inApp.made.credential, "203.0.113.8", T0);
+    if (opened.ok) again.take([opened.cookie]);
+    expect(await signInThrough(db, again)).toMatchObject({ location: "/w/invite" });
+    const view = await inviteView(db, again.jar, env, T0);
+    expect(view.state === "open" && view.signedIn?.name).toBe("vellamo");
+    expect(await callback(browser(), abandoned)).toMatchObject({ code: "bad_state" });
   });
 });
 
