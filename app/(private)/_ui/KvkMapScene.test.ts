@@ -81,7 +81,6 @@ function at(
   );
   if (!through) throw new Error("no reading");
   const map = kvkMapOf({ id: 354, at: WAR, live: true }, through, {
-    castle: { x: 440, y: 620 },
     scans: scans && [{ uid: 2, shielding: 1, scanAt: new Date("2026-11-21T01:40:00Z") }],
     roster: [{ uid: 2, power: 12_400_000, lastOnlineAt: new Date("2026-11-21T20:30:00Z") }],
     clusters: [{ tag: "RIV", members: 94, x: 600, y: 300 }],
@@ -104,7 +103,7 @@ const plotOf = (html: string) =>
 describe("the castle and the fit view", () => {
   it("centres on the castle with everyone in view, also with nobody placed", () => {
     const f = fitOf(data);
-    expect([f.cx, f.cy]).toEqual([440, 620]);
+    expect([f.cx, f.cy]).toEqual([500, 500]);
     for (const p of [...data.dots, ...data.clusters]) {
       const { cx, cy } = project(f)(p.x, p.y);
       expect(Math.min(cx, cy, 100 - cx, 100 - cy)).toBeGreaterThanOrEqual(0);

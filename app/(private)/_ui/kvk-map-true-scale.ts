@@ -193,7 +193,7 @@ export function castleTicks(cam: Camera, size: Size, castle: { x: number; y: num
   if (castleAway(cam, size, castle)) return null;
   const p = projectIn(cam, size)(castle.x, castle.y);
   const on = (v: number, max: number) => (v >= 0 && v <= max ? v : null);
-  return { x: on(p.cx, size.w), y: on(p.cy, size.h) };
+  return { across: on(p.cx, size.w), down: on(p.cy, size.h) };
 }
 
 /** Which events d3-zoom takes: a mouse or pen drag with the main button, the wheel only with Ctrl or ⌘ (a

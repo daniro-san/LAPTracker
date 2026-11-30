@@ -25,6 +25,7 @@ import {
   marksOf,
   projectIn,
   toTransform,
+  TURRETS,
   type Camera,
 } from "./kvk-map-true-scale";
 import { START, type SceneData, type SceneDot } from "./kvk-map-view";
@@ -58,6 +59,27 @@ describe("true scale", () => {
   it("draws a place 3 × 3 tiles and the castle with its turrets 21 × 21, on one scale for X and Y", () => {
     expect(2 * HALF).toBe(3);
     expect(2 * CASTLE_HALF).toBe(21);
+    // Confirmed in the game: the castle covers tiles 490–510, and each 3 × 3 turret fills one of its corners.
+    const tiles = (c: number, half: number) => [c - half + 0.5, c + half - 0.5];
+    expect(tiles(500, CASTLE_HALF)).toEqual([490, 510]);
+    expect(TURRETS.map((t) => [tiles(500 + t.dx, HALF), tiles(500 + t.dy, HALF)])).toEqual([
+      [
+        [490, 492],
+        [490, 492],
+      ],
+      [
+        [490, 492],
+        [508, 510],
+      ],
+      [
+        [508, 510],
+        [508, 510],
+      ],
+      [
+        [508, 510],
+        [490, 492],
+      ],
+    ]);
     const cam = { cx: 500, cy: 500, s: 7 };
     const at = projectIn(cam, WIDE);
     const [o, east, north] = [at(500, 500), at(503, 500), at(500, 503)];
@@ -131,9 +153,15 @@ describe("the castle's arrow and line", () => {
 
   it("marks the castle's X and Y on the bottom and left edges while it is in view, never with its arrow", () => {
     const castle = { x: 500, y: 500 };
-    expect(castleTicks({ cx: 500, cy: 500, s: S }, WIDE, castle)).toEqual({ x: 600, y: 300 });
+    expect(castleTicks({ cx: 500, cy: 500, s: S }, WIDE, castle)).toEqual({
+      across: 600,
+      down: 300,
+    });
     // Its square still on the plot, its point past the right edge: the Y mark only.
-    expect(castleTicks({ cx: 500 - 65, cy: 500, s: S }, WIDE, castle)).toEqual({ x: null, y: 300 });
+    expect(castleTicks({ cx: 500 - 65, cy: 500, s: S }, WIDE, castle)).toEqual({
+      across: null,
+      down: 300,
+    });
     expect(castleTicks({ cx: 500 + 150, cy: 500, s: S }, WIDE, castle)).toBeNull();
   });
 });
@@ -211,7 +239,7 @@ describe("the scene's castle line", () => {
     expect(near).not.toContain("map view");
     expect(near).not.toContain("data-castle-arrow");
     expect(near).toContain('data-castle-line=""');
-    expect(near).toContain('data-castle-tick="x"');
+    expect(near).toContain('data-castle-tick="across"');
     expect(near).toContain("bottom and left edges are the castle&#x27;s X (500) and Y (500)");
     expect(off).not.toContain("data-castle-tick=");
     expect(off).not.toContain("bottom and left edges");

@@ -15,7 +15,6 @@
 // and names never go to logs, analytics or AI.
 import { z } from "zod";
 
-import { CASTLE, GRID } from "../../config/kvk-map";
 import { dayIn, isKvkEvent } from "../calendar-time";
 import { FRESH_MAX_AGE_MS } from "../collector-rows";
 import type { Db } from "../db";
@@ -32,7 +31,6 @@ import {
 import { mapClusters, type MapCluster } from "../repo/map-clusters";
 import { shieldScans, shieldSettingsOf, type ShieldScan } from "../repo/shield-checks";
 import { endOfDayReads, type RosterMember } from "../repo/workspace-rosters";
-import { castleOf, saveCastle, type CastlePoint } from "../repo/workspaces";
 import { passWindows, raidOf, timesOf, type ShieldSuggestion } from "../shield-check";
 import type { WorkspaceAccess } from "./access";
 import {
@@ -47,9 +45,6 @@ import {
   type Unplaced,
 } from "./kvk-map-through";
 import { memberHistory, mudPlacesAt, type MudPlaces, type ServerPlaceRow } from "./kvk-mud";
-
-/** The castle's point on the map's grid when the workspace saved none (D163 amendment 2026-11-28f). */
-const CASTLE_DEFAULT: CastlePoint = CASTLE;
 
 /** The window both limits below count in. */
 const WINDOW_MS = 15 * 60_000;
@@ -101,8 +96,6 @@ export interface KvkMap extends Omit<KvkThrough, "members"> {
   hasGains: boolean;
   /** A finished KvK with no End reading of this alliance. */
   noEnd: boolean;
-  /** The point the officers saved, else the grid's default. */
-  castle: CastlePoint & { saved: boolean };
   /** The other tracked alliances (tag, members, centre), and their rosters' newest time. */
   clusters: MapCluster[];
   clustersAt: Date | null;
@@ -133,7 +126,6 @@ export interface KvkMapView {
 
 /** What the map adds beside the event's readings. */
 export interface KvkMapMore {
-  castle?: CastlePoint | null;
   /** The scans at this reading; null from the war's start on. */
   scans?: ShieldScan[] | null;
   shieldNote?: ShieldNote | null;
@@ -207,7 +199,6 @@ export function kvkMapOf(
     hasGains:
       readings[chosen]?.kind !== "start" && members.some((m) => m.gain !== null && m.gain > 0),
     noEnd: !event.live && readings.at(-1)?.kind !== "end",
-    castle: more.castle ? { ...more.castle, saved: true } : { ...CASTLE_DEFAULT, saved: false },
     clusters,
     clustersAt,
     refresh: null,
@@ -264,14 +255,12 @@ async function mapOfKvk(
     const { from } = passWindows(friday, { SERVER_TZ: zone }, times).night;
     return shieldScans(db, access.unionId, { from, to: war }, readAt);
   };
-  const [castle, scans, [newest], others] = await Promise.all([
-    castleOf(db, access.workspaceId),
+  const [scans, [newest], others] = await Promise.all([
     note === "shown" && shown.readAt ? scansAt(shown.readAt) : null,
     endOfDayReads(db, access.unionId, 1),
     mapClusters(db, access.unionId, day),
   ]);
   return kvkMapOf({ id, at, live }, through, {
-    castle,
     scans,
     shieldNote: note === "shown" ? null : note,
     roster: newest?.members ?? [],
@@ -430,33 +419,4 @@ export async function kvkTimeline(
   const steps = stepsOf(stored, uid);
   if (!steps) return null;
   return { steps, history: await memberHistory(db, access.unionId, event, uid) };
-}
-
-const square = z.number().int().min(GRID.first).max(GRID.last);
-
-/** The castle point an officer saves, or both null to clear it. */
-export const castleInput = z.union([
-  z.object({ castleX: square, castleY: square }).strict(),
-  z.object({ castleX: z.null(), castleY: z.null() }).strict(),
-]);
-export type CastleInput = z.infer<typeof castleInput>;
-
-/** At most this many saves per 15 minutes per workspace: far above a person typing a point. */
-const SAVES = 30;
-
-export async function saveCastlePoint(
-  db: Db,
-  access: WorkspaceAccess,
-  input: CastleInput,
-  now: Date,
-): Promise<{ ok: true } | { ok: false; code: "rate_limited" }> {
-  const tries = await recordFailure(db, `castle:ws:${access.workspaceId}`, WINDOW_MS, now);
-  if (tries > SAVES) return { ok: false, code: "rate_limited" };
-  const { castleX, castleY } = input;
-  await saveCastle(
-    db,
-    access.workspaceId,
-    castleX === null || castleY === null ? null : { x: castleX, y: castleY },
-  );
-  return { ok: true };
 }

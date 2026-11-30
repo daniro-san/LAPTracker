@@ -217,16 +217,13 @@ function Shown({
   );
 }
 
-/** `children` (the castle form) comes from the server and stays through a check. `trueScale` draws the map at
- * true scale (issue 928, the `kvk-map-a2` flag). */
+/** `trueScale` draws the map at true scale (issue 928, the `kvk-map-a2` flag). */
 export function KvkMapBody({
   model: given,
   trueScale = false,
-  children,
 }: {
   model: OpenModel;
   trueScale?: boolean;
-  children: ReactNode;
 }) {
   const { model, notice, ...live } = useLive(given);
   const { labels, list } = model;
@@ -246,7 +243,6 @@ export function KvkMapBody({
           {labels.missing}
         </p>
       )}
-      {children}
     </>
   );
 }

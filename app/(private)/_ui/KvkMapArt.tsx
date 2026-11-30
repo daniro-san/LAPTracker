@@ -163,12 +163,15 @@ export const CastleArrow = ({ cx, cy, angle }: Point & { angle: number }) => (
   />
 );
 
+/** The castle's edge mark, pointing up from (0, 0). */
+const TICK = ["M-2 0", "L2 0", "L0 -3Z"].join("");
+
 /** A castle's X or Y mark on the plot's edge: a small triangle with its base on the edge, pointing into the
  * plot (`angle` 0 points up, from the bottom edge; 90 points right, from the left edge). */
 export const CastleTick = ({ cx, cy, angle }: Point & { angle: number }) => (
   <path
     transform={`translate(${cx} ${cy}) rotate(${angle})`}
-    d="M-2 0L2 0L0 -3Z"
+    d={TICK}
     className="fill-ink stroke-paper"
     strokeWidth={0.4}
     strokeLinejoin="round"

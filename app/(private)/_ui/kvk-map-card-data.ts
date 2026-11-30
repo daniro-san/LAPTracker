@@ -1,6 +1,7 @@
 // The KvK map card in words (D163 amendment 2026-11-28f), made on the server so the client card formats
 // nothing: `listModel` is the KvK and reading pickers and the next check (no member), `openModel` the whole
 // card. The page renders the first one; the open card asks its route for either (KvkMapBody).
+import { CASTLE } from "@/config/kvk-map";
 import type { WorkspaceDictionary, WorkspaceLanguage } from "@/lib/private/dictionary";
 import { levelHref, type InsightsLevels } from "@/lib/private/insights-days-words";
 import { compact, whole } from "@/lib/private/insights-format";
@@ -239,7 +240,7 @@ function legendOf({ map, t, language }: Ctx): LegendRow[] {
       map.hasGains ? map.dots.filter((d) => (d.band ?? "unknown") === b).length : 0,
     ),
   );
-  const { x, y } = map.castle;
+  const { x, y } = CASTLE;
   return [
     { mark: "castle", label: fill(t["insights.map.legend.castle"], { x, y }), count: null },
     { mark: "group", label: t["insights.map.legend.group"], count: null },

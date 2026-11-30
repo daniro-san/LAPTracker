@@ -140,7 +140,7 @@ describe("the KvK map card", () => {
     expect(html).not.toMatch(/Where members were|Places as of|End reading\b|Near|Mid-way|distance/);
   });
 
-  it("opens with nobody selected, with the rest under the map and the castle form closed", () => {
+  it("opens with nobody selected, with the rest under the map and no castle point to type", () => {
     const html = card({ more: { shieldNote: "after" } });
     expect(html).toMatch(/aria-live="polite"[^>]*>Tap a house or use Find<\/p>/);
     expect(html).not.toMatch(/data-selected|stroke-seal/);
@@ -149,8 +149,7 @@ describe("the KvK map card", () => {
       expect(html.indexOf(above)).toBeLessThan(plot);
     for (const below of ["Kills are counted from", "Shields are not shown", "Fit centres the map"])
       expect(html.indexOf(below)).toBeGreaterThan(plot);
-    expect(html).toMatch(/<details class="[^"]*"><summary[^>]*>Castle point \(optional\)/);
-    expect(html).not.toMatch(/<details[^>]* open/);
+    expect(html).not.toMatch(/Castle point|kvk-castle/);
   });
 
   it("puts the KvK and the reading in every link, with the other levels kept", () => {

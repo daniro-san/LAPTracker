@@ -142,13 +142,13 @@ type Ticks = ReturnType<typeof castleTicks>;
 /** The castle's X and Y marks on the plot's bottom and left edges, above the marks. */
 const CastleTicks = ({ ticks, size }: { ticks: Ticks; size: Size }) => (
   <svg className="pointer-events-none absolute inset-0 size-full">
-    {ticks?.x != null && (
-      <g data-castle-tick="x" transform={scaled({ cx: ticks.x, cy: size.h })}>
+    {ticks?.across != null && (
+      <g data-castle-tick="across" transform={scaled({ cx: ticks.across, cy: size.h })}>
         <CastleTick cx={0} cy={0} angle={0} />
       </g>
     )}
-    {ticks?.y != null && (
-      <g data-castle-tick="y" transform={scaled({ cx: 0, cy: ticks.y })}>
+    {ticks?.down != null && (
+      <g data-castle-tick="down" transform={scaled({ cx: 0, cy: ticks.down })}>
         <CastleTick cx={0} cy={0} angle={90} />
       </g>
     )}
@@ -168,7 +168,7 @@ const UnderPlot = ({
 }) => (
   <>
     <p data-castle-ticks="" className="mt-1 min-h-lh text-body-sm text-ink/80 tabular-nums">
-      {ticks && (ticks.x ?? ticks.y) != null && fill(words.castleTicks, castle)}
+      {ticks && (ticks.across ?? ticks.down) != null && fill(words.castleTicks, castle)}
     </p>
     <p className="text-body-sm text-ink/80">{words.zoomHint}</p>
   </>
