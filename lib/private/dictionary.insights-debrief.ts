@@ -14,6 +14,22 @@ export const insightsDebriefEn = {
   "debrief.thanks.none": "No kills gained are known for this KvK.",
   "debrief.thanks.support":
     "Kills come from defending and reinforcing too, so everyone counts. Well done, all of you!",
+  "debrief.thanks.might": "Might {change}",
+  "debrief.thanks.mightNote":
+    "Under each member’s kills: their might change from Start to End. Kills count attacking and defending.",
+  "debrief.thanks.top": "The 5 biggest gains made {share} of the kills gained together.",
+  "debrief.when.head": "When the kills came",
+  "debrief.when.lead":
+    "The kills gained together, by time (ST). The KvK runs {open}–{close}; the war is often decided in the first hour.",
+  "debrief.when.prep": "Before {open}, from the Start",
+  "debrief.when.kvk": "{open}–{close}, the KvK",
+  "debrief.when.kvkToEnd": "{open} to the End, the KvK",
+  "debrief.when.after": "After {close}, to the End",
+  "debrief.when.unsplit": "No clear time",
+  "debrief.when.unsplitNote":
+    "Gains with no clear time: a reading lacks the member’s kills, their kills go down between readings, or the readings don’t add up to their gain above. They are never split by guess.",
+  "debrief.when.missing":
+    "No reading of the alliance at {time}, so the kills are not split by time.",
   "debrief.mud.head": "Fighting in the mud",
   "debrief.mud.lead":
     "At each 15-minute reading of the KvK event, {from}–{to} ST: members whose city stood within {d} tiles of the castle or a turret, on any server, attacking or defending. Only fight readings count: a fight reading is one where at least one of us was in the mud. A member who has already left while others are still in the mud shows as not in the mud there. From each member’s tracker history. It shows where a city stood, not what anyone fought. Not seen never counts against anyone, and this is never a score.",
@@ -60,6 +76,22 @@ export const insightsDebriefPt: DebriefWords = {
   "debrief.thanks.none": "Nenhum kill ganho é conhecido nesta KvK.",
   "debrief.thanks.support":
     "Kills também vêm de defender e de reforçar, então todo mundo conta. Muito bem, todos vocês!",
+  "debrief.thanks.might": "Poder {change}",
+  "debrief.thanks.mightNote":
+    "Abaixo dos kills de cada membro: a mudança de poder do Início ao Fim. Kills contam ao atacar e ao defender.",
+  "debrief.thanks.top": "Os 5 maiores ganhos somaram {share} dos kills ganhos juntos.",
+  "debrief.when.head": "Quando vieram os kills",
+  "debrief.when.lead":
+    "Os kills ganhos juntos, por horário (ST). A KvK vai das {open} às {close}; a guerra costuma ser decidida na primeira hora.",
+  "debrief.when.prep": "Antes das {open}, desde o Início",
+  "debrief.when.kvk": "{open}–{close}, a KvK",
+  "debrief.when.kvkToEnd": "Das {open} ao Fim, a KvK",
+  "debrief.when.after": "Depois das {close}, até o Fim",
+  "debrief.when.unsplit": "Sem horário claro",
+  "debrief.when.unsplitNote":
+    "Ganhos sem horário claro: uma leitura não tem os kills do membro, os kills dele caem entre leituras, ou as leituras não somam o ganho mostrado acima. Eles nunca são divididos por palpite.",
+  "debrief.when.missing":
+    "Nenhuma leitura da aliança às {time}, então os kills não são divididos por horário.",
   "debrief.mud.head": "Fighting in the mud",
   "debrief.mud.lead":
     "Em cada leitura de 15 minutos do evento da KvK, {from}–{to} ST: membros cuja cidade estava a até {d} casas do castelo ou de uma torre, em qualquer servidor, atacando ou defendendo. Só as leituras de luta contam: uma leitura de luta é aquela em que pelo menos um dos nossos aparece em Fighting in the mud. Um membro que já saiu enquanto outros ainda estão lá aparece como fora nessa leitura. Vem do histórico de cada membro no tracker. Mostra onde a cidade estava, não contra o que alguém lutou. Não visto nunca conta contra ninguém, e isto nunca é uma pontuação.",
@@ -107,6 +139,22 @@ export const insightsDebriefFr: DebriefWords = {
   "debrief.thanks.none": "Aucun Kill gagné n’est connu pour cette KvK.",
   "debrief.thanks.support":
     "Les Kills viennent aussi de la défense et du renfort, donc tout le monde compte. Bravo à tous !",
+  "debrief.thanks.might": "Puissance {change}",
+  "debrief.thanks.mightNote":
+    "Sous les Kills de chaque membre : sa variation de puissance du début à la fin. Les Kills comptent en attaque et en défense.",
+  "debrief.thanks.top": "Les 5 plus grands gains font {share} des Kills gagnés ensemble.",
+  "debrief.when.head": "Quand les Kills sont venus",
+  "debrief.when.lead":
+    "Les Kills gagnés ensemble, par heure (ST). La KvK dure de {open} à {close} ; la guerre se décide souvent dans la première heure.",
+  "debrief.when.prep": "Avant {open}, depuis le début",
+  "debrief.when.kvk": "{open}–{close}, la KvK",
+  "debrief.when.kvkToEnd": "De {open} à la fin, la KvK",
+  "debrief.when.after": "Après {close}, jusqu’à la fin",
+  "debrief.when.unsplit": "Sans heure claire",
+  "debrief.when.unsplitNote":
+    "Gains sans heure claire : un relevé n’a pas les Kills du membre, ses Kills baissent entre deux relevés, ou les relevés ne donnent pas son gain ci-dessus. Ils ne sont jamais répartis par estimation.",
+  "debrief.when.missing":
+    "Aucun relevé de l’alliance à {time}, donc les Kills ne sont pas répartis par heure.",
   "debrief.mud.head": "Fighting in the mud",
   "debrief.mud.lead":
     "À chaque relevé de 15 minutes de l’événement KvK, {from}–{to} ST : les membres dont la ville se trouvait à {d} cases au plus du château ou d’une tourelle, sur n’importe quel serveur, en attaque ou en défense. Seuls les relevés de combat comptent : un relevé de combat est un relevé où au moins l’un des nôtres était en Fighting in the mud. Un membre déjà parti alors que d’autres y sont encore apparaît comme absent de la zone à ce relevé. D’après l’historique de chaque membre dans le tracker. Cela montre où se trouvait une ville, pas contre quoi quelqu’un s’est battu. Non vu ne compte jamais contre personne, et ce n’est jamais un score.",

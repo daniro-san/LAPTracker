@@ -23,7 +23,7 @@ import { raidOpponents, raidReads } from "../schema-shield";
 import { playerReads } from "../schema-squads";
 import type { WorkspaceAccess } from "./access";
 import { WORKSPACE_DICTIONARIES } from "./dictionary";
-import { kvkDebriefView } from "./kvk-debrief";
+import { kvkDebriefView, thanksOf } from "./kvk-debrief";
 import { debriefCard, renderDebriefCard } from "./kvk-debrief-card";
 
 const OURS = 900_001;
@@ -178,11 +178,14 @@ describe("kvkDebriefView", () => {
   it("builds Thanks, Roll call and Recovery from the stored KvK; no opponent with none set", async () => {
     const d = await kvkDebriefView(db, access(), NOW, { cfg: CFG, matchup: true });
     expect(d?.day).toBe("2026-11-21");
+    // Might beside kills (issue 920): each thanked member's End − Start.
     expect(d?.thanks).toEqual([
-      { uid: 1, name: "Invented 1", gain: 30, mud: null },
-      { uid: 3, name: "Invented 3", gain: 10, mud: null },
+      { uid: 1, name: "Invented 1", gain: 30, might: -200, mud: null },
+      { uid: 3, name: "Invented 3", gain: 10, might: -300, mud: null },
     ]);
-    expect([d?.counted, d?.gained]).toEqual([3, 40]);
+    expect([d?.counted, d?.gained, d?.top]).toEqual([3, 40, null]);
+    // No sample at the KvK's own time: no split (issue 924), never an estimate.
+    expect(d?.when).toEqual({ missing: AT });
     expect(d?.rollCall).toEqual({ shield: ["Invented 1"], wall: ["Invented 3"] });
     expect(d?.recovery).toMatchObject({
       day: "2026-11-21",
@@ -255,7 +258,7 @@ describe("kvkDebriefView", () => {
   it("draws a thanked member whose name the fonts cannot draw as their uid", async () => {
     const d = await shown();
     const card = debriefCard(
-      { ...d, thanks: [{ uid: 42, name: "龍の会 🔥", gain: 5, mud: null }] },
+      { ...d, thanks: [{ uid: 42, name: "龍の会 🔥", gain: 5, might: null, mud: null }] },
       { t: WORKSPACE_DICTIONARIES.en, language: "en" },
     );
     expect(card.sections[0]?.rows).toEqual([{ label: "#42", value: "+5" }]);
@@ -362,5 +365,21 @@ describe("kvkDebriefView", () => {
     // Bravo's ✓ marks for uid 2 are not ours; ours has a ✗ for it and no wall mark.
     expect(d?.rollCall?.wall).toEqual(["Invented 3"]);
     expect(d?.rollCall?.shield).toEqual(["Invented 1"]);
+  });
+});
+
+describe("thanksOf", () => {
+  /** `n` invented members who each gained 10 × their uid. */
+  const recap = (n: number) => {
+    const uids = Array.from({ length: n }, (_, i) => i + 1);
+    const at = (k: (uid: number) => number) =>
+      uids.map((uid) => ({ uid, name: `Invented ${uid}`, kills: k(uid) }));
+    return { before: at(() => 0), after: at((uid) => uid * 10) };
+  };
+
+  it("gives the top-5 share only from TURNOUT_MIN_GAINERS gainers, as the event page does", () => {
+    expect(thanksOf(recap(9)).top).toBeNull();
+    // 10 gainers: the 5 biggest are 100 + 90 + 80 + 70 + 60.
+    expect(thanksOf(recap(10))).toMatchObject({ gained: 550, top: 400 });
   });
 });
