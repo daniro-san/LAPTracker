@@ -25,7 +25,7 @@
 - Edge cases by temporary SQL on the throwaway DB: two R5 + 1 officer → both leaders side by side on the top row (768 and 1280 px), the officer centered below; no R5 + 1 officer → one centered officer card, no empty top row.
 
 ## Open issues
-- At 1024–1279 px a long name (e.g. "Kasoar·Thorne") fills the officer card's name column; a longer name would wrap to two lines (`break-words`), which is the existing card behaviour.
+- At 1024–1279 px a long name (e.g. "Tavish·Fearne") fills the officer card's name column; a longer name would wrap to two lines (`break-words`), which is the existing card behaviour.
 
 ## Next
 Session: none planned by this change; it goes into release v1.1.0 (PR #159, `dev → main`).
@@ -34,3 +34,5 @@ Owner must do first: merge this PR into `dev` before the v1.1.0 cutoff.
 Plan changes needed: none.
 
 https://github.com/daniro-san/LAPTracker/pull/162
+
+**Note 2026-11-30 (fix/779-invented-names):** real player names in this file were replaced with invented ones for privacy (issue 779). Nothing else changed.

@@ -67,7 +67,7 @@ Owner, 2026-11-10, on spike 08zzr (PR #203): "lets go with the option C, you can
 - **Playwright with system Chrome:**
   - `document.documentElement.scrollWidth` is 360 at 360 px and 1280 at 1280 px, light and dark.
   - The Nov 3 stale read is skipped, and the Nov 2 card reads "since Nov 1, 06:00 server time".
-  - "Copy for spreadsheet" with clipboard permission granted: the button reads "Copied" and the clipboard holds 101 lines. The header is `Name\tMight\tKills`, then e.g. `Sashalom\t162567834\t1942393`, 3 fields per row.
+  - "Copy for spreadsheet" with clipboard permission granted: the button reads "Copied" and the clipboard holds 101 lines. The header is `Name\tMight\tKills`, then e.g. `Giuryctd\t162567834\t1942393`, 3 fields per row.
   - `?show=left`: 1 card, with "now in [URSA]".
   - All collapsed (local data with 10 more daily reads, 18 rosters for OGs): 14 cards, 0 open and no API call on load, at 360 and 1280 px, light and dark; opening the first card makes one call. "Older ↓" leads to `?before=2026-10-31T12:00:30.000Z` with the other 4 cards, "↑ Newest" and no "Older". `?show=left`: 1 card, closed.
   - Lazy contents (first version, newest card open): on load, 8 cards, 1 open, 8 player links on the page and no API call. Opening card 2 makes exactly one call (`?at=2026-11-01T08:00:25.000Z`) and adds its 25 changed members; closing and reopening it makes none; its copy button copies 101 lines. A forced 500 on card 3 shows "Try again", which then loads it. One card's JSON is 10.3 KB (uncompressed, `next dev`).
@@ -101,3 +101,5 @@ Plan changes needed: IMPLEMENTATION_PLAN.md §"Not in v1" or the After-v1 list �
 </adjustments>
 
 https://github.com/daniro-san/LAPTracker/pull/206
+
+**Note 2026-11-30 (fix/779-invented-names):** real player names in this file were replaced with invented ones for privacy (issue 779). Nothing else changed.

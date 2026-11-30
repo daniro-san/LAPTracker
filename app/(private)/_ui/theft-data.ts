@@ -44,7 +44,7 @@ export interface EntryCard {
 
 export interface AttackerCard {
   key: string;
-  /** "[VNC] •St•BugaBoo". */
+  /** "[FOX] •St•LuluBoo". */
   name: string;
   counts: string;
   state: FollowUpState;

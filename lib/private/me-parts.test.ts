@@ -217,8 +217,8 @@ describe("a member's own week (D142)", () => {
 describe("the officer's name hint (D142)", () => {
   const roster = [
     { uid: 1, name: "Wren", rank: null, might: null },
-    { uid: 2, name: "Wren•Thorne", rank: null, might: null },
-    { uid: 3, name: "Fennel•Thorne", rank: null, might: null },
+    { uid: 2, name: "Wren•Fearne", rank: null, might: null },
+    { uid: 3, name: "Fennel•Fearne", rank: null, might: null },
   ];
   it("says the name matches only on the matcher's one match by current name", () => {
     expect(nameMatches("wren", 1, roster)).toBe(true);

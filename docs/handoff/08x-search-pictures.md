@@ -19,7 +19,7 @@
 - The `/img/badge/*` and `/img/avatar/*` responses were stubbed in the browser by Playwright request interception (one real badge PNG from an earlier session's scratchpad for every badge id, a generated gradient square for every photo), so no image was fetched from upstream. The pictures in the screenshots are those stand-ins, not real badges or photos.
 
 ## Open issues
-- At 360 px a long alliance name pushes "· Seen Oct 31" to its own line, which then starts with the `·` separator (Baibyschatz / Harmonie San. & Reha in the screenshot). It was the same before this change; not touched.
+- At 360 px a long alliance name pushes "· Seen Oct 31" to its own line, which then starts with the `·` separator (Vcjbaapvrvn / Harmonie San. & Reha in the screenshot). It was the same before this change; not touched.
 
 ## Next
 Session: 9 — Dry run against production.
@@ -31,3 +31,5 @@ Plan change: none.
 </adjustments>
 
 https://github.com/daniro-san/LAPTracker/pull/111
+
+**Note 2026-11-30 (fix/779-invented-names):** real player names in this file were replaced with invented ones for privacy (issue 779). Nothing else changed.

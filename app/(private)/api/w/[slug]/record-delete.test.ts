@@ -132,7 +132,7 @@ const TYPES = {
     add: async () => {
       await post("thefts", {
         action: "add",
-        attacker: { name: "Stene", tag: "1b8R" },
+        attacker: { name: "Brune", tag: "7q2K" },
         victimUid: null,
         day: "2026-11-06",
         time: "20:00",

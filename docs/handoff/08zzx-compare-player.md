@@ -43,7 +43,7 @@
 - `pnpm check`, exit 0: prettier, eslint, tsc, `Test Files 54 passed | 1 skipped (55)`, `Tests 247 passed | 1 skipped (248)`, `No schema changes, nothing to migrate`, `Everything's fine`, `i18n: 17 languages up to date with English`.
 - `pnpm exec vitest run lib/queries/compare.test.ts`: `Tests 4 passed (4)`. The new test asserts: A in alliance 1 (`T1`, rank 2, Might 110, change +10 / +2), B in alliance 2 (`T2`, rank 1, Might 125, change +5 / +3), before values 100 / 10, `hasPage: true`, and `findBlockedKeys(c)` is `[]`.
 - `pnpm -s i18n:todo` listed `compare.notTracked` for all 17 languages before the edit; `pnpm -s i18n:stamp` printed `i18n: stamped 17 languages`.
-- `next build` (exit 0) and `next start -p 3199` with the main checkout's `.env.local` copied in (never printed, deleted before the last commit) and `LAP_API_BASE_URL` and `LAP_SITE_BASE_URL` set inline to `http://127.0.0.1:9`. Reads only; no seed, migrate, run button, `/api/quota` or other `/api/*` request. Server stopped by port (`lsof -ti tcp:3199` empty afterwards). One read-only scratch query (deleted) found the hosted data's events (1 = Oct 17, 2 = Oct 24, 3 = Oct 31, all scheduled) and the one player in two alliances, uid 339985801541 (Souldge, YAHO then FSPN). Status codes:
+- `next build` (exit 0) and `next start -p 3199` with the main checkout's `.env.local` copied in (never printed, deleted before the last commit) and `LAP_API_BASE_URL` and `LAP_SITE_BASE_URL` set inline to `http://127.0.0.1:9`. Reads only; no seed, migrate, run button, `/api/quota` or other `/api/*` request. Server stopped by port (`lsof -ti tcp:3199` empty afterwards). One read-only scratch query (deleted) found the hosted data's events (1 = Oct 17, 2 = Oct 24, 3 = Oct 31, all scheduled) and the one player in two alliances, uid 339985801541 (Veynkcz, YAHO then FSPN). Status codes:
 
 | URL | Status |
 | --- | --- |
@@ -59,7 +59,7 @@
 | `/events/compare?a=2&b=3` and `...&alliance=67110335` | 200 |
 | `/players/339985801541` | 200 |
 
-- Souldge, Oct 17 vs Oct 24: Oct 17 `[YAHO] AGGRESSOR`, `#1`, Might +992K (+1.6%), Kills +57.7K (+3.2%); Oct 24 `[FSPN] Slapsticks`, `#2`, +1.55M (+2.4%), +73.2K (+3.8%); difference ▲ +562K (+56.7%), ▲ +15.5K (+26.9%).
+- Veynkcz, Oct 17 vs Oct 24: Oct 17 `[YAHO] AGGRESSOR`, `#1`, Might +992K (+1.6%), Kills +57.7K (+3.2%); Oct 24 `[FSPN] Slapsticks`, `#2`, +1.55M (+2.4%), +73.2K (+3.8%); difference ▲ +562K (+56.7%), ▲ +15.5K (+26.9%).
 - Cross-check against the player page (chain events, both figures present): the exact values 991,603 / 57,660 (Oct 17), 1,554,052 / 73,155 (Oct 24) and 1,395,998 / 68,729 (Oct 31) each appear on `/players/339985801541`. The page's control links to `/events/compare?a=2&b=3&player=339985801541`.
 - Screenshots (Playwright core on system Chrome; `document.documentElement.scrollWidth` equal to the viewport on every one, so no horizontal scroll): `08zzx-compare-player-{360,1280}-{light,dark}`, `-360-light-de`, `-360-light-ru`, `-link-360-light`, `-link-1280-dark`. In de and ru at 360 px the card's figures sit on one line each, with the percent under them.
 - Review follow-up (branch `fix/08zzx-compare-player-review`):
@@ -93,3 +93,5 @@ Plan changes needed: none.
 </adjustments>
 
 https://github.com/daniro-san/LAPTracker/pull/222
+
+**Note 2026-11-30 (fix/779-invented-names):** real player names in this file were replaced with invented ones for privacy (issue 779). Nothing else changed.

@@ -21,7 +21,7 @@
 - `pnpm check` green: prettier, eslint, tsc, vitest (261 passed, 1 skipped), drift, i18n.
 - `next build` + `next start` locally against the Neon preview branch (`.env.local` without webhooks), `curl` of the HTML:
   - `/alliances/67111155/history`: `og:image` and `twitter:image` `/img/badge/110`, `twitter:card summary`, alt `[OGs] OldGrandmas`.
-  - `/players/341954486597`: `/img/avatar/341954486597`, `summary`, alt `ny21dvl`.
+  - `/players/341954486597`: `/img/avatar/341954486597`, `summary`, alt `bq47mzk`.
   - `/events/3/alliances/67109944`: `/img/badge/110`, `summary`, alt `[NSE] Natural Selection`.
   - `/`: unchanged, `/opengraph-image?…` 1200×630, `summary_large_image`. The page's picture replaces the root file-based one; the layout's other tags (title, description) are still there.
 - With a `Discordbot/2.0` User-Agent: `/img/avatar/341954486597` 200 `image/jpeg` 180×180 (8 KB); `/img/badge/110` 200 `image/png` 80×80 (8 KB).
@@ -42,3 +42,5 @@ Plan changes needed: none.
 </adjustments>
 
 https://github.com/daniro-san/LAPTracker/pull/260
+
+**Note 2026-11-30 (fix/779-invented-names):** real player names in this file were replaced with invented ones for privacy (issue 779). Nothing else changed.

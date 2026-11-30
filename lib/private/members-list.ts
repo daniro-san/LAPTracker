@@ -119,7 +119,7 @@ export function listMember(m: MemberRow & { pastNames: string[] }): ListMember {
   };
 }
 
-/** Lower case without accents, so "laeti" finds "Laëti38". */
+/** Lower case without accents, so "noemi" finds "Noëmi52". */
 export const fold = (s: string) =>
   s
     .normalize("NFD")

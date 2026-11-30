@@ -113,7 +113,7 @@ Plan changes needed: none in `docs/IMPLEMENTATION_PLAN.md`. `docs/DESIGN.md`: Ma
 - Settled for #174, do not reopen: the palette and its roles (paper, ink, plum, seal, yarn, sage, rule), the dark mode as a token swap, the three type families and the six-level hierarchy, the ornament budget and where each drawing sits, the Granny Doctor's role as a supporting detail, the drawn frames on controls, the Discord picture's layout. Findings about any of these go to the brand fix session, not into the UX review.
 - Open brand decisions #174 should treat as pending, and design around rather than against: H1 (the product's name; the 360 px header may gain a short wordmark), H3 (the header seal may grow to 44 px or press the solid cut), M2 (the "not yet" mark may change from `○`).
 - Handed from this review to #174 as UX, not brand: L3 (settings panel density: 11 framed tiles at 360 px), L4 (admin date order, 07c S3a), the 18,806 px alliance page (07c N5, now with a jump link), and the status strip's two chips plus the stale count plus the capture window as four lines at 360 px (`08zzs-brand-home-360-light-ru.png` shows them wrapping to six).
-- Reusable from this session: the capture method (fresh context per shot, `Network.clearBrowserCookies`, `Emulation.setDeviceMetricsOverride` for 360 / 1280, `Emulation.setEmulatedMedia` for the scheme, `lang` cookie for languages, `CSS.getPlatformFontsForNode` for fonts); the local build on port 3173 with the main checkout's `.env.local`; the seed: event 3 (Oct 31, partial, TEST stale), alliance `/events/3/alliances/67111155`, player `/players/342066241861` (Kasoar•Thorne, three events), `/events/compare?a=2&b=3`.
+- Reusable from this session: the capture method (fresh context per shot, `Network.clearBrowserCookies`, `Emulation.setDeviceMetricsOverride` for 360 / 1280, `Emulation.setEmulatedMedia` for the scheme, `lang` cookie for languages, `CSS.getPlatformFontsForNode` for fonts); the local build on port 3173 with the main checkout's `.env.local`; the seed: event 3 (Oct 31, partial, TEST stale), alliance `/events/3/alliances/67111155`, player `/players/342066241861` (Tavish•Fearne, three events), `/events/compare?a=2&b=3`.
 - The seed has no leadership data for OGs (no R5 / titled R4 in the Oct 31 roster), so the Leadership section and the role marks do not render on the alliance page; `08zzl-*` screenshots are the reference for them.
 </adjustments>
 
@@ -124,3 +124,5 @@ Plan changes needed: none in `docs/IMPLEMENTATION_PLAN.md`. `docs/DESIGN.md`: Ma
 </adjustments>
 
 https://github.com/daniro-san/LAPTracker/pull/205
+
+**Note 2026-11-30 (fix/779-invented-names):** real player names in this file were replaced with invented ones for privacy (issue 779). Nothing else changed.
