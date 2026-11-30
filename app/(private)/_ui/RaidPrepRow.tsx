@@ -75,8 +75,14 @@ function TrackerLine({ tr, marked }: { tr: PrepTrackerView; marked: boolean }) {
           <span className={c.on ? "text-ink/80" : notSeen}>{c.text}</span>{" "}
           {/* In brackets, the map and its age each kept whole, so they wrap as units on a narrow tile. */}
           <span className="text-label text-ink/75">
-            <span className="whitespace-nowrap">{`(${c.scan}`}</span>{" "}
-            <span className="whitespace-nowrap">{`· ${c.age})`}</span>
+            {c.age === null ? (
+              <span className="whitespace-nowrap">{`(${c.scan})`}</span>
+            ) : (
+              <>
+                <span className="whitespace-nowrap">{`(${c.scan}`}</span>{" "}
+                <span className="whitespace-nowrap">{`· ${c.age})`}</span>
+              </>
+            )}
           </span>
         </p>
       ))}

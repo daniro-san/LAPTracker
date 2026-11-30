@@ -239,9 +239,15 @@ const sameAs = (stored: StoredSquad | undefined, squad: SquadInput) =>
   (stored.seenAt?.getTime() ?? null) === (squad.seenAt?.getTime() ?? null) &&
   heroesKey(stored.heroes) === heroesKey(heroesOf(squad));
 
+/** The squad was seen before the newest stored row's sighting: an older copy (issue 971). */
+const olderThan = (stored: StoredSquad | undefined, squad: SquadInput) =>
+  !!stored?.seenAt && !!squad.seenAt && squad.seenAt < stored.seenAt;
+
 /**
- * Appends each squad that differs from the newest stored row of its number. Squads the response does not
- * list stay as they are (INVARIANT squads.append-only). Returns how many rows were added.
+ * Appends each squad that differs from the newest stored row of its number, unless its sighting is older
+ * than that row's: a later read can return an older copy (issue 971), which must not become the newest.
+ * Squads the response does not list stay as they are (INVARIANT squads.append-only). Returns how many rows
+ * were added.
  */
 export async function storeSquads(
   db: Db,
@@ -254,7 +260,7 @@ export async function storeSquads(
   // A sighting is never later than our read (a clock ahead upstream would make it so).
   const clamped = squads.map((s) => (s.seenAt && s.seenAt > readAt ? { ...s, seenAt: readAt } : s));
   const rows = clamped
-    .filter((s) => !sameAs(newest.get(s.squad), s))
+    .filter((s) => !sameAs(newest.get(s.squad), s) && !olderThan(newest.get(s.squad), s))
     .map((s) => ({
       unionId,
       uid,

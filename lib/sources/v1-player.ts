@@ -60,6 +60,8 @@ export const playerSchema = z.object({
   quota: z
     .object({ limit: z.number().int(), used: z.number().int(), remaining: z.number().int() })
     .nullish(),
+  // The copy's age (issue 971): most answers are the tracker's saved copy, often about a day old.
+  age_seconds: loose(z.number()),
   shielding: loose(z.number()),
   shield_type: loose(z.number()),
   map_updated_at: loose(time),
@@ -91,6 +93,7 @@ function timeOf(v: number | string | null | undefined): Date | null {
 type Player = z.infer<typeof playerSchema>;
 
 const factsOf = (d: Player): PlayerFacts => ({
+  ageSeconds: d.age_seconds,
   shielding: d.shielding,
   shieldType: d.shield_type,
   mapUpdatedAt: timeOf(d.map_updated_at),

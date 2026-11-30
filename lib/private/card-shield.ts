@@ -48,7 +48,10 @@ function checkLine(c: Checkpoint, t: WorkspaceDictionary, zone: string, tone: Sh
       pass: t[`roll.prep.pass.${c.pass}`],
       state: t[c.on ? "roll.prep.on" : "roll.prep.notSeen"],
     }),
-    scan: fill(t["roll.prep.scan"], { time: dateWords("en", zone).time(new Date(c.at)) }),
+    scan:
+      c.at === null
+        ? t["roll.prep.map.unknown"]
+        : fill(t["roll.prep.scan"], { time: dateWords("en", zone).time(new Date(c.at)) }),
     tone,
   };
 }

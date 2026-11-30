@@ -49,11 +49,11 @@ export type MessageLanguage = "en" | "pt-BR" | "fr";
 
 /**
  * One of the tracker's checkpoints of a member (D137, 2026-11-21; the after-reset check, issue 827): its map
- * scan's time (epoch ms).
+ * scan's time (epoch ms); null when the reading has no map time, never the read's own time (issue 971).
  */
 export interface Checkpoint {
   pass: "night" | "reset" | "morning";
-  at: number;
+  at: number | null;
   on: boolean;
 }
 
@@ -86,7 +86,7 @@ export function handReason(
   reset: number,
 ): HandReason | null {
   if (!hint || hint.checkpoints.length === 0) return "no_reading";
-  const near = maps.filter((c) => Math.abs(c.at - reset) <= HAND_MAP_MS);
+  const near = maps.filter((c) => c.at !== null && Math.abs(c.at - reset) <= HAND_MAP_MS);
   if (near.length === 0) return "old_map";
   return near.every((c) => c.on) ? null : "not_seen";
 }
@@ -187,7 +187,7 @@ const languageOf = (facts: MemberFacts | undefined, game: (string | null)[]): Me
 /** A checkpoint from a reading that said something; a missing field is no checkpoint (D75). */
 const checkpointOf = (pass: Checkpoint["pass"], r: StoredReading | null): Checkpoint[] =>
   r && suggestionOf(r) !== "unknown"
-    ? [{ pass, at: (r.mapAt ?? r.readAt).getTime(), on: suggestionOf(r) === "on" }]
+    ? [{ pass, at: r.mapAt?.getTime() ?? null, on: suggestionOf(r) === "on" }]
     : [];
 
 /**
@@ -252,7 +252,7 @@ function trackerOf(
   if (!check.tracker) return { tracker: null, hand: null };
   const hint =
     read.morning || read.reset || read.night ? hintOf(read.night, read.morning, read.reset) : null;
-  // A checkpoint's time falls back to the read's when the map's is missing: not a map, for the list.
+  // A reading with no map time is a checkpoint with no time: not a map, for the list.
   const mapped = (r: StoredReading | null) => (r?.mapAt ? r : null);
   const maps = hintOf(mapped(read.night), mapped(read.morning), mapped(read.reset)).checkpoints;
   // Names to check by hand only once the morning check has read (issue 826): the night check's maps are
