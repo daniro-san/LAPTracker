@@ -175,6 +175,8 @@ Words already used in `lib/i18n/pl.ts`. Reuse them so the pages stay consistent;
 | Quick ranges                  | Szybkie zakresy                    | `killsRange.presets` — the row of preset ranges (last hour, last 2 hours, whole event) on the kills-by-time page                                                               |
 | KvK                           | KvK                                | `killsRange.kvk` — kept as written; a KvK's quick range from its own time to End                                                                                               |
 | Pre-KvK (from Start)          | Pre-KvK (od Początku)              | `killsRange.preKvk` — a KvK's whole event, Start to End, the leaders' fights before the KvK opens included                                                                     |
+| So far                        | dotąd                              | `ledger.soFar*`, `killsRange.ahead` — a running event's figures, as of its latest reading                                                                                      |
+| Latest reading                | ostatni odczyt                     | `members.joinedSoFar`, `members.leftSoFar`, `members.latestUnknown` — the reading that stands in for End while the event runs                                                  |
 
 - Might, Kills, Members and Level: the word in "Game terms (from the game)" below, also inside labels (`± Might`); English where that section has none. Never coin one (D52).
 - Counts read `Label: {n}` so no plural forms are needed.

@@ -3,7 +3,6 @@
 export const liveCopy = {
   /** The live event section (issue 307): the strip while the event runs, then the section's words. */
   live: "Live",
-  liveUpdate: "updated {updated} · next {next}",
   liveReadings: "{n} readings so far",
   liveStandings: "Standings so far",
   liveStandingsDone: "At the last reading",
@@ -22,13 +21,40 @@ export const liveCopy = {
   liveNoReading: "No reading",
   liveInterval: "Interval",
   liveKillsGained: "Kills gained",
-  /** The strip from the Start until the first reading. */
-  liveFirst: "Start {start} · first reading {next}",
   liveNoReadings: "No readings yet",
-  /** After the strip's next reading while the slot's sample is more than 3 minutes late. */
-  liveOverdue: "(reading due {time})",
   /** `{kills}`: the top three alliances with their gains, or the total until the busiest span is named. */
   liveKillsSoFar: "Kills so far: {kills}",
+  /** Over every figure of an event with no End (issue 931), joined with " · ": `{time}` ends with the time
+   * zone; `{from}` is the Start with its time or a reading's time. */
+  soFar: "So far, as of {time}",
+  soFarFrom: "since {from}",
+  soFarNext: "next reading {time}",
+  /** In place of `soFarNext` once the reading is more than 3 minutes late. */
+  soFarDue: "reading due {time}",
+  /** In place of `soFarNext` when the End should be there and is not: its run failed or never came. */
+  endNotRead: "the End has not been read",
+  /** After `endNotRead`, once the open page no longer asks by itself. */
+  endReload: "reload the page to check again",
+  /** Alliances whose figures are from an older reading: `OGs 13:00, NSE 12:45`. */
+  soFarOlder: "Older readings: {list}",
+  soFarMissing: "No reading since Start: {list}",
+  /** Over a ranking or a total, before its first name, when alliances of the event are missing from it.
+   * `{list}`: their tags. No reason is given: a reading can stop early for any alliance. */
+  coverage:
+    "Covers {n} of the event's {total} alliances, so this is not a full ranking. No usable reading: {list}",
+  /** The same place, when the event's list of alliances cannot be used. */
+  coverageUnknown:
+    "The number of alliances in this event is not known, so this ranking may be incomplete.",
+  /** A link in Kills by time, under `coverage`; `{from}` and `{to}` are readings. */
+  coverageLatest: "Use {from} → {to}, the latest range with every alliance",
+  /** On one alliance's or player's view, when its figures are from an older reading. */
+  soFarNotIn: "Not in the {time} reading.",
+  /** Over the page while it cannot ask for new readings; it goes away by itself. */
+  liveStale: "No connection. This page may be out of date.",
+  /** Where a change stands beside two figures it is not the plain difference of (an event with several
+   * windows). */
+  /** Over the ledger. */
+  soFarRanks: "Ranks stay the Start's until the End.",
   liveLast: "Last {min} min: {last} (peak {peak})",
   liveDone: "Change since Start at the {time} reading. The table above uses the End at {end}.",
   /** The server fight clock (issue 284, D86): events side by side on their samples, one row each. `{min}` is the cadence. */

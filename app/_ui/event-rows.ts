@@ -4,6 +4,9 @@
 import { delta as computeDelta, rankDelta, windowedStart } from "@/lib/compute";
 import type { NameHistoryEntry } from "@/lib/compute";
 import type { Dictionary } from "@/lib/copy";
+import type { KillsResult } from "@/lib/kills";
+import { gainOf, withKillsGain } from "@/lib/kills-shown";
+import type { Standing } from "@/lib/live";
 import type { getEventDetail, Ranks, RosterChange } from "@/lib/queries";
 import type { EventTotals } from "@/lib/queries/events";
 import type { MemberShare } from "@/lib/queries/rosters";
@@ -26,6 +29,8 @@ export interface ComparisonRow {
   metrics: StatMetric[];
   formerly: NameHistoryEntry | null;
   ranks: { might: RankPair; kills: RankPair; server: RankPair };
+  /** The reading the figures are from while the event has no End (`withSoFar`). */
+  soFarAt?: Date;
   /** The rank the page shows and sorts by; null when the after snapshot ran without ranking it. */
   rank: number | null;
 }
@@ -182,6 +187,11 @@ function ranksFor(
 export const currentRank = (r: RankPair, afterRan: boolean): number | null =>
   afterRan ? r.after : r.before;
 
+/** When to look for the next update from: now, but after the event's own End once a run of it stopped. The
+ * tick never runs a phase that has a row (INVARIANT tick.once-per-phase), so its time promises nothing. */
+export const nextUpdateFrom = (event: { afterAt: Date; endRun?: unknown }, now: Date): Date =>
+  event.endRun && now < event.afterAt ? event.afterAt : now;
+
 /**
  * When the page's numbers next change: this event's first snapshot that has not run, while its time is
  * still ahead; otherwise the next snapshot on the schedule (`scheduled`, from lib/schedule nextEvent).
@@ -203,6 +213,15 @@ export function nextUpdateAt(
 
 /** One row per alliance seen in either snapshot, by ledger rank by might (#1 first, unranked last).
  * `between`: the event detail's rows between windows (D160); none for a one-window event. */
+/** D173 (`D173_FIGURES_ON`): the kills change is the alliance's gain; `gains` undefined keeps today's. */
+const killsOf = (
+  metrics: StatMetric[],
+  copy: Dictionary,
+  gains: KillsResult | null | undefined,
+  unionId: number,
+) =>
+  gains === undefined ? metrics : withKillsGain(metrics, copy.ledger.kills, gainOf(gains, unionId));
+
 export function comparisonRows(
   snapshots: Snap[],
   changes: Map<number, RosterChange>,
@@ -210,6 +229,7 @@ export function comparisonRows(
   ranks: Map<number, Partial<Record<"before" | "after", Ranks>>>,
   copy: Dictionary,
   between: readonly { alliances: readonly AllianceCell[] }[] = [],
+  gains?: KillsResult | null,
 ): ComparisonRow[] {
   const before = snapshots.find((s) => s.phase === "before");
   const after = snapshots.find((s) => s.phase === "after");
@@ -228,12 +248,17 @@ export function comparisonRows(
       name,
       before: b,
       after: a,
-      metrics: metricsFor(
-        b,
-        a,
-        changes.get(unionId),
+      metrics: killsOf(
+        metricsFor(
+          b,
+          a,
+          changes.get(unionId),
+          copy,
+          between.map((s) => s.alliances.find((x) => x.unionId === unionId)),
+        ),
         copy,
-        between.map((s) => s.alliances.find((x) => x.unionId === unionId)),
+        gains,
+        unionId,
       ),
       formerly: formerlyOf(names.get(unionId), tag, name),
       ranks: rowRanks,
@@ -246,6 +271,31 @@ export function comparisonRows(
   return rows.sort(
     (x, y) => order(x) - order(y) || might(y) - might(x) || x.tag.localeCompare(y.tag),
   );
+}
+
+/**
+ * While the event has no End (issue 931): the row's figures at the alliance's latest usable reading and their
+ * change since Start, as the standings so far show them. Without one the row keeps the Start's figures. The
+ * rank stays the Start's: alliances can be read at different times.
+ */
+export function withSoFar(r: ComparisonRow, s: Standing | undefined): ComparisonRow {
+  if (!s?.usable || !s.at) return r;
+  const members = s.latest.members ?? null;
+  const to = [s.latest.totalPower, s.latest.totalKills, members];
+  const change = [
+    s.change?.power ?? null,
+    s.change?.kills ?? null,
+    s.change ? gap(r.before?.memberCount ?? null, members) : null,
+  ];
+  return {
+    ...r,
+    soFarAt: s.at,
+    metrics: r.metrics.map((m, i) => ({
+      ...m,
+      value: to[i] ?? null,
+      delta: change[i] ?? null,
+    })),
+  };
 }
 
 /** A change since the previous event at least this big (of the earlier figure) shows its own line; for

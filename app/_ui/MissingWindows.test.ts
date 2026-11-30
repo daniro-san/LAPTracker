@@ -64,8 +64,8 @@ vi.mock("next/navigation", () => ({
     throw new Error("not found");
   },
 }));
-vi.mock("./LiveRefresh", () => ({
-  LiveRefresh: (p: { at: string }) => createElement("i", null, `refresh ${p.at}`),
+vi.mock("./RefreshAt", () => ({
+  RefreshAt: (p: { at: string }) => createElement("i", null, `refresh ${p.at}`),
 }));
 
 const { sharedEvents } = await import("./public-reads");

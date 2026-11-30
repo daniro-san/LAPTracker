@@ -9,7 +9,7 @@ import { fill } from "@/lib/words";
 
 import { eventLabel } from "./EventLabel";
 import type { Clock } from "./format";
-import { LiveRefresh } from "./LiveRefresh";
+import { RefreshAt } from "./RefreshAt";
 
 /** Each event's line for its missing windows, and one for each of its incomplete or interrupted ones, with the event's name when `clock` is given (a page that
  * shows several events); nothing when none has one. */
@@ -43,10 +43,7 @@ export function MissingWindows({
     <>
       {notes}
       {changes[0] && (
-        <LiveRefresh
-          at={changes[0].toISOString()}
-          renderedAt={getAppContext().now().toISOString()}
-        />
+        <RefreshAt at={changes[0].toISOString()} renderedAt={getAppContext().now().toISOString()} />
       )}
     </>
   );

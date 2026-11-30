@@ -9,6 +9,7 @@ import { createHash } from "node:crypto";
 import { isKvkDay } from "../../lib/schedule";
 import { factRows } from "./seed-facts";
 import { helpDays, needsHelpRows, selfReportRows } from "./seed-help";
+import { liveSql } from "./seed-live";
 import {
   ADDED_BY_HAND,
   ALLIANCES,
@@ -524,6 +525,7 @@ export function seedSql(now: Date): string {
     ...dailyReads(cal.today, cal.events[1] as string),
     ...eventRows(cal.events),
     ...sampleRows(cal.events[0] as string),
+    ...liveSql(now),
     ...workspaceRows(),
     ...rollCallRows(cal),
     // Moss Hollow's Raid Shield check of the last raid (issue 726).

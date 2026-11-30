@@ -174,6 +174,10 @@ export const en = {
     unread: "Alliances not read at that time",
     /** The alliance has no usable row at a chosen reading. */
     missing: "This alliance has no reading at {time}.",
+    /** The option of the latest reading while the event runs. The time is first: a phone cuts off the rest. */
+    latest: "{time} · so far",
+    /** An option for a time still ahead: the range runs to the latest reading until then. */
+    ahead: "{time} · so far {latest}",
     /** A link to the same range with the nearest reading the alliance has instead. */
     nearest: "Use {time}, the nearest reading",
     /** Beside every total of an event with several windows (D15, D160), and in its link previews and
@@ -383,9 +387,14 @@ export const en = {
     /** Under the member list's Joined / Left chips while one is on: when the two member lists were read. */
     joinedReads: "In the member list at End ({to}), not at Start ({from}).",
     leftReads: "In the member list at Start ({from}), not at End ({to}).",
+    /** The same two lines while the event has no End: its latest reading stands in for it. */
+    joinedSoFar: "In the member list at the latest reading ({to}), not at Start ({from}).",
+    leftSoFar: "In the member list at Start ({from}), not at the latest reading ({to}).",
     /** After a member's `—` kills change when one side's kills are unknown (D15 amendment, #692). */
     startUnknown: "Start unknown",
     endUnknown: "End unknown",
+    /** In place of `endUnknown` while the event has no End. */
+    latestUnknown: "Latest unknown",
     /** Added after it while the list is sorted by ± Kills, which counts the unknown figure as 0. */
     countedAsZero: "counted as 0",
   },

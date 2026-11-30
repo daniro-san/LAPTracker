@@ -8,6 +8,7 @@ import {
   emptyLine,
   formerlyOf,
   nextUpdateAt,
+  nextUpdateFrom,
   withSinceLast,
   type Snap,
 } from "./event-rows";
@@ -103,6 +104,21 @@ describe("comparisonRows", () => {
       en,
     );
     expect(rows.map((r) => r.tag)).toEqual(["MMM", "ZZZ", "AAA", "BBB"]);
+  });
+});
+
+describe("nextUpdateFrom", () => {
+  const afterAt = new Date("2026-10-31T17:00:00Z");
+  const early = new Date("2026-10-31T14:00:00Z");
+
+  it("skips the event's own End once a run of it stopped: the tick never runs it again", () => {
+    expect(nextUpdateFrom({ afterAt, endRun: { phase: "after" } }, early)).toEqual(afterAt);
+    const late = new Date("2026-10-31T18:00:00Z");
+    expect(nextUpdateFrom({ afterAt, endRun: { phase: "after" } }, late)).toEqual(late);
+  });
+
+  it("is now while no run of the End began", () => {
+    expect(nextUpdateFrom({ afterAt }, early)).toEqual(early);
   });
 });
 

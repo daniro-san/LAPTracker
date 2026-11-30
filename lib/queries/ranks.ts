@@ -6,7 +6,7 @@ import { and, eq } from "drizzle-orm";
 import { rankBy } from "../compute";
 import type { Db } from "../db";
 import { allianceSnapshots, events, snapshots } from "../schema";
-import { chainEvent, phaseColumn, phaseSnapshot } from "./visibility";
+import { chainEvent, phaseColumn, storedPhase } from "./visibility";
 
 export interface Ranks {
   might: number | null;
@@ -46,7 +46,7 @@ export async function eventRanks(
     .select(rankColumns)
     .from(allianceSnapshots)
     .innerJoin(snapshots, eq(snapshots.id, allianceSnapshots.snapshotId))
-    .where(and(eq(snapshots.eventId, eventId), phaseSnapshot));
+    .where(and(eq(snapshots.eventId, eventId), storedPhase));
   const out = new Map<number, Partial<Record<Phase, Ranks>>>();
   for (const phase of ["before", "after"] as const) {
     const ranked = rankGroup(
@@ -68,7 +68,7 @@ export async function historyRanks(db: Db): Promise<Map<number, Map<number, Rank
     .from(allianceSnapshots)
     .innerJoin(snapshots, eq(snapshots.id, allianceSnapshots.snapshotId))
     .innerJoin(events, eq(events.id, snapshots.eventId))
-    .where(and(chainEvent, phaseSnapshot));
+    .where(and(chainEvent, storedPhase));
   const references = new Map<number, Map<number, (typeof rows)[number]>>();
   for (const r of rows) {
     if (r.error !== null || r.power === null) continue;

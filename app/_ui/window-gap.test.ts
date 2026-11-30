@@ -28,7 +28,7 @@ const seed = (o?: Options) => seedWindows(db, o);
 
 /** Each alliance's change so far, as `[kills, might]`. */
 async function standingsAt(eventId: number, now: string) {
-  const p = await eventProgress(db, eventId, { now: utc(now), everyMin: 15 });
+  const p = await eventProgress(db, eventId, { now: utc(now), everyMin: 15, windowMin: 45 });
   return new Map(
     p?.standings.map((s) => [s.unionId, s.change && [s.change.kills, s.change.power]]),
   );
@@ -150,11 +150,15 @@ describe("live standings and War turnout with two windows (issue 954)", () => {
     };
     // Between the windows, window 1's After is the newest reading on both: 5 × 7.
     const between = await seed({ upTo: "02:45" });
-    const early = await eventProgress(db, between, { now: utc("08:00"), everyMin: 15 });
+    const early = await eventProgress(db, between, {
+      now: utc("08:00"),
+      everyMin: 15,
+      windowMin: 45,
+    });
     expect([early?.killsTotal, (await clockOf(between))?.kills]).toEqual([35, 35]);
     await truncateAll(db);
     const id = await seed();
-    const p = await eventProgress(db, id, { now: utc("15:30"), everyMin: 15 });
+    const p = await eventProgress(db, id, { now: utc("15:30"), everyMin: 15, windowMin: 45 });
     const clock = await clockOf(id);
     // 5 members: 14:30–15:00 is 5 × (20 + 40), and the total 5 × (7 + 70).
     const busiest = { kills: 300, share: null };
