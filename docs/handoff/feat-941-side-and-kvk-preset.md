@@ -49,8 +49,18 @@
     - Origin of Chaos server only, and its side refused;
     - contradictory sides, a manual round, a bad body and no PIN refused.
   - debrief test: blank shows nothing; attack 324 and defence, in EN, PT-BR and FR.
-- Deliberate breaks, one per rule, each restored with its hash checked: see the report's evidence (filled in below).
-- `pnpm vitest related --run` on the changed files, and `pnpm check` once through `heavy.sh`: see below.
+- Deliberate breaks, one per rule. Each was restored from a copy, and the file's hash matched afterwards:
+  - the route accepts a side on an Origin of Chaos: route test 1 of 3 failed;
+  - `foughtLine` shows "Defence at home" for a blank side: debrief test 1 of 11 failed;
+  - the preset runs 120 minutes instead of `KVK_EVENT_MIN`: choice tests 5 of 7 failed;
+  - the End is left out of the preset range (no early End): choice tests 1 of 7 failed;
+  - a To time ahead is not kept (`pickTo`, the From/To filter): choice tests 1 of 7 failed.
+- `pnpm vitest related --run` on the changed files ran all 518 files, because `lib/schema.ts` reaches all of them. 4 failed. My output filter cut the names, and the full `pnpm check` below later found the failures. The two that `pnpm check` named are the quota and cache invariants, fixed in 4a449a91.
+- `pnpm check` through `heavy.sh`, three runs:
+  1. Failed on tsc: the route test's id destructuring. Fixed in 92f2e924.
+  2. Failed in 2 invariant tests that list every route and writer: `quota-gate` and `public-cache` D143. The new route is now in `NOT_QUOTA`, and `setFought` is in `NEVER_SHOWN`, because no public page reads the fields. Fixed in 4a449a91.
+  3. On 4a449a91: passed. Prettier, eslint and tsc passed; 513 test files and 3448 tests passed (5 files and 27 tests skipped); no migration drift; i18n 17 languages up to date.
+- Not checked: the /admin card and the desk line in a browser (no e2e or persona run, per the budget rule). The /admin card was not rendered.
 
 ## Open issues
 
