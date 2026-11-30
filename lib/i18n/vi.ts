@@ -482,6 +482,7 @@ export const vi = {
     throughStill: "không đổi",
     throughMissing: "chưa đọc",
     throughKillsSince: "từ {time}",
+    throughEndTracker: "Kết thúc · Dữ liệu theo dõi",
     throughTime: "Giờ (GMC)",
     throughBiggest:
       "Thay đổi lớn nhất: tiêu diệt {kills} và Lực Chiến {might}, từ {from} đến {to}.",

@@ -487,6 +487,7 @@ export const es = {
     throughStill: "sin cambio",
     throughMissing: "sin lectura",
     throughKillsSince: "desde {time}",
+    throughEndTracker: "Fin · datos del tracker",
     throughTime: "Hora (HS)",
     throughBiggest: "Mayor cambio: Kills {kills} y Might {might} entre {from} y {to}.",
     throughStale: "Desactualizado: los datos del juego tenían más de 20 minutos.",

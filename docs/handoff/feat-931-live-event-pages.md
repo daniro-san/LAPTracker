@@ -206,6 +206,8 @@ Note 2026-11-30 (PR D4, branch feat/929-pr-d4, docs/handoff/feat-929-pr-d4.md): 
 
 Note 2026-11-30 (PR D5, branch feat/929-pr-d5, docs/handoff/feat-929-pr-d5.md): Kills by time (the event page's server list and the alliance page's Members list for a range other than Start to End) and its quick ranges now follow the switch too. Still not switched: the rest of compare, the alliance and player histories, and the End line on "Through the event".
 
+Note 2026-11-30 (PR D6, branch feat/929-pr-d6, docs/handoff/feat-929-pr-d6.md): compare (alliance figures, member figures, totals and the player view), the alliance and player histories' change inside each event, and the End line on "Through the event" now follow the switch too. Every surface on this list now follows it; the switch stays off until PR C's release conditions hold.
+
 **Not switched yet, so the switch must stay off until they are:**
 
 - Biggest changes (`allianceMovers`, `memberMovers`), the Members list's ± Kills and Kills sort (`ownMembers` with the `both_lists` text), Kills by time (`killsRange`), War turnout, the pulse and fight clock totals (`serverGain`), "Through the event" (`playerSteps`), compare, the alliance and player histories, the event and alliance pictures' kills lines, and the End's Discord message and image.

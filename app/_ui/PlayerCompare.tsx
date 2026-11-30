@@ -70,7 +70,13 @@ function cells(f: PlayerEventFigures | null, copy: Dictionary): ReactNode[] {
   }
   return [
     <Delta key="m" delta={f.change?.power ?? null} base={f.opening?.power ?? null} stack />,
-    <Delta key="k" delta={f.change?.kills ?? null} base={f.opening?.kills ?? null} stack />,
+    <Delta
+      key="k"
+      delta={f.change?.kills ?? null}
+      base={f.opening?.kills ?? null}
+      note={f.switched ? copy.ledger.killsSwitched : undefined}
+      stack
+    />,
   ];
 }
 

@@ -480,6 +480,7 @@ export const ru = {
     throughStill: "без изменений",
     throughMissing: "чтения нет",
     throughKillsSince: "с {time}",
+    throughEndTracker: "Конец · данные трекера",
     throughTime: "Серв. время",
     throughBiggest: "Крупнейшее изменение: Убийства {kills} и Мощь {might} между {from} и {to}.",
     throughStale: "Устарели: данные игры были старше 20 минут.",

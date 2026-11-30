@@ -7,6 +7,7 @@ import { delta, pickRosterRow, windowedStart, type Change, type Measured } from 
 import type { Db } from "../db";
 import { allianceSnapshots, events, memberSnapshots, snapshots } from "../schema";
 import { comparePicks, eventOf, sidesOf, usable, type Detail } from "./compare";
+import { compareGains, personGain, withGain } from "./compare-gains";
 import { getEventDetail } from "./events";
 import { type Photo, photoColumns } from "./photo";
 import { peerRank } from "./players";
@@ -25,8 +26,10 @@ export interface PlayerEventFigures {
   power: number | null;
   /** The in-event change (compute.delta); null when a side is missing, stale or failed. */
   change: Change | null;
-  /** The before values, for the percent; null without a before row. */
+  /** The before values, for the percent; null without a before row. Kills null on D173's figures. */
   opening: { power: number | null; kills: number | null } | null;
+  /** D173 (`D173_FIGURES_ON`): the event's two readings list the player in different alliances. */
+  switched?: true;
 }
 
 interface PlayerRow extends Photo {
@@ -124,7 +127,18 @@ export async function comparePlayer(db: Db, aId: number, bId: number, uid: numbe
     ...[...a.snapshots, ...b.snapshots].map((s) => s.id),
     ...[...(a.between ?? []), ...(b.between ?? [])].flatMap((s) => (s.id === null ? [] : [s.id])),
   ];
-  const [rows, hasPage] = await Promise.all([rowsOf(db, uid, ids), hasPlayerPage(db, uid)]);
+  const [rows, hasPage, gainsA, gainsB] = await Promise.all([
+    rowsOf(db, uid, ids),
+    hasPlayerPage(db, uid),
+    compareGains(db, aId),
+    compareGains(db, bId),
+  ]);
+  // D173: the player's own gain in each event, while `D173_FIGURES_ON` is on.
+  const onGains = (f: PlayerEventFigures | null, result: typeof gainsA) => {
+    if (!f || result === undefined) return f;
+    const { gain, switched } = personGain(result, uid);
+    return withGain(f, gain, switched);
+  };
   // Name and photo as the second event has them, else the first.
   const named = phasesOf(b, rows).ref ?? phasesOf(a, rows).ref;
   if (!named) return null;
@@ -137,8 +151,8 @@ export async function comparePlayer(db: Db, aId: number, bId: number, uid: numbe
       hasAvatar: named.hasAvatar,
       frameId: named.frameId,
       hasPage,
-      a: playerSide(a, rows),
-      b: playerSide(b, rows),
+      a: onGains(playerSide(a, rows), gainsA),
+      b: onGains(playerSide(b, rows), gainsB),
     },
   };
 }

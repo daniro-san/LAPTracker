@@ -303,6 +303,9 @@ export const en = {
     /** D173: beside a kills gain that starts at an earlier reading than the line before (readings between had
      * no known gain). */
     throughKillsSince: "since {time}",
+    /** D173: under the End line's time, which is the tracker's data time of the player's End row, not when the
+     * End was read. */
+    throughEndTracker: "End · tracker data",
     /** The list's time column on the server's clock ("ST": server time). */
     throughTime: "Time (ST)",
     /** Above the list: the reading with the biggest kills rise, `kills +38.8K and might −5.2M`. */

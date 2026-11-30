@@ -7,7 +7,8 @@ import { and, asc, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 
 import { endReadAt } from "../compute";
 import type { Db } from "../db";
-import type { PlayerStep } from "../kills";
+import type { Place, PlayerStep } from "../kills";
+import { D173_FIGURES_ON } from "../kills-switch";
 import type { SnapshotPhase } from "../repo";
 import { allianceSnapshots, events, memberSnapshots, snapshots } from "../schema";
 import { slotKey } from "./kills-range";
@@ -27,6 +28,9 @@ export interface PlayerEventReading {
   isFresh: boolean;
   might: number | null;
   kills: number | null;
+  /** D173 (`D173_FIGURES_ON`; absent while it is off): the End's earliest and latest tracker time of the player's
+   * rows, shown in place of when the End was read (D173 point 5). */
+  tracker?: Place;
 }
 
 const num = (v: string | null) => (v === null ? null : Number(v));
@@ -77,10 +81,21 @@ export async function playerEventReadings(
           {
             ...phase("after", endReadAt(event.afterAt, end, endRow?.readAt ?? null)),
             ...(end.window > 1 && { window: end.window }),
+            ...trackerOf(phases),
           },
         ]
       : []),
   ];
+}
+
+/** D173: the tracker times of the player's End rows (`PlayerEventReading.tracker`); none without one, or while
+ * `D173_FIGURES_ON` is off. */
+function trackerOf(
+  phases: readonly { phase: SnapshotPhase; readAt: Date | null }[],
+): Pick<PlayerEventReading, "tracker"> {
+  const ats = phases.flatMap((p) => (p.phase === "after" && p.readAt ? [p.readAt.getTime()] : []));
+  if (!D173_FIGURES_ON || ats.length === 0) return {};
+  return { tracker: [Math.min(...ats), Math.max(...ats)] };
 }
 
 /** The samples as readings, one per slot. Two rows of one slot (the player in both alliances' reads): the

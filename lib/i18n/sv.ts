@@ -428,6 +428,7 @@ export const sv = {
     throughStill: "ingen förändring",
     throughMissing: "ingen avläsning",
     throughKillsSince: "sedan {time}",
+    throughEndTracker: "Slut · Trackerdata",
     throughTime: "Tid (ST)",
     throughBiggest: "Största förändringen: Kills {kills} och Might {might} mellan {from} och {to}.",
     throughStale: "Inaktuell: spelets data var mer än 20 minuter gammal.",

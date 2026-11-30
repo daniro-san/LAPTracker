@@ -445,6 +445,7 @@ export const zhCN = {
     throughStill: "无变化",
     throughMissing: "未读取",
     throughKillsSince: "自 {time}",
+    throughEndTracker: "结束 · 数据时间",
     throughTime: "时间（ST）",
     throughBiggest: "最大变化：Kills {kills}，Might {might}，从 {from} 到 {to}。",
     throughStale: "过期：游戏数据已超过 20 分钟。",

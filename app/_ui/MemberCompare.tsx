@@ -24,7 +24,13 @@ function memberCells(s: Member["a"], copy: Dictionary): ReactNode[] {
   }
   return [
     <Delta key="m" delta={s.change?.power ?? null} base={s.opening?.power ?? null} stack />,
-    <Delta key="k" delta={s.change?.kills ?? null} base={s.opening?.kills ?? null} stack />,
+    <Delta
+      key="k"
+      delta={s.change?.kills ?? null}
+      base={s.opening?.kills ?? null}
+      note={s.switched ? copy.ledger.killsSwitched : undefined}
+      stack
+    />,
   ];
 }
 

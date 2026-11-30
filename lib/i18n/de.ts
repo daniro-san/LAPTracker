@@ -490,6 +490,7 @@ export const de = {
     throughStill: "keine Änderung",
     throughMissing: "nicht gemessen",
     throughKillsSince: "seit {time}",
+    throughEndTracker: "Ende · Tracker-Daten",
     throughTime: "Zeit (SZ)",
     throughBiggest: "Größte Änderung: Kills {kills} und Might {might} zwischen {from} und {to}.",
     throughStale: "Veraltet: Die Daten des Spiels waren mehr als 20 Minuten alt.",

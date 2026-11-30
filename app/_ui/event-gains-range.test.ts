@@ -192,6 +192,18 @@ describe("Kills by time on D173's kills gained", () => {
     expect([data.ranked, data.total]).toEqual([[], null]);
   });
 
+  it("never show a sample's figures as the End's when the End has no usable row", async () => {
+    // The End finished with every row failed: `end` resolves to the newest sample, 12:30.
+    const failed = READINGS.map((r) =>
+      r.key === "end" ? { ...r, rows: r.rows.map((x) => ({ ...x, error: "failed" })) } : r,
+    );
+    const { eventId } = await store(failed);
+    expect((await eventKills(db, eventId, "start", "end"))?.to).toBe(slot(30));
+    const { from, to } = await readsOf(eventId, ["start", "end"]);
+    const data = await sharedKillsRange(eventId, from, to, null);
+    expect([data.ranked, data.total]).toEqual([[], null]);
+  });
+
   it("keep today's figures and picker while the switch is off", async () => {
     holder.on = false;
     const { eventId } = await store(READINGS);

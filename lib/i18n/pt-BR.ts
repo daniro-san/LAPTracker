@@ -483,6 +483,7 @@ export const ptBR = {
     throughStill: "sem mudança",
     throughMissing: "sem leitura",
     throughKillsSince: "desde {time}",
+    throughEndTracker: "Fim · dados do rastreador",
     throughTime: "Hora (HS)",
     throughBiggest: "Maior mudança: kills {kills} e might {might} entre {from} e {to}.",
     throughStale: "Desatualizado: os dados do jogo estavam com mais de 20 minutos.",

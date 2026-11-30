@@ -472,6 +472,7 @@ export const ko = {
     throughStill: "변화 없음",
     throughMissing: "읽기 없음",
     throughKillsSince: "{time} 이후",
+    throughEndTracker: "종료 · 추적 데이터",
     throughTime: "서버 시간",
     throughBiggest: "가장 큰 변화: {from}부터 {to}까지 처치 {kills}, 전투력 {might}.",
     throughStale: "오래됨: 게임 데이터가 20분보다 오래된 값이었어요.",

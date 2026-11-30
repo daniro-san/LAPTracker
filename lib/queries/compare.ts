@@ -14,7 +14,9 @@ import {
   type Measured,
 } from "../compute";
 import type { Db } from "../db";
+import type { KillsResult } from "../kills";
 import { allianceSnapshots, memberSnapshots } from "../schema";
+import { addable, allianceGain, compareGains, personGain, withGain } from "./compare-gains";
 import { getEventDetail, homeEvent, listEvents, type EventSummary } from "./events";
 import { type Photo, photoColumns } from "./photo";
 import { eventRanks, type Ranks } from "./ranks";
@@ -60,7 +62,10 @@ export interface AllianceComparison {
 interface MemberSide {
   power: number | null;
   change: Change | null;
-  opening: { power: number; kills: number } | null;
+  /** Kills null on D173's figures (`D173_FIGURES_ON`): a gain has no percent. */
+  opening: { power: number; kills: number | null } | null;
+  /** D173: the event's two readings list the member in different alliances. */
+  switched?: true;
 }
 
 export interface MemberComparison extends Photo {
@@ -236,7 +241,21 @@ function memberSide(detail: Detail, rosters: RosterRow[], unionId: number, uid: 
   };
 }
 
-function membersOf(a: Detail, b: Detail, rosters: RosterRow[], unionId: number) {
+/** D173's result of each event (`compareGains`); undefined while `D173_FIGURES_ON` is off. */
+type Gains = { a: KillsResult | null; b: KillsResult | null } | undefined;
+
+/** A member's side on D173's figures: their own gain in that event. */
+const sideOnGains = (
+  side: MemberSide | null,
+  result: KillsResult | null | undefined,
+  uid: number,
+) => {
+  if (!side || result === undefined) return side;
+  const { gain, switched } = personGain(result, uid);
+  return withGain(side, gain, switched);
+};
+
+function membersOf(a: Detail, b: Detail, rosters: RosterRow[], unionId: number, gains: Gains) {
   // The member's name and photo as the second event's roster has them, else the first's.
   const inB = new Set(b.snapshots.map((s) => s.id));
   const latest = new Map<number, RosterRow>();
@@ -247,8 +266,8 @@ function membersOf(a: Detail, b: Detail, rosters: RosterRow[], unionId: number) 
       name,
       hasAvatar,
       frameId,
-      a: memberSide(a, rosters, unionId, uid),
-      b: memberSide(b, rosters, unionId, uid),
+      a: sideOnGains(memberSide(a, rosters, unionId, uid), gains?.a, uid),
+      b: sideOnGains(memberSide(b, rosters, unionId, uid), gains?.b, uid),
     }))
     .sort(
       (x, y) =>
@@ -256,27 +275,34 @@ function membersOf(a: Detail, b: Detail, rosters: RosterRow[], unionId: number) 
     );
 }
 
-/** Sums over the alliances with a change in BOTH events (owner, 2026-11-08), so A and B cover one set. */
-export function compareTotals(alliances: AllianceComparison[]) {
+/** Sums over the alliances with a change in BOTH events (owner, 2026-11-08), so A and B cover one set. On D173's
+ * figures (`gains`) an event's kills total is hidden when its alliances' times don't allow adding them, `why`
+ * says so, and kills have no percent base. */
+export function compareTotals(alliances: AllianceComparison[], gains?: Gains) {
   const both = alliances.filter((r) => r.a?.change && r.b?.change);
   // An unknown kills change (several windows, D15) is left out of both events' kills, which are null with none
   // known; `noKills` says how many are, when any.
   const known = both.filter((r) => r.a?.change?.kills != null && r.b?.change?.kills != null);
   const sum = (pick: (f: AllianceEventFigures) => number | null, k: "a" | "b", of = both) =>
     of.reduce((t, r) => t + (pick(r[k] as AllianceEventFigures) ?? 0), 0);
+  const hidden = (k: "a" | "b") => gains !== undefined && !addable(gains[k]);
   const side = (k: "a" | "b") => ({
     power: sum((f) => f.change?.power ?? null, k),
     kills:
-      known.length > 0 || both.length === 0 ? sum((f) => f.change?.kills ?? null, k, known) : null,
+      !hidden(k) && (known.length > 0 || both.length === 0)
+        ? sum((f) => f.change?.kills ?? null, k, known)
+        : null,
     members: sum((f) => f.members.change, k),
     openingPower: sum((f) => f.opening.power, k),
-    openingKills: sum((f) => f.opening.kills, k, known),
+    openingKills: gains ? null : sum((f) => f.opening.kills, k, known),
   });
   const noKills = both.length - known.length;
+  const why = [...new Set([...(gains?.a?.why ?? []), ...(gains?.b?.why ?? [])])];
   return {
     counted: both.length,
     of: alliances.length,
     ...(noKills > 0 && { noKills }),
+    ...(gains && { why }),
     a: side("a"),
     b: side("b"),
   };
@@ -317,11 +343,17 @@ export async function compareEvents(db: Db, aId: number, bId: number, unionId?: 
     ...[...a.snapshots, ...b.snapshots].map((s) => s.id),
     ...[...betweenIdsOf(a), ...betweenIdsOf(b)].filter((id) => id !== null),
   ];
-  const [ranksA, ranksB, rosters] = await Promise.all([
+  const [ranksA, ranksB, rosters, gainsA, gainsB] = await Promise.all([
     eventRanks(db, aId),
     eventRanks(db, bId),
     rostersOf(db, snapshotIds, unionId),
+    compareGains(db, aId),
+    compareGains(db, bId),
   ]);
+  const gains: Gains =
+    gainsA === undefined || gainsB === undefined ? undefined : { a: gainsA, b: gainsB };
+  const onGains = (f: AllianceEventFigures | null, k: "a" | "b", u: number) =>
+    gains ? allianceGain(f, gains[k], u) : f;
   const ids = new Set(
     [a, b].flatMap((d) => d.snapshots.flatMap((s) => s.alliances.map((x) => x.unionId))),
   );
@@ -336,8 +368,8 @@ export async function compareEvents(db: Db, aId: number, bId: number, unionId?: 
         tag: l?.tag ?? null,
         name: l?.name ?? null,
         badgeId: l?.badgeId ?? null,
-        a: allianceFigures(a, ranksA, rosters, u),
-        b: allianceFigures(b, ranksB, rosters, u),
+        a: onGains(allianceFigures(a, ranksA, rosters, u), "a", u),
+        b: onGains(allianceFigures(b, ranksB, rosters, u), "b", u),
         between: betweenOf(a, b, rosters, u),
       };
     })
@@ -347,8 +379,8 @@ export async function compareEvents(db: Db, aId: number, bId: number, unionId?: 
     a: eventOf(a),
     b: eventOf(b),
     alliances,
-    totals: compareTotals(alliances),
-    members: unionId === undefined ? null : membersOf(a, b, rosters, unionId),
+    totals: compareTotals(alliances, gains),
+    members: unionId === undefined ? null : membersOf(a, b, rosters, unionId, gains),
   };
 }
 

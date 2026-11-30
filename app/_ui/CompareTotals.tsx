@@ -1,7 +1,9 @@
 // The compare page's totals band (D57): Might, Kills, Members changed during each event, and the
-// difference between the two, over one set of alliances.
+// difference between the two, over one set of alliances. On D173's figures (issue 929) a kills total an event's
+// data times don't allow is hidden, and the line under the band says why.
 import { changeDifference } from "@/lib/compute";
 import { type Dictionary } from "@/lib/copy";
+import { whyNotes } from "@/lib/kills-shown";
 import type { EventComparison } from "@/lib/queries";
 import { fill } from "@/lib/words";
 
@@ -57,6 +59,11 @@ export function CompareTotals({
       </div>
       <p className={`mt-2 text-xs ${MUTED}`}>
         {fill(copy.compare.counted, { n: t.counted, total: t.of })}
+        {whyNotes(t.why, copy).map((text) => (
+          <span key={text} className="block">
+            {text}
+          </span>
+        ))}
         {noKills > 0 && (
           <span className="block">
             {copy.ledger.kills}: {fill(copy.ledger.noTotal, { list: noKills })}
