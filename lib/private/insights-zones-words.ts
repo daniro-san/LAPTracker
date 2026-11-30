@@ -1,9 +1,9 @@
 // The words of the Insights page's Time zones card (owner, 2026-11-22), pure: the largest group and its
 // reset, how many have a time zone, each group's row (its bar is a share of the members with a zone, D68) with
-// now, the reset and KvK on the group's own clock, and the members within their usual hours. A zone is its
+// now, the reset and KvK on the group's own clock, and the members in daytime where they live. A zone is its
 // offset at the instant shown ("UTC−3") and a time its zone's clock (`dateWords`). Not recorded is a count
 // with no bar, never in a share (D75). Each group's row carries its members, its count that list's length
-// (#678); not recorded and usual hours link to Members' own filters (`NOT_RECORDED`, `usualAt`).
+// (#678); not recorded and daytime hours link to Members' own filters (`NOT_RECORDED`, `usualAt`).
 import { dateWords } from "../date-words";
 import { serverDay } from "../schedule";
 import { fill, plural } from "../words";
@@ -17,7 +17,7 @@ import {
   knownOf,
   nextKvk,
   nextReset,
-  usualHours,
+  daytimeHours,
   zoneGroups,
   type Moments,
   type ZoneCounts,
@@ -64,7 +64,7 @@ export interface ZoneRow extends BarRow {
   change: string | null;
 }
 
-/** "Within their usual hours for the most: 11:00–12:59 ST, …" and the first hour, for "See who". */
+/** "Daytime where they live for the most: 11:00–12:59 ST, …" and the first hour, for "See who". */
 interface Usual {
   line: string;
   hour: number;
@@ -81,7 +81,7 @@ export interface ZonesWords {
     missing: string | null;
     /** Its bar: the members with no time zone, out of all members, on the rows' scale (D158). */
     missingShare: number;
-    /** The server hours with the most members in their usual hours; null with fewer than 2 groups. */
+    /** The server hours with the most members in daytime where they live; null with fewer than 2 groups. */
     usual: Usual | null;
   } | null;
 }
@@ -182,7 +182,7 @@ function headline(groups: ZoneGroup[], known: number, m: Moments, f: ZoneFormats
 }
 
 function usualLine(c: ZoneCounts, known: number, f: ZoneFormats): Usual | null {
-  const runs = busiestHours(usualHours(c, f.today, f.serverZone));
+  const runs = busiestHours(daytimeHours(c, f.today, f.serverZone));
   const first = runs[0];
   if (!first) return null;
   const hours = runs.map((r) => `${hhmm(r.from * 60)}–${hhmm(r.to * 60 + 59)}`);

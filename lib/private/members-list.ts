@@ -22,7 +22,7 @@ export type Who = (typeof WHO)[number];
 export const ORDERS = ["rank", "might", "might-asc", "kills", "kills-asc", "squad"] as const;
 export type Order = (typeof ORDERS)[number];
 
-/** "Within their usual hours" (once "Daytime") is 08:00–22:59 on the member's own clock; anything else is night (owner, 2026-11-17). */
+/** "Daytime where they live" (once "Daytime") is 08:00–22:59 on the member's own clock; anything else is night (owner, 2026-11-17). */
 export const DAY_FROM = 8 * 60;
 export const DAY_TO = 23 * 60;
 
@@ -167,8 +167,8 @@ export type Clock = ReturnType<typeof clockAt>;
 export const isDaytime = (minute: number) => minute >= DAY_FROM && minute < DAY_TO;
 
 /**
- * Whether a member with `zone` is within their usual hours when the server clock reads `hour`:00; null with
- * no time zone, which is neither (D75). Members' daytime and night filters and Insights' usual hours both
+ * Whether a member with `zone` is in daytime where they live when the server clock reads `hour`:00; null with
+ * no time zone, which is neither (D75). Members' daytime and night filters and Insights' daytime hours both
  * call it (#678, one rule per set).
  */
 export const daytimeAt = (zone: string | null, hour: number, clock: Clock): boolean | null =>

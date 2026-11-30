@@ -33,9 +33,9 @@ export const insightsZonesEn = {
   "insights.zones.notCounted": "Not counted in any group.",
   "insights.zones.add": "Add their time zone ›",
   "insights.zones.usual.one":
-    "Within their usual hours for the most: {hours} ST, {count} of the {known} members with a time zone ({n} not recorded). A guess from their time zone, for times you set, like rallies.",
+    "Daytime where they live for the most members: {hours} ST, {count} of the {known} members with a time zone ({n} not recorded). A guess from their time zone, for times you set, like rallies.",
   "insights.zones.usual.other":
-    "Within their usual hours for the most: {hours} ST, {count} of the {known} members with a time zone ({n} not recorded). A guess from their time zone, for times you set, like rallies.",
+    "Daytime where they live for the most members: {hours} ST, {count} of the {known} members with a time zone ({n} not recorded). A guess from their time zone, for times you set, like rallies.",
   "insights.zones.seeWho": "See who ›",
 };
 
@@ -72,9 +72,9 @@ export const insightsZonesPt: ZonesWords = {
   "insights.zones.notCounted": "Fora de todos os grupos.",
   "insights.zones.add": "Adicionar o fuso deles ›",
   "insights.zones.usual.one":
-    "Mais membros no horário comum deles: {hours} ST, {count} dos {known} membros com fuso horário ({n} sem registro). Uma estimativa pelo fuso, para horários que você marca, como rallies.",
+    "Mais membros de dia onde moram: {hours} ST, {count} dos {known} membros com fuso horário ({n} sem registro). Uma estimativa pelo fuso, para horários que você marca, como rallies.",
   "insights.zones.usual.other":
-    "Mais membros no horário comum deles: {hours} ST, {count} dos {known} membros com fuso horário ({n} sem registro). Uma estimativa pelo fuso, para horários que você marca, como rallies.",
+    "Mais membros de dia onde moram: {hours} ST, {count} dos {known} membros com fuso horário ({n} sem registro). Uma estimativa pelo fuso, para horários que você marca, como rallies.",
   "insights.zones.seeWho": "Ver quem ›",
 };
 
@@ -111,8 +111,8 @@ export const insightsZonesFr: ZonesWords = {
   "insights.zones.notCounted": "Hors de tout groupe.",
   "insights.zones.add": "Ajouter leur fuseau horaire ›",
   "insights.zones.usual.one":
-    "Dans leurs heures habituelles pour le plus grand nombre : {hours} ST, {count} des {known} membres avec un fuseau horaire ({n} non noté). Une estimation d’après leur fuseau, pour les heures que vous fixez, comme les rallyes.",
+    "En journée là où ils vivent pour le plus grand nombre : {hours} ST, {count} des {known} membres avec un fuseau horaire ({n} non noté). Une estimation d’après leur fuseau, pour les heures que vous fixez, comme les rallyes.",
   "insights.zones.usual.other":
-    "Dans leurs heures habituelles pour le plus grand nombre : {hours} ST, {count} des {known} membres avec un fuseau horaire ({n} non notés). Une estimation d’après leur fuseau, pour les heures que vous fixez, comme les rallyes.",
+    "En journée là où ils vivent pour le plus grand nombre : {hours} ST, {count} des {known} membres avec un fuseau horaire ({n} non notés). Une estimation d’après leur fuseau, pour les heures que vous fixez, comme les rallyes.",
   "insights.zones.seeWho": "Voir qui ›",
 };
