@@ -14,6 +14,7 @@ import { importPt } from "./dictionary.import";
 import { insightsPt } from "./dictionary.insights";
 import { kvkPlanPt } from "./dictionary.kvk-plan";
 import { lifecyclePt } from "./dictionary.lifecycle";
+import { mapPlanPt } from "./dictionary.map-plan";
 import { membersPt } from "./dictionary.members.pt-BR";
 import { noticesPt } from "./dictionary.notices";
 import { recruitPt } from "./dictionary.recruit";
@@ -310,6 +311,7 @@ export const pt: WorkspaceDictionary = {
   ...squadsPt,
   ...garrisonPt,
   ...kvkPlanPt,
+  ...mapPlanPt,
   ...settingsPt,
   ...dataPt,
   ...featuresPt,

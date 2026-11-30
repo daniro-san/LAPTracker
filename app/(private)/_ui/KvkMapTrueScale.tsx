@@ -24,7 +24,6 @@ import {
   castleTicks,
   clampCam,
   edgesIn,
-  EDGE,
   fitOf,
   foundAt,
   fromTransform,
@@ -40,6 +39,7 @@ import {
   zoomOf,
   type Camera,
   type CastleAway,
+  type Framed,
   type Size,
 } from "./kvk-map-true-scale";
 import {
@@ -65,11 +65,16 @@ import {
   Chosen,
   Cluster,
   Footprint,
+  GridGround,
   GROUND,
   GroupCount,
 } from "./KvkMapArt";
 import { Controls, Filters, ScenePick, type Props, type SceneWords } from "./KvkMapControls";
 import { Label, MarkGlyph, NoMatch, tapOn, targetOf } from "./KvkMapScene";
+
+/** The plot's box: the card's width, square on a phone, 4:3 from 640, 16:9 from 1024, at most 72% of the
+ * window's height; one finger and a plain wheel scroll the page. The map planner's plot is the same. */
+export const PLOT = `relative aspect-square max-h-[72svh] min-h-[240px] w-full touch-pan-y overflow-hidden bg-ink/10 select-none sm:aspect-[4/3] lg:aspect-video ${GROUND}`;
 
 /** A drag starts past this many pixels; a shorter move is a tap. */
 const SLOP = 6;
@@ -96,15 +101,7 @@ function Ground({ data, state, view }: Pick<Props, "data" | "state"> & { view: V
   return (
     <svg className="pointer-events-none absolute inset-0 size-full">
       <g transform={`translate(${t.x} ${t.y}) scale(${t.k})`}>
-        <rect
-          data-grid=""
-          x={EDGE.lo}
-          y={-EDGE.hi}
-          width={EDGE.hi - EDGE.lo}
-          height={EDGE.hi - EDGE.lo}
-          className="fill-paper stroke-ink/60"
-          vectorEffect="non-scaling-stroke"
-        />
+        <GridGround />
         <CastleGround {...data.castle} />
         {data.dots.map(
           (d) => passes(d, state.filters, data) && <Footprint key={d.uid} x={d.x} y={d.y} />,
@@ -309,7 +306,7 @@ export function TrueSceneView({
           ref={plot}
           aria-hidden="true"
           data-level={zoom.fit ? "fit" : "city"}
-          className={`relative aspect-square max-h-[72svh] min-h-[240px] w-full touch-pan-y overflow-hidden bg-ink/10 select-none sm:aspect-[4/3] lg:aspect-video ${GROUND}`}
+          className={PLOT}
           onClick={(e) => tapOn(e.target, dispatch)}
         >
           {view && <Field {...{ data, words, state, view, marks }} />}
@@ -339,12 +336,13 @@ export function TrueSceneView({
 /**
  * d3-zoom on the plot, and the view it reports. The plot's size is measured; a new size keeps the view's
  * centre and scale (inside the limits), or Fit's when the view was Fit. `clampCam` is d3-zoom's constrain too,
- * so a gesture, a button and a resize follow one rule.
+ * so a gesture, a button and a resize follow one rule. The map planner (MapPlanMap.tsx) uses it too, with its
+ * plan's spots as the places Fit frames.
  */
-function useView(data: SceneData) {
+export function useView(data: Framed) {
   const plot = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<View | null>(null);
-  const live = useRef<{ view: View | null; data: SceneData }>({ view: null, data });
+  const live = useRef<{ view: View | null; data: Framed }>({ view: null, data });
   const [behaviour] = useState(() => zoom<HTMLDivElement, unknown>());
   const go = (cam: Camera) => {
     const el = plot.current;

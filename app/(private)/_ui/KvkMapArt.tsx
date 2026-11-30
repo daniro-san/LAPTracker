@@ -5,7 +5,7 @@
 import { CastleGlyph, HouseGlyph, ShieldBubble } from "@/lib/brand/components/MapGlyphs";
 
 import { CASTLE, EXTENT, HOUSE, RING, SELECTED } from "./kvk-map-art-size";
-import { CASTLE_HALF, HALF, TURRETS } from "./kvk-map-true-scale";
+import { CASTLE_HALF, EDGE, HALF, TURRETS } from "./kvk-map-true-scale";
 
 type Point = { cx: number; cy: number };
 
@@ -84,6 +84,19 @@ export const Cluster = (p: Point) => (
 // since Y grows upward on the grid, inside a group that scales it, so it grows with the zoom. Lines keep one
 // pixel. The marks above keep their pixel size.
 const LINE_1PX = { vectorEffect: "non-scaling-stroke", strokeWidth: 1 } as const;
+
+/** The game's grid, 1–1000 on both axes: beyond it, the plot's grey is not the map. */
+export const GridGround = () => (
+  <rect
+    data-grid=""
+    x={EDGE.lo}
+    y={-EDGE.hi}
+    width={EDGE.hi - EDGE.lo}
+    height={EDGE.hi - EDGE.lo}
+    className="fill-paper stroke-ink/60"
+    vectorEffect="non-scaling-stroke"
+  />
+);
 
 /** The castle with its four turrets at their footprint: 21 × 21 tiles round its point. */
 export function CastleGround({ x, y }: { x: number; y: number }) {

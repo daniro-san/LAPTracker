@@ -1,0 +1,63 @@
+// The desk's map plans (issue 1029, D176), split from lib/schema.ts for its size and re-exported there. A plan
+// is the officers' current version of a placement on the game's grid: its type, its name and its spots, each a
+// 3 × 3 footprint, free or kept for one member of the own alliance. No history: a save replaces the spots.
+import { sql } from "drizzle-orm";
+import {
+  check,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  serial,
+  text,
+  timestamp,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
+
+import { workspaces, workspaceUsers } from "./schema";
+
+const tstz = (name: string) => timestamp(name, { withTimezone: true });
+const user = (name: string) =>
+  integer(name).references(() => workspaceUsers.id, { onDelete: "set null" });
+
+/** One spot of a plan: a place on the 1–1000 grid, free (`uid` null) or kept for a member. */
+export interface MapPlanSpot {
+  x: number;
+  y: number;
+  uid: number | null;
+}
+
+/** The plan types (owner, #1029): day-to-day placement and KvK placement. A new type is a value here, in the
+ * check below and in `MAP_PLAN_KINDS` (lib/private/map-plan-rules.ts, which the editor reads). */
+export type MapPlanKind = "day" | "kvk";
+
+/**
+ * A map plan (D176): `rev` for the 409 check, who made it and who saved it last and when, the create sheet's
+ * request id (D100), and the one soft delete (D123) with the officer's Undo.
+ */
+export const mapPlans = pgTable(
+  "map_plans",
+  {
+    id: serial("id").primaryKey(),
+    workspaceId: integer("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    kind: text("kind").$type<MapPlanKind>().notNull(),
+    name: text("name").notNull(),
+    items: jsonb("items").$type<MapPlanSpot[]>().notNull().default([]),
+    rev: integer("rev").notNull().default(1),
+    createdBy: user("created_by"),
+    createdAt: tstz("created_at").notNull().defaultNow(),
+    updatedBy: user("updated_by"),
+    updatedAt: tstz("updated_at").notNull().defaultNow(),
+    requestId: text("request_id").notNull(),
+    deletedAt: tstz("deleted_at"),
+    deletedBy: user("deleted_by"),
+    deleteRequestId: text("delete_request_id"),
+  },
+  (t) => [
+    index("map_plans_workspace_idx").on(t.workspaceId),
+    uniqueIndex("map_plans_request_unique").on(t.workspaceId, t.requestId),
+    check("map_plans_kind_check", sql`${t.kind} in ('day', 'kvk')`),
+  ],
+);

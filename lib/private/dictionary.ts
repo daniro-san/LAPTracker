@@ -17,6 +17,7 @@ import { importEn } from "./dictionary.import";
 import { insightsEn } from "./dictionary.insights";
 import { kvkPlanEn } from "./dictionary.kvk-plan";
 import { lifecycleEn } from "./dictionary.lifecycle";
+import { mapPlanEn } from "./dictionary.map-plan";
 import { membersEn } from "./dictionary.members";
 import { noticesEn } from "./dictionary.notices";
 import { profileEn } from "./dictionary.profile";
@@ -289,6 +290,7 @@ const en = {
   ...squadsEn,
   ...garrisonEn,
   ...kvkPlanEn,
+  ...mapPlanEn,
   ...settingsEn,
   ...dataEn,
   ...featuresEn,
