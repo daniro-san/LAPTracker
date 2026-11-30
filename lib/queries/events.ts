@@ -1,7 +1,7 @@
 // Read models for GET /api/events and /api/events/[id]. Columns are listed one by one: raw_json and
 // member rows are never selected, so no blocked roster key (plan §12.1) can reach a response.
 // Test events (rehearsals) are not public (plan Phase 6): /admin reads them elsewhere.
-import { and, asc, desc, eq, inArray, isNull, lt, ne, not } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, lt, ne, not, sql } from "drizzle-orm";
 
 import { runAbandoned } from "../compute";
 import type { Db } from "../db";
@@ -14,6 +14,8 @@ import {
   storedPhase,
   unfinishedEnd,
 } from "./visibility";
+import { readWindows, withGaps, type WindowReads } from "./window-gaps";
+import { unknownKills, withKnownKills } from "./windows";
 
 /**
  * The ids of an event's Befores and Afters between its windows (D160), from its non-sample rows, in the order
@@ -69,6 +71,8 @@ const snapshotColumns = {
   finishedAt: snapshots.finishedAt,
 };
 
+/** The public events, newest first. `windowReads` (several windows only) is never shown or served: a page or
+ * response takes `withGaps` of it, so this list can be cached. */
 export async function listEvents(db: Db) {
   const rows = await db
     .select({
@@ -96,7 +100,12 @@ export async function listEvents(db: Db) {
           ),
         )
     : [];
-  return rows.map((e) => ({ ...e, ...byEnd(phases.filter((s) => s.eventId === e.id)) }));
+  const reads = await readWindows(db);
+  return rows.map((e) => ({
+    ...e,
+    ...byEnd(phases.filter((s) => s.eventId === e.id)),
+    ...(reads.has(e.id) && { windowReads: reads.get(e.id) as WindowReads }),
+  }));
 }
 
 /** An End's first run while it has not finished (`unfinishedEnd`): its state only, never its rows. */
@@ -124,6 +133,13 @@ function byEnd<S extends Omit<EndRun, "phase"> & { eventId: number; unfinished: 
     }),
   };
 }
+
+/** `listEvents` with each event's gaps at `now`, which is taken before the read. */
+export const listEventsAt = async (db: Db, now: Date, windowMin: number) =>
+  (await listEvents(db)).map((e) => withGaps(e, now, windowMin));
+
+/** An event as a page or response gets it. */
+export type ListedEvent = Awaited<ReturnType<typeof listEventsAt>>[number];
 
 export type EventSummary = Awaited<ReturnType<typeof listEvents>>[number];
 
@@ -196,9 +212,15 @@ async function allianceRows(db: Db, snapshotIds: number[]) {
   return rows.map(({ error, ...row }) => ({ ...row, failed: error !== null }));
 }
 
+/** Whether the event is configured with several windows (D160), for a select on `events`. */
+export const severalWindows = (eventId: number | typeof events.id) =>
+  sql<boolean>`(select count(*) > 1 from event_windows w where w.event_id = ${eventId})`;
+
 export async function getEventDetail(db: Db, eventId: number) {
-  const [event] = await db
+  const [found] = await db
     .select({
+      // Here, so a one-window event's detail needs no read of its windows.
+      several: severalWindows(eventId),
       id: events.id,
       name: events.name,
       eventAtUtc: events.eventAtUtc,
@@ -209,7 +231,8 @@ export async function getEventDetail(db: Db, eventId: number) {
     })
     .from(events)
     .where(and(eq(events.id, eventId), publicEvent));
-  if (!event) return null;
+  if (!found) return null;
+  const { several, ...event } = found;
   // One read of the Befores and Afters: the Start and End (`phaseSnapshot`) and the rows between windows.
   const read = await db
     .select({
@@ -230,21 +253,26 @@ export async function getEventDetail(db: Db, eventId: number) {
     read.filter((r) => !r.between).map(({ window: _, between: __, ...s }) => s),
   );
   const betweenIds = betweenWindowIds(read.filter((r) => !r.unfinished));
-  const rows = await allianceRows(db, [
-    ...phases.map((s) => s.id),
-    ...betweenIds.filter((id) => id !== null),
+  const inner = betweenIds.filter((id) => id !== null);
+  const [stored, fixes] = await Promise.all([
+    allianceRows(db, [...phases.map((s) => s.id), ...inner]),
+    unknownKills(db, inner.length > 0 ? [eventId] : []),
   ]);
+  const rows = stored.map((r) => (inner.includes(r.snapshotId) ? withKnownKills(r, r, fixes) : r));
   const alliancesOf = (id: number | null) =>
     rows.filter((r) => r.snapshotId === id).map(({ snapshotId: _, ...r }) => r);
   return {
     ...event,
     ...end,
+    ...(several && { several: true as const }),
     snapshots: phases.map((s) => ({ ...s, alliances: alliancesOf(s.id) })),
-    // D160: the rows between windows, for the sum of the windows' changes (`windowedStartRows`); left out
-    // for a one-window event, whose detail is as before.
+    // D160: the rows between windows, for the sum of the windows' changes (`windowedStartRows`), with their
+    // kills as `unknownKills` corrects them, so never shown; left out for a one-window event.
     ...(betweenIds.length > 0 && {
       between: betweenIds.map((id) => ({ id, alliances: alliancesOf(id) })),
     }),
+    // As in `listEvents`: never served.
+    ...(several && { windowReads: (await readWindows(db, eventId)).get(eventId) }),
   };
 }
 

@@ -30,11 +30,13 @@ async function changeOf(
   events: Awaited<ReturnType<typeof sharedEvents>>,
   eventId: number,
   unionId: number,
+  between: Awaited<ReturnType<typeof eventBetweenIds>>,
 ) {
   const phases = events.find((e) => e.id === eventId)?.snapshots ?? [];
   const [b, a] = (["before", "after"] as const).map((p) => phases.find((s) => s.phase === p));
   if (!b || !a) return undefined;
-  return (await rosterChanges(db, eventId, { before: b.id, after: a.id }, unionId)).get(unionId);
+  const ids = { before: b.id, after: a.id, between };
+  return (await rosterChanges(db, eventId, ids, unionId)).get(unionId);
 }
 
 /** With no End (issue 931): the event's progress, the alliance's standing so far, and the page's detail with
@@ -72,12 +74,13 @@ export const loadAlliance = cache((eventId: number, unionId: number) =>
     const detail = await getAllianceDetail(db, eventId, unionId);
     if (!detail) return null;
     const live = await liveOf(event);
+    const between = await eventBetweenIds(db, eventId);
     const [history, names, ranks, statement, change] = await Promise.all([
       allianceHistory(db, unionId),
       allianceNames(db, [unionId]),
       eventRanks(db, eventId),
       allianceStatement(db, unionId),
-      changeOf(db, events, eventId, unionId),
+      changeOf(db, events, eventId, unionId, between),
     ]);
     const phases = event.snapshots;
     const start = phases.find((s) => s.phase === "before");
@@ -100,7 +103,7 @@ export const loadAlliance = cache((eventId: number, unionId: number) =>
       movers:
         soFar && start
           ? await memberMoversSoFar(db, eventId, start.id, unionId)
-          : await memberMovers(db, phases, await eventBetweenIds(db, eventId), unionId),
+          : await memberMovers(db, phases, between, unionId),
     };
   }),
 );

@@ -14,12 +14,13 @@ import { fill } from "@/lib/words";
 import { CoverageNote } from "./CoverageNote";
 import type { ComparisonRow } from "./event-rows";
 import { allianceLabel, compact, signOf, type Clock } from "./format";
-import { GapNote } from "./GapNote";
 import { Pulse, type PulseDrill } from "./LivePulse";
 import { LiveStandings } from "./LiveStandings";
 import { AllianceBadge } from "./Pictures";
+import { sharedEventAllianceLabels } from "./public-reads";
 import { SoFarAll, soFarText } from "./SoFar";
 import type { StatRow } from "./StatTable";
+import { WindowsNote } from "./WindowsNote";
 
 type Progress = EventProgress;
 
@@ -92,9 +93,12 @@ export function LiveStrip({
       </div>
       {top && <CoverageNote coverage={progress.coverage} tags={tags} copy={copy} />}
       {top && (
-        <p className="mt-2 font-medium tabular-nums">
-          {fill(copy.ledger.liveKillsSoFar, { kills: top })}
-        </p>
+        <>
+          <p className="mt-2 font-medium tabular-nums">
+            {fill(copy.ledger.liveKillsSoFar, { kills: top })}
+          </p>
+          <WindowsNote several={progress.several} copy={copy} />
+        </>
       )}
       {progress.readings > 0 && (
         <a
@@ -115,11 +119,16 @@ type StandingOf = Progress["standings"][number];
  * from an older reading than the newest one says which reading it is from. */
 function standingNote(
   s: StandingOf,
-  latestAt: Date | null,
+  { latestAt, windows }: Pick<Progress, "latestAt" | "windows">,
   clock: Clock,
   copy: Dictionary,
 ): string | null {
-  if (!s.change) return s.latest === s.start ? copy.fresh.missing : `○ ${copy.fresh.stale}`;
+  if (!s.change) {
+    if (s.latest === s.start) return copy.fresh.missing;
+    // Both readings are fresh: a reading between the windows is what the change lacks (D160).
+    const gap = windows > 1 && s.start.isFresh && s.latest.isFresh;
+    return gap ? copy.killsRange.gap : `○ ${copy.fresh.stale}`;
+  }
   return s.at && latestAt && s.at < latestAt
     ? fill(copy.status.lastUpdated, { time: clock.time(s.at) })
     : null;
@@ -157,10 +166,10 @@ function Standings({
       {
         key: String(s.unionId),
         href: `/events/${eventId}/alliances/${s.unionId}`,
-        rank: { n: s.change ? i + 1 : null },
+        rank: { n: s.change && s.change.kills !== null ? i + 1 : null },
         lead: allianceLabel(r.tag, r.name),
         icon: <AllianceBadge badgeId={r.after?.badgeId ?? r.before?.badgeId} />,
-        sub: standingNote(s, progress.latestAt, clock, copy),
+        sub: standingNote(s, progress, clock, copy),
         metrics: [
           metric(
             copy.ledger.kills,
@@ -192,10 +201,20 @@ function Standings({
         {progress.ended ? copy.ledger.liveStandingsDone : copy.ledger.liveStandings}
       </h3>
       <p className="mb-2 text-body-sm text-ink/70">{help}</p>
-      <GapNote show={progress.skipsGap} copy={copy} />
+      <WindowsNote several={progress.several} copy={copy} />
       <LiveStandings rows={statRows} />
     </section>
   );
+}
+
+/** Each alliance's "[TAG] Name". One left out of the pulse that no row of the page has gets its newest name,
+ * as on the fight clock. */
+async function labelsOf(eventId: number, rows: ComparisonRow[], { noTotal = [] }: Progress) {
+  const own = rows.map((r) => [r.unionId, allianceLabel(r.tag, r.name)] as const);
+  const known = new Set(rows.map((r) => r.unionId));
+  if (noTotal.every((id) => known.has(id))) return new Map(own);
+  const listed = await sharedEventAllianceLabels(eventId);
+  return new Map([...listed.map((a) => [a.id, allianceLabel(a.tag, a.name)] as const), ...own]);
 }
 
 /** The pulse and the standings, once there is a reading: until the End under their own titles, after it under
@@ -241,7 +260,7 @@ export async function LiveSections({
       )}
       <Pulse
         {...{ progress, details, clock, copy, locale, drill }}
-        labels={new Map(rows.map((r) => [r.unionId, allianceLabel(r.tag, r.name)]))}
+        labels={await labelsOf(eventId, rows, progress)}
       />
       <Standings
         progress={progress}

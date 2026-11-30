@@ -100,3 +100,19 @@ describe("Home's Say thanks to, steady effort (issue 465)", () => {
     expect(html).toContain("Say thanks to Helped the alliance every day: Moss");
   });
 });
+
+describe("Home's Say thanks to, a long week (#975)", () => {
+  it("folds the lines behind the number of people thanked over 12, with Share outside", () => {
+    const help = Array.from({ length: 13 }, (_, i) => ({ uid: i + 1, name: `Fern ${i + 1}` }));
+    const long = { donors: [], steady: { help, quests: [] }, progress: [], improved: [] };
+    const html = margin(null, { ...view, thanks: long } as unknown as MembersView);
+    const summary = html.slice(html.indexOf("<summary"), html.indexOf("</summary>"));
+    expect(textOf(summary)).toBe("People in this week’s thanks · 13 ▾");
+    expect(html).not.toMatch(/<details[^>]* open/);
+    expect(html.indexOf("Share the thanks")).toBeGreaterThan(html.indexOf("</details>"));
+    const short = { ...long, steady: { help: help.slice(0, 12), quests: [] } };
+    expect(margin(null, { ...view, thanks: short } as unknown as MembersView)).not.toContain(
+      "<details",
+    );
+  });
+});

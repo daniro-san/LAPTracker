@@ -2,7 +2,7 @@
 // Everything it touches comes in through Deps (plan §11.1); time comes from deps.now.
 import type { KeepBoard } from "./board-later";
 import { laterWindowReads, requiredQuota, sampleQuota } from "./budget";
-import { claim, RunRefusedError } from "./collector-claim";
+import { claim, RunRefusedError, windowEndLimit } from "./collector-claim";
 import { checkIdentity } from "./collector-identity";
 import { allianceIds, fetchBoard } from "./collector-ids";
 import { logRosterCheck, logV1Fetch } from "./collector-log";
@@ -11,7 +11,15 @@ import { dataRow, errorRow, failedList, MAX_UPSTREAM_CALLS } from "./collector-r
 import { callOptions, SAMPLE_DEADLINE_MS } from "./collector-sample";
 import { RUN_DEADLINE_MS } from "./compute";
 import type { Logger } from "./logger";
-import type { AllianceRow, MemberRow, Phase, Repo, SnapshotPhase, SnapshotStatus } from "./repo";
+import type {
+  AllianceRow,
+  MemberRow,
+  Phase,
+  Repo,
+  RunClaim,
+  SnapshotPhase,
+  SnapshotStatus,
+} from "./repo";
 import {
   type InternalSource,
   QuotaExhaustedError,
@@ -34,6 +42,9 @@ export interface Deps {
   now: () => Date;
   /** Our server's ranks board in full (D170), stored after the response: never awaited. */
   keepBoard: KeepBoard;
+  /** SNAPSHOT_WINDOW_MIN: how long after its due time a phase may still begin, in an event with several
+   * windows (`refuseLateRun` in lib/collector-claim.ts). */
+  lateAfterMs: number;
 }
 
 export interface RunSummary {
@@ -59,15 +70,20 @@ class DeadlineError extends Error {
 interface Run {
   deps: Deps;
   snapshotId: number;
+  /** What every write of the run checks (INVARIANT run.claimed-writes-only). */
+  claim: RunClaim;
   /** A sample (D69): no ranks board, no internal fallback, members stored as arrays. */
   sample: boolean;
   /** Measured from `startedAt`: RUN_DEADLINE_MS, or SAMPLE_DEADLINE_MS for a sample. */
   deadlineMs: number;
+  /** Window 1's After: when window 2's Before is due (`windowEndLimit`); null for every other run. */
+  readsUntil: Date | null;
   eventId: number;
   /** A sample's count of the KvK opponent's End reads still due (D152), kept in its quota rule. */
   opponentDue?: number;
   /** The later windows' Befores and Afters still due this UTC day (D160), kept in the quota rule. */
   laterReads: number;
+  /** When the run claimed its row, so a run that stalls before its reads has less time left for them. */
   startedAt: Date;
   calls: number;
   /** The lowest quota remaining seen, and run.calls then: the calls after it returned no quota. */
@@ -90,7 +106,8 @@ interface Run {
 function hitDeadline(run: Run) {
   if (run.deadlineHit) return;
   run.deadlineHit = true;
-  run.abort ??= "deadline";
+  // Its own name: "deadline" is the run's 100 s limit, and /admin then says the game's API was slow.
+  run.abort ??= pastWindow(run) ? WINDOW_2_DUE : "deadline";
   void run.deps.logger.warn("run.deadline", {
     deadline_ms: run.deadlineMs,
     calls_used: run.calls,
@@ -100,12 +117,20 @@ function hitDeadline(run: Run) {
 
 /** INVARIANT run.deadline-100s: past this no read starts, the snapshot closes partial (25 s for a sample). */
 const pastDeadline = (run: Run) =>
-  run.deps.now().getTime() - run.startedAt.getTime() >= run.deadlineMs;
+  pastWindow(run) || run.deps.now().getTime() - run.startedAt.getTime() >= run.deadlineMs;
+
+/** INVARIANT event.after-in-own-window: an answer that arrives from this moment on is not stored. */
+const pastWindow = (run: Run) => run.readsUntil !== null && run.deps.now() >= run.readsUntil;
+
+/** The error of a run whose reads that moment ended. */
+const WINDOW_2_DUE = "window 2 was due";
 
 /** The one place an upstream call is counted. Passed to every /v1 call as its onAttempt hook. */
 function attemptHook(run: Run, unionId: number | null) {
   return (attempt: number, status?: number | null) => {
-    // A retry that wakes up after the deadline is not sent and not counted.
+    // A retry that wakes up after the deadline is not sent and not counted, nor is any call from when window
+    // 2's Before is due.
+    if (pastWindow(run)) hitDeadline(run);
     if (run.deadlineHit) throw new DeadlineError("run deadline reached");
     // INVARIANT calls.max-upstream: every /v1 attempt, quota check and retries included.
     if (run.calls >= MAX_UPSTREAM_CALLS) throw new CallCapError("MAX_UPSTREAM_CALLS reached");
@@ -141,6 +166,7 @@ async function checkQuota(run: Run, idCount: number): Promise<string | null> {
     await run.deps.logger.error("quota", { remaining: quota.remaining, required: needed });
     return `quota: remaining ${quota.remaining} < required ${needed}`;
   } catch (e) {
+    if (pastWindow(run)) return run.abort;
     await logV1Fetch(run, started, { endpoint: "quota", unionId: null }, { error: e });
     await run.deps.logger.error("quota", { error: describe(e) });
     return `quota: ${describe(e)}`;
@@ -155,6 +181,8 @@ async function fallbackRow(run: Run, unionId: number, v1Error: unknown) {
   if (run.sample) return { row: errorRow(unionId, `v1 ${describe(v1Error)}`, label), members: [] };
   try {
     const a = await deps.internal.fetchAlliance(unionId);
+    // The caller drops a run that has closed.
+    if (pastWindow(run)) hitDeadline(run);
     await deps.logger.warn("internal.fallback", { union_id: unionId, v1_error: describe(v1Error) });
     checkIdentity(run, unionId, a);
     await logRosterCheck(deps.logger, a);
@@ -165,6 +193,25 @@ async function fallbackRow(run: Run, unionId: number, v1Error: unknown) {
   }
 }
 
+/** One /v1 read. An answer that arrives from when window 2's Before is due closes the run instead. */
+async function readV1(run: Run, unionId: number) {
+  const a = await run.deps.v1.fetchAlliance(
+    unionId,
+    attemptHook(run, unionId),
+    run.controller.signal,
+    callOptions(run, "alliance"),
+  );
+  noteQuota(run, a.quota?.remaining);
+  if (closed(run)) throw new DeadlineError("answered too late");
+  return a;
+}
+
+/** Whether window 2's Before is due, which closes the run. */
+function closed(run: Run): boolean {
+  if (pastWindow(run)) hitDeadline(run);
+  return pastWindow(run);
+}
+
 /** /v1 first; after its final failure one internal read (§3.5); else a row with the error. */
 async function collectOne(run: Run, unionId: number): Promise<void> {
   const { deps } = run;
@@ -173,13 +220,7 @@ async function collectOne(run: Run, unionId: number): Promise<void> {
   const started = deps.now();
   const call = { endpoint: "alliance", unionId } as const;
   try {
-    const a = await deps.v1.fetchAlliance(
-      unionId,
-      attemptHook(run, unionId),
-      run.controller.signal,
-      callOptions(run, "alliance"),
-    );
-    noteQuota(run, a.quota?.remaining);
+    const a = await readV1(run, unionId);
     // A 200 holding another alliance is a failed read of this one: its call is spent, nothing retries it,
     // and its one v1.fetch line below carries the error.
     checkIdentity(run, unionId, a);
@@ -189,7 +230,7 @@ async function collectOne(run: Run, unionId: number): Promise<void> {
     members = a.members;
   } catch (e) {
     // The run has closed (deadline or a worker's throw): no fallback, no row, no log line.
-    if (run.controller.signal.aborted) return;
+    if (closed(run) || run.controller.signal.aborted) return;
     await logV1Fetch(run, started, call, { error: e });
     if (e instanceof CallCapError) run.capped = true;
     if (e instanceof QuotaExhaustedError || e instanceof CallCapError) {
@@ -208,7 +249,7 @@ async function collectOne(run: Run, unionId: number): Promise<void> {
 const store = (run: Run, row: AllianceRow, members: MemberRow[]) =>
   run.sample
     ? run.deps.repo.insertSampleRow(run.snapshotId, row, members)
-    : run.deps.repo.insertAllianceRow(run.snapshotId, row, members);
+    : run.deps.repo.insertAllianceRow(run.claim, row, members);
 
 async function collectAll(run: Run, ids: number[]): Promise<void> {
   const queue = [...ids];
@@ -244,7 +285,7 @@ async function finish(run: Run, ids: number[], phase: SnapshotPhase, error: stri
         : "partial";
   const finishedAt = run.deps.now();
   const durationMs = finishedAt.getTime() - run.startedAt.getTime();
-  await run.deps.repo.finishSnapshot(run.snapshotId, {
+  await run.deps.repo.finishSnapshot(run.claim, {
     status,
     finishedAt,
     callsUsed: run.calls,
@@ -286,15 +327,12 @@ export async function runSnapshot(
   options: { force?: boolean; stale?: boolean | undefined; window?: number } = {},
 ): Promise<RunSummary> {
   const { force = false, stale, window = 1 } = options;
-  const snapshotId = await claim(deps, eventId, phase, { force, stale, window });
-  const run = newRun(deps, eventId, snapshotId, false);
-  run.laterReads = await laterReadsOf(deps, eventId, window);
-  return collectRun(run, await allianceIds(deps, eventId, phase, window), phase);
-}
-
-/** The event's later windows' reads still due this UTC day (D160); 0 for a one-window event. */
-async function laterReadsOf(deps: Deps, eventId: number, window: number): Promise<number> {
-  return laterWindowReads(await deps.repo.eventWindows(eventId), window, deps.now());
+  const windows = await deps.repo.eventWindows(eventId);
+  const held = await claim(deps, eventId, phase, { force, stale, window, windows });
+  const run = newRun(deps, eventId, held, false);
+  run.laterReads = laterWindowReads(windows, window, deps.now());
+  run.readsUntil = windowEndLimit(phase, window, windows);
+  return collectRun(run, await allianceIds(deps, eventId, phase, run.claim, window), phase);
 }
 
 /** Collect the event's sample at `slotAt` (D69): a phase's /v1 path, the sample's budget rule, no ranks
@@ -306,24 +344,27 @@ export async function runSample(
   deps: Deps,
   window = 1,
 ): Promise<RunSummary> {
-  const snapshotId = await deps.repo.startSample(eventId, slotAt, deps.now(), window);
-  if (snapshotId === null) throw new RunRefusedError("taken");
-  const run = newRun(deps, eventId, snapshotId, true);
-  run.laterReads = await laterReadsOf(deps, eventId, window);
+  const startedAt = deps.now();
+  const id = await deps.repo.startSample(eventId, slotAt, startedAt, window);
+  if (id === null) throw new RunRefusedError("taken");
+  const run = newRun(deps, eventId, { id, startedAt }, true);
+  run.laterReads = laterWindowReads(await deps.repo.eventWindows(eventId), window, deps.now());
   // INVARIANT budget.samples-yield-to-after, with the opponent's End reads in the After's reserve (D152).
   run.opponentDue = await opponentEndsDue(deps, eventId);
-  return collectRun(run, await allianceIds(deps, eventId, "sample"), "sample");
+  return collectRun(run, await allianceIds(deps, eventId, "sample", run.claim), "sample");
 }
 
-function newRun(deps: Deps, eventId: number, snapshotId: number, sample: boolean): Run {
+function newRun(deps: Deps, eventId: number, held: RunClaim, sample: boolean): Run {
   return {
     deps,
     eventId,
-    snapshotId,
+    snapshotId: held.id,
+    claim: held,
     sample,
     deadlineMs: sample ? SAMPLE_DEADLINE_MS : RUN_DEADLINE_MS,
+    readsUntil: null,
     laterReads: 0,
-    startedAt: deps.now(),
+    startedAt: held.startedAt,
     calls: 0,
     lowest: { remaining: null, calls: 0 },
     quotaBefore: null,
@@ -350,6 +391,11 @@ async function collectRun(run: Run, ids: number[], phase: SnapshotPhase): Promis
 
   // The deadline wins the race when a read hangs; the abandoned work is cut by the abort signal.
   const work = (async () => {
+    // INVARIANT run.reads-end-by-deadline (issue 951): a run that stalled before its reads makes no call.
+    if (pastDeadline(run)) {
+      hitDeadline(run);
+      return run.abort;
+    }
     const quotaError = await checkQuota(run, ids.length);
     if (quotaError) return quotaError;
     // The ranks board (internal API) cross-checks a Before and an After only, never a sample (D5, D69).
@@ -366,7 +412,11 @@ async function collectRun(run: Run, ids: number[], phase: SnapshotPhase): Promis
   work.catch(() => {});
   let timer: ReturnType<typeof setTimeout> | undefined;
   const deadline = new Promise<void>((resolve) => {
-    const left = run.deadlineMs - (deps.now().getTime() - run.startedAt.getTime());
+    const now = deps.now().getTime();
+    const left = Math.min(
+      run.deadlineMs - (now - run.startedAt.getTime()),
+      (run.readsUntil?.getTime() ?? Infinity) - now,
+    );
     timer = setTimeout(() => resolve(hitDeadline(run)), Math.max(0, left));
   });
   let error: string | null;

@@ -8,7 +8,7 @@ import { allianceSnapshots, snapshots } from "../schema";
 import type { getAllianceDetail, MemberRow } from "./alliances";
 import { betweenPairs } from "./events";
 import { numbers } from "./history-readings";
-import { betweenMembers, memberGaps, type BetweenMembers } from "./windows";
+import { betweenMembers, memberGap, type BetweenMembers } from "./windows";
 
 export interface LatestSample {
   id: number;
@@ -142,6 +142,9 @@ export function withLatest(
     },
     membersAfter,
     rolesAfter: detail.rolesBefore,
-    ...(between.length > 0 && { gaps: memberGaps(detail.membersBefore, between) }),
+    ...(between.length > 0 && {
+      windows: latest.window,
+      gaps: new Map(membersAfter.map((m) => [m.uid, memberGap(m.uid, between)])),
+    }),
   };
 }

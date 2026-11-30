@@ -9,7 +9,14 @@ import { FRESH_MAX_AGE_MS, MAX_UPSTREAM_CALLS } from "./collector-rows";
 import { isFresh } from "./compute";
 import { opponentDue } from "./kvk";
 import { withoutQuota } from "./raw-json";
-import type { OpponentInfo, OpponentRead, OpponentWrite, Phase, SnapshotPhase } from "./repo";
+import type {
+  OpponentInfo,
+  OpponentRead,
+  OpponentWrite,
+  Phase,
+  RunClaim,
+  SnapshotPhase,
+} from "./repo";
 import {
   type AllianceSnapshotInput,
   NotFoundError,
@@ -34,6 +41,7 @@ const CONCURRENCY = 4;
 export interface OpponentRun {
   deps: Deps;
   snapshotId: number;
+  claim: RunClaim;
   startedAt: Date;
   deadlineMs: number;
   calls: number;
@@ -120,13 +128,17 @@ interface Pass {
   stopped: boolean;
 }
 
-/** Whether the next call may be sent: no 429 yet, before the war for a Start (INVARIANT
- * kvk.start-before-war), enough of the run's time left, and under MAX_UPSTREAM_CALLS. */
-function mayCall(p: Pass): boolean {
+/** Whether a call may start now: no 429 or failed worker yet, before the war for a Start (INVARIANT
+ * kvk.start-before-war), and enough of the run's time left. Checked before the claim and again after it,
+ * because a claim can take long (issue 973). */
+function mayStart(p: Pass): boolean {
   const late = p.phase === "before" && p.run.deps.now() >= p.o.eventAtUtc;
   const short = timeLeft(p.run) < OPPONENT_MIN_LEFT_MS;
-  return !p.stopped && !late && !short && p.run.calls < MAX_UPSTREAM_CALLS;
+  return !p.stopped && !late && !short;
 }
+
+/** Whether the next call may be claimed: `mayStart`, and under MAX_UPSTREAM_CALLS. */
+const mayCall = (p: Pass) => mayStart(p) && p.run.calls < MAX_UPSTREAM_CALLS;
 
 /** One opponent call, one attempt, and the row it leaves, data or error. */
 async function callOne(p: Pass, due: Due, sent: OpponentRead): Promise<OpponentWrite> {
@@ -167,14 +179,15 @@ async function readOne(p: Pass, due: Due): Promise<void> {
   const { deps } = p.run;
   const sent = { ...emptyRow(p.o, p.run, p.phase, due, deps.now()), error: SENT };
   // INVARIANT kvk.one-call-per-row: the row exists before the call is sent.
-  const claimed = await deps.repo.insertOpponentRead(sent).catch((e: unknown) => {
+  const claimed = await deps.repo.insertOpponentRead(sent, p.run.claim).catch((e: unknown) => {
     p.run.calls--;
     throw e;
   });
   // Another run holds the row: no call, so its reserved count is given back.
   if (!claimed) return void p.run.calls--;
-  // The run stopped while this claim was written: the call is not sent, and its count is given back.
-  if (p.stopped) {
+  // The run stopped, or its time ran short, while this claim was written: the call is not sent, and its
+  // count is given back.
+  if (!mayStart(p)) {
     p.run.calls--;
     return deps.repo.updateOpponentRead({ ...sent, error: NOT_SENT });
   }
@@ -240,17 +253,29 @@ export async function collectOpponent(
 }
 
 /** The opponent's reads of a Before or an After, never a sample's; their failure is logged and never fails or
- * changes our snapshot (INVARIANT kvk.never-changes-status). */
+ * changes our snapshot (INVARIANT kvk.never-changes-status).
+ * INVARIANT kvk.within-time-left (issue 973): the run waits for them, database waits included, only for the
+ * time its 100 s has left, then goes on to close. By then less than 5 s is left, so `mayStart` lets no call
+ * start, and a claim still being written is never sent. Work already under way is left to finish on its own;
+ * it changes only the opponent's own rows. */
 export async function readOpponent(
   run: OpponentRun & { eventId: number },
   phase: SnapshotPhase,
   ourCount: number,
 ) {
   if (phase === "sample") return;
+  const work = collectOpponent(run, run.eventId, phase, ourCount).catch((e: unknown) =>
+    run.deps.logger.error("opponent.failed", { error: describe(e) }),
+  );
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<"late">((resolve) => {
+    timer = setTimeout(resolve, Math.max(0, timeLeft(run)), "late");
+  });
   try {
-    await collectOpponent(run, run.eventId, phase, ourCount);
-  } catch (e) {
-    await run.deps.logger.error("opponent.failed", { error: describe(e) });
+    if ((await Promise.race([work, late])) === "late")
+      void run.deps.logger.warn("opponent.deadline", { calls_used: run.calls });
+  } finally {
+    clearTimeout(timer);
   }
 }
 

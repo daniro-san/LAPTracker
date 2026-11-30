@@ -5,7 +5,8 @@ import type { Metadata } from "next";
 import { cache } from "react";
 
 import { getAppContext } from "@/lib/app-context";
-import { copy } from "@/lib/copy";
+import { copy, type Dictionary } from "@/lib/copy";
+import { discordClock } from "@/lib/discord-format";
 import { DONE_MAX_AGE_S, LIVE_MAX_AGE_S } from "@/lib/event-cache";
 import { isOn } from "@/lib/flags";
 import { withOwnDb, withPageDb } from "@/lib/page";
@@ -19,8 +20,10 @@ import {
   type RowsOf,
 } from "@/lib/queries/fight-clock";
 import { eventProgressOf, progressPlan, progressRows, readingKey } from "@/lib/queries/live";
+import { withGaps } from "@/lib/queries/window-gaps";
 
 import { comparisonRows } from "./event-rows";
+import { allianceCard } from "./link-card-facts";
 import { requestClock, requestCopy } from "./locale";
 import { sharedEvents, sharedRead } from "./public-reads";
 
@@ -58,16 +61,36 @@ export async function eventTitle({
   return { title: `${clock.weekday(page.detail.eventAtUtc)} · ${copy.site.name}` };
 }
 
-/** The event's ledger rows as its page orders them, in English, for the link preview cards (issue 830); null
- * for no such (public) event. */
-export async function eventCardRows(id: number) {
+/** The event's ledger rows as its page orders them, for the link preview cards (issue 830), with `words`'
+ * labels (the pictures' English by default); null for no such (public) event. */
+export async function eventCardRows(id: number, words: Dictionary = copy) {
   const { page } = await loadEventPage(id);
   if (!page) return null;
   const { detail, changes, names, ranks } = page;
   return {
     detail,
-    rows: comparisonRows(detail.snapshots, changes, names, ranks, copy, detail.between),
+    rows: comparisonRows(detail.snapshots, changes, names, ranks, words, detail.between),
   };
+}
+
+/**
+ * One alliance in one event's link preview: its ledger row, the same figures as the page's summary band
+ * (D160), and the page's rank: the End's by might, else the Start's. Its picture and og:description are this
+ * one card (#1010). `several`: the event has several windows. Null: no such event, or the alliance is not in it.
+ */
+export async function eventAllianceCard(
+  eventId: number,
+  unionId: number,
+  words: Dictionary,
+  locale: string,
+) {
+  const read = await eventCardRows(eventId, words);
+  const row = read?.rows.find((r) => r.unionId === unionId);
+  if (!read || !row) return null;
+  const day = discordClock(getAppContext().env.SERVER_TZ).day(read.detail.eventAtUtc);
+  const rank = row.ranks.might.after ?? row.ranks.might.before;
+  const { several } = read.detail;
+  return { card: allianceCard({ ...row, rank }, day, words, locale, several), several };
 }
 
 /**
@@ -142,8 +165,11 @@ export const pulseOptions = (): PulseOptions => {
 /** The server fight clock's data (D86), once per request. Its rows come through the shared event cache. */
 export const loadFightClock = cache(async () => {
   const options = pulseOptions();
-  const data = await withPageDb((db) => getFightClock(db, getAppContext().now(), options));
-  return { ...data, everyMin: options.everyMin };
+  const { env, now: clock } = getAppContext();
+  const now = clock();
+  const data = await withPageDb((db) => getFightClock(db, now, options));
+  const events = data.events.map((e) => withGaps(e, now, env.SNAPSHOT_WINDOW_MIN));
+  return { ...data, events, everyMin: options.everyMin };
 });
 
 /** Events A and B of the compare page on their samples (D86), once per request. */

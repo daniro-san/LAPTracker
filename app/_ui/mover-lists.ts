@@ -10,7 +10,7 @@ import type {
   RosterChange,
 } from "@/lib/queries";
 
-import { fellWithLeavers } from "./event-rows";
+import { fellWithLeavers, leaversOf } from "./event-rows";
 import { allianceLabel } from "./format";
 
 export interface MoverItem {
@@ -98,7 +98,7 @@ export function allianceScope(
       badgeId: row.badgeId,
       delta: d,
       base: base === undefined ? (row.before?.totalPower ?? null) : base,
-      mark: fellWithLeavers(d, changes.get(row.unionId)?.left ?? 0),
+      mark: fellWithLeavers(d, leaversOf(changes.get(row.unionId))),
       ...olderOf(older, row.at),
     };
   };

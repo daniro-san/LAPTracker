@@ -28,6 +28,16 @@ export const de = {
     disclaimerMore: "Mehr",
     signIn: "Anmelden",
     signInFooter: "Allianz-Offiziere und Mitglieder: anmelden",
+    nav: "Seiten",
+    fightClock: "Kampfuhr",
+    newestEvent: "Neuestes Event: {event}",
+    nextEvent: "Nächstes Event: {event}",
+  },
+  eventIndex: {
+    lead: "Jedes Event der Chronik, das neueste zuerst.",
+    kvk: "KvK",
+    originOfChaos: "Origin of Chaos",
+    upcoming: "kommend",
   },
   ledger: {
     rank: "Rang",
@@ -58,6 +68,7 @@ export const de = {
     alliances: "Allianzen",
     movers: "Größte Änderungen in diesem Event",
     progressMight: "Du: {change} seit {date}.",
+    progressMightToDaily: "Du: {change} seit {date}, bis zum letzten Tagesabruf.",
     progressMedian: "Typisches Mitglied von {tag}: {percent}.",
     rankIn: "in {tag}",
     progressEvents: "Event (Beginn bis Ende), seine Erfassungen als umrandete Punkte: {dates}",
@@ -75,6 +86,7 @@ export const de = {
     livePulseHelp: "Von den Mitgliedern von {n} Allianzen gewonnene Kills in jeweils {min} Minuten",
     liveBusiest: "Aktivste {span} Minuten bisher: {from}–{to} · {share} aller Kills",
     liveBusiestDone: "Aktivste {span} Minuten: {from}–{to} · {share} aller Kills",
+    noTotal: "Allianzen mit fehlenden oder unbekannten Zahlen, hier nicht gezählt: {list}",
     liveNoUpdate: "Kein Update vom Spiel",
     liveStale: "Keine Verbindung. Diese Seite ist womöglich veraltet.",
     liveNoReading: "Keine Messung",
@@ -97,7 +109,6 @@ export const de = {
     coverageUnknown:
       "Wie viele Allianzen dieses Event hat, ist nicht bekannt; diese Rangliste ist daher womöglich unvollständig.",
     coverageLatest: "Nimm {from} → {to}, den letzten Bereich mit allen Allianzen",
-    skipsGap: "Änderungen lassen die Zeit zwischen den Event-Fenstern aus.",
     liveLast: "Letzte {min} Min.: {last} (Spitze {peak})",
     liveDone:
       "Änderung seit Beginn bei der Messung um {time}. Die Tabelle oben rechnet mit dem Ende um {end}.",
@@ -144,6 +155,8 @@ export const de = {
     carriedTotal: "Alle {n} Allianzen: {kills} Kills gewonnen, {might} Might bei Beginn",
     carriedGapKey:
       "Balken: Kills-Anteil minus Might-Anteil, in Prozentpunkten. Rechts von 0 ist der Kills-Anteil höher.",
+    carriedWindows:
+      "Der Kills-Anteil wird bei Events mit mehreren Event-Fenstern nicht angezeigt, weil Members dazwischen die Allianz wechseln können.",
     carriedShares: "Might {might} · Kills {kills}",
     carriedTurnout: "{share} mit gewonnenen Kills",
     carriedSpread: "{low}–{high} über {n} Events",
@@ -187,6 +200,7 @@ export const de = {
     unpaired: "Nicht in beiden Messungen",
     notCounted:
       "{n} nicht gezählt: Sie sind zwischen den beiden Messungen beigetreten oder ausgetreten.",
+    left: "Nicht gezählt",
     allFights:
       "Gewonnene Kills zählen jeden Kampf im gewählten Bereich, im Angriff oder in der Verteidigung, auch nach der eigenen Zeit des Events.",
     presets: "Schnellauswahl",
@@ -203,7 +217,8 @@ export const de = {
     latest: "{time} · bisher",
     ahead: "{time} · bisher {latest}",
     nearest: "Auf {time} wechseln, die nächste Messung",
-    windows: "Dieser Bereich umfasst {n} Event-Fenster; die Zeit dazwischen wird nicht gezählt.",
+    windows:
+      "Änderungen bei Might und Kills während des Events zählen nur innerhalb der Event-Fenster. Unbekannte Kills werden nicht gezählt, daher können die Summen unvollständig sein.",
     gap: "Für diese Allianz fehlt eine Messung zwischen den Event-Fenstern, daher hat dieser Bereich keine Zahlen.",
     search: "Members suchen",
     searchAction: "Suchen",
@@ -410,6 +425,7 @@ export const de = {
     overOne: "{change} in 1 Tag",
     same: "Keine Änderung in {n} Tagen",
     sameOne: "Keine Änderung in 1 Tag",
+    toDaily: "{line}, bis zum letzten Tagesabruf",
     sections: "Abschnitte der Allianz",
     membersTab: "Members ({n})",
     historyTab: "Verlauf",
@@ -501,6 +517,10 @@ export const de = {
     start: "Beginn",
     end: "Ende",
     endAfter: "nach {time}",
+    windowsMissing:
+      "Event-Fenster {n} hat keinen brauchbaren Beginn oder kein brauchbares Ende. Diese Zahlen gelten nicht für das ganze Event.",
+    windowsPartial:
+      "Eine Messung im Event-Fenster {n} ist unvollständig oder wurde unterbrochen. Manche Zahlen können leer sein oder einen Teil des Events auslassen.",
   },
   upstream: {
     title: "Spieldaten verzögert",

@@ -29,6 +29,16 @@ export const ko = {
     disclaimerMore: "더 보기",
     signIn: "로그인",
     signInFooter: "연맹 간부와 멤버: 로그인",
+    nav: "페이지",
+    fightClock: "전투 시계",
+    newestEvent: "최신 이벤트: {event}",
+    nextEvent: "다음 이벤트: {event}",
+  },
+  eventIndex: {
+    lead: "장부의 모든 이벤트를 최신순으로 보여 줘요.",
+    kvk: "KvK",
+    originOfChaos: "Origin of Chaos",
+    upcoming: "예정",
   },
   ledger: {
     rank: "순위",
@@ -59,6 +69,7 @@ export const ko = {
     alliances: "연맹",
     movers: "이번 이벤트의 가장 큰 변화",
     progressMight: "내 변화: {date} 이후 {change}.",
+    progressMightToDaily: "내 변화: {date} 이후 {change}, 마지막 일일 업데이트까지.",
     progressMedian: "{tag} 전형적인 멤버: {percent}.",
     rankIn: "{tag} 소속",
     progressEvents: "이벤트 (시작~종료), 그 기록은 빈 점으로 표시: {dates}",
@@ -76,6 +87,7 @@ export const ko = {
     livePulseHelp: "{min}분마다 {n}개 연맹의 멤버가 획득한 처치",
     liveBusiest: "지금까지 가장 바쁜 {span}분: {from}–{to} · 처치의 {share}",
     liveBusiestDone: "가장 바쁜 {span}분: {from}–{to} · 처치의 {share}",
+    noTotal: "숫자가 없거나 미상이라 여기 집계에서 뺀 연맹: {list}",
     liveNoUpdate: "게임에서 온 업데이트 없음",
     liveNoReading: "읽기 없음",
     liveInterval: "간격",
@@ -98,7 +110,6 @@ export const ko = {
       "이 이벤트의 연맹 수를 알 수 없어서, 이 순위는 일부 연맹이 빠진 불완전한 순위일 수 있어요.",
     coverageLatest: "모든 연맹이 있는 가장 최근 기간인 {from} → {to}를 쓰세요",
     liveStale: "연결 없음. 이 페이지는 오래됐을 수 있어요.",
-    skipsGap: "변화에는 이 이벤트 구간들 사이에 일어난 일이 빠져 있어요.",
     liveLast: "최근 {min}분: {last} (최고 {peak})",
     liveDone: "{time} 읽기 기준 시작 이후 변화입니다. 위 표는 {end} 종료 값을 씁니다.",
     fightClock: "서버 전투 시계",
@@ -139,6 +150,8 @@ export const ko = {
     carriedTotal: "전체 {n}개 연맹: 획득 처치 {kills}, 시작 때 전투력 {might}",
     carriedGapKey:
       "막대: 처치 몫에서 전투력 몫을 뺀 값, %p 단위. 0 오른쪽: 처치 몫이 더 높다는 뜻입니다.",
+    carriedWindows:
+      "구간이 여러 개인 이벤트에서는 멤버가 구간 사이에 연맹을 옮길 수 있어서 처치 몫을 표시하지 않아요.",
     carriedShares: "전투력 {might} · 처치 {kills}",
     carriedTurnout: "처치가 늘어난 인원 {share}",
     carriedSpread: "{n}개 이벤트, {low}–{high}",
@@ -179,6 +192,7 @@ export const ko = {
     alliancesCounted: "집계 연맹",
     unpaired: "한쪽만 있음",
     notCounted: "{n}명은 집계에서 뺐어요: 두 읽기 사이에 탈퇴하거나 가입했어요.",
+    left: "집계 제외",
     allFights:
       "처치 획득은 선택한 기간의 모든 전투를 세며, 공격이든 방어든, 이벤트 자체 시각 이후의 전투까지 포함해요.",
     presets: "빠른 기간",
@@ -195,7 +209,8 @@ export const ko = {
     latest: "{time} · 지금까지",
     ahead: "{time} · 지금까지 {latest}",
     nearest: "가장 가까운 읽기 {time} 사용",
-    windows: "이 기간은 이벤트 구간 {n}개에 걸쳐 있어요. 구간 사이의 시간은 세지 않아요.",
+    windows:
+      "이벤트 중 전투력과 처치의 변화는 각 이벤트 구간 안에서만 집계해요. 처치 수가 미상이면 집계하지 않으므로 합계가 완전하지 않을 수 있어요.",
     gap: "이 연맹은 이 이벤트 구간들 사이의 읽기가 빠져서, 이 기간에는 숫자가 없어요.",
     search: "멤버 검색",
     searchAction: "검색",
@@ -396,6 +411,7 @@ export const ko = {
     overOne: "1일 동안 {change}",
     same: "{n}일 동안 변화 없음",
     sameOne: "1일 동안 변화 없음",
+    toDaily: "{line}, 마지막 일일 업데이트까지",
     sections: "연맹 구분",
     membersTab: "인원 ({n})",
     historyTab: "이력",
@@ -486,6 +502,10 @@ export const ko = {
     start: "시작",
     end: "종료",
     endAfter: "{time} 이후",
+    windowsMissing:
+      "구간 {n}에 쓸 수 있는 시작 또는 종료 기록이 없어요. 이 수치는 이벤트 전체의 결과가 아니에요.",
+    windowsPartial:
+      "구간 {n}에 불완전하거나 중단된 읽기가 있어요. 일부 수치는 비어 있거나 이벤트의 일부가 빠질 수 있어요.",
   },
   upstream: {
     title: "게임 데이터 지연",

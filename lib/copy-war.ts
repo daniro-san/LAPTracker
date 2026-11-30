@@ -32,6 +32,9 @@ export const warCopy = {
   /** The bar's key (D158): the one place "points" is spelled out; the axis under it reads -12 · 0 · +12. */
   carriedGapKey:
     "Bar: kill share minus might share, in percentage points. Right of 0: the kill share is higher.",
+  /** In the section's place for an event with several windows, under its title (D83). */
+  carriedWindows:
+    "Kill share isn't shown for events with several windows, because members can change alliances between windows.",
   /** A row's figures. */
   carriedShares: "Might {might} · Kills {kills}",
   carriedTurnout: "{share} with kills",

@@ -13,17 +13,18 @@ import { AllianceStatementCard } from "@/app/_ui/AllianceStatement";
 import { Breadcrumbs } from "@/app/_ui/Breadcrumbs";
 import { DetailTable, figureRows, type RankPair } from "@/app/_ui/DetailLines";
 import { endOf } from "@/app/_ui/end-time";
+import { eventAllianceCard } from "@/app/_ui/event-page";
 import { EventMembers } from "@/app/_ui/EventMembers";
 import { ExactToggle } from "@/app/_ui/ExactToggle";
 import { allianceLabel, type Clock } from "@/app/_ui/format";
-import { GapNote } from "@/app/_ui/GapNote";
 import { KeepPlace } from "@/app/_ui/KeepPlace";
 import { killsRangeIn } from "@/app/_ui/KillsByTime";
 import { Leadership } from "@/app/_ui/Leadership";
-import { allianceCard, cardText } from "@/app/_ui/link-card-facts";
+import { cardText } from "@/app/_ui/link-card-facts";
 import { LivePage } from "@/app/_ui/LivePage";
 import { notFoundTitle, requestClock, requestCopy, requestLocale } from "@/app/_ui/locale";
 import { leadership, viewsOf } from "@/app/_ui/member-views";
+import { MissingWindows } from "@/app/_ui/MissingWindows";
 import { memberScope } from "@/app/_ui/mover-lists";
 import { Movers } from "@/app/_ui/Movers";
 import { MyAllianceToggle } from "@/app/_ui/MyAlliance";
@@ -38,6 +39,7 @@ import { SplitMark } from "@/app/_ui/SplitMark";
 import { AllianceStanding } from "@/app/_ui/Standing";
 import { LABEL, type StatMetric } from "@/app/_ui/StatTable";
 import { CaptureWindow, FreshDots, Legend, SideHead, type FreshState } from "@/app/_ui/Status";
+import { WindowsNote } from "@/app/_ui/WindowsNote";
 import { rankDelta } from "@/lib/compute";
 import type { Dictionary } from "@/lib/copy";
 import type { AllianceRow, getAllianceDetail, Ranks } from "@/lib/queries";
@@ -60,6 +62,8 @@ function rankPairs(detail: Detail, ledger: Ledger, canMove: boolean) {
     server: pair(detail.before?.serverRank, detail.after?.serverRank),
   };
 }
+
+const severalOf = (detail: Detail) => (detail.windows ?? 1) > 1;
 
 /** The alliance's totals as one band (no second title): three figures, then rank, marks and Details. */
 function Summary({
@@ -105,6 +109,11 @@ function Summary({
           </div>
         ))}
       </dl>
+      <WindowsNote
+        several={severalOf(detail)}
+        copy={copy}
+        className="border-t border-rule px-2 py-2 sm:px-4"
+      />
       <details className="group/more border-t border-rule px-2 sm:px-4">
         <summary className="details-bar flex min-h-11 items-center gap-3 text-sm [&::-webkit-details-marker]:hidden">
           <span className="inline-flex items-baseline gap-2 text-base">
@@ -165,17 +174,24 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
     .filter(Boolean)
     .join(" · ");
   const url = `/img/card/event/${ids.eventId}/alliance/${ids.unionId}`;
-  return { title, ...cardPreview(url, title, summaryText(data, copy, locale)), ...noIndex(sp) };
+  const facts = (await cardFacts(ids, copy, locale)) ?? label;
+  return { title, ...cardPreview(url, title, facts), ...noIndex(sp) };
+}
+
+/** The picture's card as one line in the page's language: its summary band's figures and rank (issue 830,
+ * #1010); null when the event page's shared read does not list the alliance yet. */
+async function cardFacts(
+  ids: { eventId: number; unionId: number },
+  copy: Dictionary,
+  locale: string,
+) {
+  const read = await eventAllianceCard(ids.eventId, ids.unionId, copy, locale);
+  if (!read) return null;
+  const text = cardText(read.card);
+  return read.several ? `${text} · ${copy.killsRange.windows}` : text;
 }
 
 type Loaded = NonNullable<Awaited<ReturnType<typeof loadAlliance>>>;
-
-/** The summary band's figures and rank, as the page shows them: the link preview's text (issue 830). */
-function summaryText({ detail, ledger, change }: Loaded, copy: Dictionary, locale: string) {
-  const metrics = totalsMetrics(detail, canChange(detail), change, copy);
-  const rank = ledger?.after?.might ?? ledger?.before?.might ?? null;
-  return cardText(allianceCard({ tag: "", name: "", metrics, rank }, null, copy, locale));
-}
 
 /** `Ledger · Sat, Oct 31 › [TAG] Name`: back to the event (`/` when it is the home event), then this page. */
 function crumbsFor(data: Loaded, eventId: number, label: string, clock: Clock, copy: Dictionary) {
@@ -191,8 +207,7 @@ function crumbsFor(data: Loaded, eventId: number, label: string, clock: Clock, c
   ];
 }
 
-/** The figures the page shows: the stored ones, or with no End those so far. `skipsGap`: their changes leave
- * out what happened between windows (D160). */
+/** The figures the page shows: the stored ones, or with no End those so far. */
 function shownOf({ detail, soFar, change }: Loaded, copy: Dictionary) {
   if (!soFar?.at) {
     const canDelta = canChange(detail);
@@ -200,12 +215,11 @@ function shownOf({ detail, soFar, change }: Loaded, copy: Dictionary) {
       detail,
       canDelta,
       metrics: totalsMetrics(detail, canDelta, change, copy),
-      skipsGap: detail.changeFrom !== undefined,
     };
   }
   const canDelta = soFar.change !== null;
   const metrics = totalsMetrics(soFar.detail, canDelta, undefined, copy, soFar.change);
-  return { detail: soFar.detail, canDelta, metrics, skipsGap: soFar.progress.skipsGap };
+  return { detail: soFar.detail, canDelta, metrics };
 }
 
 /** The page's "So far" line while there is no End; null otherwise. */
@@ -220,9 +234,10 @@ function soFarLine({ soFar }: Loaded, clock: Clock, copy: Dictionary) {
   );
 }
 
-/** The capture window: the End at the time this alliance's figures were read, or its first run's state. */
+/** The capture window: the End at the time this alliance's figures were read, or its first run's state; and
+ * which of its windows, or of the past events listed below, were not read (D160). */
 function Window({
-  data: { phases, events, detail, soFar },
+  data: { phases, events, detail, soFar, history },
   eventId,
   clock,
   copy,
@@ -235,16 +250,25 @@ function Window({
   const event = events.find((e) => e.id === eventId);
   const end = phases.find((s) => s.phase === "after");
   return (
-    <CaptureWindow
-      before={phases.find((s) => s.phase === "before")}
-      after={
-        end && event ? endOf(end, detail.after ? [detail.after] : [], event.afterAt) : event?.endRun
-      }
-      endDue={soFar?.progress.live && event ? event.afterAt : null}
-      now={new Date()}
-      clock={clock}
-      copy={copy}
-    />
+    <>
+      <CaptureWindow
+        before={phases.find((s) => s.phase === "before")}
+        after={
+          end && event
+            ? endOf(end, detail.after ? [detail.after] : [], event.afterAt)
+            : event?.endRun
+        }
+        endDue={soFar?.progress.live && event ? event.afterAt : null}
+        now={new Date()}
+        clock={clock}
+        copy={copy}
+      />
+      <MissingWindows
+        events={events.filter((e) => e.id === eventId || history.some((h) => h.eventId === e.id))}
+        clock={clock}
+        copy={copy}
+      />
+    </>
   );
 }
 
@@ -300,7 +324,7 @@ export default async function AlliancePage({ params, searchParams }: Props) {
   ]);
   if (!data) notFound();
   const { events, homeId, history, names, ledger, statement, movers } = data;
-  const { detail, canDelta, metrics, skipsGap } = shownOf(data, copy);
+  const { detail, canDelta, metrics } = shownOf(data, copy);
   const line = soFarLine(data, clock, copy);
   const now = detail.after ?? detail.before;
   const label = allianceLabel(now?.tag ?? String(unionId), now?.name ?? null);
@@ -327,7 +351,6 @@ export default async function AlliancePage({ params, searchParams }: Props) {
           copy={copy}
         />
         <NameTimeline names={names} clock={clock} copy={copy} />
-        <GapNote show={canDelta && skipsGap} copy={copy} />
         <Summary
           detail={detail}
           metrics={metrics}
@@ -339,7 +362,7 @@ export default async function AlliancePage({ params, searchParams }: Props) {
         />
         <AllianceStatementCard statement={statement} clock={clock} locale={locale} copy={copy} />
         <Leadership members={leadership(viewsOf(detail))} />
-        <Movers scopes={[memberScope(movers, null)]} note={line} />
+        <Movers scopes={[memberScope(movers, null)]} several={severalOf(detail)} note={line} />
         <EventMembers
           {...{ detail, canDelta, clock, page, ...ids }}
           search={searchParams}

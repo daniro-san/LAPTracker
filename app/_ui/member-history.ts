@@ -14,8 +14,11 @@ export const parts = (body: HistoryCardBody, filter: HistoryFilter | null) => ({
   changed: (!filter || filter === "kills") && body.changed.length > 0,
 });
 
+/** A card whose changes are not shown (`spansWindows`) is in Kills too: opened, it says why it has none. */
 export const matchesFilter = (body: HistoryCardBody, filter: HistoryFilter | null) =>
-  filter === null || Object.values(parts(body, filter)).some(Boolean);
+  filter === null ||
+  (filter === "kills" && body.spansWindows === true) ||
+  Object.values(parts(body, filter)).some(Boolean);
 
 /** A spreadsheet reads a leading = + − @ as a formula; a leading apostrophe keeps the name as text. */
 export const cell = (name: string) => {

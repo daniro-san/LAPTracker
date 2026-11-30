@@ -1,6 +1,6 @@
 // POST /api/w/[slug]/kvk-castle — Insights → KvK's map (issue 791): the castle point officers type in, or
 // both null to clear it. Officers only: same origin, JSON, an officer's session (401 signed_out, D99; a
-// member's session too, D105). A square outside 0–999 is 400 bad_request; 429 rate_limited. The point is
+// member's session too, D105). A square outside 1–1000 is 400 bad_request; 429 rate_limited. The point is
 // never logged, and no analytics event carries it.
 import { requireWorkspace } from "@/lib/private/access";
 import {

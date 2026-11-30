@@ -28,6 +28,16 @@ export const fr = {
     disclaimerMore: "Plus",
     signIn: "Connexion",
     signInFooter: "Officiers et membres d’alliance : se connecter",
+    nav: "Pages",
+    fightClock: "Horloge des combats",
+    newestEvent: "Dernier événement : {event}",
+    nextEvent: "Prochain événement : {event}",
+  },
+  eventIndex: {
+    lead: "Chaque événement du registre, du plus récent au plus ancien.",
+    kvk: "KvK",
+    originOfChaos: "Origin of Chaos",
+    upcoming: "à venir",
   },
   ledger: {
     rank: "Rang",
@@ -58,6 +68,8 @@ export const fr = {
     alliances: "Alliances",
     movers: "Plus fortes évolutions de l’événement",
     progressMight: "Vous : {change} depuis {date}.",
+    progressMightToDaily:
+      "Vous : {change} depuis {date}, jusqu’à la dernière mise à jour quotidienne.",
     progressMedian: "Membre du milieu de {tag} : {percent}.",
     rankIn: "dans {tag}",
     progressEvents: "Événement (Début à Fin), ses relevés en points creux : {dates}",
@@ -75,6 +87,7 @@ export const fr = {
     livePulseHelp: "Kills gagnés par les membres de {n} alliances, par tranches de {min} minutes",
     liveBusiest: "{span} minutes les plus actives pour l’instant, {from}–{to} · {share} des Kills",
     liveBusiestDone: "{span} minutes les plus actives, {from}–{to} · {share} des Kills",
+    noTotal: "Alliances aux chiffres manquants ou inconnus, non comptées ici : {list}",
     liveNoUpdate: "Aucune mise à jour du jeu",
     liveNoReading: "Aucun relevé",
     liveInterval: "Intervalle",
@@ -100,8 +113,6 @@ export const fr = {
       "Le nombre d’alliances de cet événement n’est pas connu, ce classement peut donc être incomplet.",
     coverageLatest: "Utiliser {from} → {to}, la plage la plus récente avec toutes les alliances",
     liveStale: "Hors ligne. Cette page est peut-être périmée.",
-    skipsGap:
-      "Les évolutions laissent de côté ce qui s’est passé entre les fenêtres de cet événement.",
     fightClock: "Horloge des combats du serveur",
     fightClockLead:
       "Les Kills des alliances suivies, par tranches de {min} minutes, événement par événement, du Début au dernier relevé. Les colonnes de chaque événement sont rapportées à ses propres {min} minutes les plus actives, dont les Kills sont écrits en haut.",
@@ -146,6 +157,8 @@ export const fr = {
     carriedTotal: "Toutes les {n} alliances : {kills} Kills gagnés, {might} de Might au Début",
     carriedGapKey:
       "Barre : part des Kills moins part du Might, en points de pourcentage. À droite de 0 : la part des Kills est plus élevée.",
+    carriedWindows:
+      "La part des Kills n’est pas affichée pour les événements à plusieurs fenêtres, car les membres peuvent changer d’alliance entre elles.",
     carriedShares: "Might {might} · Kills {kills}",
     carriedTurnout: "{share} ont gagné des Kills",
     carriedSpread: "{low}–{high} sur {n} événements",
@@ -189,6 +202,7 @@ export const fr = {
     alliancesCounted: "Alliances comptées",
     unpaired: "Pas dans les deux relevés",
     notCounted: "{n} non comptés : partis ou arrivés entre les deux relevés.",
+    left: "Non comptés",
     allFights:
       "Les Kills gagnés comptent chaque combat de la plage choisie, à l’attaque ou à la défense, y compris après l’heure de l’événement.",
     presets: "Plages rapides",
@@ -206,7 +220,7 @@ export const fr = {
     ahead: "{time} · pour l’instant {latest}",
     nearest: "Utiliser {time}, le relevé le plus proche",
     windows:
-      "Cette plage couvre {n} fenêtres de l’événement ; le temps entre elles n’est pas compté.",
+      "Les évolutions de Might et de Kills pendant l’événement ne comptent que dans les fenêtres de l’événement. Les Kills inconnus ne sont pas comptés, donc les totaux peuvent être incomplets.",
     gap: "Il manque un relevé entre les fenêtres de cet événement pour cette alliance, donc cette plage n’a pas de chiffres.",
     search: "Nom du membre",
     searchAction: "Chercher",
@@ -415,6 +429,7 @@ export const fr = {
     overOne: "{change} sur 1 jour",
     same: "Pas d’évolution sur {n} jours",
     sameOne: "Pas d’évolution sur 1 jour",
+    toDaily: "{line}, jusqu’à la dernière mise à jour quotidienne",
     sections: "Sections de l’alliance",
     membersTab: "Membres ({n})",
     historyTab: "Historique",
@@ -506,6 +521,10 @@ export const fr = {
     start: "Début",
     end: "Fin",
     endAfter: "après {time}",
+    windowsMissing:
+      "La fenêtre {n} n’a pas de Début ou de Fin utilisable. Ces chiffres ne couvrent pas tout l’événement.",
+    windowsPartial:
+      "Un relevé de la fenêtre {n} est incomplet ou a été interrompu. Certains chiffres peuvent être vides ou laisser de côté une partie de l’événement.",
   },
   upstream: {
     title: "Données du jeu en retard",

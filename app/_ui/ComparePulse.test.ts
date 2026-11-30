@@ -52,4 +52,16 @@ describe("ComparePulse (D86)", () => {
     const empty = { id: 1, sampled: true, clock: { slots: [] } } as unknown as EventPulse;
     expect(html(empty, sampled)).toContain(reasonA);
   });
+
+  it("says that no alliance has a total, not that there were no readings (issue 954)", () => {
+    const uncounted = {
+      id: 1,
+      sampled: true,
+      clock: { slots: [] },
+      noTotal: [1, 2, 3],
+    } as unknown as EventPulse;
+    const out = html(uncounted, sampled);
+    expect(out).toContain(fill(en.ledger.noTotal, { list: 3 }));
+    expect(out).not.toContain(reasonA);
+  });
 });

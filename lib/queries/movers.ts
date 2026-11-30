@@ -45,6 +45,8 @@ interface AllianceSide {
   totalKills: number | null;
   isFresh: boolean;
   failed: boolean;
+  unshifted?: Measured["unshifted"];
+  windowKills?: Measured["windowKills"];
 }
 
 export interface AllianceMover extends RankMoverInput {
@@ -61,6 +63,8 @@ const measured = (a: AllianceSide): Measured => ({
   isFresh: a.isFresh && !a.failed,
   totalPower: a.totalPower,
   totalKills: a.totalKills,
+  ...(a.unshifted && { unshifted: a.unshifted }),
+  ...(a.windowKills && { windowKills: a.windowKills }),
 });
 
 /** The ledger rank by might on each side; null where the snapshot did not rank the alliance. */
@@ -129,7 +133,7 @@ export function allianceMoversSoFar(
       after: change && {
         isFresh: true,
         totalPower: (start.totalPower ?? 0) + change.power,
-        totalKills: (start.totalKills ?? 0) + change.kills,
+        totalKills: change.kills === null ? null : (start.totalKills ?? 0) + change.kills,
       },
       ledger: { before: rank, after: null },
     };

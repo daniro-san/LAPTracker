@@ -2,7 +2,6 @@
 // first (read every day: members, history, events), then the rest of the board by might, MORE_PER_PAGE a page.
 // The board's numbers only: might and kills as the game's board shows them, and each alliance's place.
 import type { Metadata } from "next";
-import Link from "next/link";
 
 import { allianceHref, AllianceRows } from "@/app/_ui/AllianceRows";
 import { AlliancesRecruiting } from "@/app/_ui/AlliancesRecruiting";
@@ -11,12 +10,12 @@ import { EmptyState } from "@/app/_ui/EmptyState";
 import { ExactToggle } from "@/app/_ui/ExactToggle";
 import { dayDate } from "@/app/_ui/format";
 import { requestClock, requestCopy, requestLocale } from "@/app/_ui/locale";
+import { Pager } from "@/app/_ui/Pager";
 import { sharedAllianceList, sharedEvents } from "@/app/_ui/public-reads";
 import { RacePace } from "@/app/_ui/RacePace";
 import { SiteFooter } from "@/app/_ui/SiteFooter";
 import { SiteHeader } from "@/app/_ui/SiteHeader";
 import { TRACKED_COUNT } from "@/config/alliances";
-import { type Dictionary } from "@/lib/copy";
 import { getEnv } from "@/lib/env";
 import { homeEvent } from "@/lib/queries";
 import { serverDay } from "@/lib/schedule";
@@ -32,36 +31,7 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-const PAGER = "inline-flex min-h-11 items-center px-3 text-sm font-medium text-plum";
-
-/** "← Previous · Page 2 of 4 · Next →": links, so it works without script and can be shared. */
-function Pager({ page, pages, copy }: { page: number; pages: number; copy: Dictionary }) {
-  if (pages <= 1) return null;
-  const to = (n: number) => (n === 1 ? "/alliances#more" : `/alliances?page=${n}#more`);
-  return (
-    <nav aria-label={copy.alliances.more} className="mt-2 flex items-center justify-between gap-2">
-      {page > 1 ? (
-        <Link href={to(page - 1)} className={`drawn-frame-soft tint-button ${PAGER}`}>
-          <span aria-hidden="true">←&nbsp;</span>
-          {copy.alliances.previous}
-        </Link>
-      ) : (
-        <span />
-      )}
-      <span className="text-sm tabular-nums text-ink/70">
-        {fill(copy.alliances.page, { page, pages })}
-      </span>
-      {page < pages ? (
-        <Link href={to(page + 1)} className={`drawn-frame-soft tint-button ${PAGER}`}>
-          {copy.alliances.next}
-          <span aria-hidden="true">&nbsp;→</span>
-        </Link>
-      ) : (
-        <span />
-      )}
-    </nav>
-  );
-}
+const to = (n: number) => (n === 1 ? "/alliances#more" : `/alliances?page=${n}#more`);
 
 export default async function AlliancesPage({ searchParams }: { searchParams: Search }) {
   const sp = await searchParams;
@@ -72,7 +42,7 @@ export default async function AlliancesPage({ searchParams }: { searchParams: Se
   const a = copy.alliances;
   return (
     <>
-      <SiteHeader events={events} currentId={null} homeId={homeId} clock={clock} copy={copy} />
+      <SiteHeader {...{ events, homeId, clock, copy }} currentId={null} section="alliances" />
       <main id="main" className="scroll-mt-20 mx-auto max-w-[960px] px-4 py-4 sm:px-6">
         <Breadcrumbs
           crumbs={[
@@ -123,7 +93,7 @@ export default async function AlliancesPage({ searchParams }: { searchParams: Se
                 </h2>
                 <p className="mb-2 text-body-sm text-ink/70">{a.moreNote}</p>
                 <AllianceRows rows={list.more} href={allianceHref} copy={copy} />
-                <Pager page={list.page} pages={list.pages} copy={copy} />
+                <Pager {...{ page: list.page, pages: list.pages, to, copy }} label={a.more} />
               </section>
             )}
           </>

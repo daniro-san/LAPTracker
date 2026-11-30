@@ -9,7 +9,7 @@ import { endReadAt } from "../compute";
 import type { Db } from "../db";
 import type { SnapshotPhase } from "../repo";
 import { allianceSnapshots, events, memberSnapshots, snapshots } from "../schema";
-import { finishedRun, publicEvent, storedPhase } from "./visibility";
+import { betweenWindows, finishedRun, publicEvent, storedPhase } from "./visibility";
 
 export interface PlayerEventReading {
   kind: SnapshotPhase;
@@ -17,6 +17,8 @@ export interface PlayerEventReading {
   at: Date;
   /** Its event window (D160); absent in window 1. */
   window?: number;
+  /** A later window's Before: that window's first change is measured from it, and it is never shown. */
+  base?: true;
   /** False: the alliance had no usable row at this reading, or the player was not in it. */
   read: boolean;
   /** False: the game's data was older than 20 minutes when read; shown with no change (glossary). */
@@ -27,12 +29,15 @@ export interface PlayerEventReading {
 
 const num = (v: string | null) => (v === null ? null : Number(v));
 
+const inWindow = (window: number) => (window > 1 ? { window } : {});
+
 /**
  * The player's readings through the public event, Start, samples by slot, then the End once it has finished
- * (none before: an End still ahead was not missed); a sample still running is left out, the Befores and
- * Afters between windows (D160) too. With an End, a sample is read in the alliances of the player's Start and
- * End. Without one, in every tracked alliance: the player may have switched since the Start, or joined the
- * event's alliances after it. Null when the event is not public or the player is in none of these.
+ * (none before: an End still ahead was not missed); a sample still running is left out. Of the Befores and
+ * Afters between windows (D160) only the Befores are returned, as `base`, each before its window's samples.
+ * With an End, a sample is read in the alliances of the player's Start and End. Without one, in every tracked
+ * alliance: the player may have switched since the Start, or joined the event's alliances after it. Null
+ * when the event is not public or the player is in none of these.
  */
 export async function playerEventReadings(
   db: Db,
@@ -42,7 +47,10 @@ export async function playerEventReadings(
   const event = await eventOf(db, eventId);
   if (!event) return null;
   const { end } = event;
-  const phases = await phaseRows(db, eventId, uid);
+  const [phases, bases] = await Promise.all([
+    phaseRows(db, eventId, uid),
+    baseRows(db, eventId, uid),
+  ]);
   if (end && phases.length === 0) return null;
   const unionIds = end ? [...new Set(phases.map((p) => p.unionId))] : null;
   const samples = await sampleRows(db, eventId, uid, unionIds);
@@ -61,7 +69,7 @@ export async function playerEventReadings(
   const endRow = phases.find((p) => p.phase === "after");
   return [
     phase("before", event.beforeAt),
-    ...bySlot(samples),
+    ...[...basesOf(bases), ...bySlot(samples)].sort((a, b) => windowOf(a) - windowOf(b)),
     ...(end
       ? [
           {
@@ -83,6 +91,7 @@ function bySlot(samples: Awaited<ReturnType<typeof sampleRows>>): PlayerEventRea
     slots.set(at.getTime(), {
       kind: "sample",
       at,
+      ...inWindow(s.window),
       read: s.found,
       isFresh: s.isFresh ?? false,
       might: num(s.might),
@@ -92,6 +101,45 @@ function bySlot(samples: Awaited<ReturnType<typeof sampleRows>>): PlayerEventRea
   }
   return [...slots.values()];
 }
+
+/** The player's rows at the Befores between windows (D160); two of one Before: the first. */
+const baseRows = (db: Db, eventId: number, uid: number) =>
+  db
+    .select({
+      window: snapshots.windowN,
+      startedAt: snapshots.startedAt,
+      isFresh: allianceSnapshots.isFresh,
+      might: sql<string | null>`${memberSnapshots.power}::text`,
+      kills: sql<string | null>`${memberSnapshots.kills}::text`,
+    })
+    .from(memberSnapshots)
+    .innerJoin(allianceSnapshots, eq(allianceSnapshots.id, memberSnapshots.allianceSnapshotId))
+    .innerJoin(snapshots, eq(snapshots.id, allianceSnapshots.snapshotId))
+    .where(
+      and(
+        eq(snapshots.eventId, eventId),
+        betweenWindows,
+        eq(snapshots.phase, "before"),
+        ne(snapshots.status, "running"),
+        isNull(allianceSnapshots.error),
+        eq(memberSnapshots.uid, uid),
+      ),
+    )
+    .orderBy(asc(allianceSnapshots.id));
+
+const basesOf = (rows: Awaited<ReturnType<typeof baseRows>>) =>
+  rows
+    .filter((r, i) => rows.findIndex((x) => x.window === r.window) === i)
+    .map((r): PlayerEventReading => ({
+      kind: "before",
+      at: r.startedAt,
+      ...inWindow(r.window),
+      base: true,
+      read: true,
+      isFresh: r.isFresh,
+      might: num(r.might),
+      kills: num(r.kills),
+    }));
 
 /** The public event's times, with its End once that has finished (a run again keeps it). */
 async function eventOf(db: Db, eventId: number) {
@@ -191,6 +239,8 @@ export type ThroughLine =
   | { kind: "reading"; reading: ThroughReading }
   | { kind: "still" | "missing"; from: Date; to: Date; n: number };
 
+const windowOf = (r: PlayerEventReading | null) => r?.window ?? 1;
+
 const diff = (a: number | null, b: number | null | undefined) =>
   a === null || b === null || b === undefined ? null : a - b;
 
@@ -207,21 +257,26 @@ const withChange = (
 });
 
 /**
- * The readings as lines: each change from the previous fresh reading of the same event window (what changed
- * between two windows is never counted, D160), with every run of readings that
- * changed nothing (both figures 0) and every run not read folded into one line. The Start and the End are
- * always their own line, so the figures they anchor are always shown.
+ * The readings as lines: each change from the previous fresh reading of the same event window, or from its
+ * `base` (D160), with every run of readings of one window that changed nothing (both figures 0) and every
+ * run not read folded into one line. The Start and the End are always their own line, so the figures they
+ * anchor are always shown.
  */
 export function throughEvent(readings: readonly PlayerEventReading[]): ThroughLine[] {
   const lines: ThroughLine[] = [];
   let prev: PlayerEventReading | null = null;
+  let window = 1;
   for (const r of readings) {
     const usable = r.read && r.isFresh;
-    const reading = withChange(r, usable && sameWindow(prev, r) ? prev : null, usable);
+    const from: PlayerEventReading | null = windowOf(prev) === windowOf(r) ? prev : null;
     if (usable) prev = r;
+    if (r.base) continue;
+    const reading = withChange(r, usable ? from : null, usable);
     const fold = foldOf(reading);
     const last = lines.at(-1);
-    if (fold && last?.kind === fold) {
+    const apart = windowOf(r) !== window;
+    window = windowOf(r);
+    if (fold && last?.kind === fold && !apart) {
       last.to = r.at;
       last.n += 1;
     } else if (fold) lines.push({ kind: fold, from: r.at, to: r.at, n: 1 });
@@ -229,9 +284,6 @@ export function throughEvent(readings: readonly PlayerEventReading[]): ThroughLi
   }
   return lines;
 }
-
-const sameWindow = (a: PlayerEventReading | null, b: PlayerEventReading) =>
-  (a?.window ?? 1) === (b.window ?? 1);
 
 /** A sample not read, or one that changed neither figure, folds into its run; the Start and End never do. */
 function foldOf(r: ThroughReading): "still" | "missing" | null {

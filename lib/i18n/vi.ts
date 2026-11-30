@@ -28,6 +28,16 @@ export const vi = {
     disclaimerMore: "Xem thêm",
     signIn: "Đăng nhập",
     signInFooter: "Cán bộ và thành viên liên minh: đăng nhập",
+    nav: "Các trang",
+    fightClock: "Đồng hồ giao tranh",
+    newestEvent: "Sự kiện mới nhất: {event}",
+    nextEvent: "Sự kiện tiếp theo: {event}",
+  },
+  eventIndex: {
+    lead: "Mọi sự kiện trong sổ, mới nhất trước.",
+    kvk: "KvK",
+    originOfChaos: "Origin of Chaos",
+    upcoming: "sắp tới",
   },
   ledger: {
     rank: "Hạng",
@@ -58,6 +68,7 @@ export const vi = {
     alliances: "Liên minh",
     movers: "Thay đổi lớn nhất trong sự kiện",
     progressMight: "Bạn: {change} từ {date}.",
+    progressMightToDaily: "Bạn: {change} từ {date}, đến lần đọc hằng ngày gần nhất.",
     progressMedian: "Thành viên điển hình của {tag}: {percent}.",
     rankIn: "ở {tag}",
     progressEvents: "Sự kiện (Bắt đầu đến Kết thúc), các lần đọc là chấm rỗng: {dates}",
@@ -75,6 +86,7 @@ export const vi = {
     livePulseHelp: "Thành viên của {n} liên minh tăng tiêu diệt trong mỗi {min} phút",
     liveBusiest: "{span} phút sôi động nhất đến nay: {from}–{to} · {share} tổng tiêu diệt",
     liveBusiestDone: "{span} phút sôi động nhất: {from}–{to} · {share} tổng tiêu diệt",
+    noTotal: "Liên minh có số liệu bị thiếu hoặc chưa rõ, không tính ở đây: {list}",
     liveNoUpdate: "Game chưa gửi cập nhật",
     liveNoReading: "Chưa đọc",
     liveInterval: "Chu kỳ",
@@ -131,6 +143,8 @@ export const vi = {
     carriedTotal: "Cả {n} liên minh: {kills} tiêu diệt tăng, {might} Lực Chiến lúc Bắt đầu",
     carriedGapKey:
       "Thanh: phần tiêu diệt trừ phần Lực Chiến, tính bằng điểm %. Bên phải 0: phần tiêu diệt cao hơn.",
+    carriedWindows:
+      "Không hiển thị phần tiêu diệt cho sự kiện có nhiều cửa sổ sự kiện, vì thành viên có thể đổi liên minh giữa các cửa sổ.",
     carriedShares: "Lực Chiến {might} · Tiêu diệt {kills}",
     carriedTurnout: "{share} có tiêu diệt tăng",
     carriedSpread: "{low}–{high} qua {n} sự kiện",
@@ -166,7 +180,6 @@ export const vi = {
       "Chưa biết số liên minh của sự kiện này, nên bảng xếp hạng có thể chưa đầy đủ.",
     coverageLatest: "Dùng {from} → {to}, khoảng mới nhất có đủ mọi liên minh",
     liveStale: "Mất kết nối. Trang này có thể đã cũ.",
-    skipsGap: "Thay đổi không tính thời gian giữa các cửa sổ của sự kiện này.",
   },
   killsRange: {
     serverTitle: "Tiêu diệt máy chủ theo thời gian",
@@ -182,6 +195,7 @@ export const vi = {
     alliancesCounted: "Liên minh được tính",
     unpaired: "Không có ở cả hai lần đọc",
     notCounted: "{n} không được tính: họ rời đi hoặc vào giữa hai lần đọc.",
+    left: "Không tính",
     allFights:
       "Tiêu diệt tăng tính mọi trận trong khoảng đã chọn, dù tấn công hay phòng thủ, kể cả sau giờ của chính sự kiện.",
     presets: "Khoảng nhanh",
@@ -198,7 +212,8 @@ export const vi = {
     latest: "{time} · đến nay",
     ahead: "{time} · đến nay {latest}",
     nearest: "Dùng {time}, lần đọc gần nhất",
-    windows: "Khoảng này gồm {n} cửa sổ sự kiện; thời gian giữa các cửa sổ không được tính.",
+    windows:
+      "Thay đổi về Lực Chiến và Tiêu diệt trong sự kiện chỉ tính trong các cửa sổ sự kiện. Số tiêu diệt chưa rõ không được tính, nên tổng có thể chưa đầy đủ.",
     gap: "Liên minh này thiếu một lần đọc giữa các cửa sổ của sự kiện, nên khoảng này không có số liệu.",
     search: "Tìm thành viên",
     searchAction: "Tìm",
@@ -403,6 +418,7 @@ export const vi = {
     overOne: "{change} trong 1 ngày",
     same: "Không đổi trong {n} ngày",
     sameOne: "Không đổi trong 1 ngày",
+    toDaily: "{line}, tính đến lần đọc hằng ngày gần nhất",
     sections: "Mục của liên minh",
     membersTab: "Thành viên ({n})",
     historyTab: "Lịch sử",
@@ -495,6 +511,10 @@ export const vi = {
     start: "Bắt đầu",
     end: "Kết thúc",
     endAfter: "sau {time}",
+    windowsMissing:
+      "Cửa sổ {n} không có Bắt đầu hoặc Kết thúc dùng được. Các số này không bao gồm toàn bộ sự kiện.",
+    windowsPartial:
+      "Một lần đọc ở cửa sổ {n} chưa đầy đủ hoặc bị gián đoạn. Một số con số có thể để trống hoặc thiếu một phần của sự kiện.",
   },
   upstream: {
     title: "Dữ liệu game bị chậm",

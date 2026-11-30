@@ -5,7 +5,7 @@ import { ago, fakeInternal, fakeV1, minutes, roster, T0 } from "./collector.test
 import type { Db } from "./db";
 import { parseEnv } from "./env";
 import type { EventCache } from "./event-cache";
-import { decode, encode, type PublicCache } from "./public-cache";
+import { decode, encode, joins, type PublicCache } from "./public-cache";
 import { reporter } from "./report-error";
 import type { WakeCache } from "./wake-cache";
 
@@ -70,7 +70,9 @@ export function memoryEventCache(): EventCache {
  * not kept, and nothing expires. */
 export function memoryPublicCache(): PublicCache {
   const values = new Map<string, Promise<unknown>>();
+  const joined = joins();
   return {
+    join: (name, key, load) => joined.join(name, key, load),
     read<T>(
       name: string,
       key: readonly (string | number | boolean | null)[],
@@ -89,6 +91,7 @@ export function memoryPublicCache(): PublicCache {
     },
     invalidate() {
       values.clear();
+      joined.clear();
     },
   };
 }

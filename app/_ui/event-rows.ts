@@ -92,8 +92,16 @@ export function splitOf(
   if (delta == null || !change) return undefined;
   const { joined, left } = share(change);
   if (joined === 0 && left === 0) return undefined;
-  return { joined: { n: change.joined, value: joined }, left: { n: change.left, value: left } };
+  const people = change.moved ?? change;
+  return {
+    joined: { n: people.joined, value: joined },
+    left: { n: people.left, value: left },
+    ...(change.moved && { perWindow: true }),
+  };
 }
+
+/** The leavers a fall in a total can come from: with several windows (D160), only those who left in one. */
+export const leaversOf = (change: RosterChange | undefined) => (change?.moved ?? change)?.left ?? 0;
 
 /** The Might or Kills metric: the `*` of a fall with leavers, or the split when the roster moved it. */
 export function markOf(
@@ -102,15 +110,15 @@ export function markOf(
   share: (c: RosterChange) => MemberShare,
 ): Pick<StatMetric, "memberMark" | "split"> {
   const split = splitOf(delta, change, share);
-  return split ? { split } : { memberMark: fellWithLeavers(delta ?? null, change?.left ?? 0) };
+  return split ? { split } : { memberMark: fellWithLeavers(delta ?? null, leaversOf(change)) };
 }
 
 /** Kills only fall when people leave (plan Phase 5), so a negative kills delta names the loss. The words
  * sit in the Details panel, not on the Kills row, where all three personas read them as a kills figure
  * (7b); the row carries only the `*` mark. */
 function killNote(killsDelta: number | null, change: RosterChange | undefined, copy: Dictionary) {
-  if (!change || !fellWithLeavers(killsDelta, change.left)) return undefined;
-  return membersLostText(change.left, copy);
+  const left = leaversOf(change);
+  return fellWithLeavers(killsDelta, left) ? membersLostText(left, copy) : undefined;
 }
 
 /** The three compared numbers of one snapshot row; all null when the row is missing. */

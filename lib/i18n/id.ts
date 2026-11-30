@@ -29,6 +29,16 @@ export const idID = {
     disclaimerMore: "Selengkapnya",
     signIn: "Masuk",
     signInFooter: "Petinggi dan anggota aliansi: masuk",
+    nav: "Halaman",
+    fightClock: "Jam perang",
+    newestEvent: "Event terbaru: {event}",
+    nextEvent: "Event berikutnya: {event}",
+  },
+  eventIndex: {
+    lead: "Setiap event di buku, terbaru dulu.",
+    kvk: "KvK",
+    originOfChaos: "Origin of Chaos",
+    upcoming: "mendatang",
   },
   ledger: {
     rank: "Peringkat",
@@ -59,6 +69,7 @@ export const idID = {
     alliances: "Aliansi",
     movers: "Perubahan terbesar di event ini",
     progressMight: "Kamu: {change} sejak {date}.",
+    progressMightToDaily: "Kamu: {change} sejak {date}, sampai pembacaan harian terakhir.",
     progressMedian: "Anggota khas {tag}: {percent}.",
     rankIn: "di {tag}",
     progressEvents: "Event (Awal ke Akhir), pembacaannya sebagai titik kosong: {dates}",
@@ -76,6 +87,8 @@ export const idID = {
     livePulseHelp: "Kills didapat anggota {n} aliansi tiap {min} menit",
     liveBusiest: "{span} menit paling ramai sejauh ini: {from}–{to} · {share} dari Kills",
     liveBusiestDone: "{span} menit paling ramai: {from}–{to} · {share} dari Kills",
+    noTotal:
+      "Aliansi dengan angka yang tidak ada atau tidak diketahui, tidak dihitung di sini: {list}",
     liveNoUpdate: "Tidak ada pembaruan dari game",
     liveNoReading: "Belum ada pembacaan",
     liveInterval: "Interval",
@@ -100,7 +113,6 @@ export const idID = {
       "Jumlah aliansi di event ini tidak diketahui, jadi peringkat ini mungkin belum lengkap.",
     coverageLatest: "Pakai {from} → {to}, rentang terbaru dengan semua aliansi",
     liveStale: "Tidak ada koneksi. Halaman ini mungkin sudah usang.",
-    skipsGap: "Perubahan tidak mencakup yang terjadi di antara jendela event ini.",
     fightClock: "Jam perang server",
     fightClockLead:
       "Kills aliansi yang dilacak, per {min} menit, event demi event, dari Awal sampai pembacaan terakhir. Kolom tiap event digambar dibandingkan dengan {min} menit paling ramai milik event itu sendiri, yang Kills-nya ditulis di atas.",
@@ -143,6 +155,8 @@ export const idID = {
     carriedTotal: "Semua {n} aliansi: {kills} Kills didapat, {might} Might di Awal",
     carriedGapKey:
       "Batang: bagian Kills dikurangi bagian Might, dalam poin persen. Di kanan 0: bagian Kills lebih tinggi.",
+    carriedWindows:
+      "Bagian Kills tidak ditampilkan untuk event dengan beberapa jendela, karena anggota bisa pindah aliansi di antaranya.",
     carriedShares: "Might {might} · Kills {kills}",
     carriedTurnout: "{share} dengan Kills",
     carriedSpread: "{low}–{high} dari {n} event",
@@ -186,6 +200,7 @@ export const idID = {
     alliancesCounted: "Aliansi dihitung",
     unpaired: "Tidak ada di kedua pembacaan",
     notCounted: "{n} tidak dihitung: mereka keluar atau masuk di antara kedua pembacaan.",
+    left: "Tidak dihitung",
     allFights:
       "Kills didapat dihitung dari setiap pertarungan dalam rentang yang dipilih, saat menyerang atau bertahan, termasuk setelah waktu event itu sendiri.",
     presets: "Rentang cepat",
@@ -202,7 +217,8 @@ export const idID = {
     ahead: "{time} · sejauh ini {latest}",
     latest: "{time} · sejauh ini",
     nearest: "Pakai {time}, pembacaan terdekat",
-    windows: "Rentang ini mencakup {n} jendela event; waktu di antaranya tidak dihitung.",
+    windows:
+      "Perubahan Might dan Kills selama event hanya dihitung di dalam setiap jendela event. Kills yang tidak diketahui tidak dihitung, jadi totalnya mungkin tidak lengkap.",
     gap: "Pembacaan di antara jendela event ini tidak ada untuk aliansi ini, jadi rentang ini tidak punya angka.",
     search: "Cari anggota",
     searchAction: "Cari",
@@ -411,6 +427,7 @@ export const idID = {
     overOne: "{change} selama 1 hari",
     same: "Tidak ada perubahan selama {n} hari",
     sameOne: "Tidak ada perubahan selama 1 hari",
+    toDaily: "{line}, sampai pembacaan harian terakhir",
     sections: "Bagian aliansi",
     membersTab: "Members ({n})",
     historyTab: "Riwayat",
@@ -502,6 +519,10 @@ export const idID = {
     start: "Awal",
     end: "Akhir",
     endAfter: "setelah {time}",
+    windowsMissing:
+      "Jendela {n} tidak punya Awal atau Akhir yang bisa dipakai. Angka ini tidak mencakup seluruh event.",
+    windowsPartial:
+      "Satu pembacaan di jendela {n} tidak lengkap atau terputus. Beberapa angka bisa kosong atau tidak mencakup sebagian event.",
   },
   upstream: {
     title: "Data game tertunda",

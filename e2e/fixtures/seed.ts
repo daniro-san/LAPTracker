@@ -2,9 +2,11 @@
 // rosters, two past Saturday events (the first with 15-minute samples), this week's Raid prep and a cheese roll call, an officer's and a member's
 // session per workspace, and a Lantern Keep member marked Needs help (issue 585). Invented names only. Dates follow the day the suite runs, in server time (UTC−2),
 // so every run sees the same week shape. Each alliance's roster rows carry its own sentinel values for the
-// private roster fields, so a test can tell a leak, and whose it is, from any page or answer.
+// private roster fields, and each member a place of their own, so a test can tell a leak, and whose it is,
+// from any page or answer.
 import { createHash } from "node:crypto";
 
+import { isKvkDay } from "../../lib/schedule";
 import { factRows } from "./seed-facts";
 import { helpDays, needsHelpRows, selfReportRows } from "./seed-help";
 import { liveSql } from "./seed-live";
@@ -23,6 +25,7 @@ import {
   LINKED,
   LINKED_MEMBER,
   KVK_ENTRY,
+  placeOf,
   PROJECTS,
   REPEATS,
   SENTINELS,
@@ -171,8 +174,7 @@ function rawMember(side: Side, m: Member, k: number, day: string) {
     daily_honor: DAILY.honor,
     // The game sends null, never 0, for none that day (D127).
     daily_tech: idle ? null : s.tech,
-    x: s.x,
-    y: s.y,
+    ...placeOf(side, m.uid - uidOf(side, 0)),
     online: true,
     last_online_at: s.lastOnline,
     joined_at: s.joined,
@@ -191,6 +193,24 @@ function rosterRow(side: Side, day: string, list: Member[]) {
 /** Lantern Keep without the joiner before the last event, without the leaver after it. */
 const onRoster = (side: Side, k: number, afterLastEvent: boolean) =>
   side === "b" || (afterLastEvent ? k !== LEAVER : k !== JOINER);
+
+/** The past events that are a KvK (never an Origin of Chaos), the newest first, with their ids. */
+export const kvksOf = (now: Date) =>
+  calendarOf(now)
+    .events.flatMap((day, n) => (isKvkDay(day) ? [{ id: n + 1, day }] : []))
+    .reverse();
+
+/**
+ * `side`'s centre on the other alliance's KvK map, as that map sends it (D163): its tag, how many members the
+ * roster of the KvK's own day has (`dailyReads`), and the mean of their places.
+ */
+export function centreOn(side: Side, day: string) {
+  const afterLastEvent = day >= (calendarOf(seededAt()).events[1] as string);
+  const roster = [...ALLIANCES[side].names.keys()].filter((k) => onRoster(side, k, afterLastEvent));
+  const mean = (axis: "x" | "y") =>
+    roster.reduce((sum, k) => sum + placeOf(side, k)[axis], 0) / roster.length;
+  return { label: `${ALLIANCES[side].tag} · ${roster.length}`, x: mean("x"), y: mean("y") };
+}
 
 /** The members who joined (on the last event's End roster, not its Start's) or left (the reverse). */
 export const changedAtLastEvent = (side: Side, show: "joined" | "left") =>

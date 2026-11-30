@@ -107,6 +107,9 @@ export const membersEn = {
   "thanks.questsLine": "did their quests every day",
   "thanks.improved": "Most improved in Alliance Duel last week",
   "thanks.improvedWhy": "At least 10% more points last week than the week before.",
+  "thanks.peopleOne": "{n} person",
+  "thanks.people": "{n} people",
+  "thanks.inThanks": "People in this week’s thanks · {n}",
   "updates.open": "Paste updates",
   "updates.help":
     "One member per line: name, then main squad and AD Tech %. Example: Ana 10.2M 74%",

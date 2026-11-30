@@ -5,9 +5,10 @@
 export type Side = "a" | "b";
 
 /**
- * The private roster fields' values in each alliance's raw_json (CLAUDE.md "Roster fields"): six-digit map
- * coordinates, and four years no page shows otherwise. Last online falls on a 29 February, which the member
- * card writes as "Feb 29" (no year), so a formatted leak can be seen too. A day's quest points and donations
+ * The private roster fields' values in each alliance's raw_json (CLAUDE.md "Roster fields"): four years no
+ * page shows otherwise (each member's map place is `placeOf`). Last online falls on a 29 February, which the
+ * member card writes as "Feb 29" (no year), so a formatted leak can be seen too; its weekday is another one
+ * for each alliance, so a date with its weekday tells whose it is (LAST_ONLINE). A day's quest points and donations
  * (`daily_tech`) are figures no other seeded value or copy line has, one pair per alliance, and the quest
  * points stay under the daily cap (240); every member of an alliance has the same, except the quest points
  * of Lantern Keep's linked member around last week (seed.ts `questPointsOf`). `active` itself is the week's
@@ -16,16 +17,12 @@ export type Side = "a" | "b";
  */
 export const SENTINELS = {
   a: {
-    x: 713579,
-    y: 713580,
     lastOnline: "2088-02-29T12:00:00Z",
     joined: "2086-05-21T06:07:08Z",
     active: 175,
     tech: 3917,
   },
   b: {
-    x: 824681,
-    y: 824682,
     lastOnline: "2092-02-29T12:00:00Z",
     joined: "2090-06-22T07:08:09Z",
     active: 155,
@@ -35,6 +32,29 @@ export const SENTINELS = {
   },
 } as const;
 export const AVATAR_SENTINEL = "e2e-avatar-sentinel.invalid";
+
+/** Each alliance's last online day as the KvK map's sheet writes it, in EN, PT-BR and FR. */
+export const LAST_ONLINE = {
+  a: ["Sun, Feb 29", "dom., 29 de fev", "dim. 29 févr"],
+  b: ["Fri, Feb 29", "sex., 29 de fev", "ven. 29 févr"],
+} as const;
+
+/**
+ * The thousand that all of an alliance's map squares are in: 713,579,000 to 713,579,999. Nine digits, because
+ * the pages' own code has six-digit numbers that change with the build (its module ids, in every RSC answer).
+ */
+export const SQUARES = { a: 713_579, b: 824_681 } as const;
+
+/**
+ * Member k's own map place, another one for every member. In the alliance's thousand, X is from 100 to 299 and
+ * Y from 300 to 499, so the average of any members' X or Y is in it too, also rounded to 10 or 100 or as a
+ * 32-bit float: the scan looks for any number there (test.ts). All are in its lower half, so a number with
+ * six digits (7.13579e+8) never rounds up out of it.
+ */
+export function placeOf(side: Side, k: number) {
+  const base = SQUARES[side] * 1000;
+  return { x: base + 101 + k * k, y: base + 311 + k * k };
+}
 
 const A_NAMES = [
   "Bramblewick",

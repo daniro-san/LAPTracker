@@ -1,8 +1,7 @@
 // The KvK debrief's card for the leaders' channel (issue 872): one picture in the officer's language, drawn by
 // next/og with the event picture's fonts, scale and `drawable` (lib/event-image-parts.tsx) and the brand's
 // band and mark; no game art, no URL. It is made from the debrief only: the names of members who gained kills
-// with their gain, then counts and sums (roll call ✓ counts, members and kills per distance band, the
-// recovery headline, the opponent's sums). No place, last seen or online state is ever an input.
+// with their gain, then counts and sums (roll call ✓ counts, the recovery headline, the opponent's sums). No place, last seen or online state is ever an input.
 import { ImageResponse } from "next/og";
 
 import { MarkLine } from "../brand/components/Logo";
@@ -71,17 +70,6 @@ function rollSection(d: KvkDebrief, { t, language }: Formats): CardSection {
   };
 }
 
-function mapSection(d: KvkDebrief, { t, language }: Formats): CardSection {
-  return {
-    head: t["debrief.map.head"],
-    lines: d.bands ? [] : [t[d.castle ? "insights.map.bands.few" : "insights.map.bands.empty"]],
-    rows: (d.bands ?? []).map((b) => ({
-      label: fill(t["debrief.map.row"], { band: t[`insights.map.bands.${b.band}`], n: b.members }),
-      value: compact(b.kills, language),
-    })),
-  };
-}
-
 /**
  * The Opponent section's lead and rows: the KvK matchup's Start to End (D152), else the raid opponent's
  * (issue 861, D165); null with neither.
@@ -132,7 +120,6 @@ export function debriefCard(d: KvkDebrief, f: Formats): DebriefCard {
         rows: d.thanks.map((p) => ({ label: drawnName(p), value: signed(p.gain, language) })),
       },
       rollSection(d, f),
-      mapSection(d, f),
       {
         head: t["debrief.recovery.head"],
         lines: [recovery || t["debrief.recovery.none"]],

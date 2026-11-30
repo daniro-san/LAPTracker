@@ -28,6 +28,16 @@ export const es = {
     disclaimerMore: "Más",
     signIn: "Iniciar sesión",
     signInFooter: "Oficiales y miembros de alianza: iniciar sesión",
+    nav: "Páginas",
+    fightClock: "Reloj de combate",
+    newestEvent: "Último evento: {event}",
+    nextEvent: "Próximo evento: {event}",
+  },
+  eventIndex: {
+    lead: "Todos los eventos del registro, del más reciente al más antiguo.",
+    kvk: "KvK",
+    originOfChaos: "Origin of Chaos",
+    upcoming: "próximo",
   },
   ledger: {
     rank: "Puesto",
@@ -58,6 +68,7 @@ export const es = {
     alliances: "Alianzas",
     movers: "Lo que más cambió en este evento",
     progressMight: "Tú: {change} desde {date}.",
+    progressMightToDaily: "Tú: {change} desde {date}, hasta la última actualización diaria.",
     progressMedian: "Miembro típico de {tag}: {percent}.",
     rankIn: "en {tag}",
     progressEvents: "Evento (de Inicio a Fin), con sus lecturas como puntos huecos: {dates}",
@@ -75,6 +86,7 @@ export const es = {
     livePulseHelp: "Kills ganados por los miembros de {n} alianzas en cada {min} minutos",
     liveBusiest: "Los {span} minutos más intensos hasta ahora: {from}–{to} · {share} de los Kills",
     liveBusiestDone: "Los {span} minutos más intensos: {from}–{to} · {share} de los Kills",
+    noTotal: "Alianzas con cifras que faltan o se desconocen, no contadas aquí: {list}",
     liveNoUpdate: "Sin actualización del juego",
     liveNoReading: "Sin lectura",
     liveInterval: "Intervalo",
@@ -100,7 +112,6 @@ export const es = {
       "No se sabe cuántas alianzas tiene este evento, así que este ranking puede estar incompleto.",
     coverageLatest: "Usa {from} → {to}, el tramo más reciente con todas las alianzas",
     liveStale: "Sin conexión. Esta página puede estar desactualizada.",
-    skipsGap: "Los cambios dejan fuera lo que pasó entre las ventanas del evento.",
     fightClock: "Reloj de combate del servidor",
     fightClockLead:
       "Los Kills de las alianzas seguidas en tramos de {min} minutos, evento por evento, desde el Inicio hasta su última lectura. Las columnas de cada evento se dibujan frente a sus propios {min} minutos más intensos, cuyos Kills se escriben arriba.",
@@ -143,6 +154,8 @@ export const es = {
     carriedTotal: "Todas las {n} alianzas: {kills} Kills ganados, {might} de Might al Inicio",
     carriedGapKey:
       "Barra: parte de Kills menos parte de Might, en puntos porcentuales. A la derecha de 0: la parte de Kills es mayor.",
+    carriedWindows:
+      "La parte de Kills no se muestra en eventos con varias ventanas, porque los miembros pueden cambiar de alianza entre ellas.",
     carriedShares: "Might {might} · Kills {kills}",
     carriedTurnout: "{share} con Kills",
     carriedSpread: "{low}–{high} en {n} eventos",
@@ -189,7 +202,8 @@ export const es = {
     latest: "{time} · hasta ahora",
     ahead: "{time} · hasta ahora {latest}",
     nearest: "Usar {time}, la lectura más cercana",
-    windows: "Este rango abarca {n} ventanas del evento; el tiempo entre ellas no se cuenta.",
+    windows:
+      "Los cambios de Might y Kills durante el evento solo cuentan dentro de las ventanas del evento. Los Kills desconocidos no se cuentan, así que los totales pueden estar incompletos.",
     gap: "Falta una lectura entre las ventanas de este evento para esta alianza, así que este rango no tiene cifras.",
     search: "Buscar Members",
     searchAction: "Buscar",
@@ -198,6 +212,7 @@ export const es = {
     previous: "Anterior",
     next: "Siguiente",
     notCounted: "{n} no cuentan: salieron o entraron entre las dos lecturas.",
+    left: "No contados",
     allFights:
       "Los Kills ganados cuentan cada combate del tramo elegido, atacando o defendiendo, incluso después de la hora del evento.",
     presets: "Tramos rápidos",
@@ -409,6 +424,7 @@ export const es = {
     overOne: "{change} en 1 día",
     same: "Sin cambios en {n} días",
     sameOne: "Sin cambios en 1 día",
+    toDaily: "{line}, hasta la última actualización diaria",
     sections: "Secciones de la alianza",
     membersTab: "Members ({n})",
     historyTab: "Historial",
@@ -500,6 +516,10 @@ export const es = {
     start: "Inicio",
     end: "Fin",
     endAfter: "después de {time}",
+    windowsMissing:
+      "La ventana {n} no tiene un Inicio o un Fin utilizable. Estas cifras no cubren todo el evento.",
+    windowsPartial:
+      "Una lectura de la ventana {n} está incompleta o se interrumpió. Algunas cifras pueden quedar en blanco o dejar fuera parte del evento.",
   },
   upstream: {
     title: "Datos del juego con retraso",

@@ -6,7 +6,6 @@ import { randomUUID } from "node:crypto";
 
 import type { Page } from "@playwright/test";
 
-import { BASE_URL } from "./env";
 import { toLookOf } from "./fixtures/follow-up-list";
 import {
   ALLIANCES,
@@ -25,7 +24,7 @@ import {
   raidOf,
   rosterOf,
   seededAt,
-  SENTINELS,
+  placeOf,
   usDay,
   SHIELD_MARKED,
   WALL_ONLY,
@@ -92,6 +91,9 @@ test("Home shows the alliance, its activity and its week line", async ({ page },
   // every day"; the first row is the donors one.
   const named = week.getByRole("listitem").filter({ hasText: A.names[0] as string });
   await expect(named.first()).toBeVisible();
+  // #975: the seed thanks 10 people, 12 or fewer, so their lines stay open with no fold (the fold over 12 is
+  // HomeMembers.test.ts's).
+  await expect(week.getByText(/^People in this week’s thanks · \d+$/)).toHaveCount(0);
   await expect(named.filter({ hasText: "Helped the alliance every day" })).toBeVisible();
   // Issue 585: Follow-up's numbers, linked to Follow-up, in a card of Home's main column before "Today and
   // tomorrow" (slice 4), and no longer in "Members this week". The seed gives everyone quest points and coins
@@ -262,7 +264,8 @@ test("Members: a card opens from the list and stays closed once closed, after a 
   await expect(message).toHaveAttribute("aria-expanded", "false");
   await expect(card.getByRole("heading", { name: "A message you can send" })).toBeHidden();
   // Info: the map position stays hidden until "Show map position" is tapped (D71: the own alliance only).
-  const map = `X ${SENTINELS.a.x} · Y ${SENTINELS.a.y}`;
+  const place = placeOf("a", k);
+  const map = `X ${place.x} · Y ${place.y}`;
   await card.getByRole("tab", { name: "Info" }).click();
   await expect(card.getByText(map)).toHaveCount(0);
   await card.getByRole("button", { name: "Show map position" }).click();
@@ -293,7 +296,8 @@ test("Members: a card opens from the list and stays closed once closed, after a 
   // Put back: the card offers Undo only until it is read again from a new page, so this is the Undo it
   // sends, for the record the tap made; after a reload the card names the seed's "All fine" again.
   const undo = await page.request.post(path, {
-    headers: { origin: BASE_URL },
+    // The page's own origin: the iphone project's is https, not BASE_URL's.
+    headers: { origin: new URL(page.url()).origin },
     data: { uid, action: "undo", target: requestId, requestId: randomUUID() },
   });
   expect(undo.status()).toBe(200);

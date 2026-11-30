@@ -8,9 +8,9 @@ import { coverageOf, expectedAlliances, type Coverage } from "./coverage";
 import {
   getEventDetail,
   homeEvent,
-  listEvents,
+  listEventsAt,
   previousEventTotals,
-  type EventSummary,
+  type ListedEvent,
 } from "./events";
 import { eventMatchup } from "./kvk";
 import { readingKey } from "./live";
@@ -67,7 +67,11 @@ async function eventReads(db: Db, id: number, sections: Sections) {
     allianceNames(db, unionIds),
     eventRanks(db, id),
     before && after
-      ? rosterChanges(db, id, { before: before.id, after: after.id })
+      ? rosterChanges(db, id, {
+          before: before.id,
+          after: after.id,
+          between: detail.between,
+        })
       : Promise.resolve(new Map<number, RosterChange>()),
     before && !after
       ? memberMoversSoFar(db, id, before.id)
@@ -115,7 +119,7 @@ type Cell = Phases["snapshots"][number]["alliances"][number];
 
 /** The selector's events, the home event and the page's event: `eventId`, else the home event. */
 async function whichEvent(
-  listed: Promise<EventSummary[]>,
+  listed: Promise<ListedEvent[]>,
   eventId: number | null,
   windowMin: number,
 ) {
@@ -137,7 +141,7 @@ export async function getEventPage(
   windowMin: number,
   shared: Shared = (_key, load) => load(db),
   sections: Sections | PromiseLike<Sections> = { turnout: true, carried: true },
-  listed: () => Promise<EventSummary[]> = () => listEvents(db),
+  listed: () => Promise<ListedEvent[]> = () => listEventsAt(db, new Date(), windowMin),
 ) {
   const { events, homeId, id } = await whichEvent(listed(), eventId, windowMin);
   // The list holds every public event (the same `publicEvent` filter as getEventDetail): an id not in it is

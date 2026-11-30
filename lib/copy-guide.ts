@@ -18,7 +18,7 @@ export const guideCopy = {
     timeout: {
       meaning: "The game's API did not answer within 30 seconds.",
       action:
-        "The problem is on their side. Wait a while, then use Retry or press the snapshot again.",
+        "The problem is on their side. Wait a while, then use Retry or press the snapshot again, if that is still allowed.",
     },
     network: {
       meaning: "The request did not reach the game's API (DNS, TLS or a dropped connection).",
@@ -27,7 +27,7 @@ export const guideCopy = {
     },
     gateway: {
       meaning: "The game's API answered HTTP {status}, still after 3 retries.",
-      action: "Their service is overloaded or down. Wait, then retry.",
+      action: "Their service is overloaded or down. Wait, then retry, if that is still allowed.",
     },
     quota: {
       meaning: `Today's ${DAILY_QUOTA_TEXT} API requests are spent (HTTP 429).`,
@@ -59,7 +59,7 @@ export const guideCopy = {
     },
     deadline: {
       meaning: "The run reached its 100-second limit.",
-      action: "The game's API was slow. Wait, then retry.",
+      action: "The game's API was slow. Wait, then retry, if that is still allowed.",
     },
     callCap: {
       meaning: "The run used all of its 120 calls.",

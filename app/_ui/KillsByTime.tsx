@@ -28,7 +28,7 @@ import { choiceOf, kvkOf, missingNotes } from "./kills-range-choice";
 import { MEMBERS_ID } from "./member-views";
 import { Num } from "./Num";
 import { sharedEventAllianceLabels, sharedKillsRange, sharedRangeReads } from "./public-reads";
-import { Figures, RangeForm, RangeNotes, type RangeChoice } from "./RangeForm";
+import { Figures, notCountedText, RangeForm, RangeNotes, type RangeChoice } from "./RangeForm";
 import { notInNewest } from "./SoFar";
 import { LABEL } from "./StatTable";
 
@@ -73,8 +73,9 @@ const notInNote = (
   return text ? [{ text }] : [];
 };
 
-const windowsNote = (data: KillsRange, copy: Dictionary) =>
-  data.windows > 1 ? [{ text: fill(copy.killsRange.windows, { n: data.windows }) }] : [];
+/** The windows note under the picker, in an event with several windows (as `WindowsNote`). */
+const windowsNote = (read: { several?: true }, copy: Dictionary) =>
+  read.several ? [{ text: copy.killsRange.windows }] : [];
 
 /** What the alliance page's member list needs for a range: the picker, and, for a range other than Start
  * to End, each member's kills gained and kills at the later reading (null: no figures for this range). */
@@ -86,7 +87,9 @@ export interface MemberRange {
   data: {
     rows: Pick<RangedMember, "uid" | "name" | "kills" | "total" | "place">[];
     unpaired: { uid: number; name: string }[];
-    total: number;
+    total: KillsRange["total"];
+    /** The event has several windows; absent with one. */
+    several?: true;
   } | null;
 }
 
@@ -115,7 +118,7 @@ export async function memberRange(
     choice.notes = [{ text: copy.killsRange.gap }];
     return { choice, action, isDefault, data: null };
   }
-  choice.notes = [...notInNote(progress, range, clock, copy), ...windowsNote(data, copy)];
+  choice.notes = [...notInNote(progress, range, clock, copy), ...windowsNote(range.from, copy)];
   return {
     choice,
     action,
@@ -130,6 +133,7 @@ export async function memberRange(
       })),
       unpaired: data.unpaired.map(({ uid, name }) => ({ uid, name })),
       total: data.total,
+      ...(range.from.several && { several: true }),
     },
   };
 }
@@ -248,13 +252,25 @@ function NameSearch({
   );
 }
 
+/** Each alliance's "[TAG]", else its name or id. */
+const tagOf = (a: { unionId: number; tag: string | null; name: string | null }) =>
+  a.tag ? `[${a.tag}]` : (a.name ?? String(a.unionId));
+
 /** Members not in both readings, as a short list behind their count (names link to the player). */
-function Unpaired({ data, copy }: { data: KillsRange; copy: Dictionary }) {
+function Unpaired({
+  data,
+  several,
+  copy,
+}: {
+  data: KillsRange;
+  several: boolean;
+  copy: Dictionary;
+}) {
   if (data.unpaired.length === 0) return null;
   return (
     <details className="mt-3">
       <summary className="details-bar flex min-h-11 items-center text-sm text-ink/70">
-        {fill(copy.killsRange.notCounted, { n: data.unpaired.length })}
+        {notCountedText(data.unpaired.length, several, copy)}
       </summary>
       <ul className="divide-y divide-rule">
         {data.unpaired.map((m) => (
@@ -375,7 +391,11 @@ export async function ServerKillsByTime({
   const data = await sharedKillsRange(eventId, range.from, range.to, null);
   const [kvk, progress] = await Promise.all([kvkOf(eventId), loadSoFar(eventId)]);
   const { choice, labelOf } = choiceOf(reads, range, kvk, progress, clock, copy);
-  choice.notes = windowsNote(data, copy);
+  choice.notes = windowsNote(range.from, copy);
+  const several = range.from.several === true;
+  // With several windows an alliance that was read can have no member with known kills (D15).
+  const ranked = new Set(data.ranked.map((m) => m.unionId));
+  const out = several ? data.alliances.filter((a) => !ranked.has(a.unionId)) : [];
   const keys = { from: choice.from, to: choice.to };
   const q = typeof search[SEARCH] === "string" ? search[SEARCH].slice(0, 40) : "";
   const shown = rangePage(data.ranked, q, Number(search[PAGE]) || 1);
@@ -394,10 +414,15 @@ export async function ServerKillsByTime({
           items={[
             [c.total, data.total],
             [c.counted, data.ranked.length],
-            [c.alliancesCounted, data.alliances.length],
+            [c.alliancesCounted, data.alliances.length - out.length],
           ]}
         />
-        <RangeNotes unpaired={0} isDefault={choice.isDefault} copy={copy} />
+        {out.length > 0 && (
+          <p className="text-sm text-ink/70">
+            {fill(copy.ledger.noTotal, { list: out.map(tagOf).join(", ") })}
+          </p>
+        )}
+        <RangeNotes unpaired={0} isDefault={choice.isDefault} several={several} copy={copy} />
         <NameSearch path={path} range={keys} q={q} copy={copy} />
         {q && shown.matches === 0 ? (
           <p className="mt-2 flex min-h-11 items-center text-ink/70">{c.noMatch}</p>
@@ -405,7 +430,7 @@ export async function ServerKillsByTime({
           <ServerRows rows={shown.rows} eventId={eventId} range={keys} />
         )}
         <Pager page={shown.page} pages={shown.pages} href={pageHref} copy={copy} />
-        <Unpaired data={data} copy={copy} />
+        <Unpaired data={data} several={several} copy={copy} />
         <Unread data={data} eventId={eventId} range={keys} copy={copy} />
       </div>
     </section>

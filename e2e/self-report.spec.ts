@@ -8,11 +8,12 @@ import type { Page } from "@playwright/test";
 
 import { daysAgo, selfReportOf, usDay } from "./fixtures/seed";
 import {
+  answered,
   deskFrame,
   expect,
   hydrated,
+  leave,
   noError,
-  savedAndRefreshed,
   sees,
   signIn,
   test,
@@ -21,11 +22,13 @@ import {
 test("a member's time zone and languages sent from Me show on their card as self-reported; “Put on the card” and “Seen, keep the card” hold after a reload", async ({
   context,
   page,
+  guards,
 }, info) => {
   test.skip(info.project.name !== "phone", "one workspace per repeat, written once");
   const m = selfReportOf(info.repeatEachIndex);
   const w = m.workspace;
   const cookie = `__Host-lap_ws.${w.slug}`;
+  const me = `/w/${w.slug}/board/me`;
   const today = usDay(daysAgo(0));
   // The browser's zone (playwright.config.ts: Europe/London), as the card writes it in November.
   const zone = "Europe/London · UTC+0";
@@ -34,7 +37,7 @@ test("a member's time zone and languages sent from Me show on their card as self
   const asMember = async () => {
     await context.clearCookies();
     await signIn(context, "a", "member", cookie, m.token);
-    await page.goto(`/w/${w.slug}/board/me`);
+    await leave(guards, () => page.goto(me));
     await expect(page.getByRole("heading", { level: 1, name: "Your page" })).toBeVisible();
     await noError(page);
     return page.getByRole("region", { name: "Tell your officers" });
@@ -43,7 +46,7 @@ test("a member's time zone and languages sent from Me show on their card as self
   const asOfficer = async () => {
     await context.clearCookies();
     await signIn(context, "a", "officer", cookie, w.token);
-    await page.goto(`/w/${w.slug}/members?m=${m.uid}`);
+    await leave(guards, () => page.goto(`/w/${w.slug}/members?m=${m.uid}`));
     await deskFrame(page, w);
     const card = page.getByRole("dialog", { name: m.name });
     await expect(card.getByRole("heading", { name: m.name, level: 2 })).toBeVisible();
@@ -79,10 +82,10 @@ test("a member's time zone and languages sent from Me show on their card as self
   await expect(form.getByRole("button", { name: /Your time zone/ })).toContainText("Europe/London");
   await form.getByRole("button", { name: "Português (Portuguese)" }).click();
   const send = form.getByRole("button", { name: "Send to your officers" });
-  await savedAndRefreshed(page, `/w/${w.slug}/board/me`, () => send.click());
+  await answered(page, guards, me, () => send.click());
   await sees(form.getByRole("status"), "Sent. Your officers see it on your member card.");
   await sees(form, `You sent this on ${today} · not seen yet`);
-  await page.reload();
+  await leave(guards, () => page.reload());
   await sees(form, `You sent this on ${today} · not seen yet`);
 
   // The officer sees both said by the member, apart from the card's own value; puts the languages on the
@@ -98,9 +101,12 @@ test("a member's time zone and languages sent from Me show on their card as self
     await sees(line, `Self-reported · ${today}`);
     await sees(line, "On the card: nothing yet");
   }
-  await answerOn(card, "Languages", "Put on the card", "Put on the card.");
+  // Putting it on the card reads the card again (#969): that answer is read before the page is left.
+  await answered(page, guards, `/api/w/${w.slug}/members/${m.uid}`, () =>
+    answerOn(card, "Languages", "Put on the card", "Put on the card."),
+  );
   await markSeen(card);
-  await page.reload();
+  await leave(guards, () => page.reload());
   card = page.getByRole("dialog", { name: m.name });
   await expect(card.getByRole("heading", { name: m.name, level: 2 })).toBeVisible();
   // The card is read (its tabs show) before the block is checked gone, so a card still loading cannot pass.
@@ -120,7 +126,7 @@ test("a member's time zone and languages sent from Me show on their card as self
   const clear = form.getByRole("button", { name: "Clear" });
   await hydrated(clear);
   await clear.click();
-  await savedAndRefreshed(page, `/w/${w.slug}/board/me`, () => send.click());
+  await answered(page, guards, me, () => send.click());
   await sees(form, `You took back what you sent, on ${today} · not seen yet`);
   card = await asOfficer();
   await sees(

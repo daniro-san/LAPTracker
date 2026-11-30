@@ -6,7 +6,7 @@
 import type { ReactNode } from "react";
 
 import type { AllianceRow, MemberRow, Role } from "@/lib/queries";
-import type { MemberGaps } from "@/lib/queries/windows";
+import type { MemberGap } from "@/lib/queries/windows";
 
 import { hhmmOn, onTwoDays, type Clock } from "./format";
 import { memberRange } from "./KillsByTime";
@@ -21,7 +21,8 @@ interface Detail {
   membersAfter: MemberRow[];
   rolesBefore: ReadonlyMap<number, Role>;
   rolesAfter: ReadonlyMap<number, Role>;
-  gaps?: MemberGaps;
+  gaps?: ReadonlyMap<number, MemberGap | null>;
+  windows?: number;
 }
 
 /** When the Start and End member lists were read, for the Joined / Left line. */
@@ -31,6 +32,13 @@ function readTimes(before: AllianceRow | null, after: AllianceRow | null, clock:
     from: from ? hhmmOn(clock, from, onTwoDays(clock, from, to)) : "—",
     to: to ? hhmmOn(clock, to, true) : "—",
   };
+}
+
+/** Where the address says the list was opened from. An event with several windows has no kill share (D83),
+ * so one that says so gets no line. */
+function arrivalIn({ windows = 1 }: Detail, raw: Parameters<typeof arrivalOf>[0]) {
+  const from = arrivalOf(raw);
+  return from === "kill_share" && windows > 1 ? null : from;
 }
 
 export async function EventMembers({
@@ -61,7 +69,7 @@ export async function EventMembers({
   const members = viewsOf(detail);
   const initial = filterFromUrl(params, { canDelta, compared }, members);
   // A War turnout or Kill share row opened the list sorted by ± Kills: one line says why (D158 rule 7 (d)).
-  const arrival = initial.sort === "killsDelta" ? arrivalOf(params.from) : null;
+  const arrival = initial.sort === "killsDelta" ? arrivalIn(detail, params.from) : null;
   return (
     <section aria-labelledby={MEMBERS_ID}>
       <h2 id={MEMBERS_ID} className="mb-2 mt-8 scroll-mt-20 font-subhead text-display-md">
@@ -94,6 +102,7 @@ export async function EventMembers({
         initial={initial}
         range={range}
         soFar={soFar}
+        windows={(canDelta && detail.windows) || 1}
         reads={{ ...readTimes(before, after, clock), soFar: soFar !== null }}
       />
     </section>

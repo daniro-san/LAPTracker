@@ -6,7 +6,6 @@
 import type { ReactNode } from "react";
 
 import { TextLink } from "@/lib/brand/components/TextLink";
-import type { NameHistoryEntry } from "@/lib/compute";
 import { type Dictionary } from "@/lib/copy";
 import { getEnv } from "@/lib/env";
 import { isOn } from "@/lib/flags";
@@ -15,7 +14,7 @@ import {
   allianceMoversSoFar,
   type EventProgress,
   type getEventDetail,
-  type listEvents,
+  type ListedEvent,
   type RosterChange,
 } from "@/lib/queries";
 import type { getEventPage } from "@/lib/queries/event-page";
@@ -23,145 +22,46 @@ import { nextEvent } from "@/lib/schedule";
 import { fill } from "@/lib/words";
 
 import { BalanceLink, CompareLink } from "./ComparePicker";
-import { DetailTable, figureRows } from "./DetailLines";
 import { endShown } from "./end-time";
+import { isUpcoming } from "./event-index";
 import { loadProgress } from "./event-page";
 import {
   comparisonRows,
   emptyLine,
   nextUpdateAt,
   nextUpdateFrom,
-  withSinceLast,
   withSoFar,
-  type AllianceCell,
   type ComparisonRow,
 } from "./event-rows";
 import { eventTitle, ManualMark } from "./EventLabel";
 import { ExactToggle } from "./ExactToggle";
-import { allianceLabel, rowAnchor, type Clock } from "./format";
-import { GapNote } from "./GapNote";
+import { type Clock } from "./format";
 import { KeepPlace, LivePlaces } from "./KeepPlace";
 import { KILLS_BY_TIME_ID } from "./KillsByTime";
+import { fresh, sinceLast, toStatRow } from "./LedgerRow";
 import { LivePage } from "./LivePage";
 import { LiveSections, LiveStrip } from "./LiveProgress";
 import type { PulseDrill } from "./LivePulse";
 import { requestClock, requestCopy, requestLocale } from "./locale";
 import { Matchup } from "./Matchup";
+import { MissingWindows } from "./MissingWindows";
 import { allianceScope, memberScope } from "./mover-lists";
 import { Movers } from "./Movers";
 import { MyAllianceJump } from "./MyAlliance";
-import { AllianceBadge } from "./Pictures";
 import { sharedAllianceList } from "./public-reads";
 import { SiteFooter } from "./SiteFooter";
 import { SiteHeader } from "./SiteHeader";
 import { Basis, nextAhead } from "./SoFar";
-import { StatTable, type StatRow } from "./StatTable";
-import { FreshDots, Legend, NextUpdate, SideHead, worstOf, type FreshState } from "./Status";
+import { StatTable } from "./StatTable";
+import { Legend, NextUpdate, worstOf } from "./Status";
 import { TopStatus } from "./TopStatus";
 import { WarSections } from "./WarSections";
+import { WindowsNote } from "./WindowsNote";
 
 type Page = NonNullable<Awaited<ReturnType<typeof getEventPage>>["page"]>;
 type Movers = Page["movers"];
 type Detail = NonNullable<Awaited<ReturnType<typeof getEventDetail>>>;
-type Events = Awaited<ReturnType<typeof listEvents>>;
-
-const fresh = (c: AllianceCell | undefined): FreshState | null =>
-  c ? { isFresh: c.isFresh, updatedAt: c.sourceUpdatedAt, failed: c.failed } : null;
-
-/** The full figures behind the simple card (DESIGN.md `details-table`): one table whose heads are the two
- * snapshot times, then the name history. */
-function RowDetail({
-  r,
-  history,
-  clock,
-  copy,
-}: {
-  r: ComparisonRow;
-  history: NameHistoryEntry[] | undefined;
-  clock: Clock;
-  copy: Dictionary;
-}) {
-  return (
-    <>
-      <DetailTable
-        corner={clock.zone}
-        from={<SideHead s={fresh(r.before)} clock={clock} copy={copy} />}
-        to={
-          r.after ? (
-            <SideHead s={fresh(r.after)} clock={clock} copy={copy} />
-          ) : r.soFarAt ? (
-            clock.hhmm(r.soFarAt)
-          ) : null
-        }
-        rows={figureRows(r.metrics, r.ranks, copy.ledger.ranking)}
-      />
-      {history && history.length > 1 && (
-        <ul className="mt-2 text-ink/70">
-          {history.map((h) => (
-            <li key={`${h.tag}|${h.name}`}>
-              <bdi>{allianceLabel(h.tag, h.name)}</bdi> · {clock.day(h.firstSeen)} –{" "}
-              {clock.day(h.lastSeen)}
-            </li>
-          ))}
-        </ul>
-      )}
-    </>
-  );
-}
-
-/** The row with its "since" line under each figure when it changed a lot since the previous event (issue
- * 473). The figures shown are the End's, or the Start's when the End failed. */
-function sinceLast(
-  r: ComparisonRow,
-  previous: Page["previous"],
-  clock: Clock,
-  copy: Dictionary,
-): ComparisonRow {
-  if (!previous) return r;
-  const shown = r.after && !r.after.failed ? r.after : r.before;
-  const label = fill(copy.ledger.sinceLast, { date: clock.day(previous.at) });
-  const fresh = shown?.isFresh === true && !shown.failed;
-  return { ...r, metrics: withSinceLast(r.metrics, previous.rows.get(r.unionId), fresh, label) };
-}
-
-/** Under the name: the earlier name, and while there is no End the time of figures older than `newest`. */
-function subOf(r: ComparisonRow, newest: Date | null, clock: Clock, copy: Dictionary) {
-  const was =
-    r.formerly && fill(copy.ledger.was, { name: allianceLabel(r.formerly.tag, r.formerly.name) });
-  const older =
-    r.soFarAt && newest && r.soFarAt < newest
-      ? fill(copy.ledger.asOf, { time: clock.time(r.soFarAt) })
-      : null;
-  return [was, older].filter(Boolean).join(" · ") || null;
-}
-
-function toStatRow(
-  eventId: number,
-  r: ComparisonRow,
-  newest: Date | null,
-  history: NameHistoryEntry[] | undefined,
-  clock: Clock,
-  copy: Dictionary,
-): StatRow {
-  // The After failed, or the others have readings so far and this row has none (`newest`): the card keeps the
-  // Before figures and names their time instead of a bare `—`.
-  const onlyBefore = r.after?.failed || (newest !== null && !r.soFarAt);
-  const beforeTime = onlyBefore ? r.before?.sourceUpdatedAt : null;
-  const at = beforeTime ? clock.time(beforeTime) : null;
-  return {
-    key: String(r.unionId),
-    anchor: rowAnchor(r.unionId),
-    href: `/events/${eventId}/alliances/${r.unionId}`,
-    members: `/events/${eventId}/alliances/${r.unionId}`,
-    rank: { n: r.rank, move: r.rank === null ? null : r.ranks.might.move },
-    lead: allianceLabel(r.tag, r.name),
-    icon: <AllianceBadge badgeId={r.after?.badgeId ?? r.before?.badgeId} />,
-    sub: subOf(r, newest, clock, copy),
-    metrics: at ? r.metrics.map((m) => (m.value === null ? m : { ...m, at })) : r.metrics,
-    summary: <FreshDots before={fresh(r.before)} after={fresh(r.after)} copy={copy} />,
-    detail: <RowDetail r={r} history={history} clock={clock} copy={copy} />,
-  };
-}
+type Events = ListedEvent[];
 
 /** "Server 325 · Event Ledger", "kept by the Old Grandmas": the page title, under the header. */
 function TitleBand({ copy }: { copy: Dictionary }) {
@@ -208,6 +108,52 @@ async function AllAlliancesLink({ copy }: { copy: Dictionary }) {
   );
 }
 
+/** On the home event's page, a link to the newest event when it is another one (issue 899): "Next event" while
+ * it is upcoming (no reading yet, so it does not take the home page; its page shows the KvK matchup before the
+ * fight), else "Newest event". Named by its title or its long date, never the generated name. */
+/** Under the event's head: the link to the newest event, then the note on windows with no reading. */
+function EventNotes(props: Parameters<typeof NewestEventLink>[0]) {
+  return (
+    <>
+      <NewestEventLink {...props} />
+      <MissingWindows
+        events={props.events.filter((e) => e.id === props.detailId)}
+        copy={props.copy}
+      />
+    </>
+  );
+}
+
+function NewestEventLink({
+  events,
+  detailId,
+  homeId,
+  clock,
+  copy,
+}: {
+  events: Events;
+  detailId: number;
+  homeId: number | null;
+  clock: Clock;
+  copy: Dictionary;
+}) {
+  const newest = events[0];
+  if (detailId !== homeId || !newest || newest.id === homeId) return null;
+  return (
+    <p>
+      <TextLink
+        href={`/events/${newest.id}`}
+        className="inline-flex min-h-11 items-center text-sm font-medium"
+      >
+        {fill(isUpcoming(newest, new Date()) ? copy.site.nextEvent : copy.site.newestEvent, {
+          event: eventTitle(newest) ?? clock.long(newest.eventAtUtc),
+        })}
+        <span aria-hidden="true">&nbsp;→</span>
+      </TextLink>
+    </p>
+  );
+}
+
 /** The event's date (and name) with the compare and exact-numbers controls. */
 function EventHead({
   detail,
@@ -247,10 +193,6 @@ function soFarView(progress: EventProgress | null) {
 }
 
 type SoFarView = ReturnType<typeof soFarView>;
-
-/** The ledger's changes leave out what happened between windows (D160). */
-const skipsGap = (detail: Detail, soFar: SoFarView) =>
-  soFar ? soFar.progress.skipsGap : detail.between !== undefined;
 
 /** The event's alliances' tags: the rows' own, and the newest known one of an alliance with no row. */
 const tagsOf = (rows: ComparisonRow[], names: Page["names"]) =>
@@ -390,6 +332,7 @@ export async function EventView({ events, homeId, drill, belowMovers, ...page }:
       <main id="main" className="scroll-mt-20 mx-auto max-w-[960px] px-4 py-4 sm:px-6">
         <TitleBand copy={copy} />
         <EventHead detail={detail} events={events} clock={clock} copy={copy} />
+        <EventNotes {...{ events, homeId, clock, copy }} detailId={detail.id} />
         {progress && <LiveStrip {...liveProps} progress={progress} />}
         <LivePage
           eventId={detail.id}
@@ -415,7 +358,7 @@ export async function EventView({ events, homeId, drill, belowMovers, ...page }:
           sections={progress && <LiveSections {...liveProps} progress={progress} />}
         >
           <Basis {...basis} note={copy.ledger.soFarRanks} />
-          <GapNote show={skipsGap(detail, soFar)} copy={copy} />
+          <WindowsNote several={detail.several && liveProps.endAt !== null} copy={copy} />
           <Ledger {...{ page, rows, newest, clock, copy }} />
           <AllAlliancesLink copy={copy} />
           <NextUpdate
@@ -425,10 +368,10 @@ export async function EventView({ events, homeId, drill, belowMovers, ...page }:
             copy={copy}
           />
           {matchup && <Matchup data={matchup} endAt={detail.afterAt} />}
-          <Movers scopes={moverScopes} note={<Basis {...basis} />} />
+          <Movers scopes={moverScopes} several={detail.several} note={<Basis {...basis} />} />
           {belowMovers}
         </LivePlaces>
-        <WarSections {...{ page, basis, newest }} />
+        <WarSections {...{ page, basis, newest }} ended={liveProps.endAt !== null} />
       </main>
       <SiteFooter copy={copy} />
     </>

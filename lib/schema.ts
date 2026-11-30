@@ -35,6 +35,7 @@ export const events = pgTable(
     name: text("name").notNull(),
     eventAtUtc: tstz("event_at_utc").notNull(),
     // INVARIANT event.after-uses-event-copy: written by the BEFORE run, read by the AFTER run.
+    // INVARIANT event.list-written-once (issue 951): empty, then one list that never changes.
     allianceIds: big("alliance_ids").array().notNull(),
     isTest: boolean("is_test").notNull().default(false),
     // D28: created from /admin, run only by its buttons; the tick and the delta chains skip it.

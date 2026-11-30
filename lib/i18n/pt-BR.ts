@@ -28,6 +28,16 @@ export const ptBR = {
     disclaimerMore: "Mais",
     signIn: "Entrar",
     signInFooter: "Oficiais e membros das alianças: entrar",
+    nav: "Páginas",
+    fightClock: "Relógio de lutas",
+    newestEvent: "Evento mais recente: {event}",
+    nextEvent: "Próximo evento: {event}",
+  },
+  eventIndex: {
+    lead: "Cada evento do registro, do mais recente para o mais antigo.",
+    kvk: "KvK",
+    originOfChaos: "Origin of Chaos",
+    upcoming: "próximo",
   },
   ledger: {
     rank: "Posição",
@@ -58,6 +68,7 @@ export const ptBR = {
     alliances: "Alianças",
     movers: "Maiores mudanças neste evento",
     progressMight: "Você: {change} desde {date}.",
+    progressMightToDaily: "Você: {change} desde {date}, até a última atualização diária.",
     progressMedian: "Membro típico de {tag}: {percent}.",
     rankIn: "em {tag}",
     progressEvents: "Evento (Início a Fim), suas leituras em pontos vazados: {dates}",
@@ -75,6 +86,7 @@ export const ptBR = {
     livePulseHelp: "kills ganhos pelos membros de {n} alianças a cada {min} minutos",
     liveBusiest: "Os {span} minutos mais movimentados até agora: {from}–{to} · {share} dos kills",
     liveBusiestDone: "Os {span} minutos mais movimentados: {from}–{to} · {share} dos kills",
+    noTotal: "Alianças com números ausentes ou desconhecidos, não contadas aqui: {list}",
     liveNoUpdate: "Sem atualização do jogo",
     liveNoReading: "Sem leitura",
     liveInterval: "Intervalo",
@@ -99,7 +111,6 @@ export const ptBR = {
       "O número de alianças deste evento não é conhecido, então este ranking pode estar incompleto.",
     coverageLatest: "Use {from} → {to}, o intervalo mais recente com todas as alianças",
     liveStale: "Sem conexão. Esta página pode estar desatualizada.",
-    skipsGap: "As mudanças deixam de fora o que aconteceu entre as janelas deste evento.",
     fightClock: "Relógio de lutas do servidor",
     fightClockLead:
       "Os kills das alianças acompanhadas em cada intervalo de {min} minutos, evento por evento, do Início até a última leitura. As colunas de cada evento são desenhadas contra os seus próprios {min} minutos mais movimentados, cujos kills ficam escritos no topo.",
@@ -140,6 +151,8 @@ export const ptBR = {
     carriedTotal: "Todas as {n} alianças: {kills} kills ganhos, {might} de might no Início",
     carriedGapKey:
       "Barra: fatia de Kills menos fatia de Might, em pontos percentuais. À direita de 0: a fatia de Kills é maior.",
+    carriedWindows:
+      "A fatia de kills não aparece em eventos com mais de uma janela, porque os membros podem mudar de aliança entre elas.",
     carriedShares: "Might {might} · Kills {kills}",
     carriedTurnout: "{share} com kills",
     carriedSpread: "{low}–{high} em {n} eventos",
@@ -182,6 +195,7 @@ export const ptBR = {
     alliancesCounted: "Alianças contadas",
     unpaired: "Fora das duas leituras",
     notCounted: "{n} não contados: saíram ou entraram entre as duas leituras.",
+    left: "Não contados",
     allFights:
       "Os kills ganhos contam cada luta do intervalo escolhido, de ataque ou de defesa, inclusive depois do horário do próprio evento.",
     presets: "Intervalos rápidos",
@@ -198,7 +212,8 @@ export const ptBR = {
     latest: "{time} · até agora",
     ahead: "{time} · até agora {latest}",
     nearest: "Usar {time}, a leitura mais próxima",
-    windows: "Este intervalo cobre {n} janelas do evento; o tempo entre elas não é contado.",
+    windows:
+      "As mudanças de Might e Kills durante o evento só contam dentro das janelas do evento. Kills desconhecidos não são contados, então os totais podem estar incompletos.",
     gap: "Falta uma leitura entre as janelas deste evento para esta aliança, então este intervalo não tem números.",
     search: "Buscar membros",
     searchAction: "Buscar",
@@ -405,6 +420,7 @@ export const ptBR = {
     overOne: "{change} em 1 dia",
     same: "Sem mudança em {n} dias",
     sameOne: "Sem mudança em 1 dia",
+    toDaily: "{line}, até a última atualização diária",
     sections: "Seções da aliança",
     membersTab: "Membros ({n})",
     historyTab: "Histórico",
@@ -496,6 +512,10 @@ export const ptBR = {
     start: "Início",
     end: "Fim",
     endAfter: "após {time}",
+    windowsMissing:
+      "A janela {n} não tem Início ou Fim utilizável. Estes números não cobrem o evento inteiro.",
+    windowsPartial:
+      "Uma leitura da janela {n} está incompleta ou foi interrompida. Alguns números podem ficar em branco ou deixar de fora parte do evento.",
   },
   upstream: {
     title: "Dados do jogo atrasados",

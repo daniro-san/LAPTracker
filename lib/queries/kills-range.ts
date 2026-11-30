@@ -8,12 +8,12 @@
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 
-import { endReadAt, rankBy } from "../compute";
+import { endReadAt, knownKills, rankBy } from "../compute";
 import type { Db } from "../db";
 import type { SnapshotPhase } from "../repo";
 import { allianceSnapshots, events, memberSnapshots, snapshots } from "../schema";
 import { coverageOf, expectedAlliances, type Coverage } from "./coverage";
-import { betweenPairs } from "./events";
+import { betweenPairs, severalWindows } from "./events";
 import { numbers } from "./history-readings";
 import { RANGE_PARAMS } from "./kills-range-params";
 import { finishedRun, publicEvent } from "./visibility";
@@ -31,6 +31,8 @@ export interface RangeRead {
   usable: boolean;
   /** Without an alliance: each of the event's alliances has (`expectedAlliances`). */
   full?: boolean;
+  /** The event is configured with several windows; absent with one. */
+  several?: true;
 }
 
 /** A slot's key in the URL. */
@@ -45,12 +47,17 @@ export async function rangeReads(
   unionId?: number,
 ): Promise<RangeRead[] | null> {
   const [event] = await db
-    .select({ beforeAt: events.beforeAt, afterAt: events.afterAt })
+    .select({
+      beforeAt: events.beforeAt,
+      afterAt: events.afterAt,
+      several: severalWindows(eventId),
+    })
     .from(events)
     .where(and(eq(events.id, eventId), publicEvent));
   if (!event) return null;
   const expected =
     unionId === undefined ? (await expectedAlliances(db, [eventId])).get(eventId) : undefined;
+  const several = event.several ? { several: true as const } : {};
   const rows = await db
     .select({
       id: snapshots.id,
@@ -96,6 +103,7 @@ export async function rangeReads(
         window: r.window,
         usable: r.usable,
         ...(unionId === undefined && { full: r.unions === expected?.length }),
+        ...several,
       };
     })
     .sort((a, b) => ORDER[a.kind] - ORDER[b.kind] || a.at.getTime() - b.at.getTime());
@@ -198,8 +206,8 @@ export interface RangedMember {
   tag: string | null;
   /** Kills gained in the range. */
   kills: number;
-  /** Kills at the later reading. */
-  total: number;
+  /** Kills at the later reading; null when unknown there but known in an earlier window. */
+  total: number | null;
   place: number;
 }
 
@@ -214,7 +222,7 @@ export interface RangeAlliance {
 export interface KillsRange {
   /** Members read in both readings (and between the windows the range spans), most kills first. */
   ranked: RangedMember[];
-  /** Members missing from one of those reads, or with no kills figure there, by name. */
+  /** Members missing from one of those reads, or with no known gain in any window (D15), by name. */
   unpaired: { uid: number; name: string; unionId: number; tag: string | null }[];
   /** The alliances counted. */
   alliances: RangeAlliance[];
@@ -223,7 +231,8 @@ export interface KillsRange {
   unread: RangeAlliance[];
   /** The server's list: its alliances against the event's (`expectedAlliances`); null for one alliance. */
   coverage: Coverage | null;
-  total: number;
+  /** The ranked members' kills gained; null when nobody has a known one in an event with several windows. */
+  total: number | null;
   /** How many of the event's windows the range touches; above 1, the time between them is not counted. */
   windows: number;
 }
@@ -310,7 +319,7 @@ async function sides(
 }
 
 /** The rows between windows `from` and `to` of the event, paired by `betweenPairs` (D160). */
-async function betweenIds(db: Db, eventId: number, from: number, to: number) {
+export async function betweenIds(db: Db, eventId: number, from: number, to: number) {
   if (from >= to) return [];
   // No status filter, as `eventBetweenIds` (Movers) reads them: Movers' rule wins, so Start to End here
   // matches Movers. A row still running holds only the alliances already read; one it lacks is unread.
@@ -383,19 +392,14 @@ function split(
   return { alliances, unread, was, now, gapMaps };
 }
 
-/** What a member's kills changed by between the windows (D160), or null when a figure is missing. */
-function skippedOf(gapMaps: readonly [GapKills, GapKills][], uid: number): number | null {
-  let sum = 0;
-  for (const [x, y] of gapMaps) {
-    const [k0, k1] = [x.get(uid), y.get(uid)];
-    if (k0 == null || k1 == null) return null;
-    sum += k1 - k0;
-  }
-  return sum;
+/** A member's kills at the rows between the windows in order, or null when one of them lacks the member. */
+function innerKills(gapMaps: readonly [GapKills, GapKills][], uid: number) {
+  const kills = gapMaps.flat().map((m) => m.get(uid));
+  return kills.includes(undefined) ? null : kills.map((k) => k ?? null);
 }
 
-/** Each member's kills gained, from `was` to `now` less what changed between windows (D160); a member with
- * no figure on one of those reads is unpaired. */
+/** Each member's kills gained, from `was` to `now`, window by window (D160, `knownKills`); a member missing
+ * from one of those reads, or with no known gain, is unpaired. */
 function gainsOf(was: Map<number, Seen>, now: Map<number, Seen>, gapMaps: [GapKills, GapKills][]) {
   const gains: Omit<RangedMember, "place">[] = [];
   const unpaired: KillsRange["unpaired"] = [];
@@ -408,10 +412,10 @@ function gainsOf(was: Map<number, Seen>, now: Map<number, Seen>, gapMaps: [GapKi
       unionId: seen.union.unionId,
       tag: seen.union.tag,
     };
-    const skipped = skippedOf(gapMaps, uid);
-    const [k0, k1] = [w?.kills, n?.kills];
-    if (k0 == null || k1 == null || skipped === null) unpaired.push(row);
-    else gains.push({ ...row, kills: k1 - k0 - skipped, total: k1 });
+    const inner = innerKills(gapMaps, uid);
+    const kills = w && n && inner ? knownKills([w.kills, ...inner, n.kills]) : null;
+    if (kills === null) unpaired.push(row);
+    else gains.push({ ...row, kills, total: n?.kills ?? null });
   }
   return { gains, unpaired };
 }
@@ -425,7 +429,7 @@ function gainsOf(was: Map<number, Seen>, now: Map<number, Seen>, gapMaps: [GapKi
 export async function killsRange(
   db: Db,
   eventId: number,
-  from: Pick<RangeRead, "id" | "kind" | "window">,
+  from: Pick<RangeRead, "id" | "kind" | "window" | "several">,
   to: Pick<RangeRead, "id" | "kind" | "window">,
   unionId?: number,
 ): Promise<KillsRange> {
@@ -462,7 +466,7 @@ export async function killsRange(
             expected,
             alliances.map((a) => a.unionId),
           ),
-    total: ranked.reduce((s, m) => s + m.kills, 0),
+    total: from.several && ranked.length === 0 ? null : ranked.reduce((s, m) => s + m.kills, 0),
     windows: to.window - from.window + 1,
   };
 }

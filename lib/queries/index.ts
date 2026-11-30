@@ -8,7 +8,9 @@ export {
   getEventDetail,
   homeEvent,
   listEvents,
+  listEventsAt,
   type EventSummary,
+  type ListedEvent,
 } from "./events";
 export {
   memberHistory,
@@ -79,8 +81,10 @@ export type { Photo } from "./photo";
 export type { PlayerEventRow, PlayerHistory } from "./players";
 export {
   playerProgress,
+  progressDays,
   progressSteps,
   type PlayerProgress,
+  type ProgressDay,
   type ProgressReading,
   type ProgressStep,
   type ProgressSummary,

@@ -2,12 +2,12 @@
 // its share of the might at Start, and, once the alliance has `CARRIED_MIN_EVENTS` events, the range of the
 // ratio of the two. The might is the alliance total; the kills are those its members in both rosters gained
 // (D69 amendment, 2026-11-21), summed in SQL: no member row or roster field leaves the database.
-import { and, desc, eq, inArray, isNull, lt, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, lt, not, sql } from "drizzle-orm";
 
 import { carriedShares, ratioSpread, type CarriedInput, type CarriedShare } from "../compute";
 import type { Db } from "../db";
 import { allianceSnapshots, events, snapshots } from "../schema";
-import type { getEventDetail } from "./events";
+import { severalWindows, type getEventDetail } from "./events";
 import type { TurnoutLists } from "./turnout";
 import { chainEvent, phaseColumn, storedPhase } from "./visibility";
 
@@ -44,9 +44,10 @@ const usable = (a: Totals) => a.isFresh && !a.failed;
 
 /**
  * Per event and alliance (`eventId:unionId`), the kills its members in both the Start and the End roster
- * gained, a fall counting as none and a null kills as 0, as #271's `gained` (`killsTurnout`). Each window's
- * Before is paired with its own After (D160): an event of several windows sums its windows' gains, and an
- * alliance without a usable (fresh, no error) Before and After in every window up to the End has no figure
+ * gained, a fall counting as none and a null kills as 0, as #271's `gained` (`killsTurnout`); in an event with
+ * several windows, a member with a null kills at either has no known gain in that window, and an alliance
+ * where nobody has one has no figure (D15). Each window's Before is paired with its own After (D160): an
+ * event of several windows sums its windows' gains, and an alliance without a usable (fresh, no error) Before and After in every window up to the End has no figure
  * (INVARIANT freshness.no-stale-delta).
  */
 async function stayedGains(db: Db, eventIds: readonly number[]): Promise<Map<string, number>> {
@@ -54,7 +55,7 @@ async function stayedGains(db: Db, eventIds: readonly number[]): Promise<Map<str
   const result = await db.execute<{
     event_id: number;
     union_id: string;
-    gained: number;
+    gained: number | null;
     windows: number;
     expected: number;
   }>(sql`
@@ -70,22 +71,27 @@ async function stayedGains(db: Db, eventIds: readonly number[]): Promise<Map<str
         sql`, `,
       )})
     )
-    select p.event_id, p.union_id, sum(m.g)::float8 as gained,
+    select p.event_id, p.union_id,
+      case when bool_or(m.known) then sum(m.g) end::float8 as gained,
       count(distinct p.window_n)::int as windows,
       (select max(x.window_n) from snapshots x
         where x.event_id = p.event_id and x.phase = 'after')::int as expected
     from pairs p
     join lateral (
-      select greatest(coalesce(em.kills, 0) - coalesce(bm.kills, 0), 0) as g
+      select k.known, case when k.known
+          then greatest(coalesce(em.kills, 0) - coalesce(bm.kills, 0), 0) else 0 end as g
       from member_snapshots em
       join member_snapshots bm on bm.alliance_snapshot_id = p.ba_id and bm.uid = em.uid
+      cross join lateral (select (em.kills is not null and bm.kills is not null) or not (
+          select count(*) > 1 from event_windows w where w.event_id = p.event_id
+        ) as known) k
       where em.alliance_snapshot_id = p.ea_id
     ) m on true
     group by p.event_id, p.union_id`);
   // INVARIANT freshness.no-stale-delta: the sum of every window's gains, or no figure.
   return new Map(
     result.rows
-      .filter((r) => Number(r.windows) === Number(r.expected))
+      .filter((r) => r.gained !== null && Number(r.windows) === Number(r.expected))
       .map((r) => [`${r.event_id}:${Number(r.union_id)}`, Number(r.gained)]),
   );
 }
@@ -106,12 +112,13 @@ function inputsOf(
     }));
 }
 
-/** The ratio of each alliance in each of the earlier events: unionId to its ratios. */
+/** The ratio of each alliance in each of the earlier events: unionId to its ratios. An event with several
+ * windows has none (D83, amendment of 2026-11-29) and takes none of the places read. */
 async function earlierRatios(db: Db, before: Date): Promise<Map<number, number[]>> {
   const earlier = await db
     .select({ id: events.id })
     .from(events)
-    .where(and(chainEvent, lt(events.eventAtUtc, before)))
+    .where(and(chainEvent, lt(events.eventAtUtc, before), not(severalWindows(events.id))))
     .orderBy(desc(events.eventAtUtc))
     .limit(HISTORY_EVENTS);
   if (earlier.length === 0) return new Map();
@@ -151,8 +158,9 @@ async function earlierRatios(db: Db, before: Date): Promise<Map<number, number[]
 }
 
 /**
- * The section's figures for an event; null until it has both a Start and an End, and when no alliance with
- * a usable Start and End gained kills. An alliance whose Start or End row is stale or failed has no figure
+ * The section's figures for an event; null until it has both a Start and an End, when it has several windows
+ * (D83, amendment of 2026-11-29: its members' gains and the might at Start are of different people), and when
+ * no alliance with a usable Start and End gained kills. An alliance whose Start or End row is stale or failed has no figure
  * (INVARIANT freshness.no-stale-delta) and is not in the totals. `turnout` is the event's #271 lists, or
  * their read still on its way: the earlier events are read meanwhile, since they do not depend on it.
  */
@@ -163,7 +171,7 @@ export async function whoCarried(
 ): Promise<Carried | null> {
   const before = detail.snapshots.find((s) => s.phase === "before");
   const after = detail.snapshots.find((s) => s.phase === "after");
-  if (!before || !after) return null;
+  if (detail.several || !before || !after) return null;
   const gains = await stayedGains(db, [detail.id]);
   const inputs = inputsOf(before.alliances, after.alliances, (u) => gains.get(`${detail.id}:${u}`));
   const shares = carriedShares(inputs);

@@ -338,9 +338,8 @@ describe("the member role a /join approval gives (issue 868)", () => {
 
   /** `role` is not offered, and saving it is refused with nothing stored. */
   async function refused(role: string) {
-    expect(await (await post({ action: "roles" })).json()).toEqual({
-      roles: [{ id: member, name: "Member" }],
-    });
+    const listed = (await (await post({ action: "roles" })).json()) as { roles: unknown };
+    expect(listed.roles).toEqual([{ id: member, name: "Member" }]);
     const saved = await post({ action: "member_role", role });
     expect([saved.status, await saved.json()]).toEqual([422, { code: "not_below" }]);
     expect((await db.select().from(workspaceDiscord))[0]?.memberRoleId ?? null).toBeNull();

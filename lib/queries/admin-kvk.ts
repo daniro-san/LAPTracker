@@ -10,7 +10,7 @@ import {
   SUGGEST_STALE_AFTER_MS,
   suggestionsAt,
 } from "../repo/kvk";
-import { isKvkDay, serverDay, type ScheduleConfig } from "../schedule";
+import { isKvkDay, nextKvk, serverDay, serverInstant, type ScheduleConfig } from "../schedule";
 
 /** Whether "Suggest tags" may read the board: no read yet, or a failed (or stale) one with attempts left. */
 const canRetry = (
@@ -33,7 +33,7 @@ export async function adminKvk(
   db: Db,
   next: Date,
   now: Date,
-  cfg: Pick<ScheduleConfig, "SERVER_TZ">,
+  cfg: Pick<ScheduleConfig, "SERVER_TZ" | "SNAPSHOT_BEFORE">,
 ) {
   const times = await kvkTimes(db, next, cfg);
   const [opponents, suggestions] = await Promise.all([
@@ -52,6 +52,8 @@ export async function adminKvk(
     const own = reads.filter((r) => r.opponentId === opponent?.id);
     return {
       at,
+      // The Start's time on the war's day: the Start reads the saved tags (D152).
+      startAt: serverInstant(serverDay(at, cfg), cfg.SNAPSHOT_BEFORE, cfg),
       opponent,
       reads: own,
       suggestion: suggestion ?? null,
@@ -62,3 +64,16 @@ export async function adminKvk(
 }
 
 export type AdminKvkRead = Awaited<ReturnType<typeof adminKvk>>[number]["reads"][number];
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * The next KvK when it is within 24 h and its opponent server has no saved tags (issue 991): the Start would
+ * read nothing. Null with no opponent saved, with tags saved, or when the war is further off or has begun.
+ */
+export async function kvkWithoutTags(db: Db, now: Date, cfg: ScheduleConfig) {
+  const { eventAtUtc: at } = nextKvk(now, cfg);
+  if (now >= at || at.getTime() - now.getTime() > DAY_MS) return null;
+  const [o] = await opponentsAt(db, [at]);
+  return o && o.tags.length === 0 ? { at, server: o.server } : null;
+}

@@ -18,6 +18,7 @@ import { Num } from "./Num";
 import { PulseSplit } from "./PulseSplit";
 import { FIGHT_CLOCK_PATH } from "./PulseStrip";
 import { LABEL, MoreBar } from "./StatTable";
+import { WindowsNote } from "./WindowsNote";
 
 type Progress = EventProgress;
 
@@ -82,18 +83,28 @@ function Bars({ progress, clock, copy }: { progress: Progress; clock: Clock; cop
   );
 }
 
-/** Each interval as the readout says it: "11:00–11:15 · 10.2K kills gained · 5 alliances read". */
+/** Each interval as the readout says it: "11:00–11:15 · 10.2K kills gained · 5 alliances read". With several
+ * windows "· 5 of 6 alliances counted": one that was read can have unknown kills (D15). */
 function pulseReadout(
   progress: Progress,
   clock: Clock,
   copy: Dictionary,
   locale: string,
 ): ReadoutItem[] {
+  const l = copy.ledger;
+  const { standings, noTotal = [], several } = progress;
+  const total = new Set([...standings.map((s) => s.unionId), ...noTotal]).size;
+  const moved = (kills: number, n: number) => {
+    const figure = compact(kills, locale);
+    return several
+      ? `${fill(l.readoutKills, { kills: figure })} · ${fill(l.splitCounted, { n, total })}`
+      : fill(l.readoutPulse, { kills: figure, n });
+  };
   return progress.pulse.map((s) => ({
     label: `${clock.hhmm(s.from)}–${clock.hhmm(s.to)}`,
     line:
       s.state === "moved" && s.kills !== null
-        ? fill(copy.ledger.readoutPulse, { kills: compact(s.kills, locale), n: s.alliances })
+        ? moved(s.kills, s.alliances)
         : s.state === "still"
           ? copy.ledger.liveNoUpdate
           : copy.ledger.liveNoReading,
@@ -148,6 +159,8 @@ function PulseReadout(props: {
 function IntervalSplit(props: {
   slot: Progress["pulse"][number];
   read: number[];
+  noTotal: number[] | undefined;
+  several: boolean | undefined;
   drill: PulseDrill;
   labels: ReadonlyMap<number, string>;
   clock: Clock;
@@ -169,6 +182,8 @@ function IntervalSplit(props: {
         parts={slot.parts}
         kills={slot.kills ?? 0}
         read={props.read}
+        noTotal={props.noTotal}
+        several={props.several}
         times={times}
         labels={props.labels}
         copy={copy}
@@ -281,8 +296,12 @@ export function Pulse({
   /** Each alliance's "[TAG] Name", for an interval's split. */
   labels: ReadonlyMap<number, string>;
 }) {
-  const { pulse } = progress;
-  if (pulse.length === 0) return null;
+  const { pulse, noTotal = [] } = progress;
+  const left = noTotal.map((id) => labels.get(id) ?? String(id)).join(", ");
+  const note = left && (
+    <p className="mt-1 text-body-sm text-ink/70">{fill(copy.ledger.noTotal, { list: left })}</p>
+  );
+  if (pulse.length === 0) return note ? <div className="mb-6">{note}</div> : null;
   const split = splitOf(pulse, drill.interval);
   return (
     <section aria-labelledby={PULSE_ID} className="mb-6">
@@ -296,6 +315,8 @@ export function Pulse({
         })}
       </p>
       <PulseSummary {...{ progress, clock, copy, locale }} />
+      <WindowsNote several={progress.several} copy={copy} className="mt-1" />
+      {split === null && note}
       {split === null ? (
         <>
           <PulseReadout {...{ progress, clock, copy, locale }} path={drill.path} />
@@ -310,6 +331,8 @@ export function Pulse({
               ...(progress.coverage?.missing ?? []),
             ]),
           ]}
+          noTotal={progress.noTotal}
+          several={progress.several}
           {...{ drill, labels, clock, copy, locale }}
         />
       )}

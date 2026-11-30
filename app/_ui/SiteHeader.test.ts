@@ -35,13 +35,36 @@ describe("SiteHeader", () => {
     const links = [...html.matchAll(/<a [^>]*href="([^"]*)"[^>]*>(.*?)<\/a>/g)]
       .filter(([, href]) => href === "/" || href?.startsWith("/events/"))
       .map(([, href, body]) => [href, body?.includes(en.site.latest)]);
-    // The first "/" is the logo; the fight clock (D86) heads the list once an event has 15-minute readings.
+    // The logo, then the date menu (events only, issue 899), then the navigation's Ledger and, once an event
+    // has 15-minute readings, its fight clock (D86).
     expect(links).toEqual([
       ["/", false],
-      ["/events/fight-clock", false],
       ["/events/3", false],
       ["/", true],
+      ["/", false],
+      ["/events/fight-clock", false],
     ]);
+  });
+
+  it("marks the navigation's section: Events on an event other than the home one (issue 899)", () => {
+    const html = renderToStaticMarkup(
+      createElement(SiteHeader, {
+        events: [{ id: 3, name: "Saturday Event 2026-11-07", manual: false, eventAtUtc: at }],
+        currentId: 3,
+        homeId: 2,
+        clock,
+        copy: en,
+      }),
+    );
+    const nav = html.slice(html.indexOf(`aria-label="${en.site.nav}"`));
+    expect([...nav.matchAll(/<a [^>]*href="([^"]*)"/g)].map(([, href]) => href)).toEqual([
+      "/",
+      "/events",
+      "/alliances",
+      "/players",
+    ]);
+    expect(nav).toMatch(/<a aria-current="page"[^>]*href="\/events"/);
+    expect(nav.match(/aria-current/g)).toHaveLength(1);
   });
 
   it("leaves the fight clock out while no event has 15-minute readings (issue 473)", () => {

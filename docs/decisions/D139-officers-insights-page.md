@@ -170,3 +170,11 @@ The issue's "74 of 98 at the coin cap" left out the members with no coin count. 
 - **Officers only, own alliance.** The page stays behind `requireWorkspace` with the officer tier, for the workspace's own alliance (D71); the names are `ph-no-capture`, and analytics gets a bucket only (`ws_drilldown_opened`, `kind` `pulse_reached`).
 - **One rule with the count.** The names come from `reachedOn`, which the pulse's own counts (`pulseOf`) are built from, so a day's names are its column's count.
 - **Still counts only:** the week rows of the pulse (member-days), where people came from and went (also on a flow day), newcomers, squads seen and the Raid Shield check, as the 2026-11-22 amendment lists them.
+
+**Amendment 2026-11-29 (issue 1013; issue 967 before it): an older KvK with no daily update before the next one has no "now".** "Who counts" above says an older event's "now" read is the last read of its recovery week. When no daily update came between its End and the next KvK's Start, `kvkOf` used the newest read overall, so the next KvK's loss showed as this one's, on Insights and in the debrief (both use `kvkOf`). Since #967 such an event's "now" is its own night read (the event day's read after the End) when there is one. When there is none either, the event has no "now" (`now` and `nowDay` are null) and no recovery days; missing data never becomes a figure (D75). It still shows its loss, over the members in both its Start and End reads:
+
+- Folded line: "KvK Sat, Nov 7 · lost 40% · recovery not known".
+- Bars: Before and After as usual; the third bar reads "No daily update before the next KvK" with "—" and no bar.
+- Counted line: "Counted over the 1 member in its Start and End reads." (no "who is still with us": no read says who is), and no "Not counted" line.
+- Debrief, when it is the debrief's KvK: "Last KvK, Sat, Nov 7: the alliance lost 40% of its might. No daily update came before the next KvK, so its recovery is not known."
+- PT and FR say the same. Test: `lib/private/insights-kvk.test.ts`, with reads on 6 and 14 Nov and KvKs on 7 and 14 Nov.

@@ -1,5 +1,6 @@
 // In-memory Repo with the same semantics as the Drizzle one (claim is compare-and-set, unique
 // (snapshot, union_id), calls_used accumulates). Used by collector tests and `pnpm snapshot:dry`.
+import { ClaimLostError, type RunClaim } from "./claim";
 import type {
   AllianceRow,
   EventRow,
@@ -57,12 +58,20 @@ function claim(
   return current.id;
 }
 
+/** The run's row while its claim holds it; a lost claim stores nothing (INVARIANT run.claimed-writes-only). */
+function claimed(tables: MemoryTables, claim: RunClaim): StoredSnapshot {
+  const s = tables.snapshots.find((x) => x.id === claim.id);
+  if (s?.startedAt.getTime() !== claim.startedAt.getTime()) throw new ClaimLostError();
+  return s;
+}
+
 /** The KvK opponent's part of the Repo (D152); unique (opponent, phase, tag), as the table. */
 const opponentMethods = (tables: MemoryTables) =>
   ({
     opponentFor: async (eventId) => tables.opponents.get(eventId) ?? null,
     opponentReads: async (id) => tables.opponentReads.filter((r) => r.opponentId === id),
-    insertOpponentRead: async (row) => {
+    insertOpponentRead: async (row, claim) => {
+      claimed(tables, claim);
       if (tables.opponentReads.some((r) => sameKey(r, row))) return false;
       tables.opponentReads.push(row);
       return true;
@@ -97,15 +106,17 @@ export function createMemoryRepo(
   rosters: Map<number, number[]> = new Map(),
 ): Repo & { tables: MemoryTables } {
   const tables = newTables(seedEvents);
-  const snapshot = (id: number) => tables.snapshots.find((s) => s.id === id);
   const rowsOf = (id: number) => tables.rows.get(id) ?? [];
 
   return {
     tables,
     getEvent: async (id) => tables.events.get(id) ?? null,
-    setEventAllianceIds: async (id, ids) => {
+    setFirstAllianceIds: async (id, ids, claim, window = 1) => {
+      claimed(tables, claim);
       const event = tables.events.get(id);
-      if (event) event.allianceIds = [...ids];
+      const read = tables.snapshots.some((s) => s.eventId === id && rowsOf(s.id).length > 0);
+      if (event?.allianceIds.length === 0 && (window === 1 || !read)) event.allianceIds = [...ids];
+      return event?.allianceIds ?? [];
     },
     // The memory repo keeps no window rows: every event is one window (D160).
     eventWindows: async () => [],
@@ -117,8 +128,9 @@ export function createMemoryRepo(
     },
     startSnapshot: async (eventId, phase, startedAt, expected, window = 1) =>
       claim(tables, { eventId, phase, startedAt, window }, expected),
-    clearAllianceRows: async (id) => void tables.rows.delete(id),
-    clearFailedAllianceRows: async (id, stale) => {
+    clearAllianceRows: async (claim) => void tables.rows.delete(claimed(tables, claim).id),
+    clearFailedAllianceRows: async (claim, stale) => {
+      const { id } = claimed(tables, claim);
       const kept = rowsOf(id).filter(({ row }) => row.error === null && (!stale || row.isFresh));
       tables.rows.set(id, kept);
     },
@@ -143,15 +155,16 @@ export function createMemoryRepo(
     insertSampleRow: async (id, row, members) => {
       tables.rows.set(id, [...rowsOf(id), { row, members }]);
     },
-    insertAllianceRow: async (id, row, members) => {
+    insertAllianceRow: async (claim, row, members) => {
+      const { id } = claimed(tables, claim);
       if (rowsOf(id).some((r) => r.row.unionId === row.unionId)) {
         throw new Error(`duplicate (snapshot_id, union_id) = (${id}, ${row.unionId})`);
       }
       tables.rows.set(id, [...rowsOf(id), { row, members }]);
     },
-    finishSnapshot: async (id, result) => {
-      const s = snapshot(id);
-      if (!s) return;
+    finishSnapshot: async (claim, result) => {
+      const s = claimed(tables, claim);
+      if (s.status !== "running") throw new ClaimLostError();
       Object.assign(s, {
         status: result.status,
         result,

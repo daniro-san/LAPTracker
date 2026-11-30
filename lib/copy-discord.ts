@@ -11,6 +11,11 @@ export const discordCopy = {
     /** The Before's time in the edited message, so the After shows the whole event; the page's word
      * for it (copy.status.start, issue 180). */
     start: "Start {time}",
+    /** An event with several windows that lacks one's Start or End (D160 amendment, 2026-11-28c). */
+    windowsMissing:
+      "⚠ Window {n} has no usable Start or End. These figures do not cover the whole event.",
+    windowsPartial:
+      "⚠ A reading in window {n} is incomplete or was interrupted. Some figures can be blank or leave out part of the event.",
     might: "**Might ▲**",
     kills: "**Kills ▲**",
     /** The leading alliance by members with kills gained (#271): the picture's first figure, in the text too. */
@@ -33,6 +38,8 @@ export const discordCopy = {
     turnout: "Members with kills gained",
     /** One line under the bars: the alliance whose top 5 made the largest share of its kills gained. */
     topShare: "Highest top 5's share of kills",
+    /** With several windows (D15): the pictures' short form of copy.killsRange.windows, also on link cards. */
+    knownKills: "Known kills only",
     stale: "○ stale",
     /** The KvK block (D152): `vs server 326 · 14 v 12 alliances`, then each side's sums. */
     kvk: "vs server {server} · {a} v {b} alliances",

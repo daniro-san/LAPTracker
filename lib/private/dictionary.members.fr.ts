@@ -102,6 +102,9 @@ export const membersFr: MembersWords = {
   "thanks.improved": "Les plus progressés à l’Alliance Duel la semaine dernière",
   "thanks.improvedWhy":
     "Au moins 10 % de points en plus la semaine dernière que la semaine d’avant.",
+  "thanks.peopleOne": "{n} personne",
+  "thanks.people": "{n} personnes",
+  "thanks.inThanks": "Personnes dans les remerciements de la semaine · {n}",
   "thanks.both": "a terminé l’AD Tech et fait grandir son escouade principale",
   "thanks.help": "Ont aidé l’alliance tous les jours cette semaine",
   "thanks.helpWhy":

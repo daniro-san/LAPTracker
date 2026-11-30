@@ -53,6 +53,11 @@ Read by `/code-review` and by `/pr-review` (through `.claude/pr-review.md`) on e
 - [ ] Nothing ranks people, counts missing data against anyone, or acts on its own (D75).
 - [ ] A PR sized S or n/a has no M trigger in its diff (CONTRIBUTING.md § Working rules, "When to run `/tlc-spec-lean`"): no new route or page, migration, new decision, private-field flow change, new external call or quota use, or flow across two or more screens.
 - [ ] The PR's Analytics plan section matches the diff: every event or property added, changed or removed in the code is listed there and in `docs/analytics/tracking-plan.md`.
+- [ ] A new dependency meets D172: a decision with the results of points 2 and 3, both plan-review verdicts, no unapproved owner-only exception, and no unexplained second library for the same job.
+
+## Reuse (CLAUDE.md § Engineering)
+
+- [ ] The change doesn't copy logic, a page assembly, a query, a figure's rule or copy that already exists elsewhere. Two places that show or compute the same thing call one shared module and pass only what differs. A copy is a should-fix. A copy that already exists and that the change touches is a note.
 
 ## Tests
 

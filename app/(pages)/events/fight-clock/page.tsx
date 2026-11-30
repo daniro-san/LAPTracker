@@ -20,11 +20,13 @@ import { LIVE_DURING_ID } from "@/app/_ui/LiveProgress";
 import { PulseLegend } from "@/app/_ui/LivePulse";
 import { requestClock, requestCopy, requestLocale } from "@/app/_ui/locale";
 import { drillHref } from "@/app/_ui/member-views";
+import { MissingWindows } from "@/app/_ui/MissingWindows";
 import { sharedEventAllianceLabels, sharedEvents } from "@/app/_ui/public-reads";
 import { PulseSplit } from "@/app/_ui/PulseSplit";
 import {
   clockHeadline,
   FIGHT_CLOCK_PATH,
+  noTotalText,
   peakKills,
   PulseDetails,
   PulseStrip,
@@ -35,6 +37,7 @@ import { SiteFooter } from "@/app/_ui/SiteFooter";
 import { SiteHeader } from "@/app/_ui/SiteHeader";
 import { SoFarAll } from "@/app/_ui/SoFar";
 import { LABEL } from "@/app/_ui/StatTable";
+import { WindowsNote } from "@/app/_ui/WindowsNote";
 import { type Dictionary } from "@/lib/copy";
 import { getEnv } from "@/lib/env";
 import { clockColumns, type ClockSlot, type OffReason } from "@/lib/fight-clock";
@@ -162,6 +165,8 @@ function SlotDetail({ event, split, v }: { event: FightClockEvent; split: Split;
         parts={split.slot.parts}
         kills={split.slot.kills ?? 0}
         read={event.pulse.allianceIds}
+        noTotal={event.pulse.noTotal}
+        several={event.pulse.several}
         times={times}
         labels={split.labels}
         copy={v.copy}
@@ -210,26 +215,12 @@ function OffRow({ event, v }: { event: FightClockEvent; v: View }) {
   );
 }
 
-/** A sampled event: the heading links to its "During the event" section; under it the headline, the strip
- * drawn against its own busiest slot, the open slot's detail, and the figures under Details while the
- * `chart-details` flag is on. */
-function SampledRow({ event, columns, v }: { event: FightClockEvent; columns: Column[]; v: View }) {
-  const { everyMin, details, clock, copy, locale } = v;
-  const own = event.pulse.clock;
-  if (!own) return null;
-  const label = eventLabel(event, clock, copy);
-  // Its own busiest slot is the top line: its kills are written there and draw full height.
-  const peak = peakKills([own]);
+/** Under an event's heading: "So far" and its refresh while it runs, else which alliances its figures cover. */
+function RowStatus({ event, v }: { event: FightClockEvent; v: View }) {
+  const { clock, copy } = v;
   const live = v.live.get(event.id);
   return (
-    <li id={rowId(event.id)} className="scroll-mt-20 border-b border-rule pb-1">
-      <Link
-        href={`/events/${event.id}#${LIVE_DURING_ID}`}
-        className="tint-button block min-h-11 px-1 py-1"
-      >
-        <Heading event={event} clock={clock} copy={copy} />
-        <span className="block text-body-sm text-ink/70">{copy.ledger.liveDuring} ›</span>
-      </Link>
+    <>
       {live?.soFar ? (
         <SoFarAll progress={live.progress} tags={live.tags} clock={clock} copy={copy} />
       ) : (
@@ -247,9 +238,38 @@ function SampledRow({ event, columns, v }: { event: FightClockEvent; columns: Co
           ends={[false, isDone(event)]}
         />
       )}
-      <p className="mb-2 px-1 font-medium tabular-nums">
-        {clockHeadline(own, everyMin, clock, copy, locale)}
-      </p>
+    </>
+  );
+}
+
+/** A sampled event: the heading links to its "During the event" section; under it the headline, the strip
+ * drawn against its own busiest slot, the open slot's detail, and the figures under Details while the
+ * `chart-details` flag is on. */
+function SampledRow({ event, columns, v }: { event: FightClockEvent; columns: Column[]; v: View }) {
+  const { everyMin, details, clock, copy, locale } = v;
+  const own = event.pulse.clock;
+  if (!own) return null;
+  const label = eventLabel(event, clock, copy);
+  const noTotal = noTotalText(event.pulse.noTotal, copy);
+  // Its own busiest slot is the top line: its kills are written there and draw full height.
+  const peak = peakKills([own]);
+  return (
+    <li id={rowId(event.id)} className="scroll-mt-20 border-b border-rule pb-1">
+      <Link
+        href={`/events/${event.id}#${LIVE_DURING_ID}`}
+        className="tint-button block min-h-11 px-1 py-1"
+      >
+        <Heading event={event} clock={clock} copy={copy} />
+        <span className="block text-body-sm text-ink/70">{copy.ledger.liveDuring} ›</span>
+      </Link>
+      <RowStatus event={event} v={v} />
+      {(own.slots.length > 0 || !noTotal) && (
+        <p className="mb-2 px-1 font-medium tabular-nums">
+          {clockHeadline(own, everyMin, clock, copy, locale)}
+        </p>
+      )}
+      <WindowsNote several={event.pulse.several} copy={copy} className="mb-2 px-1" />
+      {noTotal && <p className="mb-2 px-1 text-body-sm text-ink/70">{noTotal}</p>}
       {own.slots.length > 0 ? (
         <>
           {/* Outside the link: a tap on a column picks it in the readout under the strips (D158 rule 7 (a)). */}
@@ -266,7 +286,7 @@ function SampledRow({ event, columns, v }: { event: FightClockEvent; columns: Co
           {v.split?.event === event.id && <SlotDetail event={event} split={v.split} v={v} />}
         </>
       ) : (
-        <p className="px-1 text-body-sm text-ink/70">{copy.ledger.liveNoReading}</p>
+        !noTotal && <p className="px-1 text-body-sm text-ink/70">{copy.ledger.liveNoReading}</p>
       )}
       {details && own.slots.length > 0 && (
         <PulseDetails
@@ -358,6 +378,7 @@ export default async function FightClockPage({
         events={listed.map((e) => ({ ...e, sampled: sampled.has(e.id) }))}
         currentId={null}
         homeId={homeEvent(listed, new Date(), getEnv().SNAPSHOT_WINDOW_MIN)?.id ?? null}
+        section="fightClock"
         clock={clock}
         copy={copy}
       />
@@ -379,6 +400,7 @@ export default async function FightClockPage({
             <PulseLegend pulse={clocks.flatMap((c) => c.slots)} copy={copy} />
           </div>
         )}
+        <MissingWindows events={events} clock={clock} copy={copy} />
         <Strips events={events} columns={columns} v={v} />
       </main>
       <SiteFooter copy={copy} />

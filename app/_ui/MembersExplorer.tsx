@@ -37,6 +37,7 @@ import { RangeForm } from "./RangeForm";
 import { RangeMembers } from "./RangeMembers";
 import { ShowAllButton } from "./ShowFirst";
 import { LABEL, StatTable, type StatMetric, type StatRow } from "./StatTable";
+import { WindowsNote } from "./WindowsNote";
 
 const TOP = 20;
 
@@ -63,7 +64,9 @@ function unknownKills(m: MemberView, mode: Mode, copy: Dictionary): Pick<StatMet
   if (!side) return {};
   const end = mode.soFar ? copy.members.latestUnknown : copy.members.endUnknown;
   const text = side === "start" ? copy.members.startUnknown : end;
-  return { unknown: mode.sort === "killsDelta" ? `${text} · ${copy.members.countedAsZero}` : text };
+  // With several windows no unknown counts as 0 (D15, amendment of 2026-11-28).
+  const asZero = mode.sort === "killsDelta" && m.gap === undefined;
+  return { unknown: asZero ? `${text} · ${copy.members.countedAsZero}` : text };
 }
 
 /** No change to show: one roster, or a level so far. */
@@ -236,20 +239,24 @@ export function MemberCount({
 const whileArrived = (f: MemberFilter, arrival: ReactNode) =>
   f.sort === "killsDelta" && f.desc ? arrival : null;
 
-/** The member table, with "Show all" while `more` members are hidden. */
+/** The member table, with "Show all" while `more` members are hidden. `windows`: how many of the event's
+ * windows its changes cover (D160). */
 function FullList({
   rows,
   more,
+  windows,
   showAll,
   copy,
 }: {
   rows: StatRow[];
   more: number;
+  windows: number;
   showAll: () => void;
   copy: Dictionary;
 }) {
   return (
     <>
+      <WindowsNote several={windows > 1} copy={copy} />
       <StatTable
         leadLabel={copy.ledger.member}
         columns={[copy.ledger.might, copy.ledger.kills, copy.ledger.level]}
@@ -377,11 +384,14 @@ export function MembersExplorer({
   reads,
   range,
   soFar = null,
+  windows,
   arrival = null,
 }: {
   range: MemberRange | null;
   /** The line over the list while the event has no End (`SoFarLine`); a range has its own. */
   soFar?: ReactNode;
+  /** How many of the event's windows the changes cover (D160); 1 with no changes. */
+  windows: number;
   /** The line saying which chart opened the list sorted by ± Kills (D158 rule 7 (d)); shown only while
    * the list keeps that sort, most first. */
   arrival?: ReactNode;
@@ -441,7 +451,7 @@ export function MembersExplorer({
           rows={shown.map((m) => toRow(m, mode, copy))}
           more={kept.length - shown.length}
           showAll={() => setAll(true)}
-          copy={copy}
+          {...{ windows, copy }}
         />
       </KillsRange>
     </div>

@@ -253,7 +253,7 @@ describe("a two-window event (D160)", () => {
     await reading(id, "sample", "02:30", { 1: [[11, 120]] });
     await reading(id, "after", "02:45", { 1: [[11, 130]] }, { between: true });
     expect(await eventProgress(db, id, { now: at("08:05"), ...OPTIONS })).toMatchObject({
-      skipsGap: false,
+      windows: 1,
       next: { at: at("14:15") },
       overdue: null,
     });
@@ -261,7 +261,7 @@ describe("a two-window event (D160)", () => {
     await reading(id, "sample", "14:30", { 1: [[11, 1137]] }, { window: 2 });
 
     expect(await eventProgress(db, id, { now: at("14:40"), ...OPTIONS })).toMatchObject({
-      skipsGap: true,
+      windows: 2,
       standings: [{ change: { power: 0, kills: 37 } }],
       next: { at: at("14:45") },
     });
@@ -269,14 +269,14 @@ describe("a two-window event (D160)", () => {
     expect(await memberTurnoutSoFar(db, id, start)).toMatchObject({ withKills: [{ gained: 37 }] });
     const range = await rangeAt(id);
     expect(await killsRange(db, id, range.from, range.to)).toMatchObject({ total: 37 });
-    const between = new Map([[11, { power: 0, kills: 1000 }]]);
+    const between = new Map([[11, { power: 0, kills: [130, 1130] }]]);
     expect((await shownAt(id, 1, "14:30")).gaps).toEqual(between);
-    // The first reading of window 2 has no change: the one before it is from window 1.
+    // The first reading of window 2 changes from that window's Before, never from window 1 (D160).
     const lines = throughEvent((await playerEventReadings(db, id, 11)) ?? []);
     expect(lines.map((l) => (l.kind === "reading" ? l.reading.dKills : l.kind))).toEqual([
       null,
       20,
-      null,
+      7,
     ]);
 
     await reading(id, "after", "15:15", { 1: [[11, 1140]] }, { window: 2 });

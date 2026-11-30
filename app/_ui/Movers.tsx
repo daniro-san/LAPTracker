@@ -23,6 +23,7 @@ import {
 import { Delta, Rank } from "./Num";
 import { AllianceBadge } from "./Pictures";
 import { LABEL } from "./StatTable";
+import { WindowsNote } from "./WindowsNote";
 
 function Row({ m }: { m: MoverItem }) {
   return (
@@ -127,8 +128,11 @@ export function tabAfter(key: string, i: number, n: number): number | null {
   return null;
 }
 
-/** `note`: the line over the card while the event has no End (`SoFarLine`). */
-export function Movers({ scopes, note = null }: { scopes: MoverScope[]; note?: ReactNode }) {
+type Props = { scopes: MoverScope[]; several?: boolean | undefined; note?: ReactNode };
+
+/** `several`: the event has several windows (`WindowsNote`). `note`: the line over the card while the event
+ * has no End (`SoFarLine`). */
+export function Movers({ scopes, several, note = null }: Props) {
   const copy = useCopy();
   const id = useId();
   const tabs = MOVER_TABS.filter((t) => scopes.some((s) => t.lists.some((k) => s.lists[k])));
@@ -160,6 +164,7 @@ export function Movers({ scopes, note = null }: { scopes: MoverScope[]; note?: R
         {copy.ledger.movers}
       </h2>
       {note}
+      <WindowsNote several={several} copy={copy} />
       <div className="drawn-card">
         <div
           role="tablist"

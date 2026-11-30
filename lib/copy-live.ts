@@ -14,6 +14,9 @@ export const liveCopy = {
   /** `{span}`: two reading intervals, in minutes (30 at the 15-minute cadence). */
   liveBusiest: "Busiest {span} minutes so far: {from}–{to} · {share} of the kills",
   liveBusiestDone: "Busiest {span} minutes: {from}–{to} · {share} of the kills",
+  /** In an event with several windows: the alliances whose kills change is unknown or lacks a reading, so
+   * they are in no bar, busiest span or total here. `{list}`: their names, or how many they are. */
+  noTotal: "Alliances with missing or unknown figures, not counted here: {list}",
   liveNoUpdate: "No update from the game",
   liveNoReading: "No reading",
   liveInterval: "Interval",
@@ -50,7 +53,6 @@ export const liveCopy = {
   liveStale: "No connection. This page may be out of date.",
   /** Where a change stands beside two figures it is not the plain difference of (an event with several
    * windows). */
-  skipsGap: "Changes leave out what happened between this event's windows.",
   /** Over the ledger. */
   soFarRanks: "Ranks stay the Start's until the End.",
   liveLast: "Last {min} min: {last} (peak {peak})",

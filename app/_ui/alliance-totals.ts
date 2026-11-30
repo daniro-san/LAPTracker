@@ -49,7 +49,7 @@ export function totalsMetrics(
   canDelta: boolean,
   change: RosterChange | undefined,
   copy: Dictionary,
-  soFar?: { power: number; kills: number } | null,
+  soFar?: { power: number; kills: number | null } | null,
 ): StatMetric[] {
   const l = copy.ledger;
   const from = changeFrom ?? before;
@@ -79,5 +79,9 @@ export function totalsMetrics(
   ];
   if (!soFar) return metrics;
   const changes = [soFar.power, soFar.kills];
-  return metrics.map((m, i) => ({ ...m, delta: changes[i] ?? m.delta }));
+  // An unknown kills change stays unknown (D15), never the stored totals' difference.
+  return metrics.map((m, i) => ({
+    ...m,
+    delta: i < changes.length ? (changes[i] ?? null) : m.delta,
+  }));
 }

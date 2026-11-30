@@ -28,6 +28,16 @@ export const nl = {
     disclaimerMore: "Meer",
     signIn: "Inloggen",
     signInFooter: "Allianceofficieren en leden: inloggen",
+    nav: "Pagina's",
+    fightClock: "Strijdklok",
+    newestEvent: "Nieuwste event: {event}",
+    nextEvent: "Volgend event: {event}",
+  },
+  eventIndex: {
+    lead: "Elk event in het logboek, nieuwste eerst.",
+    kvk: "KvK",
+    originOfChaos: "Origin of Chaos",
+    upcoming: "aankomend",
   },
   ledger: {
     rank: "Rang",
@@ -58,6 +68,7 @@ export const nl = {
     alliances: "Allianties",
     movers: "Grootste veranderingen in dit event",
     progressMight: "Jij: {change} sinds {date}.",
+    progressMightToDaily: "Jij: {change} sinds {date}, tot de laatste dagelijkse meting.",
     progressMedian: "Typisch lid van {tag}: {percent}.",
     rankIn: "in {tag}",
     progressEvents: "Event (Begin tot Einde), de metingen als open stippen: {dates}",
@@ -75,6 +86,7 @@ export const nl = {
     livePulseHelp: "Kills gewonnen door de leden van {n} allianties in elke {min} minuten",
     liveBusiest: "Drukste {span} minuten tot nu toe: {from}–{to} · {share} van de kills",
     liveBusiestDone: "Drukste {span} minuten: {from}–{to} · {share} van de kills",
+    noTotal: "Allianties met ontbrekende of onbekende cijfers, hier niet meegeteld: {list}",
     liveNoUpdate: "Geen update van het spel",
     liveNoReading: "Geen meting",
     liveInterval: "Interval",
@@ -135,6 +147,8 @@ export const nl = {
     carriedTotal: "Alle {n} allianties: {kills} Kills gewonnen, {might} Might bij Begin",
     carriedGapKey:
       "Balk: aandeel Kills min aandeel Might, in procentpunten. Rechts van 0: het aandeel Kills is hoger.",
+    carriedWindows:
+      "Het aandeel Kills wordt niet getoond bij events met meerdere eventvensters, omdat leden daartussen van alliantie kunnen wisselen.",
     carriedShares: "Might {might} · Kills {kills}",
     carriedTurnout: "{share} met Kills",
     carriedSpread: "{low}–{high} over {n} events",
@@ -169,7 +183,6 @@ export const nl = {
       "Het aantal allianties in dit event is niet bekend, dus deze ranglijst kan onvolledig zijn.",
     coverageLatest: "Gebruik {from} → {to}, het laatste bereik met elke alliantie",
     liveStale: "Geen verbinding. Deze pagina is mogelijk verouderd.",
-    skipsGap: "Veranderingen laten weg wat er tussen de eventvensters van dit event gebeurde.",
   },
   killsRange: {
     serverTitle: "Server-kills op tijd",
@@ -185,6 +198,7 @@ export const nl = {
     alliancesCounted: "Allianties geteld",
     unpaired: "Niet in beide metingen",
     notCounted: "{n} niet geteld: ze zijn weg of erbij gekomen tussen de twee metingen.",
+    left: "Niet geteld",
     allFights:
       "Kills gewonnen telt elk gevecht in het gekozen bereik, aanvallend of verdedigend, ook na het eigen tijdstip van het event.",
     presets: "Snelkeuze",
@@ -201,7 +215,8 @@ export const nl = {
     latest: "{time} · tot nu toe",
     ahead: "{time} · tot nu toe {latest}",
     nearest: "Gebruik {time}, de dichtstbijzijnde meting",
-    windows: "Dit bereik beslaat {n} eventvensters; de tijd ertussen telt niet mee.",
+    windows:
+      "Verschillen in Might en Kills tijdens het event tellen alleen binnen de eventvensters. Onbekende Kills tellen niet mee, dus totalen kunnen onvolledig zijn.",
     gap: "Er ontbreekt een meting tussen de eventvensters van deze alliantie, dus dit bereik heeft geen cijfers.",
     search: "Zoek leden",
     searchAction: "Zoek",
@@ -408,6 +423,7 @@ export const nl = {
     overOne: "{change} in 1 dag",
     same: "Geen verschil in {n} dagen",
     sameOne: "Geen verschil in 1 dag",
+    toDaily: "{line}, tot de laatste dagelijkse meting",
     sections: "Onderdelen van de alliantie",
     membersTab: "Members ({n})",
     historyTab: "Geschiedenis",
@@ -499,6 +515,10 @@ export const nl = {
     start: "Begin",
     end: "Einde",
     endAfter: "na {time}",
+    windowsMissing:
+      "Venster {n} heeft geen bruikbaar Begin of Einde. Deze cijfers gaan niet over het hele event.",
+    windowsPartial:
+      "Een meting in venster {n} is onvolledig of werd onderbroken. Sommige cijfers kunnen leeg zijn of een deel van het event weglaten.",
   },
   upstream: {
     title: "Spelgegevens vertraagd",

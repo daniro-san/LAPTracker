@@ -29,6 +29,16 @@ export const tr = {
     disclaimerMore: "Devamı",
     signIn: "Giriş yap",
     signInFooter: "İttifak yetkilileri ve üyeler: giriş yap",
+    nav: "Sayfalar",
+    fightClock: "Savaş saati",
+    newestEvent: "En yeni etkinlik: {event}",
+    nextEvent: "Sonraki etkinlik: {event}",
+  },
+  eventIndex: {
+    lead: "Defterdeki her etkinlik, en yenisi önce.",
+    kvk: "KvK",
+    originOfChaos: "Origin of Chaos",
+    upcoming: "yaklaşan",
   },
   ledger: {
     rank: "Sıra",
@@ -59,6 +69,7 @@ export const tr = {
     alliances: "İttifaklar",
     movers: "Bu etkinlikteki en büyük değişimler",
     progressMight: "Sen: {date} sonrası {change}.",
+    progressMightToDaily: "Sen: {date} sonrası {change}, son günlük okumaya kadar.",
     progressMedian: "{tag} tipik üyesi: {percent}.",
     rankIn: "{tag} içinde",
     progressEvents: "Etkinlik (Başlangıç–Bitiş), okumaları içi boş noktalar: {dates}",
@@ -76,6 +87,7 @@ export const tr = {
     livePulseHelp: "Her {min} dakikada {n} ittifakın üyelerinin kazandığı Kills",
     liveBusiest: "Şimdiye kadarki en yoğun {span} dakika: {from}–{to} · Kills payı {share}",
     liveBusiestDone: "En yoğun {span} dakika: {from}–{to} · Kills payı {share}",
+    noTotal: "Rakamları eksik veya bilinmeyen, burada sayılmayan ittifaklar: {list}",
     liveNoUpdate: "Oyundan güncelleme yok",
     liveNoReading: "Okuma yok",
     liveInterval: "Aralık",
@@ -97,7 +109,6 @@ export const tr = {
     coverageLatest: "{from} → {to} aralığını kullan, her ittifakın olduğu en son aralık",
     soFarNotIn: "{time} okumasında yok.",
     liveStale: "Bağlantı yok. Bu sayfa güncel olmayabilir.",
-    skipsGap: "Değişimler, bu etkinliğin pencereleri arasında olanları dışarıda bırakır.",
     soFarRanks: "Sıralar, Bitiş’e kadar Başlangıç’takiyle aynı kalır.",
     liveLast: "Son {min} dk: {last} (zirve {peak})",
     liveDone:
@@ -144,6 +155,8 @@ export const tr = {
     carriedTotal: "Tüm {n} ittifak: {kills} Kills kazanıldı, Başlangıç’ta {might} Might",
     carriedGapKey:
       "Çubuk: Kills payı eksi Might payı, yüzde puan cinsinden. 0’ın sağı: Kills payı daha yüksek.",
+    carriedWindows:
+      "Birden fazla penceresi olan etkinliklerde Kills payı gösterilmez, çünkü üyeler pencereler arasında ittifak değiştirebilir.",
     carriedShares: "Might {might} · Kills {kills}",
     carriedTurnout: "Kills kazanan {share}",
     carriedSpread: "{low}–{high}, {n} etkinlik üzerinden",
@@ -186,6 +199,7 @@ export const tr = {
     alliancesCounted: "Sayılan ittifaklar",
     unpaired: "İki okumanın birinde yok",
     notCounted: "{n} sayılmadı: iki okuma arasında katıldılar ya da ayrıldılar.",
+    left: "Sayılmayanlar",
     allFights:
       "Kazanılan Kills, seçilen aralıktaki her savaşı sayar, saldırırken ya da savunurken; etkinliğin kendi saatinden sonrakiler dahil.",
     presets: "Hızlı aralıklar",
@@ -202,7 +216,8 @@ export const tr = {
     ahead: "{time} · şimdiye kadar {latest}",
     latest: "{time} · şimdiye kadar",
     nearest: "{time} kullan, en yakın okuma",
-    windows: "Bu aralık {n} etkinlik penceresini kapsıyor; aradaki zaman sayılmaz.",
+    windows:
+      "Etkinlik sırasındaki Might ve Kills değişimleri yalnızca etkinlik pencereleri içinde sayılır. Bilinmeyen Kills sayılmaz, bu yüzden toplamlar eksik olabilir.",
     gap: "Bu etkinliğin pencereleri arasında bu ittifak için bir okuma eksik, bu yüzden bu aralıkta rakam yok.",
     search: "Members’ta ara",
     searchAction: "Ara",
@@ -408,6 +423,7 @@ export const tr = {
     overOne: "{change}, 1 günde",
     same: "{n} günde değişim yok",
     sameOne: "1 günde değişim yok",
+    toDaily: "{line}, son günlük okumaya kadar",
     sections: "İttifak bölümleri",
     membersTab: "Members ({n})",
     historyTab: "Geçmiş",
@@ -499,6 +515,10 @@ export const tr = {
     start: "Başlangıç",
     end: "Bitiş",
     endAfter: "{time} sonrası",
+    windowsMissing:
+      "Pencere {n} için kullanılabilir Başlangıç veya Bitiş yok. Bu sayılar etkinliğin tamamını kapsamaz.",
+    windowsPartial:
+      "Pencere {n} içindeki bir okuma eksik veya yarıda kaldı. Bazı sayılar boş olabilir ya da etkinliğin bir kısmını içermeyebilir.",
   },
   upstream: {
     title: "Oyun verileri gecikiyor",

@@ -17,6 +17,7 @@ import { Delta, Num, Rank, Ratio } from "./Num";
 import { AllianceBadge } from "./Pictures";
 import { LABEL, MoreBar } from "./StatTable";
 import { FreshDots, type FreshState } from "./Status";
+import { WindowsNote } from "./WindowsNote";
 
 export const MUTED = "text-ink/70";
 export const NAME =
@@ -136,7 +137,7 @@ export const dash = (key: string) => (
 /** Might, Kills, Members changed during one event; the `*` when Might or Kills fell while members left. */
 function allianceCells(f: AllianceEventFigures | null): ReactNode[] {
   if (!f) return [dash("m"), dash("k"), dash("n")];
-  const fell = (d: number | undefined) => d !== undefined && d < 0 && (f.members.left ?? 0) > 0;
+  const fell = (d: number | null | undefined) => (d ?? 0) < 0 && (f.members.left ?? 0) > 0;
   return [
     <Delta
       key="m"
@@ -185,6 +186,21 @@ export const versus = (data: Pick<EventComparison, "a" | "b">, clock: Clock, cop
     a: eventHead(data.b, data.a, clock),
     b: eventHead(data.a, data.b, clock),
   });
+
+/** The windows note beside the two events' changes; it names the event when only one has several windows. */
+export function CompareWindowsNote({
+  data: { a, b },
+  clock,
+  copy,
+}: {
+  data: Pick<EventComparison, "a" | "b">;
+  clock: Clock;
+  copy: Dictionary;
+}) {
+  const [own, other] = a.several ? [a, b] : [b, a];
+  const event = other.several ? undefined : eventHead(own, other, clock);
+  return <WindowsNote several={own.several} event={event} copy={copy} />;
+}
 
 /** The worst side of either event, as the row's one mark (only when something is wrong). */
 function worstMark(r: AllianceComparison, copy: Dictionary) {

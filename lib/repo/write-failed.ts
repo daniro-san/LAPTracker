@@ -1,6 +1,7 @@
 // A write that carries a full upstream answer (D170) fails with its class and Postgres code only, and whether
 // the database was unreachable (D143).
 import { databaseDown, type DownFlag } from "../data-unavailable";
+import { ClaimLostError } from "./claim";
 
 /** The Postgres code of a failed query (drizzle keeps the driver's error as `cause`), or null. */
 function pgCode(e: unknown): string | null {
@@ -15,10 +16,12 @@ function pgCode(e: unknown): string | null {
  * A failed write leaves as its class and Postgres code only. A database error quotes the query's
  * parameters, here the full answer with x, y, online and avatar_url, and app_errors and console.error keep
  * a message (D71, as lib/private/http.ts `privately`; lib/ may not import lib/private). No `cause`. The flag
- * keeps D143's rule (no cache clear while the database is down); nested calls keep it too.
+ * keeps D143's rule (no cache clear while the database is down); nested calls keep it too. A lost claim
+ * (issue 951) is our own fixed text and passes as it is.
  */
 export const codeOnly = <T>(table: string, work: () => Promise<T>): Promise<T> =>
   work().catch((e: unknown) => {
+    if (e instanceof ClaimLostError) throw e;
     const name = e instanceof Error ? e.name : "unknown";
     const flag: DownFlag = { databaseDown: databaseDown(e) };
     const code = pgCode(e) ?? (flag.databaseDown ? "connection" : "unknown");

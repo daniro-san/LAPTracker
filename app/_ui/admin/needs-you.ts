@@ -6,6 +6,7 @@ import type { PageIndexItem } from "@/lib/brand/components/layout/PageIndex";
 import { DAILY_QUOTA } from "@/lib/budget";
 import { copy } from "@/lib/copy";
 import type { CleanupJob } from "@/lib/queries/admin-page";
+import type { WindowGaps } from "@/lib/queries/window-gaps";
 import { QUOTA_WARN_BELOW } from "@/lib/run";
 import { heartbeatBoundary } from "@/lib/tick-gate";
 import { fill } from "@/lib/words";
@@ -48,6 +49,12 @@ export interface NeedsInput {
   tick: { last: Date | null; lastText: string | null };
   /** Today's daily read failed, partly failed or stuck, and Retry is offered (`dailyView`). */
   dailyRetry: boolean;
+  /** The last two weeks' events that lack a window's Start or End (D160 amendment, 2026-11-28c): each event's
+   * newest run page is under Runs. */
+  windowGaps: readonly ({ event: string } & WindowGaps)[];
+  /** The next KvK is within 24 h and its opponent server has no saved tags (`kvkWithoutTags`, issue 991): the
+   * server and the war's day in words. */
+  kvkNoTags?: { server: number; dayText: string } | null;
   /** Access requests with no answer yet. */
   requests: number;
   /** app_errors rows in the last 24 h. */
@@ -100,11 +107,38 @@ function tickState({ now, tick }: NeedsInput): string | null {
   return tick.lastText ? fill(t.late, { at: tick.lastText }) : t.noTick;
 }
 
+/** An event's missing windows, then each incomplete or interrupted one. */
+const gapWords = ({
+  event,
+  missingWindows: lost,
+  partialWindows,
+}: NeedsInput["windowGaps"][number]) => [
+  ...(lost ? [fill(t.windowsMissing, { event, window: lost.join(", ") })] : []),
+  ...(partialWindows ?? []).map((window) => fill(t.windowsPartial, { event, window })),
+];
+
 /** The rows that wait, in the order the owner acts on them (what stops runs first); empty when none does. */
 export function needsYou(input: NeedsInput): NeedRow[] {
   const needs: Need[] = [
     ["need-tick", "#status", t.tick, tickState(input)],
     ["need-daily", "#run", t.daily, input.dailyRetry ? t.retry : null],
+    [
+      "need-windows",
+      "/admin/runs?show=events",
+      t.windows,
+      input.windowGaps.flatMap(gapWords).join(" · ") || null,
+    ],
+    [
+      "need-kvk",
+      "#kvk",
+      t.kvk,
+      input.kvkNoTags
+        ? fill(t.kvkNoTags, {
+            server: String(input.kvkNoTags.server),
+            day: input.kvkNoTags.dayText,
+          })
+        : null,
+    ],
     ["need-requests", "#new-alliances", t.requests, counted(input.requests, t.waiting)],
     ["need-errors", "/admin/errors", t.errors, counted(input.errors24h, t.errors24h)],
     // Linked to the newest failure's run log, which holds the failed job's line (issue 507).

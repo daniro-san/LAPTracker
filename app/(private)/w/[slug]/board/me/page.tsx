@@ -33,7 +33,7 @@ import {
 import { SLUG } from "@/lib/private/sign-in";
 import { fill } from "@/lib/words";
 
-import { BoardAccount } from "../../../../_ui/BoardAccount";
+import { boardFrame } from "../../../../_ui/BoardAccount";
 import { LINK } from "../../../../_ui/BoardSections";
 import { calendarWords } from "../../../../_ui/calendar-data";
 import { editorWords } from "../../../../_ui/facts-form";
@@ -235,16 +235,8 @@ export default async function MePage({ params }: { params: Promise<{ slug: strin
     if (board.officer) redirect(`/w/${slug}`);
     notFound();
   }
-  const { alliance } = board;
   return (
-    <Frame
-      language={language}
-      t={t}
-      title={t["board.name"]}
-      account={<BoardAccount officer={board.officer} name={board.name ?? ""} slug={slug} t={t} />}
-      {...(alliance && { subtitle: `${alliance.tag} · ${alliance.name}` })}
-      wide
-    >
+    <Frame {...boardFrame(board, language, t)} wide>
       <p>
         <a href={`/w/${slug}/board`} className={LINK}>
           ← {t["me.back"]}

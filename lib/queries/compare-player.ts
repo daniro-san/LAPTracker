@@ -3,7 +3,7 @@
 // photo exists (never its URL, D22); raw_json and avatar_url are never selected.
 import { and, desc, eq, inArray } from "drizzle-orm";
 
-import { delta, pickRosterRow, windowedStart, type Measured } from "../compute";
+import { delta, pickRosterRow, windowedStart, type Change, type Measured } from "../compute";
 import type { Db } from "../db";
 import { allianceSnapshots, events, memberSnapshots, snapshots } from "../schema";
 import { comparePicks, eventOf, sidesOf, usable, type Detail } from "./compare";
@@ -24,7 +24,7 @@ export interface PlayerEventFigures {
   /** Might at the reference. */
   power: number | null;
   /** The in-event change (compute.delta); null when a side is missing, stale or failed. */
-  change: { power: number; kills: number } | null;
+  change: Change | null;
   /** The before values, for the percent; null without a before row. */
   opening: { power: number | null; kills: number | null } | null;
 }

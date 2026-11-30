@@ -26,7 +26,15 @@ export const useReadoutGo = () => useContext(Choose);
 export const useReadoutAt = () => useContext(Chosen);
 
 /** The chart's parts get the chosen column and the readout's step. */
-function Provide({ at, go, part }: { at: number; go: (i: number) => void; part: ReactNode }) {
+function Provide({
+  at,
+  go,
+  part,
+}: {
+  at: number | null;
+  go: (i: number) => void;
+  part: ReactNode;
+}) {
   return (
     <Choose.Provider value={go}>
       <Chosen.Provider value={at}>{part}</Chosen.Provider>
@@ -35,6 +43,8 @@ function Provide({ at, go, part }: { at: number; go: (i: number) => void; part: 
 }
 
 export interface ReadoutItem {
+  /** Set when the items may change under the reader (the KvK map's members): the choice follows its id. */
+  id?: number;
   /** "11:00–11:15", the column's name. */
   label: string;
   /** "10.2K kills · 5 alliances": its numbers with their units and what they are out of. */
@@ -51,11 +61,53 @@ export function atOf(hash: string, id: string, count: number): number | null {
   return Number.isInteger(i) && i >= 0 && i < count ? i : null;
 }
 
+/** The chosen column, or null for none: an item with an id is where that id is now, and is no longer chosen
+ * once it is gone (never whoever took its place). */
+export function placeOf(
+  items: ReadoutItem[],
+  picked: { at: number | null; id: number | undefined },
+): number | null {
+  if (picked.id === undefined) return picked.at;
+  const now = items.findIndex((x) => x.id === picked.id);
+  return now >= 0 ? now : null;
+}
+
+/** The chosen column and the step that chooses another. The address fragment keeps a position, so it is
+ * neither read nor written for items with an id: theirs can be someone else's later. */
+function useChoice(id: string, items: ReadoutItem[], initial: number | null) {
+  const [picked, setPicked] = useState({
+    at: initial,
+    id: initial === null ? undefined : items[initial]?.id,
+  });
+  const byId = items.some((x) => x.id !== undefined);
+  useEffect(() => {
+    const from = byId ? null : atOf(window.location.hash, id, items.length);
+    if (from !== null) setPicked({ at: from, id: undefined });
+  }, [id, items.length, byId]);
+  const choose = (i: number) => setPicked({ at: i, id: items[i]?.id });
+  return { at: placeOf(items, picked), byId, choose };
+}
+
+/** The chosen column's name and numbers, or the prompt while there is none. */
+function Line({ item, prompt }: { item: ReadoutItem | undefined; prompt: string | undefined }) {
+  if (!item) return prompt;
+  return (
+    <>
+      <span className="font-semibold">{item.label}</span>
+      {" · "}
+      {item.line}
+    </>
+  );
+}
+
 export function Readout(props: {
   /** Unique on the page: the fragment's name. */
   id: string;
   items: ReadoutItem[];
-  initial: number;
+  /** The column chosen first; null for none (with `prompt`), where either step chooses the first one. */
+  initial: number | null;
+  /** The line while no column is chosen. */
+  prompt?: string;
   words: { earlier: string; later: string };
   /** Kept at the bottom of the window while the chart scrolls (many strips: the fight clock). */
   sticky?: boolean;
@@ -64,17 +116,13 @@ export function Readout(props: {
   after?: ReactNode;
 }) {
   const { id, items } = props;
-  const [at, setAt] = useState(props.initial);
+  const { at, byId, choose } = useChoice(id, items, props.initial);
   const box = useRef<HTMLDivElement>(null);
   const moved = useRef(false);
   useEffect(() => {
-    const from = atOf(window.location.hash, id, items.length);
-    if (from !== null) setAt(from);
-  }, [id, items.length]);
-  useEffect(() => {
     for (const el of box.current?.querySelectorAll<HTMLElement>("[data-at]") ?? [])
       el.setAttribute("aria-current", String(el.dataset.at === String(at)));
-    if (!moved.current) return;
+    if (!moved.current || byId) return;
     const url = new URL(window.location.href);
     url.hash = `at-${id}-${at}`;
     try {
@@ -82,12 +130,12 @@ export function Readout(props: {
     } catch {
       // Refused by the browser's limit on history changes: keep the address.
     }
-  }, [at, id]);
+  }, [at, id, byId]);
   const go = (i: number) => {
     moved.current = true;
-    setAt(Math.max(0, Math.min(items.length - 1, i)));
+    choose(Math.max(0, Math.min(items.length - 1, i)));
   };
-  const item = items[at];
+  const item = at === null ? undefined : items[at];
   // A tap on a column is a shortcut to it; the steps below are the keyboard's and the screen reader's way.
   return (
     <div>
@@ -100,7 +148,7 @@ export function Readout(props: {
       >
         <Provide at={at} go={go} part={props.children} />
       </div>
-      {item && (
+      {(item || (props.prompt && items.length > 0)) && (
         <div
           className={`mt-2 flex items-center gap-1 border-y border-rule ${props.sticky ? "sticky bottom-0 z-[5] bg-paper" : ""}`}
         >
@@ -108,7 +156,7 @@ export function Readout(props: {
             type="button"
             aria-label={props.words.earlier}
             disabled={at === 0}
-            onClick={() => go(at - 1)}
+            onClick={() => go(at === null ? 0 : at - 1)}
             className={STEP}
           >
             <span aria-hidden="true">‹</span>
@@ -117,15 +165,13 @@ export function Readout(props: {
             aria-live="polite"
             className="min-w-0 flex-1 py-1 text-center text-body-sm tabular-nums"
           >
-            <span className="font-semibold">{item.label}</span>
-            {" · "}
-            {item.line}
+            <Line item={item} prompt={props.prompt} />
           </p>
           <button
             type="button"
             aria-label={props.words.later}
             disabled={at === items.length - 1}
-            onClick={() => go(at + 1)}
+            onClick={() => go(at === null ? 0 : at + 1)}
             className={STEP}
           >
             <span aria-hidden="true">›</span>
