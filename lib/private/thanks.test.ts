@@ -13,6 +13,7 @@ import { ChatError, type ChatModel, type ChatRequest } from "../ai/groq";
 import { writeThanks } from "../ai/thanks-writing";
 import type { Db } from "../db";
 import { openTestDb, truncateAll } from "../db.test-helpers";
+import { DESK_LANGUAGES } from "../desk-languages";
 import { findWorkspaceBySlug, recordSignIn, saveWorkspace } from "../repo/workspaces";
 import { thanksShares } from "../schema-board";
 import { requireWorkspace, type WorkspaceAccess } from "./access";
@@ -60,7 +61,7 @@ describe("the weekly appreciation post's writing help (D114)", () => {
       { name: "Wobbleton", did: [] },
     ];
     const texts = await draftThanks(model, { people, lastWeek: true });
-    expect(asked).toHaveLength(3);
+    expect(asked).toHaveLength(DESK_LANGUAGES.length);
     for (const request of asked) {
       const sent = `${request.system}\n${request.user}`.replace(/\{\d+\}/g, "");
       expect(sent).not.toMatch(/\d/);
@@ -111,7 +112,7 @@ describe("the weekly appreciation post's writing help (D114)", () => {
     const people = [{ name: "Thistle", did: ["ad" as const], note: "kind words" }];
     await draftThanks(model, { people, lastWeek: false });
     expect(vi.mocked(writeThanks).mock.calls.map((c) => c[2])).toEqual(
-      Array.from({ length: 3 }, () => [{ did: ["ad"], note: "kind words" }]),
+      Array.from({ length: DESK_LANGUAGES.length }, () => [{ did: ["ad"], note: "kind words" }]),
     );
   });
 
@@ -211,7 +212,7 @@ describe("sharing the thanks (D114)", () => {
 
   const deps = (now = NOW): ShareDeps => ({
     now,
-    names: { en: "English", "pt-BR": "Português", fr: "Français" },
+    names: { en: "English", "pt-BR": "Português", fr: "Français", ru: "Русский" },
     channels: {
       members: { url: "https://discord.com/api/webhooks/1/m", name: "guides", forum: false },
       leaders: { url: "https://discord.com/api/webhooks/1/l", name: "notices", forum: false },

@@ -23,6 +23,7 @@ import { profileEn } from "./dictionary.profile";
 import { pt } from "./dictionary.pt-BR";
 import { recruitEn } from "./dictionary.recruit";
 import { rollEn } from "./dictionary.rollcall";
+import { ru } from "./dictionary.ru";
 import { settingsEn } from "./dictionary.settings";
 import { shareEn } from "./dictionary.share";
 import { shotsEn } from "./dictionary.shots";
@@ -302,6 +303,7 @@ export const WORKSPACE_DICTIONARIES: Record<WorkspaceLanguage, WorkspaceDictiona
   en,
   "pt-BR": pt,
   fr,
+  ru,
 };
 
 /** A Map, not an object: a header tag such as `constructor` or `__proto__` must find nothing. */

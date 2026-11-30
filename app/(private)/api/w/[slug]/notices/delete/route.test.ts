@@ -118,7 +118,7 @@ async function seenIn(id: number) {
   };
 }
 
-const NAMES = { en: "English", "pt-BR": "Português", fr: "Français" };
+const NAMES = { en: "English", "pt-BR": "Português", fr: "Français", ru: "Русский" };
 
 const EVERYWHERE = {
   list: true,

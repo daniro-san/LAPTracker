@@ -35,6 +35,14 @@ const TEXT: Record<
     lastDay: "Le dernier date du {day} (heure du serveur).",
     ask: "Nous sommes sur le même serveur, le #{server}. Merci de prendre au serveur ennemi en KvK, pas aux joueurs de votre propre serveur. Bonne journée.",
   },
+  ru: {
+    hello: "Здравствуйте, {name}. Пишет руководство [{tag}].",
+    one: "Наши участники сообщили о кражах с вашей стороны: {n}.",
+    other: "Наши участники сообщили о кражах с вашей стороны: {n}.",
+    onDay: "Последняя: {day} (по времени сервера).",
+    lastDay: "Последняя: {day} (по времени сервера).",
+    ask: "Мы на одном сервере, #{server}. Пожалуйста, забирайте у вражеского сервера в KvK, а не у игроков своего сервера. Спасибо.",
+  },
 };
 
 export interface WarningInput {

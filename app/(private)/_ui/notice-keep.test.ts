@@ -7,6 +7,7 @@ const opened = {
   en: "Bring wool.",
   "pt-BR": "",
   fr: "",
+  ru: "",
   for_members: "false",
   ends_on: "",
 };

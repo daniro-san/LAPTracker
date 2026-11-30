@@ -95,7 +95,7 @@ const board = (by: WorkspaceAccess, en: string, week = "2026-11-16") =>
       fetch: () => Promise.reject(new Error("no Discord here")),
       now: NOW,
       channels: { members: null, leaders: null },
-      names: { en: "English", "pt-BR": "Português", fr: "Français" },
+      names: { en: "English", "pt-BR": "Português", fr: "Français", ru: "Русский" },
     },
   );
 

@@ -59,27 +59,56 @@ const KEEP = [
   "- Plain text for a game's notice board: no Markdown, no spaces at the end of a line, the ordinary hyphen (-), and ordinary spaces except the French no-break space.",
 ];
 
+/** Each language but English as the prompts' rules name it, its short weekdays, and the rules' example line. */
+const OTHERS: Record<
+  Exclude<DeskLanguage, "en">,
+  { called: string; weekdays: string; example: string }
+> = {
+  "pt-BR": {
+    called: "Portuguese",
+    weekdays: "Seg, Ter, Qua, Qui, Sex, Sáb, Dom",
+    example: "DUELO DA ALIANÇA amanhã / Qua | LEMBRETE: use seus Construction Speedups",
+  },
+  fr: {
+    called: "French",
+    weekdays: "Lun, Mar, Mer, Jeu, Ven, Sam, Dim",
+    example: "DUEL D’ALLIANCE demain / Mer | RAPPEL : utilisez vos Construction Speedups",
+  },
+  ru: {
+    called: "Russian",
+    weekdays: "Пн, Вт, Ср, Чт, Пт, Сб, Вс",
+    example: "ДУЭЛЬ АЛЬЯНСОВ завтра / Ср | НАПОМИНАНИЕ: используйте свои Construction Speedups",
+  },
+};
+const OTHER_LANGUAGES = DESK_LANGUAGES.filter((l) => l !== "en");
+/** "A and B", "A, B and C": the prompts' own list style. */
+const listed = (items: string[]) =>
+  items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
+
 /** Translate's rules, shared by Discord's translator and the notices' localizer (D113). */
 const TRANSLATE_RULES = [
   "- Natural, not literal: write what a fluent player in a friendly gaming community would write, in the same register as the source.",
   DATA_ONLY,
   ...KEEP,
-  "- Always translate weekday and month names, short forms too: Mon, Tue, Wed, Thu, Fri, Sat, Sun are Seg, Ter, Qua, Qui, Sex, Sáb, Dom in Portuguese and Lun, Mar, Mer, Jeu, Ven, Sam, Dim in French.",
+  `- Always translate weekday and month names, short forms too: Mon, Tue, Wed, Thu, Fri, Sat, Sun are ${listed(
+    OTHER_LANGUAGES.map((l) => `${OTHERS[l].weekdays} in ${OTHERS[l].called}`),
+  )}.`,
   `- Translate everything else, every sentence, phrase, list item and heading, in capitals too (HOMEWORK, SCOUTING, REMINDER), so that no English is left. Only game item names (${ITEM_EXAMPLES.join(", ")}), the game terms above, player names, tags, numbers and times stay as written.`,
   `- These game terms have their own name in each language; use it, in capitals when the source is in capitals: ${Object.entries(
     TRANSLATED_TERMS,
   )
     .map(
       ([term, to]) =>
-        `${term} (${term.toUpperCase()}) = ${to["pt-BR"]} (${to["pt-BR"].toLocaleUpperCase("pt-BR")}) in Portuguese, ${to.fr} (${to.fr.toLocaleUpperCase("fr")}) in French`,
+        `${term} (${term.toUpperCase()}) = ${OTHER_LANGUAGES.map(
+          (l) => `${to[l]} (${to[l].toLocaleUpperCase(l)}) in ${OTHERS[l].called}`,
+        ).join(", ")}`,
     )
     .join("; ")}.`,
   "- Words already written in the target language, such as these terms' own names, stay exactly as they are.",
   "- Only the decimal separator of a number may follow the target language.",
-  "Example of these rules, English, then Portuguese, then French:",
+  `Example of these rules, English, then ${OTHER_LANGUAGES.map((l) => OTHERS[l].called).join(", then ")}:`,
   "ALLIANCE DUEL tomorrow / Wed | REMINDER: use your Construction Speedups",
-  "DUELO DA ALIANÇA amanhã / Qua | LEMBRETE: use seus Construction Speedups",
-  "DUEL D’ALLIANCE demain / Mer | RAPPEL : utilisez vos Construction Speedups",
+  ...OTHER_LANGUAGES.map((l) => OTHERS[l].example),
 ];
 
 const TRANSLATE_OUTPUT =
@@ -87,7 +116,9 @@ const TRANSLATE_OUTPUT =
 
 /** Discord's "Translate for me" (D101). The notices' Translate uses `localizeSystem` (D113). */
 export const TRANSLATE_SYSTEM = [
-  "You are the translator for the leadership of a mobile game alliance. Officers write alliance notices and short notes; you translate them between English, Brazilian Portuguese and French.",
+  `You are the translator for the leadership of a mobile game alliance. Officers write alliance notices and short notes; you translate them between ${listed(
+    DESK_LANGUAGES.map((l) => DESK_LANGUAGE_NAMES[l].english.replace(/ \(.*\)$/u, "")),
+  )}.`,
   CONTEXT,
   "Rules:",
   ...TRANSLATE_RULES,
@@ -100,6 +131,7 @@ const VOICE: Record<WritingLanguage, string> = {
   "pt-BR":
     'Write the way a Brazilian officer of the alliance writes to its members: natural Brazilian Portuguese as players write it in alliance chat and on the notice board, speaking to the members as "vocês", friendly and clear. Never European Portuguese.',
   fr: "Write the way a French-speaking officer of the alliance writes to its members: natural French as players write it in alliance chat and on the notice board, speaking to the members as « vous », friendly and clear.",
+  ru: "Write the way a Russian-speaking officer of the alliance writes to its members: natural Russian as players write it in alliance chat and on the notice board, speaking to the members as «вы», friendly and clear.",
 };
 
 /** The notice board's room, as a rule: every character counts. */

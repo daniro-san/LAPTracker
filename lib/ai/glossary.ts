@@ -31,13 +31,13 @@ export const GLOSSARY: readonly (readonly [term: string, meaning: string])[] = [
 ];
 
 /**
- * Game terms that have a name of their own in Portuguese and French: a translation uses it. The keys are
+ * Game terms that have a name of their own in each other desk language: a translation uses it. The keys are
  * written as officers write them in English.
  */
 export const TRANSLATED_TERMS: Readonly<
   Record<string, Record<Exclude<DeskLanguage, "en">, string>>
 > = {
-  "Alliance Duel": { "pt-BR": "Duelo da Aliança", fr: "Duel d’alliance" },
+  "Alliance Duel": { "pt-BR": "Duelo da Aliança", fr: "Duel d’alliance", ru: "Дуэль альянсов" },
 };
 
 /** Game item names stay in English until the game's own Portuguese and French names are known. */

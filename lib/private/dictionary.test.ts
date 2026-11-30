@@ -27,6 +27,7 @@ describe("the workspace dictionary (D71, #305)", () => {
       en: /server time/iu,
       "pt-BR": /horário do servidor/iu,
       fr: /heure du serveur/iu,
+      ru: /времени? сервера/iu,
     };
     for (const [language, words] of Object.entries(WORKSPACE_DICTIONARIES)) {
       const full = FULL[language as WorkspaceLanguage];
@@ -52,6 +53,7 @@ describe("the workspace dictionary (D71, #305)", () => {
       en: /\bdaily updates?\b/iu,
       "pt-BR": /\batualiza(?:ção|ções) diárias?/iu,
       fr: /\bmises? à jour quotidiennes?/iu,
+      ru: /ежедневн\S* обновлени/iu,
     };
     // Forms no line may use, whatever it is about. "no reading", "not read yet" and "sem leitura" are left out:
     // the shield lines still say them.
@@ -59,6 +61,7 @@ describe("the workspace dictionary (D71, #305)", () => {
       en: /\bdaily reads?\b|\bend-of-day reads?\b|\broster read\b|\bno read\b|\bfirst read\b|\bday’s read\b|\bnightly roster\b/iu,
       "pt-BR": /\bleituras? diárias?|\bleitura da lista\b|\bsem leitura em\b|\blista da noite\b/iu,
       fr: /\brelevés? quotidiens?|\blectures? quotidiennes?|\bmise à jour du jour\b|\blecture de la liste\b|\b(?:sans|pas de) relevé|\bliste de la nuit\b/iu,
+      ru: /ежедневн\S* чтени|чтени\S* списка|ночн\S* списка/iu,
     };
     // Every line that names the daily update, in all three languages (S2 and the new-member lines): each
     // must say it with the one term, so an old form put back in any of them fails here.

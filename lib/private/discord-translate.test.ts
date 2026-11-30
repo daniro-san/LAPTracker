@@ -97,7 +97,7 @@ describe("Translate for me: the asker's Discord language (D101)", () => {
     }
   });
 
-  it("answers at once, without the translator, with the two other languages when the message is already in that language", async () => {
+  it("answers at once, without the translator, with the other languages when the message is already in that language", async () => {
     const answer = await forMe(ENGLISH, { permissions: "0" });
     expect(answer.translation).toBeUndefined();
     expect(answer.body).toMatchObject({
@@ -111,6 +111,7 @@ describe("Translate for me: the asker's Discord language (D101)", () => {
     expect(buttonsOf(answer)).toEqual([
       ["Português", `tm:p:e:${ASKER}`],
       ["Français", `tm:f:e:${ASKER}`],
+      ["Русский", `tm:r:e:${ASKER}`],
     ]);
   });
 });
@@ -128,14 +129,25 @@ describe("which languages are produced", () => {
     expect(guessLanguage("don’t")).toBe("en");
   });
 
-  it("offers every language but the message's own, and all three when it is not clear", async () => {
+  it("guesses Russian, and not from Ukrainian (issue 1045)", () => {
+    expect(guessLanguage("Всем привет, рейд сегодня в 18:00. Не забудьте щиты, спасибо!")).toBe(
+      "ru",
+    );
+    expect(guessLanguage("Привіт усім, рейд сьогодні о 18:00. Дякую!")).toBeNull();
+  });
+
+  it("offers every language but the message's own, and all of them when it is not clear", async () => {
     const picked = async (text: string) =>
       rowsOf(await forEveryone(text))[0]
         ?.components[0]?.options?.filter((o) => o.default)
         .map((o) => o.value);
-    expect(await picked(ENGLISH)).toEqual(["p", "f"]);
-    expect(await picked("Pessoal, o rally é hoje às 18:00. Não esqueçam!")).toEqual(["e", "f"]);
-    expect(await picked("gg 18:00")).toEqual(["e", "p", "f"]);
+    expect(await picked(ENGLISH)).toEqual(["p", "f", "r"]);
+    expect(await picked("Pessoal, o rally é hoje às 18:00. Não esqueçam!")).toEqual([
+      "e",
+      "f",
+      "r",
+    ]);
+    expect(await picked("gg 18:00")).toEqual(["e", "p", "f", "r"]);
   });
 
   it("keeps mentions, links and custom emoji out of the request and puts them back verbatim", () => {
