@@ -341,7 +341,23 @@ describe("one member's last known places (issue 972)", () => {
     await read(OURS, 1, at("21:30"), [{ t: "12:20", x: null, y: 300, sid: 325 }]);
     expect(await placesOf(id, 1)).toEqual([
       ["X 401, Y 601", "Alliance reading, Start 10:00 ST", "Server not known"],
-      ["Not seen", "Alliance reading, 12:15 ST", "Server not known"],
+      [
+        "Not seen · no place stored at this reading",
+        "Alliance reading, 12:15 ST",
+        "Server not known",
+      ],
+    ]);
+  });
+
+  it("says why when a reading failed or the member was not in it, never only not seen for a failed one", async () => {
+    const id = await started();
+    await sample(id, "12:15", [[OURS, [1, 2]]], { error: "upstream 500" });
+    await sample(id, "12:30", [[OURS, [2]]]);
+    const places = await placesOf(id, 1);
+    expect(Array.isArray(places) && places.map(([place]) => place)).toEqual([
+      "X 401, Y 601",
+      "Not seen · no usable reading",
+      "Not seen",
     ]);
   });
 

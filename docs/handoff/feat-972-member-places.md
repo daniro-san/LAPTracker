@@ -17,9 +17,9 @@ Issue #972.
 ## Decisions
 - One list for both sources, in time order, with the source on every line, as the task asks. Keeping the old place column as well would have shown each alliance place twice.
 - Alliance-reading places say "Server not known": alliance reads carry no server for a place (issue 928 comments).
-- "Not seen" is used for every alliance reading without a place (no place stored, not in the reading, or no usable row), as the task asks.
+- "Not seen" alone means the member was not in that reading. When the reading failed or stored no place, the reason follows: "Not seen · no usable reading", "Not seen · no place stored at this reading" (the existing `insights.map.why.*` words), so a failed reading never looks like an absence (D75; review of PR #1025).
 - History rows come from the KvK window (`windowOf`: war time to war time + 240 minutes), the existing single definition. Rows observed between the Start reading and the war's start are not listed.
-- No feature flag. Issue #972's body asked for one, but the task prompt did not.
+- No feature flag: the orchestrator's decision.
 
 ## Deviations
 - The issue body asks for a castle, one place at a time on a plot, and persona reviews first. This PR builds the list only: no plot, no castle and no distance. The places reach the desk only.
@@ -30,7 +30,7 @@ Issue #972.
 - One deliberate break per rule, each restored with `git checkout HEAD` and its hash checked against HEAD. Each break failed a test:
   1. read time in place of `observed_at`
   2. server dropped
-  3. no "Not seen"
+  3. no "Not seen", and later "Not seen" with no reason for a failed reading (2 tests failed)
   4. no dedupe
   5. another alliance's member not refused
   6. the `union_id` filter widened
@@ -41,12 +41,10 @@ Issue #972.
 - Screenshots at 360 px, EN, light and dark: a production build on a private local Postgres with the e2e seed, plus one invented player read. A temporary spec, not committed, opened the sheet through Find and checked there is no sideways scroll.
 
 ## Open issues
-- The member sheet does not say why a reading has no place: "Not seen" replaces the three reasons in the timeline. The map's own lists still give them.
 - History places exist only once the nightly player reads have run, so a live KvK shows mostly alliance readings.
 - `x` and `y` in history rows are in `raw_json` only, which is purged after 90 days. Older KvKs will lose these lines.
 
 ## Next
-- Owner: decide whether this list goes behind a flag, as the issue body suggested.
 - Follow-up: the one-place plot with the castle and the server (issue #972, design points 1–2), after A2 and the reviews that the issue asks for.
 - Follow-up: once PR #1021 (`player_reads.data_at`) merges, check whether `historyRows`' `read_at` range should use it. The rows' own time stays `observed_at`.
 

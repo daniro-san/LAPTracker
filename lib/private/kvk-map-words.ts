@@ -34,6 +34,15 @@ export const placeWords = (place: LastKnownPlace, t: WorkspaceDictionary): strin
     ? t[`insights.map.why.${place}`]
     : fill(t["insights.map.place"], { ...place });
 
+/** A place, or "Not seen"; with its reason unless the member was simply not in the reading, so a failed
+ * reading or one that stored no place never looks like the member was absent (D75). */
+const notSeenWords = (place: LastKnownPlace, t: WorkspaceDictionary): string =>
+  typeof place !== "string"
+    ? placeWords(place, t)
+    : place === "notRead"
+      ? t["insights.map.places.notSeen"]
+      : `${t["insights.map.places.notSeen"]} · ${placeWords(place, t)}`;
+
 /** A signed change: "+1.2K", "−300", "0"; a dash when it is not known. */
 const signed = (n: number | null, language: string) =>
   n === null ? "—" : `${n > 0 ? "+" : n < 0 ? "−" : ""}${compact(Math.abs(n), language)}`;
@@ -64,7 +73,7 @@ export function placeItems(
   const read = steps.map((s) => ({
     at: (s.readAt ?? s.dueAt).getTime(),
     item: [
-      typeof s.place === "string" ? t["insights.map.places.notSeen"] : placeWords(s.place, t),
+      notSeenWords(s.place, t),
       fill(t["insights.map.places.alliance"], { reading: readingLabel(s, t, zone) }),
       unknown,
     ] satisfies PlaceItem,
