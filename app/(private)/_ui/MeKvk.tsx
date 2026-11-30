@@ -4,7 +4,7 @@
 // time in server time and in the member's own (D116), and each role of its plan with the people officers
 // confirmed, in name order. The member says "I'm in" for a role, or withdraws while no officer confirmed it;
 // the uid is their link's, the server's. Roles are jobs, never a ranking (D75). Every control is 44 px or
-// more; never in replay (ph-no-capture).
+// more; never in replay (ph-no-capture). Issue 1053: "Your team", the member's own team only, by name.
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -17,6 +17,13 @@ import { fill } from "@/lib/words";
 import { Times } from "./YourTime";
 
 type Role = MeKvkView["roles"][number];
+
+/** The member's own team in a sentence (issue 1053): names only. */
+function teamLine(team: NonNullable<MeKvkView["team"]>, w: KvkPlanWords): string {
+  const names = team.names.join(", ");
+  if (team.leading) return fill(w["meKvk.teamLead"], { names });
+  return fill(w[names === "" ? "meKvk.teamAlone" : "meKvk.teamWith"], { lead: team.lead, names });
+}
 
 function RoleRow(props: {
   role: Role;
@@ -110,6 +117,14 @@ export function MeKvk(props: {
           />
         ))}
       </ul>
+      {view.team && (
+        <div className="mt-2 border-t border-rule pt-3">
+          <h3 className="font-semibold">{w["meKvk.teamHead"]}</h3>
+          <p translate="no" className="text-body-sm">
+            {teamLine(view.team, w)}
+          </p>
+        </div>
+      )}
       {failed && (
         <p role="alert" className="mt-2 text-body-sm font-semibold text-seal">
           {w["meKvk.failed"]}

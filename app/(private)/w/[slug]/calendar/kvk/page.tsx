@@ -2,13 +2,18 @@
 // Roles with their people, a note, then "Make the message", which makes a notice draft the notice flow
 // translates, copies and posts. Officers only (requireWorkspace, D71); under the Notices switch (D126).
 // Issue 1030: the Opponent card first. Issue 1032: each name in the picker carries its top squad and usual
-// hours lines; "not known" when there is no reading, never 0 (D75).
+// hours lines; "not known" when there is no reading, never 0 (D75). Issue 1053: the Teams section, its leads
+// proposed from the rally role as any desk language names it.
 import { notFound } from "next/navigation";
 
 import { getEnv } from "@/lib/env";
 import { hhmm } from "@/lib/private/calendar-time";
 import { calendarDates, stOf, titleOf } from "@/lib/private/calendar-words";
-import type { WorkspaceDictionary, WorkspaceLanguage } from "@/lib/private/dictionary";
+import {
+  WORKSPACE_DICTIONARIES,
+  type WorkspaceDictionary,
+  type WorkspaceLanguage,
+} from "@/lib/private/dictionary";
 import { kvkPlanEn, type KvkPlanWords } from "@/lib/private/dictionary.kvk-plan";
 import { compact } from "@/lib/private/insights-format";
 import { kvkPlanView, type KvkPlanView } from "@/lib/private/kvk-plan";
@@ -20,6 +25,9 @@ import { KvkOpponent } from "../../../../_ui/KvkOpponent";
 import { KvkPlanEditor } from "../../../../_ui/KvkPlanEditor";
 import { occasionOf, openRollCall } from "../../../../_ui/roll-call-page";
 import { sheetWords } from "../../../../_ui/sheet-words";
+
+/** The rally role's name in every desk language: its people are the teams' proposed leads (issue 1053). */
+const RALLY_NAMES = Object.values(WORKSPACE_DICTIONARIES).map((d) => d["kvkPlan.role.rally"]);
 
 const LINK =
   "inline-flex min-h-11 items-center font-semibold text-plum underline underline-offset-4";
@@ -94,12 +102,19 @@ export default async function KvkPlanPage({
         roles={view.roles ?? DEFAULT_ROLES.map((k) => ({ name: t[k], uids: [] }))}
         suggested={view.roles === null}
         note={view.note}
+        teams={view.teams}
+        rallyNames={RALLY_NAMES}
+        rally={t["kvkPlan.role.rally"]}
+        squadsOn={view.squadsOn}
+        time={hhmm(Math.floor((placed.minute ?? 0) / 60) * 60)}
         rev={view.rev}
         members={view.members.map((m) => ({
           uid: m.uid,
           name: m.name,
           away: m.away,
           lines: pickLines(m, view, t, language),
+          squad: m.squad,
+          usual: m.usual,
         }))}
         noticeId={view.noticeId}
         asks={view.asks}

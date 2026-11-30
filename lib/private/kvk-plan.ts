@@ -6,6 +6,8 @@
 // field, away note or uid is in it. Issue 1032: under each name, the member's top squad's power (newest
 // stored squads) and whether the KvK's hour is in their usual hours (`usualOf`, issue 873), desk only; the
 // list stays in name order and is never a score (D75). Issue 1030: the Opponent line (`kvkOpponent`).
+// Issue 1053: the plan's teams, a lead and up to TEAM_MAX reinforcers each, one team per person at most;
+// the message names them, never a figure.
 import { z } from "zod";
 
 import type { Db } from "../db";
@@ -13,7 +15,7 @@ import { findEntry } from "../repo/calendar";
 import { findKvkPlan, setPlanNotice, writeKvkPlan } from "../repo/kvk-plans";
 import { noticeInWorkspace } from "../repo/notices";
 import { latestSquadSightings } from "../repo/squads";
-import type { KvkRole } from "../schema";
+import type { KvkRole, KvkTeam } from "../schema";
 import { mainSquad } from "../squads";
 import type { WorkspaceAccess } from "./access";
 import type { Placed } from "./calendar-model";
@@ -25,6 +27,7 @@ import { featureOn } from "./features";
 import { asksOf, kvkAnswerInput } from "./kvk-claims";
 import { kvkOpponent, type OpponentView } from "./kvk-opponent";
 import { NOTE_MAX, PEOPLE_MAX, planMessage, ROLE_MAX, ROLE_NAME_MAX } from "./kvk-plan-message";
+import { oneTeamEach, TEAM_MAX, TEAMS_MAX } from "./kvk-teams";
 import { factsOf } from "./member-facts";
 import { saveNotice } from "./notices";
 import { presenceOf } from "./presence";
@@ -42,6 +45,7 @@ const role = z
       .refine((u) => new Set(u).size === u.length),
   })
   .strict();
+const team = z.object({ lead: id, uids: z.array(id).max(TEAM_MAX) }).strict();
 
 /** The page's writes: save the roles and the note over version `rev`, or make the message. */
 export const kvkPlanInput = z.discriminatedUnion("action", [
@@ -55,6 +59,8 @@ export const kvkPlanInput = z.discriminatedUnion("action", [
         .max(ROLE_MAX)
         .refine((rs) => rs.reduce((n, r) => n + r.uids.length, 0) <= PEOPLE_MAX),
       note: z.string().trim().max(NOTE_MAX),
+      /** Issue 1053; left out, the stored teams stay as they are. */
+      teams: z.array(team).max(TEAMS_MAX).refine(oneTeamEach).optional(),
     })
     .strict(),
   z.object({ action: z.literal("message"), entry: id, week: MONDAY, requestId: z.uuid() }).strict(),
@@ -68,6 +74,8 @@ export interface KvkPlanView {
   /** The saved roles, members still on the roster only; null before the first save (the page suggests). */
   roles: KvkRole[] | null;
   note: string;
+  /** The saved teams (issue 1053), members still on the roster only; a lead who left takes the team along. */
+  teams: KvkTeam[];
   rev: number;
   /**
    * The newest roster in name order, public name only; `away` on the KvK's day (D103). Issue 1032: `squad`,
@@ -99,6 +107,12 @@ async function kvkOf(db: Db, access: WorkspaceAccess, entry: number, week: strin
 
 const names = async (db: Db, access: WorkspaceAccess) =>
   new Map((await rosterOf(db, access)).map((m) => [m.uid, m.name]));
+
+/** The teams with only the people on the roster: a team whose lead left is gone. */
+const teamsOn = (row: { teams: KvkTeam[] } | null, onRoster: ReadonlySet<number>): KvkTeam[] =>
+  (row?.teams ?? [])
+    .filter((t) => onRoster.has(t.lead))
+    .map((t) => ({ lead: t.lead, uids: t.uids.filter((u) => onRoster.has(u)) }));
 
 /** Each member's top squad's power from the newest stored squads of the own alliance. */
 async function topSquads(db: Db, access: WorkspaceAccess): Promise<Map<number, number>> {
@@ -146,6 +160,7 @@ export async function kvkPlanView(
     placed,
     roles,
     note: row?.note ?? "",
+    teams: teamsOn(row, onRoster),
     rev: row?.rev ?? 0,
     members: roster
       .map((m) => ({
@@ -176,11 +191,13 @@ export async function saveKvkPlan(
   const entry = await findEntry(db, access.workspaceId, input.entry);
   if (entry?.kind !== "kvk") return { ok: false, code: "not_found" };
   const roster = await names(db, access);
-  if (input.roles.some((r) => r.uids.some((u) => !roster.has(u)))) {
-    return { ok: false, code: "invalid" };
-  }
+  const people = [
+    ...input.roles.flatMap((r) => r.uids),
+    ...(input.teams ?? []).flatMap((t) => [t.lead, ...t.uids]),
+  ];
+  if (people.some((u) => !roster.has(u))) return { ok: false, code: "invalid" };
   const key = { workspaceId: access.workspaceId, entryId: input.entry };
-  const plan = { roles: input.roles, note: input.note };
+  const plan = { roles: input.roles, note: input.note, ...(input.teams && { teams: input.teams }) };
   const row = await writeKvkPlan(db, key, input.rev, plan, access.user.id, now);
   return row ? { ok: true, rev: row.rev } : { ok: false, code: "stale" };
 }
@@ -189,7 +206,8 @@ export type MessageResult = { ok: true; id: number } | { ok: false; code: "not_f
 
 /**
  * Makes a new notice draft from the saved plan, in the officer's language, once per request id (D100): the
- * KvK's server day and time, each role with people in it by public name, and the note.
+ * KvK's server day and time, each role with people in it by public name, each team with people in it, and
+ * the note.
  */
 export async function makeKvkMessage(
   db: Db,
@@ -213,7 +231,11 @@ export async function makeKvkMessage(
     day: calendarDates(language).short(placed.day),
     time: stOf("kvk", placed.minute ?? 0, t),
   };
-  const message = planMessage(t, when, roles, row?.note ?? "");
+  const teams = teamsOn(row, new Set(roster.keys())).map((team) => ({
+    lead: roster.get(team.lead) as string,
+    names: team.uids.flatMap((u) => roster.get(u) ?? []),
+  }));
+  const message = planMessage(t, when, roles, row?.note ?? "", teams);
   const changes = [
     { field: "title" as const, value: message.title, version: 0 },
     { field: language, value: message.text, version: 0 },

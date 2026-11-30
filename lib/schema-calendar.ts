@@ -213,8 +213,14 @@ export interface KvkRole {
   uids: number[];
 }
 
+/** One team of a KvK plan (issue 1053): its lead and the members who reinforce them, by uid. */
+export interface KvkTeam {
+  lead: number;
+  uids: number[];
+}
+
 /**
- * A KvK calendar entry's plan (D161): the roles in the officers' order, their note, `rev` for the 409 check,
+ * A KvK calendar entry's plan (D161): the roles in the officers' order, their note, its teams (issue 1053), `rev` for the 409 check,
  * who saved last and when, and the last notice made from it ("Make the message"). One row per entry; a
  * weekly KvK keeps one plan for every week.
  */
@@ -230,6 +236,7 @@ export const kvkPlans = pgTable(
       .references(() => calendarEntries.id, { onDelete: "cascade" }),
     roles: jsonb("roles").$type<KvkRole[]>().notNull().default([]),
     note: text("note").notNull().default(""),
+    teams: jsonb("teams").$type<KvkTeam[]>().notNull().default([]),
     rev: integer("rev").notNull().default(0),
     savedBy: integer("saved_by").references(() => workspaceUsers.id, { onDelete: "set null" }),
     savedAt: tstz("saved_at"),

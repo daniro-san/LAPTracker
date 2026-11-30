@@ -1,8 +1,8 @@
 // A KvK plan (issue 790, D161) against a real Postgres (PGlite): an officer's saved plan comes back, a save
 // over an old version is refused, the picker offers the members not away that day, and "Make the message"
 // makes a notice draft that names people by public name only. Issue 1032: the picker's top squad and usual
-// hours lines, own alliance only, in name order; neither, nor the Opponent line, leaves the desk. Names are
-// invented.
+// hours lines, own alliance only, in name order; neither, nor the Opponent line, leaves the desk. Issue
+// 1053: teams are saved, one per person, and named in the message with no squad figure. Names are invented.
 import { randomUUID } from "node:crypto";
 
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -18,7 +18,7 @@ import { requireWorkspace } from "./access";
 import { createEntry } from "./calendar";
 import { calendarDates } from "./calendar-words";
 import { WORKSPACE_DICTIONARIES } from "./dictionary";
-import { kvkPlanView, makeKvkMessage, saveKvkPlan } from "./kvk-plan";
+import { kvkPlanInput, kvkPlanView, makeKvkMessage, saveKvkPlan } from "./kvk-plan";
 import { saveFacts } from "./member-facts";
 import { noticeDetail } from "./notices";
 import { createSession } from "./session";
@@ -263,5 +263,54 @@ describe("the KvK plan's picker lines (issue 1032)", () => {
       expect(sent).not.toContain(leak);
     }
     expect(sent).toContain("Wren Hollow");
+  });
+});
+
+describe("the KvK plan's teams (issue 1053)", () => {
+  const teams = [{ lead: 101, uids: [103, 102] }];
+  const saveTeams = async (rev: number, t: { lead: number; uids: number[] }[]) =>
+    saveKvkPlan(
+      db,
+      await officer(),
+      {
+        action: "save",
+        entry,
+        rev,
+        roles: [{ name: "Rally lead", uids: [101] }],
+        note: "",
+        teams: t,
+      },
+      NOW,
+    );
+
+  it("saves the teams, keeps them on a save without teams, and refuses a person in two teams or off the roster", async () => {
+    expect(await saveTeams(0, teams)).toEqual({ ok: true, rev: 1 });
+    expect(await save(1, [{ name: "Scout", uids: [] }])).toEqual({ ok: true, rev: 2 });
+    expect((await kvkPlanView(db, await officer(), entry, WEEK, ZONE, NOW))?.teams).toEqual(teams);
+    const twice = [
+      { lead: 101, uids: [102] },
+      { lead: 103, uids: [102] },
+    ];
+    const input = { action: "save", entry, rev: 2, roles: [], note: "", teams: twice };
+    expect(kvkPlanInput.safeParse(input).success).toBe(false);
+    expect(await saveTeams(2, [{ lead: 101, uids: [999] }])).toEqual({
+      ok: false,
+      code: "invalid",
+    });
+  });
+
+  it("names each team in the message by public name, with no squad figure", async () => {
+    await squad(OGS, 101, 1, 87_654_321, "2026-11-23T10:00:00Z");
+    await squad(OGS, 102, 1, 76_543_210, "2026-11-23T10:00:00Z");
+    await saveTeams(0, teams);
+    const sent = (await message())?.fields;
+    expect(sent?.en.value.split("\n")).toEqual([
+      `KvK · ${calendarDates("en").short(KVK_DAY)} · 12:00 ST`,
+      "Rally lead: Wren Hollow",
+      "Team Wren Hollow: Bramble Fox, Quillon Ash",
+    ]);
+    for (const leak of ["87", "76", "M ", "101", "102", "103"]) {
+      expect(JSON.stringify(sent)).not.toContain(leak);
+    }
   });
 });
