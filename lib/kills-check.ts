@@ -45,7 +45,12 @@ export const KILLS_CHECK_VERSION = 2;
  * When the check may run, as UTC instants (`2026-12-08T10:00:00Z`), and how many Ends this version may check
  * in all: 1 first, then the rest once that one was looked at. Null: it is off. Set by the release.
  */
-export const KILLS_CHECK_WINDOW: { from: string; to: string; ends: number } | null = null;
+export const KILLS_CHECK_WINDOW: { from: string; to: string; ends: number } | null = {
+  // First run (orchestrator, owner's go-ahead 2026-11-30): one End, Monday to Friday before Origin of Chaos.
+  from: "2026-11-30T15:30:00Z",
+  to: "2026-12-04T20:00:00Z",
+  ends: 1,
+};
 
 /** No check starts this close to an event, or this soon after one that hasn't finished. */
 const QUIET_MS = 5 * 60_000;
