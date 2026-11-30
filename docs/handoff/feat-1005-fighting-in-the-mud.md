@@ -46,4 +46,4 @@ Part of #1005 (phase 1, the officers' desk).
 
 What was missing from the task prompt? The KvK event's length (12:00–16:00 ST) and that M should count only the readings where a fight is seen. The owner gave both on 2026-11-29, after two earlier window rules; also whether members with no kills gained are listed (I kept the Thanks list only).
 
-PR: (added by the orchestrator)
+https://github.com/daniro-san/LAPTracker/pull/1017
