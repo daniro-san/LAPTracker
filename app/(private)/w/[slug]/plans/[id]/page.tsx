@@ -10,6 +10,7 @@ import { mapPlanView } from "@/lib/private/map-plan";
 import { fill } from "@/lib/words";
 
 import { SignedInFrame } from "../../../../_ui/Frame";
+import { expandWordsOf } from "../../../../_ui/kvk-map-scene-data";
 import { planWordsOf } from "../../../../_ui/map-plan-words";
 import { MapPlanEditor } from "../../../../_ui/MapPlanEditor";
 import { openRollCall } from "../../../../_ui/roll-call-page";
@@ -62,6 +63,7 @@ export default async function MapPlanPage({
         words={{
           ...w,
           kind: w[`mapPlan.kind.${plan.kind}`],
+          expand: expandWordsOf(t),
           map: {
             fit: t["insights.map.fit"],
             zoomIn: t["insights.map.zoomIn"],

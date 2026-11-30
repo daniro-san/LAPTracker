@@ -226,6 +226,11 @@ describe("gestures", () => {
     expect(gestureOf(ev("mousedown", { button: 0, ctrlKey: false }))).toBe(true);
     expect(gestureOf(ev("mousedown", { button: 2, ctrlKey: false }))).toBe(false);
   });
+  it("take one finger in the expanded layer only, where there is no page to scroll", () => {
+    expect(gestureOf(ev("touchstart", { touches: [1] }), true)).toBe(true);
+    expect(gestureOf(ev("touchstart", { touches: [1] }), false)).toBe(false);
+    expect(gestureOf(ev("wheel", { ctrlKey: false, metaKey: false }), true)).toBe(false);
+  });
 });
 
 describe("the scene's castle line", () => {

@@ -13,6 +13,7 @@ import { fill } from "@/lib/words";
 
 import type { Mark, SceneData, SceneMember, Shield } from "./kvk-map-view";
 import type { SceneWords } from "./KvkMapScene";
+import type { ExpandWords } from "./MapExpand";
 import { sheetWords } from "./sheet-words";
 
 /** Each kills band's words, as the legend, the readout and the filters write them. */
@@ -136,6 +137,13 @@ export function sceneOf(ctx: Ctx, slug: string): SceneData {
   };
 }
 
+/** Expand's words (MapExpand.tsx), the same on every true-scale map: the desk KvK map and the map planner. */
+export const expandWordsOf = (t: WorkspaceDictionary): ExpandWords => ({
+  expand: t["insights.map.expand"],
+  close: t["sheet.close"],
+  hint: t["insights.map.expand.hint"],
+});
+
 /** The scene's own words: the note, controls, layers, filters and the sheet's frame. */
 export function sceneWordsOf(
   map: KvkMap,
@@ -207,5 +215,6 @@ export function sceneWordsOf(
       retry: t["insights.map.timeline.retry"],
     },
     sheet: sheetWords(t),
+    expand: expandWordsOf(t),
   };
 }

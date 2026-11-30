@@ -1,9 +1,21 @@
 // The desk's map plans (issue 1029, D176; the `map-planner` flag is on in e2e/env.ts) on Lantern Keep's seed:
 // an officer makes a KvK plan, places a spot with a tap on the map, adds the next one in the row, keeps the
 // first for a member, saves, sees it again after a reload, exports the PNG, deletes the plan and takes the
-// delete back. Each window makes its own plan, so the two projects never share one.
+// delete back; and Expand (issue 1071) gives the map the whole window and gives it back as it was. Each window
+// makes its own plans, so the two projects never share one.
+import type { Page } from "@playwright/test";
+
 import { ALLIANCES } from "./fixtures/seed";
-import { answered, deskFrame, expect, hydrated, leave, signIn, test } from "./fixtures/test";
+import {
+  answered,
+  deskFrame,
+  expect,
+  hydrated,
+  leave,
+  signIn,
+  test,
+  type Guards,
+} from "./fixtures/test";
 
 const A = ALLIANCES.a;
 const desk = `/w/${A.slug}`;
@@ -14,11 +26,8 @@ test.beforeEach(async ({ context }) => {
   await signIn(context, "a", "officer");
 });
 
-test("Map plans: make a KvK plan, place and keep spots, save, export, delete and undo", async ({
-  page,
-  guards,
-}, info) => {
-  const name = `Front row ${info.project.name} ${info.repeatEachIndex}`;
+/** Makes a KvK plan from the list and opens it. */
+async function makePlan(page: Page, guards: Guards, name: string) {
   await page.goto(`${desk}/plans`);
   await expect(page.getByRole("heading", { level: 1, name: "Map plans" })).toBeVisible();
   await deskFrame(page, A);
@@ -28,6 +37,14 @@ test("Map plans: make a KvK plan, place and keep spots, save, export, delete and
   await hydrated(create);
   await answered(page, guards, api, () => create.click());
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+}
+
+test("Map plans: make a KvK plan, place and keep spots, save, export, delete and undo", async ({
+  page,
+  guards,
+}, info) => {
+  const name = `Front row ${info.project.name} ${info.repeatEachIndex}`;
+  await makePlan(page, guards, name);
 
   // An empty plan opens with Add spots on: a tap places spot 1, "next to it" places spot 2 in the row.
   await expect(page.getByRole("button", { name: "Add spots" })).toHaveAttribute(
@@ -66,4 +83,41 @@ test("Map plans: make a KvK plan, place and keep spots, save, export, delete and
   await hydrated(undo);
   await answered(page, guards, api, () => undo.click());
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+});
+
+test("Map plans: Expand gives the map the whole window and Close or Escape gives it back as it was", async ({
+  page,
+  guards,
+}, info) => {
+  // The browser refuses real fullscreen: the expanded layer is used without a word about it.
+  await page.addInitScript(() => {
+    Element.prototype.requestFullscreen = () => Promise.reject(new TypeError("refused"));
+  });
+  await makePlan(page, guards, `Wide view ${info.project.name} ${info.repeatEachIndex}`);
+  const expand = page.getByRole("button", { name: "Expand", exact: true });
+  const layer = page.locator("[data-map-expanded]");
+  const axes = page.getByText(/^Map squares: /);
+  const overflow = () => page.evaluate(() => getComputedStyle(document.documentElement).overflow);
+  await hydrated(expand);
+  await page.getByRole("button", { name: "Zoom in" }).click();
+  const before = await axes.textContent();
+  const scroll = await overflow();
+
+  await expand.click();
+  await expect(layer).toBeVisible();
+  expect(await layer.boundingBox()).toMatchObject({ x: 0, y: 0, ...page.viewportSize() });
+  expect(await page.evaluate(() => document.fullscreenElement)).toBeNull();
+  expect(await overflow()).toBe("hidden");
+  // The view is kept: still zoomed in, and the controls work in the layer.
+  await expect(page.getByRole("button", { name: "Fit" })).toHaveAttribute("aria-pressed", "false");
+  await layer.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(layer).toHaveCount(0);
+  await expect(axes).toHaveText(before ?? "");
+  expect(await overflow()).toBe(scroll);
+
+  await expand.click();
+  await expect(layer).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(layer).toHaveCount(0);
+  await expect(axes).toHaveText(before ?? "");
 });

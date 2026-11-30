@@ -11,7 +11,8 @@
 // (the readout, the lists and the sheet say the same) and, with the sheet, inside ph-no-capture; nothing of
 // the view goes to the address, storage, logs or analytics. kvk-map-true-scale.ts holds the steps. The readout's
 // member is followed from reading to reading and kept in view, with their trail and a tapped older place
-// (KvkMapFollow.tsx, issue 1044).
+// (KvkMapFollow.tsx, issue 1044). Expand, in the plot's corner, gives the map and its readout the whole
+// window, where one finger moves the map (MapExpand.tsx, issue 1071).
 import { select } from "d3-selection";
 import { zoom, ZoomTransform, type D3ZoomEvent } from "d3-zoom";
 import { useEffect, useReducer, useRef, useState, type RefObject } from "react";
@@ -74,10 +75,13 @@ import {
 import { Controls, Filters, ScenePick, type Props, type SceneWords } from "./KvkMapControls";
 import { FollowLayer, FollowLine, Followed, useFollow, type Follow } from "./KvkMapFollow";
 import { Label, MarkGlyph, NoMatch, tapOn, targetOf } from "./KvkMapScene";
+import { EXPANDED, ExpandButton } from "./MapExpand";
 
 /** The plot's box: the card's width, square on a phone, 4:3 from 640, 16:9 from 1024, at most 72% of the
- * window's height; one finger and a plain wheel scroll the page. The map planner's plot is the same. */
-export const PLOT = `relative aspect-square max-h-[72svh] min-h-[240px] w-full touch-pan-y overflow-hidden bg-ink/10 select-none sm:aspect-[4/3] lg:aspect-video ${GROUND}`;
+ * window's height; one finger and a plain wheel scroll the page. In the expanded layer (MapExpand.tsx) it
+ * is the window's height less the lines above it, and one finger moves the map. The map planner's plot is
+ * the same. */
+export const PLOT = `relative aspect-square max-h-[72svh] min-h-[240px] w-full touch-pan-y overflow-hidden bg-ink/10 select-none sm:aspect-[4/3] lg:aspect-video group-data-[map-expanded]/expand:h-[calc(100dvh-10rem)] group-data-[map-expanded]/expand:max-h-none group-data-[map-expanded]/expand:touch-none ${GROUND}`;
 
 /** A drag starts past this many pixels; a shorter move is a tap. */
 const SLOP = 6;
@@ -179,7 +183,10 @@ const UnderPlot = ({
     <p data-castle-ticks="" className="mt-1 min-h-lh text-body-sm text-ink/80 tabular-nums">
       {ticks && (ticks.across ?? ticks.down) != null && fill(words.castleTicks, castle)}
     </p>
-    <p className="text-body-sm text-ink/80">{words.zoomHint}</p>
+    {/* In the expanded layer its own hint says how the map moves there. */}
+    <p className="text-body-sm text-ink/80 group-data-[map-expanded]/expand:hidden">
+      {words.zoomHint}
+    </p>
   </>
 );
 
@@ -325,6 +332,7 @@ export function TrueSceneView({
         >
           {view && <Field {...{ data, words, state, view, marks, follow }} />}
         </div>
+        <ExpandButton />
         {view && (
           <CastleTicks ticks={castleTicks(view.cam, view.size, data.castle)} size={view.size} />
         )}
@@ -369,7 +377,7 @@ export function useView(data: Framed) {
     const sel = select(el);
     let size: Size | null = null;
     behaviour
-      .filter(gestureOf)
+      .filter((e: Event) => gestureOf(e, el.closest(EXPANDED) !== null))
       .wheelDelta(wheelOf)
       .clickDistance(SLOP)
       .constrain((t) => (size ? asTransform(clampCam(fromTransform(t, size), size), size) : t))

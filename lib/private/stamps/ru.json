@@ -1936,6 +1936,8 @@
   "insights.map.fit": "9f872ed4",
   "insights.map.zoomIn": "0e47f09a",
   "insights.map.zoomOut": "bc7b631a",
+  "insights.map.expand": "07548c2c",
+  "insights.map.expand.hint": "f323c799",
   "insights.map.find": "822b2ae4",
   "insights.map.findLabel": "289e2a70",
   "insights.map.findNone": "29d569d4",
