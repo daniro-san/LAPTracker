@@ -71,7 +71,7 @@ export const kvkPlanEn = {
   "kvkOpp.won": "won",
   "kvkOpp.lost": "lost",
   "kvkOpp.note":
-    "Might from the ranks board and our daily read. Each read can be days old: check its time.",
+    "Might from the ranks board and our daily update. Each read can be days old: check its time.",
   "meKvk.head": "KvK roles",
   "meKvk.lead":
     "Say which job you can take for the next KvK. An officer confirms it. Roles are jobs, not ranks.",
@@ -157,7 +157,7 @@ export const kvkPlanPt: KvkPlanWords = {
   "kvkOpp.won": "vitória",
   "kvkOpp.lost": "derrota",
   "kvkOpp.note":
-    "Might do ranking e da nossa leitura diária. Cada leitura pode ter dias: confira o horário.",
+    "Might do ranking e da nossa atualização diária. Cada leitura pode ter dias: confira o horário.",
   "meKvk.head": "Funções na KvK",
   "meKvk.lead":
     "Diga que tarefa você pode assumir na próxima KvK. Um oficial confirma. Funções são tarefas, não postos.",
@@ -242,7 +242,7 @@ export const kvkPlanFr: KvkPlanWords = {
   "kvkOpp.won": "gagnée",
   "kvkOpp.lost": "perdue",
   "kvkOpp.note":
-    "Might du classement et de notre relevé quotidien. Chaque relevé peut dater de plusieurs jours : vérifiez son heure.",
+    "Might du classement et de notre mise à jour quotidienne. Chaque relevé peut dater de plusieurs jours : vérifiez son heure.",
   "meKvk.head": "Rôles de KvK",
   "meKvk.lead":
     "Dites quelle tâche vous pouvez prendre pour la prochaine KvK. Un officier la confirme. Les rôles sont des tâches, pas des rangs.",

@@ -40,7 +40,7 @@ Closes #1030, closes #1032.
   - squads of every alliance → the picker test fails;
   - the opponent's server added to the message → "puts no squad, usual hours or opponent in the message that leaves the desk" fails.
 - Screenshots at 360 px, EN, light and dark, from a production build on a private local Postgres 18 with the e2e seed plus invented rows (an opponent for the next KvK, its board read, a past result, squads and player reads), taken by a temporary spec that is not committed: the plan page with the Opponent card, and the "Add people" sheet with the lines. In the seed the Squads switch is off for the e2e workspace, so the shots turned it on to show the squad line.
-- `pnpm check` on the final commit (see the PR body for the result).
+- `pnpm check` (via heavy.sh): the first run failed one test, `lib/private/dictionary.test.ts`: the note said "daily read", and the desk's term is "daily update". Fixed in all three languages; `pnpm vitest related` on the dictionary then passed (137 files, 927 tests) and `pnpm check` passed on the final commit.
 
 ## Open issues
 - Two "usual hours" rules exist: the presence-based `usualOf` (Insights card, member card, now the KvK plan) and the time-zone `daytimeAt` labelled "Within their usual hours" (Members' filter, roll call, Insights' time zones). The same words name two different figures. Follow-up: rename one of them, or decide which one the desk calls "usual hours".
