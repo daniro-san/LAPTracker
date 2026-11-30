@@ -95,7 +95,7 @@ export const rollFr: RollWords = {
   "roll.team.day": "{time} pour eux · entre 08 et 23",
   "roll.team.night": "{time} pour eux · nuit",
   "roll.team.active": "Quêtes cette semaine",
-  "roll.team.squad": "Might de l’escouade principale (saisi par les officiers) : {v}",
+  "roll.team.squad": "Might de l’escouade principale : {v}",
   "roll.team.away.one": "{n} membre absent ce jour-là est laissé de côté.",
   "roll.team.away.other": "{n} membres absents ce jour-là sont laissés de côté.",
   "roll.team.awayThatDay": "Absent ce jour-là",

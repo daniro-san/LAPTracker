@@ -92,7 +92,7 @@ export const rollPt: RollWords = {
   "roll.team.day": "{time} pra eles · entre 08 e 23",
   "roll.team.night": "{time} pra eles · madrugada",
   "roll.team.active": "Missões na semana",
-  "roll.team.squad": "Might do esquadrão principal (digitado pelos oficiais): {v}",
+  "roll.team.squad": "Might do esquadrão principal: {v}",
   "roll.team.away.one": "{n} membro ausente neste dia fica de fora.",
   "roll.team.away.other": "{n} membros ausentes neste dia ficam de fora.",
   "roll.team.awayThatDay": "Ausente neste dia",

@@ -92,7 +92,7 @@ export const rollEn = {
   "roll.team.day": "{time} their time · within 08–23",
   "roll.team.night": "{time} their time · late night",
   "roll.team.active": "Quests this week",
-  "roll.team.squad": "Main squad might (typed by officers): {v}",
+  "roll.team.squad": "Main squad might: {v}",
   "roll.team.away.one": "{n} member away that day is left out.",
   "roll.team.away.other": "{n} members away that day are left out.",
   "roll.team.awayThatDay": "Away that day",
