@@ -10,6 +10,7 @@ import { kvkMapOf } from "@/lib/private/kvk-map";
 import { throughOf } from "@/lib/private/kvk-map-through";
 import { readingOf } from "@/lib/private/kvk-reading.test-helpers";
 
+import { RING } from "./kvk-map-art-size";
 import { sceneOf, sceneWordsOf } from "./kvk-map-scene-data";
 import {
   CASTLE_HALF,
@@ -24,6 +25,7 @@ import {
   limitsOf,
   marksOf,
   projectIn,
+  PX,
   toTransform,
   TURRETS,
   type Camera,
@@ -88,8 +90,8 @@ describe("true scale", () => {
     expect(fromTransform(toTransform(cam, WIDE), WIDE)).toEqual(cam);
   });
 
-  it("zooms from the whole grid on the shorter side to 15 tiles across it", () => {
-    expect(limitsOf(WIDE)).toEqual({ min: 0.6, max: 40 });
+  it("zooms from the whole grid with Fit's margin on the shorter side to 15 tiles across it", () => {
+    expect(limitsOf(WIDE)).toEqual({ min: (600 - 24 * PX) / 1000, max: 40 });
     expect(clampCam({ cx: 500, cy: 500, s: 100 }, WIDE).s).toBe(40);
   });
 
@@ -110,6 +112,18 @@ describe("true scale", () => {
       expect(a.cy).toBeGreaterThanOrEqual(0);
       expect(b.cx).toBeLessThanOrEqual(WIDE.w);
       expect(b.cy).toBeLessThanOrEqual(WIDE.h);
+    }
+  });
+
+  it("draws a place on the grid's corner whole, with its mark's room, at the whole-grid Fit", () => {
+    const d = data([dot(1, 1, 1000), dot(2, 1000, 1)]);
+    for (const size of [WIDE, { w: 360, h: 360 }]) {
+      const at = projectIn(fitOf(d, size), size);
+      const [a, b] = [at(1 - HALF, 1000 + HALF), at(1000 + HALF, 1 - HALF)];
+      const room = (RING / 2) * PX;
+      expect(Math.min(a.cx, a.cy)).toBeGreaterThanOrEqual(room - 0.01);
+      expect(b.cx).toBeLessThanOrEqual(size.w - room + 0.01);
+      expect(b.cy).toBeLessThanOrEqual(size.h - room + 0.01);
     }
   });
 });
@@ -151,24 +165,17 @@ describe("the castle's arrow and line", () => {
     expect(edge(500 - 60 - CASTLE_HALF - 0.1)?.views).toBe(1);
   });
 
-  it("marks the castle's X and Y on the grid's bottom and left edges while it is in view, never with its arrow", () => {
+  it("marks the castle's X and Y below and left of the plot while it is in view, never with its arrow", () => {
     const castle = { x: 500, y: 500 };
-    const edges = { bottom: WIDE.h, left: 0 };
     expect(castleTicks({ cx: 500, cy: 500, s: S }, WIDE, castle)).toEqual({
       across: 600,
       down: 300,
-      ...edges,
     });
     // Its square still on the plot, its point past the right edge: the Y mark only.
     expect(castleTicks({ cx: 500 - 65, cy: 500, s: S }, WIDE, castle)).toEqual({
       across: null,
       down: 300,
-      ...edges,
     });
-    // The whole grid at Fit on a wide plot: the marks stand on the grid's edges, not on the grey beside it.
-    const whole = castleTicks({ cx: 500.5, cy: 500.5, s: 0.6 }, WIDE, castle);
-    expect(whole?.left).toBeCloseTo(300);
-    expect(whole?.bottom).toBeCloseTo(600);
     expect(castleTicks({ cx: 500 + 150, cy: 500, s: S }, WIDE, castle)).toBeNull();
   });
 });
@@ -247,9 +254,11 @@ describe("the scene's castle line", () => {
     expect(near).not.toContain("data-castle-arrow");
     expect(near).toContain('data-castle-line=""');
     expect(near).toContain('data-castle-tick="across"');
-    expect(near).toContain("bottom and left edges are the castle&#x27;s X (500) and Y (500)");
+    expect(near).toContain(
+      "below and to the left of the map are the castle&#x27;s X (500) and Y (500)",
+    );
     expect(off).not.toContain("data-castle-tick=");
-    expect(off).not.toContain("bottom and left edges");
+    expect(off).not.toContain("below and to the left of the map");
     expect(off).toContain("Ctrl or ⌘ with the wheel, or two fingers");
   });
 });

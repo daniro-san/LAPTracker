@@ -48,7 +48,7 @@ export const insightsMapEn = {
   "insights.map.castle.views.one": "Castle: {n} map view away",
   "insights.map.castle.views.other": "Castle: {n} map views away",
   "insights.map.castle.ticks":
-    "The marks on the bottom and left edges are the castle's X ({x}) and Y ({y}).",
+    "The marks below and to the left of the map are the castle's X ({x}) and Y ({y}).",
   "insights.map.zoomHint":
     "Zoom: Ctrl or ⌘ with the wheel, or two fingers. A plain wheel or one finger scrolls the page.",
   "insights.map.tap":
@@ -60,6 +60,10 @@ export const insightsMapEn = {
   "insights.map.legend.castle":
     "Castle: a reference point at ({x}, {y}). It says nothing about which server a place is on.",
   "insights.map.legend.group": "Several members close together on the map",
+  "insights.map.legend.footprint": "A member's place: 3 × 3 map squares, to scale",
+  "insights.map.legend.castleSquare":
+    "The castle with its four turrets: 21 × 21 map squares, to scale",
+  "insights.map.legend.beyond": "Grey beyond the edge: not part of the game's map",
   "insights.map.legend.shield": "Shield seen (ring, with the scan’s time in ST)",
   "insights.map.legend.notSeen": "No shield seen in the scan",
   "insights.map.legend.noReading": "No reading",
@@ -72,7 +76,7 @@ export const insightsMapEn = {
   "insights.map.shield.unsure":
     "Shields are not shown: this reading may be from after the war started.",
   "insights.map.clusters":
-    "Other alliances: newest tracker update {date}, {time} ST; some may be older. Centre of the members’ last known places. The note beside the map applies to them too.",
+    "Other alliances: newest tracker update {date}, {time} ST; some may be older. Centre of the members’ last known places. The note about last known places applies to them too.",
   "insights.map.cluster": "{tag} · {n}",
   "insights.map.place": "X {x}, Y {y}",
   "insights.map.lastPlace": "Last known place: X {x}, Y {y}",
@@ -188,7 +192,7 @@ export const insightsMapPt: MapWords = {
   "insights.map.castle.views.one": "Castelo: a {n} vista do mapa",
   "insights.map.castle.views.other": "Castelo: a {n} vistas do mapa",
   "insights.map.castle.ticks":
-    "As marcas nas bordas de baixo e da esquerda são o X ({x}) e o Y ({y}) do castelo.",
+    "As marcas abaixo e à esquerda do mapa são o X ({x}) e o Y ({y}) do castelo.",
   "insights.map.zoomHint":
     "Zoom: Ctrl ou ⌘ com a roda do mouse, ou dois dedos. A roda sozinha ou um dedo rola a página.",
   "insights.map.tap":
@@ -200,6 +204,10 @@ export const insightsMapPt: MapWords = {
   "insights.map.legend.castle":
     "Castelo: um ponto de referência em ({x}, {y}). Não diz em qual servidor um lugar está.",
   "insights.map.legend.group": "Vários membros próximos no mapa",
+  "insights.map.legend.footprint": "O lugar de um membro: 3 × 3 quadrados do mapa, em escala",
+  "insights.map.legend.castleSquare":
+    "O castelo com suas quatro torres: 21 × 21 quadrados do mapa, em escala",
+  "insights.map.legend.beyond": "Cinza além da borda: fora do mapa do jogo",
   "insights.map.legend.shield": "Escudo visto (anel, com a hora da varredura em ST)",
   "insights.map.legend.notSeen": "Nenhum escudo visto na varredura",
   "insights.map.legend.noReading": "Sem leitura",
@@ -212,7 +220,7 @@ export const insightsMapPt: MapWords = {
   "insights.map.shield.unsure":
     "Os escudos não são mostrados: esta leitura pode ser de depois do início da guerra.",
   "insights.map.clusters":
-    "Outras alianças: atualização mais recente do rastreador em {date}, {time} ST; algumas podem ser mais antigas. Centro dos últimos lugares conhecidos dos membros. A nota ao lado do mapa também vale para elas.",
+    "Outras alianças: atualização mais recente do rastreador em {date}, {time} ST; algumas podem ser mais antigas. Centro dos últimos lugares conhecidos dos membros. A nota sobre os últimos lugares conhecidos também vale para elas.",
   "insights.map.cluster": "{tag} · {n}",
   "insights.map.place": "X {x}, Y {y}",
   "insights.map.lastPlace": "Último lugar conhecido: X {x}, Y {y}",
@@ -328,7 +336,7 @@ export const insightsMapFr: MapWords = {
   "insights.map.castle.views.one": "Château : à {n} vue de carte",
   "insights.map.castle.views.other": "Château : à {n} vues de carte",
   "insights.map.castle.ticks":
-    "Les repères des bords bas et gauche sont le X ({x}) et le Y ({y}) du château.",
+    "Les repères sous la carte et à sa gauche sont le X ({x}) et le Y ({y}) du château.",
   "insights.map.zoomHint":
     "Zoom : Ctrl ou ⌘ avec la molette, ou deux doigts. La molette seule ou un doigt fait défiler la page.",
   "insights.map.tap":
@@ -340,6 +348,10 @@ export const insightsMapFr: MapWords = {
   "insights.map.legend.castle":
     "Château : un point de repère en ({x}, {y}). Il ne dit pas sur quel serveur se trouve un lieu.",
   "insights.map.legend.group": "Plusieurs membres proches sur la carte",
+  "insights.map.legend.footprint": "Le lieu d’un membre : 3 × 3 cases de la carte, à l’échelle",
+  "insights.map.legend.castleSquare":
+    "Le château et ses quatre tourelles : 21 × 21 cases de la carte, à l’échelle",
+  "insights.map.legend.beyond": "Gris au-delà du bord : hors de la carte du jeu",
   "insights.map.legend.shield": "Bouclier vu (anneau, avec l’heure du scan en ST)",
   "insights.map.legend.notSeen": "Aucun bouclier vu dans le scan",
   "insights.map.legend.noReading": "Aucun relevé",
@@ -352,7 +364,7 @@ export const insightsMapFr: MapWords = {
   "insights.map.shield.unsure":
     "Les boucliers ne sont pas affichés : ce relevé peut dater d’après le début de la guerre.",
   "insights.map.clusters":
-    "Autres alliances : mise à jour la plus récente du tracker le {date}, {time} ST ; certaines peuvent être plus anciennes. Centre des derniers lieux connus des membres. La note à côté de la carte s’applique aussi à elles.",
+    "Autres alliances : mise à jour la plus récente du tracker le {date}, {time} ST ; certaines peuvent être plus anciennes. Centre des derniers lieux connus des membres. La note sur les derniers lieux connus s’applique aussi à elles.",
   "insights.map.cluster": "{tag} · {n}",
   "insights.map.place": "X {x}, Y {y}",
   "insights.map.lastPlace": "Dernier lieu connu : X {x}, Y {y}",

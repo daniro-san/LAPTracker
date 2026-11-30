@@ -6,8 +6,8 @@
 // size. Gestures are d3-zoom's (D175): a mouse drag pans, Ctrl or ⌘ with the wheel (a trackpad pinch) zooms,
 // two fingers pan and pinch; one finger and a plain wheel scroll the page, so it never gets stuck here. Fit,
 // +, −, Find and Names are the same controls as the square map's. Off the plot, the castle has an arrow at
-// the edge and a line above the controls in map views (D163 amendment 2026-11-30b); in view, two marks on the
-// bottom and left edges give its X and Y, explained under the plot, with how to zoom. The plot is aria-hidden
+// the edge and a line above the controls in map views (D163 amendment 2026-11-30b); in view, two marks in
+// strips below and left of the plot give its X and Y, explained under the plot, with how to zoom. The plot is aria-hidden
 // (the readout, the lists and the sheet say the same) and, with the sheet, inside ph-no-capture; nothing of
 // the view goes to the address, storage, logs or analytics. kvk-map-true-scale.ts holds the steps.
 import { select } from "d3-selection";
@@ -139,16 +139,25 @@ function CastleMark({ away, size, word }: { away: CastleAway; size: Size; word: 
 
 type Ticks = ReturnType<typeof castleTicks>;
 
-/** The castle's X and Y marks on the grid's bottom and left edges on the plot, above the marks. */
-const CastleTicks = ({ ticks }: { ticks: Ticks }) => (
-  <svg className="pointer-events-none absolute inset-0 size-full">
+/** The strips below and left of the plot that hold the castle's X and Y marks, in pixels. */
+const STRIP = 12;
+
+/** The castle's X and Y marks, in the strips outside the plot, pointing at it. */
+const CastleTicks = ({ ticks, size }: { ticks: Ticks; size: Size }) => (
+  <svg
+    aria-hidden="true"
+    className="pointer-events-none absolute inset-0 size-full overflow-visible"
+  >
     {ticks?.across != null && (
-      <g data-castle-tick="across" transform={scaled({ cx: ticks.across, cy: ticks.bottom })}>
+      <g
+        data-castle-tick="across"
+        transform={scaled({ cx: STRIP + ticks.across, cy: size.h + STRIP - 1 })}
+      >
         <CastleTick cx={0} cy={0} angle={0} />
       </g>
     )}
     {ticks?.down != null && (
-      <g data-castle-tick="down" transform={scaled({ cx: ticks.left, cy: ticks.down })}>
+      <g data-castle-tick="down" transform={scaled({ cx: 1, cy: ticks.down })}>
         <CastleTick cx={0} cy={0} angle={90} />
       </g>
     )}
@@ -243,7 +252,6 @@ function Field({
           </g>
         ))}
       </svg>
-      <CastleTicks ticks={castleTicks(cam, size, data.castle)} />
       {away && <CastleMark away={away} size={size} word={words.castle} />}
       {marks.map(
         (m) =>
@@ -295,14 +303,20 @@ export function TrueSceneView({
         {away && fill(plural(away.views, words.castleViews, words.locale), { n: away.views })}
       </p>
       <Controls {...full} />
-      <div
-        ref={plot}
-        aria-hidden="true"
-        data-level={zoom.fit ? "fit" : "city"}
-        className={`relative mt-1 aspect-square max-h-[72svh] min-h-60 w-full touch-pan-y overflow-hidden bg-ink/10 select-none sm:aspect-[4/3] lg:aspect-video ${GROUND}`}
-        onClick={(e) => tapOn(e.target, dispatch)}
-      >
-        {view && <Field {...{ data, words, state, view, marks }} />}
+      {/* The strips below and left of the plot hold the castle's X and Y marks. */}
+      <div className="relative mt-1" style={{ paddingLeft: STRIP, paddingBottom: STRIP }}>
+        <div
+          ref={plot}
+          aria-hidden="true"
+          data-level={zoom.fit ? "fit" : "city"}
+          className={`relative aspect-square max-h-[72svh] min-h-[240px] w-full touch-pan-y overflow-hidden bg-ink/10 select-none sm:aspect-[4/3] lg:aspect-video ${GROUND}`}
+          onClick={(e) => tapOn(e.target, dispatch)}
+        >
+          {view && <Field {...{ data, words, state, view, marks }} />}
+        </div>
+        {view && (
+          <CastleTicks ticks={castleTicks(view.cam, view.size, data.castle)} size={view.size} />
+        )}
       </div>
       <UnderPlot
         ticks={view && castleTicks(view.cam, view.size, data.castle)}
@@ -354,6 +368,9 @@ function useView(data: SceneData) {
         setView(next);
       });
     sel.call(behaviour).on("dblclick.zoom", null);
+    // d3-zoom leaves a Ctrl or ⌘ wheel at a zoom limit uncancelled, and the browser then zooms the page.
+    const keep = (e: WheelEvent) => void (gestureOf(e) && e.preventDefault());
+    el.addEventListener("wheel", keep, { passive: false });
     const watch = new ResizeObserver(([entry]) => {
       if (!entry) return;
       const next = { w: entry.contentRect.width, h: entry.contentRect.height };
@@ -373,6 +390,7 @@ function useView(data: SceneData) {
     return () => {
       watch.disconnect();
       sel.on(".zoom", null);
+      el.removeEventListener("wheel", keep);
     };
   }, [behaviour]);
   // Another reading: a view at Fit stays at Fit, for the new places.

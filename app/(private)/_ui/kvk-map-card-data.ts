@@ -57,7 +57,8 @@ export interface ListModel {
 }
 
 export interface LegendRow {
-  mark: "castle" | "group" | "shield" | null;
+  /** footprint, castleSquare and beyond: the true-scale plot's rows (issue 928, flag `kvk-map-a2`). */
+  mark: "castle" | "group" | "shield" | "footprint" | "castleSquare" | "beyond" | null;
   label: string;
   count: string | null;
 }

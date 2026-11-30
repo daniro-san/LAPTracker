@@ -151,7 +151,43 @@ const SWATCH: Record<NonNullable<LegendRow["mark"]>, ReactNode> = {
   castle: <Castle cx={0} cy={0} size={11} />,
   group: <Group cx={0} cy={0} />,
   shield: <House shield cx={0} cy={0} />,
+  footprint: (
+    <rect
+      x={-4}
+      y={-4}
+      width={8}
+      height={8}
+      className="fill-ink/20 stroke-ink/60"
+      strokeWidth={1}
+    />
+  ),
+  castleSquare: (
+    <g className="fill-ink/45">
+      <rect
+        x={-5.5}
+        y={-5.5}
+        width={11}
+        height={11}
+        className="fill-ink/10 stroke-ink/60"
+        strokeWidth={1}
+      />
+      {[-1, 1].flatMap((sx) =>
+        [-1, 1].map((sy) => (
+          <rect key={`${sx},${sy}`} x={sx * 4 - 1.5} y={sy * 4 - 1.5} width={3} height={3} />
+        )),
+      )}
+    </g>
+  ),
+  beyond: <rect x={-6} y={-6} width={12} height={12} className="fill-ink/10" />,
 };
+
+/** The true-scale plot's own rows: what its footprints, the castle's square and the grey beyond the grid are. */
+const trueScaleRows = ({ legend }: CardModel["words"]): LegendRow[] =>
+  (["footprint", "castleSquare", "beyond"] as const).map((mark) => ({
+    mark,
+    label: legend[mark],
+    count: null,
+  }));
 
 /** Each mark drawn on its own, 16 px, with its words and count. */
 const Legend = ({ rows }: { rows: LegendRow[] }) => (
@@ -212,7 +248,7 @@ function Shown({
       {model.absent.map((group) => (
         <Absent key={group.why} {...group} />
       ))}
-      <Legend rows={model.legend} />
+      <Legend rows={trueScale ? [...model.legend, ...trueScaleRows(model.words)] : model.legend} />
     </>
   );
 }

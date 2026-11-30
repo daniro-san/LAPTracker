@@ -159,6 +159,11 @@ export function sceneWordsOf(map: KvkMap, t: WorkspaceDictionary, language: stri
     },
     castleTicks: t["insights.map.castle.ticks"],
     zoomHint: t["insights.map.zoomHint"],
+    legend: {
+      footprint: t["insights.map.legend.footprint"],
+      castleSquare: t["insights.map.legend.castleSquare"],
+      beyond: t["insights.map.legend.beyond"],
+    },
     locale: language,
     layers: {
       shields: t["insights.map.layer.shields"],
