@@ -43,6 +43,12 @@ export const allianceInvites = pgTable("alliance_invites", {
   claimedName: text("claimed_name"),
   /** sha256 of the browser's claim cookie, new at each sign-in through the link. */
   claimHash: text("claim_hash"),
+  /**
+   * sha256 of the state of the newest Discord sign-in started through the link, and when it stops working
+   * (issue 1063): the state names this invite, so the sign-in can finish in another browser. Cleared when used.
+   */
+  signInHash: text("sign_in_hash"),
+  signInExpiresAt: tstz("sign_in_expires_at"),
   guilds: jsonb("guilds").$type<InviteGuild[]>(),
   guildId: text("guild_id"),
   usedAt: tstz("used_at"),

@@ -17,7 +17,6 @@ import {
 } from "../repo/workspaces";
 import { authorizeUrl, discordConfig, exchangeCode, memberIn, SCOPES, userSchema } from "./discord";
 import { allianceOf } from "./invite";
-import { stateRefusal } from "./invite-sign-in";
 import { privateLog } from "./log";
 import {
   cookieAttributes,
@@ -34,6 +33,7 @@ import {
   refusalFor,
   STATE_COOKIE,
   STATE_MS,
+  stateRefusal,
   type CallbackInput,
   type SignInDeps,
   type Step,
@@ -81,7 +81,7 @@ export async function finishChooserSignIn(
   deps: SignInDeps,
   input: CallbackInput,
 ): Promise<Step> {
-  const refused = await stateRefusal(db, input, deps.now);
+  const refused = await stateRefusal(db, input, deps.now, PAGE);
   if (refused) return refused;
   const config = discordConfig(deps.env);
   if (!config) return fail(`${PAGE}?e=not_configured`, "not_configured");

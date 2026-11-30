@@ -76,6 +76,43 @@ export async function cancelInvite(db: Db, id: number, now: Date): Promise<boole
   return rows.length > 0;
 }
 
+/** The state of a Discord sign-in through the link, as its hash (issue 1063); it replaces any earlier one. */
+export async function setSignInState(
+  db: Db,
+  id: number,
+  hash: string,
+  expiresAt: Date,
+): Promise<void> {
+  await db
+    .update(allianceInvites)
+    .set({ signInHash: hash, signInExpiresAt: expiresAt })
+    .where(eq(allianceInvites.id, id));
+}
+
+/**
+ * Uses the stored state once (issue 1063): true only for the one call that clears it before it expires. The
+ * caller has already compared the hash in constant time; this write is what makes it single-use.
+ */
+export async function takeSignInState(
+  db: Db,
+  id: number,
+  hash: string,
+  now: Date,
+): Promise<boolean> {
+  const rows = await db
+    .update(allianceInvites)
+    .set({ signInHash: null, signInExpiresAt: null })
+    .where(
+      and(
+        eq(allianceInvites.id, id),
+        eq(allianceInvites.signInHash, hash),
+        gt(allianceInvites.signInExpiresAt, now),
+      ),
+    )
+    .returning({ id: allianceInvites.id });
+  return rows.length > 0;
+}
+
 /**
  * Who signed in through the link, and the servers they manage. Until a server is picked, signing in with
  * another account replaces the first (a wrong account is fixed by signing in again); after it, the account

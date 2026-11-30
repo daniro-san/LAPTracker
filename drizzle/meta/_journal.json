@@ -729,6 +729,13 @@
       "when": 1796068637965,
       "tag": "0103_caravan_standby",
       "breakpoints": true
+    },
+    {
+      "idx": 104,
+      "version": "7",
+      "when": 1796070862780,
+      "tag": "0104_invite_sign_in_state",
+      "breakpoints": true
     }
   ]
 }

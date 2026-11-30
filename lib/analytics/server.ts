@@ -158,6 +158,7 @@ export type SignInVia = "workspace" | "chooser";
 export const SIGN_IN_FAILURES = [
   "rate_limited",
   "bad_state",
+  "browser",
   "not_configured",
   "denied",
   "discord",

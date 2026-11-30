@@ -51,7 +51,7 @@ import { nextQuery, refuse } from "../../_ui/refuse";
 import { sharedLines } from "../../_ui/share-lines";
 import { ReviewJump, SendCard, ToReview } from "../../_ui/ToReview";
 
-const ERRORS = ["denied", "discord", "not_configured"] as const;
+const ERRORS = ["denied", "discord", "not_configured", "browser"] as const;
 /** What Home reads when the visitor is not signed in: nothing. */
 const NONE = {
   items: [],

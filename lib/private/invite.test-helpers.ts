@@ -8,7 +8,7 @@ import type { Db } from "../db";
 import { createInvite } from "../repo/alliance-invites";
 import { CLAIM_COOKIE, INVITE_COOKIE, openInviteLink, type CookieJar } from "./invite";
 import { finishInviteSignIn, startInviteSignIn } from "./invite-sign-in";
-import { STATE_COOKIE, type Step } from "./sign-in";
+import type { Step } from "./sign-in";
 
 export const ORIGIN = "https://laptracker.test";
 /** TheWackyOnes, a tracked alliance: the invite's alliance in these tests. */
@@ -130,20 +130,30 @@ export async function openedInvite(db: Db, now = T0, unionId = WACK) {
   return { ...b, made };
 }
 
-/** Sign in through the invite with Discord: login, then the callback with the state Discord sends back. */
-export async function signInThrough(db: Db, b: ReturnType<typeof browser>, now = T0) {
+/** The state Discord sends back: the one in the authorize page's address. */
+export const stateOf = (step: Step) =>
+  step.kind === "redirect" ? (new URL(step.location).searchParams.get("state") ?? "") : "";
+
+/**
+ * Sign in through the invite with Discord: login in `b`, then the callback with the state Discord sends back,
+ * in `back` (another browser, issue 1063) or `b` itself.
+ */
+export async function signInThrough(
+  db: Db,
+  b: ReturnType<typeof browser>,
+  now = T0,
+  back: ReturnType<typeof browser> = b,
+) {
   const start = await startInviteSignIn(db, deps(now), b.jar, ORIGIN);
   if (start.kind !== "redirect") throw new Error("login refused");
   b.take(start.cookies);
-  const state = b.cookies.get(STATE_COOKIE) ?? "";
   const step: Step = await finishInviteSignIn(db, deps(now), {
-    query: new URLSearchParams({ code: "code-test", state }),
-    stateCookie: state,
-    jar: b.jar,
+    query: new URLSearchParams({ code: "code-test", state: stateOf(start) }),
+    jar: back.jar,
     ip: "203.0.113.7",
     origin: ORIGIN,
   });
-  if (step.kind === "redirect") b.take(step.cookies);
+  if (step.kind === "redirect") back.take(step.cookies);
   return step;
 }
 

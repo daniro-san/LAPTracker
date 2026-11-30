@@ -1,10 +1,13 @@
 // The e2e suite's stand-in for the outside services the desk calls (issue 477, flows 4 and 7), on
-// 127.0.0.1:<port>. It answers three routes and keeps every request it answered in memory:
+// 127.0.0.1:<port>. It answers these routes and keeps every request it answered in memory:
 // - GET /v1/quota (LAP_API_BASE_URL): a workspace key's test (D124), with the recorded quota fixture. The
 //   site's own key (LAP_API_KEY) gets no answer, as before the stub;
 // - POST /groq/openai/v1/chat/completions: Translate (D81), each word of the text written backwards, so the
 //   untranslated guard sees none of the source's words;
-// - POST /discord/webhooks/<id>/<token>: a notice posted to Discord (D102).
+// - POST /discord/webhooks/<id>/<token>: a notice posted to Discord (D102);
+// - Discord's sign-in at DISCORD_API_BASE_URL (issue 1063): GET /discord/oauth2/authorize, a page that stands
+//   in for the hand-off to the Discord app, then POST /discord/oauth2/token, GET /discord/users/@me and GET
+//   /discord/users/@me/guilds, one invented account that owns one server.
 // e2e/no-network.mjs sends Groq's and Discord's webhook URLs here. GET /__stub/received lists what was
 // answered, for the specs. A POST to the last two whose body is neither JSON nor a multipart post with a
 // `payload_json` part gets 400. Any other request gets no answer: its body is read, then the socket is closed,
@@ -20,6 +23,18 @@ const port = Number(process.argv[2]);
 const QUOTA = readFileSync("fixtures/v1-20261116T105019Z/quota-before.json", "utf8");
 const SITE_KEY = `Bearer ${process.env.LAP_API_KEY}`;
 const WEBHOOK = /^\/discord\/webhooks\/\d+\/[\w-]+$/;
+/** The invented Discord account and its one server (issue 1063); e2e/invite.spec.ts reads their names. */
+const E2E_DISCORD = {
+  user: { id: "700000000000000901", username: "e2e-founder", global_name: "E2E Founder" },
+  guild: { id: "700000000000000911", name: "E2E Hall", owner: true, permissions: "0" },
+};
+/** The authorize page is a page (a string); the rest are JSON. */
+const SIGN_IN = {
+  "GET /discord/oauth2/authorize": "<p>Opening the Discord app…</p>",
+  "POST /discord/oauth2/token": { access_token: "e2e-bearer", token_type: "Bearer" },
+  "GET /discord/users/@me": E2E_DISCORD.user,
+  "GET /discord/users/@me/guilds": [E2E_DISCORD.guild],
+};
 
 /**
  * What each answered request carried: its path and Authorization header, and for a POST its body as sent
@@ -45,6 +60,11 @@ async function payloadOf(req, raw) {
 const json = (res, body, status = 200) => {
   res.writeHead(status, { "content-type": "application/json" });
   res.end(JSON.stringify(body));
+};
+
+const html = (res, body) => {
+  res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+  res.end(body);
 };
 
 /** Each word of the text inside the prompt's <text> tags, backwards. */
@@ -73,6 +93,11 @@ async function answer(req, res) {
       choices: [{ finish_reason: "stop", message: { role: "assistant", content: text } }],
       usage: { prompt_tokens: 1, completion_tokens: 1 },
     });
+  }
+  const signIn = SIGN_IN[`${req.method} ${pathname}`];
+  if (signIn) {
+    record();
+    return typeof signIn === "string" ? html(res, signIn) : json(res, signIn);
   }
   if (req.method === "POST" && WEBHOOK.test(pathname)) {
     record({ raw: raw.toString("utf8"), body: await payloadOf(req, raw) });

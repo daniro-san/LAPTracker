@@ -24,8 +24,12 @@ export const INVITE_COOKIE = "__Host-lap_invite";
 export const CLAIM_COOKIE = "__Host-lap_invite_who";
 /** The invite and claim cookies last a day; the link itself works for 7 (INVITE_MS). */
 export const INVITE_COOKIE_MS = 24 * 60 * 60_000;
-/** `i.<id>.<secret>` from the owner's link, `r.<id>.<secret>` from an approved request's status. */
-const CREDENTIAL = /^([ir])\.(\d{1,9})\.([A-Za-z0-9_-]{43})$/;
+/**
+ * `i.<id>.<secret>` from the owner's link, `r.<id>.<secret>` from an approved request's status, and
+ * `c.<id>.<claim>` from a Discord sign-in through the link that finished in a browser without the link's
+ * cookie (issue 1063): the claim cookie's own secret, so it opens the invite only while that claim holds.
+ */
+const CREDENTIAL = /^([irc])\.(\d{1,9})\.([A-Za-z0-9_-]{43})$/;
 
 export interface CookieJar {
   get(name: string): { value: string } | undefined;
@@ -34,19 +38,23 @@ export interface CookieJar {
 export const inviteCookie = (credential: string) =>
   `${INVITE_COOKIE}=${credential}; ${cookieAttributes(INVITE_COOKIE_MS)}`;
 
+/** The invite an approved request's status secret opens, or null. */
+async function requestInvite(db: Db, id: number, raw: string): Promise<InviteRow | null> {
+  const request = await findRequest(db, id);
+  if (!request?.inviteId || request.decision !== "approved") return null;
+  if (!secretEquals(sha256(raw), request.statusHash)) return null;
+  return findInvite(db, request.inviteId);
+}
+
 /** The invite a credential opens, or null: unknown, wrong secret, or a request not approved. */
 export async function inviteFrom(db: Db, value: string | undefined): Promise<InviteRow | null> {
   const m = CREDENTIAL.exec(value ?? "");
   if (!m) return null;
   const [, kind, id, raw = ""] = m;
-  if (kind === "i") {
-    const row = await findInvite(db, Number(id));
-    return row && secretEquals(sha256(raw), row.tokenHash) ? row : null;
-  }
-  const request = await findRequest(db, Number(id));
-  if (!request?.inviteId || request.decision !== "approved") return null;
-  if (!secretEquals(sha256(raw), request.statusHash)) return null;
-  return findInvite(db, request.inviteId);
+  if (kind === "r") return requestInvite(db, Number(id), raw);
+  const row = await findInvite(db, Number(id));
+  const hash = kind === "i" ? row?.tokenHash : row?.claimHash;
+  return row && hash && secretEquals(sha256(raw), hash) ? row : null;
 }
 
 /**

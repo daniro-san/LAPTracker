@@ -98,6 +98,15 @@ export const FILLERS = [
   { unionId: 900505, tag: "GLW", name: "Glass Wolves" },
 ];
 
+/**
+ * Alliances we know with no workspace, one per project, for the invite flow (issue 1063): a new invite cancels
+ * the open one of its alliance, so the projects never share one. Not on the ranks board.
+ */
+export const INVITEES: Record<string, { unionId: number; tag: string; name: string }> = {
+  phone: { unionId: 900606, tag: "NWA", name: "New Arrivals" },
+  wide: { unionId: 900707, tag: "NWB", name: "New Beginnings" },
+};
+
 export const uidOf = (side: Side, k: number) => ALLIANCES[side].unionId * 10 + k;
 /** Lantern Keep's member who left during the last event, and the one who joined. */
 export const LEAVER = 10;

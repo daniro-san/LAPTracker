@@ -49,6 +49,8 @@ export const pt: WorkspaceDictionary = {
   "signin.e.discord": "O Discord não respondeu. Tente de novo em um minuto.",
   "signin.e.not_configured":
     "A entrada ainda não está configurada. O dono do site precisa concluir isso primeiro.",
+  "signin.e.browser":
+    "Sua entrada voltou por outro navegador, então não foi concluída. Toque em Entrar com o Discord para começar de novo aqui.",
   "noaccess.title": "Sem acesso",
   "noaccess.not_member":
     "Esta conta do Discord não está no servidor da aliança. Entre no servidor ou use a conta que você usa lá.",

@@ -126,30 +126,64 @@ export interface CallbackInput {
   origin: string;
 }
 
-/** The slug and the return path the state carries, once cookie and query agree; null otherwise. */
-function checkedState(
-  cookie: string | undefined,
-  given: string | null,
-): { slug: string; back: string | null } | null {
-  if (!cookie || !given || !secretEquals(given, cookie)) return null;
+/** D73: at the IP's limit the callback answers 429 before it reads the state. */
+export async function overLimit(db: Db, ip: string, now: Date): Promise<Step | null> {
+  // INVARIANT workspace.state-rate-limit: bad states share the PIN limits (5 per IP per 15 min).
+  const over = (await currentCount(db, `w:ip:${ip}`, IP_WINDOW_MS, now)) >= IP_LIMIT;
+  return over ? { kind: "refused", status: 429, code: "rate_limited" } : null;
+}
+
+/** D73: a state that does not hold is counted under the IP and refused. */
+export async function badState(db: Db, ip: string, now: Date): Promise<Step> {
+  const count = await recordFailure(db, `w:ip:${ip}`, IP_WINDOW_MS, now);
+  privateLog("w.state_bad", { count });
+  return { kind: "refused", status: 400, code: "bad_state" };
+}
+
+/**
+ * D73's state rule for the workspace's and the chooser's sign-in (D131): past the IP's limit, or a state that
+ * is not the cookie's (counted), is refused. A state with no cookie at all came back in another browser
+ * (issue 1063: a phone app's own browser hands Discord to its app, whose answer opens in the phone's
+ * browser) or after the cookie's 10 minutes: it guesses nothing, so it is not counted, and `retry`, the
+ * sign-in page, says so and starts again in this browser.
+ */
+export async function stateRefusal(
+  db: Db,
+  input: Pick<CallbackInput, "query" | "stateCookie" | "ip">,
+  now: Date,
+  retry: string,
+): Promise<Step | null> {
+  const limited = await overLimit(db, input.ip, now);
+  if (limited) return limited;
+  const given = input.query.get("state");
+  if (input.stateCookie && given && secretEquals(given, input.stateCookie)) return null;
+  if (!input.stateCookie && given) return fail(`${retry}?e=browser`, "browser");
+  return badState(db, input.ip, now);
+}
+
+/** The slug and the return path a state carries; null for a slug that cannot be one. */
+function stateParts(given: string): { slug: string; back: string | null } | null {
   const [slug = "", , packed] = given.split(".");
   if (!SLUG.test(slug)) return null;
   const back = packed ? returnPath(slug, Buffer.from(packed, "base64url").toString()) : null;
   return { slug, back };
 }
 
+/**
+ * The sign-in page to start again on: the state's workspace, or the chooser at /w. The slug is used here
+ * before the state is checked, only to name that page.
+ */
+function retryPage(given: string): string {
+  const slug = stateParts(given)?.slug;
+  return slug ? `/w/${slug}` : "/w";
+}
+
 export async function finishSignIn(db: Db, deps: SignInDeps, input: CallbackInput): Promise<Step> {
-  const ipKey = `w:ip:${input.ip}`;
-  // INVARIANT workspace.state-rate-limit: bad states share the PIN limits (5 per IP per 15 min).
-  if ((await currentCount(db, ipKey, IP_WINDOW_MS, deps.now)) >= IP_LIMIT) {
-    return { kind: "refused", status: 429, code: "rate_limited" };
-  }
-  const state = checkedState(input.stateCookie, input.query.get("state"));
-  if (!state) {
-    const count = await recordFailure(db, ipKey, IP_WINDOW_MS, deps.now);
-    privateLog("w.state_bad", { count });
-    return { kind: "refused", status: 400, code: "bad_state" };
-  }
+  const given = input.query.get("state") ?? "";
+  const refused = await stateRefusal(db, input, deps.now, retryPage(given));
+  if (refused) return refused;
+  const state = stateParts(given);
+  if (!state) return badState(db, input.ip, deps.now);
   const { slug } = state;
   const config = discordConfig(deps.env);
   if (!config) return fail(`/w/${slug}?e=not_configured`, "not_configured");

@@ -48,6 +48,8 @@ export const fr: WorkspaceDictionary = {
   "signin.e.discord": "Discord n’a pas répondu. Réessayez dans une minute.",
   "signin.e.not_configured":
     "La connexion n’est pas encore configurée. Le propriétaire du site doit d’abord la terminer.",
+  "signin.e.browser":
+    "Votre connexion est revenue dans un autre navigateur, elle n’a donc pas abouti. Appuyez sur « Se connecter avec Discord » pour recommencer ici.",
   "noaccess.title": "Pas d’accès",
   "noaccess.not_member":
     "Ce compte Discord n’est pas sur le serveur Discord de l’alliance. Rejoignez le serveur, ou connectez-vous avec le compte que vous y utilisez.",
