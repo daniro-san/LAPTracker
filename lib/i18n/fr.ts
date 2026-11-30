@@ -591,7 +591,7 @@ export const fr = {
   },
   kvkMud: {
     title: "Fighting in the mud",
-    lead: "À chaque relevé de 15 minutes du KvK où une alliance était in the mud, par alliance, les membres dont la ville se trouvait à moins de {d} cases du château ou d’une tourelle (in the mud), et les membres hors de cette zone qui ont gagné des Kills au relevé suivant (combat à l’extérieur). Un relevé de combat est un relevé où au moins un de ses membres était in the mud. Calcul à partir des relevés d’alliances suivies, le même pour chaque alliance. Un lieu peut être ancien ou revenir, et il n’indique pas où un kill a eu lieu. Ce n’est jamais un score.",
+    lead: "À chaque relevé de 15 minutes du KvK où une alliance était in the mud, par alliance, les membres dont la ville se trouvait dans le carré de la Cité royale autour du château, X et Y {lo}–{hi} (in the mud), et les membres hors de cette zone qui ont gagné des Kills au relevé suivant (combat à l’extérieur). Un relevé de combat est un relevé où au moins un de ses membres était in the mud. Calcul à partir des relevés d’alliances suivies, le même pour chaque alliance. Un lieu peut être ancien ou revenir, et il n’indique pas où un kill a eu lieu. Ce n’est jamais un score.",
     row: "{n} in the mud · {out} en combat à l’extérieur · relevés de combat {m}",
     rowUnknown: "{n} in the mud · combat à l’extérieur inconnu · relevés de combat {m}",
     noPlaces: "Aucune donnée de lieu pour ce KvK : ses relevés n’ont pas enregistré les lieux.",

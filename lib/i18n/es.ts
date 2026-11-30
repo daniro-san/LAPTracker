@@ -584,7 +584,7 @@ export const es = {
   },
   kvkMud: {
     title: "Fighting in the mud",
-    lead: "En cada lectura de 15 minutos del KvK en que alguna alianza estaba in the mud, por alianza: los Members con su ciudad a menos de {d} casillas del castillo o de una torreta (in the mud), y los Members con un lugar fuera de esa zona que sumaron Kills hasta la siguiente lectura (luchando fuera). Lecturas de combate: lecturas con al menos un Member in the mud. Se toma de las lecturas de alianzas del registro, lo mismo para cada alianza. Un lugar puede ser antiguo o repetirse, y no indica dónde ocurrió una muerte. Esto nunca es una puntuación.",
+    lead: "En cada lectura de 15 minutos del KvK en que alguna alianza estaba in the mud, por alianza: los Members con su ciudad dentro del cuadrado de la Ciudad Real alrededor del castillo, X e Y {lo}–{hi} (in the mud), y los Members con un lugar fuera de esa zona que sumaron Kills hasta la siguiente lectura (luchando fuera). Lecturas de combate: lecturas con al menos un Member in the mud. Se toma de las lecturas de alianzas del registro, lo mismo para cada alianza. Un lugar puede ser antiguo o repetirse, y no indica dónde ocurrió una muerte. Esto nunca es una puntuación.",
     row: "{n} in the mud · {out} luchando fuera · lecturas de combate {m}",
     rowUnknown: "{n} in the mud · luchando fuera: desconocido · lecturas de combate {m}",
     noPlaces: "No hay datos de lugares para este KvK: sus lecturas no guardaron lugares.",

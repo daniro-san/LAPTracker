@@ -583,7 +583,7 @@ export const pl = {
   },
   kvkMud: {
     title: "Fighting in the mud",
-    lead: "Przy każdym 15-minutowym odczycie KvK, w którym jakiś sojusz był w Fighting in the mud, dla każdego sojuszu osobno: członkowie, których miasto stało w odległości do {d} pól od zamku lub wieży (w Fighting in the mud), oraz członkowie z miejscem poza tym obszarem, którzy do następnego odczytu zdobyli Kills (walczą poza nim). Odczyty walki: odczyty, w których co najmniej jeden z jego członków był w Fighting in the mud. Z odczytów sojuszy trackera, tak samo dla każdego sojuszu. Miejsce może być stare albo się powtarzać i nie pokazuje, gdzie padł kill. To nigdy nie jest wynik.",
+    lead: "Przy każdym 15-minutowym odczycie KvK, w którym jakiś sojusz był w Fighting in the mud, dla każdego sojuszu osobno: członkowie, których miasto stało w kwadracie Miasta Królewskiego wokół zamku, X i Y {lo}–{hi} (w Fighting in the mud), oraz członkowie z miejscem poza tym obszarem, którzy do następnego odczytu zdobyli Kills (walczą poza nim). Odczyty walki: odczyty, w których co najmniej jeden z jego członków był w Fighting in the mud. Z odczytów sojuszy trackera, tak samo dla każdego sojuszu. Miejsce może być stare albo się powtarzać i nie pokazuje, gdzie padł kill. To nigdy nie jest wynik.",
     row: "{n} w Fighting in the mud · poza nim walczą: {out} · odczyty walki: {m}",
     rowUnknown: "{n} w Fighting in the mud · walka poza nim nieznana · odczyty walki: {m}",
     noPlaces: "Brak danych o miejscach dla tego KvK: jego odczyty nie zapisały miejsc.",

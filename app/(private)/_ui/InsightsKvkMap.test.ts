@@ -132,10 +132,10 @@ describe("the readout's lines", () => {
     const [repeated] = mudLines([start, reading("sample", "14:15", [10, 15])]);
     // 400 is 91 tiles from the nearest turret (491): 61 past the mud's 30.
     expect(repeated).toBe(
-      "Last known place: X 400, Y 400 · 61 tiles from the mud · same place as the last reading · No kills gained",
+      "Last known place: X 400, Y 400 · 50 tiles from the mud · same place as the last reading · No kills gained",
     );
     expect(mudLines([start, moved])[0]).toBe("Last known place: X 470, Y 470 · In the mud");
-    expect(mudLines([start])[0]).toBe("Last known place: X 400, Y 400 · 61 tiles from the mud");
+    expect(mudLines([start])[0]).toBe("Last known place: X 400, Y 400 · 50 tiles from the mud");
     expect(repeated).not.toMatch(/still|not mov|stay/i);
     // A member with no place has no such line.
     expect(mudLines([start])[1]).toBeUndefined();

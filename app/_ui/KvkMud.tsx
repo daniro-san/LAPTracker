@@ -3,7 +3,7 @@
 // nothing. One collapsible block per fight reading; alliances in the ledger's order, with no highlight, sort
 // or score (D75). No member, uid or place reaches this page. A reading opened counts as `public_view_changed`
 // `mud` (issue 1064, `data-view-control`).
-import { MUD_TILES } from "@/config/kvk-map";
+import { MUD } from "@/config/kvk-map";
 import { isKvkEvent } from "@/lib/calendar-time";
 import { getEnv } from "@/lib/env";
 import { isOn } from "@/lib/flags";
@@ -42,7 +42,7 @@ export async function KvkMud(props: {
         <p className="text-body-sm text-ink/70">{k.noPlaces}</p>
       ) : (
         <>
-          <p className="max-w-3xl text-body-sm text-ink/70">{fill(k.lead, { d: MUD_TILES })}</p>
+          <p className="max-w-3xl text-body-sm text-ink/70">{fill(k.lead, MUD)}</p>
           {data.readings.map((r) => (
             <details key={r.at.getTime()} className="mt-2 border-t border-rule">
               <summary

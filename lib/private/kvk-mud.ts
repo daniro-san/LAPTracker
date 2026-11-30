@@ -1,5 +1,5 @@
 // "Fighting in the mud" (issue 1005 phase 1, D163 amendment 2026-11-29): at each 15-minute reading of a
-// KvK event (12:00–16:00 ST), whether a member's city stood within MUD_TILES of a castle-zone point, on any server (an
+// KvK event (12:00–16:00 ST), whether a member's city stood inside the mud's square (MUD), on any server (an
 // opponent's castle is an attack, our own a defence). The source is the history[] rows of our own members'
 // player reads (D132), each with its own observed_at: no new upstream call. Officers only, behind
 // requireWorkspace, for the workspace's own alliance. x and y are read here and never leave this module: the

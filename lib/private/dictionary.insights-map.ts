@@ -7,7 +7,7 @@ export const insightsMapEn = {
   "insights.map.head": "KvK map: last known places",
   "insights.map.mud.head": "Fighting in the mud: places from tracker history",
   "insights.map.mud.note":
-    "At this fight reading: each member’s last known place from their tracker history, observed {first}–{last} ST. Places can repeat. They do not show where a kill happened or whether the member fought. The square is the mud: within {d} tiles of the castle or a turret.",
+    "At this fight reading: each member’s last known place from their tracker history, observed {first}–{last} ST. Places can repeat. They do not show where a kill happened or whether the member fought. The square is the mud: the Royal City’s square around the castle, X and Y {lo}–{hi}.",
   "insights.map.mud.home": "Home server",
   "insights.map.mud.server": "Server {sid}",
   "insights.map.mud.unknown": "Server not known",
@@ -165,7 +165,7 @@ export const insightsMapPt: MapWords = {
   "insights.map.head": "Mapa da KvK: últimos lugares conhecidos",
   "insights.map.mud.head": "Fighting in the mud: lugares do histórico do tracker",
   "insights.map.mud.note":
-    "Nesta leitura de luta: o último lugar conhecido de cada membro no histórico do tracker, observado {first}–{last} ST. Lugares podem se repetir. Não mostram onde um kill aconteceu nem se o membro lutou. O quadrado é Fighting in the mud: até {d} casas do castelo ou de uma torre.",
+    "Nesta leitura de luta: o último lugar conhecido de cada membro no histórico do tracker, observado {first}–{last} ST. Lugares podem se repetir. Não mostram onde um kill aconteceu nem se o membro lutou. O quadrado é Fighting in the mud: o quadrado da Cidade Real em volta do castelo, X e Y {lo}–{hi}.",
   "insights.map.mud.home": "Servidor de casa",
   "insights.map.mud.server": "Servidor {sid}",
   "insights.map.mud.unknown": "Servidor desconhecido",
@@ -322,7 +322,7 @@ export const insightsMapFr: MapWords = {
   "insights.map.head": "Carte de la KvK : derniers lieux connus",
   "insights.map.mud.head": "Fighting in the mud : lieux de l’historique du tracker",
   "insights.map.mud.note":
-    "À ce relevé de combat : le dernier lieu connu de chaque membre dans l’historique du tracker, observé {first}–{last} ST. Les lieux peuvent se répéter. Ils ne montrent ni où un Kill a eu lieu ni si le membre a combattu. Le carré est Fighting in the mud : à {d} cases au plus du château ou d’une tourelle.",
+    "À ce relevé de combat : le dernier lieu connu de chaque membre dans l’historique du tracker, observé {first}–{last} ST. Les lieux peuvent se répéter. Ils ne montrent ni où un Kill a eu lieu ni si le membre a combattu. Le carré est Fighting in the mud : le carré de la Cité royale autour du château, X et Y {lo}–{hi}.",
   "insights.map.mud.home": "Serveur d’origine",
   "insights.map.mud.server": "Serveur {sid}",
   "insights.map.mud.unknown": "Serveur inconnu",

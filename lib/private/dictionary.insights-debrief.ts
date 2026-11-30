@@ -34,7 +34,7 @@ export const insightsDebriefEn = {
     "No reading of the alliance at {time}, so the kills are not split by time.",
   "debrief.mud.head": "Fighting in the mud",
   "debrief.mud.lead":
-    "At each 15-minute reading of the KvK event, {from}–{to} ST: members whose city stood within {d} tiles of the castle or a turret, on any server, attacking or defending. Only fight readings count: a fight reading is one where at least one of us was in the mud. A member who has already left while others are still in the mud shows as not in the mud there. From each member’s tracker history. It shows where a city stood, not what anyone fought. Not seen never counts against anyone, and this is never a score.",
+    "At each 15-minute reading of the KvK event, {from}–{to} ST: members whose city stood inside the Royal City’s square around the castle (X and Y {lo}–{hi}), on any server, attacking or defending. Only fight readings count: a fight reading is one where at least one of us was in the mud. A member who has already left while others are still in the mud shows as not in the mud there. From each member’s tracker history. It shows where a city stood, not what anyone fought. Not seen never counts against anyone, and this is never a score.",
   "debrief.mud.row": "{n} in the mud · {seen} with data",
   "debrief.mud.at": "{time} ST",
   "debrief.mud.none": "No tracker history covers this KvK’s war, so there is no data.",
@@ -102,7 +102,7 @@ export const insightsDebriefPt: DebriefWords = {
     "Nenhuma leitura da aliança às {time}, então os kills não são divididos por horário.",
   "debrief.mud.head": "Fighting in the mud",
   "debrief.mud.lead":
-    "Em cada leitura de 15 minutos do evento da KvK, {from}–{to} ST: membros cuja cidade estava a até {d} casas do castelo ou de uma torre, em qualquer servidor, atacando ou defendendo. Só as leituras de luta contam: uma leitura de luta é aquela em que pelo menos um dos nossos aparece em Fighting in the mud. Um membro que já saiu enquanto outros ainda estão lá aparece como fora nessa leitura. Vem do histórico de cada membro no tracker. Mostra onde a cidade estava, não contra o que alguém lutou. Não visto nunca conta contra ninguém, e isto nunca é uma pontuação.",
+    "Em cada leitura de 15 minutos do evento da KvK, {from}–{to} ST: membros cuja cidade estava dentro do quadrado da Cidade Real em volta do castelo (X e Y {lo}–{hi}), em qualquer servidor, atacando ou defendendo. Só as leituras de luta contam: uma leitura de luta é aquela em que pelo menos um dos nossos aparece em Fighting in the mud. Um membro que já saiu enquanto outros ainda estão lá aparece como fora nessa leitura. Vem do histórico de cada membro no tracker. Mostra onde a cidade estava, não contra o que alguém lutou. Não visto nunca conta contra ninguém, e isto nunca é uma pontuação.",
   "debrief.mud.row": "{n} em Fighting in the mud · {seen} com dados",
   "debrief.mud.at": "{time} ST",
   "debrief.mud.none": "Nenhum histórico do tracker cobre a guerra desta KvK, então não há dados.",
@@ -171,7 +171,7 @@ export const insightsDebriefFr: DebriefWords = {
     "Aucun relevé de l’alliance à {time}, donc les Kills ne sont pas répartis par heure.",
   "debrief.mud.head": "Fighting in the mud",
   "debrief.mud.lead":
-    "À chaque relevé de 15 minutes de l’événement KvK, {from}–{to} ST : les membres dont la ville se trouvait à {d} cases au plus du château ou d’une tourelle, sur n’importe quel serveur, en attaque ou en défense. Seuls les relevés de combat comptent : un relevé de combat est un relevé où au moins l’un des nôtres était en Fighting in the mud. Un membre déjà parti alors que d’autres y sont encore apparaît comme absent de la zone à ce relevé. D’après l’historique de chaque membre dans le tracker. Cela montre où se trouvait une ville, pas contre quoi quelqu’un s’est battu. Non vu ne compte jamais contre personne, et ce n’est jamais un score.",
+    "À chaque relevé de 15 minutes de l’événement KvK, {from}–{to} ST : les membres dont la ville se trouvait dans le carré de la Cité royale autour du château (X et Y {lo}–{hi}), sur n’importe quel serveur, en attaque ou en défense. Seuls les relevés de combat comptent : un relevé de combat est un relevé où au moins l’un des nôtres était en Fighting in the mud. Un membre déjà parti alors que d’autres y sont encore apparaît comme absent de la zone à ce relevé. D’après l’historique de chaque membre dans le tracker. Cela montre où se trouvait une ville, pas contre quoi quelqu’un s’est battu. Non vu ne compte jamais contre personne, et ce n’est jamais un score.",
   "debrief.mud.row": "{n} en Fighting in the mud · {seen} avec données",
   "debrief.mud.at": "{time} ST",
   "debrief.mud.none":

@@ -11,7 +11,7 @@
 // came and the mud each count as `ws_debrief_viewed` when they come on screen (issue 1064).
 import type { ReactNode } from "react";
 
-import { MUD_TILES } from "@/config/kvk-map";
+import { MUD } from "@/config/kvk-map";
 import { PageHead } from "@/lib/brand/components/layout/PageHead";
 import { getEnv } from "@/lib/env";
 import { isOn } from "@/lib/flags";
@@ -122,9 +122,7 @@ function Mud({ d, t }: Props) {
   return (
     <Card id="debrief-mud" title={t["debrief.mud.head"]} based={[]}>
       <Seen target="debrief-mud" event="ws_debrief_viewed" properties={{ card: "mud" }} />
-      <Line>
-        {fill(t["debrief.mud.lead"], { from: clock(m.from), to: clock(m.to), d: MUD_TILES })}
-      </Line>
+      <Line>{fill(t["debrief.mud.lead"], { from: clock(m.from), to: clock(m.to), ...MUD })}</Line>
       <Line>{t["debrief.mud.fighting.lead"]}</Line>
       {any && m.fights === 0 && <Line>{t["debrief.mud.nofight"]}</Line>}
       {any ? (

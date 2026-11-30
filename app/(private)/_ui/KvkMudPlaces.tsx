@@ -2,7 +2,7 @@
 // last known places from their tracker history in that reading's 15 minutes, one plot per server (home first),
 // with the mud drawn. Places are not coloured, named, sorted or scored; the counts are words beside each plot
 // (D68). The note that a place is not where a kill happened stays beside them. ph-no-capture.
-import { CASTLE, CASTLE_ZONE, MUD_TILES } from "@/config/kvk-map";
+import { CASTLE, MUD } from "@/config/kvk-map";
 import { getEnv } from "@/lib/env";
 import type { WorkspaceDictionary } from "@/lib/private/dictionary";
 import type { MudPlaces, MudServer } from "@/lib/private/kvk-mud";
@@ -11,13 +11,8 @@ import { fill } from "@/lib/words";
 
 import { CastleGround, Footprint } from "./KvkMapArt";
 
-/** The mud's square on the grid: every castle-zone point's reach. */
-const ZONE = {
-  x1: Math.min(...CASTLE_ZONE.map((c) => c.x)) - MUD_TILES,
-  x2: Math.max(...CASTLE_ZONE.map((c) => c.x)) + MUD_TILES,
-  y1: Math.min(...CASTLE_ZONE.map((c) => c.y)) - MUD_TILES,
-  y2: Math.max(...CASTLE_ZONE.map((c) => c.y)) + MUD_TILES,
-};
+/** The mud's square on the grid, to the outer edges of its first and last tiles. */
+const ZONE = { x1: MUD.lo - 0.5, x2: MUD.hi + 0.5, y1: MUD.lo - 0.5, y2: MUD.hi + 0.5 };
 
 /** `trueScale` (the `kvk-map-a2` flag) draws each place, the castle and its turrets at their footprint in
  * tiles, as the KvK map at true scale; off, dots and a ring. */
@@ -98,7 +93,7 @@ export function KvkMudPlaces({
         {fill(t["insights.map.mud.note"], {
           first: clock(mud.first),
           last: clock(mud.last),
-          d: MUD_TILES,
+          ...MUD,
         })}
       </p>
       <div className="grid gap-3 sm:grid-cols-2">
