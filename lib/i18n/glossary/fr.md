@@ -88,6 +88,7 @@ Words already used in `lib/i18n/fr.ts`. Reuse them so the pages stay consistent;
 | Day by day | Jour par jour | `history.playerTitle` — the player page's history section title |
 | Joins & leaves | Arrivées et départs | `alliancePage.movesTab` — the alliance page's tab; the filters reuse `Arrivés` / `Partis` (`members.joined`, `members.left`) |
 | Alliance page | Page de l’alliance | `alliancePage.alliancePage` — the public alliance page's link; `alliancePage.inEvent` reads `Dans {event}` |
+| fighting outside · fight readings | combat à l’extérieur · relevés de combat | `kvkMud.*` — a member with a place outside the mud who gained Kills by the next reading; a reading with a member in the mud. `in the mud` stays English (the game's term family) |
 | Pace | rythme | `race.*` — an alliance's middle weekly change in might, carried forward as a place at a week ahead; arithmetic only, never a forecast |
 
 - Might, Kills, Members and Level: the word in "Game terms (from the game)" below, also inside labels (`± Might`); English where that section has none. Never coin one (D52).

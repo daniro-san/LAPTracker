@@ -510,6 +510,7 @@ Words already used in `lib/i18n/it.ts`. Reuse them so the pages stay consistent;
 | So far (event with no End yet)        | finora · ultima lettura               | `ledger.soFar*`, `killsRange.ahead`, `members.joinedSoFar`, `members.leftSoFar`, `members.latestUnknown` — the latest reading stands in for End while the event runs                       |
 | Tech donated                          | Tecnologia donata                     | `alliancePage.tech`, `alliancePage.read` — the tech a member donated that day                                                                                                              |
 | Covers (alliances in a ranking)       | copre                                 | `ledger.coverage*` — how many of the event's alliances a ranking covers; "Copre {n} delle {total} alleanze"                                                                                |
+| Fight readings                        | letture di combattimento              | `kvkMud.row`, `kvkMud.lead` — KvK readings with a member in the mud; "combattono fuori" is fighting outside                                                                                |
 
 - Might, Kills, Members and Level: the word in "Game terms (from the game)" below, also inside labels (`± Might`); English where that section has none. Never coin one (D52).
 - Counts read `Label: {n}` so no plural forms are needed.

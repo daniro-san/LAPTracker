@@ -530,6 +530,13 @@ export const zhCN = {
     noChange: "无变化：某次读取已过期或缺失",
     changeHelp: "Kills 计入每一次击杀，不论目标是谁。只计开始和结束时都在联盟中的 Members。",
   },
+  kvkMud: {
+    title: "Fighting in the mud",
+    lead: "每次 KvK 的 15 分钟读取中，只要有联盟处于 in the mud，就按联盟列出：城市位于城堡或箭塔 {d} 格内（in the mud）的成员，以及位置在此之外、并在下一次读取前获得 Kills 的成员（在外作战）。战斗读取：至少有一名成员 in the mud 的读取。数据取自追踪器的联盟读数，每个联盟算法相同。位置可能是旧的或重复的，也不显示击杀发生在哪里。这从来不是评分。",
+    row: "{n} in the mud · {out} 在外作战 · 战斗读取 {m}",
+    rowUnknown: "{n} in the mud · 在外作战未知 · 战斗读取 {m}",
+    noPlaces: "这场 KvK 没有位置数据：读取时没有保存位置。",
+  },
   members: {
     search: "成员名",
     sort: "排序",

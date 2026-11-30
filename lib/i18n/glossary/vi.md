@@ -53,6 +53,8 @@ Words already used in `lib/i18n/vi.ts`. Reuse them so the pages stay consistent;
 | Event window              | cửa sổ sự kiện                  | `killsRange.windows`, `killsRange.gap` — an event's time span between its start and end, a range can cross several                                                                 |
 | Pace                      | nhịp                            | `race.lead`, `race.line`, `race.none` — the middle of an alliance's last weekly changes in might                                                                                   |
 | Pre-KvK (from Start)      | Trước KvK (từ Bắt đầu)          | `killsRange.preKvk` — a KvK's whole event from Start to End, the leaders' fights before the KvK opens included; `killsRange.kvk` keeps KvK                                         |
+| fight reading             | lần đọc giao tranh              | `kvkMud.lead`, `kvkMud.row` — a KvK reading with at least one member in the mud                                                                                                    |
+| fighting outside          | đánh ngoài                      | `kvkMud.lead`, `kvkMud.row` — a member outside the castle or turret area whose kills rose by the next reading                                                                      |
 | so far / latest reading   | đến nay / lần đọc mới nhất      | `ledger.soFar*`, `killsRange.ahead`, `members.joinedSoFar`, `members.leftSoFar`, `members.latestUnknown` — a running event, before its End; its figures read to the latest reading |
 
 - Might, Kills, Members and Level: the word in "Game terms (from the game)" below, also inside labels (`± Might`); English where that section has none. Never coin one (D52).
