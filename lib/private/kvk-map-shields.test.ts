@@ -69,7 +69,7 @@ describe("a reading's time", () => {
       ["end", at("13:10")],
     ]);
     const steps = await kvkTimeline(db, access(), LATER, CFG, await timeline(id, 1));
-    expect(Array.isArray(steps) && steps.map((s) => s.readAt)).toEqual([
+    expect(typeof steps === "object" && steps?.steps.map((s) => s.readAt)).toEqual([
       at("10:00"),
       at("13:45"),
       at("13:10"),
