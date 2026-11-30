@@ -67,6 +67,8 @@ Example `ru`; the same for any tag.
 6. Extend the AI prompts' prose (Deviations) and, if wanted, `lib/app-commands.ts`'s Discord localizations.
 7. `pnpm check`, then screenshots at 360 px.
 
+Note 2026-11-30 (PR 2, Russian): step 3 also needs `board.lang.<tag>`, `followup.lang.<tag>` and `roll.prep.lang.<tag>` in every language (tsc names them once the dictionary is complete), and What's new now falls back to English, so `lib/patch-notes.ts` needs nothing.
+
 ## Docs corrected (Docs stay true)
 
 - `docs/ARCHITECTURE.md`: the `lib/ai` rule and the `lib/private` fence's exceptions.

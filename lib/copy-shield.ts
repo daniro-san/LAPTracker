@@ -71,4 +71,18 @@ export const SHIELD_POST: Record<DeskLanguage, ShieldPostWords> = {
     fri: "Vérification du soir",
     sat: "Vérification du matin",
   },
+  ru: {
+    title: "**Проверка Raid Shield**",
+    read: "{day} {time} ST: щит виден у {n} из {total}",
+    night: "{day} {time} ST: щит пока виден на {n} из {total} карт; карты обновятся после сброса",
+    unread: "не прочитано: {n}",
+    notSeenMorning: "Утром щит не виден: {names}",
+    away: "в отъезде, не в списке: {n}",
+    awayOne: "в отъезде, не в списке: {n}",
+    hint: "Трекер видит щиты при сканировании карты: щит, включённый позже, может ещё не отображаться.",
+    more: "и ещё {n}",
+    link: "[Подготовка к рейду ↗](<{url}>)",
+    fri: "Ночная проверка",
+    sat: "Утренняя проверка",
+  },
 };

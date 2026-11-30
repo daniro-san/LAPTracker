@@ -87,6 +87,23 @@ const WORDS: Record<
     others: "Merci aussi à",
     colon: " : ",
   },
+  ru: {
+    open: {
+      this: "Спасибо всем за эту неделю.",
+      last: "Спасибо всем за прошлую неделю.",
+    },
+    close: "Спасибо, что играете с нами.",
+    reason: {
+      ad: "Завершили AD Tech",
+      squad: "Усилили основной отряд",
+      steady: "Стабильно выполняли ежедневные задания и пожертвования",
+      help: "Помогали альянсу каждый день",
+      quests: "Выполняли ежедневные задания каждый день",
+    },
+    and: " и ",
+    others: "Спасибо также",
+    colon: ": ",
+  },
 };
 
 /** "Finished AD Tech and grew their main squad": the reasons joined, only the first one capitalised. */

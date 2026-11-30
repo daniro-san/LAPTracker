@@ -687,7 +687,7 @@ test.describe("no answer carries a private roster field", () => {
     test(`the scan allows ${side}'s last online, with its weekday, on ${side}'s KvK map only`, () => {
       const leak = ["last_online_at (as printed)"];
       const said = (day: string) => `["Last seen in game","${day}., 10:00 ST"]`;
-      for (const [n, locale] of ["en-US", "pt-BR", "fr-FR"].entries()) {
+      for (const [n, locale] of ["en-US", "pt-BR", "fr-FR", "ru-RU"].entries()) {
         const [own, theirs] = [LAST_ONLINE[side][n], LAST_ONLINE[rival][n]] as [string, string];
         const printed = new Intl.DateTimeFormat(locale, {
           weekday: "short",

@@ -32,8 +32,8 @@ export function whatsNew(
   return allowed(ws).map(({ version, date, note }) => ({
     version,
     date,
-    title: note.title[language],
-    text: note.text[language],
+    title: note.title[language] ?? note.title.en,
+    text: note.text[language] ?? note.text.en,
   }));
 }
 

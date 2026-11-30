@@ -7,8 +7,11 @@
 import type { DeskLanguage } from "./desk-languages";
 import type { Feature } from "./workspace-features";
 
-/** Officer copy in every desk language (lib/desk-languages.ts). */
-export type DeskWords = Record<DeskLanguage, string>;
+/**
+ * Officer copy in the desk languages (lib/desk-languages.ts): English always; a language without its own
+ * text reads English on What's new (issue 1045: Russian joined after most notes were written).
+ */
+export type DeskWords = { en: string } & Partial<Record<DeskLanguage, string>>;
 
 /** One change as officers see it on What's new. */
 export interface OfficerNote {

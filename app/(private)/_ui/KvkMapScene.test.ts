@@ -320,7 +320,7 @@ describe("a member's sheet on its own", () => {
       // The tracker's time says it in its own row too.
       const row = scene.dots[1]?.facts.find(([label]) => label === copy["insights.map.sheet.read"]);
       const end = { en: "(not the time of the place)", "pt-BR": "(não é a hora do lugar)" };
-      const text = { ...end, fr: "(pas l’heure du lieu)" };
+      const text = { ...end, fr: "(pas l’heure du lieu)", ru: "(не время места)" };
       expect(row?.[1].endsWith(text[language])).toBe(true);
     }
   });

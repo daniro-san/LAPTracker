@@ -21,8 +21,8 @@ export const HEADING = perDeskLanguage(
 );
 
 /**
- * Short words that only one of the three languages uses. Words two of them share are left out ("que",
- * "mais" and "nos" are French too).
+ * Short words that only one of the languages uses. Words two of them share are left out ("que", "mais" and
+ * "nos" are French too); the Russian ones are not Ukrainian words either ("мы", not "ми").
  */
 const MARKERS: Record<WritingLanguage, ReadonlySet<string>> = {
   en: new Set(
@@ -40,12 +40,19 @@ const MARKERS: Record<WritingLanguage, ReadonlySet<string>> = {
       " ",
     ),
   ),
+  ru: new Set(
+    "и что это мы вы все всем завтра сегодня спасибо пожалуйста как привет ребята нужно будет или они".split(
+      " ",
+    ),
+  ),
 };
 /** Letters only one of the languages writes. */
 const LETTERS: Record<WritingLanguage, RegExp> = {
   en: /(?!)/u,
   "pt-BR": /[ãõ]/u,
   fr: /[èùœë]/u,
+  // Cyrillic letters Ukrainian does not write.
+  ru: /[ыэъё]/u,
 };
 
 /**
@@ -129,7 +136,7 @@ export interface Picker {
 }
 
 /** Each language's one letter in a component's custom_id. */
-const CODE: Record<WritingLanguage, string> = { en: "e", "pt-BR": "p", fr: "f" };
+const CODE: Record<WritingLanguage, string> = { en: "e", "pt-BR": "p", fr: "f", ru: "r" };
 const byCode = (c: string) => WRITING_LANGUAGES.find((l) => CODE[l] === c);
 /** The letters as a regex class body: "epf". */
 const CODES = WRITING_LANGUAGES.map((l) => CODE[l]).join("");

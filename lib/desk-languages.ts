@@ -3,7 +3,7 @@
 // the source; each other language is a full copy of the desk dictionary (lib/private/dictionary*.ts).
 // It imports nothing, so lib/ai, lib/analytics and the schema read it as well as lib/private.
 // Adding a language: docs/handoff/chore-1045-desk-languages.md, "How to add a desk language".
-export const DESK_LANGUAGES = ["en", "pt-BR", "fr"] as const;
+export const DESK_LANGUAGES = ["en", "pt-BR", "fr", "ru"] as const;
 export type DeskLanguage = (typeof DESK_LANGUAGES)[number];
 
 /**
@@ -22,6 +22,7 @@ export const DESK_LANGUAGE_NAMES: Readonly<
     english: "Brazilian Portuguese (pt-BR)",
   },
   fr: { short: "FR", name: "Français", flag: "🇫🇷", english: "French" },
+  ru: { short: "RU", name: "Русский", flag: "🇷🇺", english: "Russian" },
 };
 
 /** Whether a value (a cookie, a saved setting, a request field) is one of the desk's languages. */

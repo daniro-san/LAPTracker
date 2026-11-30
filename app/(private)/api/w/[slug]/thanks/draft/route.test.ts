@@ -73,7 +73,7 @@ describe("POST /api/w/[slug]/thanks/draft and the alliance's switches (D126)", (
     const off = await draft();
     expect([off.status, await off.json()]).toEqual([403, { code: "turned_off" }]);
 
-    // Three languages do not fit a cap of 2: nothing is asked or counted.
+    // Four languages do not fit a cap of 2: nothing is asked or counted.
     await db.update(workspaceFeatures).set({ switches: {}, caps: { ai: 2 } });
     const capped = await draft();
     expect([capped.status, await capped.json()]).toEqual([429, { code: "cap_reached" }]);
@@ -82,11 +82,16 @@ describe("POST /api/w/[slug]/thanks/draft and the alliance's switches (D126)", (
 
     await db.update(workspaceFeatures).set({ caps: {} });
     expect((await draft()).status).toBe(429);
-    // Each of the three languages was asked once.
+    // Each of the four languages was asked once.
     const languages = asked.map((user) => /^Write .* in (.+)\.\n/.exec(user)?.[1]);
-    expect(languages.sort()).toEqual(["Brazilian Portuguese (pt-BR)", "English", "French"]);
-    // English and Portuguese answered and stay counted; French failed and was given back.
-    expect(await used()).toEqual([2]);
+    expect(languages.sort()).toEqual([
+      "Brazilian Portuguese (pt-BR)",
+      "English",
+      "French",
+      "Russian",
+    ]);
+    // English, Portuguese and Russian answered and stay counted; French failed and was given back.
+    expect(await used()).toEqual([3]);
   });
 
   it("answers the template without the officer's words, asking no model and counting nothing (issue 772)", async () => {

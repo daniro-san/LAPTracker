@@ -120,6 +120,7 @@ describe("the notice draft", () => {
       "written",
       "stale",
       "draft",
+      "empty",
     ]);
     expect([draftKind(d, "fr"), draftKind(d, "en")]).toEqual(["translate", null]);
     const accepted = accept(d, "fr");
@@ -142,6 +143,7 @@ describe("the notice draft", () => {
     expect(NOTICE_LANGUAGES.map((l) => tabState(d, l, states))).toEqual([
       "reviewed",
       "translated",
+      "empty",
       "empty",
     ]);
     const typed = { ...d, values: { ...d.values, "pt-BR": "Candidate-se já." } };

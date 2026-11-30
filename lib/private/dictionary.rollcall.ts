@@ -155,7 +155,7 @@ export const rollEn = {
   "roll.filter.week": "Active",
   "roll.filter.archived": "Archived",
   "roll.archived.none": "No archived roll calls. Archive one from its page when it is done.",
-  "roll.archived.week.one": "1 archived roll call this week ›",
+  "roll.archived.week.one": "{n} archived roll call this week ›",
   "roll.archived.week.other": "{n} archived roll calls this week ›",
   "roll.grid.aria": "Which members",
   "roll.grid.todo": "To mark",

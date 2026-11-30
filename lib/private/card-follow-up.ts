@@ -4,6 +4,7 @@
 // first (D75): "no follow-up note yet" only for a member on the list; a member off it with nothing noted
 // gets no line. The workspace's own records and its own alliance's reads only (D71).
 import type { Db } from "../db";
+import { DESK_LANGUAGES } from "../desk-languages";
 import { gameLanguages } from "../repo/player-reads";
 import type { RosterRead } from "../repo/workspace-rosters";
 import { fill } from "../words";
@@ -23,9 +24,7 @@ export const MESSAGE_KEYS = [
   "followup.message",
   "followup.messageHelp",
   "followup.messageLang",
-  "followup.lang.en",
-  "followup.lang.pt-BR",
-  "followup.lang.fr",
+  ...DESK_LANGUAGES.map((l) => `followup.lang.${l}` as const),
   "followup.copyGame",
   "followup.copyDiscord",
   "followup.copied",
