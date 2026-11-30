@@ -110,25 +110,6 @@ function readSlices(rows: readonly ProgressRow[]) {
   return slices;
 }
 
-/** For a window, the alliances' figures at each Before and After between windows before it (D160). */
-function betweenSlices(rows: readonly ProgressRow[]) {
-  const ids = rows.map((r) => ({
-    id: r.snapshotId,
-    phase: r.phase,
-    window: r.window ?? 1,
-    between: isBetween(r),
-  }));
-  const figures = (id: number | null) =>
-    new Map(
-      rows.flatMap((r) =>
-        r.snapshotId === id && r.unionId !== null
-          ? [[r.unionId, { ...r, isFresh: r.isFresh === true }] as const]
-          : [],
-      ),
-    );
-  return (window: number) => betweenPairs(ids, 1, window).flat().map(figures);
-}
-
 /** The Start (undefined when it has no usable alliance) and the samples in time order: the readings every
  * per-slot figure is taken from (`serverPulse`, and the cross-event views of D86). For the change since
  * Start (`standings`): `readings`, the samples and each finished After between windows, after its window's
@@ -146,13 +127,9 @@ export function readingsOf(rows: readonly ProgressRow[]): {
   const slices = readSlices(rows);
   const phaseOf = new Map(rows.filter((r) => !isBetween(r)).map((r) => [r.snapshotId, r.phase]));
   const start = [...slices].find(([id]) => phaseOf.get(id) === "before")?.[1];
-  const betweenAt = betweenSlices(rows);
   const samples = [...slices]
     .filter(([id]) => phaseOf.get(id) === "sample")
-    .map(([id, slice]) => {
-      const between = betweenAt(rows.find((r) => r.snapshotId === id)?.window ?? 1);
-      return between.length > 0 ? { ...slice, between } : slice;
-    })
+    .map(([, slice]) => slice)
     .sort((a, b) => a.at.getTime() - b.at.getTime());
   const inner = new Map(rows.filter(isBetween).map((r) => [r.snapshotId, r]));
   const ids = [...inner.values()].map((r) => ({

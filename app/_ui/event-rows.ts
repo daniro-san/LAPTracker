@@ -211,8 +211,6 @@ export function nextUpdateAt(
   return [scheduled.beforeAt, scheduled.afterAt].find((at) => at > now) ?? null;
 }
 
-/** One row per alliance seen in either snapshot, by ledger rank by might (#1 first, unranked last).
- * `between`: the event detail's rows between windows (D160); none for a one-window event. */
 /** D173 (`D173_FIGURES_ON`): the kills change is the alliance's gain; `gains` undefined keeps today's. */
 const killsOf = (
   metrics: StatMetric[],
@@ -222,6 +220,9 @@ const killsOf = (
 ) =>
   gains === undefined ? metrics : withKillsGain(metrics, copy.ledger.kills, gainOf(gains, unionId));
 
+/** One row per alliance seen in either snapshot, by ledger rank by might (#1 first, unranked last).
+ * `between`: the event detail's rows between windows (D160); none for a one-window event.
+ * `gains`: D173's result (`loadEventGains`); undefined keeps today's kills change. */
 export function comparisonRows(
   snapshots: Snap[],
   changes: Map<number, RosterChange>,

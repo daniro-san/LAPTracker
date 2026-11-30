@@ -1,5 +1,6 @@
 // The only database reader of kills gained in an event (D173, issue 929). The pages read it only through
-// app/_ui/event-gains.ts, and only while `D173_FIGURES_ON` (lib/kills-switch.ts) is on.
+// app/_ui/event-gains.ts, and the End's Discord message and picture through lib/run-notify.ts, only while
+// `D173_FIGURES_ON` (lib/kills-switch.ts) is on.
 // Each answer comes from one read-only repeatable-read transaction, so all of its rows are of one state.
 // lib/kills.ts decides every status, figure, place and order; SQL only picks rows and, in `killsTotals`, adds
 // the members whose values have nothing unusual. Fields served: uid, public name, the alliance's id, tag, name
