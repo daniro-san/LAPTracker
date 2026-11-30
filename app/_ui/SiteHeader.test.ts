@@ -79,4 +79,21 @@ describe("SiteHeader", () => {
     );
     expect(html).not.toContain("/events/fight-clock");
   });
+
+  it("marks Events for an event page even when it is the home event, and Ledger only where the route says so (issue 1065)", () => {
+    const render = (extra: { section: "ledger" } | object = {}) =>
+      renderToStaticMarkup(
+        createElement(SiteHeader, {
+          events: [{ id: 3, name: "KvK 12-11", manual: false, eventAtUtc: at }],
+          currentId: 3,
+          homeId: 3,
+          ...extra,
+          clock,
+          copy: en,
+        }),
+      );
+    const nav = (html: string) => html.slice(html.indexOf(`aria-label="${en.site.nav}"`));
+    expect(nav(render())).toMatch(/<a aria-current="page"[^>]*href="\/events"/);
+    expect(nav(render({ section: "ledger" }))).toMatch(/<a aria-current="page"[^>]*href="\/"/);
+  });
 });

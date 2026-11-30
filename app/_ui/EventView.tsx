@@ -21,6 +21,7 @@ import type { getEventPage } from "@/lib/queries/event-page";
 import { nextEvent } from "@/lib/schedule";
 import { fill } from "@/lib/words";
 
+import { Breadcrumbs } from "./Breadcrumbs";
 import { BalanceLink, CompareLink } from "./ComparePicker";
 import { endShown } from "./end-time";
 import { loadEventGains } from "./event-gains";
@@ -34,7 +35,7 @@ import {
   withSoFar,
   type ComparisonRow,
 } from "./event-rows";
-import { eventTitle, ManualMark } from "./EventLabel";
+import { eventCrumbs, eventTitle, ManualMark } from "./EventLabel";
 import { ExactToggle } from "./ExactToggle";
 import { type Clock } from "./format";
 import { KeepPlace, LivePlaces } from "./KeepPlace";
@@ -315,6 +316,8 @@ export async function EventView({ events, homeId, drill, belowMovers, ...page }:
     loadProgress(detail, now),
     loadEventGains(detail.id),
   ]);
+  // `/` is the Ledger tab; `/events/[id]` is an event opened from Events and has the breadcrumb (issue 1065).
+  const section = drill.path === "/" ? "ledger" : "events";
   const soFar = soFarView(progress);
   const newest = soFar?.at ?? null;
   const rows = rowsOf(page, soFar, clock, copy, gains);
@@ -332,9 +335,10 @@ export async function EventView({ events, homeId, drill, belowMovers, ...page }:
   const hasMovers = moverScopes.some((s) => Object.values(s.lists).some((l) => l && l.length > 0));
   return (
     <>
-      <SiteHeader events={events} currentId={detail.id} homeId={homeId} clock={clock} copy={copy} />
+      <SiteHeader {...{ events, homeId, clock, copy }} currentId={detail.id} section={section} />
       <KeepPlace version={now.getTime()} />
       <main id="main" className="scroll-mt-20 mx-auto max-w-[960px] px-4 py-4 sm:px-6">
+        {section === "events" && <Breadcrumbs crumbs={eventCrumbs(detail, clock, copy)} />}
         <TitleBand copy={copy} />
         <EventHead detail={detail} events={events} clock={clock} copy={copy} />
         <EventNotes {...{ events, homeId, clock, copy }} detailId={detail.id} />
