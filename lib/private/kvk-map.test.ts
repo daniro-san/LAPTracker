@@ -320,12 +320,34 @@ describe("one member's last known places (issue 972)", () => {
       [{ t: "12:05", x: 509, y: 509, sid: 328 }],
       null,
     );
+    // Each place also carries itself with the tracker's time, for a tap on the map (issue 1044).
+    const p = (x: number, y: number, time: string) => ({ x, y, time });
     expect(await placesOf(id, 1)).toEqual([
-      ["X 401, Y 601", "Alliance reading, Start 10:00 ST", "Server not known"],
-      ["X 509, Y 509", "Player history, seen by the tracker at 12:05 ST", "Server 328"],
-      ["X 501, Y 701", "Alliance reading, 12:15 ST", "Server not known"],
-      ["X 300, Y 300", "Player history, seen by the tracker at 12:20 ST", "Server 325"],
-      ["X 310, Y 310", "Player history, seen by the tracker at 12:40 ST", "Server not known"],
+      [
+        "X 401, Y 601",
+        "Alliance reading, Start 10:00 ST",
+        "Server not known",
+        p(401, 601, "10:00"),
+      ],
+      [
+        "X 509, Y 509",
+        "Player history, seen by the tracker at 12:05 ST",
+        "Server 328",
+        p(509, 509, "12:05"),
+      ],
+      ["X 501, Y 701", "Alliance reading, 12:15 ST", "Server not known", p(501, 701, "12:15")],
+      [
+        "X 300, Y 300",
+        "Player history, seen by the tracker at 12:20 ST",
+        "Server 325",
+        p(300, 300, "12:20"),
+      ],
+      [
+        "X 310, Y 310",
+        "Player history, seen by the tracker at 12:40 ST",
+        "Server not known",
+        p(310, 310, "12:40"),
+      ],
     ]);
   });
 
@@ -334,11 +356,17 @@ describe("one member's last known places (issue 972)", () => {
     await sample(id, "12:15", [[OURS, [1, 2]]], { memberX: null, memberY: null });
     await read(OURS, 1, at("21:30"), [{ t: "12:20", x: null, y: 300, sid: 325 }]);
     expect(await placesOf(id, 1)).toEqual([
-      ["X 401, Y 601", "Alliance reading, Start 10:00 ST", "Server not known"],
+      [
+        "X 401, Y 601",
+        "Alliance reading, Start 10:00 ST",
+        "Server not known",
+        { x: 401, y: 601, time: "10:00" },
+      ],
       [
         "Not seen · no place stored at this reading",
         "Alliance reading, 12:15 ST",
         "Server not known",
+        null,
       ],
     ]);
   });

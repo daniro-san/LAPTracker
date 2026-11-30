@@ -3,7 +3,8 @@
 // GET ?part=list: the KvK's readings with no member; ?part=card: the whole card, or the same readings and no
 // map when the one asked for is not there. The rest of the query is the page's own (`mapEvent`, `reading`,
 // the other levels), read as the page reads it. 404 with nothing to show.
-// POST: one own member's timeline through one KvK, with their last known places (issue 972); a POST, so the uid is never in an address. Same origin,
+// POST: one own member's timeline through one KvK, with their last known places (issue 972) and their trail on
+// the true-scale map (issue 1044); a POST, so the uid is never in an address. Same origin,
 // JSON; 404 when the KvK is not one the map can open or no reading of it has the member; 409 changed when
 // the stored readings are not the open map's (`version`); 429 rate_limited.
 // Both: officers only (401 signed_out; a member's session too, D105), own alliance, 403 turned_off with
@@ -32,6 +33,7 @@ import {
   timelineInput,
 } from "@/lib/private/kvk-map";
 import { placeItems, timelineRows } from "@/lib/private/kvk-map-words";
+import { trailOf } from "@/lib/private/kvk-mud";
 import { SLUG } from "@/lib/private/sign-in";
 import { withContext } from "@/lib/route";
 
@@ -105,6 +107,7 @@ export async function POST(request: Request, { params }: Params): Promise<Respon
     const words = { t: WORKSPACE_DICTIONARIES[language], language, zone: cfg.zone };
     const rows = timelineRows(timeline.steps, words);
     const places = placeItems(timeline.steps, timeline.history, words);
-    return Response.json({ rows, places }, { headers: NO_STORE });
+    const trail = trailOf(timeline.history, timeline.steps);
+    return Response.json({ rows, places, trail }, { headers: NO_STORE });
   });
 }

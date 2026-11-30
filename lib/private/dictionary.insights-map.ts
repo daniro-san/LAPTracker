@@ -142,6 +142,18 @@ export const insightsMapEn = {
   "insights.map.timeline.loading": "Loading the readings…",
   "insights.map.timeline.failed": "The readings did not load.",
   "insights.map.timeline.retry": "Try again",
+  "insights.map.mud.in": "In the mud",
+  "insights.map.mud.away.one": "{n} tile from the mud",
+  "insights.map.mud.away.other": "{n} tiles from the mud",
+  "insights.map.samePlace": "same place as the last reading",
+  "insights.map.places.tap": "Tap a place to see it on the map, drawn see-through.",
+  "insights.map.ghost.label": "Place at {time} ST, not where they are now",
+  "insights.map.ghost.tag": "{time} ST",
+  "insights.map.ghost.hide": "Hide older place",
+  "insights.map.legend.trail":
+    "Faint line and dots: the chosen member’s places from player history at this KvK’s readings up to this one. Square: the first. Ring: this reading.",
+  "insights.map.legend.ghost":
+    "Dashed outline: an older place tapped in a member’s list, not where they are now",
 };
 
 type MapWords = Record<keyof typeof insightsMapEn, string>;
@@ -286,6 +298,18 @@ export const insightsMapPt: MapWords = {
   "insights.map.timeline.loading": "Carregando as leituras…",
   "insights.map.timeline.failed": "As leituras não carregaram.",
   "insights.map.timeline.retry": "Tentar de novo",
+  "insights.map.mud.in": "Em Fighting in the mud",
+  "insights.map.mud.away.one": "{n} casa de Fighting in the mud",
+  "insights.map.mud.away.other": "{n} casas de Fighting in the mud",
+  "insights.map.samePlace": "mesmo lugar da leitura anterior",
+  "insights.map.places.tap": "Toque num lugar para vê-lo no mapa, desenhado transparente.",
+  "insights.map.ghost.label": "Lugar às {time} ST, não onde o membro está agora",
+  "insights.map.ghost.tag": "{time} ST",
+  "insights.map.ghost.hide": "Ocultar lugar antigo",
+  "insights.map.legend.trail":
+    "Linha e pontos suaves: os lugares do membro escolhido no histórico do jogador, nas leituras desta KvK até esta. Quadrado: o primeiro. Anel: esta leitura.",
+  "insights.map.legend.ghost":
+    "Contorno tracejado: um lugar anterior tocado na lista de um membro, não onde ele está agora",
 };
 
 export const insightsMapFr: MapWords = {
@@ -430,4 +454,16 @@ export const insightsMapFr: MapWords = {
   "insights.map.timeline.loading": "Chargement des relevés…",
   "insights.map.timeline.failed": "Les relevés ne se sont pas chargés.",
   "insights.map.timeline.retry": "Réessayer",
+  "insights.map.mud.in": "In the mud",
+  "insights.map.mud.away.one": "à {n} case de Fighting in the mud",
+  "insights.map.mud.away.other": "à {n} cases de Fighting in the mud",
+  "insights.map.samePlace": "même lieu que le relevé précédent",
+  "insights.map.places.tap": "Touchez un lieu pour le voir sur la carte, tracé en transparence.",
+  "insights.map.ghost.label": "Lieu à {time} ST, pas l’endroit actuel du membre",
+  "insights.map.ghost.tag": "{time} ST",
+  "insights.map.ghost.hide": "Masquer l’ancien lieu",
+  "insights.map.legend.trail":
+    "Trait fin et points : les lieux du membre choisi, issus de l’historique du tracker aux relevés de cette KvK jusqu’à celui-ci. Carré : le premier. Anneau : ce relevé.",
+  "insights.map.legend.ghost":
+    "Contour en tirets : un ancien lieu touché dans la liste d’un membre, pas son lieu actuel",
 };

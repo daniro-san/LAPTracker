@@ -2200,6 +2200,18 @@ export const ru: WorkspaceDictionary = {
   "insights.map.timeline.loading": "Читаем чтения…",
   "insights.map.timeline.failed": "Чтения не загрузились.",
   "insights.map.timeline.retry": "Попробовать снова",
+  "insights.map.mud.in": "В грязи",
+  "insights.map.mud.away.one": "{n} клетка от грязи",
+  "insights.map.mud.away.other": "Клеток от грязи: {n}",
+  "insights.map.samePlace": "то же место, что в прошлом чтении",
+  "insights.map.places.tap": "Нажмите на место, чтобы увидеть его на карте полупрозрачным.",
+  "insights.map.ghost.label": "Место на {time} ST, а не там, где участник сейчас",
+  "insights.map.ghost.tag": "{time} ST",
+  "insights.map.ghost.hide": "Скрыть старое место",
+  "insights.map.legend.trail":
+    "Тонкая линия и точки: места выбранного участника из истории игрока на чтениях этого KvK до текущего. Квадрат: первое. Кольцо: это чтение.",
+  "insights.map.legend.ghost":
+    "Пунктирный контур: более старое место, выбранное в списке участника, а не там, где он сейчас",
   "debrief.link": "Разбор KvK",
   "debrief.head": "Разбор KvK",
   "debrief.lead":
