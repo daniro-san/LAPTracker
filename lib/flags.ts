@@ -19,6 +19,7 @@ export const FLAGS = [
   "alliances-recruiting",
   "race-pace",
   "kvk-mud",
+  "kvk-map-a2",
 ] as const;
 export type Flag = (typeof FLAGS)[number];
 

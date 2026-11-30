@@ -1,0 +1,23 @@
+## D175 — d3-zoom for the KvK map's gestures (2026-11-30, owner direction on issue 928; checks by the build agent under D172; amends D7 and D68 for this map only)
+
+Why: the owner approved continuing the map track on 2026-11-30, with map A2 built in the app behind a flag and "d3-zoom for gestures only, after its D172 checks" (issue 928, comments of 2026-11-29 and 2026-11-30). Today's square desk map has its own drag, pinch and slop code (`KvkMapScene.tsx`) and no wheel zoom.
+
+**Choice.** The true-scale desk map (`app/(private)/_ui/KvkMapTrueScale.tsx`, flag `kvk-map-a2`) takes drag, wheel and pinch from `d3-zoom` 3.0.1, attached with `d3-selection` 3.0.1. d3-zoom only moves the view: it reports a transform, which `kvk-map-true-scale.ts` turns into the camera. Our code still does the grid limits (`clampCam`, also d3-zoom's `constrain`, so a gesture, a button and a resize follow one rule), Fit, Find, the groups, the labels, the lists and which events the map takes (`gestureOf`). No other d3 module is imported.
+
+**Which events the map takes** (`gestureOf`): a mouse or pen drag with the main button; the wheel only with Ctrl or ⌘ (a trackpad pinch sends Ctrl); two fingers. A plain wheel and one finger stay with the page, so scrolling never gets stuck on the map (review fix 1). Double-click zoom is off, so a tap on a mark is only a tap. A drag longer than 6 px is not a click (`clickDistance`).
+
+**D172 point 2 checks, 2026-11-30:**
+
+- **Maintenance:** d3 org (Mike Bostock, Philippe Rivière). d3-zoom 3.0.1 and d3-selection 3.0.1 were released on 2026-11-03 (27 days before adoption), in a batch release of the d3 modules that moved them to pnpm, vitest, npm trusted publishing and one ES module bundle. 3.0.0 was 2021-06; the API is stable. Repositories are active and not archived (d3-zoom 23 open issues, d3-selection 16).
+- **Security history:** no GitHub advisory for d3-zoom, d3-selection, d3-drag, d3-transition, d3-interpolate, d3-dispatch, d3-ease or d3-timer. d3-color had a ReDoS (GHSA-36jr-mh4h-2g58) below 3.1.0; the lockfile has 3.1.1. `pnpm audit --prod`: no known vulnerabilities.
+- **Licence:** ISC for all, d3-ease BSD-3-Clause. Both allow a public site and repo and paid features.
+- **Supply chain:** exact versions, all at least two weeks old: d3-zoom 3.0.1, d3-selection 3.0.1, and through them d3-drag 3.0.1, d3-transition 3.0.2, d3-interpolate 3.0.2, d3-color 3.1.1, d3-dispatch 3.0.2, d3-ease 3.0.2, d3-timer 3.0.2 (all 2026-11-03). Types (dev): @types/d3-zoom 3.0.9 (2026-09-29), @types/d3-selection 3.0.12 (2026-09-14, not 3.0.13 of 2026-11-24, which is under two weeks old), with @types/d3-interpolate 3.0.4 and @types/d3-color 3.1.3. No package has an install script; `allowBuilds` is unchanged (D10). Later updates follow D151.
+- **Cost on the page:** d3-zoom and d3-selection with their dependencies, minified and bundled: 54.3 KB, 18.2 KB gzip. `KvkMapBody` loads the true-scale scene with `next/dynamic`, so the code reaches only the Insights page, and only when the flag is on. No telemetry, no network, no storage.
+- **Fit:** client only, attached in an effect, so no server or hydration work. CSP: no `eval`, no inline script; it sets one style property through the CSSOM (`-webkit-tap-highlight-color`), which `style-src 'self' 'unsafe-inline'` allows anyway. React 19.3 and Next.js 16.4: it touches only the plot's own element and listeners, removed on unmount. The page's text, figures and lists are server-rendered as before; the plot stays aria-hidden. Types are clear and the docs are the d3 README.
+- **Exit:** about 90 lines of our own drag, pinch and slop code stay in the square map until the flag goes on for good; then the old scene goes (point 3, below). Replacing d3-zoom later means writing those handlers again behind `gestureOf` and the camera, which stay ours.
+
+**Point 3, simpler:** d3-zoom replaces hand-written pointer, pinch and wheel code with a maintained one, and adds wheel and trackpad zoom, which the square map lacks. As the review of 2026-11-29 said, it does not reduce the total custom code: grouping, labels, lists and the page-scroll rule stay ours.
+
+**Coexistence:** while `kvk-map-a2` is off, the square map (`KvkMapScene.tsx`, its gestures and `markersOf`) and the true-scale map live side by side. When the owner turns the flag on for good, a follow-up PR on issue 928 removes the square scene, its gesture code and the flag.
+
+**Still needed before the flag goes on (D172 point 4):** the product-strategy persona and an independent adversarial reviewer approve this decision; the issue-928 review asked for this reviewer before the package is relied on. Until then the flag stays off.

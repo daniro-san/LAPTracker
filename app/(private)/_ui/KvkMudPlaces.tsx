@@ -9,6 +9,8 @@ import type { MudPlaces, MudServer } from "@/lib/private/kvk-mud";
 import { serverClock } from "@/lib/private/read-status";
 import { fill } from "@/lib/words";
 
+import { CastleGround, Footprint } from "./KvkMapArt";
+
 /** The mud's square on the grid: every castle-zone point's reach. */
 const ZONE = {
   x1: Math.min(...CASTLE_ZONE.map((c) => c.x)) - MUD_TILES,
@@ -17,7 +19,9 @@ const ZONE = {
   y2: Math.max(...CASTLE_ZONE.map((c) => c.y)) + MUD_TILES,
 };
 
-function Plot({ places }: Pick<MudServer, "places">) {
+/** `trueScale` (the `kvk-map-a2` flag) draws each place, the castle and its turrets at their footprint in
+ * tiles, as the KvK map at true scale; off, dots and a ring. */
+function Plot({ places, trueScale }: Pick<MudServer, "places"> & { trueScale: boolean }) {
   const xs = [ZONE.x1, ZONE.x2, ...places.map((p) => p.x)];
   const ys = [ZONE.y1, ZONE.y2, ...places.map((p) => p.y)];
   const [x1, x2, y1, y2] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
@@ -41,21 +45,40 @@ function Plot({ places }: Pick<MudServer, "places">) {
         strokeWidth={r / 3}
         strokeDasharray={`${r} ${r / 2}`}
       />
-      <circle
-        cx={CASTLE.x}
-        cy={-CASTLE.y}
-        r={r * 1.4}
-        className="fill-none stroke-ink/60"
-        strokeWidth={r / 3}
-      />
-      {places.map((p, i) => (
-        <circle key={i} cx={p.x} cy={-p.y} r={r} className="fill-ink" />
-      ))}
+      {trueScale ? (
+        <>
+          <CastleGround {...CASTLE} />
+          {places.map((p, i) => (
+            <Footprint key={i} x={p.x} y={p.y} />
+          ))}
+        </>
+      ) : (
+        <>
+          <circle
+            cx={CASTLE.x}
+            cy={-CASTLE.y}
+            r={r * 1.4}
+            className="fill-none stroke-ink/60"
+            strokeWidth={r / 3}
+          />
+          {places.map((p, i) => (
+            <circle key={i} cx={p.x} cy={-p.y} r={r} className="fill-ink" />
+          ))}
+        </>
+      )}
     </svg>
   );
 }
 
-export function KvkMudPlaces({ mud, t }: { mud: MudPlaces; t: WorkspaceDictionary }) {
+export function KvkMudPlaces({
+  mud,
+  t,
+  trueScale = false,
+}: {
+  mud: MudPlaces;
+  t: WorkspaceDictionary;
+  trueScale?: boolean;
+}) {
   const clock = (at: Date) => serverClock(getEnv().SERVER_TZ, at);
   const name = (s: MudServer) =>
     s.home
@@ -89,7 +112,7 @@ export function KvkMudPlaces({ mud, t }: { mud: MudPlaces; t: WorkspaceDictionar
               <figcaption className="text-body-sm">
                 <span className="font-semibold">{name(s)}</span> · {counts}
               </figcaption>
-              <Plot places={s.places} />
+              <Plot places={s.places} trueScale={trueScale} />
             </figure>
           );
         })}
