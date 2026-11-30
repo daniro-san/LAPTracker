@@ -5,6 +5,7 @@
 import { and, asc, desc, eq, gte, isNotNull, isNull, lt, lte, or, sql } from "drizzle-orm";
 
 import type { Db } from "../db";
+import { newestDataFirst } from "../player-read-time";
 import { shieldChecks, shieldQueue, shieldSettings } from "../schema-shield";
 import { playerReads } from "../schema-squads";
 import type { MemberAfterCall } from "./squad-queue";
@@ -183,7 +184,11 @@ export interface StoredReading {
   language: string | null;
 }
 
-/** Each member's newest tracker reading of the alliance read in [from, to): the shield columns only. */
+/**
+ * Each member's tracker reading of the alliance read in [from, to) with the newest map scan: the shield
+ * columns only. `read_at` places a read in its check's window; within it the map's time decides, since a
+ * later read can return an older copy (issue 971). A reading with no map time comes after those with one.
+ */
 export async function shieldReadings(
   db: Db,
   unionId: number,
@@ -202,7 +207,7 @@ export async function shieldReadings(
     })
     .from(p)
     .where(and(eq(p.unionId, unionId), gte(p.readAt, from), lt(p.readAt, to)))
-    .orderBy(p.uid, desc(p.readAt));
+    .orderBy(p.uid, newestDataFirst(p.mapUpdatedAt), desc(p.readAt));
 }
 
 /** A stored shield reading with the time the tracker's map saw it. */
@@ -259,7 +264,8 @@ export interface PassCount {
 /**
  * For each window (a Friday and one of its two reads, `passWindows`), the counts of the checks that ran:
  * the night when `night_at` is set, the morning when it ran (not `skipped`). Only Friday's roster (a
- * daily roster with no error) counts, each member's newest reading in the window. One statement: the
+ * daily roster with no error) counts, each member's reading in the window with the newest map scan, as
+ * `shieldReadings` picks it (issue 971). One statement: the
  * checks and rosters by their keys, the readings by the window (`player_reads_read_at_idx`, D149), which
  * holds every alliance's reads of that hour but no older history. A week whose check never ran gives no
  * row.
@@ -296,7 +302,7 @@ export async function shieldPassCounts(
     left join lateral (
       select distinct on (x.uid) x.uid, x.shielding from player_reads x
       where x.union_id = ${unionId} and x.read_at >= w.f and x.read_at < w.t
-      order by x.uid, x.read_at desc
+      order by x.uid, x.map_updated_at desc nulls last, x.read_at desc
     ) p on p.uid = any(r.member_uids)
     where (w.pass = 'night' and c.night_at is not null)
       or (w.pass = 'morning' and c.morning_status in ('running', 'done', 'stopped'))

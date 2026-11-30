@@ -220,6 +220,23 @@ describe("the squads queue (D117, D132)", () => {
     expect(stored?.seenAt).toEqual(THU.now);
   });
 
+  it("keeps the newest sighting when a later read returns an older copy (issue 971)", async () => {
+    await dayRead(THU.day, [7], 900);
+    await runSquadsBatch(
+      deps(THU.now, () => ({ squads: [sq(1, 50e6)] })),
+      db,
+    );
+    await dayRead(FRI.day, [7], 900);
+    // Friday's answer is an older copy: squad 1 as the tracker saw it before Thursday's sighting.
+    await runSquadsBatch(
+      deps(FRI.now, () => ({ squads: [sq(1, 45e6, "2026-11-19T10:00:00Z")] })),
+      db,
+    );
+    const kept = await latestSquads(db, OWN_ALLIANCE_ID, 7);
+    expect(kept.map((s) => [s.squad, s.power])).toEqual([[1, 50e6]]);
+    expect(await db.select().from(memberSquads)).toHaveLength(1);
+  });
+
   it("writes the strongest squad as a tracker version, and leaves an officer's newer value", async () => {
     await insertFact(db, {
       workspaceId: ws,

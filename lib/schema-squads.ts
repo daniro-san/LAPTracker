@@ -149,6 +149,8 @@ export const playerReads = pgTable(
     unionId: big("union_id").notNull(),
     uid: big("uid").notNull(),
     readAt: tstz("read_at").notNull(),
+    /** The copy's time (`copyTimeOf`, issue 971): the time of the facts below; null when unknown. */
+    dataAt: tstz("data_at"),
     rawJson: jsonb("raw_json"),
     shielding: integer("shielding"),
     shieldType: integer("shield_type"),

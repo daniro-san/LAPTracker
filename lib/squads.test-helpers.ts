@@ -17,6 +17,7 @@ export const playerFailure = (status: number): Error =>
       : new UpstreamError(status);
 
 const NO_FACTS: PlayerSquadsInput["facts"] = {
+  ageSeconds: null,
   shielding: null,
   shieldType: null,
   mapUpdatedAt: null,

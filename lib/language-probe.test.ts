@@ -43,6 +43,7 @@ const answer = (language: string, nick: string): PlayerSquadsInput => ({
   squads: [],
   quota: null,
   facts: {
+    ageSeconds: null,
     shielding: null,
     shieldType: null,
     mapUpdatedAt: new Date("2026-11-29T14:45:00Z"),

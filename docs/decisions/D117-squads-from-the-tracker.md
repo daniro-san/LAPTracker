@@ -169,3 +169,5 @@ These are plain information: a squad the tracker has not seen asks nothing of an
 **Amendment 2026-11-21 (owner; D136): every squad is framed.** Every squad on the card now sits in the soft drawn frame, not only the strongest one; the strongest keeps the plum tint and "Strongest". See D136.
 
 **Amendment 2026-11-22 (issue 585 batch 4, slice S1; personas under the owner's standing approval, `.specs/features/585-words/plan.md`): one way to write dates, times and zones.** The "seen" line joins the date and the time the desk's one way: "seen Mon, Nov 16, 22:32 ST" (it read "seen Mon, Nov 16 22:32 ST"). On a member's own page the viewer's time comes first (D142's amendment of today).
+
+**Amendment 2026-11-30 (issue 971):** the answer is the tracker's cached copy, often about a day old, not "up to 60 minutes". A squad whose `seen_at` is older than that number's newest stored row's `seen_at` is an older copy and adds no row, so it never becomes the newest. The rule "no `seen_at`: our first read of that observation is the sighting" (main squad might, member card) is unchanged and is listed on issue 971 as a follow-up for the owner.
