@@ -104,7 +104,15 @@ describe("/api/w/[slug]/insights/kvk-map", () => {
       readAt: at("21:30"),
       rawJson: {
         uid: 1,
-        history: [{ observed_at: at("12:05").getTime() / 1000, x: 613, y: 619, sid: 331 }],
+        history: [
+          {
+            observed_at: at("12:05").getTime() / 1000,
+            union_id: OURS,
+            x: 613,
+            y: 619,
+            sid: 331,
+          },
+        ],
       },
     });
     const said: unknown[] = [];

@@ -7,7 +7,7 @@ Issue #972.
   - alliance reading: "Alliance reading, {reading} ST · Server not known". The time is the tracker's last update for the alliance (D163 28g).
   - player history: "Player history, seen by the tracker at {time} ST · Server {sid}". The time is the row's `observed_at`. A missing `sid` shows "Server not known".
 - Lines are sorted by time. A history row that appears in several player reads is shown once.
-- `lib/private/kvk-mud.ts`: `memberHistory` and `onceEach`. They reuse the existing `historyRows` and `windowOf`, so this is the same SQL and the same KvK window as the mud counts. Only uid, `observed_at`, x, y and sid leave `raw_json`.
+- `lib/private/kvk-mud.ts`: `memberHistory` and `onceEach`. They reuse the existing `historyRows` and `windowOf`, so this is the same SQL and the same KvK window as the mud counts. After merging #1026, that SQL also requires each history row's own `union_id` to be the own alliance; the tests' invented rows carry it. Only uid, `observed_at`, x, y and sid leave `raw_json`.
 - `lib/private/kvk-map.ts`: `kvkTimeline` returns `{ steps, history }`. History is read only after the member is found in the alliance's own readings.
 - `lib/private/kvk-map-words.ts`: `placeItems`. The timeline table's place column is removed (`TimelineRow` now has 3 columns), because the new list shows the same alliance places with more context.
 - `app/(private)/_ui/KvkMapTimeline.tsx`: the timeline table and the list, moved out of `KvkMapControls.tsx` to stay under the 400-line lint limit.

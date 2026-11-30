@@ -301,7 +301,12 @@ describe("one member's last known places (issue 972)", () => {
       homeSid,
       rawJson: {
         uid,
-        history: rows.map((r) => ({ observed_at: at(r.t).getTime() / 1000, ...r, t: undefined })),
+        history: rows.map((r) => ({
+          observed_at: at(r.t).getTime() / 1000,
+          union_id: unionId,
+          ...r,
+          t: undefined,
+        })),
       },
     });
   const words = { t: WORKSPACE_DICTIONARIES.en, language: "en" as const, zone: CFG.zone };
