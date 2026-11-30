@@ -24,6 +24,7 @@ import {
   LEAVER,
   LINKED,
   LINKED_MEMBER,
+  LINK_SECRETS,
   KVK_ENTRY,
   placeOf,
   PROJECTS,
@@ -442,6 +443,7 @@ function workspaceRows(): string[] {
       `insert into workspace_features (workspace_id, switches) values (${w.id}, '{}');`,
       `insert into workspace_users (id, workspace_id, discord_user_id, display_name, allowlisted, last_login_at, player_uid, player_link, player_linked_at) values (${officer}, ${w.id}, '70000000000000040${officer}', 'Officer ${w.tag}', true, now(), ${uidOf(side, 0)}, 'approved', now()), (${member}, ${w.id}, '70000000000000040${member}', 'Member ${w.tag}', false, now(), ${LINKED[side]}, 'approved', now());`,
       `insert into workspace_sessions (token_hash, workspace_id, workspace_user_id, created_at, expires_at, checked_at, tier) values ('${hash(TOKENS[side].officer)}', ${w.id}, ${officer}, now(), now() + interval '6 days', now(), 'officer'), ('${hash(TOKENS[side].member)}', ${w.id}, ${member}, now(), now() + interval '6 days', now(), 'member');`,
+      `insert into alliance_links (workspace_id, token_hash, rotated_at, rotated_by) values (${w.id}, '${hash(LINK_SECRETS[side])}', now(), ${officer});`,
     );
   }
   // Lantern Keep's officer's sessions that the sign-out test ends, one per project and repeat.

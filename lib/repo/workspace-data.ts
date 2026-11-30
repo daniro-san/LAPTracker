@@ -27,7 +27,7 @@ import {
   workspaceSessions,
   workspaceUsers,
 } from "../schema";
-import { startHere, thanksShares, thanksTakedowns } from "../schema-board";
+import { allianceLinks, startHere, thanksShares, thanksTakedowns } from "../schema-board";
 import {
   joinRequests,
   postRuns,
@@ -162,6 +162,8 @@ export const WORKSPACE_TABLES: readonly WorkspaceTable[] = [
   { file: "tracker-key-changes", table: workspaceKeyChanges, scope: "workspace" },
   { file: "data-requests", table: workspaceDataEvents, scope: "workspace" },
   { file: null, table: workspaceSessions, scope: "workspace" },
+  // D177: the alliance link's hash, like the sessions' token hashes.
+  { file: null, table: allianceLinks, scope: "workspace" },
   { file: null, table: workspaceKeys, scope: "workspace" },
   // D129: the sealed webhooks, like the key, and the bot's and commands' state in the server.
   { file: null, table: workspaceWebhooks, scope: "workspace" },

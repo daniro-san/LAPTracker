@@ -74,12 +74,8 @@ function readBoard(slug: string, jar: CookieReader, now: Date, today: string) {
       boardView(db, access, today),
       channelNames(db, access, getEnv()),
     ]);
-    const channel = channels.members;
-    return {
-      access,
-      view: featureOn(access, "notices") ? view : { ...view, notices: [] },
-      channel,
-    };
+    // D126: with notices off the view has none (boardView); they stay stored.
+    return { access, view, channel: channels.members };
   });
 }
 

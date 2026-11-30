@@ -151,6 +151,12 @@ export const TOKENS = {
   b: { officer: "e2e-session-msh-officer-token-000003", member: "e2e-session-msh-member-token-000004" },
 } as const;
 
+/** Each workspace's alliance link secret (D177): 43 base64url characters, as the desk makes them. */
+export const LINK_SECRETS = {
+  a: "e2e-alliance-link-lnk-secret-00000000000001",
+  b: "e2e-alliance-link-msh-secret-00000000000002",
+} as const;
+
 /**
  * A Lantern Keep officer's session that the sign-out test ends: one per project and repeat, so the
  * officer's main session (TOKENS.a.officer) and the other runs' sessions survive it.

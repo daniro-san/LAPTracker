@@ -5,6 +5,7 @@
 // Nothing about any person, except the weekly thank-you an officer chose to put there (D114, amending D105):
 // its text per language, its week and the officer's name as its signature; never a value, a ranking or who
 // was left out. A viewer with an approved link (D142) also gets their own name when the card names them.
+// The alliance link (D177) gets the week and the notices only, through `linkView`.
 import type { Db } from "../db";
 import { calendarRows } from "../repo/calendar";
 import { ownName } from "../repo/me";
@@ -14,8 +15,10 @@ import { readStartHere } from "../repo/start-here";
 import { boardThanks, type BoardThanksRow } from "../repo/thanks";
 import type { StartHereText } from "../schema-board";
 import { meAccess, type BoardAccess } from "./access";
+import type { LinkAccess } from "./alliance-link";
 import { layOut, type EntryRow } from "./calendar-model";
 import { addDays, mondayOf } from "./calendar-time";
+import { featureOn, type WithFeatures } from "./features";
 import { pictureView, type PictureView } from "./notice-picture-rules";
 import { NOTICE_LANGUAGES, staleOf, type NoticeLanguage } from "./notice-rules";
 
@@ -126,15 +129,17 @@ async function memberNotices(db: Db, workspaceId: number, today: string): Promis
   });
 }
 
-/** Everything the board shows, from `today` (a server day) through the six days after it. */
-export async function boardView(db: Db, access: BoardAccess, today: string): Promise<BoardView> {
+/**
+ * The week's member-marked events and the notices marked for members, from `today` (a server day) through
+ * the six days after it: what the board and the alliance link both show (D177's allow-list). With notices
+ * turned off (D126) there are none, and no event links to one.
+ */
+async function weekAndNotices(db: Db, ws: WithFeatures, today: string) {
   const monday = mondayOf(today);
   const last = addDays(today, BOARD_DAYS - 1);
-  const [{ entries, rows }, notices, record, thanks] = await Promise.all([
-    calendarRows(db, access.workspaceId, monday, monday, last),
-    memberNotices(db, access.workspaceId, today),
-    readStartHere(db, access.workspaceId),
-    boardThanks(db, access.workspaceId),
+  const [{ entries, rows }, notices] = await Promise.all([
+    calendarRows(db, ws.workspaceId, monday, monday, last),
+    featureOn(ws, "notices") ? memberNotices(db, ws.workspaceId, today) : [],
   ]);
   const visible = new Set(notices.map((n) => n.id));
   const placed = layOut(entries, rows, monday, last).filter(
@@ -142,7 +147,7 @@ export async function boardView(db: Db, access: BoardAccess, today: string): Pro
     (p) => p.entry.forMembers && (p.day >= today || (p.entry.kind === "duel" && p.week === monday)),
   );
   return {
-    entries: placed.map((p) => ({
+    entries: placed.map((p): BoardEntry => ({
       key: `${p.entry.id}:${p.week}`,
       day: p.day,
       minute: p.minute,
@@ -158,8 +163,31 @@ export async function boardView(db: Db, access: BoardAccess, today: string): Pro
         p.entry.noticeId !== null && visible.has(p.entry.noticeId) ? p.entry.noticeId : null,
     })),
     notices,
+  };
+}
+
+/** Everything the board shows, from `today` (a server day) through the six days after it. */
+export async function boardView(db: Db, access: BoardAccess, today: string): Promise<BoardView> {
+  const [shown, record, thanks] = await Promise.all([
+    weekAndNotices(db, access, today),
+    readStartHere(db, access.workspaceId),
+    boardThanks(db, access.workspaceId),
+  ]);
+  return {
+    ...shown,
     startHere: record?.texts ?? {},
     thanks,
     thanked: await thankedName(db, access, thanks),
   };
+}
+
+/**
+ * The alliance link's page (D177): its allow-list, the board's week and notices, and nothing else of the
+ * board. Notice pictures are left out: /img/notice/[id] opens for a board session only.
+ */
+export type LinkView = Pick<BoardView, "entries" | "notices">;
+
+export async function linkView(db: Db, access: LinkAccess, today: string): Promise<LinkView> {
+  const { entries, notices } = await weekAndNotices(db, access, today);
+  return { entries, notices: notices.map((n) => ({ ...n, picture: null })) };
 }

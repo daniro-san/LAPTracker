@@ -11,7 +11,7 @@ paths:
 
 # Private workspace: roster fields
 
-The CLAUDE.md roster-fields rule is binding; this is its checklist. `app/?private?/**` is `app/(private)/**` written so every glob matcher reads the parentheses literally. Sources: D22, D71, D76 (amended 2026-11-28), D142, D143, D148, D163. The list itself is `BLOCKED_ROSTER_KEYS` in `lib/queries/blocked-keys.ts`.
+The CLAUDE.md roster-fields rule is binding; this is its checklist. `app/?private?/**` is `app/(private)/**` written so every glob matcher reads the parentheses literally. Sources: D22, D71, D76 (amended 2026-11-28), D142, D143, D148, D163, D177. The list itself is `BLOCKED_ROSTER_KEYS` in `lib/queries/blocked-keys.ts`.
 
 ## The fields
 
@@ -27,6 +27,7 @@ The CLAUDE.md roster-fields rule is binding; this is its checklist. `app/?privat
 
 - [ ] Served only through `lib/private` (`lib/repo/me.ts` and `lib/repo/workspace-rosters.ts` read them from `raw_json` for it), and only to pages and handlers under `app/(private)/w/[slug]` and `app/(private)/api/w/[slug]`, after `requireWorkspace`, for rows of that workspace's own alliance. The one public read of `x` and `y` is the finished-KvK map read in `lib/queries` (D163 amendment 2026-11-28d).
 - [ ] The one member exception (D142): the member's own `daily_tech`, `daily_honor` and `active`, only on `/w/[slug]/board/me`, behind `requireBoard` and an officer-approved player link, for that link's uid, in the page's HTML rendered per request with `Cache-Control: private, no-store`. Only that page renders them (through `meView`); any other place a member could see them needs a decision first.
+- [ ] The alliance link `/w/[slug]/link` (D177) serves none of these fields and no member's name: only `linkView`'s allow-list, the board's member-marked events and member-marked notices. Anything new on the board stays off it unless D177 is amended.
 - [ ] `lib/push-tick.ts` takes counts only from `lib/private/push-roll-calls.ts`, never a field or a name (D148).
 - [ ] `lib/posts-tick.ts` calls only `lib/private/catalog-posts.ts`, whose posts carry the calendar entries members can see and never a field of this table (D159). The one person it names: the welcome post (D159 amendment 2026-11-23, post 3) names new members by their public name (`member_names`, never `raw_json`), nothing else about them. The weekly members summary (post 4) reads `member_uids` only and sends counts. The KvK recap (post 5) reads uid, name and kills of the event's `member_snapshots` and names only the 3 biggest kills gains, by public name. The KvK reminder (post 6, issue 831) names the people officers confirmed in the KvK plan's roles, by public name from the newest roster, nothing else about them.
 

@@ -28,7 +28,7 @@ export const INVITE_MS = 7 * 24 * 60 * 60_000;
 export const KEEP_MS = 30 * 24 * 60 * 60_000;
 
 export const sha256 = (text: string) => createHash("sha256").update(text).digest("hex");
-const secret = () => randomBytes(32).toString("base64url");
+export const secret = () => randomBytes(32).toString("base64url");
 
 /**
  * A new link for the alliance; earlier open links for it are cancelled, so one link at a time works.
