@@ -31,6 +31,7 @@ Part of #1005 (phase 1, the officers' desk).
 - `pnpm vitest related --run` on the changed files: 131 files, 797 tests passed.
 - Deliberate breaks, one per rule, each restored and checked by hash; all 13 were caught: `<=` to `<` at D; the sum of |dx| and |dy| instead of the larger; the west turret dropped; the castle moved; the oldest row of a reading wins; a row at the war's end counted; a row at its start dropped; no data turned into 0; only the home server's rows; any alliance's reads; a place added to the view; the line added to the card. The first run missed the dropped turret, because the test looped over the constant itself; the test now lists the owner's points itself.
 - Page: a production build with the e2e seed plus invented history rows for the desk alliance's newest KvK, at 360 px, EN, light and dark. The e2e privacy guards (no private field or sentinel in any answer) passed on both runs. Screenshots are kept outside the repo.
+- War window fix and merge (note 2026-11-29): one more break, ending the war at `after_at` again, fails the view test. After merging origin/dev with #936, `pnpm vitest related --run` passed (138 files, 915 tests). The page check was rerun on the merge commit with the seeded event's End moved to 4h15 after its war time and history rows after the war. The page still showed 8 readings, 12:00–13:45 ST, and the proof SQL (orchestrator's copy, with this seed's event and alliance) gave the same counts on all 8.
 - `pnpm check` on the final commit: in the orchestrator report.
 
 ## Open issues
