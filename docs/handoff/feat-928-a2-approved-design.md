@@ -71,7 +71,8 @@ Part of #928. Built on 2026-11-30 from `origin/dev`, rebased on dd8f2c70 (#1074,
   - the turret drawing one tile off, in the shared helper and in the frame (the frame break first passed, so the test now checks the drawing too);
   - the mud drawn a tile wider;
   - `MUD` set to 450–549.
-- `pnpm check` and the e2e specs: see the report. The results are added there and not repeated here.
+- `heavy.sh pnpm check`: exit 0, with 529 test files and 3,610 tests passed (27 skipped); prettier, eslint, tsc, drift and i18n (17 public and 3 desk languages up to date) all passed. The first run failed one test: the copy check read SVG path data in JSX as text. The paths moved to named constants, and the second run passed.
+- `heavy.sh pnpm test:e2e`, on a local Postgres in the scratchpad (own ports): `desk-insights.spec.ts` 18 passed and `desk-map-plans.spec.ts` 4 passed, phone and wide, both exit 0.
 - **Side-by-side images** (prototype | app) in `orchestrator-tools/design/a2-compare/`, 21 files: `map-{360,1280,1920}-{light,dark}-{fit,closest}.png`, `page-{360,1280,1920}-light.png` and `shot05-{rows-closest,rows-mid,castle-closest}-{light,dark}.png`. They use the prototype's own invented cases (taken from `window.__a2`), rendered through a temporary preview route that was never committed.
 
 ## Open issues
