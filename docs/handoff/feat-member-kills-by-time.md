@@ -56,4 +56,6 @@
 
 What was missing from the task prompt? That the URL name `from` was already taken by the member list's arrival line, and that the alliance page already had a full per-member kills list (`?sort=killsDelta#members`) that the range could extend.
 
+**Note 2026-11-30 (feat/941-side-and-kvk-preset):** the KvK quick range is now 12:00 → 16:00 ST, from `event_at_utc` and `KVK_EVENT_MIN` (D69 amendment 2026-11-30); `KVK_WINDOW` is gone.
+
 PR: (added by the orchestrator)

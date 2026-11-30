@@ -16,8 +16,12 @@ import { forgetPin, PinSheet, savedPin } from "./PinSheet";
 import { Field, FIELD } from "./WorkspaceForm";
 
 const t = copy.admin.kvk;
-const ERRORS: Partial<Record<string, string>> = t.errors;
-const URL = "/api/admin/kvk-opponent";
+const KVK_POST = {
+  url: "/api/admin/kvk-opponent",
+  errors: t.errors as Partial<Record<string, string>>,
+  failed: t.errors.failed,
+  saved: t.saved,
+};
 
 export interface KvkChoice {
   at: string;
@@ -46,13 +50,24 @@ export interface KvkSuggestion {
 
 type Answer = { ok: boolean; text: string };
 /** `ok`: the notice on success; none for the suggest press, whose outcome the card shows. */
-type Press = (body: object, ok?: string | null) => void;
+export type Press = (body: object, ok?: string | null) => void;
 
 /** The tags as typed: split on spaces and commas, empties dropped. */
 const tagsOf = (text: string) => text.split(/[\s,]+/).filter((s) => s !== "");
 
-/** A press: the PIN saved on this device, else asked first; then the POST and the page refreshed. */
-function usePress() {
+/** A press: the PIN saved on this device, else asked first; then the POST to `url` and the page refreshed.
+ * `errors`: the answer's code in words, else `failed`; `saved`: the notice on success. Also "Where we fought". */
+export function usePress({
+  url,
+  errors,
+  failed,
+  saved,
+}: {
+  url: string;
+  errors: Partial<Record<string, string>>;
+  failed: string;
+  saved: string;
+}) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [asking, setAsking] = useState<{ body: object; ok: string | null } | null>(null);
@@ -60,23 +75,23 @@ function usePress() {
   async function send(body: object, ok: string | null, pin: string) {
     setBusy(true);
     try {
-      const res = await fetch(URL, {
+      const res = await fetch(url, {
         method: "POST",
         headers: { "x-edit-pin": pin, "content-type": "application/json" },
         body: JSON.stringify(body),
       });
       const got = (await res.json().catch(() => ({}))) as { code?: string };
       if (res.status === 401) forgetPin();
-      const text = res.ok ? ok : (ERRORS[got.code ?? ""] ?? t.errors.failed);
+      const text = res.ok ? ok : (errors[got.code ?? ""] ?? failed);
       setAnswer(text === null ? null : { ok: res.ok, text });
       if (res.ok) router.refresh();
     } catch {
-      setAnswer({ ok: false, text: t.errors.failed });
+      setAnswer({ ok: false, text: failed });
     } finally {
       setBusy(false);
     }
   }
-  const press: Press = (body, ok = t.saved) => {
+  const press: Press = (body, ok = saved) => {
     setAnswer(null);
     const pin = savedPin();
     if (pin) void send(body, ok, pin);
@@ -265,7 +280,7 @@ function ResultAndReads({ c, busy, press }: { c: KvkChoice; busy: boolean; press
 
 export function KvkForm({ choices }: { choices: KvkChoice[] }) {
   const [at, setAt] = useState(choices[0]?.at ?? "");
-  const { busy, press, answer, clear, sheet } = usePress();
+  const { busy, press, answer, clear, sheet } = usePress(KVK_POST);
   const c = choices.find((x) => x.at === at) ?? choices[0];
   if (!c) return null;
   return (

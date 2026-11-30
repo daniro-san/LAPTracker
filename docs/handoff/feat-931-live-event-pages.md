@@ -223,4 +223,6 @@ Note 2026-11-30 (issue 1005 phase 1b, branch feat/1005-mud-1b-public): two more 
 
 What was missing from the task prompt? Whether "finish PR D" meant every surface in PR C's "D must" list in this PR, or the event pages first behind the switch. I built the second, and listed the rest.
 
+**Note 2026-11-30 (feat/941-side-and-kvk-preset):** the KvK quick range is now 12:00 → 16:00 ST, from `event_at_utc` and `KVK_EVENT_MIN` (D69 amendment 2026-11-30); `KVK_WINDOW` is gone.
+
 PR: (added by the orchestrator)

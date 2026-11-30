@@ -2,7 +2,7 @@
 // the env when the tick creates the row, rehearsals from the moment they are created (plan §3.1). Since D160
 // an event has 1 to 4 windows (event_windows), each with its own Before, After and samples; before_at is
 // window 1's Before and after_at the last window's After.
-import { and, asc, eq, gt, isNull, lt, lte, notExists, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, isNull, lt, lte, notExists, or, sql } from "drizzle-orm";
 
 import type { Db } from "../db";
 import { allianceSnapshots, events, eventWindows, snapshots } from "../schema";
@@ -241,6 +241,35 @@ export async function renameEvent(
   if (!any) return "no-snapshot";
   await db.update(events).set({ name }).where(eq(events.id, eventId));
   return "ok";
+}
+
+/** Where we fought (issue 941, D174): the side (a KvK only) and the server, each null until the owner sets it. */
+export interface Fought {
+  side: "attack" | "defence" | null;
+  server: number | null;
+}
+
+/** The scheduled events at or before `upTo`, newest first, at most `limit`, with where we fought. */
+export function foughtEvents(db: Db, upTo: Date, limit: number) {
+  return db
+    .select({
+      id: events.id,
+      at: events.eventAtUtc,
+      side: events.side,
+      server: events.foughtOnServer,
+    })
+    .from(events)
+    .where(and(eq(events.manual, false), eq(events.isTest, false), lte(events.eventAtUtc, upTo)))
+    .orderBy(desc(events.eventAtUtc))
+    .limit(limit);
+}
+
+/** Sets where we fought for one event, as the owner typed it on /admin; the route checks the event first. */
+export async function setFought(db: Db, eventId: number, fought: Fought): Promise<void> {
+  await db
+    .update(events)
+    .set({ side: fought.side, foughtOnServer: fought.server })
+    .where(eq(events.id, eventId));
 }
 
 export async function setDiscordMessageId(

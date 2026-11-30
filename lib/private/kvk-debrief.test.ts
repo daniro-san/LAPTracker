@@ -24,7 +24,7 @@ import { playerReads } from "../schema-squads";
 import type { WorkspaceAccess } from "./access";
 import { WORKSPACE_DICTIONARIES } from "./dictionary";
 import { kvkDebriefView, thanksOf } from "./kvk-debrief";
-import { debriefCard, renderDebriefCard } from "./kvk-debrief-card";
+import { debriefCard, foughtLine, renderDebriefCard } from "./kvk-debrief-card";
 
 const OURS = 900_001;
 const THEIRS = 900_002;
@@ -321,6 +321,31 @@ describe("kvkDebriefView", () => {
         matchup: true,
       }),
     ).toBeNull();
+  });
+
+  it("says where we fought as the owner set it (D174), in each language, and nothing while blank", async () => {
+    const lines = async () => {
+      const d = await shown();
+      return (["en", "pt-BR", "fr"] as const).map((l) =>
+        foughtLine(d, { t: WORKSPACE_DICTIONARIES[l] }),
+      );
+    };
+    expect((await shown()).fought).toEqual({ side: null, server: null });
+    expect(await lines()).toEqual([null, null, null]);
+    await db
+      .update(events)
+      .set({ side: "attack", foughtOnServer: 324 })
+      .where(eq(events.eventAtUtc, AT));
+    expect(await lines()).toEqual([
+      "Attack on server 324",
+      "Ataque no servidor 324",
+      "Attaque sur le serveur 324",
+    ]);
+    await db
+      .update(events)
+      .set({ side: "defence", foughtOnServer: null })
+      .where(eq(events.eventAtUtc, AT));
+    expect(await lines()).toEqual(["Defence at home", "Defesa em casa", "Défense à domicile"]);
   });
 
   it("keeps the KvK of its rules: a newer event that breaks one never takes its place", async () => {

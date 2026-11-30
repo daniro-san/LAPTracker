@@ -1,5 +1,6 @@
 // Kills by time's picker contents (2026-11-28), built on the server: each reading's label in the page's
 // clock, the quick ranges (with a KvK's own one), and the notes for a chosen reading the alliance lacks.
+import { KVK_EVENT_MIN } from "@/config/kvk-map";
 import type { Dictionary } from "@/lib/copy";
 import { getEnv } from "@/lib/env";
 import {
@@ -11,7 +12,7 @@ import {
   type PickedRange,
   type RangeRead,
 } from "@/lib/queries";
-import { isKvkDay, serverDay, serverInstant } from "@/lib/schedule";
+import { isKvkDay, serverDay } from "@/lib/schedule";
 import { fill } from "@/lib/words";
 
 import { hhmmOn, onTwoDays, type Clock } from "./format";
@@ -70,19 +71,15 @@ export function missingNotes(
     }));
 }
 
-/** The KvK quick range between two fixed server times (owner, 2026-11-28), on the event's own server day. */
-const KVK_WINDOW = { from: "10:45", to: "14:00" } as const;
-
-/** A KvK's own time (`event_at`) and the instants of `KVK_WINDOW` on its server day. */
+/** A KvK's own time (`event_at`) and the end of its game clock, `KVK_EVENT_MIN` later: 12:00 → 16:00 ST, the
+ * KvK quick range (owner, 2026-11-30, D69 amendment). */
 export interface KvkTimes {
   at: Date;
-  from: Date;
   to: Date;
 }
 
-export function kvkTimes(at: Date, cfg: Parameters<typeof serverDay>[1]): KvkTimes {
-  const on = (hhmm: string) => serverInstant(serverDay(at, cfg), hhmm, cfg);
-  return { at, from: on(KVK_WINDOW.from), to: on(KVK_WINDOW.to) };
+export function kvkTimes(at: Date): KvkTimes {
+  return { at, to: new Date(at.getTime() + KVK_EVENT_MIN * 60_000) };
 }
 
 /** A KvK's times: a scheduled event on a KvK day (`isKvkDay`, #806); null for any other event (an Origin
@@ -90,9 +87,7 @@ export function kvkTimes(at: Date, cfg: Parameters<typeof serverDay>[1]): KvkTim
 export async function kvkOf(eventId: number): Promise<KvkTimes | null> {
   const e = (await sharedEvents()).find((x) => x.id === eventId);
   const env = getEnv();
-  return e && !e.manual && isKvkDay(serverDay(e.eventAtUtc, env))
-    ? kvkTimes(e.eventAtUtc, env)
-    : null;
+  return e && !e.manual && isKvkDay(serverDay(e.eventAtUtc, env)) ? kvkTimes(e.eventAtUtc) : null;
 }
 
 type Presets = RangeChoice["presets"];
@@ -101,8 +96,9 @@ type Presets = RangeChoice["presets"];
 const endKey = (reads: readonly RangeRead[], last: RangeRead) =>
   isRunning(reads) ? "end" : last.key;
 
-/** A KvK's own quick ranges: from its first sample at or after the KvK's own time to the End; `KVK_WINDOW`,
- * from the first to the last usable reading in it (a missing edge slot gives the nearest one inside, and the
+/** A KvK's own quick ranges: from its first sample at or after the KvK's own time to the End; the KvK's game
+ * clock (`kvkTimes`, 12:00 → 16:00 ST), from the first to the last usable reading in it, so an End read before
+ * 16:00 (its time by `endReadAt`) ends it (a missing edge slot gives the nearest one inside, and the
  * label says the times used; left out with fewer than two); then the whole event (owner, 2026-11-28:
  * leaders fight before the KvK opens, so the Start stays earlier). While there is no End (issue 931), the
  * End's place is the latest reading's, and so is the window's end while that time is ahead: the label has
@@ -116,7 +112,7 @@ function kvkPresets(
 ): Presets {
   const c = copy.killsRange;
   const open = reads.find((r) => r.kind === "sample" && r.at >= kvk.at);
-  const inside = reads.filter((r) => r.usable && r.at >= kvk.from && r.at <= kvk.to);
+  const inside = reads.filter((r) => r.usable && r.at >= kvk.at && r.at <= kvk.to);
   const [from, to] = [inside[0], inside.at(-1)];
   const running = isRunning(reads);
   const ahead = running && last.at < kvk.to;

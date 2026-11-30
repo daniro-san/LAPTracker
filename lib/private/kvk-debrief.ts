@@ -9,6 +9,7 @@
 // and per reading for the alliance; never on the card.
 // Context (issues 920, 924): each thanked member's might change beside their kills, the share the 5 biggest
 // gains made, and when the kills came (`kvkWhen`), all from the same Start and End as the Thanks list.
+// Where we fought (issue 941, D174): the side and server the owner set on /admin, never inferred.
 import { KVK_EVENT_MIN } from "../../config/kvk-map";
 import { killsTurnout, TURNOUT_MIN_GAINERS } from "../compute";
 import type { Db } from "../db";
@@ -17,6 +18,7 @@ import type { MemberChange } from "../kvk";
 import { eventMatchup, type EventMatchup } from "../queries/kvk";
 import { recordFailure } from "../repo/auth-attempts";
 import { eventReadings } from "../repo/event-readings";
+import { foughtEvents, type Fought } from "../repo/events";
 import { callsOfWeeks, newestMarks, type MarkRow } from "../repo/roll-call";
 import {
   endOfDayReads,
@@ -43,6 +45,8 @@ const READS = KVK_EVENTS * 7 + 2;
 export interface KvkDebrief {
   /** The KvK's server day. */
   day: string;
+  /** Where we fought, as the owner set it on /admin (D174); each part null until set. */
+  fought: Fought;
   /** Members who gained kills, in name order, with their gain (never a zero or a fall), their might change
    * from Start to End (null when either might is unknown, D15) and their Fighting in the mud line (null: no
    * data). */
@@ -139,6 +143,12 @@ function opponentOf(m: EventMatchup | null): KvkLine | null {
   return m?.ended && us && them ? { server: m.server, us, them } : null;
 }
 
+/** Where we fought, as the event's row has it; blank without the row. */
+const foughtOf = (row: Fought | undefined): Fought => ({
+  side: row?.side ?? null,
+  server: row?.server ?? null,
+});
+
 /** The raid opponent's tag and server and both sides' Start→End, once both sides have usable reads. */
 function raidResultOf(view: RaidOpponentView | null): KvkDebrief["raid"] {
   const o = view?.opponent;
@@ -183,11 +193,12 @@ export async function kvkDebriefView(
   if (!at) return null;
   const day = dayIn(zone, at.getTime());
   if (!isKvkDay(day)) return null;
-  const [recap, events, reads, prep] = await Promise.all([
+  const [recap, events, reads, prep, [where]] = await Promise.all([
     recapKills(db, access.unionId, at, new Date(at.getTime() + 1)),
     scheduledEventMight(db, access.unionId, at),
     endOfDayReads(db, access.unionId, READS),
     prepOf(db, access, day, zone),
+    foughtEvents(db, at, 1),
   ]);
   const event = events.find((e) => e.at.getTime() === at.getTime());
   const opponent = opponentOf(matchup && event ? await eventMatchup(db, event.id) : null);
@@ -210,6 +221,7 @@ export async function kvkDebriefView(
   const recovery = kvkOf(events, reads, zone, new Set(), now).events.find((e) => e.day === day);
   return {
     day,
+    fought: foughtOf(where),
     ...thanks,
     thanks: thanks.thanks.map((p) => ({
       ...p,
