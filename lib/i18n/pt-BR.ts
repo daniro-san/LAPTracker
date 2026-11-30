@@ -69,6 +69,9 @@ export const ptBR = {
     movers: "Maiores mudanças neste evento",
     killsBothLists: "As posições incluem só quem estava nesta aliança nas duas leituras.",
     killsSwitched: "trocou aliança",
+    killsTimesApart: "Sem posições nem total: os dados das alianças são de horários diferentes.",
+    killsOverlap:
+      "Sem posições nem total: os dados das alianças não cobrem uma parte suficiente do mesmo período.",
     progressMight: "Você: {change} desde {date}.",
     progressMightToDaily: "Você: {change} desde {date}, até a última atualização diária.",
     progressMedian: "Membro típico de {tag}: {percent}.",
@@ -213,6 +216,7 @@ export const ptBR = {
     missing: "Esta aliança não tem leitura às {time}.",
     latest: "{time} · até agora",
     ahead: "{time} · até agora {latest}",
+    trackerSpan: "Dados do rastreador: {from} a {to}",
     nearest: "Usar {time}, a leitura mais próxima",
     windows:
       "As mudanças de Might e Kills durante o evento só contam dentro das janelas do evento. Kills desconhecidos não são contados, então os totais podem estar incompletos.",

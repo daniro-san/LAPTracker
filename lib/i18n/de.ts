@@ -70,6 +70,10 @@ export const de = {
     killsBothLists:
       "Die Ränge zählen nur Members, die bei beiden Messungen in dieser Allianz waren.",
     killsSwitched: "Allianz gewechselt",
+    killsTimesApart:
+      "Weder Ränge noch Gesamt: Die Daten der Allianzen stammen aus verschiedenen Zeiten.",
+    killsOverlap:
+      "Weder Ränge noch Gesamt: Die Daten der Allianzen decken nicht genug denselben Zeitraum ab.",
     progressMight: "Du: {change} seit {date}.",
     progressMightToDaily: "Du: {change} seit {date}, bis zum letzten Tagesabruf.",
     progressMedian: "Typisches Mitglied von {tag}: {percent}.",
@@ -219,6 +223,7 @@ export const de = {
     missing: "Diese Allianz hat um {time} keine Messung.",
     latest: "{time} · bisher",
     ahead: "{time} · bisher {latest}",
+    trackerSpan: "Tracker-Daten: {from} bis {to}",
     nearest: "Auf {time} wechseln, die nächste Messung",
     windows:
       "Änderungen bei Might und Kills während des Events zählen nur innerhalb der Event-Fenster. Unbekannte Kills werden nicht gezählt, daher können die Summen unvollständig sein.",

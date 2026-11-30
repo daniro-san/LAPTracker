@@ -19,6 +19,15 @@ export const loadEventGains = cache(async (eventId: number) =>
     : undefined,
 );
 
+/** D173's kills gained between two of Kills by time's readings, by their stored keys. Null when they aren't one
+ * window's range (D173 point 6), or a key no longer names that reading (an End read again: the next view reads
+ * it again), so a sample is never shown as the End. Undefined while `D173_FIGURES_ON` is off. */
+export async function loadRangeGains(eventId: number, from: string, to: string) {
+  if (!D173_FIGURES_ON) return undefined;
+  const result = await cachedEventKills(getAppContext().publicCache, withOwnDb, eventId, from, to);
+  return result?.from === from && result.to === to ? result : null;
+}
+
 type Pair = { from: string; to: string } | null;
 
 /**

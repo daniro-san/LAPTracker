@@ -6,16 +6,16 @@
 // A range across an event's windows sums each window's change (D160): what changed between the windows (the
 // Befores and Afters between them) is taken out, as the event's Movers do.
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
-import { z } from "zod";
 
 import { endReadAt, knownKills, rankBy } from "../compute";
 import type { Db } from "../db";
+import { SAME_READ_MS, type KillsResult, type OwnList, type Place } from "../kills";
+import { D173_FIGURES_ON } from "../kills-switch";
 import type { SnapshotPhase } from "../repo";
 import { allianceSnapshots, events, memberSnapshots, snapshots } from "../schema";
 import { coverageOf, expectedAlliances, type Coverage } from "./coverage";
 import { betweenPairs, severalWindows } from "./events";
 import { numbers } from "./history-readings";
-import { RANGE_PARAMS } from "./kills-range-params";
 import { finishedRun, publicEvent } from "./visibility";
 
 /** One reading the picker offers. `key`: `start`, `end`, or a sample's slot as `2026-11-28T12:00Z`. */
@@ -33,6 +33,12 @@ export interface RangeRead {
   full?: boolean;
   /** The event is configured with several windows; absent with one. */
   several?: true;
+  /** D173 (`D173_FIGURES_ON`; absent while it is off): the earliest and latest tracker time of the usable rows
+   * read here, null with none. Kills show these, never when a run started or finished (D173 point 5). */
+  tracker?: Place | null;
+  /** D173: a sample whose every usable row is more than 5 minutes from its slot, so no quick range starts or
+   * ends at it (PR C's shortcut rule). False for a Start or End. */
+  late?: boolean;
 }
 
 /** A slot's key in the URL. */
@@ -70,6 +76,10 @@ export async function rangeReads(
       readAt: sql<
         string | null
       >`min(${allianceSnapshots.sourceUpdatedAt}) filter (where ${allianceSnapshots.isFresh} and ${allianceSnapshots.error} is null)`,
+      lastAt: sql<
+        string | null
+      >`max(${allianceSnapshots.sourceUpdatedAt}) filter (where ${allianceSnapshots.isFresh} and ${allianceSnapshots.error} is null)`,
+      late: sql<boolean>`coalesce(bool_and(abs(extract(epoch from ${allianceSnapshots.sourceUpdatedAt} - ${snapshots.slotAt})) * 1000 > ${SAME_READ_MS}) filter (where ${allianceSnapshots.isFresh} and ${allianceSnapshots.error} is null), false)`,
       // Every usable row is of a listed alliance, or the list is not trusted.
       unions: sql<number>`count(distinct ${allianceSnapshots.unionId}) filter (where ${allianceSnapshots.isFresh} and ${allianceSnapshots.error} is null)::int`,
       usable: sql<boolean>`coalesce(bool_or(${allianceSnapshots.isFresh} and ${allianceSnapshots.error} is null), false)`,
@@ -104,99 +114,34 @@ export async function rangeReads(
         usable: r.usable,
         ...(unionId === undefined && { full: r.unions === expected?.length }),
         ...several,
+        ...(D173_FIGURES_ON ? trackerOf(r) : {}),
       };
     })
     .sort((a, b) => ORDER[a.kind] - ORDER[b.kind] || a.at.getTime() - b.at.getTime());
 }
 
-const KEY = z.union([
-  z.literal("start"),
-  z.literal("end"),
-  z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}Z$/),
-]);
-const PARAMS = z.object({ [RANGE_PARAMS.from]: KEY, [RANGE_PARAMS.to]: KEY });
+/** A reading's D173 fields (`RangeRead.tracker`, `late`) from its usable rows' times. */
+const trackerOf = (r: {
+  phase: SnapshotPhase;
+  readAt: string | null;
+  lastAt: string | null;
+  late: boolean;
+}): Pick<RangeRead, "tracker" | "late"> => ({
+  tracker:
+    r.readAt === null || r.lastAt === null
+      ? null
+      : [new Date(r.readAt).getTime(), new Date(r.lastAt).getTime()],
+  late: r.phase === "sample" && r.late,
+});
 
-/** The event has no End yet: its last reading is not the last one it will have. */
-export const isRunning = (reads: readonly RangeRead[]) => reads.at(-1)?.kind !== "after";
-
-/** The reading a range to the End runs to: the End, or while there is none the newest usable reading after
- * the Start (the newest at all when none is usable). */
-export const latestRead = (reads: readonly RangeRead[]): RangeRead | undefined =>
-  (isRunning(reads) ? reads.findLast((r) => r.kind === "sample" && r.usable) : undefined) ??
-  reads.at(-1);
-
-/** The readings a range covers. `toKey`: the later one as the URL keeps it. While the event runs that is
- * `end` for the newest reading, or a slot still ahead, so the same address moves on with each new reading. */
-export interface PickedRange {
-  from: RangeRead;
-  to: RangeRead;
-  toKey: string;
-}
-
-/** The URL's later reading. `end`: `latestRead`. A slot that was read: that one. A slot that was not (still
- * ahead, missed, or after an early End): the newest usable reading before it. */
-function pickTo(reads: readonly RangeRead[], key: string): Omit<PickedRange, "from"> | null {
-  const latest = latestRead(reads);
-  if (!latest) return null;
-  if (key === "end") return { to: latest, toKey: key };
-  const exact = reads.find((r) => r.key === key);
-  if (exact) return { to: exact, toKey: key };
-  const slot = Date.parse(key);
-  const to = reads.findLast((r) => r.usable && r.at.getTime() <= slot);
-  if (!to) return null;
-  const ahead = isRunning(reads) && (reads.at(-1) as RangeRead).at.getTime() < slot;
-  return { to, toKey: ahead ? key : to.key };
-}
-
-/**
- * The two readings the URL names, from earlier to later; else the first reading and the End, or the newest
- * reading while the event runs. Null with fewer than two readings.
- */
-export function pickRange(
-  reads: readonly RangeRead[],
-  search: Record<string, unknown>,
-): PickedRange | null {
-  const [first, last] = [reads[0], latestRead(reads)];
-  if (!first || !last || first === last) return null;
-  const parsed = PARAMS.safeParse(search);
-  if (parsed.success) {
-    const from = reads.find((r) => r.key === parsed.data[RANGE_PARAMS.from]);
-    const picked = pickTo(reads, parsed.data[RANGE_PARAMS.to]);
-    if (from && picked && reads.indexOf(from) < reads.indexOf(picked.to))
-      return { from, ...picked };
-  }
-  return { from: first, to: last, toKey: "end" };
-}
-
-/**
- * The latest range up to `range`'s end whose two readings have each of the event's alliances, from its own
- * start when that has, else from the nearest such reading before it, else from the first one; null when there
- * is none. The rows between two windows (D160) are not checked here: `killsRange`'s `coverage` is.
- */
-export function completeRange(
-  reads: readonly RangeRead[],
-  range: PickedRange,
-): Pick<PickedRange, "from" | "to"> | null {
-  const full = reads.slice(0, reads.indexOf(range.to) + 1).filter((r) => r.full);
-  const upTo = reads.slice(0, reads.indexOf(range.from) + 1);
-  const from = full.findLast((r) => upTo.includes(r)) ?? full[0];
-  const to = full.at(-1);
-  return from && to && from !== to ? { from, to } : null;
-}
-
-/** The usable reading nearest in time to `target` among `candidates`; the earlier one on a tie. */
-export function nearestUsable(
-  candidates: readonly RangeRead[],
-  target: RangeRead,
-): RangeRead | null {
-  let best: RangeRead | null = null;
-  for (const r of candidates) {
-    if (!r.usable) continue;
-    const d = Math.abs(r.at.getTime() - target.at.getTime());
-    if (!best || d < Math.abs(best.at.getTime() - target.at.getTime())) best = r;
-  }
-  return best;
-}
+export {
+  completeRange,
+  isRunning,
+  latestRead,
+  nearestUsable,
+  pickRange,
+  type PickedRange,
+} from "./kills-range-pick";
 
 export interface RangedMember {
   uid: number;
@@ -209,6 +154,11 @@ export interface RangedMember {
   /** Kills at the later reading; null when unknown there but known in an earlier window. */
   total: number | null;
   place: number;
+  /** D173 (`D173_FIGURES_ON`; absent while it is off): the place among every known gain, a range when unknown
+   * gains could change it; null with none (a range that isn't comparable, or not in the list's places). */
+  places?: Place | null;
+  /** D173: the two readings list the member in different alliances; their gain is in no total. */
+  switched?: true;
 }
 
 export interface RangeAlliance {
@@ -235,6 +185,16 @@ export interface KillsRange {
   total: number | null;
   /** How many of the event's windows the range touches; above 1, the time between them is not counted. */
   windows: number;
+  /** D173 (`D173_FIGURES_ON`; absent while it is off): what lib/kills.ts adds (lib/queries/kills-range-gains.ts). */
+  gains?: {
+    why: KillsResult["why"];
+    /** One alliance's list: who its places are among (`OwnList.covers`); null for the server's. */
+    covers: OwnList["covers"];
+    /** The members in `total`: in one alliance at both readings, with a known gain. */
+    counted: number;
+    /** The nearest pairs of complete readings that can be compared (D173 point 4); null for one alliance. */
+    compare: KillsResult["compare"] | null;
+  };
 }
 
 interface Side {

@@ -5,7 +5,14 @@
 // readings (D173 point 7). A null result (no comparable range yet, or an event with several windows: D173
 // point 6) leaves every kills change unknown, never 0 (D15).
 import type { Dictionary } from "./copy";
-import { topOf, type KillsAlliance, type KillsResult, type OwnList, type Place } from "./kills";
+import {
+  topOf,
+  type KillsAlliance,
+  type KillsResult,
+  type NotComparable,
+  type OwnList,
+  type Place,
+} from "./kills";
 import { busiestOf, type PulseSlot, type Standing } from "./live";
 
 /** The alliance's known gain; null when the result has none for it, or there is no result. */
@@ -136,3 +143,15 @@ export function topAllianceGains<R>(
  * both readings (`OwnList.covers`, D173 point 3); null otherwise. */
 export const bothListsNote = (covers: OwnList["covers"] | undefined, copy: Dictionary) =>
   covers === "both_lists" ? copy.ledger.killsBothLists : null;
+
+/** The lines a kills list carries for the reasons its range has no places or total (D173 point 3, PR C's texts):
+ * the alliances' data times too far apart, or not sharing enough of the range's time. */
+export const whyNotes = (why: readonly NotComparable[] | undefined, copy: Dictionary): string[] => [
+  ...(why?.includes("times_apart") ? [copy.ledger.killsTimesApart] : []),
+  ...(why?.includes("overlap") ? [copy.ledger.killsOverlap] : []),
+];
+
+/** A Kills by time row's place as drawn: today's number, or on D173's figures (`places`) one number, a range,
+ * or none. */
+export const rangePlace = (m: { place: number; places?: Place | null }) =>
+  m.places === undefined ? String(m.place) : m.places ? placeText(m.places) : "";

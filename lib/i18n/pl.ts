@@ -69,6 +69,8 @@ export const pl = {
     movers: "Największe zmiany w tym wydarzeniu",
     killsBothLists: "Miejsca obejmują tylko członków tego sojuszu z obu odczytów.",
     killsSwitched: "zmiana sojuszu",
+    killsTimesApart: "Brak miejsc i sumy: dane sojuszy pochodzą z różnych godzin.",
+    killsOverlap: "Brak miejsc i sumy: dane sojuszy nie obejmują wystarczająco tego samego czasu.",
     progressMight: "Ty: {change} od {date}.",
     progressMightToDaily: "Ty: {change} od {date}, do ostatniej aktualizacji dziennej.",
     progressMedian: "Typowy członek {tag}: {percent}.",
@@ -203,6 +205,7 @@ export const pl = {
     missing: "Ten sojusz nie ma odczytu o {time}.",
     latest: "{time} · dotąd",
     ahead: "{time} · dotąd {latest}",
+    trackerSpan: "Dane trackera: {from} do {to}",
     nearest: "Użyj {time}, najbliższego odczytu",
     windows:
       "Zmiany Might i Kills podczas wydarzenia liczą się tylko w oknach wydarzenia. Nieznane Kills nie są liczone, więc sumy mogą być niepełne.",

@@ -181,6 +181,8 @@ export const ja = {
     splitLoss: "ここでは合計で Kills が減りました。戦闘時計では0として集計します。",
     splitLossPart: "Kills が減った同盟は、棒と割合では0として集計します：{names}。",
     splitKey: "各棒：この {kills} Kills のうち、同盟が占める割合。",
+    killsTimesApart: "順位も合計も出せません：同盟のデータの時刻が揃っていません。",
+    killsOverlap: "順位も合計も出せません：同盟のデータが、同じ時間を十分にはカバーしていません。",
   },
   killsRange: {
     serverTitle: "サーバーの時間別 Kills",
@@ -221,6 +223,7 @@ export const ja = {
     page: "{page} / {pages} ページ",
     previous: "前へ",
     next: "次へ",
+    trackerSpan: "追跡データ：{from}から{to}まで",
   },
   compare: {
     title: "イベント比較",

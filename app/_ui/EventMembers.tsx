@@ -11,8 +11,8 @@ import type { AllianceRow, MemberRow, Role } from "@/lib/queries";
 import type { MemberGap } from "@/lib/queries/windows";
 
 import { hhmmOn, onTwoDays, type Clock } from "./format";
-import { memberRange } from "./KillsByTime";
 import { requestCopy } from "./locale";
+import { memberRange } from "./member-range";
 import {
   arrivalOf,
   canCompare,

@@ -69,6 +69,9 @@ export const es = {
     movers: "Lo que más cambió en este evento",
     killsBothLists: "Los lugares incluyen solo a Members de esta alianza en las dos lecturas.",
     killsSwitched: "cambió de alianza",
+    killsTimesApart: "Sin lugares ni total: los datos de las alianzas son de momentos distintos.",
+    killsOverlap:
+      "Sin lugares ni total: los datos de las alianzas no cubren suficiente del mismo tiempo.",
     progressMight: "Tú: {change} desde {date}.",
     progressMightToDaily: "Tú: {change} desde {date}, hasta la última actualización diaria.",
     progressMedian: "Miembro típico de {tag}: {percent}.",
@@ -203,6 +206,7 @@ export const es = {
     missing: "Esta alianza no tiene lectura a las {time}.",
     latest: "{time} · hasta ahora",
     ahead: "{time} · hasta ahora {latest}",
+    trackerSpan: "Datos del tracker: {from} a {to}",
     nearest: "Usar {time}, la lectura más cercana",
     windows:
       "Los cambios de Might y Kills durante el evento solo cuentan dentro de las ventanas del evento. Los Kills desconocidos no se cuentan, así que los totales pueden estar incompletos.",

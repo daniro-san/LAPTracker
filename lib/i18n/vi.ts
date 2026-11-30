@@ -69,6 +69,10 @@ export const vi = {
     movers: "Thay đổi lớn nhất trong sự kiện",
     killsBothLists: "Hạng chỉ tính thành viên của liên minh này ở cả hai lần đọc.",
     killsSwitched: "đổi liên minh",
+    killsTimesApart:
+      "Không có hạng hay tổng: số liệu của các liên minh là từ những thời điểm khác nhau.",
+    killsOverlap:
+      "Không có hạng hay tổng: số liệu của các liên minh không trùng đủ khoảng thời gian chung.",
     progressMight: "Bạn: {change} từ {date}.",
     progressMightToDaily: "Bạn: {change} từ {date}, đến lần đọc hằng ngày gần nhất.",
     progressMedian: "Thành viên điển hình của {tag}: {percent}.",
@@ -213,6 +217,7 @@ export const vi = {
     missing: "Liên minh này không có lần đọc lúc {time}.",
     latest: "{time} · đến nay",
     ahead: "{time} · đến nay {latest}",
+    trackerSpan: "Dữ liệu theo dõi: {from} đến {to}",
     nearest: "Dùng {time}, lần đọc gần nhất",
     windows:
       "Thay đổi về Lực Chiến và Tiêu diệt trong sự kiện chỉ tính trong các cửa sổ sự kiện. Số tiêu diệt chưa rõ không được tính, nên tổng có thể chưa đầy đủ.",
