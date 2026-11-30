@@ -255,6 +255,52 @@ export const ownerTodo: OwnerTodo[] = [
 
 export const patchNotes: PatchNote[] = [
   {
+    version: "v5.76.0",
+    date: "2026-11-30",
+    title:
+      "The KvK plan's Opponent card, one name per figure, the desk in Russian, and the kills check on every End",
+    changes: [
+      "KvK plan: an Opponent card at the top, and on Home on KvK day, with the opponent's server, its strongest alliances from the ranks board read when the opponent was saved, our might, and earlier battle results against that server. The person picker shows each person's top squad and whether 12:00 ST is in their usual hours.",
+      "Desk words: 'usual hours' now names only the hours a member is seen in game. The time-zone guess is 'daytime where they live'. The squad figure on the roll call is 'Main squad might' and on the KvK plan 'Top squad (tracker)'.",
+      "The desk and the members' board are now also in Russian. Adding another language now takes one list entry and its words.",
+      "The KvK map's castle is always at (500, 500), so the optional castle point is gone. The new true-scale map and the map planner are built and stay off until they are tested on phones.",
+      "The new kills rule now covers every page behind its switch, which is still off. Its production check passed on the first End with no difference, and now checks every public End.",
+    ],
+    prs: [1038, 1039, 1041, 1042, 1043, 1046, 1047, 1048, 1049, 1051, 1052, 1055],
+    officer: [
+      {
+        title: {
+          en: "Know your KvK opponent",
+          "pt-BR": "Conheça o oponente da KvK",
+          fr: "Connaître l'adversaire de la KvK",
+          ru: "Знайте соперника по KvK",
+        },
+        text: {
+          en: "The KvK plan opens with the opponent's server, its strongest alliances and when that was read, our might, and earlier results against that server. When you add people to a role, each name shows their top squad and whether 12:00 ST is in their usual hours.",
+          "pt-BR":
+            "O plano da KvK abre com o servidor do oponente, as alianças mais fortes dele e quando isso foi lido, o nosso poder e os resultados anteriores contra esse servidor. Ao adicionar pessoas a uma função, cada nome mostra o squad mais forte e se as 12:00 ST caem no horário de costume dela.",
+          fr: "Le plan de KvK s'ouvre sur le serveur adverse, ses alliances les plus fortes et l'heure de ce relevé, notre puissance et les résultats précédents contre ce serveur. Quand vous ajoutez des personnes à un rôle, chaque nom montre sa meilleure escouade et si 12:00 ST tombe dans ses heures habituelles.",
+          ru: "План KvK начинается с сервера соперника, его сильнейших альянсов и времени этих данных, нашей мощи и прошлых результатов против этого сервера. Когда вы добавляете людей в роль, у каждого имени видно его сильнейший отряд и попадает ли 12:00 ST в его обычные часы.",
+        },
+      },
+      {
+        title: {
+          en: "The desk in Russian",
+          "pt-BR": "O painel em russo",
+          fr: "Le bureau en russe",
+          ru: "Штаб офицеров на русском",
+        },
+        text: {
+          en: "Officers and members can now read the desk and the members' board in Russian. Pick it in the language menu.",
+          "pt-BR":
+            "Oficiais e membros agora podem ler o painel e o board dos membros em russo. Escolha no menu de idioma.",
+          fr: "Les officiers et les membres peuvent maintenant lire le bureau et le tableau des membres en russe. Choisissez-le dans le menu des langues.",
+          ru: "Офицеры и участники теперь могут читать Штаб офицеров и доску участников на русском. Выберите язык в меню.",
+        },
+      },
+    ],
+  },
+  {
     version: "v5.75.0",
     date: "2026-11-30",
     title:
