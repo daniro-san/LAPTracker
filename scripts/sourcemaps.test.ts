@@ -13,7 +13,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { finishSourceMaps, MAP_DIRS, POSTHOG_PROJECT_ID } from "./sourcemaps";
 
@@ -184,10 +184,24 @@ describe("finishSourceMaps (D115)", () => {
   });
 
   it("(d) a CLI past its time limit is stopped with its child that ignores SIGTERM; nothing changes after", async () => {
-    const said = await finishSourceMaps(KEY, built(), cli("hang"), 500);
+    // The limit's timer is held back until the child has written its pid, so a slow machine cannot end the
+    // CLI before its child exists; then it fires, as if the limit had just run out.
+    const real = globalThis.setTimeout;
+    let limit: (() => void) | undefined;
+    const hold = (fn: (...args: unknown[]) => void, ms?: number, ...rest: unknown[]) =>
+      ms === 500 ? ((limit = () => fn(...rest)), real(() => {}, 0)) : real(fn, ms, ...rest);
+    const spy = vi.spyOn(globalThis, "setTimeout").mockImplementation(hold as typeof setTimeout);
+    const run = finishSourceMaps(KEY, built(), cli("hang"), 500);
+    const pid = () => /child (\d+)/.exec(readFileSync(join(root, "log"), "utf8"))?.[1];
+    await vi.waitFor(() => expect(pid()).toBeDefined(), { timeout: 60_000, interval: 20 });
+    expect(limit).toBeDefined();
+    limit?.();
+    const said = await run;
+    spy.mockRestore();
     expect(said).toContain(".next/static upload stopped after 0.5 s; no chunk changed");
-    const child = Number(/child (\d+)/.exec(readFileSync(join(root, "log"), "utf8"))?.[1]);
-    expect(() => process.kill(child, 0)).toThrow(expect.objectContaining({ code: "ESRCH" }));
+    expect(() => process.kill(Number(pid()), 0)).toThrow(
+      expect.objectContaining({ code: "ESRCH" }),
+    );
     await new Promise((done) => setTimeout(done, 200));
     asBuilt();
   });

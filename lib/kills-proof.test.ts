@@ -57,7 +57,7 @@ describe("scripts/kills-proof.sql", () => {
     );
   });
 
-  it("needs a full pass for every End, at this version, finish time and state of its readings", async () => {
+  it("needs a full pass for every End, at this version, not only for the first", async () => {
     await store(0);
     expect(overall(await proof())).toMatchObject({ ends: 1, proven: 0 });
     expect(await killsCheck(db, DEPS)).toBe("pass");
@@ -68,18 +68,29 @@ describe("scripts/kills-proof.sql", () => {
       same_snapshots: true,
       ranges: 7,
     });
-    // A second End that wasn't checked, and then a reading that changed after its check.
-    const { ids } = await store(1);
+    // A second End that wasn't checked.
+    await store(1);
     expect(overall(await proof())).toMatchObject({ ends: 2, proven: 1 });
+  });
+
+  it("stops counting an End whose readings changed after its check, and only that one", async () => {
+    const first = await store(0);
     expect(await killsCheck(db, DEPS)).toBe("pass");
-    expect(overall(await proof())).toMatchObject({ ends: 2, proven: 2 });
-    await db
-      .update(snapshots)
-      .set({ status: "partial" })
-      .where(eq(snapshots.id, ids.get("start") ?? -1));
+    const second = await store(1);
+    const change = (ids: Map<string, number>) =>
+      db
+        .update(snapshots)
+        .set({ status: "partial" })
+        .where(eq(snapshots.id, ids.get("start") ?? -1));
+    // Another End's reading changing leaves this End proven.
+    await change(second.ids);
+    const other = await proof();
+    expect(overall(other)).toMatchObject({ proven: 1 });
+    expect(part(other, "check").map((r) => r.detail.same_snapshots)).toEqual([true, false]);
+    await change(first.ids);
     const changed = await proof();
-    expect(overall(changed)).toMatchObject({ ends: 2, proven: 1 });
-    expect(part(changed, "check").map((r) => r.detail.same_snapshots)).toEqual([true, false]);
+    expect(overall(changed)).toMatchObject({ proven: 0 });
+    expect(part(changed, "check").map((r) => r.detail.same_snapshots)).toEqual([false, false]);
   });
 
   it("counts every row off the list, which stops the proof", async () => {
