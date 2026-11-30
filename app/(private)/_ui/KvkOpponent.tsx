@@ -1,11 +1,14 @@
 // The Opponent card (issue 1030), rendered on the server, on a KvK plan and on Home on KvK day: the server saved
 // on /admin, its top alliances' might from the ranks-board read with that read's time, our own might with its
-// read's time, and earlier battle results against that server. Neutral words, both sides alike (D75).
+// read's time, and earlier battle results against that server. Neutral words, both sides alike (D75). With an
+// opponent set, its coming on screen counts as `ws_opponent_card_viewed` (issue 1064).
 import { dateWords } from "@/lib/date-words";
 import type { WorkspaceDictionary, WorkspaceLanguage } from "@/lib/private/dictionary";
 import { compact } from "@/lib/private/insights-format";
 import type { OpponentView } from "@/lib/private/kvk-opponent";
 import { fill } from "@/lib/words";
+
+import { Seen } from "./Seen";
 
 export function KvkOpponent(props: {
   view: OpponentView | null;
@@ -26,6 +29,7 @@ export function KvkOpponent(props: {
         <p className="mt-1 text-body-sm">{t["kvkOpp.none"]}</p>
       ) : (
         <>
+          <Seen target="kvk-opponent" event="ws_opponent_card_viewed" properties={{}} />
           <p className="mt-1 font-semibold">{fill(t["kvkOpp.server"], { server: view.server })}</p>
           {view.board ? (
             <>

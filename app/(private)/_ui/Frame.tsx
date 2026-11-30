@@ -252,6 +252,7 @@ export function SignedInFrame({
     tier: "officer",
     slug: access.slug,
     alliance,
+    language,
   });
   return (
     <SignedOutProvider slug={access.slug} text={t["signedOut.text"]} link={t["signedOut.link"]}>

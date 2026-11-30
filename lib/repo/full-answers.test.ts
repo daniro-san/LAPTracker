@@ -128,6 +128,7 @@ describe("the full upstream answers (D170)", () => {
       "garrison_plans.enemy_history",
       "garrison_plans.pairs",
       "kvk_plans.roles",
+      "kvk_plans.teams",
       "map_plans.items",
       "member_facts.value",
       "member_self_reports.value",

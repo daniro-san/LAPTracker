@@ -1,6 +1,7 @@
 // A member's "I'm in" for a KvK role (issue 831, D161 amended): only an approved link asks or withdraws, for
 // its own uid; an officer sees the ask on the KvK plan and confirms it into the role or declines it; the
-// member's card shows the KvK's time in server time and in their own. Invented workspaces and names only.
+// member's card shows the KvK's time in server time and in their own. Issue 1053: the member sees their own
+// team only, by name, never a squad figure (D142). Invented workspaces and names only.
 import { randomUUID } from "node:crypto";
 
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -16,6 +17,7 @@ import { stOf } from "@/lib/private/calendar-words";
 import { WORKSPACE_DICTIONARIES } from "@/lib/private/dictionary";
 import { meKvkView } from "@/lib/private/kvk-claims";
 import { kvkPlanView, saveKvkPlan } from "@/lib/private/kvk-plan";
+import { memberSquads } from "@/lib/schema-squads";
 
 import { calendarWords } from "../../../../../_ui/calendar-data";
 import { yourTime } from "../../../../../_ui/YourTime";
@@ -112,5 +114,43 @@ describe("a member's \"I'm in\" for a KvK role (issue 831)", () => {
     const t = WORKSPACE_DICTIONARIES.en;
     expect(stOf("kvk", card?.minute ?? 0, t)).toBe("12:00 ST");
     expect(yourTime(card?.at ?? 0, DAY, "Europe/Paris", calendarWords(t))).toBe("15:00 your time");
+  });
+});
+
+describe("a member's own team on their page (issue 1053)", () => {
+  const saveTeams = async (rev: number, teams: { lead: number; uids: number[] }[]) => {
+    const roles = [{ name: CASTLE, uids: [103] }];
+    const input = { action: "save", entry, rev, roles, note: "", teams } as const;
+    expect(await saveKvkPlan(db, await rook(), input, T0)).toMatchObject({ ok: true });
+  };
+
+  it("shows the member their own team only, by name, with no squad figure", async () => {
+    await db.insert(memberSquads).values(
+      [101, 102, 103].map((uid) => ({
+        unionId: world.ALPHA,
+        uid,
+        squad: 1,
+        power: 64_200_000 + uid,
+        heroes: [],
+        readAt: T0,
+      })),
+    );
+    await saveTeams(1, [{ lead: 103, uids: [102, 101] }]);
+    const card = await anaCard();
+    expect(card?.team).toEqual({ lead: "Cass Invented", names: ["Bo Invented"], leading: false });
+    for (const leak of ["642", "64.2", "64M", "power", "squad"]) {
+      expect(JSON.stringify(card)).not.toContain(leak);
+    }
+  });
+
+  it("shows no team to a member who is in none, and the lead's team to its lead", async () => {
+    await saveTeams(1, [{ lead: 102, uids: [103] }]);
+    expect((await anaCard())?.team).toBeNull();
+    await saveTeams(2, [{ lead: 101, uids: [103] }]);
+    expect((await anaCard())?.team).toEqual({
+      lead: "Ana Invented",
+      names: ["Cass Invented"],
+      leading: true,
+    });
   });
 });

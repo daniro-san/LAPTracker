@@ -122,6 +122,23 @@ export type PublicDrilldownSurface =
  */
 export type PublicDrilldownKind = "joined" | "left" | "kills" | "alliances";
 
+/**
+ * What an officer did on Insights → KvK's map (issue 1064): the map came on screen (`open`), at true scale
+ * (`true_scale`, the `kvk-map-a2` flag), a member followed (`follow_member`) or a member's timeline opened in
+ * their sheet (`timeline_step`). Once per action per page view: never who, which reading or where.
+ */
+export type KvkMapAction = "open" | "follow_member" | "timeline_step" | "true_scale";
+
+/** The KvK debrief's newer cards (issue 1064): the might lines under the thanks, When the kills came, the mud. */
+export type DebriefCard = "might_lost" | "kill_times" | "mud";
+
+/**
+ * A public page's view control tapped (issue 1064): a quick range of Kills by time, its From / To "Show",
+ * or a reading of Fighting in the mud opened. Each carries `data-view-control` with its name.
+ */
+export const PUBLIC_VIEW_CONTROLS = ["quick_range", "kills_by_time", "mud"] as const;
+export type PublicViewControl = (typeof PUBLIC_VIEW_CONTROLS)[number];
+
 type NoProperties = Record<string, never>;
 
 /**
@@ -237,6 +254,16 @@ export interface AnalyticsEvents {
     kind: PublicDrilldownKind;
     count_bucket: CountBucket;
   };
+  /** The Opponent card (issue 1030) came on screen with an opponent set, once per page view (issue 1064). */
+  ws_opponent_card_viewed: NoProperties;
+  /** A KvK plan role's "Add people" sheet closed (issue 1064): whether anyone was added while it was open. */
+  ws_kvk_plan_picker_opened: { role_picked: boolean };
+  /** Insights → KvK's map used (issue 1064): one of a closed list of actions, once per action per page view. */
+  ws_kvk_map_used: { action: KvkMapAction };
+  /** One of the KvK debrief's newer cards came on screen, once per page view (issue 1064). */
+  ws_debrief_viewed: { card: DebriefCard };
+  /** A public view control tapped (issue 1064): which one, never the range, the reading or the page's ids. */
+  public_view_changed: { control: PublicViewControl };
 }
 export type AnalyticsEvent = keyof AnalyticsEvents;
 
@@ -283,6 +310,11 @@ export const ANALYTICS_EVENTS = [
   "ws_push_enabled",
   "ws_push_disabled",
   "drilldown_opened",
+  "ws_opponent_card_viewed",
+  "ws_kvk_plan_picker_opened",
+  "ws_kvk_map_used",
+  "ws_debrief_viewed",
+  "public_view_changed",
 ] as const satisfies readonly AnalyticsEvent[];
 
 /** The URL fragment the sign-in callback adds after a successful sign-in, when analytics is on. */
@@ -317,30 +349,42 @@ export function withPostHog(use: (ph: PostHog) => void): void {
 
 /**
  * The desk's or the board's person (D115): `id` is the pseudonymous id from lib/analytics/person.ts, the
- * properties only the tier and the slug. Again on every page load: nothing is stored on the device. Never on
+ * properties only the tier, the slug and the desk language (issue 1064). Again on every page load: nothing is stored on the device. Never on
  * a page load that started on a public page and moved to the desk, whatever the visitor answered: cookieless,
  * a lasting id would undo the mode; after "Allow", the officer would be tied to the id PostHog stores.
  */
-export function identify(id: string, tier: "officer" | "member", workspace: string): void {
+export function identify(
+  id: string,
+  tier: "officer" | "member",
+  workspace: string,
+  language: AnalyticsLanguage,
+): void {
   withPostHog((ph) => {
     // Any page load that started on a public page: cookieless, or one whose visitor said "Allow". There
     // PostHog keeps an id on the device, and an officer's pseudonymous id must never be tied to it.
     if (ph.config.cookieless_mode) return;
-    if (ph.get_distinct_id() !== id) ph.identify(id, { tier, workspace });
+    if (ph.get_distinct_id() !== id) ph.identify(id, { tier, workspace, language });
   });
 }
 
-/** The super properties that say which alliance an event came from (issue 452). */
-export const WORKSPACE_PROPERTIES = ["workspace", "alliance"] as const;
+/**
+ * The super properties that say which alliance an event came from (issue 452), and the desk language the
+ * page is in (issue 1064, a closed list).
+ */
+export const WORKSPACE_PROPERTIES = ["workspace", "alliance", "language"] as const;
 
 /**
- * The desk's or the board's workspace (issue 452): its slug and its alliance's public tag ride on every later
- * event of this page load, until sign-out or a page outside it. Never on a page load that started on a public
+ * The desk's or the board's workspace (issue 452): its slug, its alliance's public tag and the page's desk
+ * language (issue 1064) ride on every later event of this page load, until sign-out or a page outside it. Never on a page load that started on a public
  * page (as `identify`): its PostHog store may outlive the page load, and a cookieless one stays untouched.
  */
-export function registerWorkspace(workspace: string, alliance: string | null): void {
+export function registerWorkspace(
+  workspace: string,
+  alliance: string | null,
+  language: AnalyticsLanguage,
+): void {
   withPostHog((ph) => {
-    if (!ph.config.cookieless_mode) ph.register({ workspace, alliance });
+    if (!ph.config.cookieless_mode) ph.register({ workspace, alliance, language });
   });
 }
 
@@ -350,6 +394,19 @@ export function forgetPerson(): void {
     for (const property of WORKSPACE_PROPERTIES) ph.unregister(property);
     ph.reset();
   });
+}
+
+/**
+ * A tap on a public view control (issue 1064): the nearest `data-view-control` around the target, counted
+ * only when it names one of PUBLIC_VIEW_CONTROLS. A mud reading counts as it opens, not as it closes.
+ */
+export function trackViewControl(target: EventTarget | null): void {
+  const el = (target as Element | null)?.closest?.("[data-view-control]");
+  const control = el?.getAttribute("data-view-control");
+  if (!control || !(PUBLIC_VIEW_CONTROLS as readonly string[]).includes(control)) return;
+  const details = el?.parentElement;
+  if (details?.tagName === "DETAILS" && (details as HTMLDetailsElement).open) return;
+  track("public_view_changed", { control: control as PublicViewControl });
 }
 
 export function track<E extends AnalyticsEvent>(

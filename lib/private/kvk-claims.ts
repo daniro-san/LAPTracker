@@ -3,7 +3,8 @@
 // open KvK is the next one members can see: a KvK calendar entry marked "Members can see this" (D105), with
 // a saved plan, on a KvK day (not Origin of Chaos, #806), before its start. Confirm puts the uid into the
 // plan's role (a new `rev`, so an officer's open editor is told to reload) and deletes the ask; Decline and
-// Withdraw delete it. Roles are jobs, never a ranking (D75): people in a role are in name order.
+// Withdraw delete it. Roles are jobs, never a ranking (D75): people in a role are in name order. Issue 1053:
+// the member's own team only, by public name, never a figure (D142 shows a member only their own numbers).
 import { z } from "zod";
 
 import type { Db } from "../db";
@@ -46,6 +47,11 @@ export interface MeKvkView {
   at: number;
   /** The plan's roles in the officers' order: the confirmed people by public name, and the member's own state. */
   roles: { name: string; names: string[]; mine: "in" | "asked" | null }[];
+  /**
+   * Issue 1053: the member's own team, when it has people: its lead and the others in it, in name order;
+   * `leading` when the member is the lead. Null when the member is in no team.
+   */
+  team: { lead: string; names: string[]; leading: boolean } | null;
 }
 
 const byName = (a: string, b: string) => a.localeCompare(b, "en");
@@ -89,6 +95,10 @@ export async function meKvkView(
     claimsOf(db, me.workspaceId, placed.entry.id),
   ]);
   const asked = new Set(claims.filter((c) => c.uid === me.uid).map((c) => c.role));
+  const own = plan.teams.find((t) => t.lead === me.uid || t.uids.includes(me.uid));
+  const lead = own && names.get(own.lead);
+  const others = (own?.uids ?? []).filter((u) => u !== me.uid).flatMap((u) => names.get(u) ?? []);
+  const leading = own?.lead === me.uid;
   return {
     entry: placed.entry.id,
     day: placed.day,
@@ -99,6 +109,10 @@ export async function meKvkView(
       names: r.uids.flatMap((u) => names.get(u) ?? []).sort(byName),
       mine: r.uids.includes(me.uid) ? "in" : asked.has(r.name) ? "asked" : null,
     })),
+    team:
+      lead !== undefined && (leading ? others.length > 0 : true)
+        ? { lead, names: others.sort(byName), leading }
+        : null,
   };
 }
 

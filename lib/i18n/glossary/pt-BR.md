@@ -183,12 +183,13 @@ None sourced yet: Might, Kills, Members and Level stay English.
 
 The Officers' Desk and the members' board (`lib/private/dictionary*.ts`, the translate-copy skill's `desk` set). Where a row here and a row above name the same English, the desk uses this one.
 
-| English        | pt-BR               | Key and use                                                                                                                |
-| -------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Officers’ Desk | Mesa dos oficiais   | `app.name` — the desk's name                                                                                               |
-| Members’ board | Mural dos membros   | `board.name` — the members' page                                                                                           |
-| Roll call      | Chamada             | `tab.mark`                                                                                                                 |
-| Calendar       | Agenda              | `tab.days`                                                                                                                 |
-| server time    | horário do servidor | written out only in a line that also says ST; never "hora do servidor" on the desk                                         |
-| daily update   | atualização diária  | the end-of-day roster update (docs/GLOSSARY.md "daily read"); never "leitura diária"                                       |
-| Standby        | Standby             | `calendar.role.standby` and the other standby keys — a caravan role label kept in English, like Coachman, VIP and Guardian |
+| English                   | pt-BR               | Key and use                                                                                                                |
+| ------------------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Officers’ Desk            | Mesa dos oficiais   | `app.name` — the desk's name                                                                                               |
+| Members’ board            | Mural dos membros   | `board.name` — the members' page                                                                                           |
+| Roll call                 | Chamada             | `tab.mark`                                                                                                                 |
+| Calendar                  | Agenda              | `tab.days`                                                                                                                 |
+| server time               | horário do servidor | written out only in a line that also says ST; never "hora do servidor" on the desk                                         |
+| daily update              | atualização diária  | the end-of-day roster update (docs/GLOSSARY.md "daily read"); never "leitura diária"                                       |
+| team (KvK, around a lead) | Equipe              | `kvkPlan.teams.*`, `kvkPlan.message.team`, `meKvk.team*` — a few people who reinforce a lead and move with them            |
+| Standby                   | Standby             | `calendar.role.standby` and the other standby keys — a caravan role label kept in English, like Coachman, VIP and Guardian |

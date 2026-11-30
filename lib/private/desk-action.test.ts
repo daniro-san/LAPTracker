@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { analyticsPersonId } from "../analytics/person";
 import type { WorkspaceAccess } from "./access";
+import { editCounted } from "./calendar-model";
 import { withActionEvent } from "./desk-action";
 
 const SECRET = "s".repeat(32);
@@ -46,5 +47,13 @@ describe("withActionEvent (D115, issue 452)", () => {
       alliance: "OGs",
     });
     expect(JSON.stringify(sent)).not.toMatch(/Wren|"42"|900/);
+  });
+});
+
+describe("a Calendar edit as ws_action (issue 1064)", () => {
+  it("counts a caravan's picks as caravan with whether the standby changed, anything else as calendar", () => {
+    expect(editCounted(["coach"])).toEqual({ feature: "caravan", standby: false });
+    expect(editCounted(["second", "standby"])).toEqual({ feature: "caravan", standby: true });
+    expect(editCounted(["title", "when"])).toEqual({ feature: "calendar" });
   });
 });

@@ -7,7 +7,8 @@
 // place is from the mud (issue 1044, D163 amendment 2026-11-30d). The KvK and the reading are in the address
 // (`?mapEvent=&reading=`): a KvK or a reading that is not there says so and no other takes its place. Nobody is
 // selected until someone is chosen (D75); the readout then names them, with ‹ › steps (D158 rule 7 (a)). On
-// a phone the note, the controls and the plot come right under the choices; the rest is under the map.
+// a phone the note, the controls and the plot come right under the choices; the rest is under the map. The
+// card coming on screen counts as `ws_kvk_map_used` `open`, and `true_scale` with that map (issue 1064).
 import Link from "next/link";
 
 import { getEnv } from "@/lib/env";
@@ -19,6 +20,7 @@ import { Card } from "./InsightsBars";
 import { hrefOf, MAP_CARD, openModel } from "./kvk-map-card-data";
 import { KvkMapBody } from "./KvkMapBody";
 import { KvkMudPlaces } from "./KvkMudPlaces";
+import { Seen } from "./Seen";
 
 export function KvkMapCard(props: {
   view: KvkMapView;
@@ -52,6 +54,10 @@ export function KvkMapCard(props: {
   }
   return (
     <Card id={MAP_CARD} title={title} based={[]}>
+      <Seen target={MAP_CARD} event="ws_kvk_map_used" properties={{ action: "open" }} />
+      {trueScale && (
+        <Seen target={MAP_CARD} event="ws_kvk_map_used" properties={{ action: "true_scale" }} />
+      )}
       <KvkMapBody model={model} trueScale={trueScale} />
       {view.mud && <KvkMudPlaces mud={view.mud} t={t} trueScale={trueScale} />}
     </Card>

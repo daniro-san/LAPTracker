@@ -6,10 +6,9 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 
-import { analyticsPerson } from "@/lib/analytics/person";
-import { getEnv, type Env } from "@/lib/env";
+import { getEnv } from "@/lib/env";
 import { withPageDb } from "@/lib/page";
-import { requireBoard, type BoardAccess, type CookieReader } from "@/lib/private/access";
+import { requireBoard, type CookieReader } from "@/lib/private/access";
 import { boardView } from "@/lib/private/board";
 import type { WorkspaceDictionary } from "@/lib/private/dictionary";
 import { channelNames } from "@/lib/private/discord-webhooks";
@@ -17,8 +16,7 @@ import { featureOn } from "@/lib/private/features";
 import { SLUG } from "@/lib/private/sign-in";
 import { serverDay } from "@/lib/schedule";
 
-import { AnalyticsPerson } from "../../../_ui/AnalyticsPerson";
-import { boardFrame } from "../../../_ui/BoardAccount";
+import { boardFrame, BoardPerson } from "../../../_ui/BoardAccount";
 import { ReachLine } from "../../../_ui/BoardReach";
 import { LINK, Notices, StartHere, Week } from "../../../_ui/BoardSections";
 import { BoardSectionsSeen } from "../../../_ui/BoardSectionsSeen";
@@ -47,18 +45,6 @@ function PreviewStrip({ slug, t }: { slug: string; t: WorkspaceDictionary }) {
       </a>
     </aside>
   );
-}
-
-/** The board's visitor to PostHog by a pseudonymous id (D115), when analytics is on. */
-function BoardPerson({ env, access }: { env: Env; access: BoardAccess }) {
-  const tier = access.officer ? "officer" : "member";
-  const person = analyticsPerson(env, {
-    userId: access.userId,
-    tier,
-    slug: access.slug,
-    alliance: access.alliance,
-  });
-  return person && <AnalyticsPerson {...person} />;
 }
 
 /**
@@ -103,7 +89,7 @@ export default async function BoardPage({ params }: { params: Promise<{ slug: st
   const linked = new Set(view.entries.flatMap((e) => (e.noticeId === null ? [] : [e.noticeId])));
   return (
     <Frame {...boardFrame(access, language, t)}>
-      <BoardPerson env={env} access={access} />
+      <BoardPerson env={env} access={access} language={language} />
       <BoardSectionsSeen />
       {access.officer && <PreviewStrip slug={slug} t={t} />}
       <DeletionNotice

@@ -131,6 +131,36 @@ describe("server events (D115)", () => {
       expect(props).not.toHaveProperty("alliance");
     }
   });
+
+  it("send an alliance link's open with its workspace and alliance only, on no person (issue 1064)", () => {
+    const where = { workspace: "ogs", alliance: "OGs" };
+    const opened: ServerEvent = { event: "alliance_link_opened", properties: {}, where };
+    expect(wireProperties(opened)).toEqual({
+      $process_person_profile: false,
+      $lib: "laptracker-server",
+      area: "workspace",
+      ...where,
+    });
+    // @ts-expect-error the link's secret never rides on the event
+    const leak: ServerEvent = { event: "alliance_link_opened", properties: { k: "s3cret" }, where };
+    expect(leak.event).toBe("alliance_link_opened");
+    // @ts-expect-error an open always names its workspace
+    const nowhere: ServerEvent = { event: "alliance_link_opened", properties: {} };
+    expect(nowhere.event).toBe("alliance_link_opened");
+  });
+
+  it("send a caravan save's standby as a boolean, and no standby on other writes (issue 1064)", () => {
+    const where = { workspace: "ogs", alliance: "OGs" };
+    const save = (standby?: boolean): ServerEvent => ({
+      event: "ws_action",
+      person: "ws_0123",
+      properties: { feature: "caravan", action: "save", ...(standby !== undefined && { standby }) },
+      where,
+    });
+    expect(wireProperties(save(true))).toMatchObject({ feature: "caravan", standby: true });
+    expect(wireProperties(save(false))).toMatchObject({ feature: "caravan", standby: false });
+    expect(wireProperties(save())).not.toHaveProperty("standby");
+  });
 });
 
 describe("server stack frames in PostHog (D115, 2026-11-21)", () => {

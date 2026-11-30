@@ -12,9 +12,10 @@ import type { MapPlanWords } from "@/lib/private/dictionary.map-plan";
 import { fill } from "@/lib/words";
 
 import { PLACE_STEP, type PlanAction, type Spot } from "./map-plan-edit";
+import type { ExpandWords } from "./MapExpand";
 import type { PlanMapWords } from "./MapPlanMap";
 
-export type PlanWords = MapPlanWords & { map: PlanMapWords; kind: string };
+export type PlanWords = MapPlanWords & { map: PlanMapWords; kind: string; expand: ExpandWords };
 export type Member = { uid: number; name: string };
 
 const LINK =

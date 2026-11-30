@@ -3,9 +3,10 @@
 //   would carry a typed name), and none of the properties the SDK reads from a query string;
 // - `area` (public, workspace or admin) and, on /w/<slug>, `workspace`, read from the event's own path, so an
 //   event sent during a client-side navigation never carries the previous page's area; anywhere else, no
-//   `workspace` or `alliance` (issue 452);
+//   `workspace`, `alliance` or desk `language` (issues 452, 1064);
 // - on /w/<slug> and /admin, `section`: the page's first segment from a closed list ("home" for the root,
-//   `other` for anything else), so page views answer "which tabs are used" (D115);
+//   `other` for anything else), so page views answer "which tabs are used" (D115); Calendar's KvK plan,
+//   caravans and garrison pages are sections of their own (issue 1064);
 // - exception messages scrubbed in every area (D115, replacing D77's "[masked]" on the workspace and /admin):
 //   the type, the words and the stack frames stay; digit runs, emails, URLs' query strings and quoted text go.
 //   Quoted text stays only where the engine quotes a built-in member: "(reading 'map')", never
@@ -95,6 +96,20 @@ const SECTIONS = new Set([
   "thefts",
   "errors",
   "runs",
+  // Issue 1064: the tabs and pages that came after D115's list.
+  "insights",
+  "settings",
+  "plans",
+  "recruit",
+  "requests",
+  "whats-new",
+]);
+
+/** Calendar's own pages, each a section of its own (issue 1064): `/calendar/kvk` is a KvK entry's plan. */
+const CALENDAR_PAGES = new Map([
+  ["kvk", "kvk-plan"],
+  ["caravans", "caravans"],
+  ["garrison", "garrison"],
 ]);
 
 /** The URL up to its query string or hash: what a visitor typed never leaves the browser. */
@@ -110,10 +125,10 @@ export function areaOf(path: string): { area: Area; workspace?: string; section?
   if (admin) return { area: "admin", section: sectionOf(admin[1]) };
   // D130: /w/invite and /w/request are a new alliance's pages, not a workspace's; nor is /w (D131).
   if (/^\/w(?:\/(?:invite|request)(?:\/|$)|$)/.test(path)) return { area: "workspace" };
-  const desk = /^\/w\/([^/]+)(?:\/([^/]*))?/.exec(path);
-  return desk?.[1]
-    ? { area: "workspace", workspace: desk[1], section: sectionOf(desk[2]) }
-    : { area: "public" };
+  const desk = /^\/w\/([^/]+)(?:\/([^/]*)(?:\/([^/]*))?)?/.exec(path);
+  if (!desk?.[1]) return { area: "public" };
+  const calendar = desk[2] === "calendar" ? CALENDAR_PAGES.get(desk[3] ?? "") : undefined;
+  return { area: "workspace", workspace: desk[1], section: calendar ?? sectionOf(desk[2]) };
 }
 
 /** An exception message without what could name or locate a person (D115); see the header. */
@@ -200,10 +215,11 @@ export function sanitiseEvent<T extends Captured>(event: T, currentPath: string)
   properties.area = area;
   if (workspace) properties.workspace = workspace;
   else {
-    // Issue 452: off /w/<slug>, no workspace or alliance, whatever the SDK still holds (a public page's
-    // view is captured before followPath unregisters them).
+    // Issue 452: off /w/<slug>, no workspace, alliance or desk language, whatever the SDK still holds (a
+    // public page's view is captured before followPath unregisters them).
     delete properties.workspace;
     delete properties.alliance;
+    delete properties.language;
   }
   if (section) properties.section = section;
   return {

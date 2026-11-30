@@ -1,11 +1,12 @@
 "use client";
 
-// A map plan's editor (issue 1029, D176): its name, the map (MapPlanMap.tsx) with "Add spots", the selected
+// A map plan's editor (issue 1029, D176): its name, the map (MapPlanMap.tsx) with "Add spots" and Expand
+// (MapExpand.tsx, issue 1071: the map, its notice and the card over the whole window), the selected
 // spot's card and every spot as text (MapPlanSpots.tsx), then Save, Export PNG and Delete. Save names the
 // version it started from (409: another officer saved first). Every control is 44 px or more and nothing is
 // hover-only. The editor is inside ph-no-capture: names and spots never reach analytics.
 import { useRouter } from "next/navigation";
-import { useMemo, useReducer, useState } from "react";
+import { useMemo, useReducer, useState, type Dispatch } from "react";
 
 import { buttonClass } from "@/lib/brand/components/Button";
 import { PLAN_NAME_MAX, PLAN_SPOTS_MAX } from "@/lib/private/map-plan-rules";
@@ -13,9 +14,17 @@ import { fill } from "@/lib/words";
 
 import { Labeled, TextInput } from "./CalendarFields";
 import { DeleteButton } from "./DeleteRecord";
+import type { Framed } from "./kvk-map-true-scale";
 import { postPlan } from "./map-plan-client";
-import { planStep, readingOrder, type PlanState, type Spot } from "./map-plan-edit";
+import {
+  planStep,
+  readingOrder,
+  type PlanAction,
+  type PlanState,
+  type Spot,
+} from "./map-plan-edit";
 import { exportPng } from "./map-plan-png";
+import { MapExpand } from "./MapExpand";
 import { MapPlanMap } from "./MapPlanMap";
 import { SpotCard, SpotList, type Member, type PlanWords } from "./MapPlanSpots";
 import { RefusalLine, SIGNED_OUT } from "./SignedOut";
@@ -136,38 +145,22 @@ const noticeOf = (state: PlanState, w: PlanWords) =>
     ? fill(w["mapPlan.full"], { n: PLAN_SPOTS_MAX })
     : state.notice && w["mapPlan.overlap"];
 
-export function MapPlanEditor(props: {
-  slug: string;
-  plan: Plan;
+/** The map, its notice and the selected spot's card: what Expand takes over the whole window (issue 1071). */
+function PlanMapArea(props: {
+  state: PlanState;
+  step: Dispatch<PlanAction>;
+  framed: Framed;
+  numbers: number[];
   members: Member[];
   words: PlanWords;
 }) {
-  const { slug, plan, words: w } = props;
-  const [state, step] = useReducer(planStep, plan, startOf);
-  const save = useSave(slug, plan);
-  // Fit frames the plan as it opened: a spot added later never moves the map under the officer's finger.
-  const [framed] = useState(() => ({ castle: plan.castle, dots: plan.spots, clusters: [] }));
-  const names = useMemo(() => new Map(props.members.map((m) => [m.uid, m.name])), [props.members]);
-  const order = readingOrder(state.spots);
-  const numbers: number[] = [];
-  order.forEach((i, n) => (numbers[i] = n + 1));
-  const who = (s: Spot) => (s.uid === null ? w["mapPlan.spots.free"] : (names.get(s.uid) ?? ""));
-  const lineOf = (s: Spot) => `${fill(w["mapPlan.spots.item"], { x: s.x, y: s.y })} · ${who(s)}`;
+  const { state, step, numbers, words: w } = props;
   const selected = state.selected === null ? undefined : state.spots[state.selected];
   return (
-    <div className="ph-no-capture">
-      <Labeled id="map-plan-name" label={w["mapPlan.name"]}>
-        <TextInput
-          id="map-plan-name"
-          value={state.name}
-          maxLength={PLAN_NAME_MAX}
-          onChange={(e) => step({ type: "name", name: e.target.value })}
-        />
-      </Labeled>
-      <p className="mt-2 text-body-sm">{`${w["mapPlan.kind"]}: ${w.kind}`}</p>
-      <p className="mt-3 text-body-sm">{w["mapPlan.addHint"]}</p>
+    <MapExpand words={w.expand}>
       <MapPlanMap
-        {...{ framed, numbers }}
+        framed={props.framed}
+        numbers={numbers}
         spots={state.spots}
         selected={state.selected}
         adding={state.adding}
@@ -188,6 +181,40 @@ export function MapPlanEditor(props: {
           words={w}
         />
       )}
+    </MapExpand>
+  );
+}
+
+export function MapPlanEditor(props: {
+  slug: string;
+  plan: Plan;
+  members: Member[];
+  words: PlanWords;
+}) {
+  const { slug, plan, words: w } = props;
+  const [state, step] = useReducer(planStep, plan, startOf);
+  const save = useSave(slug, plan);
+  // Fit frames the plan as it opened: a spot added later never moves the map under the officer's finger.
+  const [framed] = useState(() => ({ castle: plan.castle, dots: plan.spots, clusters: [] }));
+  const names = useMemo(() => new Map(props.members.map((m) => [m.uid, m.name])), [props.members]);
+  const order = readingOrder(state.spots);
+  const numbers: number[] = [];
+  order.forEach((i, n) => (numbers[i] = n + 1));
+  const who = (s: Spot) => (s.uid === null ? w["mapPlan.spots.free"] : (names.get(s.uid) ?? ""));
+  const lineOf = (s: Spot) => `${fill(w["mapPlan.spots.item"], { x: s.x, y: s.y })} · ${who(s)}`;
+  return (
+    <div className="ph-no-capture">
+      <Labeled id="map-plan-name" label={w["mapPlan.name"]}>
+        <TextInput
+          id="map-plan-name"
+          value={state.name}
+          maxLength={PLAN_NAME_MAX}
+          onChange={(e) => step({ type: "name", name: e.target.value })}
+        />
+      </Labeled>
+      <p className="mt-2 text-body-sm">{`${w["mapPlan.kind"]}: ${w.kind}`}</p>
+      <p className="mt-3 text-body-sm">{w["mapPlan.addHint"]}</p>
+      <PlanMapArea {...{ state, step, framed, numbers }} members={props.members} words={w} />
       <h2 className="mt-6 font-subhead">{`${w["mapPlan.spots.head"]} (${state.spots.length})`}</h2>
       <SpotList
         {...{ order, names }}

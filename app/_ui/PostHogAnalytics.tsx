@@ -2,11 +2,18 @@
 // PostHog (D77): page views, clicks, client errors, a few typed events and session replay. The root layout
 // renders this on the production deployment only, and only when POSTHOG_KEY is set; anywhere else this module
 // is never loaded and nothing is requested. The SDK is a separate chunk (lib/analytics/posthog.ts), fetched
-// after the page's `load` event, when the browser is idle, so it never competes with the page itself.
+// after the page's `load` event, when the browser is idle, so it never competes with the page itself. One
+// listener counts taps on public view controls (`data-view-control`, issue 1064).
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 
-import { loadAnalytics, SIGNED_IN_HASH, track, withPostHog } from "@/lib/analytics/events";
+import {
+  loadAnalytics,
+  SIGNED_IN_HASH,
+  track,
+  trackViewControl,
+  withPostHog,
+} from "@/lib/analytics/events";
 
 type Sdk = typeof import("@/lib/analytics/posthog");
 let sdk: Promise<Sdk | null> | null = null;
@@ -41,6 +48,12 @@ export function PostHogAnalytics({ apiKey }: { apiKey: string }) {
     );
   }
   const pathname = usePathname();
+  useEffect(() => {
+    // Capture phase: the tap is counted before a link or form leaves the page.
+    const tap = (e: MouseEvent) => trackViewControl(e.target);
+    document.addEventListener("click", tap, true);
+    return () => document.removeEventListener("click", tap, true);
+  }, []);
   useEffect(() => {
     void loadSdk().then((m) => m && withPostHog((ph) => m.followPath(ph, pathname)));
     if (location.hash === SIGNED_IN_HASH) {

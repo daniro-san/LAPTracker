@@ -92,6 +92,9 @@ export const insightsMapEn = {
   "insights.map.fit": "Fit",
   "insights.map.zoomIn": "Zoom in",
   "insights.map.zoomOut": "Zoom out",
+  "insights.map.expand": "Expand",
+  "insights.map.expand.hint":
+    "Full screen: one finger or a mouse drag moves the map. Two fingers, or Ctrl or ⌘ with the wheel, zoom.",
   "insights.map.find": "Find",
   "insights.map.findLabel": "Find a member by name",
   "insights.map.findNone": "No such member in this KvK’s readings.",
@@ -248,6 +251,9 @@ export const insightsMapPt: MapWords = {
   "insights.map.fit": "Ver tudo",
   "insights.map.zoomIn": "Aproximar",
   "insights.map.zoomOut": "Afastar",
+  "insights.map.expand": "Expandir",
+  "insights.map.expand.hint":
+    "Tela cheia: um dedo ou arrastar com o mouse move o mapa. Dois dedos, ou Ctrl ou ⌘ com a roda do mouse, dão zoom.",
   "insights.map.find": "Buscar",
   "insights.map.findLabel": "Buscar um membro pelo nome",
   "insights.map.findNone": "Nenhum membro com esse nome nas leituras desta KvK.",
@@ -404,6 +410,9 @@ export const insightsMapFr: MapWords = {
   "insights.map.fit": "Tout voir",
   "insights.map.zoomIn": "Zoomer",
   "insights.map.zoomOut": "Dézoomer",
+  "insights.map.expand": "Agrandir",
+  "insights.map.expand.hint":
+    "Plein écran : un doigt ou un glisser à la souris déplace la carte. Deux doigts, ou Ctrl ou ⌘ avec la molette, zooment.",
   "insights.map.find": "Chercher",
   "insights.map.findLabel": "Chercher un membre par son nom",
   "insights.map.findNone": "Aucun membre de ce nom dans les relevés de cette KvK.",

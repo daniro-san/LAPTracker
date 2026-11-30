@@ -1,0 +1,1 @@
+ALTER TABLE "kvk_plans" ADD COLUMN "teams" jsonb DEFAULT '[]'::jsonb NOT NULL;

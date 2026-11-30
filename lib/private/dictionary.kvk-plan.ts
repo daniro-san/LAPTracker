@@ -83,6 +83,34 @@ export const kvkPlanEn = {
   "meKvk.withdrawOf": "Withdraw from {role}",
   "meKvk.in": "Confirmed: you’re in.",
   "meKvk.failed": "Couldn’t send. Reload the page and try again.",
+  // Issue 1053: teams around each lead. Close top squads group people; never a label or a score (D75).
+  "kvkPlan.teams.head": "Teams",
+  "kvkPlan.teams.intro":
+    "A small team reinforces each lead and moves with them. The desk suggests 2 to 4 people whose top squads are close to each other and who are usually in game at {time} ST. You decide.",
+  "kvkPlan.teams.suggest": "Suggest teams",
+  "kvkPlan.teams.noLeads": "No leads yet. Add a lead, or put people in {role} and suggest teams.",
+  "kvkPlan.teams.addLead": "Add a lead",
+  "kvkPlan.teams.team": "Team {lead}",
+  "kvkPlan.teams.nobody": "Nobody yet.",
+  "kvkPlan.teams.noSuggestion":
+    "No suggestion: not enough people free with close top squads. Add people by hand.",
+  "kvkPlan.teams.suggested": "Suggested",
+  "kvkPlan.teams.accept": "Accept",
+  "kvkPlan.teams.acceptOf": "Accept team {lead}",
+  "kvkPlan.teams.clear": "Clear",
+  "kvkPlan.teams.clearOf": "Clear team {lead}",
+  "kvkPlan.teams.remove": "Remove this team",
+  "kvkPlan.teams.removePerson": "Take {name} out of team {lead}",
+  "kvkPlan.teams.pickLead": "Pick a lead",
+  "kvkPlan.teams.pickTeam": "Add people to team {lead}",
+  "kvkPlan.teams.inTeam": "In a team",
+  "kvkPlan.teams.notGrouped": "Not grouped yet (no squad reading):",
+  "kvkPlan.teams.acceptFirst": "Accept or clear the suggested teams before you save.",
+  "kvkPlan.message.team": "Team {lead}: {names}",
+  "meKvk.teamHead": "Your team",
+  "meKvk.teamLead": "You lead a team. They reinforce you: {names}",
+  "meKvk.teamWith": "You reinforce {lead}. Your team: {names}",
+  "meKvk.teamAlone": "You reinforce {lead}.",
 };
 
 export type KvkPlanWords = typeof kvkPlanEn;
@@ -169,6 +197,35 @@ export const kvkPlanPt: KvkPlanWords = {
   "meKvk.withdrawOf": "Desistir de {role}",
   "meKvk.in": "Confirmado: você está dentro.",
   "meKvk.failed": "Não deu para enviar. Recarregue a página e tente de novo.",
+  // Issue 1053: teams around each lead. Close top squads group people; never a label or a score (D75).
+  "kvkPlan.teams.head": "Equipes",
+  "kvkPlan.teams.intro":
+    "Uma equipe pequena reforça cada líder e anda com ele. O plano sugere de 2 a 4 pessoas cujos esquadrões mais fortes estão próximos e que costumam estar no jogo às {time} ST. Você decide.",
+  "kvkPlan.teams.suggest": "Sugerir equipes",
+  "kvkPlan.teams.noLeads":
+    "Ainda sem líderes. Adicione um líder ou coloque pessoas em {role} e sugira equipes.",
+  "kvkPlan.teams.addLead": "Adicionar líder",
+  "kvkPlan.teams.team": "Equipe {lead}",
+  "kvkPlan.teams.nobody": "Ninguém ainda.",
+  "kvkPlan.teams.noSuggestion":
+    "Sem sugestão: não há pessoas livres com esquadrões mais fortes próximos. Adicione pessoas à mão.",
+  "kvkPlan.teams.suggested": "Sugerida",
+  "kvkPlan.teams.accept": "Aceitar",
+  "kvkPlan.teams.acceptOf": "Aceitar equipe {lead}",
+  "kvkPlan.teams.clear": "Limpar",
+  "kvkPlan.teams.clearOf": "Limpar equipe {lead}",
+  "kvkPlan.teams.remove": "Remover esta equipe",
+  "kvkPlan.teams.removePerson": "Tirar {name} da equipe {lead}",
+  "kvkPlan.teams.pickLead": "Escolher líder",
+  "kvkPlan.teams.pickTeam": "Adicionar pessoas na equipe {lead}",
+  "kvkPlan.teams.inTeam": "Numa equipe",
+  "kvkPlan.teams.notGrouped": "Ainda sem grupo (sem leitura de esquadrão):",
+  "kvkPlan.teams.acceptFirst": "Aceite ou limpe as equipes sugeridas antes de salvar.",
+  "kvkPlan.message.team": "Equipe {lead}: {names}",
+  "meKvk.teamHead": "Sua equipe",
+  "meKvk.teamLead": "Você lidera uma equipe. Eles reforçam você: {names}",
+  "meKvk.teamWith": "Você reforça {lead}. Sua equipe: {names}",
+  "meKvk.teamAlone": "Você reforça {lead}.",
 };
 
 export const kvkPlanFr: KvkPlanWords = {
@@ -254,4 +311,32 @@ export const kvkPlanFr: KvkPlanWords = {
   "meKvk.withdrawOf": "Retirer ma demande pour {role}",
   "meKvk.in": "Confirmé : vous en êtes.",
   "meKvk.failed": "Impossible d’envoyer. Rechargez la page et réessayez.",
+  "kvkPlan.teams.head": "Équipes",
+  "kvkPlan.teams.intro":
+    "Une petite équipe renforce chaque chef et se déplace avec lui. Le bureau propose 2 à 4 membres dont les escouades les plus fortes sont proches, généralement en jeu à {time} ST. Vous décidez.",
+  "kvkPlan.teams.suggest": "Proposer des équipes",
+  "kvkPlan.teams.noLeads":
+    "Pas encore de chef. Ajoutez un chef, ou placez des membres dans {role} et proposez des équipes.",
+  "kvkPlan.teams.addLead": "Ajouter un chef",
+  "kvkPlan.teams.team": "Équipe {lead}",
+  "kvkPlan.teams.nobody": "Personne pour l’instant.",
+  "kvkPlan.teams.noSuggestion":
+    "Aucune proposition : pas assez de membres libres aux escouades proches. Ajoutez des membres à la main.",
+  "kvkPlan.teams.suggested": "Proposée",
+  "kvkPlan.teams.accept": "Accepter",
+  "kvkPlan.teams.acceptOf": "Accepter l’équipe {lead}",
+  "kvkPlan.teams.clear": "Vider",
+  "kvkPlan.teams.clearOf": "Vider l’équipe {lead}",
+  "kvkPlan.teams.remove": "Retirer cette équipe",
+  "kvkPlan.teams.removePerson": "Retirer {name} de l’équipe {lead}",
+  "kvkPlan.teams.pickLead": "Choisir un chef",
+  "kvkPlan.teams.pickTeam": "Ajouter des membres à l’équipe {lead}",
+  "kvkPlan.teams.inTeam": "Dans une équipe",
+  "kvkPlan.teams.notGrouped": "Pas encore groupés (aucun relevé d’escouade) :",
+  "kvkPlan.teams.acceptFirst": "Acceptez ou videz les équipes proposées avant d’enregistrer.",
+  "kvkPlan.message.team": "Équipe {lead} : {names}",
+  "meKvk.teamHead": "Votre équipe",
+  "meKvk.teamLead": "Vous êtes chef d’équipe. Ils vous renforcent : {names}",
+  "meKvk.teamWith": "Vous renforcez {lead}. Votre équipe : {names}",
+  "meKvk.teamAlone": "Vous renforcez {lead}.",
 };

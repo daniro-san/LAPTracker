@@ -1,5 +1,6 @@
 // Events the server sends to PostHog (D115): server errors, Groq calls as `$ai_generation` metadata, Discord
-// command counts, the desk's writes (`ws_action`), and the sign-in's start and failures (issue 781). A closed list, each with properties that are codes,
+// command counts, the desk's writes (`ws_action`), the sign-in's start and failures (issue 781), and an
+// alliance link's page opened (issue 1064). A closed list, each with properties that are codes,
 // enums or numbers: no name, no text, no roster field, no member value, no secret. The one text is
 // `$exception`'s message and frames, which pass redact(), redactPrivate and scrubMessage first. Production with
 // POSTHOG_KEY only, as D77; anywhere else nothing is sent. Events have the fixed distinct id
@@ -40,6 +41,10 @@ export const DESK_FEATURES = [
   "profile",
   "thanks",
   "garrison",
+  // Issue 1064: a caravan's seats or standby picked ("save", with `standby`), apart from Calendar's entries.
+  "caravan",
+  // Issue 1064: Insights → KvK → Debrief's card downloaded ("download").
+  "insights",
   // D161: a KvK entry's plan saved ("save") and its message made into a notice draft ("draft"); a
   // member's "I'm in" confirmed ("approve") or declined ("decline", issue 831).
   "kvk_plan",
@@ -228,7 +233,14 @@ export interface ServerEvents {
   /** A desk write that went through (lib/private/desk-action.ts): which feature, which action. */
   ws_action: { feature: DeskFeature; action: DeskAction } & Partial<DeskPlace> & {
       post?: DeskPost;
+      /** `caravan` saves (issue 1064): whether the save changed the standby list. */
+      standby?: boolean;
     };
+  /**
+   * An alliance link's page opened (D177, issue 1064): only which workspace and alliance, from `where`.
+   * Never the link, its secret or the visitor's IP; no person.
+   */
+  alliance_link_opened: Record<string, never>;
 }
 export type ServerEvent = {
   [E in keyof ServerEvents]: {
@@ -240,9 +252,11 @@ export type ServerEvent = {
     ? // An officer's write names its workspace; the owner's /admin change (D126, no person) names the
       // workspace it changed, and a global pause none.
       { person: string; where: EventWorkspace } | { person?: undefined; where?: EventWorkspace }
-    : // `$exception` under /w/[slug] or /api/w/[slug]; `$ai_generation` for a workspace's request;
-      // `discord_command_used` from a workspace's Discord server.
-      { where?: EventWorkspace });
+    : E extends "alliance_link_opened"
+      ? { person?: undefined; where: EventWorkspace }
+      : // `$exception` under /w/[slug] or /api/w/[slug]; `$ai_generation` for a workspace's request;
+        // `discord_command_used` from a workspace's Discord server.
+        { where?: EventWorkspace });
 }[keyof ServerEvents];
 
 type Wire = Record<string, string | number | boolean | null | object[]>;
@@ -299,6 +313,8 @@ function ownProperties(e: ServerEvent): Wire {
       return { ...base, via: e.properties.via, silent: e.properties.silent };
     case "ws_sign_in_failed":
       return { ...base, via: e.properties.via, reason: e.properties.reason };
+    case "alliance_link_opened":
+      return { ...base, area: "workspace" };
     case "ws_action":
       // The owner's /admin changes (D126) carry no person: the server's fixed id, `area` admin.
       if (!e.person) {
@@ -306,19 +322,26 @@ function ownProperties(e: ServerEvent): Wire {
         return { $lib: "laptracker-server", area: "admin", feature, action };
       }
       // On the officer's person (no `$set`): the same person the desk's page identifies.
-      return {
-        $lib: "laptracker-server",
-        area: "workspace",
-        feature: e.properties.feature,
-        action: e.properties.action,
-        tier: "officer",
-        // Issue 516: Follow-up's records only, two closed values.
-        ...(e.properties.from && { from: e.properties.from }),
-        ...(e.properties.on_list !== undefined && { on_list: e.properties.on_list }),
-        // D159: which catalog post, one closed value.
-        ...(e.properties.post && { post: e.properties.post }),
-      };
+      return officerAction(e.properties);
   }
+}
+
+/** An officer's `ws_action`: the feature and action, and the closed extras some features carry. */
+function officerAction(p: ServerEvents["ws_action"]): Wire {
+  return {
+    $lib: "laptracker-server",
+    area: "workspace",
+    feature: p.feature,
+    action: p.action,
+    tier: "officer",
+    // Issue 516: Follow-up's records only, two closed values.
+    ...(p.from && { from: p.from }),
+    ...(p.on_list !== undefined && { on_list: p.on_list }),
+    // D159: which catalog post, one closed value.
+    ...(p.post && { post: p.post }),
+    // Issue 1064: caravan saves only, a boolean.
+    ...(p.standby !== undefined && { standby: p.standby }),
+  };
 }
 
 /** `at fn (file:line:col)`, `at file:line:col`, `at async fn (…)`, `at fn (native)`. */

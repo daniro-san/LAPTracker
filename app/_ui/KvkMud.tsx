@@ -1,7 +1,8 @@
 // The event page's Fighting in the mud (issue 1005, D163 amendment 2026-11-29c): per alliance, counts only,
 // after a KvK's End, behind the `kvk-mud` flag (D91): this component reads its own flag, and with it off reads
 // nothing. One collapsible block per fight reading; alliances in the ledger's order, with no highlight, sort
-// or score (D75). No member, uid or place reaches this page.
+// or score (D75). No member, uid or place reaches this page. A reading opened counts as `public_view_changed`
+// `mud` (issue 1064, `data-view-control`).
 import { MUD_TILES } from "@/config/kvk-map";
 import { isKvkEvent } from "@/lib/calendar-time";
 import { getEnv } from "@/lib/env";
@@ -44,7 +45,10 @@ export async function KvkMud(props: {
           <p className="max-w-3xl text-body-sm text-ink/70">{fill(k.lead, { d: MUD_TILES })}</p>
           {data.readings.map((r) => (
             <details key={r.at.getTime()} className="mt-2 border-t border-rule">
-              <summary className="flex min-h-11 cursor-pointer items-center font-medium tabular-nums">
+              <summary
+                data-view-control="mud"
+                className="flex min-h-11 cursor-pointer items-center font-medium tabular-nums"
+              >
                 {clock.time(r.at)}
               </summary>
               <ul className="pb-2 text-body-sm">

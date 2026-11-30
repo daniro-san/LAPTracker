@@ -28,6 +28,7 @@ import {
   type Camera,
   type Size,
 } from "./kvk-map-true-scale";
+import { mapUsed } from "./kvk-map-used";
 import { everyone, type SceneAbsent, type SceneData, type SceneDot } from "./kvk-map-view";
 import { CLUSTER_LABEL } from "./KvkMapArt";
 import type { SceneWords } from "./KvkMapControls";
@@ -160,7 +161,7 @@ interface Mover {
  * new place stays on the plot (Fit stays Fit: `useView`). Their timeline is asked for once the choice rests
  * (‹ › through the names asks for none on the way) and shared with their sheet. A tap on a place in it shows
  * that older place: the sheet closes and the view moves so it and the member's newest place are both on the
- * plot. It goes when another member is chosen.
+ * plot. It goes when another member is chosen. A member followed counts as `follow_member` (issue 1064).
  */
 export function useFollow(
   data: SceneData,
@@ -168,6 +169,10 @@ export function useFollow(
   { view, go, plot, close }: Mover,
 ) {
   const { chosen, placed } = useChosen(data);
+  const following = chosen !== null;
+  useEffect(() => {
+    if (following) mapUsed("follow_member");
+  }, [following]);
   const shown = useRef(data);
   useEffect(() => {
     const before = shown.current;

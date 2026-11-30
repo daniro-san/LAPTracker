@@ -20,6 +20,7 @@ import { Castle, Group, House } from "./KvkMapArt";
 import { KvkMapScene } from "./KvkMapScene";
 import { TimelineContext, type TimelineSource } from "./KvkMapTimeline";
 import { KvkReadingSelect } from "./KvkReadingSelect";
+import { MapExpand } from "./MapExpand";
 
 /** The true-scale map, loaded only when its flag is on: d3-zoom stays off the page otherwise (D175). */
 const KvkMapTrueScale = dynamic(() => import("./KvkMapTrueScale").then((m) => m.KvkMapTrueScale));
@@ -238,26 +239,30 @@ function Shown({
     trueScale && mudLine ? { ...item, line: mudLine } : item,
   );
   const { url, event } = model.scene.timeline;
+  // At true scale, Expand gives the scene and its readout line the whole window (issue 1071).
+  const readout = (
+    <Readout
+      key={model.event}
+      id="kvk-map"
+      items={items}
+      initial={null}
+      prompt={labels.prompt}
+      words={{ earlier: labels.stepPrev, later: labels.stepNext }}
+    >
+      <TimelineContext value={{ url, event, version: list.version, ...live }}>
+        <Scene
+          data={model.scene}
+          words={model.words}
+          notice={notice && model.words.notices[notice]}
+        />
+      </TimelineContext>
+    </Readout>
+  );
   return (
     <>
       <Lines lines={model.above} />
       <figure className="ph-no-capture mt-1">
-        <Readout
-          key={model.event}
-          id="kvk-map"
-          items={items}
-          initial={null}
-          prompt={labels.prompt}
-          words={{ earlier: labels.stepPrev, later: labels.stepNext }}
-        >
-          <TimelineContext value={{ url, event, version: list.version, ...live }}>
-            <Scene
-              data={model.scene}
-              words={model.words}
-              notice={notice && model.words.notices[notice]}
-            />
-          </TimelineContext>
-        </Readout>
+        {trueScale ? <MapExpand words={model.words.expand}>{readout}</MapExpand> : readout}
       </figure>
       <Lines lines={model.below} />
       {model.absent.map((group) => (
