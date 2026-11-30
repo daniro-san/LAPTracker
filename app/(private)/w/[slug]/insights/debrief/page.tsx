@@ -7,7 +7,8 @@
 // both in name order with no ranking word. Bars follow D68/D158 (labels and numbers in
 // HTML). Names are ph-no-capture. An Origin of Chaos week has no debrief (#806). Fighting in the mud (issue
 // 1005, D163 amendment 2026-11-29): one line under each thanked member's kills and a count per reading, never
-// sorted, coloured or scored by; the view carries counts only, never a place.
+// sorted, coloured or scored by; the view carries counts only, never a place. The might lines, When the kills
+// came and the mud each count as `ws_debrief_viewed` when they come on screen (issue 1064).
 import type { ReactNode } from "react";
 
 import { MUD_TILES } from "@/config/kvk-map";
@@ -29,6 +30,7 @@ import { SignedInFrame } from "../../../../_ui/Frame";
 import { Bars, Card, Sub } from "../../../../_ui/InsightsBars";
 import { RecoveryDays } from "../../../../_ui/InsightsMore";
 import { openRollCall } from "../../../../_ui/roll-call-page";
+import { Seen } from "../../../../_ui/Seen";
 
 interface Props {
   d: KvkDebrief;
@@ -64,7 +66,16 @@ function Thanks({ d, t, language }: Props) {
       {d.top !== null && (
         <Line>{fill(t["debrief.thanks.top"], { share: percent(d.top / d.gained, language) })}</Line>
       )}
-      {d.thanks.some((p) => p.might !== null) && <Line>{t["debrief.thanks.mightNote"]}</Line>}
+      {d.thanks.some((p) => p.might !== null) && (
+        <>
+          <Line>{t["debrief.thanks.mightNote"]}</Line>
+          <Seen
+            target="debrief-thanks"
+            event="ws_debrief_viewed"
+            properties={{ card: "might_lost" }}
+          />
+        </>
+      )}
       {d.thanks.length > 0 && (
         <ul className="ph-no-capture mt-1 text-body-sm">
           {d.thanks.map((p) => (
@@ -97,6 +108,7 @@ function When({ d, t, language }: Props) {
   const w = kvkWhenWords(d.when, d.gained, { t, language }, getEnv().SERVER_TZ);
   return (
     <Card id="debrief-when" title={t["debrief.when.head"]} based={[w.lead]}>
+      <Seen target="debrief-when" event="ws_debrief_viewed" properties={{ card: "kill_times" }} />
       {w.rows.length > 0 && <Bars rows={w.rows} noData={t["nodata.mark"]} tone="ink" />}
     </Card>
   );
@@ -109,6 +121,7 @@ function Mud({ d, t }: Props) {
   const any = m.readings.some((r) => r.seen > 0);
   return (
     <Card id="debrief-mud" title={t["debrief.mud.head"]} based={[]}>
+      <Seen target="debrief-mud" event="ws_debrief_viewed" properties={{ card: "mud" }} />
       <Line>
         {fill(t["debrief.mud.lead"], { from: clock(m.from), to: clock(m.to), d: MUD_TILES })}
       </Line>

@@ -9,9 +9,11 @@
 // the members who said "I'm in" from their own page, "(asked)", each with Confirm (into the role, saved at
 // once) and Decline; off while the plan has unsaved changes, so an answer never drops an officer's edits.
 // Issue 1032: under each name in the sheet, the lines the page wrote (top squad, usual hours), in name order.
+// Issue 1064: the sheet closed counts as `ws_kvk_plan_picker_opened`, with whether anyone was added in it.
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { track } from "@/lib/analytics/events";
 import { buttonClass } from "@/lib/brand/components/Button";
 import { chip, FIELD } from "@/lib/brand/components/controls";
 import { Sheet, type SheetWords } from "@/lib/brand/components/Sheet";
@@ -112,12 +114,17 @@ function PeopleSheet(props: {
 }) {
   const { words, role } = props;
   const [query, setQuery] = useState("");
+  const [picked, setPicked] = useState(false);
   const coming = props.members.filter((m) => !m.away);
   const shown = query.trim() === "" ? coming : searchRoster(query, coming);
+  const close = () => {
+    track("ws_kvk_plan_picker_opened", { role_picked: picked });
+    props.onClose();
+  };
   return (
     <Sheet
       labelledBy="kvk-pick-title"
-      onCancel={props.onClose}
+      onCancel={close}
       title={fill(words["kvkPlan.pick.title"], { role: role.name })}
       words={props.sheet}
     >
@@ -150,7 +157,10 @@ function PeopleSheet(props: {
               <button
                 type="button"
                 disabled={added}
-                onClick={() => props.onAdd(m.uid)}
+                onClick={() => {
+                  setPicked(true);
+                  props.onAdd(m.uid);
+                }}
                 className="flex min-h-11 w-full items-center justify-between gap-3 py-2 text-left disabled:opacity-60"
               >
                 <span className="min-w-0">

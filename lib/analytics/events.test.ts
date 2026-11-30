@@ -54,6 +54,49 @@ describe("custom events (D77)", () => {
     track("ws_drilldown_opened", { surface: "roll_call", kind: "all", count_bucket: "1" });
     // @ts-expect-error no workspace rides on the owner's change
     track("admin_feature_changed", { feature: "notices", on: true, workspace: "ogs" });
+    // Issue 1064: the newer features' events, each a closed list; no uid, name, server or range rides on them.
+    track("ws_opponent_card_viewed");
+    // @ts-expect-error the opponent's server is not a property
+    track("ws_opponent_card_viewed", { server: "1024" });
+    track("ws_kvk_plan_picker_opened", { role_picked: true });
+    // @ts-expect-error who was picked never rides on the picker
+    track("ws_kvk_plan_picker_opened", { role_picked: true, uid: 4242 });
+    track("ws_kvk_map_used", { action: "follow_member" });
+    // @ts-expect-error a followed member's name is not an action
+    track("ws_kvk_map_used", { action: "Ana" as string });
+    track("ws_debrief_viewed", { card: "mud" });
+    // @ts-expect-error a count of the mud is not a card
+    track("ws_debrief_viewed", { card: "mud", n: 3 });
+    track("public_view_changed", { control: "quick_range" });
+    // @ts-expect-error the range's readings never ride on a tap
+    track("public_view_changed", { control: "kills_by_time", from: "start" });
+  });
+});
+
+describe("public view controls (issue 1064)", () => {
+  it("count a tap on a known control only, and a mud reading only as it opens", async () => {
+    vi.resetModules();
+    const events = await import("./events");
+    const ph = { capture: vi.fn() };
+    events.loadAnalytics(async () => ph as unknown as PostHog);
+    await Promise.resolve();
+    await Promise.resolve();
+    /** A tap inside an element with `data-view-control`, its parent a <details> when `open` is given. */
+    const tap = (control: string | null, open?: boolean) => {
+      const parentElement = open === undefined ? null : { tagName: "DETAILS", open };
+      const el = { getAttribute: () => control, parentElement };
+      return { closest: () => (control === null ? null : el) } as unknown as EventTarget;
+    };
+    events.trackViewControl(tap("quick_range"));
+    events.trackViewControl(tap("mud", false));
+    events.trackViewControl(tap("mud", true));
+    events.trackViewControl(tap("ledger"));
+    events.trackViewControl(tap(null));
+    events.trackViewControl(null);
+    expect(ph.capture.mock.calls).toEqual([
+      ["public_view_changed", { control: "quick_range" }],
+      ["public_view_changed", { control: "mud" }],
+    ]);
   });
 });
 
@@ -71,7 +114,7 @@ describe("identify (D115)", () => {
     events.loadAnalytics(async () => ph as unknown as PostHog);
     await Promise.resolve();
     await Promise.resolve();
-    events.identify("ws_0123", "officer", "ogs");
+    events.identify("ws_0123", "officer", "ogs", "fr");
     return ph.identify;
   }
 
@@ -79,6 +122,7 @@ describe("identify (D115)", () => {
     expect(await loaded(undefined)).toHaveBeenCalledWith("ws_0123", {
       tier: "officer",
       workspace: "ogs",
+      language: "fr",
     });
     // A public page load, then a client-side visit to the desk: never, whether or not the visitor allowed.
     expect(await loaded("on_reject")).not.toHaveBeenCalled();
@@ -87,7 +131,7 @@ describe("identify (D115)", () => {
 });
 
 describe("the workspace on every event (issue 452)", () => {
-  it("is registered on a desk page load, never on one that started on a public page, and sign-out clears it", async () => {
+  it("is registered with the desk language on a desk page load, never on one that started on a public page, and sign-out clears it", async () => {
     const loaded = async (cookieless: "on_reject" | undefined) => {
       vi.resetModules();
       const events = await import("./events");
@@ -104,11 +148,11 @@ describe("the workspace on every event (issue 452)", () => {
       events.loadAnalytics(async () => ph as unknown as PostHog);
       await Promise.resolve();
       await Promise.resolve();
-      events.registerWorkspace("ogs", "OGs");
+      events.registerWorkspace("ogs", "OGs", "pt-BR");
       return { events, props: () => Object.fromEntries(props), ph };
     };
     const desk = await loaded(undefined);
-    expect(desk.props()).toEqual({ workspace: "ogs", alliance: "OGs" });
+    expect(desk.props()).toEqual({ workspace: "ogs", alliance: "OGs", language: "pt-BR" });
     desk.events.forgetPerson();
     expect(desk.props()).toEqual({});
     expect(desk.ph.reset).toHaveBeenCalled();
@@ -124,6 +168,7 @@ const SERVER_EVENTS = [
   "ws_sign_in_started",
   "ws_sign_in_failed",
   "ws_action",
+  "alliance_link_opened",
 ] as const;
 
 describe("the tracking plan (D115)", () => {
@@ -186,6 +231,8 @@ describe("the tracking plan (D115)", () => {
       "A new alliance's way in (D130, issue 453)": "ws_invite_opened",
       "Members' board": "ws_board_section_viewed",
       "Server-side signals": "ws_action",
+      "Public page controls (issue 1064)": "public_view_changed",
+      "Desk features in use (issue 1064)": "ws_kvk_map_used",
     };
     for (const [heading, anchor] of Object.entries(anchors))
       expect(bySection.get(heading) ?? [], heading).toContain(anchor);

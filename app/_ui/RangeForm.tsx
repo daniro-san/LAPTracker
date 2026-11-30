@@ -2,7 +2,8 @@
 // then a plain GET form of two selects over an event's readings (Start, each 15-minute sample, End) for any
 // other range, so it works without JavaScript and the URL is the link to share. Used by the event page's
 // server-wide list (server) and the alliance page's member list (client); no hooks. `Figures` is the two
-// views' one row of totals, `RangeNotes` the lines under it.
+// views' one row of totals, `RangeNotes` the lines under it. A quick range and the form's button carry
+// `data-view-control`, so a tap counts as `public_view_changed` (issue 1064; app/_ui/PostHogAnalytics.tsx).
 import { buttonClass } from "@/lib/brand/components/Button";
 import type { Dictionary } from "@/lib/copy";
 import { RANGE_PARAMS } from "@/lib/queries/kills-range-params";
@@ -61,6 +62,7 @@ function Presets({
             key={p.label}
             href={href(p.from, p.to)}
             aria-current={on ? "true" : undefined}
+            data-view-control="quick_range"
             className={`${CHIP} ${on ? "bg-plum text-paper" : "text-plum"}`}
           >
             {p.label}
@@ -112,7 +114,11 @@ export function RangeForm({
             </select>
           </label>
         ))}
-        <button type="submit" className={buttonClass("primary", "col-span-full sm:col-span-1")}>
+        <button
+          type="submit"
+          data-view-control="kills_by_time"
+          className={buttonClass("primary", "col-span-full sm:col-span-1")}
+        >
           {c.action}
         </button>
       </form>

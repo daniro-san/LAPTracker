@@ -119,6 +119,17 @@ const PICKS = ["coach", "second", "standby"] as const satisfies readonly Field[]
 export const isPick = (f: Field): f is (typeof PICKS)[number] =>
   (PICKS as readonly Field[]).includes(f);
 
+/**
+ * How an edit counts as `ws_action` (issue 1064): a caravan's seats or standby picked is `caravan` / `save`,
+ * with whether the standby list changed; any other change is Calendar's `edit`.
+ */
+export function editCounted(
+  fields: readonly Field[],
+): { feature: "calendar"; standby?: undefined } | { feature: "caravan"; standby: boolean } {
+  if (!fields.some(isPick)) return { feature: "calendar" };
+  return { feature: "caravan", standby: fields.includes("standby") };
+}
+
 const VARIANTS: Partial<Record<string, readonly string[]>> = {
   cheese: ["I", "II"],
   elixir: ["A", "B"],

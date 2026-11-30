@@ -14,6 +14,7 @@ import {
   type TimelineData,
   type TimelineOf,
 } from "./kvk-map-live";
+import { mapUsed } from "./kvk-map-used";
 import type { SceneWords } from "./KvkMapControls";
 
 /** The steps, then the member's last known places, each with its source and time, and its server. */
@@ -184,8 +185,10 @@ export function useTimeline(uid: number | null, waitMs = 0): TimelineState {
 export const SharedTimeline = createContext<{ uid: number; state: TimelineState } | null>(null);
 
 /** The member's timeline in their sheet. Until it comes, the old rows are hidden but keep their height, so
- * the sheet does not scroll by itself; Try again stays too, so it keeps the focus. */
+ * the sheet does not scroll by itself; Try again stays too, so it keeps the focus. Opened, it counts as
+ * `timeline_step` (issue 1064). */
 export function MemberTimeline({ words, uid }: { words: SceneWords; uid: number }) {
+  useEffect(() => mapUsed("timeline_step"), []);
   const shared = use(SharedTimeline);
   const mine = shared?.uid === uid;
   const own = useTimeline(mine ? null : uid);

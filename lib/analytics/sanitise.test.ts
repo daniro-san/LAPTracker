@@ -68,12 +68,21 @@ describe("PostHog before_send (D77)", () => {
     expect(area("/w/ogs/board").section).toBe("board");
     expect(area("/w/ogs/12345").section).toBe("other");
     expect(area("/admin").section).toBe("home");
+    // Issue 1064: the newer tabs, and Calendar's KvK plan, caravans and garrison as sections of their own.
+    for (const tab of ["insights", "settings", "plans", "recruit", "requests", "whats-new"])
+      expect(area(`/w/ogs/${tab}`).section).toBe(tab);
+    expect(area("/w/ogs/insights/debrief").section).toBe("insights");
+    expect(area("/w/ogs/calendar/kvk").section).toBe("kvk-plan");
+    expect(area("/w/ogs/calendar/caravans").section).toBe("caravans");
+    expect(area("/w/ogs/calendar/garrison").section).toBe("garrison");
+    expect(area("/w/ogs/calendar").section).toBe("calendar");
+    expect(area("/w/ogs/calendar/12345").section).toBe("calendar");
     const snapshot = sanitiseEvent({ event: "$snapshot", properties: {} }, "/w/ogs?e=denied");
     expect(snapshot.properties).toMatchObject({ area: "workspace", workspace: "ogs" });
   });
 
-  it("sends no workspace or alliance off the workspace, whatever the SDK still holds (issue 452)", () => {
-    const held = { workspace: "ogs", alliance: "OGs" };
+  it("sends no workspace, alliance or desk language off the workspace, whatever the SDK still holds (issues 452, 1064)", () => {
+    const held = { workspace: "ogs", alliance: "OGs", language: "fr" };
     for (const path of ["/players", "/admin/members"]) {
       const out = sanitiseEvent(
         { event: "$pageview", properties: { ...held, $pathname: path } },
@@ -81,12 +90,13 @@ describe("PostHog before_send (D77)", () => {
       );
       expect(out.properties).not.toHaveProperty("workspace");
       expect(out.properties).not.toHaveProperty("alliance");
+      expect(out.properties).not.toHaveProperty("language");
     }
     const desk = sanitiseEvent(
       { event: "$pageview", properties: { ...held, $pathname: "/w/ogs/thefts" } },
       "/",
     );
-    expect(desk.properties).toMatchObject({ workspace: "ogs", alliance: "OGs" });
+    expect(desk.properties).toMatchObject({ workspace: "ogs", alliance: "OGs", language: "fr" });
   });
 
   it("scrubs exception messages in every area and keeps the type, the words and the frames (D115)", () => {
