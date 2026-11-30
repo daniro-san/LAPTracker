@@ -19,6 +19,7 @@ import {
 import { readingKey } from "@/lib/queries/live";
 import { gapsBefore, latestSamples, withLatest } from "@/lib/queries/so-far";
 
+import { loadEventGains } from "./event-gains";
 import { liveOf, type Live } from "./event-page";
 import { sharedEvents } from "./public-reads";
 
@@ -85,7 +86,10 @@ export const loadAlliance = cache((eventId: number, unionId: number) =>
     const phases = event.snapshots;
     const start = phases.find((s) => s.phase === "before");
     const soFar = await soFarOfAlliance(db, live, detail, eventId, unionId);
+    const gains = await loadEventGains(eventId);
     return {
+      // D173's kills gained, the event page's own (`loadEventGains`); undefined while it is off.
+      gains,
       key,
       live,
       change,

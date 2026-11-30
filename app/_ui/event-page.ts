@@ -9,6 +9,7 @@ import { copy, type Dictionary } from "@/lib/copy";
 import { discordClock } from "@/lib/discord-format";
 import { DONE_MAX_AGE_S, LIVE_MAX_AGE_S } from "@/lib/event-cache";
 import { isOn } from "@/lib/flags";
+import { progressWithGains } from "@/lib/kills-shown";
 import { withOwnDb, withPageDb } from "@/lib/page";
 import { isDone } from "@/lib/queries";
 import { getEventPage } from "@/lib/queries/event-page";
@@ -22,6 +23,7 @@ import {
 import { eventProgressOf, progressPlan, progressRows, readingKey } from "@/lib/queries/live";
 import { withGaps } from "@/lib/queries/window-gaps";
 
+import { loadEventGains } from "./event-gains";
 import { comparisonRows } from "./event-rows";
 import { allianceCard } from "./link-card-facts";
 import { requestClock, requestCopy } from "./locale";
@@ -64,12 +66,12 @@ export async function eventTitle({
 /** The event's ledger rows as its page orders them, for the link preview cards (issue 830), with `words`'
  * labels (the pictures' English by default); null for no such (public) event. */
 export async function eventCardRows(id: number, words: Dictionary = copy) {
-  const { page } = await loadEventPage(id);
+  const [{ page }, gains] = await Promise.all([loadEventPage(id), loadEventGains(id)]);
   if (!page) return null;
   const { detail, changes, names, ranks } = page;
   return {
     detail,
-    rows: comparisonRows(detail.snapshots, changes, names, ranks, words, detail.between),
+    rows: comparisonRows(detail.snapshots, changes, names, ranks, words, detail.between, gains),
   };
 }
 
@@ -108,7 +110,10 @@ export async function loadProgress(
     sharedRead("event-plan", [detail.id], (db) => progressPlan(db, detail.id)),
   ]);
   const { SAMPLE_EVERY_MIN: everyMin, SNAPSHOT_WINDOW_MIN: windowMin } = getAppContext().env;
-  return eventProgressOf(rows, { now, everyMin, windowMin, ...plan });
+  const progress = eventProgressOf(rows, { now, everyMin, windowMin, ...plan });
+  const gains = progress && (await loadEventGains(detail.id));
+  // D173: the live strip, the standings and the alliance page's figures so far take the same gains.
+  return progress && gains !== undefined ? progressWithGains(progress, gains) : progress;
 }
 
 /** The key of the event's newest finished reading, for the pages' poll; null for no such (public) event or no

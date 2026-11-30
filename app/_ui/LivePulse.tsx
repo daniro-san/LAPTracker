@@ -249,7 +249,8 @@ function PulseSummary(props: {
         </p>
       ) : (
         // Too few intervals to name a busiest span: the total is the honest figure.
-        !progress.ended && (
+        !progress.ended &&
+        progress.killsTotal !== null && (
           <p className="mt-2 font-medium tabular-nums">
             {fill(copy.ledger.liveKillsSoFar, { kills: compact(progress.killsTotal, locale) })}
           </p>

@@ -68,8 +68,9 @@ export interface EventProgress {
   windows: number;
   /** The standings with a change against the event's alliances; null before the first reading. */
   coverage: Coverage | null;
-  /** Kills gained since Start at the latest reading, over the alliances with a change. */
-  killsTotal: number;
+  /** Kills gained since Start at the latest reading, over the alliances with a change; null when unknown
+   * (D173's server total, `progressWithGains`). */
+  killsTotal: number | null;
   pulse: PulseSlot[];
   /** The alliances left out of the pulse, with no kills total in an event with several windows. */
   noTotal?: number[];

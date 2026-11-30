@@ -4,6 +4,8 @@
 import { delta as computeDelta, rankDelta, windowedStart } from "@/lib/compute";
 import type { NameHistoryEntry } from "@/lib/compute";
 import type { Dictionary } from "@/lib/copy";
+import type { KillsResult } from "@/lib/kills";
+import { gainOf, withKillsGain } from "@/lib/kills-shown";
 import type { Standing } from "@/lib/live";
 import type { getEventDetail, Ranks, RosterChange } from "@/lib/queries";
 import type { EventTotals } from "@/lib/queries/events";
@@ -211,6 +213,15 @@ export function nextUpdateAt(
 
 /** One row per alliance seen in either snapshot, by ledger rank by might (#1 first, unranked last).
  * `between`: the event detail's rows between windows (D160); none for a one-window event. */
+/** D173 (`D173_FIGURES_ON`): the kills change is the alliance's gain; `gains` undefined keeps today's. */
+const killsOf = (
+  metrics: StatMetric[],
+  copy: Dictionary,
+  gains: KillsResult | null | undefined,
+  unionId: number,
+) =>
+  gains === undefined ? metrics : withKillsGain(metrics, copy.ledger.kills, gainOf(gains, unionId));
+
 export function comparisonRows(
   snapshots: Snap[],
   changes: Map<number, RosterChange>,
@@ -218,6 +229,7 @@ export function comparisonRows(
   ranks: Map<number, Partial<Record<"before" | "after", Ranks>>>,
   copy: Dictionary,
   between: readonly { alliances: readonly AllianceCell[] }[] = [],
+  gains?: KillsResult | null,
 ): ComparisonRow[] {
   const before = snapshots.find((s) => s.phase === "before");
   const after = snapshots.find((s) => s.phase === "after");
@@ -236,12 +248,17 @@ export function comparisonRows(
       name,
       before: b,
       after: a,
-      metrics: metricsFor(
-        b,
-        a,
-        changes.get(unionId),
+      metrics: killsOf(
+        metricsFor(
+          b,
+          a,
+          changes.get(unionId),
+          copy,
+          between.map((s) => s.alliances.find((x) => x.unionId === unionId)),
+        ),
         copy,
-        between.map((s) => s.alliances.find((x) => x.unionId === unionId)),
+        gains,
+        unionId,
       ),
       formerly: formerlyOf(names.get(unionId), tag, name),
       ranks: rowRanks,

@@ -42,6 +42,7 @@ import { CaptureWindow, FreshDots, Legend, SideHead, type FreshState } from "@/a
 import { WindowsNote } from "@/app/_ui/WindowsNote";
 import { rankDelta } from "@/lib/compute";
 import type { Dictionary } from "@/lib/copy";
+import { gainOf, withKillsGain } from "@/lib/kills-shown";
 import type { AllianceRow, getAllianceDetail, Ranks } from "@/lib/queries";
 
 const fresh = (a: AllianceRow | null): FreshState | null =>
@@ -208,13 +209,18 @@ function crumbsFor(data: Loaded, eventId: number, label: string, clock: Clock, c
 }
 
 /** The figures the page shows: the stored ones, or with no End those so far. */
-function shownOf({ detail, soFar, change }: Loaded, copy: Dictionary) {
+function shownOf({ detail, soFar, change, gains }: Loaded, unionId: number, copy: Dictionary) {
   if (!soFar?.at) {
     const canDelta = canChange(detail);
+    const metrics = totalsMetrics(detail, canDelta, change, copy);
     return {
       detail,
       canDelta,
-      metrics: totalsMetrics(detail, canDelta, change, copy),
+      // D173: the kills change is the gain the event page shows (`loadEventGains`).
+      metrics:
+        gains === undefined
+          ? metrics
+          : withKillsGain(metrics, copy.ledger.kills, gainOf(gains, unionId)),
     };
   }
   const canDelta = soFar.change !== null;
@@ -324,7 +330,7 @@ export default async function AlliancePage({ params, searchParams }: Props) {
   ]);
   if (!data) notFound();
   const { events, homeId, history, names, ledger, statement, movers } = data;
-  const { detail, canDelta, metrics } = shownOf(data, copy);
+  const { detail, canDelta, metrics } = shownOf(data, unionId, copy);
   const line = soFarLine(data, clock, copy);
   const now = detail.after ?? detail.before;
   const label = allianceLabel(now?.tag ?? String(unionId), now?.name ?? null);

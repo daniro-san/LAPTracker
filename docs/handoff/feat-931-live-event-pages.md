@@ -164,4 +164,61 @@ Follow-ups, not built:
 
 What was missing from the task prompt? That an early End was shown at its scheduled time, and that the live figures disappeared 2 minutes after a late End was due; the issue's known gaps named neither.
 
+## Note 2026-11-29: merge of dev and PR D of D173 (#929)
+
+A new agent took over after the stop. The branch's worktree was clean, with no running process, so nothing was restored.
+
+### Merge (`6f390781`)
+
+`origin/dev` (`6705d063`) merged in, not rebased. 34 files had conflicts. They were resolved to dev's window rules (#957, #970, #951) plus this branch's live pages:
+
+- **Window figures** use dev's code: `memberGap`, `readingsOf`, `pulseOf`, the window SQL in `memberGains`, `turnoutOf` and `WindowsNote`. This branch's `memberGaps`, `GapNote` and `ledger.skipsGap` are removed (one implementation each). `lib/queries/so-far.ts` gives the alliance page's stand-in End dev's gap shape and `windows`.
+- **Live pages** keep this branch's rules: the unfinished End (`queries.end-finished-once`), the End wait, `pollPlan`, `readingKey` and coverage.
+- **"Through the event"** keeps this branch's reads (any tracked alliance while there is no End) and adds dev's window Befores as `base`. So window 2's first reading now changes from window 2's Before, not "no change".
+- **The alliance page's loader** (`app/_ui/alliance-page.ts`) takes dev's roster change with the rows between windows.
+- **`MissingWindows`** uses `RefreshAt`: dev's time-only refresh, as its own component, because `LiveRefresh` now polls an event.
+- **Lint limits:** `lib/queries/progress-rows.ts` (the row reader of `lib/queries/live.ts`), `app/_ui/LedgerRow.tsx` (the ledger row of `EventView.tsx`), `NoKillShare` in `WarSections.tsx`, and `RowStatus` in the fight clock page.
+- **One test expectation changed on purpose:** `app/_ui/killed-windows.test.ts` expected Kills by time to drop an End left running after it had finished once. This branch's rule (D173 point 5: a finished End never becomes a sample) keeps it as the End. Dev's `partialWindows` note for it still shows.
+- **`totalsMetrics`:** an unknown kills change so far stays unknown. Before the merge, `??` showed the stored totals' change in its place.
+
+### PR D: what reads the new figures
+
+The switch is `D173_FIGURES_ON` in `lib/kills-switch.ts`, **off**. Neither D173 nor PR C's handoff names a switch: D173's `kills-gained-paused` is the pause after release, and PR C's handoff gives release conditions, not a mechanism. So this is the one constant the task asked for. While it is off, no page reads `lib/queries/kills.ts` and every figure is today's.
+
+With it on, `app/_ui/event-gains.ts` (`loadEventGains`) reads `cachedEventKills(start, end)` once per event, and `lib/kills-shown.ts` applies it:
+
+| Surface | What changes | Where |
+| --- | --- | --- |
+| Ledger, final and so far | Kills change = the alliance's `gain` | `comparisonRows` (`event-rows.ts`), and the live rows through the standings |
+| Link cards (event and alliance) | Same rows as the page | `eventCardRows` (`event-page.ts`) |
+| Live strip, standings, alliance page so far | Each standing's kills = `gain`, sorted by known gain; `killsTotal` = `server.gain` (null when the times don't allow a total); no busiest-time share | `loadProgress` → `progressWithGains` |
+| Alliance page at the End | Summary kills change = `gain` | `shownOf` |
+
+A null result (no comparable range: several windows, nothing after the Start, or an End being read again) leaves every kills change unknown, never 0. `/api/events/[id]` serves stored totals only, so it needs no change. `lib/queries/kills-callers.test.ts` is deleted, as planned.
+
+**Not switched yet, so the switch must stay off until they are:**
+
+- Biggest changes (`allianceMovers`, `memberMovers`), the Members list's ± Kills and Kills sort (`ownMembers` with the `both_lists` text), Kills by time (`killsRange`), War turnout, the pulse and fight clock totals (`serverGain`), "Through the event" (`playerSteps`), compare, the alliance and player histories, the event and alliance pictures' kills lines, and the End's Discord message and image.
+- Per-window figures for events with several windows (D173 point 6): today a null result hides the whole-event change, and nothing shows each window's.
+- The texts for statuses and reasons (`not_newer`, `times_apart`, `overlap`, `both_lists`, no finished End). PR C's handoff has EN, PT-BR and FR; none is in `lib/copy.ts` yet, so none needed translate-copy.
+- The `*` split still uses the stored totals' change. D173 keeps it, labelled as explaining the total, which needs `alliances[].split` and new words.
+- The `kills-gained-paused` flag and its outage setting (D173 point 8).
+- Patch notes: none, because nothing people see changes while the switch is off.
+
+### Verified
+
+- **Merge:** `pnpm typecheck` passed. `pnpm vitest related --run` on the 42 files I edited: 2,370 passed, 23 skipped, 4 failed. The 4 were merge expectations (a mock of the old `LiveRefresh`, the gap shape, window 2's first change, the killed End above), fixed, and their files passed. The files changed after that (the lint splits): 632 passed, 23 skipped.
+- **PR D:** `app/_ui/event-gains.test.ts`, 4 tests on PGlite with invented data, through the pages' own loaders and the D143 cache. At the End, the cards' and alliance page's kills equal `eventKills` (+100, +60, +30): a stayer counts, a leaver takes nothing away, a joiner's 5M lifetime kills, a switcher and an unknown value add nothing. While live, the standings equal `eventKills` to the newest sample, the alliance it missed has no gain, not 0, and `killsTotal` equals `server.gain`. Across two windows there is no kills change. With the switch off the stored totals' change stays.
+- **Deliberate breaks, one per rule, 7 of 7 caught** by an assertion: the switch ignored, the ledger keeping the totals' change, standings keeping their kills, the server total on the old rule, an unknown gain as 0, the alliance page without the gains, and the live view without them. Each file was restored and its hash checked.
+- **PR C's cases** (`lib/kills*.test.ts`, `lib/kills-reference.jsonl`): no file of the calculation or the reader changed except the reader's header comment, so they were not run separately. `pnpm check` runs them.
+- `pnpm check` and the running-event e2e: in the report to the orchestrator.
+
+### Next
+
+- Switch the surfaces listed above to the same `loadEventGains` result, with the texts translated, then the pause flag.
+- Turn `D173_FIGURES_ON` on only when PR C's handoff § "D can be released only when all of this is true" holds: V2 has passed, and the report proves every End.
+- The shortcut and time rules of PR C's "D must" list (fixed-time shortcuts never use the End; tracker times instead of run times) are not built.
+
+What was missing from the task prompt? Whether "finish PR D" meant every surface in PR C's "D must" list in this PR, or the event pages first behind the switch. I built the second, and listed the rest.
+
 PR: (added by the orchestrator)

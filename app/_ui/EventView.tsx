@@ -23,6 +23,7 @@ import { fill } from "@/lib/words";
 
 import { BalanceLink, CompareLink } from "./ComparePicker";
 import { endShown } from "./end-time";
+import { loadEventGains } from "./event-gains";
 import { isUpcoming } from "./event-index";
 import { loadProgress } from "./event-page";
 import {
@@ -210,8 +211,9 @@ function rowsOf(
   soFar: SoFarView,
   clock: Clock,
   copy: Dictionary,
+  gains: Awaited<ReturnType<typeof loadEventGains>>,
 ) {
-  return comparisonRows(detail.snapshots, changes, names, ranks, copy, detail.between)
+  return comparisonRows(detail.snapshots, changes, names, ranks, copy, detail.between, gains)
     .map((r) => (soFar ? withSoFar(r, soFar.standings.get(r.unionId)) : r))
     .map((r) => sinceLast(r, previous, clock, copy));
 }
@@ -304,15 +306,16 @@ function Ledger({
 export async function EventView({ events, homeId, drill, belowMovers, ...page }: ViewProps) {
   const { detail, changes, movers, matchup } = page;
   const now = new Date();
-  const [clock, copy, locale, progress] = await Promise.all([
+  const [clock, copy, locale, progress, gains] = await Promise.all([
     requestClock(),
     requestCopy(),
     requestLocale(),
     loadProgress(detail, now),
+    loadEventGains(detail.id),
   ]);
   const soFar = soFarView(progress);
   const newest = soFar?.at ?? null;
-  const rows = rowsOf(page, soFar, clock, copy);
+  const rows = rowsOf(page, soFar, clock, copy, gains);
   const moverScopes = moverScopesOf(movers, rows, soFar, detail.id, changes, clock, copy);
   const tags = tagsOf(rows, page.names);
   const basis = { soFar, coverage: page.coverage, tags, clock, copy };
