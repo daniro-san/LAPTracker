@@ -128,13 +128,14 @@ describe("kvkMudView", () => {
         eventAtUtc: FROM,
         allianceIds: [OURS],
         beforeAt: at("10:00:00"),
-        afterAt: TO,
+        // An End scheduled after the war: the war still ends KVK_WAR_MIN after its start.
+        afterAt: at("16:15:00"),
       })
       .returning({ id: events.id });
     eventId = e?.id ?? 0;
   });
 
-  it("counts a row on another server, reads only the own alliance's reads, and skips rows without a place", async () => {
+  it("ends the war 2 hours after its start, counts a row on another server, reads only the own alliance's reads, and skips rows without a place", async () => {
     await db.insert(playerReads).values([
       {
         unionId: OURS,
@@ -145,6 +146,7 @@ describe("kvkMudView", () => {
           { t: "12:20:00", x: 491, y: 509, sid: 328 }, // the opponent's server: attack
           { t: "12:35:00", x: null, y: 500, sid: 328 }, // no place: not seen
           { t: "09:00:00", x: 500, y: 500, sid: 325 }, // before the war
+          { t: "14:30:00", x: 500, y: 500, sid: 325 }, // after the war, before the End
         ]),
       },
       // The same uid read under another alliance's workspace: never ours.
@@ -163,6 +165,7 @@ describe("kvkMudView", () => {
       },
     ]);
     const m = await kvkMudView(db, OURS, eventId, [1, 2]);
+    expect(m?.slots).toBe(8);
     expect(m?.members.get(1)).toEqual({ n: 2, notSeen: 6 });
     expect(m?.members.has(2)).toBe(false);
     expect(m?.readings.map((r) => r.seen)).toEqual([1, 1, 0, 0, 0, 0, 0, 0]);

@@ -7,7 +7,7 @@
 // anyone, and a member with no row at all is "no data", never 0 (D75).
 import { sql } from "drizzle-orm";
 
-import { CASTLE_ZONE, MUD_TILES } from "../../config/kvk-map";
+import { CASTLE_ZONE, KVK_WAR_MIN, MUD_TILES } from "../../config/kvk-map";
 import type { Db } from "../db";
 import { slotOf } from "../schedule";
 
@@ -32,7 +32,7 @@ export interface MudLine {
 }
 
 export interface KvkMud {
-  /** The war: from the KvK's war time to its End's scheduled time. */
+  /** The war: KVK_WAR_MIN from the KvK's war time. */
   from: Date;
   to: Date;
   /** M: the war's readings. */
@@ -88,7 +88,8 @@ export function kvkMudOf(
 }
 
 /**
- * The war's counts for the own alliance's `uids` at scheduled event `eventId`: its history rows from the
+ * The war's counts for the own alliance's `uids` at scheduled event `eventId`, KVK_WAR_MIN from its war
+ * time (never its End's time, which can be later): its history rows from the
  * alliance's player reads made from the war's start until a week after its end. Only uid, observed_at, x and
  * y are taken from raw_json, in SQL, and only rows with numeric values inside the war (observed_at in epoch
  * seconds, as measured, D132). Null when the event is not found.
@@ -99,12 +100,13 @@ export async function kvkMudView(
   eventId: number,
   uids: readonly number[],
 ): Promise<KvkMud | null> {
-  const event = await db.execute<{ from: string | Date; to: string | Date }>(
-    sql`select event_at_utc as "from", after_at as "to" from events where id = ${eventId}`,
+  const event = await db.execute<{ from: string | Date }>(
+    sql`select event_at_utc as "from" from events where id = ${eventId}`,
   );
   const w = event.rows[0];
   if (!w) return null;
-  const [from, to] = [new Date(w.from), new Date(w.to)];
+  const from = new Date(w.from);
+  const to = new Date(from.getTime() + KVK_WAR_MIN * 60_000);
   const rows =
     uids.length === 0
       ? { rows: [] }

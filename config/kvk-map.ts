@@ -17,3 +17,10 @@ export const CASTLE_ZONE = [
  * from the 2026-12-12 KvK's data.
  */
 export const MUD_TILES = 30;
+
+/**
+ * How long a KvK's war lasts from its war time (12:00 to 14:00 ST). Not the End read's time: an End can be
+ * scheduled later (event 354's ran at 16:15 ST), and on 2026-11-28 the history rows showed members in the
+ * castle zone until 13:45 ST, one at 14:00 and none after (issue 1005). Awaits the owner's confirmation.
+ */
+export const KVK_WAR_MIN = 120;

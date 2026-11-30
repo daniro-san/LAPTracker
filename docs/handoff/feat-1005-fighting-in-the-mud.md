@@ -6,7 +6,7 @@ Part of #1005 (phase 1, the officers' desk).
 - `config/kvk-map.ts`: `CASTLE_ZONE`, the castle (500, 500) and the four turrets, south (491, 491), west (491, 509), north (509, 509) and east (509, 491), and `MUD_TILES` = 30. The 30 awaits confirmation from the 2026-12-12 KvK's data.
 - `lib/private/kvk-mud.ts`: the rule and its read.
   - `inTheMud`: within `MUD_TILES` of any point, distance = the larger of |dx| and |dy|.
-  - `warSlots` / `kvkMudOf`: the war is [`event_at_utc`, `after_at`) on the 15-minute grid from the hour (`slotOf`), so M = 8 for 12:00–14:00 ST. Each row goes to its reading; the newest row per member and reading decides it. Per member: `{ n, notSeen }`. A member with no row in the war is absent (no data). Per reading: members in the mud and members with a row.
+  - `warSlots` / `kvkMudOf`: the war is [`event_at_utc`, `event_at_utc` + `KVK_WAR_MIN`) on the 15-minute grid from the hour (`slotOf`), so M = 8 for 12:00–14:00 ST. Each row goes to its reading; the newest row per member and reading decides it. Per member: `{ n, notSeen }`. A member with no row in the war is absent (no data). Per reading: members in the mud and members with a row.
   - `kvkMudView`: one SQL read of the own alliance's `player_reads` (`union_id` = own, the KvK's Start and End uids, `read_at` from the war's start to 7 days after its end). It takes only `observed_at`, `x` and `y` of each `history[]` row, in SQL, and only rows with numeric values inside the war. `sid` is not read: any server counts. x and y stay in this module.
 - `lib/private/kvk-debrief.ts`: each `thanks` entry gets `mud: { n, notSeen } | null`; the view gets `mud: { from, to, slots, readings } | null` (counts and times only). The card (`kvk-debrief-card.tsx`) is unchanged and shows none of it.
 - `app/(private)/w/[slug]/insights/debrief/page.tsx`: under each thanked member's kills, "Fighting in the mud at N of M readings · Not seen K", or "Fighting in the mud: no data". A new card "Fighting in the mud" after Thanks: what the count means, then one row per reading, "12:00 ST · 3 in the mud · 7 with data". With no row at all in the war, one line says there is no data.
@@ -16,7 +16,7 @@ Part of #1005 (phase 1, the officers' desk).
 
 ## Decisions
 - "Beside their KvK kills" is the debrief's Thanks list. Only members who gained kills are named there (D75, issue 872), so a member in the mud with no kills gained is counted in the alliance rows but not named. I did not add a list of all members.
-- The war window is from the event's war time (`event_at_utc`, 12:00 ST) to its End's scheduled time (`after_at`, 14:00 ST), the "KvK (12:00 → End)" reading of #924. The prep time (10:00–12:00) is not counted.
+- The war window is from the event's war time (`event_at_utc`, 12:00 ST) for `KVK_WAR_MIN` = 120 minutes (`config/kvk-map.ts`). The prep time (10:00–12:00) is not counted. Note added 2026-11-29: the first version ended the war at the event's `after_at`. On production, event 354's `after_at` is 16:15 ST, which gives 17 readings, while the history rows show members in the zone only until 14:00 ST (orchestrator's run of the proof SQL). No decision recorded the war's length; the D163 amendment now does, pending the owner's confirmation.
 - The members are the event's Start and End members of the own alliance (the recap's reads), so a member who left during the war still counts in the alliance rows.
 - Player reads made from the war's start until 7 days after its End are searched (`READS_AFTER_MS`). A read holds 40 history rows; rows of the war roll out of later reads.
 - `observed_at` is read as epoch seconds only, the measured format (D132). A row with a string or millisecond time is skipped in SQL. The squads parser accepts those too; none were measured.
@@ -37,6 +37,7 @@ Part of #1005 (phase 1, the officers' desk).
 - Two history rows of one member with the same `observed_at` and different places (from two reads) are both kept; the first one read wins the reading. Not seen in data; not handled further.
 
 ## Next
+- The owner confirms the war's length, `KVK_WAR_MIN` = 120 minutes (12:00 to 14:00 ST).
 - Confirm `MUD_TILES` from the 2026-12-12 KvK's data: rerun the proof SQL (orchestrator's copy) with other distances and compare.
 - Phase 2 of #1005 (public map of all alliances) after the 2026-12-12 KvK, with its own D163 amendment.
 - Designer persona check of the two debrief lines at 360 px (EN, PT-BR, FR).
