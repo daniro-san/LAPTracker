@@ -51,7 +51,7 @@ export function TimelineTable({
           <li key={i} className="border-t border-rule py-1 first:border-t-0">
             <span className="font-semibold tabular-nums">{place}</span>
             <span className="block text-ink/80">
-              {source} · {server}
+              {source} · <span className="whitespace-nowrap">{server}</span>
             </span>
           </li>
         ))}
