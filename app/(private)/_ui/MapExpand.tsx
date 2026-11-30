@@ -110,19 +110,34 @@ export function MapExpand({ words, children }: { words: ExpandWords; children: R
   );
 }
 
-/** Expand, or Close in the layer: 44 px in the plot's top right corner (its box is `relative`). Nothing
- * outside a `MapExpand`. */
+/** Expand's corner brackets, and Close's brackets turned inward. */
+const BRACKETS = {
+  out: "M3 8V3h5M12 3h5v5M17 12v5h-5M8 17H3v-5",
+  in: "M8 3v5H3M17 8h-5V3M12 17v-5h5M3 12h5v5",
+} as const;
+
+/** Expand, or Close in the layer: a 44 px icon button with its name as the label, at the right end of the map's
+ * foot (KvkMapFrame.tsx), off the plot (review of 2026-11-30, item 1). Nothing outside a `MapExpand`. */
 export function ExpandButton() {
   const on = useContext(Expand);
   if (!on) return null;
+  const name = on.expanded ? on.words.close : on.words.expand;
   return (
     <button
       type="button"
       data-map-expand=""
-      className={`${BUTTON_LOOK} absolute top-1 right-1 z-10 border border-rule bg-paper px-2`}
+      aria-label={name}
+      title={name}
+      className={`${BUTTON_LOOK} px-0`}
       onClick={on.toggle}
     >
-      {on.expanded ? on.words.close : on.words.expand}
+      <svg
+        viewBox="0 0 20 20"
+        aria-hidden="true"
+        className="size-5 fill-none stroke-current stroke-[1.8] [stroke-linecap:round] [stroke-linejoin:round]"
+      >
+        <path d={on.expanded ? BRACKETS.in : BRACKETS.out} />
+      </svg>
     </button>
   );
 }

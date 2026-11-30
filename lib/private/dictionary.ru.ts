@@ -2258,6 +2258,11 @@ export const ru: WorkspaceDictionary = {
   "insights.map.legend.edge": "Стрелка у края: участники, которых «Всё» не показывает, и их число",
   "insights.map.legend.hidden":
     "Некоторые имена скрыты, когда нет места. Приблизьте или используйте поиск или список.",
+  "insights.map.noteShort": "Последние известные места, не в реальном времени",
+  "insights.map.plot":
+    "Карта KvK с последними известными местами. Стрелки двигают её, + и − меняют масштаб, 0 показывает всё. Всё, что видно, есть и в списке под ней.",
+  "insights.map.details": "Подробнее",
+  "insights.map.legend.sheetHead": "Как читать лист",
   "debrief.link": "Разбор KvK",
   "debrief.head": "Разбор KvK",
   "debrief.lead":

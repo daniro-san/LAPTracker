@@ -50,9 +50,28 @@ import { FollowLayer, type Follow } from "./KvkMapFollow";
 import { Label, targetOf } from "./KvkMapScene";
 import type { View } from "./useMapView";
 
-/** A name tag's letter, as a share of the plain label's room for one: a tag's 12 px semibold letters average
- * about 6.7 px (Source Sans 3). */
-const TAG_LETTER = 0.88;
+/** A name tag's padding and ring, in pixels: px-1 each side and the 1 px line. */
+const TAG_PAD = 10;
+const widths = new Map<string, number>();
+let pen: CanvasRenderingContext2D | null | undefined;
+
+/** A line's width in its tag, measured once per line with the tag's own font (canvas `measureText`), so a
+ * tag is as wide as its text and never shows "…" where there is room. Without a canvas (a test, the
+ * server), null: the room's letter estimate stands. */
+function measured(line: string): number | null {
+  const known = widths.get(line);
+  if (known !== undefined) return known;
+  if (pen === undefined) {
+    pen =
+      typeof document === "undefined" ? null : document.createElement("canvas").getContext("2d");
+    if (pen) pen.font = `600 12px ${getComputedStyle(document.body).fontFamily}`;
+  }
+  if (!pen) return null;
+  const w = Math.ceil(pen.measureText(line).width) + TAG_PAD;
+  // Kept only once the page's fonts are in: a fallback font's width would stay wrong.
+  if (document.fonts.status === "loaded") widths.set(line, w);
+  return w;
+}
 const SVG = "pointer-events-none absolute inset-0 size-full";
 
 /** A box in pixels as the share of the plot the labels' CSS places it by. */
@@ -213,10 +232,19 @@ function tagsOf(ctx: Ctx): { lines: string[][]; boxes: (LabelBox | null)[] } {
   ];
   const { box, avoid } = labelRoom(cam, size);
   const wide = roomIn(box, PX, castleSide(cam) * ENGRAVED.castleSpan + 2 * PX, avoid, true);
-  const room = { ...wide, letter: wide.letter * TAG_LETTER };
+  const room = {
+    ...wide,
+    // A name's tag holds about 8.6 of its 12 px letters' height before "…", as the prototype's.
+    nameMax: 12 * 8.6 + TAG_PAD,
+    measure: (line: string) => measured(line) ?? line.length * wide.letter + TAG_PAD,
+  };
   const castle = to(data.castle.x, data.castle.y);
   return { lines, boxes: labelsOf(lines, places, castle, marks.findIndex(isChosen), room) };
 }
+
+/** Whether a mark's point is on the plot. */
+export const onPlot = (m: { cx: number; cy: number }, size: Size) =>
+  m.cx >= 0 && m.cx <= size.w && m.cy >= 0 && m.cy <= size.h;
 
 /** Each member's ground up close, under the trail and the marks. */
 function Grounds({ view, marks }: Pick<Ctx, "view" | "marks">) {
@@ -224,9 +252,13 @@ function Grounds({ view, marks }: Pick<Ctx, "view" | "marks">) {
   if (side === null) return null;
   return (
     <svg className={SVG}>
+      {/* Only where its building can be on the plot, so no empty ground shows at the edge; never for a mark
+          standing off the castle, away from its place. */}
       {marks.map(
         (m) =>
-          m.members.length === 1 && <Ground key={m.members[0]} x={m.cx} y={m.cy} side={side} />,
+          m.members.length === 1 &&
+          !m.place &&
+          onPlot(m, view.size) && <Ground key={m.members[0]} x={m.cx} y={m.cy} side={side} />,
       )}
     </svg>
   );
@@ -245,6 +277,23 @@ function Marks(ctx: Ctx) {
           <Other />
         </g>
       ))}
+      {/* A mark standing off the castle: a fine line and a dot back to where it belongs. */}
+      {marks.map(
+        (m) =>
+          m.place && (
+            <g key={`p${m.members[0]}`} data-leader="" className="fill-ink stroke-ink">
+              <line
+                x1={m.cx}
+                y1={m.cy}
+                x2={m.place.cx}
+                y2={m.place.cy}
+                strokeWidth={1}
+                strokeDasharray="2 2"
+              />
+              <circle cx={m.place.cx} cy={m.place.cy} r={2} strokeWidth={0} />
+            </g>
+          ),
+      )}
       {marks.map((m) => {
         const one = m.members.length === 1;
         const d = firstOf(data, m);

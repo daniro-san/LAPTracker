@@ -57,8 +57,27 @@ Part of #928. Built on 2026-11-30 from `origin/dev`, rebased on dd8f2c70 (#1074,
 - **Mud drawing and legend line,** recorded in D163 amendment 2026-11-30e, with the counts change: places at 450–459 or 541–550 now count as in the mud.
 
 ## Deviations
-- **The 360 px phone at Fit:** the group mark nearest the castle can cover the castle symbol. In the prototype the castle stays clear in its 360 shot. The grouping is the app's own (#1049, review fix 1), so its counts differ from the prototype's (59 against 43 for the same data). The tabs still mark the castle.
+- **The 360 px phone at Fit** (corrected after the panel's review): the prototype's "43" ring covers the castle symbol too, so the earlier claim that the prototype keeps the castle clear was wrong. The app now keeps the castle clear (item 2 below), so here the app differs from the prototype for the better. Group counts differ from the prototype's because the grouping is the app's own (#1049, review fix 1).
 - **Removed as unused:** the old true-scale art in `KvkMapArt.tsx` (`GridGround`, `CastleGround`, `Footprint`, `CastleArrow`, `CastleTick`) and the dictionary keys `insights.map.castle.ticks` and `insights.map.legend.castleSquare`. Their meaning moved into the castle's legend row.
+
+## Review fixes (panel of 2026-11-30, 14 items)
+Rebased on origin/dev after #1073, #1074 and #1075.
+1. **Expand off the plot:** a 44 px icon button (corner brackets; inward brackets for Close) at the right end of the foot, in the shared `MapExpand.tsx` and `KvkMapFrame.tsx`, so the planner gets it too. A sixth 44 px button does not fit the controls row at 360 px. Fit's icon is now a frame round a castle.
+2. **Nothing covers the castle:** `castleBox` and `clearOfCastle` in `kvk-map-true-scale.ts`. A mark whose tap circle would reach the castle's drawing stands just outside it, with a fine dashed leader line and a dot back to its place. A place inside the castle's own 21 × 21 square stays where it is (D163 2026-11-30b).
+3. **Groups never mix the mud's sides:** `marksOf`'s seeds and its join step both compare `inTheMud`. Tested with (476, 548) and (480, 554).
+4. **Fit's 90 % counts members only,** and Fit always holds every other alliance's centre. D163 2026-11-30f is corrected to say so.
+5. **Turrets redrawn:** round towers with a crenellated ring and a conical roof, as the castle's towers, hatched, with lines that scale with them, drawn over the castle's art. Before and after: `review-fixes/turrets-{before,after}-1280-{light,dark}.png`.
+6. **The chosen member's strip:** a tap, Find or ‹ › chooses a member, and a plum strip under the plot shows "name · kills" and Details. Only Details opens the sheet, so the first pick never covers the map (`Mine` in `KvkMapTrueScale.tsx`; a new `details` action).
+7. **No empty ground at the edge:** a ground tile is drawn only when its mark's point is on the plot, and never for a mark standing off the castle.
+8. **No "…" where there is room:** tag widths are measured with canvas `measureText` in the tag's font, cached per line once the fonts are loaded. A name's cap is 8.6 letter heights, as in the prototype.
+9. **200 % text:** the rulers keep 18 px with 12 px numbers, the foot's lines wrap, the plot's height cap is `100svh − 240px`, and the reading picker can no longer push the page wider. At 360 px and 200 %, `scrollWidth` is 360.
+10. **Dark mode:** the "Mud" label is ink in dark, and the mud's edge is full plum (about 5:1 on the dark sheet). The stipple is lighter in dark.
+11. **The note:** one line, "Last known places, not live", with the full note behind it as a disclosure (also inside Expand). The foot's warning stays.
+12. **Legend:** 44 px pictures. The ground, sheet and hatching rows sit behind "How to read the sheet".
+13. **Keyboard:** the plot is a focusable group with a label. Arrows pan 60 px, + and − zoom, 0 is Fit. A focus ring is drawn over the layers. The view's range is the plot's description. The drawing inside is aria-hidden, so there is no focusable-in-aria-hidden conflict.
+14. **Docs:** GLOSSARY's "fighting in the mud" row (`MUD`), Deviation 1 above, D163 2026-11-30f, and the compare set re-taken with both pages settled for 3.2 s.
+
+Not done (should-fix): the trail as an inked dashed route with arrowheads. Its draw-on animation uses the same dash property, so it needs its own design; this is a follow-up.
 
 ## Verified
 - `pnpm vitest related --run` on the changed files: 66 files and 334 tests passed in `app/(private)/_ui` plus the mud tests. The copy test passed after stamping.
@@ -73,19 +92,21 @@ Part of #928. Built on 2026-11-30 from `origin/dev`, rebased on dd8f2c70 (#1074,
   - `MUD` set to 450–549.
 - `heavy.sh pnpm check`: exit 0, with 529 test files and 3,610 tests passed (27 skipped); prettier, eslint, tsc, drift and i18n (17 public and 3 desk languages up to date) all passed. The first run failed one test: the copy check read SVG path data in JSX as text. The paths moved to named constants, and the second run passed.
 - `heavy.sh pnpm test:e2e`, on a local Postgres in the scratchpad (own ports): `desk-insights.spec.ts` 18 passed and `desk-map-plans.spec.ts` 4 passed, phone and wide, both exit 0.
-- **Side-by-side images** (prototype | app) in `orchestrator-tools/design/a2-compare/`, 21 files: `map-{360,1280,1920}-{light,dark}-{fit,closest}.png`, `page-{360,1280,1920}-light.png` and `shot05-{rows-closest,rows-mid,castle-closest}-{light,dark}.png`. They use the prototype's own invented cases (taken from `window.__a2`), rendered through a temporary preview route that was never committed.
+- **Side-by-side images** (prototype | app) in `orchestrator-tools/design/a2-compare/`, 21 files: `map-{360,1280,1920}-{light,dark}-{fit,closest}.png`, `page-{360,1280,1920}-light.png` and `shot05-{rows-closest,rows-mid,castle-closest}-{light,dark}.png`. They use the prototype's own invented cases (taken from `window.__a2`), rendered through a temporary preview route that was never committed. Re-taken after the panel's fixes, with both pages settled for 3.2 s. Review-fix shots are in `a2-compare/review-fixes/`: `expand-{360,1280,360-200}.png`, `strip-360-find.png`, `strip-360-details-sheet.png`, `keyboard-focus-1280.png`, `mud-dark-360-mid.png` and `turrets-{before,after}-1280-{light,dark}.png`.
+- **Review-fix tests** (`kvk-map-engraved.test.ts`): castle clear, the mud's sides, far alliance centres in Fit, and no ground off the plot. Breaks, each caught and each file restored to the same hash: marks may cover the castle; the mud rule removed (seeds and joins; seeds alone is redundant, since the join step separates the sides again); Fit drops the centres; ground drawn off the plot.
 
 ## Open issues
-**Differences that remain, and why:**
+**Differences that remain, and why** (after the panel's fixes, items 5 and 6 below are built):
 1. The castle line's wording and rule, as in Decisions.
 2. Numbers read "+74.0K" in the app and "+74K" in the prototype: the app's `compact` formatter is shared with every page.
 3. The prototype measures text width in a canvas. The app estimates it (0.88 of the plain label's letter width), so a few names show or hide differently in dense views.
 4. Groups can differ from the prototype's, as in Deviations.
-5. The prototype's strip under the map for a chosen member with no room for their tag (`.mine`) and its dock button for the dial are not built. The readout line already names the chosen member.
-6. The prototype's keyboard on the plot (arrows pan; +, − and 0) is not built. The plot stays aria-hidden. "In this view" and Find are the keyboard path.
-7. Legend pictures are 24 px in the app's list, which keeps its counts; the prototype uses 44 px.
+5. The strip is built, and shows whenever a member is chosen. The prototype's dock button for the dial is not built.
+6. The keyboard on the plot is built.
+7. Legend pictures are 44 px, as in the prototype, in the app's list with its counts.
 8. The Expand button on the plot (#1074), the turrets, the mud, the grain, the eased moves and the Fit arrows are app additions.
-9. In the prototype's zoomed-out screenshots its marks look faded. That looks like its own appear animation caught mid-way; the app's marks are solid.
+9. In the prototype's zoomed-out screenshots its marks look faded, even after 3.2 s of settling. So it is not the appear animation; the reason was not found. The app's marks are solid.
+10. The app keeps the castle clear of marks, as in Deviations; the prototype does not.
 
 Not tested on a real phone. WebKit was not run.
 

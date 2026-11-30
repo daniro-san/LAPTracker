@@ -15,7 +15,9 @@ import { readingOf } from "@/lib/private/kvk-reading.test-helpers";
 import { sceneWordsOf } from "./kvk-map-scene-data";
 import { mudBox } from "./kvk-map-sheet";
 import {
+  castleBox,
   fitAllOf,
+  HIT_PX,
   fitOf,
   limitsOf,
   marksOf,
@@ -169,5 +171,72 @@ describe("the engraved marks", () => {
       expect(inBox(v, 500), `x ${v}`).toBe(inTheMud({ x: v, y: 500 }));
       expect(inBox(500, v), `y ${v}`).toBe(inTheMud({ x: 500, y: v }));
     }
+  });
+});
+
+describe("the panel's fixes (review of 2026-11-30)", () => {
+  const PHONE = { w: 360, h: 360 };
+  const none = START.filters;
+
+  it("never let a mark cover the castle's drawing, but leave a place inside the castle's square where it is", () => {
+    const d = data([dot(1, 530, 500), dot(2, 900, 900), dot(3, 100, 100)]);
+    const cam = fitOf(d, PHONE);
+    const box = castleBox(cam, PHONE, d.castle);
+    const near = marksOf(d, cam, PHONE, none).find((m) => m.members.includes(0));
+    expect(near?.place).toBeDefined();
+    const gap = (m: { cx: number; cy: number }) =>
+      Math.hypot(
+        m.cx - Math.max(box.x, Math.min(m.cx, box.x + box.w)),
+        m.cy - Math.max(box.y, Math.min(m.cy, box.y + box.h)),
+      );
+    expect(gap(near ?? { cx: 0, cy: 0 })).toBeGreaterThanOrEqual(HIT_PX / 2 - 0.001);
+    // Inside the castle's own square (490–510), a place is drawn where it is (D163).
+    const inside = data([dot(1, 502, 503), dot(2, 900, 900)]);
+    const kept = marksOf(inside, cam, PHONE, none).find((m) => m.members.includes(0));
+    expect(kept?.place).toBeUndefined();
+    expect(kept).toMatchObject(projectIn(cam, PHONE)(502, 503));
+  });
+
+  it("never group members in the mud with members outside it", () => {
+    // (476, 548) is in the mud, (480, 554) is not: 6 tiles apart, one tap target at Fit on a phone.
+    const mixed = data([dot(1, 476, 548), dot(2, 480, 554), dot(3, 50, 950)]);
+    const cam = fitOf(mixed, PHONE);
+    const marks = marksOf(mixed, cam, PHONE, none);
+    expect(marks.find((m) => m.members.includes(0))?.members).toEqual([0]);
+    expect(marks.find((m) => m.members.includes(1))?.members).toEqual([1]);
+    // Both in the mud at the same distance: one group.
+    const same = data([dot(1, 476, 548), dot(2, 480, 544), dot(3, 50, 950)]);
+    expect(
+      marksOf(same, fitOf(same, PHONE), PHONE, none).find((m) => m.members.includes(0))?.members,
+    ).toEqual([0, 1]);
+  });
+
+  it("count members only for Fit's 90 %, and always hold every other alliance's centre", () => {
+    const near = Array.from({ length: 40 }, (_, i) =>
+      dot(i + 1, 470 + (i % 8) * 3, 540 + Math.floor(i / 8) * 3),
+    );
+    const d = data([...near, dot(99, 985, 18)], [{ label: "FAR · 80", x: 950, y: 950 }]);
+    const cam = fitOf(d, WIDE);
+    const c = projectIn(cam, WIDE)(950, 950);
+    expect(c.cx).toBeGreaterThanOrEqual(0);
+    expect(c.cx).toBeLessThanOrEqual(WIDE.w);
+    expect(c.cy).toBeGreaterThanOrEqual(0);
+    expect(c.cy).toBeLessThanOrEqual(WIDE.h);
+  });
+
+  it("draw no empty ground at the plot's edge: a mark whose point is off the plot has none", () => {
+    // 20.33 px a tile: a 3 × 3 ground is 61 px, over a tap target. (330, 300) is 10 px past the right edge.
+    const cam = { cx: 300, cy: 300, s: 610 / 30 };
+    const html = renderToStaticMarkup(
+      createElement(TrueSceneView, {
+        data: data([dot(1, 310, 300), dot(2, 330, 300)]),
+        words: WORDS,
+        state: START,
+        dispatch: () => undefined,
+        view: { size: WIDE, cam },
+      }),
+    );
+    expect(html.match(/data-mark=""/g)).toHaveLength(2);
+    expect(html.match(/data-ground=""/g)).toHaveLength(1);
   });
 });

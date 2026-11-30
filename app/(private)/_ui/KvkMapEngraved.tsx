@@ -21,7 +21,6 @@ const POINT = "M5-9.2L21 0L5 9.2Z";
 const POINT_ON = "M5-9.2L21 0H5Z";
 const POINT_OFF = "M5 9.2L21 0H5Z";
 const DIAL_TICKS = "M0-11V-9M0 11V9M-11 0H-9M11 0H9";
-const TURRET_LINES = "M-3.4-2.6H3.4M-1 4.4V2.7A1 1 0 0 1 1 2.7V4.4M0-1.2V.4";
 const LINE = "fill-(--map-line)";
 
 /** The layers of an engraving, in its own 1000 × 1000 picture. `halo` lays its paper wider first, so it
@@ -209,18 +208,46 @@ export function CastlePicture({
   );
 }
 
-/** A turret, drawn in the castle's manner round (0, 0), `side` wide: a crenellated tower with its shade, a
- * door and a slit. Its lines keep one pixel. */
+/** A turret's parts, in its own units: a round tower (its body 5.2 wide, as its 3 × 3 tiles), a crenellated
+ * ring and a conical roof, seen from the castle's angle. */
+const TURRET = {
+  body: "M-2.6-.8V4.4A2.6.8 0 0 0 2.6 4.4V-.8Z",
+  shade: "M.9-.8V5.1A2.6.8 0 0 0 2.6 4.4V-.8Z",
+  ring: "M-3-2.2V-.8A3 .9 0 0 0 3-.8V-2.2Z",
+  roof: "M-3.1-2.2L0-7.2L3.1-2.2A3.1.9 0 0 1-3.1-2.2Z",
+  notches: "M-2.4-2.2h.6v.6h-.6ZM-.9-2.2h.6v.6h-.6ZM.3-2.2h.6v.6h-.6ZM1.8-2.2h.6v.6h-.6Z",
+  door: "M-.7 5V3.6A.7.7 0 0 1 .7 3.6V5Z",
+} as const;
+/** The turret's body is centred on its point; its roof rises above. */
+const TURRET_LIFT = "translate(0 -1.8)";
+/** Its engraved hatching: curved lines round the body every 0.55, and round the roof, narrowing to its top. */
+const TURRET_HATCH = [
+  ...[0.1, 0.65, 1.2, 1.75, 2.3, 2.85, 3.4, 3.95].map((y) => `M-2.6 ${y}A2.6.8 0 0 0 2.6 ${y}`),
+  ...[-6.2, -5.4, -4.6, -3.8, -3].map((y) => {
+    const h = (3.1 * (y + 7.2)) / 5;
+    return `M${-h} ${y}A${h} ${(h * 0.29).toFixed(2)} 0 0 0 ${h} ${y}`;
+  }),
+].join("");
+
+/**
+ * A turret in the castle's manner (review of 2026-11-30, item 5): a round tower with a crenellated ring and a
+ * conical roof like the castle's own towers, hatched, its lines scaling with it as the castle's do, its body
+ * `side` wide round (cx, cy). Drawn over the castle's picture.
+ */
 export function Turret({ cx, cy, side }: { cx: number; cy: number; side: number }) {
-  const line = { vectorEffect: "non-scaling-stroke", strokeWidth: 1 } as const;
-  const tower = "M-3.4 4.4V-2.6H-4V-4.6H-2.4V-3.6H-.8V-4.6H.8V-3.6H2.4V-4.6H4V-2.6H3.4V4.4Z";
+  const ink = "fill-none stroke-(--map-line)";
   return (
-    <g data-turret="" transform={`translate(${cx} ${cy}) scale(${side / 10})`}>
-      <path d={tower} className={SHEET} />
-      <path d="M1.2-2.6H3.4V4.4H1.2Z" className="fill-(--map-shade)" />
-      <path d="M-.6 4.4V-2.6H.4V4.4Z" className="fill-(--map-roof)" />
-      <path d={tower} className="fill-none stroke-(--map-line)" {...line} />
-      <path d={TURRET_LINES} className="fill-none stroke-(--map-line)" {...line} />
+    <g data-turret="" transform={`translate(${cx} ${cy}) scale(${side / 5.4}) ${TURRET_LIFT}`}>
+      <path d={TURRET.body} className={SHEET} />
+      <path d={TURRET.shade} className="fill-(--map-shade)" />
+      <path d={TURRET.ring} className={SHEET} />
+      <path d={TURRET.roof} className="fill-(--map-roof)" />
+      <path d={TURRET_HATCH} className={ink} strokeWidth={0.11} />
+      <path d={TURRET.notches} className="fill-(--map-line)" />
+      <path d={TURRET.door} className="fill-(--map-line)" />
+      <path d={TURRET.body} className={ink} strokeWidth={0.2} strokeLinejoin="round" />
+      <path d={TURRET.ring} className={ink} strokeWidth={0.2} strokeLinejoin="round" />
+      <path d={TURRET.roof} className={ink} strokeWidth={0.2} strokeLinejoin="round" />
     </g>
   );
 }
@@ -262,15 +289,13 @@ export const Patterns = ({ id, unit = 1 }: { id: string; unit?: number }) => (
         cx={1.5 * unit}
         cy={1.5 * unit}
         r={0.7 * unit}
-        className="fill-plum"
-        fillOpacity={0.32}
+        className="fill-plum [fill-opacity:0.32] dark:[fill-opacity:0.2]"
       />
       <circle
         cx={4.5 * unit}
         cy={4.5 * unit}
         r={0.7 * unit}
-        className="fill-plum"
-        fillOpacity={0.32}
+        className="fill-plum [fill-opacity:0.32] dark:[fill-opacity:0.2]"
       />
     </pattern>
   </defs>
@@ -285,7 +310,7 @@ export const MudBand = ({ id, box, unit = 1 }: { id: string; box: Box; unit?: nu
     <rect
       {...box}
       className="fill-none stroke-plum"
-      strokeOpacity={0.7}
+      strokeOpacity={1}
       strokeWidth={1 * unit}
       strokeDasharray={`${4 * unit} ${3 * unit}`}
     />
@@ -294,9 +319,9 @@ export const MudBand = ({ id, box, unit = 1 }: { id: string; box: Box; unit?: nu
 
 type Box = { x: number; y: number; width: number; height: number };
 
-/** A swatch for the legend: a drawing in a 16 px box. */
+/** A swatch for the legend: a drawing in a 44 px box, as the prototype's key. */
 export const Swatch = ({ box, children }: { box: string; children: ReactNode }) => (
-  <svg viewBox={box} aria-hidden="true" className="engraved size-6 shrink-0">
+  <svg viewBox={box} aria-hidden="true" className="engraved size-11 shrink-0">
     {children}
   </svg>
 );

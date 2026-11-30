@@ -238,6 +238,8 @@ export const passes = (
 export interface Marker extends Point {
   /** Indexes in `dots`; the first one's place is where the mark is drawn. */
   members: number[];
+  /** The true-scale map's: where the mark belongs, when it stands just outside the castle's drawing instead. */
+  place?: Point;
 }
 
 /**
@@ -285,7 +287,9 @@ export type SceneAction =
   | { type: "back" | "castle" | "all" }
   | { type: "pan"; dx: number; dy: number }
   | { type: "zoom"; k: number; at: Point }
-  | { type: "pick" | "find"; i: number }
+  /** `details` opens a member's sheet: on the true-scale map a pick only chooses them (the strip under the
+   * plot), and the strip's Details opens the sheet. */
+  | { type: "pick" | "find" | "details"; i: number }
   /** A tapped group; `list` opens its list at once, where the true-scale map would zoom in on it. */
   | { type: "group"; members: number[]; list?: boolean }
   | { type: "layer"; key: keyof Layers }
@@ -386,6 +390,9 @@ export interface Room {
   avoid?: Box[];
   /** The engraved map's: a card with no room for its lines one under another tries them side by side. */
   flat?: boolean;
+  /** The engraved map's: a line's measured width with its tag's padding, in the room's units; else
+   * `letter` estimates it. */
+  measure?: (line: string) => number;
 }
 /** A room at `k` of the plot's units to a plot unit. */
 export const roomIn = (
@@ -511,8 +518,8 @@ export function labelsOf(
     if (lines.length === 0 || !inside(boxAt(own, 2 * own.reach), room.box)) continue;
     const others = places.filter((_, j) => j !== i);
     const pad = 2 * (room.letter / LETTER);
-    const width = (s: string, n: number) =>
-      n === 0 ? Math.min(room.nameMax, s.length * room.letter + pad) : s.length * room.letter + pad;
+    const one = (s: string) => room.measure?.(s) ?? s.length * room.letter + pad;
+    const width = (s: string, n: number) => (n === 0 ? Math.min(room.nameMax, one(s)) : one(s));
     const freeOf = (spots: LabelBox[], rows: number) =>
       spots.filter(
         (b) =>

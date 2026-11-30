@@ -14,10 +14,19 @@
 // say the same) and, with the sheet, inside ph-no-capture; nothing of the view goes to the address, storage,
 // logs or analytics. The readout's member is followed from reading to reading (KvkMapFollow.tsx, issue 1044).
 // Expand gives the map and its readout the whole window (MapExpand.tsx).
-import { useReducer, useState, type Dispatch, type RefObject } from "react";
+import {
+  useId,
+  useReducer,
+  useState,
+  type Dispatch,
+  type KeyboardEvent,
+  type RefObject,
+} from "react";
 
+import { useReadoutAt } from "@/app/_ui/charts/Readout";
 import { fill, plural } from "@/lib/words";
 
+import { Caret } from "./InsightsSets";
 import {
   castleAway,
   edgesIn,
@@ -31,6 +40,7 @@ import {
   type TurretName,
 } from "./kvk-map-true-scale";
 import {
+  everyone,
   groupOf,
   sceneStep,
   START,
@@ -98,11 +108,18 @@ export function TrueSceneView({
   const zoom = { ...zoomNow(data, view), canBack };
   const full = { ...props, zoom, marks };
   const parts = { data, words, dispatch };
+  const axes = useId();
   return (
     <div data-true-scale="">
-      <p data-note="" className="text-body-sm leading-snug font-medium">
-        {words.note}
-      </p>
+      {/* One line always in view; the full note behind it (review of 2026-11-30, item 11). The foot of the
+          map says it again, and the member's sheet has the full note. */}
+      <details data-note="" className="group/set text-body-sm leading-snug">
+        <summary className="tint-button flex min-h-11 cursor-pointer list-none items-center font-semibold [&::-webkit-details-marker]:hidden">
+          {words.a2.noteShort}
+          <Caret />
+        </summary>
+        <p className="font-medium">{words.note}</p>
+      </details>
       <CastleLine data={data} words={words} view={view} />
       <Controls {...full} />
       <FollowLine follow={follow} />
@@ -113,8 +130,15 @@ export function TrueSceneView({
         plot={plot}
         attrs={{
           "data-level": zoom.fit ? "fit" : "city",
+          role: "group",
+          tabIndex: 0,
+          "aria-label": words.a2.plot,
+          "aria-describedby": axes,
+          className: "outline-none",
           onClick: (e: { target: EventTarget }) => setNamed(tapAt(e.target, dispatch)),
+          onKeyDown: (e: KeyboardEvent<HTMLDivElement>) => keyOn(e, dispatch),
         }}
+        strip={<Mine data={data} words={words} dispatch={dispatch} />}
       >
         {view && <Field {...{ data, words, state, view, marks, follow, named }} />}
         {view && zoom.fit && <PastEdge data={data} view={view} />}
@@ -124,13 +148,60 @@ export function TrueSceneView({
         {words.zoomHint}
       </p>
       <NoMatch {...props} />
-      <p className="sr-only">{view && fill(words.axes, edgesIn(view.cam, view.size))}</p>
+      <p id={axes} className="sr-only">
+        {view && fill(words.axes, edgesIn(view.cam, view.size))}
+      </p>
       <p role="status" className="text-body-sm font-medium">
         {notice}
       </p>
       {view && <InView {...parts} marks={marks} size={view.size} />}
       <Filters {...full} />
       <ScenePick {...full} />
+    </div>
+  );
+}
+
+/** The plot's keys, as the prototype's: arrows move the map, + and − zoom, 0 is Fit. */
+const KEYS: Record<string, SceneAction> = {
+  ArrowLeft: { type: "pan", dx: 60, dy: 0 },
+  ArrowRight: { type: "pan", dx: -60, dy: 0 },
+  ArrowUp: { type: "pan", dx: 0, dy: 60 },
+  ArrowDown: { type: "pan", dx: 0, dy: -60 },
+  "+": { type: "in" },
+  "=": { type: "in" },
+  "-": { type: "out" },
+  "0": { type: "fit" },
+};
+
+function keyOn(e: KeyboardEvent<HTMLDivElement>, dispatch: Dispatch<SceneAction>) {
+  const a = KEYS[e.key];
+  if (!a || e.ctrlKey || e.metaKey || e.altKey || e.target !== e.currentTarget) return;
+  e.preventDefault();
+  dispatch(a);
+}
+
+/** Under the plot while a member is chosen (a tap, Find or ‹ ›): their name and kills, and Details, which
+ * opens their sheet. So the first pick never covers the map (review of 2026-11-30, item 6). */
+function Mine({ data, words, dispatch }: Pick<Props, "data" | "words" | "dispatch">) {
+  const at = useReadoutAt();
+  const m = at === null ? undefined : everyone(data)[at];
+  if (at === null || !m) return null;
+  return (
+    <div
+      data-mine=""
+      className="flex items-center gap-2 border-t border-ink bg-plum ps-2 text-xs leading-tight font-semibold text-paper tabular-nums"
+    >
+      <p className="m-0 min-w-0 flex-1 truncate">
+        <bdi translate="no">{m.name}</bdi>
+        {m.kills && ` · ${m.kills}`}
+      </p>
+      <button
+        type="button"
+        className="inline-flex min-h-11 items-center px-3 underline underline-offset-2"
+        onClick={() => dispatch({ type: "details", i: at })}
+      >
+        {words.a2.details}
+      </button>
     </div>
   );
 }
@@ -155,9 +226,19 @@ function moveOf(a: SceneAction, data: SceneData, view: View, state: SceneState):
       const d = data.dots[a.i];
       return d ? foundAt(d, size) : null;
     }
+    case "pan":
+      return { cx: cam.cx - a.dx / cam.s, cy: cam.cy + a.dy / cam.s, s: cam.s };
     default:
       return null;
   }
+}
+
+/** The scene's step after an action, or null: a pick or Find only chooses the member (the readout and the
+ * strip) and closes any list; Details opens their sheet; a move needs none. */
+function stepOf(a: SceneAction, moved: boolean): SceneAction | null {
+  if (a.type === "pick" || a.type === "find") return { type: "close" };
+  if (a.type === "details") return { type: "pick", i: a.i };
+  return moved ? null : a;
 }
 
 export function KvkMapTrueScale(props: {
@@ -170,14 +251,17 @@ export function KvkMapTrueScale(props: {
   const { plot, view, go, jump, by, back, canBack } = useView(data);
   const close = () => step({ type: "close" });
   const { follow, host, shared } = useFollow(data, words, { view, go, plot, close });
-  // The view is d3-zoom's: the buttons, Find and a group's tap move it there; everything else is the
-  // scene's step. Find also picks its member; a group that glides open needs no list.
+  // The view is d3-zoom's: the buttons, the keys, Find and a group's tap move it there; everything else is
+  // the scene's step. A pick or Find only chooses the member (the readout and the strip); Details opens their
+  // sheet; a group that glides open needs no list.
   const dispatch = (a: SceneAction) => {
     if (a.type === "back") return back();
     if (a.type === "in" || a.type === "out") return void by(a.type === "in" ? 2 : 0.5);
     const to = view && moveOf(a, data, view, state);
-    if (to) jump(to);
-    if (!to || a.type === "find") step(a);
+    // A key's pan follows the key at once; every other move glides.
+    if (to) (a.type === "pan" ? go : jump)(to);
+    const next = stepOf(a, Boolean(to));
+    if (next) step(next);
   };
   const marks = view ? marksOf(data, view.cam, view.size, state.filters) : [];
   // A group that no longer holds is forgotten, so its list never opens again by itself.

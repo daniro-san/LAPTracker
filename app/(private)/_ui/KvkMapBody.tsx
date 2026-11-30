@@ -125,7 +125,7 @@ function Readings({ model }: { model: OpenModel }) {
   const next = chosen < 0 ? undefined : options[chosen + 1];
   return (
     <div className="mt-1 flex flex-wrap items-center gap-1">
-      <div className="flex min-w-64 flex-1 items-center gap-1">
+      <div className="flex min-w-[min(16rem,100%)] flex-1 items-center gap-1">
         <Step to={options[chosen - 1]?.href} label={labels.prev} glyph="‹" />
         <KvkReadingSelect label={labels.reading} chosen={chosen} options={options} />
         <Step to={next?.href} label={labels.next} glyph="›" />
@@ -234,24 +234,46 @@ const ENGRAVED_SWATCH: Partial<Record<NonNullable<LegendRow["mark"]>, [string, R
 
 /** The engraved map's legend: the reading's shield and kills rows with their counts, then what each of its
  * own marks is, as the approved prototype lists them. */
-function engravedRows(model: CardModel): LegendRow[] {
+function engravedRows(model: CardModel): { marks: LegendRow[]; sheet: LegendRow[] } {
   const { legend } = model.words;
   const row = (mark: LegendRow["mark"], label: string): LegendRow => ({ mark, label, count: null });
-  return [
-    ...model.legend.filter((r) => r.mark !== "castle" && r.mark !== "group"),
-    ...(model.scene.clusters.length > 0 ? [row("other", legend.other)] : []),
-    row("group", legend.group),
-    row("castle", legend.castle),
-    row("mud", legend.mud),
-    row("dial", legend.dial),
-    row("edge", legend.edge),
-    row("footprint", legend.footprint),
-    row("sheet", legend.sheet),
-    row("beyond", legend.beyond),
-    row("trail", legend.trail),
-    row("ghost", legend.ghost),
-    row(null, legend.hidden),
-  ];
+  return {
+    marks: [
+      ...model.legend.filter((r) => r.mark !== "castle" && r.mark !== "group"),
+      ...(model.scene.clusters.length > 0 ? [row("other", legend.other)] : []),
+      row("group", legend.group),
+      row("castle", legend.castle),
+      row("mud", legend.mud),
+      row("dial", legend.dial),
+      row("edge", legend.edge),
+      row("trail", legend.trail),
+      row("ghost", legend.ghost),
+      row(null, legend.hidden),
+    ],
+    // The decoration, behind one disclosure (review of 2026-11-30, item 12).
+    sheet: [
+      row("footprint", legend.footprint),
+      row("sheet", legend.sheet),
+      row("beyond", legend.beyond),
+    ],
+  };
+}
+
+/** The engraved map's legend: what each mark is, then how to read the sheet behind a disclosure. */
+function EngravedLegend({ model }: { model: CardModel }) {
+  const { marks, sheet } = engravedRows(model);
+  return (
+    <>
+      <Legend rows={marks} engraved />
+      <details className="group/set border-t border-rule text-body-sm">
+        <summary className="tint-button flex min-h-11 cursor-pointer list-none items-center font-semibold text-plum [&::-webkit-details-marker]:hidden">
+          {model.words.legend.sheetHead}
+          <Caret />
+        </summary>
+        <Legend rows={sheet} engraved />
+      </details>
+    </>
+  );
 }
 
 /** A row's drawing: the engraved one (a kills band's plate included), or the square map's. */
@@ -270,7 +292,7 @@ function SwatchOf({ row, engraved }: { row: LegendRow; engraved: boolean }) {
       {square}
     </svg>
   ) : (
-    <span className={`${engraved ? "size-6" : "size-4"} shrink-0`} />
+    <span className={`${engraved ? "size-11" : "size-4"} shrink-0`} />
   );
 }
 
@@ -335,7 +357,11 @@ function Shown({
       {model.absent.map((group) => (
         <Absent key={group.why} {...group} />
       ))}
-      <Legend rows={trueScale ? engravedRows(model) : model.legend} engraved={trueScale} />
+      {trueScale ? (
+        <EngravedLegend model={model} />
+      ) : (
+        <Legend rows={model.legend} engraved={false} />
+      )}
     </>
   );
 }

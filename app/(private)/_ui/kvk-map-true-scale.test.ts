@@ -164,26 +164,27 @@ describe("the castle's arrow and line", () => {
 
 describe("the marks", () => {
   const S = 1;
-  const cam: Camera = { cx: 500, cy: 500, s: S };
+  // Away from the castle, whose drawing no mark may cover.
+  const cam: Camera = { cx: 500, cy: 300, s: S };
   const none = { band: [], shield: [] };
   const marks = (dots: SceneDot[]) => marksOf(data(dots), cam, WIDE, none);
 
   it("are one mark nearer than a tap target, and two at a tap target or more", () => {
     const step = Math.floor(HIT_PX);
-    expect(marks([dot(1, 500, 500), dot(2, 500 + step, 500)])).toHaveLength(1);
-    expect(marks([dot(1, 500, 500), dot(2, 500 + step + 1, 500)])).toHaveLength(2);
+    expect(marks([dot(1, 500, 300), dot(2, 500 + step, 300)])).toHaveLength(1);
+    expect(marks([dot(1, 500, 300), dot(2, 500 + step + 1, 300)])).toHaveLength(2);
   });
 
   it("put a group's mark on its member nearest the group's average place, never between places", () => {
-    const [m] = marks([dot(1, 500, 500), dot(2, 520, 500), dot(3, 540, 500)]);
+    const [m] = marks([dot(1, 500, 300), dot(2, 520, 300), dot(3, 540, 300)]);
     expect(m).toMatchObject({ members: [0, 1, 2] });
-    expect(projectIn(cam, WIDE)(520, 500)).toEqual({ cx: m?.cx, cy: m?.cy });
+    expect(projectIn(cam, WIDE)(520, 300)).toEqual({ cx: m?.cx, cy: m?.cy });
   });
 
   it("keep a mark where it was when moving it would come within a tap target of another, then regroup", () => {
     // 2 and 3 join 1's mark and 4 starts its own; the middle member, 2, is 40 px from 4, so the mark stays on
     // 1. Each member then joins the nearest mark: 3 is nearer 4.
-    const got = marks([dot(1, 500, 500), dot(2, 520, 500), dot(3, 540, 500), dot(4, 560, 500)]);
+    const got = marks([dot(1, 500, 300), dot(2, 520, 300), dot(3, 540, 300), dot(4, 560, 300)]);
     expect(got.map((m) => [m.cx, m.members])).toEqual([
       [600, [0, 1]],
       [660, [2, 3]],

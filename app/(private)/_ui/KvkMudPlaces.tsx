@@ -61,7 +61,7 @@ function Plot({
             <Ground key={i} x={p.x} y={-p.y} side={PLACE_TILES} />
           ))}
         </svg>
-        <span className="pointer-events-none absolute top-1 left-1.5 text-xs font-semibold text-plum italic">
+        <span className="pointer-events-none absolute top-1 left-1.5 text-xs font-semibold text-plum italic dark:text-ink">
           {mud}
         </span>
       </div>

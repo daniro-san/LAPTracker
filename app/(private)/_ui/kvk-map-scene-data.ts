@@ -154,9 +154,29 @@ export const expandWordsOf = (t: WorkspaceDictionary): ExpandWords => ({
   hint: t["insights.map.expand.hint"],
 });
 
+/** The true-scale map's own legend rows (issues 928 and 1044). */
+const legendWordsOf = (t: WorkspaceDictionary): SceneWords["legend"] => ({
+  footprint: t["insights.map.legend.footprint"],
+  beyond: t["insights.map.legend.beyond"],
+  castle: fill(t["insights.map.legend.castleA2"], CASTLE),
+  group: t["insights.map.legend.rings"],
+  other: t["insights.map.legend.other"],
+  mud: t["insights.map.legend.mud"],
+  dial: t["insights.map.legend.dial"],
+  edge: t["insights.map.legend.edge"],
+  sheet: t["insights.map.legend.sheet"],
+  hidden: t["insights.map.legend.hidden"],
+  sheetHead: t["insights.map.legend.sheetHead"],
+  trail: t["insights.map.legend.trail"],
+  ghost: t["insights.map.legend.ghost"],
+});
+
 /** The engraved true-scale map's own words (issue 928). */
 const a2WordsOf = (t: WorkspaceDictionary, language: WorkspaceLanguage): A2Words => ({
   frame: { ...frameWordsOf(t, language), inMap: t["insights.map.inMap"] },
+  noteShort: t["insights.map.noteShort"],
+  plot: t["insights.map.plot"],
+  details: t["insights.map.details"],
   back: t["insights.map.back"],
   view: { one: t["insights.map.view.one"], other: t["insights.map.view.other"] },
   viewGroup: t["insights.map.view.group"],
@@ -199,20 +219,7 @@ export function sceneWordsOf(
       other: t["insights.map.castle.views.other"],
     },
     zoomHint: t["insights.map.zoomHint"],
-    legend: {
-      footprint: t["insights.map.legend.footprint"],
-      beyond: t["insights.map.legend.beyond"],
-      castle: fill(t["insights.map.legend.castleA2"], CASTLE),
-      group: t["insights.map.legend.rings"],
-      other: t["insights.map.legend.other"],
-      mud: t["insights.map.legend.mud"],
-      dial: t["insights.map.legend.dial"],
-      edge: t["insights.map.legend.edge"],
-      sheet: t["insights.map.legend.sheet"],
-      hidden: t["insights.map.legend.hidden"],
-      trail: t["insights.map.legend.trail"],
-      ghost: t["insights.map.legend.ghost"],
-    },
+    legend: legendWordsOf(t),
     ghost: {
       label: t["insights.map.ghost.label"],
       tag: t["insights.map.ghost.tag"],

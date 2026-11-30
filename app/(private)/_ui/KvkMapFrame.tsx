@@ -41,10 +41,12 @@ export interface FrameWords {
  * plain wheel scroll the page. In the expanded layer (MapExpand.tsx) it is the window's height less the
  * lines round it, and one finger moves the map. */
 export const PLOT =
-  "relative aspect-square max-h-[max(240px,calc(100svh-15rem))] min-h-[240px] w-full touch-pan-y overflow-hidden select-none max-sm:portrait:max-h-none group-data-[map-expanded]/expand:h-[calc(100dvh-13rem)] group-data-[map-expanded]/expand:max-h-none group-data-[map-expanded]/expand:touch-none";
+  "relative aspect-square max-h-[max(240px,calc(100svh-240px))] min-h-[240px] w-full touch-pan-y overflow-hidden select-none max-sm:portrait:max-h-none group-data-[map-expanded]/expand:h-[calc(100dvh-13rem)] group-data-[map-expanded]/expand:max-h-none group-data-[map-expanded]/expand:touch-none";
 
-/** The Y ruler's width and the X ruler's height, in pixels. */
-const RULER = 18;
+/** The Y ruler's width and the X ruler's height: 18 px, with 12 px numbers at every text size, so larger
+ * text never takes the plot's width (review of 2026-11-30, item 9). The rulers are aria-hidden; the view's
+ * range is said in words under the plot. */
+const RULER = "18px";
 const TAB = "pointer-events-none absolute z-10 bg-ink outline-[1.5px] outline-(--map-sheet)";
 const SVG = "pointer-events-none absolute inset-0 size-full";
 
@@ -112,7 +114,7 @@ function MudLabel({ view, word }: { view: View; word: string }) {
     room && (
       <span
         data-mud-label=""
-        className="pointer-events-none absolute text-xs font-semibold text-plum italic"
+        className="pointer-events-none absolute text-xs font-semibold text-plum italic dark:text-ink"
         style={{ left: at.x, top: at.y }}
       >
         {word}
@@ -142,7 +144,7 @@ function YRuler({ view, castle }: { view: View | null; castle: Point }) {
         .map((t) => (
           <i
             key={t.n}
-            className="absolute left-0 text-xs leading-none text-ink not-italic tabular-nums [writing-mode:vertical-rl]"
+            className="absolute left-0 text-[12px] leading-none text-ink not-italic tabular-nums [writing-mode:vertical-rl]"
             style={{ top: t.px, width: RULER, transform: "translateY(-50%) rotate(180deg)" }}
           >
             {t.n}
@@ -164,22 +166,29 @@ function Foot({ view, castle, words }: { view: View | null; castle: Point; words
   const bar = view && scaleBar(view.cam);
   const tick = view && castleTicks(view.cam, view.size, castle)?.across;
   return (
-    <div className="relative flex flex-wrap items-center justify-center gap-x-4 border-t border-ink px-1.5 py-px text-xs leading-tight">
-      {words.inMap && <p className="m-0 text-center font-semibold text-balance">{words.inMap}</p>}
-      {bar && (
-        <p data-scale="" className="m-0 flex items-center gap-1.5 tabular-nums">
-          <span>{fill(plural(bar.n, words.scale, words.locale), { n: bar.n })}</span>
-          <i
-            className="block h-[7px] border-[1.5px] border-t-0 border-ink"
-            style={{ width: bar.px }}
-          />
-        </p>
-      )}
+    <div className="relative flex items-center gap-x-1 border-t border-ink ps-1.5 text-xs leading-tight">
+      <div className="flex min-w-0 flex-1 flex-wrap items-center justify-center gap-x-4 py-px">
+        {words.inMap && <p className="m-0 text-center font-semibold text-balance">{words.inMap}</p>}
+        {bar && (
+          <p
+            data-scale=""
+            className="m-0 flex max-w-full flex-wrap items-center justify-center gap-x-1.5 text-center tabular-nums"
+          >
+            <span>{fill(plural(bar.n, words.scale, words.locale), { n: bar.n })}</span>
+            <i
+              className="block h-[7px] border-[1.5px] border-t-0 border-ink"
+              style={{ width: bar.px }}
+            />
+          </p>
+        )}
+      </div>
+      {/* Expand, at the foot's right end: off the plot, where no mark sits (review of 2026-11-30). */}
+      <ExpandButton />
       {tick != null && (
         <span
           data-castle-tick="across"
           className={TAB}
-          style={{ left: RULER + tick - 7, top: -1, width: 14, height: 5 }}
+          style={{ left: `calc(${RULER} + ${tick - 7}px)`, top: -1, width: 14, height: 5 }}
         />
       )}
     </div>
@@ -196,8 +205,8 @@ function XRuler({ view }: { view: View | null }) {
         .map((t) => (
           <i
             key={t.n}
-            className="absolute top-0 -translate-x-1/2 text-xs text-ink not-italic tabular-nums"
-            style={{ left: RULER + t.px, lineHeight: `${RULER}px` }}
+            className="absolute top-0 -translate-x-1/2 text-[12px] text-ink not-italic tabular-nums"
+            style={{ left: `calc(${RULER} + ${t.px}px)`, lineHeight: RULER }}
           >
             {t.n}
           </i>
@@ -216,13 +225,18 @@ export function MapFrame({
   words,
   plot,
   attrs,
+  strip,
   children,
 }: {
   view: View | null;
   castle: Point;
   words: FrameWords;
   plot?: RefObject<HTMLDivElement | null> | undefined;
+  /** The plot's own attributes: the desk map makes it a focusable, labelled group; the planner keeps it
+   * aria-hidden. What is drawn in it is always aria-hidden. */
   attrs: Record<string, unknown> & { className?: string };
+  /** Under the plot, in the frame: the desk map's chosen member's strip. */
+  strip?: ReactNode;
   children: ReactNode;
 }) {
   const id = `m${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
@@ -235,24 +249,23 @@ export function MapFrame({
       <div className="flex">
         <YRuler view={view} castle={castle} />
         <div className="relative min-w-0 flex-1">
-          <div ref={plot} aria-hidden="true" className={`${PLOT} ${className}`} {...rest}>
+          <div ref={plot} className={`group/plot ${PLOT} ${className}`} {...rest}>
             {view && (
-              <>
+              <div aria-hidden="true" className="absolute inset-0">
                 <Paper view={view} id={id} />
                 {/* The paper's grain (`.map-grain`, app/globals.css): one tile, painted once. */}
-                <div
-                  aria-hidden="true"
-                  className="map-grain pointer-events-none absolute inset-0"
-                />
+                <div className="map-grain pointer-events-none absolute inset-0" />
                 <MudLabel view={view} word={words.mud} />
                 <Landmarks view={view} castle={castle} />
                 {children}
-              </>
+              </div>
             )}
+            {/* The keyboard's focus ring, over everything drawn (the plot itself is under its layers). */}
+            <span className="pointer-events-none absolute inset-0 z-20 hidden outline-3 -outline-offset-3 outline-plum group-focus-visible/plot:block" />
           </div>
-          <ExpandButton />
         </div>
       </div>
+      {strip}
       <Foot view={view} castle={castle} words={words} />
       <XRuler view={view} />
     </figure>

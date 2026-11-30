@@ -186,6 +186,11 @@ export const insightsMapEn = {
   "insights.map.legend.edge": "Arrow at the edge: members Fit leaves out, with how many",
   "insights.map.legend.hidden":
     "Some names are hidden when there is no room. Zoom in, or use Find or the list.",
+  "insights.map.noteShort": "Last known places, not live",
+  "insights.map.plot":
+    "KvK map of last known places. Arrow keys move it, + and − zoom, 0 fits. Everything in view is also in the list under it.",
+  "insights.map.details": "Details",
+  "insights.map.legend.sheetHead": "How to read the sheet",
 };
 
 type MapWords = Record<keyof typeof insightsMapEn, string>;
@@ -374,6 +379,11 @@ export const insightsMapPt: MapWords = {
   "insights.map.legend.edge": "Seta na borda: membros que Ver tudo deixa de fora, com quantos são",
   "insights.map.legend.hidden":
     "Alguns nomes ficam ocultos quando não há espaço. Aproxime, ou use Buscar ou a lista.",
+  "insights.map.noteShort": "Últimos lugares conhecidos, não ao vivo",
+  "insights.map.plot":
+    "Mapa da KvK com os últimos lugares conhecidos. As setas o movem, + e − aproximam e afastam, 0 mostra tudo. Tudo o que está à vista também está na lista abaixo.",
+  "insights.map.details": "Detalhes",
+  "insights.map.legend.sheetHead": "Como ler a folha",
 };
 
 export const insightsMapFr: MapWords = {
@@ -564,4 +574,9 @@ export const insightsMapFr: MapWords = {
     "Flèche au bord : les membres que Tout voir laisse de côté, avec leur nombre",
   "insights.map.legend.hidden":
     "Certains noms sont masqués faute de place. Zoomez, ou utilisez Chercher ou la liste.",
+  "insights.map.noteShort": "Derniers lieux connus, pas en direct",
+  "insights.map.plot":
+    "Carte de la KvK avec les derniers lieux connus. Les flèches la déplacent, + et − zooment, 0 montre tout. Tout ce qui est visible est aussi dans la liste en dessous.",
+  "insights.map.details": "Détails",
+  "insights.map.legend.sheetHead": "Comment lire la feuille",
 };

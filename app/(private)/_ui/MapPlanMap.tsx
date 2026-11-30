@@ -114,12 +114,7 @@ export function MapPlanMap(props: {
         castle={framed.castle}
         words={words.frame}
         plot={plot}
-        attrs={{
-          "data-plan-plot": "",
-          "data-adding": props.adding ? "" : undefined,
-          className: props.adding ? "cursor-crosshair" : "",
-          onClick: tap,
-        }}
+        attrs={plotAttrs(props.adding, tap)}
       >
         {view && <Spots {...props} view={view} />}
       </MapFrame>
@@ -131,6 +126,15 @@ export function MapPlanMap(props: {
 }
 
 type View = NonNullable<ReturnType<typeof useView>["view"]>;
+
+/** The plan's plot: aria-hidden (the spots list says the same), a crosshair while adding spots. */
+const plotAttrs = (adding: boolean, onClick: (e: MouseEvent<HTMLDivElement>) => void) => ({
+  "aria-hidden": "true",
+  "data-plan-plot": "",
+  "data-adding": adding ? "" : undefined,
+  className: adding ? "cursor-crosshair" : "",
+  onClick,
+});
 
 /** A spot picked in the list that is off the plot comes into view, at the same zoom. */
 function useFollow(

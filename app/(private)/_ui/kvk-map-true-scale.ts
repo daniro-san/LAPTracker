@@ -6,6 +6,7 @@
 // from how near the castle a member is: the castle's line measures the view, never a member (D163 amendment
 // 2026-11-30b). A chosen member's place is kept in view from reading to reading (issue 1044).
 import { CASTLE_ZONE, GRID, PLACE_TILES } from "@/config/kvk-map";
+import { inTheMud } from "@/lib/kvk-mud";
 
 import { ENGRAVED, RING } from "./kvk-map-art-size";
 import {
@@ -130,26 +131,28 @@ export function fitAllOf(data: Framed, size: Size): Camera {
   return clampCam({ ...{ cx: data.castle.x, cy: data.castle.y }, s }, size);
 }
 
-/** Fit to most: it always holds this share of the members and centres, and leaves out the rest only when
- * holding them too would make the view more than FAR_WIDER times as wide. */
+/** Fit to most: it always holds this share of the members (and every other alliance's centre), and leaves
+ * out the rest only when holding them too would make the view more than FAR_WIDER times as wide. */
 const MOST = 0.9;
 const FAR_WIDER = 2;
 
 /**
- * Fit (D163 amendment 2026-11-30f): centred on the castle, at the scale that holds MOST of the places and
- * centres (and the castle), unless holding every one is at most FAR_WIDER times as wide: then all of them. So
+ * Fit (D163 amendment 2026-11-30f): centred on the castle, at the scale that holds MOST of the members, the
+ * castle and every other alliance's centre, unless holding every member is at most FAR_WIDER times as wide:
+ * then all of them. So
  * one member far from the rest never shrinks everyone else into one mark; those left out are past the edge
  * (`pastEdgeOf`). Never a member's distance: only how wide the view must be.
  */
 export function fitOf(data: Framed, size: Size): Camera {
   const all = fitAllOf(data, size);
-  const centres = data.clusters.map((c) => ({ x: inGrid(c.x), y: inGrid(c.y) }));
-  const needs = [...data.dots, ...centres]
-    .map((p) => scaleFor(p, data.castle, size))
-    .sort((a, b) => b - a);
+  const needs = data.dots.map((p) => scaleFor(p, data.castle, size)).sort((a, b) => b - a);
   const kept = needs[Math.ceil(MOST * needs.length) - 1];
   if (kept === undefined) return all;
-  const s = Math.min(scaleFor(data.castle, data.castle, size), kept);
+  // Every other alliance's centre stays in view: Fit never leaves an alliance out with no arrow.
+  const centres = data.clusters.map((c) =>
+    scaleFor({ x: inGrid(c.x), y: inGrid(c.y) }, data.castle, size),
+  );
+  const s = Math.min(scaleFor(data.castle, data.castle, size), kept, ...centres);
   return s > FAR_WIDER * all.s ? clampCam({ cx: data.castle.x, cy: data.castle.y, s }, size) : all;
 }
 
@@ -360,35 +363,26 @@ export function gestureOf(e: Event, expanded = false): boolean {
 export const wheelOf = (e: Pick<WheelEvent, "deltaY" | "deltaMode">) =>
   clamp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : e.deltaMode ? 1 : 0.01), -0.5, 0.5);
 
-/**
- * The marks at a view (review of map A2, fix 1): first, in name order, each member joins the nearest mark
- * closer than a tap target, else starts one. Then each group's mark moves to its member nearest the group's
- * average place, if it stays a tap target from every other mark; each member then joins the nearest mark, and
- * one a tap target or more from every mark starts its own. A mark is always at a member's own stored place,
- * two marks are never nearer than a tap target, and the castle never picks a group. `members` are indexes in
- * `dots`, in name order; the mark is drawn at `cx`, `cy`.
- */
-export function marksOf(data: SceneData, cam: Camera, size: Size, filters: Filters): Marker[] {
-  const at = projectIn(cam, size);
-  const shown = data.dots.flatMap((d, i) => (passes(d, filters, data) ? [i] : []));
-  const p = new Map(
-    shown.map((i) => {
-      const d = data.dots[i] as SceneDot;
-      return [i, at(d.x, d.y)];
-    }),
-  );
-  const pos = (i: number) => p.get(i) as Point;
-  // 1. Seeds, in name order.
+type Pos = (i: number) => Point;
+
+/** 1. Seeds, in name order: each member joins the nearest group closer than a tap target whose first member
+ * is on the same side of the mud's edge, else starts one. */
+function seedsOf(shown: number[], pos: Pos, side: (i: number) => boolean): number[][] {
   const groups: number[][] = [];
   for (const i of shown) {
     const near = groups
+      .filter((g) => side(g[0] as number) === side(i))
       .map((g) => ({ g, d: far(pos(g[0] as number), pos(i)) }))
       .filter(({ d }) => d < HIT_PX)
       .sort((a, b) => a.d - b.d)[0];
     if (near) near.g.push(i);
     else groups.push([i]);
   }
-  // 2. Each group's mark at its member nearest the group's average place, when it keeps its distance.
+  return groups;
+}
+
+/** 2. Each group's mark at its member nearest the group's average place, when it keeps its distance. */
+function anchorsOf(groups: number[][], pos: Pos): number[] {
   const anchors = groups.map((g) => g[0] as number);
   groups.forEach((g, n) => {
     if (g.length < 2) return;
@@ -397,15 +391,62 @@ export function marksOf(data: SceneData, cam: Camera, size: Size, filters: Filte
       cy: g.reduce((a, i) => a + pos(i).cy, 0) / g.length,
     };
     const best = [...g].sort((a, b) => far(pos(a), mean) - far(pos(b), mean))[0] as number;
-    const clear = anchors.every((o, m) => m === n || far(pos(o), pos(best)) >= HIT_PX);
-    if (clear) anchors[n] = best;
+    if (anchors.every((o, m) => m === n || far(pos(o), pos(best)) >= HIT_PX)) anchors[n] = best;
   });
-  // 3. Each member to the nearest mark; one a tap target or more from every mark starts its own.
+  return anchors;
+}
+
+/** The castle's drawn box in pixels: what no mark may cover (review of 2026-11-30, item 2). */
+export function castleBox(cam: Camera, size: Size, castle: { x: number; y: number }): Box {
+  const c = projectIn(cam, size)(castle.x, castle.y);
+  const side = castleSide(cam);
+  const [w, h] = [side * ENGRAVED.castleSpan, side * 0.9];
+  return { x: c.cx - w / 2, y: c.cy - h / 2, w, h };
+}
+
+/** A mark whose tap circle would cover the castle's box goes to the nearest point outside it, unless its
+ * member's place is inside the castle's own square (D163: a place is drawn where it is). */
+function clearOfCastle(p: Point, box: Box, inside: boolean): Point {
+  const r = HIT_PX / 2;
+  const near = {
+    x: Math.max(box.x, Math.min(p.cx, box.x + box.w)),
+    y: Math.max(box.y, Math.min(p.cy, box.y + box.h)),
+  };
+  if (inside || Math.hypot(p.cx - near.x, p.cy - near.y) >= r) return p;
+  const moves = [
+    { cx: box.x - r, cy: p.cy },
+    { cx: box.x + box.w + r, cy: p.cy },
+    { cx: p.cx, cy: box.y - r },
+    { cx: p.cx, cy: box.y + box.h + r },
+  ];
+  return moves.sort((a, b) => far(a, p) - far(b, p))[0] as Point;
+}
+
+/**
+ * The marks at a view (review of map A2, fix 1; panel review of 2026-11-30, items 2 and 3): first, in name
+ * order, each member joins the nearest mark closer than a tap target on the same side of the mud's edge,
+ * else starts one. Then each group's mark moves to its member nearest the group's average place, if it stays
+ * a tap target from every other mark; each member then joins the nearest mark on its side of the mud's edge,
+ * and one a tap target or more from it starts its own. So a group never mixes members in the mud with
+ * members outside it. A mark is at a member's own stored place, except one whose tap circle would cover the
+ * castle's drawing: it stands just outside it, with `place` where it belongs. The castle never picks a group.
+ * `members` are indexes in `dots`, in name order.
+ */
+export function marksOf(data: SceneData, cam: Camera, size: Size, filters: Filters): Marker[] {
+  const at = projectIn(cam, size);
+  const shown = data.dots.flatMap((d, i) => (passes(d, filters, data) ? [i] : []));
+  const p = new Map(
+    shown.map((i) => [i, at((data.dots[i] as SceneDot).x, (data.dots[i] as SceneDot).y)]),
+  );
+  const pos: Pos = (i) => p.get(i) as Point;
+  const side = (i: number) => inTheMud(data.dots[i] as SceneDot);
+  const anchors = anchorsOf(seedsOf(shown, pos, side), pos);
+  // 3. Each member to the nearest mark on its side of the mud's edge.
   const members = anchors.map((a) => [a]);
   for (const i of shown) {
     if (anchors.includes(i)) continue;
     const near = anchors
-      .map((a, n) => ({ n, d: far(pos(a), pos(i)) }))
+      .map((a, n) => ({ n, d: side(a) === side(i) ? far(pos(a), pos(i)) : Infinity }))
       .sort((a, b) => a.d - b.d)[0];
     if (near && near.d < HIT_PX) (members[near.n] as number[]).push(i);
     else {
@@ -413,8 +454,17 @@ export function marksOf(data: SceneData, cam: Camera, size: Size, filters: Filte
       members.push([i]);
     }
   }
+  const box = castleBox(cam, size, data.castle);
+  const inCastle = (i: number) => {
+    const d = data.dots[i] as SceneDot;
+    return Math.max(Math.abs(d.x - data.castle.x), Math.abs(d.y - data.castle.y)) <= CASTLE_HALF;
+  };
   const m = (RING / 2) * PX;
   return anchors
-    .map((a, n) => ({ ...pos(a), members: (members[n] as number[]).sort((x, y) => x - y) }))
+    .map((a, n) => {
+      const to = clearOfCastle(pos(a), box, inCastle(a));
+      const moved = to !== pos(a) ? { place: pos(a) } : {};
+      return { ...to, ...moved, members: (members[n] as number[]).sort((x, y) => x - y) };
+    })
     .filter((k) => k.cx >= -m && k.cx <= size.w + m && k.cy >= -m && k.cy <= size.h + m);
 }

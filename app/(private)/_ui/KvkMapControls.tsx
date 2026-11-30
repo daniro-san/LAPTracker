@@ -69,7 +69,8 @@ export interface SceneWords {
     | "dial"
     | "edge"
     | "sheet"
-    | "hidden",
+    | "hidden"
+    | "sheetHead",
     string
   >;
   /** The true-scale plot's older place (issue 1044): its line, its tag on the plot, how to hide it, how a
@@ -112,6 +113,11 @@ export interface SceneWords {
 
 export interface A2Words {
   frame: FrameWords;
+  /** The one line over the map; the full note is behind it. */
+  noteShort: string;
+  /** The plot's label for a screen reader, and the strip's button that opens a member's sheet. */
+  plot: string;
+  details: string;
   back: string;
   view: { one: string; other: string };
   viewGroup: string;
@@ -209,7 +215,8 @@ function LayerChip(
 
 /** The true-scale map's icons, 20 px in a 44 px button, as the approved prototype draws them. */
 const ICON = {
-  fit: "M3 8V3h5M12 3h5v5M17 12v5h-5M8 17H3v-5",
+  /** A frame round a castle: Fit, never mistaken for Expand's corner brackets. */
+  fit: "M2.5 4.5h15v11h-15ZM7 13V9.2h1.4v1.2h1V8.4h1.2v2h1V9.2H13V13Z",
   back: "M8 2.5L3 7.5l5 5M3.5 7.5H12a5 5 0 0 1 0 10h-2",
   find: "M13 13l4 4M8.5 3a5.5 5.5 0 1 0 0 11a5.5 5.5 0 0 0 0-11",
 } as const;
