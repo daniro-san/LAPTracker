@@ -40,7 +40,7 @@ Part of #1029. Built on 2026-11-30 from `origin/dev` at 24be817b (A2, #1042).
 
 ## Built
 - **Flag:** `map-planner` in `lib/flags.ts` (D91), off by default. Off: both pages are 404, the route answers 404 to an officer (after the session check, so D105's 401 comes first), and Insights shows no link.
-- **Migration `drizzle/0100_map_plans.sql`:** table `map_plans` (`lib/schema-map-plans.ts`), as planned. It is in `WORKSPACE_TABLES` (download file `map-plans.csv`, and `map-plans-deleted.csv` for deleted plans; removed with the workspace). `map_plans.items` is on the approved jsonb list.
+- **Migration `drizzle/0101_map_plans.sql`:** table `map_plans` (`lib/schema-map-plans.ts`), as planned. It is in `WORKSPACE_TABLES` (download file `map-plans.csv`, and `map-plans-deleted.csv` for deleted plans; removed with the workspace). `map_plans.items` is on the approved jsonb list.
 - **Rules (`lib/private/map-plan-rules.ts`, no database):** the plan types, name length 60, at most 200 spots, `overlaps` and `overlapping`, and the route's zod input. The editor and the route both use them.
 - **Reads and writes:** `lib/repo/map-plans.ts`, `lib/private/map-plan.ts` (list, editor view, create, save, delete/undo). The castle is `CASTLE` from `config/kvk-map.ts`: PR #1049 makes it fixed on every server, so plans do not read the workspace's saved castle point.
 - **Route `POST /api/w/[slug]/map-plans`:** `create`, `save`, `delete`, `undo`. Analytics: `ws_action` `map_plan` with `create`, `save`, `delete`, `undo_delete`, and nothing else.
@@ -53,7 +53,7 @@ Part of #1029. Built on 2026-11-30 from `origin/dev` at 24be817b (A2, #1042).
   - The list shows every spot in reading order as 44 px buttons. Picking a spot that is off the plot brings it into view at the same zoom.
   - Save sends `rev` and shows "Unsaved changes." or "Saved.", with lines for stale, invalid, failed and signed out. Delete uses the shared DeleteButton, then the list with Undo.
 - **PNG (`map-plan-png.ts`):** Canvas 2D, 1200 px wide. It draws the title (name · type), the castle with its turrets, the numbered spots and the numbered list (coordinate · name or Free). The map part is at most 1600 px tall. Colours come from the page's theme, resolved through a probe element.
-- **Words:** `lib/private/dictionary.map-plan.ts` in EN, PT-BR and FR, plus the download file's line in `dictionary.data.ts`.
+- **Words:** `lib/private/dictionary.map-plan.ts` in EN, PT-BR and FR, plus the download file's line in `dictionary.data.ts`. Russian (a desk language since #1051) through the translate-copy skill's `ru` translator, in `dictionary.ru.ts`, with three glossary rows (spot, Kept for, Free) and its stamps; Sanctuary stays English, as the glossary says.
 - **Small edits to A2's files** (another agent is working on `feat/928-a2-finish`):
   - `kvk-map-true-scale.ts`: the `Framed` type for `fitOf`.
   - `KvkMapTrueScale.tsx`: exports `useView` (typed `Framed`) and `PLOT`, and uses `GridGround`.
@@ -94,6 +94,7 @@ Part of #1029. Built on 2026-11-30 from `origin/dev` at 24be817b (A2, #1042).
 - Screenshots (temporary spec, not committed), invented seed with 15 spots, in `/private/tmp/claude-502/-Users-danilordasilva-orca-workspaces-LAPTracker-unicornfish/565c8119-ac78-4657-a706-6d8b337e03fe/scratchpad/shots/`: `editor-`, `list-` and `export-` × `phone`/`wide` × `light`/`dark`.
 
 ## Open issues
+- **Migration number:** `0101_map_plans`, regenerated with `pnpm db:generate` on top of #1051's `0100_desk_language_ru` (idx 101). If another migration merges first, regenerate it the same way.
 - **Keyboard only:** without a pointer, the first spot cannot be placed (later spots can, with "Add a spot next to it"). An "Add a spot at X, Y" form would close this.
 - **A2 overlap:** if `feat/928-a2-finish` changes `useView`, `Ground`, `fitOf` or the plot class, this PR rebases onto it. The edits here are exports only.
 

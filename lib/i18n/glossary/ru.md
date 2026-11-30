@@ -139,5 +139,8 @@ The Officers' Desk and the members' board (`lib/private/dictionary*.ts`, the tra
 | Alliance Help coins  | монеты Помощи альянса | `sheet.honor` and the daily coins                                            |
 | officer              | офицер                | R4 and R5                                                                    |
 | Sign in with Discord | Войти через Discord   | `signin.button`                                                              |
+| spot                 | точка                 | `mapPlan.spot*`, `mapPlan.spots*` — a place in a map plan                    |
+| Kept for             | Закреплена за         | `mapPlan.spot.member` — who a spot is kept for                               |
+| Free                 | Свободна              | `mapPlan.spots.free` — a spot kept for nobody                                |
 
 Game names stay English as on the other desk languages: Sanctuary, KvK, AD Tech, Raid Shield, Elixir Scramble, Secret Operations, R1–R5, ST. Might, Kills and Members use the game's words above (Мощь, Убийства, Участники).
