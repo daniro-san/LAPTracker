@@ -8,6 +8,7 @@
 - `scripts/sourcemaps.test.ts` (d): the limit's timer (the one call of `setTimeout` with 500) is held back until the fake CLI's child has logged its pid, then fired by the test. The pid is read once from the log and the test fails with the wait's own error if it never appears, not with `process.kill(NaN, 0)`. The limit is still 500 ms.
 
 ## Decisions
+- Added, at the orchestrator's request: "never counts an End whose check said mismatch or not_proven" in `lib/kills-proof.test.ts`. One pass, then the check row's `result` is set to each value and the proof must show `proven: 0`.
 - Kept the dataset as it was. Each test now does one check, so a smaller dataset was not needed.
 - Did not touch the two-check tests in `kills-check.test.ts` ("no member, or no range", "reader gives a result, or off the list", "different states"): the task named the ones with several full checks, and these use the shortest data.
 
@@ -19,17 +20,17 @@
 - One deliberate break per rewritten test; each failed the test, and the file was restored:
   - proof, "changed after its check": dropped `same_snapshots` from the proven count in `scripts/kills-proof.sql`.
   - proof, "needs a full pass": dropped `did_its_work` from the proven count.
+  - proof, new test: removed `data ->> 'result' = 'pass'` from the proven count; the new test failed (the old tests passed).
   - kills-check, off the list: `counts.off_list` no longer gives a reason (3 cases and the old combined test fail).
   - kills-check, fixed code: every failure stored as `sql_failed` (the `reader_failed` case fails).
   - sourcemaps (d): the stop sent only SIGTERM (the child that ignores it survived).
 - `pnpm check` via heavy.sh: exit 0 (515 files, 3483 tests passed). A first run had one failing test in an unrelated file, at a load of about 40 from other agents, and its name was not kept; the rerun and a plain full `vitest run` passed.
 
 ## Open issues
-- Follow-up: the proven count's `data ->> 'result' = 'pass'` condition in `scripts/kills-proof.sql` is not covered by `lib/kills-proof.test.ts`, before or after this change. Removing it leaves every test green.
 - Follow-up: (d) still takes about 2.3 s, because the stop gives a SIGTERM-ignoring child `STOP_GRACE_MS` (2 s) before SIGKILL. The default test limit is 10 s.
 
 ## Next
-- Decide whether to add a test for the `result = 'pass'` condition above.
+- None for the proof's `result = 'pass'` condition: now covered. Removing it fails the new test.
 
 What was missing from the task prompt? The names of the "two kills-check tests"; I took the two that ran three full checks each.
 

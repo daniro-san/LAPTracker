@@ -167,6 +167,18 @@ describe("scripts/kills-proof.sql", () => {
     expect(overall(await proof())).toMatchObject({ ends: 1, proven: 1 });
   });
 
+  it("never counts an End whose check said mismatch or not_proven", async () => {
+    await store();
+    expect(await killsCheck(db, DEPS)).toBe("pass");
+    expect(overall(await proof())).toMatchObject({ ends: 1, proven: 1 });
+    for (const result of ["mismatch", "not_proven"]) {
+      await db
+        .update(runLogs)
+        .set({ data: sql`${runLogs.data} || ${JSON.stringify({ result })}::jsonb` });
+      expect(overall(await proof()), result).toMatchObject({ ends: 1, proven: 0 });
+    }
+  });
+
   it("counts a never-sent member whose kills another stored row has", async () => {
     await store();
     const none = { never_sent_members: 1, never_sent_with_kills_elsewhere: 0, stopped: 0 };
