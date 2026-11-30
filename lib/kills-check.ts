@@ -47,9 +47,10 @@ export const KILLS_CHECK_VERSION = 2;
  */
 export const KILLS_CHECK_WINDOW: { from: string; to: string; ends: number } | null = {
   // First run (orchestrator, owner's go-ahead 2026-11-30): one End, Monday to Friday before Origin of Chaos.
+  // The first End (6 Nov) passed on 2026-11-30 at 18:00 UTC with no mismatch, so every public End may be checked (5).
   from: "2026-11-30T15:30:00Z",
   to: "2026-12-04T20:00:00Z",
-  ends: 1,
+  ends: 5,
 };
 
 /** No check starts this close to an event, or this soon after one that hasn't finished. */
