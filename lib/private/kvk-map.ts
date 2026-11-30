@@ -4,7 +4,8 @@
 // be hours old, can repeat and may be on another server, so nothing here says where a member was at a reading,
 // where a kill happened or who fought, and nothing counts, filters, ranks or labels by distance (D163
 // amendment 2026-11-28f). Places come from the event's own rows only, never a daily read. Every member's
-// place is sent, and one member's timeline only when asked (`kvkTimeline`). Kills bands use one median for
+// place is sent, and one member's timeline only when asked (`kvkTimeline`), with their tracker history
+// rows in the event, each with its own server and time (issue 972). Kills bands use one median for
 // every reading of the event, and there are none at Start. A reading's time is the tracker's
 // own for this alliance (`readAt`), never our call's and never a place's. Surely before the war's start
 // (`raidOf`, `shieldNoteOf`), a shield is the stored read with the newest map scan at or before it, with
@@ -45,7 +46,7 @@ import {
   type ThroughMember,
   type Unplaced,
 } from "./kvk-map-through";
-import { mudPlacesAt, type MudPlaces } from "./kvk-mud";
+import { memberHistory, mudPlacesAt, type MudPlaces, type ServerPlaceRow } from "./kvk-mud";
 
 /** The map's grid, and the castle's point on it when the workspace saved none (D163 amendment 2026-11-28f). */
 const GRID = { min: 1, max: 1000 } as const;
@@ -407,20 +408,29 @@ export const timelineInput = z
   })
   .strict();
 
-/** One own member's steps through one of the alliance's KvKs; null when either is not one of them, and
- * "changed" when the stored readings are no longer the ones the open map has. */
+/** One own member through one KvK: a step per alliance reading, and their tracker history rows in the
+ * event's window, each with its server and observed_at (issue 972). */
+export interface KvkTimeline {
+  steps: KvkStep[];
+  history: ServerPlaceRow[];
+}
+
+/** One own member's timeline through one of the alliance's KvKs; null when either is not one of them (no
+ * history is read then), and "changed" when the stored readings are no longer the ones the open map has. */
 export async function kvkTimeline(
   db: Db,
   access: WorkspaceAccess,
   now: Date,
   cfg: Pick<KvkMapConfig, "zone" | "windowMin">,
   { event, uid, version }: z.infer<typeof timelineInput>,
-): Promise<KvkStep[] | "changed" | null> {
+): Promise<KvkTimeline | "changed" | null> {
   const kvks = await kvksOf(db, access, now, cfg);
   if (!kvks.some((e) => e.id === event)) return null;
   const stored = await memberReadings(db, access.unionId, event, uid);
   if (versionOf(readingsOf(stored, null)?.readings ?? []) !== version) return "changed";
-  return stepsOf(stored, uid);
+  const steps = stepsOf(stored, uid);
+  if (!steps) return null;
+  return { steps, history: await memberHistory(db, access.unionId, event, uid) };
 }
 
 const square = z.number().int().min(GRID.min).max(GRID.max);

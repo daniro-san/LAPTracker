@@ -3,7 +3,7 @@
 // GET ?part=list: the KvK's readings with no member; ?part=card: the whole card, or the same readings and no
 // map when the one asked for is not there. The rest of the query is the page's own (`mapEvent`, `reading`,
 // the other levels), read as the page reads it. 404 with nothing to show.
-// POST: one own member's timeline through one KvK; a POST, so the uid is never in an address. Same origin,
+// POST: one own member's timeline through one KvK, with their last known places (issue 972); a POST, so the uid is never in an address. Same origin,
 // JSON; 404 when the KvK is not one the map can open or no reading of it has the member; 409 changed when
 // the stored readings are not the open map's (`version`); 429 rate_limited.
 // Both: officers only (401 signed_out; a member's session too, D105), own alliance, 403 turned_off with
@@ -31,7 +31,7 @@ import {
   timelineAllowed,
   timelineInput,
 } from "@/lib/private/kvk-map";
-import { timelineRows } from "@/lib/private/kvk-map-words";
+import { placeItems, timelineRows } from "@/lib/private/kvk-map-words";
 import { SLUG } from "@/lib/private/sign-in";
 import { withContext } from "@/lib/route";
 
@@ -97,16 +97,14 @@ export async function POST(request: Request, { params }: Params): Promise<Respon
   return forOfficer(request, slug, async ({ db, access, now, env, language }) => {
     if (!(await timelineAllowed(db, access, now))) return privateError(429, "rate_limited");
     const cfg = configOf(env);
-    const steps = await privately("kvk_map.timeline", () =>
+    const timeline = await privately("kvk_map.timeline", () =>
       kvkTimeline(db, access, now, cfg, parsed.data),
     );
-    if (!steps) return privateError(404, "not_found");
-    if (steps === "changed") return privateError(409, "changed");
-    const rows = timelineRows(steps, {
-      t: WORKSPACE_DICTIONARIES[language],
-      language,
-      zone: cfg.zone,
-    });
-    return Response.json({ rows }, { headers: NO_STORE });
+    if (!timeline) return privateError(404, "not_found");
+    if (timeline === "changed") return privateError(409, "changed");
+    const words = { t: WORKSPACE_DICTIONARIES[language], language, zone: cfg.zone };
+    const rows = timelineRows(timeline.steps, words);
+    const places = placeItems(timeline.steps, timeline.history, words);
+    return Response.json({ rows, places }, { headers: NO_STORE });
   });
 }

@@ -1,7 +1,8 @@
 // Insights → KvK's map (D163 amendment 2026-11-28f): which KvKs it can open (running, past, with no usable
 // End) and which it never does, also by an id in the address; places from the chosen reading's own row, by
 // uid, for the own alliance only and never from a daily read; the
-// workspace's own castle point or the default; and one own member's timeline. Against a real Postgres
+// workspace's own castle point or the default; and one own member's timeline, with their last known places
+// from alliance readings and tracker history (issue 972). Against a real Postgres
 // (PGlite). Invented names and places only.
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
@@ -9,7 +10,10 @@ import { describe, expect, it } from "vitest";
 import { mapClusters } from "../repo/map-clusters";
 import { saveCastle } from "../repo/workspaces";
 import { dailyRosters, snapshots } from "../schema";
+import { playerReads } from "../schema-squads";
+import { WORKSPACE_DICTIONARIES } from "./dictionary";
 import { kvkMapList, kvkTimeline } from "./kvk-map";
+import { placeItems } from "./kvk-map-words";
 import {
   access,
   at,
@@ -137,8 +141,8 @@ describe("a reading's last known places", () => {
     ]);
     expect(JSON.stringify(map)).not.toMatch(/Invented 7|\b507\b/);
     expect(await kvkTimeline(db, access(), LATER, CFG, await timeline(id, 7))).toBeNull();
-    const steps = await kvkTimeline(db, access(), LATER, CFG, await timeline(id, 2));
-    expect(Array.isArray(steps) && steps.map((s) => s.place)).toEqual([
+    const got = await kvkTimeline(db, access(), LATER, CFG, await timeline(id, 2));
+    expect(typeof got === "object" && got?.steps.map((s) => s.place)).toEqual([
       { x: 402, y: 602 },
       { x: 502, y: 702 },
     ]);
@@ -278,5 +282,71 @@ describe("the list an open map checks", () => {
     }
     const none = { event: 999_999, reading: null };
     expect(await kvkMapList(db, access(), at("12:35"), CFG, none)).toBeNull();
+  });
+});
+
+describe("one member's last known places (issue 972)", () => {
+  /** A player read of `unionId` made at `readAt`, with `uid`'s history rows. */
+  const read = (
+    unionId: number,
+    uid: number,
+    readAt: Date,
+    rows: { t: string; x: number | null; y: number; sid?: number }[],
+  ) =>
+    db.insert(playerReads).values({
+      unionId,
+      uid,
+      readAt,
+      homeSid: 325,
+      rawJson: {
+        uid,
+        history: rows.map((r) => ({ observed_at: at(r.t).getTime() / 1000, ...r, t: undefined })),
+      },
+    });
+  const words = { t: WORKSPACE_DICTIONARIES.en, language: "en" as const, zone: CFG.zone };
+  const placesOf = async (id: number, uid: number) => {
+    const got = await kvkTimeline(db, access(), LATER, CFG, await timeline(id, uid));
+    return typeof got === "object" && got ? placeItems(got.steps, got.history, words) : got;
+  };
+
+  it("names each place's server and the time the tracker saw it, never our read's, once per scan", async () => {
+    const id = await started();
+    await sample(id, "12:15", [[OURS, [1, 2]]]);
+    // The nightly read, and a later one that repeats the same old scan.
+    await read(OURS, 1, at("21:30"), [
+      { t: "12:05", x: 509, y: 509, sid: 328 },
+      { t: "12:20", x: 300, y: 300, sid: 325 },
+      { t: "12:40", x: 310, y: 310 },
+    ]);
+    await read(OURS, 1, at("21:30", "2026-11-22"), [{ t: "12:05", x: 509, y: 509, sid: 328 }]);
+    expect(await placesOf(id, 1)).toEqual([
+      ["X 401, Y 601", "Alliance reading, Start 10:00 ST", "Server not known"],
+      ["X 509, Y 509", "Player history, seen by the tracker at 12:05 ST", "Server 328"],
+      ["X 501, Y 701", "Alliance reading, 12:15 ST", "Server not known"],
+      ["X 300, Y 300", "Player history, seen by the tracker at 12:20 ST", "Server 325"],
+      ["X 310, Y 310", "Player history, seen by the tracker at 12:40 ST", "Server not known"],
+    ]);
+  });
+
+  it("says not seen for a reading with no place, and skips a history row with none", async () => {
+    const id = await started();
+    await sample(id, "12:15", [[OURS, [1, 2]]], { memberX: null, memberY: null });
+    await read(OURS, 1, at("21:30"), [{ t: "12:20", x: null, y: 300, sid: 325 }]);
+    expect(await placesOf(id, 1)).toEqual([
+      ["X 401, Y 601", "Alliance reading, Start 10:00 ST", "Server not known"],
+      ["Not seen", "Alliance reading, 12:15 ST", "Server not known"],
+    ]);
+  });
+
+  it("shows nothing for another alliance's member, and never another alliance's read of ours", async () => {
+    const id = await started();
+    await sample(id, "12:15", [
+      [OURS, [1, 2]],
+      [THEIRS, [7]],
+    ]);
+    await read(THEIRS, 7, at("21:30"), [{ t: "12:05", x: 777, y: 777, sid: 325 }]);
+    await read(THEIRS, 1, at("21:30"), [{ t: "12:05", x: 412, y: 412, sid: 325 }]);
+    expect(await placesOf(id, 7)).toBeNull();
+    expect(JSON.stringify(await placesOf(id, 1))).not.toMatch(/412|777/);
   });
 });

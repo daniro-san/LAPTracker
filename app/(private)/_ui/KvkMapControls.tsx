@@ -10,10 +10,15 @@ import { createContext, use, useEffect, useEffectEvent, useState, type Dispatch 
 import { useReadoutGo } from "@/app/_ui/charts/Readout";
 import { chip } from "@/lib/brand/components/controls";
 import { Sheet, type SheetWords } from "@/lib/brand/components/Sheet";
-import type { TimelineRow } from "@/lib/private/kvk-map-words";
 import { fill } from "@/lib/words";
 
-import { askTimeline, type Notice, type TimelineAnswer, type TimelineOf } from "./kvk-map-live";
+import {
+  askTimeline,
+  type Notice,
+  type TimelineAnswer,
+  type TimelineData,
+  type TimelineOf,
+} from "./kvk-map-live";
 import {
   canZoomIn,
   everyone,
@@ -26,6 +31,7 @@ import {
   type SceneState,
   type Shield,
 } from "./kvk-map-view";
+import { TimelineTable } from "./KvkMapTimeline";
 
 const BUTTON =
   "tint-button inline-flex min-h-11 min-w-11 items-center justify-center px-2 text-body-sm font-semibold disabled:opacity-40";
@@ -58,7 +64,16 @@ export interface SceneWords {
   group: string;
   card: string;
   timeline: Record<
-    "head" | "reading" | "place" | "kills" | "might" | "note" | "loading" | "failed" | "retry",
+    | "head"
+    | "reading"
+    | "kills"
+    | "might"
+    | "note"
+    | "places"
+    | "placesNote"
+    | "loading"
+    | "failed"
+    | "retry",
     string
   >;
   sheet: SheetWords;
@@ -243,56 +258,16 @@ export const TimelineContext = createContext<TimelineSource>({
   checking: false,
 });
 
-function TimelineTable({ rows, words }: { rows: TimelineRow[]; words: SceneWords["timeline"] }) {
-  return (
-    <>
-      <table className="mt-1 w-full text-body-sm tabular-nums">
-        <thead>
-          <tr className="text-left align-bottom">
-            {[words.reading, words.place].map((head) => (
-              <th key={head} scope="col" className="py-1 pe-2 font-medium">
-                {head}
-              </th>
-            ))}
-            {[words.kills, words.might].map((head) => (
-              <th
-                key={head}
-                scope="col"
-                className="py-1 ps-1 text-right font-medium whitespace-nowrap"
-              >
-                {head}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map(([reading, place, kills, might], i) => (
-            <tr key={i} className="border-t border-rule align-top">
-              <th scope="row" className="py-1 pe-2 text-left font-normal whitespace-nowrap">
-                {reading}
-              </th>
-              <td className="py-1 pe-2">{place}</td>
-              <td className="py-1 ps-1 text-right whitespace-nowrap">{kills}</td>
-              <td className="py-1 ps-1 text-right whitespace-nowrap">{might}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <p className="mt-1 text-body-sm text-ink/80">{words.note}</p>
-    </>
-  );
-}
-
 /** The rows, or what is said over the room the old ones keep. */
 function TimelineView(props: {
   words: SceneWords["timeline"];
-  rows: TimelineRow[] | null;
+  data: TimelineData | null;
   shown: boolean;
   loading: boolean;
   failed: boolean;
   onRetry: () => void;
 }) {
-  const { words, rows, shown, loading, failed, onRetry } = props;
+  const { words, data, shown, loading, failed, onRetry } = props;
   return (
     <div className="grid">
       {!shown && (
@@ -312,17 +287,20 @@ function TimelineView(props: {
           )}
         </p>
       )}
-      {rows && (
+      {data && (
         <div className={`col-start-1 row-start-1 ${shown ? "" : "invisible"}`}>
-          <TimelineTable rows={rows} words={words} />
+          <TimelineTable data={data} words={words} />
         </div>
       )}
     </div>
   );
 }
 
-/** The newest answer, and the newest rows, which only keep their room while others are asked for. */
-type Timeline = { key: string; answer: TimelineAnswer; rows: TimelineRow[] | null };
+/** The newest answer, and the newest data, which only keeps its room while other data is asked for. */
+type Timeline = { key: string; answer: TimelineAnswer; data: TimelineData | null };
+
+const isData = (answer: TimelineAnswer | undefined): answer is TimelineData =>
+  typeof answer === "object" && answer !== null;
 
 /** The member's timeline: asked for when the sheet opens, and again when the card's readings change. An
  * answer from other readings is never shown: the card checks, and the timeline is then asked for again.
@@ -334,7 +312,7 @@ function MemberTimeline({ words, uid }: Pick<Props, "words"> & { uid: number }) 
   const [got, setGot] = useState<Timeline | null>(null);
   const key = [event, uid, version, tries].join("|");
   const take = useEffectEvent((answer: TimelineAnswer) => {
-    setGot((was) => ({ key, answer, rows: Array.isArray(answer) ? answer : (was?.rows ?? null) }));
+    setGot((was) => ({ key, answer, data: isData(answer) ? answer : (was?.data ?? null) }));
     if (answer === "changed") check();
   });
   useEffect(
@@ -342,12 +320,12 @@ function MemberTimeline({ words, uid }: Pick<Props, "words"> & { uid: number }) 
     [url, event, version, uid, key],
   );
   const loading = got?.key !== key || (got.answer === "changed" && checking);
-  const rows = got?.rows ?? null;
-  const shown = !loading && Array.isArray(got?.answer);
-  const failed = got !== null && !Array.isArray(got.answer);
+  const data = got?.data ?? null;
+  const shown = !loading && isData(got?.answer);
+  const failed = got !== null && !isData(got.answer);
   return (
     <TimelineView
-      {...{ rows, shown, loading, failed }}
+      {...{ data, shown, loading, failed }}
       words={words.timeline}
       onRetry={() => setTries(tries + 1)}
     />

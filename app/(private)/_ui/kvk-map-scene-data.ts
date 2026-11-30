@@ -168,7 +168,8 @@ export function sceneWordsOf(map: KvkMap, t: WorkspaceDictionary, language: stri
     timeline: {
       head: t["insights.map.timeline.head"],
       reading: t["insights.map.timeline.reading"],
-      place: t["insights.map.timeline.place"],
+      places: t["insights.map.places.head"],
+      placesNote: t["insights.map.places.note"],
       kills: t["insights.map.timeline.kills"],
       might: t["insights.map.timeline.might"],
       note: t["insights.map.timeline.note"],

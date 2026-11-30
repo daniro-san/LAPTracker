@@ -1,14 +1,19 @@
 // Words the KvK map's card and its timeline route share: a time in ST, a reading's short name, a last known
-// place or why there is none, and one member's timeline rows.
+// place or why there is none, one member's timeline rows, and their last known places with the source, the
+// server and the data's own time of each (issue 972).
 import { fill } from "../words";
 import { clockIn, dayIn } from "./calendar-time";
 import { calendarDates } from "./calendar-words";
 import type { WorkspaceDictionary, WorkspaceLanguage } from "./dictionary";
 import { compact } from "./insights-format";
 import type { KvkStep, LastKnownPlace, ReadingTime } from "./kvk-map-through";
+import type { ServerPlaceRow } from "./kvk-mud";
 
-/** Reading, last known place (or why there is none), kills gained, might change. */
-export type TimelineRow = [string, string, string, string];
+/** Reading, kills gained, might change. */
+export type TimelineRow = [string, string, string];
+
+/** A last known place (or "Not seen"), its source with the data's time, and its server. */
+export type PlaceItem = [string, string, string];
 
 /** "Sat, Nov 21" and "14:00" of `at` in ST. */
 export function whenIn(zone: string, language: WorkspaceLanguage, at: Date) {
@@ -40,8 +45,37 @@ export function timelineRows(
 ): TimelineRow[] {
   return steps.map((s) => [
     readingLabel(s, t, zone),
-    placeWords(s.place, t),
     signed(s.gain, language),
     signed(s.might, language),
   ]);
+}
+
+/**
+ * One member's last known places through the KvK, oldest first: each alliance reading's (its time is the
+ * tracker's last update for the alliance, and it names no server), and each tracker history row's, with
+ * the time the tracker saw it and its server. Never our own read's time (D163 amendments 2026-11-28f–g).
+ */
+export function placeItems(
+  steps: KvkStep[],
+  history: ServerPlaceRow[],
+  { t, language, zone }: { t: WorkspaceDictionary; language: WorkspaceLanguage; zone: string },
+): PlaceItem[] {
+  const unknown = t["insights.map.mud.unknown"];
+  const read = steps.map((s) => ({
+    at: (s.readAt ?? s.dueAt).getTime(),
+    item: [
+      typeof s.place === "string" ? t["insights.map.places.notSeen"] : placeWords(s.place, t),
+      fill(t["insights.map.places.alliance"], { reading: readingLabel(s, t, zone) }),
+      unknown,
+    ] satisfies PlaceItem,
+  }));
+  const seen = history.map((r) => ({
+    at: r.at.getTime(),
+    item: [
+      placeWords(r, t),
+      fill(t["insights.map.places.history"], { time: whenIn(zone, language, r.at).time }),
+      r.sid === null ? unknown : fill(t["insights.map.mud.server"], { sid: r.sid }),
+    ] satisfies PlaceItem,
+  }));
+  return [...read, ...seen].sort((a, b) => a.at - b.at).map((p) => p.item);
 }

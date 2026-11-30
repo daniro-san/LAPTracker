@@ -190,7 +190,10 @@ describe("a check that is due", () => {
 });
 
 describe("a member's timeline", () => {
-  const rows = (place: string) => [["Start 10:00", place, "—", "—"]];
+  const rows = (place: string) => ({
+    rows: [["Start 10:00", "—", "—"]],
+    places: [[place, "Alliance reading, Start 10:00 ST", "Server not known"]],
+  });
   const flush = () => new Promise((done) => setTimeout(done, 0));
 
   it("is never replaced by an older question's answer, also when that one comes last", async () => {
@@ -203,9 +206,9 @@ describe("a member's timeline", () => {
     const drop = ask(1);
     drop();
     ask(2);
-    answers[1]?.(Response.json({ rows: rows("new") }));
+    answers[1]?.(Response.json(rows("new")));
     await flush();
-    answers[0]?.(Response.json({ rows: rows("old") }));
+    answers[0]?.(Response.json(rows("old")));
     await flush();
     expect(done.mock.calls).toEqual([[rows("new")]]);
   });

@@ -4,7 +4,7 @@
 // open: an older one's kills bands and members use the later readings too. So the pickers, the map and the
 // timeline never come from different data: if the map does not load, the old list stays with it. When the
 // open reading is gone there is no map. An answer that was replaced by a newer question is dropped.
-import type { TimelineRow } from "@/lib/private/kvk-map-words";
+import type { PlaceItem, TimelineRow } from "@/lib/private/kvk-map-words";
 
 import type { CardModel, ListModel, MissingModel, OpenModel } from "./kvk-map-card-data";
 
@@ -109,8 +109,14 @@ export interface TimelineOf {
   version: string;
 }
 
-/** A timeline's rows; "changed" when the stored readings are not the card's any more, null when it failed. */
-export type TimelineAnswer = TimelineRow[] | "changed" | null;
+/** A timeline's rows and the member's last known places. */
+export interface TimelineData {
+  rows: TimelineRow[];
+  places: PlaceItem[];
+}
+
+/** A timeline; "changed" when the stored readings are not the card's any more, null when it failed. */
+export type TimelineAnswer = TimelineData | "changed" | null;
 
 /**
  * Asks for one member's timeline and hands over its answer. The returned function drops the question: its
@@ -131,7 +137,7 @@ export function askTimeline(
       signal: stop.signal,
     });
     if (res.status === 409) return "changed";
-    return res.ok ? ((await res.json()) as { rows: TimelineRow[] }).rows : null;
+    return res.ok ? ((await res.json()) as TimelineData) : null;
   };
   void ask()
     .catch(() => null)
