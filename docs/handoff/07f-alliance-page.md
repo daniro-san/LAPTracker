@@ -48,7 +48,7 @@ What changed:
   | 1280, after | 2,489 px | 643 px | 20 | 0 | 0 | 0 |
 
   Targets are measured on the element that takes the tap: a card's stretched name link counts as the card, a checkbox as its framed label. `/` and the player page: axe 0, overflow 0 in all six runs after the change.
-- Filter flow (script): type "a", move the low thumb 40 steps, tap `± Kills` → `Might 32.9M – 98.8M`, count `37 / 100`, first three Dayopta, Zuki-bear, JA¥; "Show all" → 37 cards; "Clear all" → range back to `9.47M – 98.8M`.
+- Filter flow (script): type "a", move the low thumb 40 steps, tap `± Kills` → `Might 32.9M – 98.8M`, count `37 / 100`, first three Xjnhspe, Azae-naeb, ZK¥; "Show all" → 37 cards; "Clear all" → range back to `9.47M – 98.8M`.
 - Lighthouse mobile, fresh Chrome per run (perf / a11y / bp / seo, LCP, KiB), alliance page, two runs each:
 
   | | Run 1 | Run 2 |
@@ -76,3 +76,5 @@ Plan changes needed: none for Session 8. IMPLEMENTATION_PLAN.md Phase 5c still d
 </adjustments>
 
 https://github.com/daniro-san/LAPTracker/pull/38
+
+**Note 2026-11-30 (fix/779-invented-names):** real player names in this file were replaced with invented ones for privacy (issue 779). Nothing else changed.

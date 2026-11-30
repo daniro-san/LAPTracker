@@ -49,13 +49,13 @@ describe("the thefts log's groups (issue 321)", () => {
       entry("uid:1", "VNC", "2026-11-18T10:00:00Z", 11),
       entry("uid:1", "VNC", "2026-11-10T10:00:00Z", 12),
       entry("uid:2", "vnc", "2026-11-12T10:00:00Z", 12),
-      entry("name:stene", "1b8R", "2026-11-19T10:00:00Z", null),
-      entry("name:stene", "1b8R", null, 11),
+      entry("name:brune", "7q2K", "2026-11-19T10:00:00Z", null),
+      entry("name:brune", "7q2K", null, 11),
     ];
     const groups = groupThefts(entries, [], WEEK);
     expect(groups.map((g) => [g.tag, g.week, g.total])).toEqual([
       ["VNC", 2, 4],
-      ["1b8R", 1, 2],
+      ["7q2K", 1, 2],
     ]);
     const [vnc, other] = groups as [AllianceGroup, AllianceGroup];
     const [first, second] = vnc.attackers as [AttackerGroup, AttackerGroup];
@@ -67,10 +67,10 @@ describe("the thefts log's groups (issue 321)", () => {
       { uid: 12, name: "member12", count: 1 },
     ]);
     expect([second.key, second.week, second.total]).toEqual(["uid:2", 0, 1]);
-    const stene = other.attackers[0] as AttackerGroup;
-    expect(stene.victims).toEqual([{ uid: 11, name: "member11", count: 1 }]);
+    const brune = other.attackers[0] as AttackerGroup;
+    expect(brune.victims).toEqual([{ uid: 11, name: "member11", count: 1 }]);
     // Newest first; the entry whose time was not read comes last.
-    expect(stene.entries.map((e) => e.at)).toEqual([new Date("2026-11-19T10:00:00Z"), null]);
+    expect(brune.entries.map((e) => e.at)).toEqual([new Date("2026-11-19T10:00:00Z"), null]);
   });
 
   it("gives each attacker a server: an officer's, else ours only for an exact roster match", () => {

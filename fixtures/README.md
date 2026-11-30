@@ -11,6 +11,11 @@ blocked-key tests keep their shape. The repository is public and those keys hold
 recorded before that date were scrubbed in place (history was not rewritten); new ones go through
 `scripts/neutralise-fixture.ts` in the record-fixture skill.
 
+Since 2026-11-30 (D76 amendment, issue #779) every player name is invented: `nick_name`, `nick`, `leader_name` and the
+player rows' `name` on the ranks board. The same script swaps each letter and digit for one of the same case and script,
+chosen from the player id, so one player has one name in every file and the length and decoration stay as recorded.
+Alliance names, tags and free text are as returned. Bodies recorded before that date were rewritten in place.
+
 Recorded on 2026-11-04 (Wednesday) unless the row gives another date. Quota is per account per UTC day (1,000; `quota.used` in each body).
 
 | Folder | What | Recorded (UTC) | Cost |

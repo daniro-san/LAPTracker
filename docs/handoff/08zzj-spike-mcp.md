@@ -26,7 +26,7 @@ Nothing in the repo except this file. The prototype lives in the scratchpad and 
 
 ## Verified
 
-**Real client (Claude Code 2.1.319).** The server log shows the session it opened, in modern-era requests only: `POST server/discover pv=2026-07-28 → 200`, `POST tools/list pv=2026-07-28 → 200 1557B`, `POST tools/call pv=2026-07-28 → 200 29943B 186ms`. The model replied: "50 players returned. First player: DwarfElf". Claude Code sent no `initialize`.
+**Real client (Claude Code 2.1.319).** The server log shows the session it opened, in modern-era requests only: `POST server/discover pv=2026-07-28 → 200`, `POST tools/list pv=2026-07-28 → 200 1557B`, `POST tools/call pv=2026-07-28 → 200 29943B 186ms`. The model replied: "50 players returned. First player: RmxuoPqt". Claude Code sent no `initialize`.
 
 **Tool list** (`tools/list`, 2026-07-28; inputs only):
 
@@ -45,7 +45,7 @@ The result also carried `"resultType":"complete","ttlMs":0,"cacheScope":"private
  "totalPower":4200188282,"totalKills":58236948,"serverRank":1,"level":8,"isFresh":true,
  "sourceUpdatedAt":"2026-10-24T16:00:30.000Z","phase":"after","failed":false,
  "badgeImage":"https://laptracker-inky.vercel.app/img/badge/110"}
-{"uid":340024664389,"name":"Egyption","power":89987726,"kills":6257354,"lv":30,
+{"uid":340024664389,"name":"Asxwjdiv","power":89987726,"kills":6257354,"lv":30,
  "photo":"https://laptracker-inky.vercel.app/img/avatar/340024664389","role":null}
 ```
 
@@ -321,3 +321,5 @@ pnpm check green; the client run recorded; docs/handoff/NN-public-api-mcp.md wri
 </adjustments>
 
 https://github.com/daniro-san/LAPTracker/pull/185
+
+**Note 2026-11-30 (fix/779-invented-names):** real player names in this file were replaced with invented ones for privacy (issue 779). Nothing else changed.

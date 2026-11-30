@@ -12,7 +12,7 @@
 ## Decisions
 - Storage, the owner's question: an id per member row and the picture fetched once per frame through our CDN-cached route. Measured and compared in D65: 6 distinct frames in 2,723 recorded rows, 190 × 190 PNGs of 5–24 KB. The other options were the URL per row, the images in our own table, or the PNGs in the repository. Each costs more or misses new and temporary frames.
 - The game frame replaces our soft drawn frame. Two frames, one inside the other, read as clutter in the test sheet.
-- The large size is 80 px, not 89. At 89 px (photo kept at 56 px), "TheChickenJockey" wrapped onto two lines beside the photo at 360 px, and it fit at 56 px before this change. At 80 px it fits on one line.
+- The large size is 80 px, not 89. At 89 px (photo kept at 56 px), "AssAwrmqbkNfoqqm" wrapped onto two lines beside the photo at 360 px, and it fit at 56 px before this change. At 80 px it fits on one line.
 - The frame shown is the one on the displayed row, like `hasAvatar`. It is not "the newest frame of this uid".
 
 ## Deviations
@@ -44,3 +44,5 @@ Plan changes needed: none.
 </adjustments>
 
 https://github.com/daniro-san/LAPTracker/pull/261
+
+**Note 2026-11-30 (fix/779-invented-names):** real player names in this file were replaced with invented ones for privacy (issue 779). Nothing else changed.
