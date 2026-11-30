@@ -1,6 +1,6 @@
 # feat/929-pr-d5: Kills by time on D173's kills gained, switch still off (#929, PR D5)
 
-Part of #929. Branch cut from `origin/feat/929-pr-d4` at `4a391515` (PR #1041, not merged yet). Rebase onto `dev` once #1041 merges, then run `pnpm check` again.
+Part of #929. Built on PR D4's branch, then rebased onto `origin/dev` at `24be817b` after #1041 merged, with no conflicts.
 
 ## Built
 
@@ -33,7 +33,7 @@ Moves to keep files under the lint limits: the range picking (`pickRange`, `comp
 - **A sample is "late" when every usable row is more than 5 minutes (`SAME_READ_MS`) from its slot.** Computed in `rangeReads`' SQL, per alliance on the alliance page and across alliances on the event page.
 - **Lengths use each reading's earliest tracker time.** This matches `endReadAt`, which also used the earliest.
 - **A sample keeps its planned time in the picker,** as D4 decided for "since {time}". Only the End shows tracker times there; the line under the range shows every reading's.
-- **The KvK's 12:00 → 16:00 range keeps today's nearest-sample-inside rule** when a slot is missing; it only stops ending at the End. PR C says "uses only that time's sample, never the End"; I read "never the End" as the rule and kept the existing fallback.
+- **The KvK's 12:00 → 16:00 range keeps today's nearest-sample-inside rule** when a slot is missing; it only stops ending at the End. PR C says "uses only that time's sample, never the End"; I read "never the End" as the rule and kept the existing fallback. The orchestrator confirmed this on 2026-11-30.
 - **Off-mode markup stays the same.** The wider place column (`min-w-9 whitespace-nowrap`) and the "changed alliance" span render only on D173 rows.
 
 ## Deviations
@@ -52,7 +52,7 @@ Moves to keep files under the lint limits: the range picking (`pickRange`, `comp
   - Quick ranges (pure): Last hour from 13:00 on (tracker time of the End 14:01) against 13:15 off; the End's label `End · 14:01` on against `End · 14:15` off; a late sample removes Last hour; the KvK's 12:00 → 16:00 range ends at the 15:15 sample on and at the End off; a stored sample is late only when both rows are 7 and 8 minutes early.
 - **Deliberate breaks: 17 of 17 caught** by an assertion, each file restored and its hash checked (`d5breaks/run.py` and `range.json` in the scratchpad): switch ignored, switch mark dropped, places dropped, total adding the switcher, own list ignored, `both_lists` line dropped, reason lines dropped, a null result falling back to today's, the End's run time, lengths by planned time, late samples kept, the late threshold reversed in SQL, the KvK range ending at the End, tracker fields while off, the tracker line dropped, the alliance order resorted by kills, "Members counted" including switchers.
 - `pnpm vitest related --run` on the 14 changed code files (absolute paths; `lib/copy.ts` left out because every test imports it): 177 files passed and 3 skipped, 1,420 tests passed and 23 skipped.
-- `pnpm check` through `heavy.sh` on `3da79956`: passed. 519 test files passed and 5 skipped, 3,499 tests passed and 27 skipped, i18n up to date in 17 languages.
+- `pnpm check` through `heavy.sh` on `3da79956`: passed. 519 test files passed and 5 skipped, 3,499 tests passed and 27 skipped, i18n up to date in 17 languages. After the rebase onto `dev`, on `6a575ba8`: passed again, 521 test files passed and 5 skipped, 3,532 tests passed and 27 skipped.
 - e2e `e2e/public.spec.ts` on `phone` (360 px) and `wide` (1280 px) through `heavy.sh`, on a production build of `3da79956` and my own local Postgres 18 with `password` auth: 24 of 24 passed. These run with the switch off. No e2e runs with it on.
 - **Not checked:** the drawn place range and "changed alliance" at 360 px by eye.
 
@@ -70,6 +70,6 @@ Moves to keep files under the lint limits: the range picking (`pickRange`, `comp
 - Compare, then the histories, then the End line on "Through the event".
 - Draw an unread alliance's nearby figures on Kills by time, or decide the link is enough.
 
-What was missing from the task prompt? Whether "uses only that time's sample" for the KvK shortcut also drops the nearest-sample fallback when the 16:00 slot is missing.
+What was missing from the task prompt? Whether "uses only that time's sample" for the KvK shortcut also drops the nearest-sample fallback when the 16:00 slot is missing. (Answered: keep the fallback.)
 
 PR: (added by the orchestrator)
