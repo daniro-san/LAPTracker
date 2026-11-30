@@ -39,14 +39,9 @@ const REFUSED: Partial<Record<string, keyof WorkspaceDictionary>> = {
 export const shieldCalls = (members: number, resetRead: boolean) =>
   Math.ceil(members * ((TRACKER_CALLS.shield_check?.perMember ?? 0) - (resetRead ? 0 : 1)));
 
+import { LANGUAGE_CHOICES } from "./languages";
 import { SaveRow } from "./SaveRow";
 import { SIGNED_OUT } from "./SignedOut";
-
-const LANGUAGES: { code: WorkspaceLanguage; name: string }[] = [
-  { code: "en", name: "English" },
-  { code: "pt-BR", name: "Português" },
-  { code: "fr", name: "Français" },
-];
 
 /**
  * The switch's help line: what the summary does, or why it has no channel yet (D147). Switched on with no
@@ -216,8 +211,8 @@ export function RaidPrepSettings(props: {
             onChange={(e) => change({ ...v, language: e.target.value as WorkspaceLanguage })}
             className={`${FIELD} max-w-56 text-[16px]`}
           >
-            {LANGUAGES.map((l) => (
-              <option key={l.code} value={l.code}>
+            {LANGUAGE_CHOICES.map((l) => (
+              <option key={l.id} value={l.id}>
                 {l.name}
               </option>
             ))}

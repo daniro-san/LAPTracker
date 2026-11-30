@@ -37,34 +37,34 @@ Pure modules take the clock and every input as arguments: `lib/compute`, `lib/bu
 - `lib/compute`, `lib/budget`, `lib/compact` and `lib/words` import nothing from the project.
 - `lib/logger` imports only `lib/repo` and `lib/redact`.
 - `lib/screenshot` imports nothing from the project.
-- `lib/ai` imports nothing from the project: a request carries only the officer's text (D81).
+- `lib/ai` imports nothing from the project but `lib/desk-languages.ts` (the desk's language list, which imports nothing and holds no data; issue 1045): a request carries only the officer's text (D81).
 - Nothing in `lib/` imports from `app/`.
-- Only `app/(private)` imports `lib/private` (an allowlist zone: every other module is fenced out by default). Two exceptions: `lib/push-tick.ts` imports `lib/private/push-roll-calls.ts` and nothing else of it (D148), and `lib/posts-tick.ts` imports `lib/private/catalog-posts.ts` and nothing else of it (D159). `app/(private)` does not import `lib/repo`. `lib/private` imports neither `lib/notify*` nor `lib/discord-*` (D71); `lib/push` and `lib/report-error`, which it reaches, import neither (D115).
+- Only `app/(private)` imports `lib/private` (an allowlist zone: every other module is fenced out by default). Three exceptions: `lib/push-tick.ts` imports `lib/private/push-roll-calls.ts` and nothing else of it (D148), `lib/posts-tick.ts` imports `lib/private/catalog-posts.ts` and nothing else of it (D159), and `scripts/i18n-check.ts` imports `lib/private/dictionary.ts` (words only) and nothing else of it (D71 amendment 2026-11-30, issue 1045). `app/(private)` does not import `lib/repo`. `lib/private` imports neither `lib/notify*` nor `lib/discord-*` (D71); `lib/push` and `lib/report-error`, which it reaches, import neither (D115).
 
 No DI container, no base classes, no event bus, no generic repository. `Deps` is the collector's injection boundary. Routes get theirs from `getAppContext()` in `lib/app-context.ts`, the one module route tests replace (`vi.mock`); a Next `route.ts` may export only handlers and segment config, so it cannot take arguments.
 
 ### How each rule is enforced
 
-| Rule                                                                                       | Enforced by                                                               |
-| ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
-| `lib/compute`, `lib/budget`, `lib/words`, `lib/screenshot`, `lib/ai` import nothing        | ESLint `import-x/no-restricted-paths` zones (eslint.config.mjs, D34, D81) |
-| `lib/schedule` imports only the `Env` type                                                 | ESLint zone                                                               |
-| Nothing in `lib/` or `config/` imports `app/`                                              | ESLint zone                                                               |
-| `app` does not import `lib/sources`                                                        | ESLint zone                                                               |
-| Pages, `app/_ui` and `app/(private)` do not import `lib/repo`                              | ESLint zone                                                               |
-| Only `app/(private)` imports `lib/private`; two exceptions, D148's and D159's              | ESLint allowlist zones                                                    |
-| `lib/private`, `lib/push`, `lib/report-error` import no `notify*`/`discord-*`              | ESLint zones (D71)                                                        |
-| Blocked roster keys stay out of read models and outside the desk                           | `lib/queries/blocked-keys.test.ts`, `lib/private/roster-fields.test.ts`   |
-| The upstream host only in `lib/env.ts`; `internal.ts` read-only                            | `lib/sources/no-upstream-literals.test.ts`                                |
-| Quota routes check a secret or PIN first                                                   | `app/api/quota-gate.test.ts`                                              |
-| Desk routes check the session first                                                        | `app/(private)/api/w/[slug]/member-session.test.ts`                       |
-| A write to a table a public page reads invalidates `publicCache`                           | `lib/public-cache.test.ts` (D143)                                         |
-| No colour literal; no page text outside the copy files                                     | ESLint `no-restricted-syntax`, `lib/copy.test.ts`                         |
-| `lib/compact` imports nothing from the project                                             | **review only** (its zone is missing)                                     |
-| `lib/logger` imports only `lib/repo` and `lib/redact`                                      | **review only**                                                           |
-| `lib/collector` reaches sources, repo, logger and notify only through `Deps`               | **review only**                                                           |
-| `app` and `lib` import only the edges the first bullet lists, and a handler holds no logic | **review only** (`.claude/rules/api-routes.md`)                           |
-| `lib/redact` and `lib/queries/blocked-keys` import nothing from the project                | **review only**                                                           |
+| Rule                                                                                          | Enforced by                                                               |
+| --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `lib/compute`, `lib/budget`, `lib/words`, `lib/screenshot`, `lib/ai` import nothing           | ESLint `import-x/no-restricted-paths` zones (eslint.config.mjs, D34, D81) |
+| `lib/schedule` imports only the `Env` type                                                    | ESLint zone                                                               |
+| Nothing in `lib/` or `config/` imports `app/`                                                 | ESLint zone                                                               |
+| `app` does not import `lib/sources`                                                           | ESLint zone                                                               |
+| Pages, `app/_ui` and `app/(private)` do not import `lib/repo`                                 | ESLint zone                                                               |
+| Only `app/(private)` imports `lib/private`; three exceptions, D148's, D159's and i18n-check's | ESLint allowlist zones                                                    |
+| `lib/private`, `lib/push`, `lib/report-error` import no `notify*`/`discord-*`                 | ESLint zones (D71)                                                        |
+| Blocked roster keys stay out of read models and outside the desk                              | `lib/queries/blocked-keys.test.ts`, `lib/private/roster-fields.test.ts`   |
+| The upstream host only in `lib/env.ts`; `internal.ts` read-only                               | `lib/sources/no-upstream-literals.test.ts`                                |
+| Quota routes check a secret or PIN first                                                      | `app/api/quota-gate.test.ts`                                              |
+| Desk routes check the session first                                                           | `app/(private)/api/w/[slug]/member-session.test.ts`                       |
+| A write to a table a public page reads invalidates `publicCache`                              | `lib/public-cache.test.ts` (D143)                                         |
+| No colour literal; no page text outside the copy files                                        | ESLint `no-restricted-syntax`, `lib/copy.test.ts`                         |
+| `lib/compact` imports nothing from the project                                                | **review only** (its zone is missing)                                     |
+| `lib/logger` imports only `lib/repo` and `lib/redact`                                         | **review only**                                                           |
+| `lib/collector` reaches sources, repo, logger and notify only through `Deps`                  | **review only**                                                           |
+| `app` and `lib` import only the edges the first bullet lists, and a handler holds no logic    | **review only** (`.claude/rules/api-routes.md`)                           |
+| `lib/redact` and `lib/queries/blocked-keys` import nothing from the project                   | **review only**                                                           |
 
 ## Features
 

@@ -7,6 +7,7 @@
 // another workspace's request is never read or answered. Nothing here is logged but codes.
 import type { AppContext } from "../app-context";
 import type { Db } from "../db";
+import { deskLanguageOr } from "../desk-languages";
 import type { Env } from "../env";
 import { discordCallout } from "../post-callout";
 import {
@@ -27,7 +28,7 @@ import { findWorkspaceBySlug } from "../repo/workspaces";
 import { matchName } from "../screenshot/match-name";
 import type { WorkspaceAccess } from "./access";
 import { postTitle, welcomeText } from "./catalog-posts";
-import { WORKSPACE_DICTIONARIES, WORKSPACE_LANGUAGES, type WorkspaceLanguage } from "./dictionary";
+import { WORKSPACE_DICTIONARIES } from "./dictionary";
 import { givableRoles, giveMemberRole } from "./discord-member-role";
 import { noticeChannels } from "./discord-webhooks";
 import { featureOn } from "./features";
@@ -103,9 +104,6 @@ export type JoinAnswer =
   | { ok: true; declined: true }
   | { ok: false; code: "gone" | "taken" };
 
-const languageOf = (code: string): WorkspaceLanguage =>
-  (WORKSPACE_LANGUAGES as readonly string[]).includes(code) ? (code as WorkspaceLanguage) : "en";
-
 /** The welcome post (D159) for one approved member, when the owner allows it and officers turned it on. */
 async function welcome(
   db: Db,
@@ -117,7 +115,7 @@ async function welcome(
   if (!row?.on || !featureOn(access, "post_welcome")) return "off";
   const channel = (await noticeChannels(db, access, deps))[row.channel];
   if (!channel) return "off";
-  const language = languageOf(row.language);
+  const language = deskLanguageOr(row.language);
   const text = welcomeText([name], language) ?? "";
   const title = postTitle("welcome", row.title, WORKSPACE_DICTIONARIES[language]);
   const lead = discordCallout(await liveCallout(db, access.workspaceId, "welcome"));

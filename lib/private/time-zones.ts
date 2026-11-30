@@ -1,7 +1,8 @@
 // The time-zone picker's search (issue #297, D80): every IANA zone Intl knows, found by city, by country
-// name in English, Portuguese and French, by the abbreviations officers use (PST, CET, BRT, UK …) and
+// name in every desk language, by the abbreviations officers use (PST, CET, BRT, UK …) and
 // by an offset ("Brazil -3", "UTC+1", "ST +3" = server time + 3). The stored value is always an IANA
 // zone. Pure apart from Intl; the client picker, the paste parser and the sheet import share it.
+import { DESK_LANGUAGES } from "../desk-languages";
 import { offsetText } from "./calendar-time";
 import { fold } from "./members-list";
 import { ZONE_TABLE } from "./zone-table";
@@ -123,7 +124,6 @@ const MAIN_ZONES = new Set([
   "America/Nuuk",
 ]);
 
-const NAME_LANGUAGES = ["en", "pt-BR", "fr"] as const;
 const words = (text: string) =>
   fold(text)
     .split(/[^\p{L}\p{N}]+/u)
@@ -140,7 +140,7 @@ interface Entry extends Zone {
 
 let names: Intl.DisplayNames[] | null = null;
 function countryNames(code: string): string[] {
-  names ??= NAME_LANGUAGES.map((l) => new Intl.DisplayNames([l], { type: "region" }));
+  names ??= DESK_LANGUAGES.map((l) => new Intl.DisplayNames([l], { type: "region" }));
   const own = names.map((n) => n.of(code) ?? code).filter((n) => n !== code);
   const extra = Object.keys(COUNTRY_WORDS).filter((w) => COUNTRY_WORDS[w] === code);
   return [...own, ...extra];

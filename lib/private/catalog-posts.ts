@@ -28,6 +28,7 @@ import type { AppContext } from "../app-context";
 import { layOut, type Placed } from "../calendar-layout";
 import { killsGain, killsTurnout } from "../compute";
 import type { Db } from "../db";
+import { deskLanguageOr } from "../desk-languages";
 import type { Env } from "../env";
 import { breakLinks, discordCallout } from "../post-callout";
 import {
@@ -55,7 +56,6 @@ import { addDays, hhmm, mondayOf } from "./calendar-time";
 import { calendarDates, stOf, titleOf } from "./calendar-words";
 import {
   WORKSPACE_DICTIONARIES,
-  WORKSPACE_LANGUAGES,
   type WorkspaceDictionary,
   type WorkspaceLanguage,
 } from "./dictionary";
@@ -80,9 +80,6 @@ export interface PostsDeps {
   now: () => Date;
   report: AppContext["report"];
 }
-
-const languageOf = (code: string): WorkspaceLanguage =>
-  (WORKSPACE_LANGUAGES as readonly string[]).includes(code) ? (code as WorkspaceLanguage) : "en";
 
 /** The post's title: the officers' own, else ours in the post's language; a link in it never links. */
 export const postTitle = (post: CatalogPost, title: string, t: WorkspaceDictionary) =>
@@ -352,7 +349,7 @@ async function sendPost(db: Db, deps: PostsDeps, due: Due, period: string, post:
   const ws = { workspaceId: due.workspaceId, slug: due.slug };
   const channel = (await noticeChannels(db, ws, deps))[due.channel];
   if (!channel) return;
-  const language = languageOf(due.language);
+  const language = deskLanguageOr(due.language);
   const text = await BODIES[post](db, due, period, language, deps.env, deps.now());
   if (text === undefined) return;
   if (text === null) return settlePostRun(db, { ...run, at: deps.now() });

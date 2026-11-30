@@ -4,8 +4,9 @@
 // card show it the same. No number and no ranking (D75, D109). Imports only a type, so the sheet builds it
 // in the browser for "I'll write it" and the server builds the same around the writing help's highlights.
 import type { Deed } from "../ai/thanks-writing";
+import type { DeskLanguage } from "../desk-languages";
 
-export type PostLanguage = "en" | "pt-BR" | "fr";
+export type PostLanguage = DeskLanguage;
 
 /** One person the post names: what they did this week and the officer's few words ("" when none). */
 export interface PostPerson {

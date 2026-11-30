@@ -1,6 +1,6 @@
 // POST /api/w/[slug]/desk-language — Alliance settings → Language (issue 438). Officers only: same origin,
 // JSON, an officer's session (401 signed_out, D99), so the setting is always the session's own workspace's.
-// {language}: "en" | "pt-BR" | "fr", or "" to follow each viewer's browser. 429 rate_limited.
+// {language}: a desk language (lib/desk-languages.ts), or "" to follow each viewer's browser. 429 rate_limited.
 import { requireWorkspace } from "@/lib/private/access";
 import { deskLanguageInput, saveDeskLanguageFor } from "@/lib/private/desk-language";
 import {

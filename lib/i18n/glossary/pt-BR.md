@@ -177,3 +177,16 @@ None sourced yet: Might, Kills, Members and Level stay English.
 | in the mud       | em Fighting in the mud | `kvkMud.*` — the game's term stays English; "in the mud" reads as "em Fighting in the mud" |
 | fighting outside | lutando fora           | `kvkMud.row`, `kvkMud.rowUnknown` — a member with a place outside the mud who gained Kills |
 | fight readings   | leituras de luta       | `kvkMud.row`, `kvkMud.lead` — readings in which at least one member was in the mud         |
+
+## Desk words
+
+The Officers' Desk and the members' board (`lib/private/dictionary*.ts`, the translate-copy skill's `desk` set). Where a row here and a row above name the same English, the desk uses this one.
+
+| English        | pt-BR               | Key and use                                                                          |
+| -------------- | ------------------- | ------------------------------------------------------------------------------------ |
+| Officers’ Desk | Mesa dos oficiais   | `app.name` — the desk's name                                                         |
+| Members’ board | Mural dos membros   | `board.name` — the members' page                                                     |
+| Roll call      | Chamada             | `tab.mark`                                                                           |
+| Calendar       | Agenda              | `tab.days`                                                                           |
+| server time    | horário do servidor | written out only in a line that also says ST; never "hora do servidor" on the desk   |
+| daily update   | atualização diária  | the end-of-day roster update (docs/GLOSSARY.md "daily read"); never "leitura diária" |

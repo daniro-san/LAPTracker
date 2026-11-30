@@ -3,9 +3,9 @@
 // opener, the lines per reason and the closing are the post's template (lib/private/thanks-post.ts). The
 // request carries no name: each person is a placeholder ({1}, {2} …) with what they did in plain words and
 // the officer's own few words about them, and the names go in after the answer (lib/private/thanks.ts). The deeds carry no number. Like notice-writing.ts this module imports nothing
-// from the project, so no roster field can reach a request (D71). The answer is a draft the officer edits.
+// from the project but the desk's language list, so no roster field can reach a request (D71). The answer is a draft the officer edits.
 import { ChatError, type ChatModel } from "./groq";
-import { plainText, wrap, type WritingLanguage } from "./notice-writing";
+import { NAME, plainText, wrap, type WritingLanguage } from "./notice-writing";
 
 /**
  * What a person did in the week: grew their main squad, finished AD Tech, or kept up their daily quests and
@@ -18,12 +18,6 @@ export interface Person {
   did: readonly Deed[];
   note: string;
 }
-
-const NAME: Record<WritingLanguage, string> = {
-  en: "English",
-  "pt-BR": "Brazilian Portuguese (pt-BR)",
-  fr: "French",
-};
 
 /** The deeds in each language, the alliance's own words (the thanks box says the same). */
 const DEEDS: Record<WritingLanguage, Record<Deed, string>> = {

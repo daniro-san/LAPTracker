@@ -9,6 +9,7 @@
 // shows the night, after-reset (issue 827) and morning checkpoints that happened. A seen shield's length is never shown:
 // `shield_type` 0 was seen for an 8 h and a 24 h shield (D137, 2026-11-21).
 import type { Db } from "../db";
+import type { DeskLanguage } from "../desk-languages";
 import { fridayOf, trackerMarks } from "../raid-prep-fill";
 import { checkTrackerMarks, newestMarks, type MarkRow } from "../repo/roll-call";
 import {
@@ -44,8 +45,8 @@ import type { Loaded } from "./roll-call-view";
 
 export { fridayOf };
 
-/** The languages Raid prep's message is written in; any other is English. */
-export type MessageLanguage = "en" | "pt-BR" | "fr";
+/** The languages Raid prep's message is written in (the desk's); any other is English. */
+export type MessageLanguage = DeskLanguage;
 
 /**
  * One of the tracker's checkpoints of a member (D137, 2026-11-21; the after-reset check, issue 827): its map

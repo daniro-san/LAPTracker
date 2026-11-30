@@ -1,11 +1,11 @@
 // The thefts log's warning message (issue 321, D97 amended 2026-11-19): a few plain sentences an officer
 // pastes into in-game mail to a player of our own server who took from our members. The player's language
-// is not known, so the message is made in English, Portuguese and French at once, whatever the officer's
-// own language. Polite and factual (D75): what was reported, that we share a server, and what to do instead.
+// is not known, so the message is made in every desk language at once (lib/desk-languages.ts), whatever the
+// officer's own language. Polite and factual (D75): what was reported, that we share a server, and what to do instead.
+import { perDeskLanguage, type DeskLanguage } from "../desk-languages";
 import { fill, plural } from "../words";
 
-export const WARNING_LANGUAGES = ["en", "pt-BR", "fr"] as const;
-export type WarningLanguage = (typeof WARNING_LANGUAGES)[number];
+type WarningLanguage = DeskLanguage;
 
 const TEXT: Record<
   WarningLanguage,
@@ -70,5 +70,5 @@ export function theftWarnings(input: WarningInput): Record<WarningLanguage, stri
       fill(t.ask, { server: input.server }),
     ].join(" ");
   };
-  return { en: made("en"), "pt-BR": made("pt-BR"), fr: made("fr") };
+  return perDeskLanguage(made);
 }

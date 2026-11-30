@@ -4,12 +4,13 @@
 // does not import posthog-js, so a page that only tracks never downloads it by itself.
 import type { PostHog } from "posthog-js";
 
+import type { DeskLanguage } from "../desk-languages";
 import type { PushUse } from "../schema-push";
 import type { Allowance, Feature } from "../workspace-features";
 import type { CountBucket } from "./count-bucket";
 
-/** The workspace languages (D71); the same three as lib/private/dictionary.ts, which this module may not import. */
-export type AnalyticsLanguage = "en" | "pt-BR" | "fr";
+/** The workspace languages (D71, lib/desk-languages.ts). */
+export type AnalyticsLanguage = DeskLanguage;
 /**
  * The Members list's filters and orders (issue 337, D98; lib/private/members-list.ts, which this module may not
  * import). Only the name is sent: never the hour, the language, the search text or the address.

@@ -2,27 +2,21 @@
 
 // Two parts of an opened attacker card in the thefts log (issue 321, D97 amended 2026-11-19): the
 // attacker's server, which an officer sets from the player's profile in the game, and, for a player of our
-// own server, the warning to paste into in-game mail in English, Portuguese or French.
+// own server, the warning to paste into in-game mail in any desk language.
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
 import { buttonClass } from "@/lib/brand/components/Button";
 import { chip, FIELD } from "@/lib/brand/components/controls";
+import { DESK_LANGUAGES } from "@/lib/desk-languages";
 import type { WorkspaceLanguage } from "@/lib/private/dictionary";
-import { WARNING_LANGUAGES, type WarningLanguage } from "@/lib/private/theft-warning";
 import { fill } from "@/lib/words";
 
 import { CopyButton } from "./CopyButton";
+import { LANGUAGE_NAME } from "./languages";
 import { SIGNED_OUT, SignedOutNote } from "./SignedOut";
 import { postTheft } from "./theft-client";
 import type { AttackerCard, TheftWords } from "./theft-data";
-
-/** Each language by its own name, as a player would recognise it. */
-const LANGUAGE_NAME: Record<WarningLanguage, string> = {
-  en: "English",
-  "pt-BR": "Português",
-  fr: "Français",
-};
 
 /** "325" → 325; "" → null (not known); anything else is not a server number. */
 function serverValue(text: string): number | null | undefined {
@@ -106,16 +100,13 @@ export function ServerForm(props: {
 }
 
 export function Warning(props: {
-  warnings: Record<WarningLanguage, string>;
+  warnings: Record<WorkspaceLanguage, string>;
   t: TheftWords;
   language: WorkspaceLanguage;
   id: string;
 }) {
   const { t } = props;
-  const first = (WARNING_LANGUAGES as readonly string[]).includes(props.language)
-    ? (props.language as WarningLanguage)
-    : "en";
-  const [language, setLanguage] = useState<WarningLanguage>(first);
+  const [language, setLanguage] = useState<WorkspaceLanguage>(props.language);
   const textId = `${props.id}-warning`;
   return (
     <section className="mt-3 border-t border-rule pt-3" aria-labelledby={`${textId}-title`}>
@@ -124,7 +115,7 @@ export function Warning(props: {
       </h3>
       <p className="text-body-sm text-ink/80">{t["thefts.warn.help"]}</p>
       <div className="mt-1 flex flex-wrap gap-2">
-        {WARNING_LANGUAGES.map((l) => (
+        {DESK_LANGUAGES.map((l) => (
           <button
             key={l}
             type="button"

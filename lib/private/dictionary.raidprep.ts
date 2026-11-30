@@ -7,6 +7,7 @@
 // check, on this page, on Insights, in settings and in the Discord summary. French puts a no-break space
 // before : and ?. The first-glance words (issue 585) are in dictionary.raidprep-glance.ts, "Check by hand"
 // (issue 726) in dictionary.raidprep-hand.ts, the raid opponent (issue 861) in dictionary.raidprep-opponent.ts.
+import type { DeskLanguage } from "../desk-languages";
 import { glanceEn, glanceFr, glancePt } from "./dictionary.raidprep-glance";
 import { handEn, handFr, handPt } from "./dictionary.raidprep-hand";
 import { opponentEn, opponentFr, opponentPt } from "./dictionary.raidprep-opponent";
@@ -340,5 +341,5 @@ export const PREP_MESSAGE = {
       home: "ramener vos troupes à la maison",
     },
   },
-} as const;
+} as const satisfies Record<DeskLanguage, object>;
 export type PrepMessageWords = (typeof PREP_MESSAGE)[keyof typeof PREP_MESSAGE];

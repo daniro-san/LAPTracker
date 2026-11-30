@@ -1,6 +1,7 @@
 // The words of Home's "On the desk now" and "Recent activity" (D108), made on the server in the officer's
 // language. Every name and title goes through isolate(), so a right-to-left name cannot reorder the line.
 import { isolate } from "../copy";
+import { DESK_LANGUAGE_NAMES, isDeskLanguage } from "../desk-languages";
 import { fill, plural } from "../words";
 import { agoText, calendarDates, titleOf } from "./calendar-words";
 import {
@@ -120,7 +121,9 @@ function countLine(
     : fill(t["activity.newMembers"], { who, n: item.names.length });
 }
 
-const CODE: Record<string, string> = { en: "EN", "pt-BR": "PT", fr: "FR" };
+/** A language's short code on the switch ("PT"); a tag the desk does not write stays as stored. */
+const codeOf = (language: string) =>
+  isDeskLanguage(language) ? DESK_LANGUAGE_NAMES[language].short : language;
 
 /** A review request or its outcome (D113): to whom (one officer or the team), and which language. */
 function reviewLine(
@@ -129,7 +132,7 @@ function reviewLine(
   item: Extract<ActivityItem, { kind: "reviewAsked" | "reviewAnswered" }>,
 ): string {
   const title = isolate(item.title);
-  const what = item.language ? (CODE[item.language] ?? item.language) : t["notices.review.all"];
+  const what = item.language ? codeOf(item.language) : t["notices.review.all"];
   if (item.kind === "reviewAnswered") {
     const key = item.outcome === "approved" ? "activity.reviewApproved" : "activity.reviewEdited";
     return fill(t[key], { who, title, what });

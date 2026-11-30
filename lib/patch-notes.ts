@@ -2,16 +2,13 @@
 // English only (D48). Before running Prepare release, add the release's entry on top (CONTRIBUTING.md).
 // Plain words for the owner: what changed for officers, members, the public or the owner, and why. No file
 // names, secrets, webhook URLs or member data; no player names. `#123` in a text links to GitHub.
-// Issue 782: an entry's optional `officer` notes are the desk's What's new, in its three languages, written
+// Issue 782: an entry's optional `officer` notes are the desk's What's new, in every desk language, written
 // for officers (never about /admin or infrastructure). An entry without them stays on /admin/changes only.
+import type { DeskLanguage } from "./desk-languages";
 import type { Feature } from "./workspace-features";
 
-/** Officer copy in the desk's three languages. */
-export interface DeskWords {
-  en: string;
-  "pt-BR": string;
-  fr: string;
-}
+/** Officer copy in every desk language (lib/desk-languages.ts). */
+export type DeskWords = Record<DeskLanguage, string>;
 
 /** One change as officers see it on What's new. */
 export interface OfficerNote {

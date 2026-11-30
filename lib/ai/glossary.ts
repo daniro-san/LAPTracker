@@ -2,6 +2,7 @@
 // mean, and the terms that stay exactly as written in every language. One module, so it can grow. Sources:
 // the leadership's own glossary notice (2026-11-16), the workspace's naming research and the 11i bake-off
 // list (issue 305).
+import type { DeskLanguage } from "../desk-languages";
 
 /** What a short form means, so the model reads the notice right. */
 export const GLOSSARY: readonly (readonly [term: string, meaning: string])[] = [
@@ -33,7 +34,9 @@ export const GLOSSARY: readonly (readonly [term: string, meaning: string])[] = [
  * Game terms that have a name of their own in Portuguese and French: a translation uses it. The keys are
  * written as officers write them in English.
  */
-export const TRANSLATED_TERMS: Readonly<Record<string, { "pt-BR": string; fr: string }>> = {
+export const TRANSLATED_TERMS: Readonly<
+  Record<string, Record<Exclude<DeskLanguage, "en">, string>>
+> = {
   "Alliance Duel": { "pt-BR": "Duelo da Aliança", fr: "Duel d’alliance" },
 };
 
