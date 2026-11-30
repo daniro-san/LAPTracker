@@ -178,23 +178,70 @@ describe("the panel's fixes (review of 2026-11-30)", () => {
   const PHONE = { w: 360, h: 360 };
   const none = START.filters;
 
-  it("never let a mark cover the castle's drawing, but leave a place inside the castle's square where it is", () => {
-    const d = data([dot(1, 530, 500), dot(2, 900, 900), dot(3, 100, 100)]);
-    const cam = fitOf(d, PHONE);
-    const box = castleBox(cam, PHONE, d.castle);
-    const near = marksOf(d, cam, PHONE, none).find((m) => m.members.includes(0));
-    expect(near?.place).toBeDefined();
-    const gap = (m: { cx: number; cy: number }) =>
-      Math.hypot(
-        m.cx - Math.max(box.x, Math.min(m.cx, box.x + box.w)),
-        m.cy - Math.max(box.y, Math.min(m.cy, box.y + box.h)),
+  // One pixel a tile on the wide plot, centred on the castle: tile (x, y) is drawn at (600 + x − 500, 300 − y + 500).
+  const ONE = { cx: 500, cy: 500, s: 1 };
+  const apart = (marks: { cx: number; cy: number }[]) =>
+    Math.min(
+      ...marks.flatMap((a, i) =>
+        marks.slice(i + 1).map((b) => Math.hypot(a.cx - b.cx, a.cy - b.cy)),
+      ),
+    );
+  const reaches = (m: { cx: number; cy: number }, box: ReturnType<typeof castleBox>) =>
+    Math.hypot(
+      m.cx - Math.max(box.x, Math.min(m.cx, box.x + box.w)),
+      m.cy - Math.max(box.y, Math.min(m.cy, box.y + box.h)),
+    ) <
+    HIT_PX / 2 - 0.001;
+
+  it("set a ring beside the castle a tap target from every other mark, and never move a building (R1, R3)", () => {
+    // A ring just outside the castle's square, under its symbol; the nearest side (below it) is 16 px from a
+    // building, which a tap there would open.
+    const d = data([dot(1, 512, 488), dot(2, 513, 487), dot(3, 512, 442), dot(4, 900, 900)]);
+    const marks = marksOf(d, ONE, WIDE, none);
+    const ring = marks.find((m) => m.members.length > 1);
+    expect(ring?.place).toBeDefined();
+    expect(reaches(ring ?? { cx: 0, cy: 0 }, castleBox(ONE, WIDE, d.castle))).toBe(false);
+    expect(apart(marks)).toBeGreaterThanOrEqual(HIT_PX - 0.001);
+    // A single building beside the castle stays at its place, touching the symbol (D163).
+    const one = marksOf(data([dot(1, 515, 501), dot(2, 900, 900)]), ONE, WIDE, none)[0];
+    expect(one?.place).toBeUndefined();
+    expect(one).toMatchObject(projectIn(ONE, WIDE)(515, 501));
+    // Inside the castle's own square (490–510), a ring is drawn where it is too.
+    const inside = marksOf(data([dot(1, 502, 503), dot(2, 503, 503)]), ONE, WIDE, none)[0];
+    expect(inside?.place).toBeUndefined();
+  });
+
+  it("draw a moved ring's callout as a hairline to a + at its place, and a building with none (R3)", () => {
+    const render = (dots: ReturnType<typeof dot>[]) =>
+      renderToStaticMarkup(
+        createElement(TrueSceneView, {
+          data: data(dots),
+          words: WORDS,
+          state: START,
+          dispatch: () => undefined,
+          view: { size: WIDE, cam: ONE },
+        }),
       );
-    expect(gap(near ?? { cx: 0, cy: 0 })).toBeGreaterThanOrEqual(HIT_PX / 2 - 0.001);
-    // Inside the castle's own square (490–510), a place is drawn where it is (D163).
-    const inside = data([dot(1, 502, 503), dot(2, 900, 900)]);
-    const kept = marksOf(inside, cam, PHONE, none).find((m) => m.members.includes(0));
-    expect(kept?.place).toBeUndefined();
-    expect(kept).toMatchObject(projectIn(cam, PHONE)(502, 503));
+    const ring = render([dot(1, 512, 488), dot(2, 513, 487), dot(4, 900, 900)]);
+    expect(ring.match(/data-leader=""/g)).toHaveLength(1);
+    expect(ring).not.toMatch(/data-leader[^>]*stroke-dasharray/);
+    expect(render([dot(1, 515, 501), dot(4, 900, 900)])).not.toContain("data-leader");
+  });
+
+  it("keep rings split at the mud's edge a tap target apart (R2)", () => {
+    // Two rings: one in the mud (476, 548), one outside it (480, 554), about 29 px apart at 4 px a tile.
+    const d = data([dot(1, 476, 548), dot(2, 474, 546), dot(3, 480, 554), dot(4, 482, 556)]);
+    const cam = { cx: 478, cy: 551, s: 4 };
+    const marks = marksOf(d, cam, WIDE, none);
+    expect(marks.map((m) => m.members)).toEqual([
+      [0, 1],
+      [2, 3],
+    ]);
+    expect(apart(marks)).toBeGreaterThanOrEqual(HIT_PX - 0.001);
+    // Each moved towards its own side: the mud's ring down and left, the other up and right.
+    const [inMud, out] = marks;
+    expect(inMud?.place && inMud.cx < inMud.place.cx).toBe(true);
+    expect(out?.place && out.cx > out.place.cx).toBe(true);
   });
 
   it("never group members in the mud with members outside it", () => {
@@ -238,5 +285,29 @@ describe("the panel's fixes (review of 2026-11-30)", () => {
     );
     expect(html.match(/data-mark=""/g)).toHaveLength(2);
     expect(html.match(/data-ground=""/g)).toHaveLength(1);
+  });
+
+  it("always draw and label another alliance, over the members' buildings (S3)", () => {
+    // The panel's faralliance case: an alliance of 70 at (960, 40), and one far member beside it.
+    const near = Array.from({ length: 40 }, (_, i) =>
+      dot(i + 1, 470 + (i % 8) * 3, 540 + Math.floor(i / 8) * 3),
+    );
+    const d = data([...near, dot(99, 985, 18)], [{ label: "FAR · 70", x: 960, y: 40 }]);
+    for (const size of [PHONE, WIDE]) {
+      const html = renderToStaticMarkup(
+        createElement(TrueSceneView, {
+          data: d,
+          words: WORDS,
+          state: START,
+          dispatch: () => undefined,
+          view: { size, cam: fitOf(d, size) },
+        }),
+      );
+      expect(html, `${size.w}`).toContain("FAR · 70");
+      // The alliance's mark comes after every building, so none is drawn over it.
+      expect(html.lastIndexOf('data-cluster=""')).toBeGreaterThan(
+        html.lastIndexOf('data-glyph="house"'),
+      );
+    }
   });
 });

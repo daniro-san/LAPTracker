@@ -70,6 +70,7 @@ export interface SceneWords {
     | "edge"
     | "sheet"
     | "hidden"
+    | "callout"
     | "sheetHead",
     string
   >;
@@ -215,8 +216,8 @@ function LayerChip(
 
 /** The true-scale map's icons, 20 px in a 44 px button, as the approved prototype draws them. */
 const ICON = {
-  /** A frame round a castle: Fit, never mistaken for Expand's corner brackets. */
-  fit: "M2.5 4.5h15v11h-15ZM7 13V9.2h1.4v1.2h1V8.4h1.2v2h1V9.2H13V13Z",
+  /** A crosshair over a small castle: Fit centres the map on the castle, never Expand's corner brackets. */
+  fit: "M10 1v3M10 16v3M1 10h3M16 10h3M3.8 10a6.2 6.2 0 1 0 12.4 0a6.2 6.2 0 1 0-12.4 0M7.4 12.4V9.2h1.1v.9h1V8.2h1v1.9h1v-.9h1.1v3.2Z",
   back: "M8 2.5L3 7.5l5 5M3.5 7.5H12a5 5 0 0 1 0 10h-2",
   find: "M13 13l4 4M8.5 3a5.5 5.5 0 1 0 0 11a5.5 5.5 0 0 0 0-11",
 } as const;

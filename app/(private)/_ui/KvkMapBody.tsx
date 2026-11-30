@@ -164,6 +164,9 @@ function Absent({ title, members }: CardModel["absent"][number]) {
   );
 }
 
+/** The legend's callout: a "+" where the line ends. */
+const CALLOUT_PLUS = "M11 12h4M13 10v4";
+
 /** The square map's swatches, 16 px. */
 const SWATCH: Partial<Record<NonNullable<LegendRow["mark"]>, ReactNode>> = {
   castle: <Castle cx={0} cy={0} size={11} />,
@@ -205,6 +208,14 @@ const ENGRAVED_SWATCH: Partial<Record<NonNullable<LegendRow["mark"]>, [string, R
     </g>,
   ],
   other: ["-3.5 -3.5 7 7", <Other key="o" />],
+  callout: [
+    "-7 -7 24 24",
+    <g key="k">
+      <line x1={0} y1={0} x2={13} y2={12} className="stroke-ink" strokeWidth={0.6} />
+      <path d={CALLOUT_PLUS} className="stroke-ink" strokeWidth={0.8} />
+      <Rings />
+    </g>,
+  ],
   dial: ["-22 -22 44 44", <Dial key="d" angle={-35} />],
   edge: [
     "-9 -9 27 18",
@@ -242,6 +253,7 @@ function engravedRows(model: CardModel): { marks: LegendRow[]; sheet: LegendRow[
       ...model.legend.filter((r) => r.mark !== "castle" && r.mark !== "group"),
       ...(model.scene.clusters.length > 0 ? [row("other", legend.other)] : []),
       row("group", legend.group),
+      row("callout", legend.callout),
       row("castle", legend.castle),
       row("mud", legend.mud),
       row("dial", legend.dial),

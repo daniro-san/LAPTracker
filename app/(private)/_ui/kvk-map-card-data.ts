@@ -71,6 +71,7 @@ export interface LegendRow {
     | "mud"
     | "dial"
     | "edge"
+    | "callout"
     | "sheet"
     | null;
   label: string;

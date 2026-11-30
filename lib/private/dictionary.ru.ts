@@ -2263,6 +2263,7 @@ export const ru: WorkspaceDictionary = {
     "Карта KvK с последними известными местами. Стрелки двигают её, + и − меняют масштаб, 0 показывает всё. Всё, что видно, есть и в списке под ней.",
   "insights.map.details": "Подробнее",
   "insights.map.legend.sheetHead": "Как читать лист",
+  "insights.map.legend.callout": "Число рядом с замком: его участники там, где кончается линия.",
   "debrief.link": "Разбор KvK",
   "debrief.head": "Разбор KvK",
   "debrief.lead":

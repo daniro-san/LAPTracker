@@ -242,12 +242,12 @@ export function Turret({ cx, cy, side }: { cx: number; cy: number; side: number 
       <path d={TURRET.shade} className="fill-(--map-shade)" />
       <path d={TURRET.ring} className={SHEET} />
       <path d={TURRET.roof} className="fill-(--map-roof)" />
-      <path d={TURRET_HATCH} className={ink} strokeWidth={0.11} />
+      <path d={TURRET_HATCH} className={ink} strokeWidth={0.06} />
       <path d={TURRET.notches} className="fill-(--map-line)" />
       <path d={TURRET.door} className="fill-(--map-line)" />
-      <path d={TURRET.body} className={ink} strokeWidth={0.2} strokeLinejoin="round" />
-      <path d={TURRET.ring} className={ink} strokeWidth={0.2} strokeLinejoin="round" />
-      <path d={TURRET.roof} className={ink} strokeWidth={0.2} strokeLinejoin="round" />
+      <path d={TURRET.body} className={ink} strokeWidth={0.1} strokeLinejoin="round" />
+      <path d={TURRET.ring} className={ink} strokeWidth={0.1} strokeLinejoin="round" />
+      <path d={TURRET.roof} className={ink} strokeWidth={0.1} strokeLinejoin="round" />
     </g>
   );
 }

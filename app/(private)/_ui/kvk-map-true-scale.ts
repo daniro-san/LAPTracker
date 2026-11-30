@@ -404,22 +404,75 @@ export function castleBox(cam: Camera, size: Size, castle: { x: number; y: numbe
   return { x: c.cx - w / 2, y: c.cy - h / 2, w, h };
 }
 
-/** A mark whose tap circle would cover the castle's box goes to the nearest point outside it, unless its
- * member's place is inside the castle's own square (D163: a place is drawn where it is). */
-function clearOfCastle(p: Point, box: Box, inside: boolean): Point {
+type Placed = Point & { members: number[]; side: boolean; place?: Point };
+
+/** Whether a tap circle at `p` reaches the castle's box. */
+const onCastle = (p: Point, box: Box) =>
+  Math.hypot(
+    p.cx - Math.max(box.x, Math.min(p.cx, box.x + box.w)),
+    p.cy - Math.max(box.y, Math.min(p.cy, box.y + box.h)),
+  ) <
+  HIT_PX / 2;
+
+/** Moves a ring to `to`, keeping where it belongs. */
+const moveTo = (m: Placed, to: Point) => {
+  m.place ??= { cx: m.cx, cy: m.cy };
+  [m.cx, m.cy] = [to.cx, to.cy];
+};
+
+/** Rings split at the mud's edge (one each side) nearer than a tap target move apart, each towards its own
+ * side by half the gap, or a ring by all of it beside a building, which never moves (panel, round 2). */
+function apartAtMudEdge(marks: Placed[]) {
+  for (const [i, a] of marks.entries())
+    for (const b of marks.slice(i + 1)) {
+      const d = far(a, b);
+      const rings = [a, b].filter((m) => m.members.length > 1);
+      if (a.side === b.side || d >= HIT_PX || rings.length === 0) continue;
+      const [ux, uy] = d === 0 ? [0, 1] : [(a.cx - b.cx) / d, (a.cy - b.cy) / d];
+      const step = (HIT_PX - d) / rings.length;
+      for (const m of rings) {
+        const k = m === a ? step : -step;
+        moveTo(m, { cx: m.cx + ux * k, cy: m.cy + uy * k });
+      }
+    }
+}
+
+/** Where a ring may stand round the castle's box: every 15°, just clear of it, then a step further out each
+ * time. */
+function aroundCastle(box: Box): Point[] {
   const r = HIT_PX / 2;
-  const near = {
-    x: Math.max(box.x, Math.min(p.cx, box.x + box.w)),
-    y: Math.max(box.y, Math.min(p.cy, box.y + box.h)),
-  };
-  if (inside || Math.hypot(p.cx - near.x, p.cy - near.y) >= r) return p;
-  const moves = [
-    { cx: box.x - r, cy: p.cy },
-    { cx: box.x + box.w + r, cy: p.cy },
-    { cx: p.cx, cy: box.y - r },
-    { cx: p.cx, cy: box.y + box.h + r },
-  ];
-  return moves.sort((a, b) => far(a, p) - far(b, p))[0] as Point;
+  const [cx, cy] = [box.x + box.w / 2, box.y + box.h / 2];
+  return [0, 1, 2, 3, 4, 6, 8].flatMap((k) =>
+    Array.from({ length: 24 }, (_, n) => {
+      const a = (n * Math.PI) / 12;
+      const [ux, uy] = [Math.cos(a), Math.sin(a)];
+      // Just past the box's edge along this direction, then the tap circle's radius and k half-steps more.
+      const edge = Math.min(
+        ux === 0 ? Infinity : box.w / 2 / Math.abs(ux),
+        uy === 0 ? Infinity : box.h / 2 / Math.abs(uy),
+      );
+      const out = edge + r + (k * HIT_PX) / 2;
+      return { cx: cx + ux * out, cy: cy + uy * out };
+    }),
+  );
+}
+
+/** A ring whose tap circle would reach the castle's drawing goes to the nearest point round it, on the plot,
+ * that is clear of the castle and a tap target from every other mark (panel, round 2). A building never moves,
+ * and nor does a ring holding a place inside the castle's own square (D163). */
+function offCastle(marks: Placed[], box: Box, size: Size, inside: (m: Placed) => boolean) {
+  const r = HIT_PX / 2;
+  const spots = aroundCastle(box).filter(
+    (q) => q.cx >= r && q.cx <= size.w - r && q.cy >= r && q.cy <= size.h - r && !onCastle(q, box),
+  );
+  for (const m of marks) {
+    if (m.members.length < 2 || inside(m) || !onCastle(m, box)) continue;
+    const p = { cx: m.cx, cy: m.cy };
+    const free = (q: Point) => marks.every((o) => o === m || far(o, q) >= HIT_PX);
+    const near = [...spots].sort((a, b) => far(a, p) - far(b, p));
+    const best = near.find(free) ?? near[0];
+    if (best) moveTo(m, best);
+  }
 }
 
 /**
@@ -428,8 +481,9 @@ function clearOfCastle(p: Point, box: Box, inside: boolean): Point {
  * else starts one. Then each group's mark moves to its member nearest the group's average place, if it stays
  * a tap target from every other mark; each member then joins the nearest mark on its side of the mud's edge,
  * and one a tap target or more from it starts its own. So a group never mixes members in the mud with
- * members outside it. A mark is at a member's own stored place, except one whose tap circle would cover the
- * castle's drawing: it stands just outside it, with `place` where it belongs. The castle never picks a group.
+ * members outside it. A building is always at its member's own stored place. A ring may stand off its place,
+ * with `place` where it belongs: away from a ring across the mud's edge, or just outside the castle's
+ * drawing, always a tap target from every other mark. The castle never picks a group.
  * `members` are indexes in `dots`, in name order.
  */
 export function marksOf(data: SceneData, cam: Camera, size: Size, filters: Filters): Marker[] {
@@ -454,17 +508,21 @@ export function marksOf(data: SceneData, cam: Camera, size: Size, filters: Filte
       members.push([i]);
     }
   }
-  const box = castleBox(cam, size, data.castle);
-  const inCastle = (i: number) => {
-    const d = data.dots[i] as SceneDot;
-    return Math.max(Math.abs(d.x - data.castle.x), Math.abs(d.y - data.castle.y)) <= CASTLE_HALF;
-  };
+  const placed: Placed[] = anchors.map((a, n) => ({
+    ...pos(a),
+    members: (members[n] as number[]).sort((x, y) => x - y),
+    side: side(a),
+  }));
+  apartAtMudEdge(placed);
+  // A ring holding a place inside the castle's own square stays where it is (D163).
+  const inCastle = (k: Placed) =>
+    k.members.some((i) => {
+      const d = data.dots[i] as SceneDot;
+      return Math.max(Math.abs(d.x - data.castle.x), Math.abs(d.y - data.castle.y)) <= CASTLE_HALF;
+    });
+  offCastle(placed, castleBox(cam, size, data.castle), size, inCastle);
   const m = (RING / 2) * PX;
-  return anchors
-    .map((a, n) => {
-      const to = clearOfCastle(pos(a), box, inCastle(a));
-      const moved = to !== pos(a) ? { place: pos(a) } : {};
-      return { ...to, ...moved, members: (members[n] as number[]).sort((x, y) => x - y) };
-    })
+  return placed
+    .map(({ side: _, ...k }) => k)
     .filter((k) => k.cx >= -m && k.cx <= size.w + m && k.cy >= -m && k.cy <= size.h + m);
 }

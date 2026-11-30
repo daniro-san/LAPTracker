@@ -79,6 +79,19 @@ Rebased on origin/dev after #1073, #1074 and #1075.
 
 Not done (should-fix): the trail as an inked dashed route with arrowheads. Its draw-on animation uses the same dash property, so it needs its own design; this is a follow-up.
 
+## Review fixes, round 2 (panel of 2026-11-30)
+- **R1:** a ring set off the castle goes to the nearest spot round it (every 15°, just clear of the castle, then a step further out each time), on the plot, that is a tap target (`HIT_PX`) from every other mark. Test: a ring just outside the castle's square whose nearest side is 16 px from a building. The panel's 558-member case was not provided, so the test builds the same situation. The old nearest-side rule fails it.
+- **R2:** rings on the two sides of the mud's edge move apart, each towards its own side by half the gap, or a ring by all of it beside a building (`apartAtMudEdge`). Test: rings at (476, 548) and (480, 554), 29 px apart at 4 px a tile; now at least 45 px apart.
+- **R3:** only a group's ring is ever moved; a building stays at its place, even touching the castle. The callout is a solid hairline to a "+" of 7 px, with no dot and no dashes. Legend row in EN, PT-BR, FR and RU: "A number set beside the castle: its members are where the line ends." D163 2026-11-30f is updated to match.
+- **S1:** turret outlines are 0.1 of the turret's units, about half what they were. The hatching is 0.06.
+- **S2:** Fit's icon is a crosshair over a small castle.
+- **S3:** other alliances' labels are placed before the members' (after the chosen member's). One with no free spot still shows, under its mark, while the mark is on the plot. Their marks are drawn over the buildings, and their labels have a light paper backing. Test: the faralliance case, 70 at (960, 40) plus one far member, at 360 and 1280.
+- **S4:** the foot's text starts 6 px down, clear of the castle's X tab.
+- **S5:** Expand stays 44 × 44 px at every text size. The foot's text takes the full width when Expand has no room beside it, and Expand goes under it, on the right.
+- **Also:** tags at 200 % text are measured and spaced at that size, and an alliance off the plot no longer gets a fallback label in a corner.
+- **Breaks (all caught; each file restored to the same hash):** the nearest side, not checked against other marks; no separation at the mud's edge; buildings moved off the castle too; alliances drawn under buildings; an alliance's label dropped.
+- **Shots:** `a2-compare/review-fixes/round2/`: `callouts-{360,1280}-fit.png`, `faralliance-{360,1280}-fit.png`, `expand-{360,1280,360-200}.png` (with the new Fit icon), `turrets-after-1280-{light,dark}.png`, `strip-360-*.png`, `keyboard-focus-1280.png` and `mud-dark-360-mid.png`. The compare set in `a2-compare/` is re-taken with the fixed harness.
+
 ## Verified
 - `pnpm vitest related --run` on the changed files: 66 files and 334 tests passed in `app/(private)/_ui` plus the mud tests. The copy test passed after stamping.
 - **Deliberate breaks (9), each caught, each file restored to the same hash:**
@@ -100,14 +113,15 @@ Not done (should-fix): the trail as an inked dashed route with arrowheads. Its d
 **Differences that remain, and why** (after the panel's fixes, items 5 and 6 below are built):
 1. The castle line's wording and rule, as in Decisions.
 2. Numbers read "+74.0K" in the app and "+74K" in the prototype: the app's `compact` formatter is shared with every page.
-3. The prototype measures text width in a canvas. The app estimates it (0.88 of the plain label's letter width), so a few names show or hide differently in dense views.
+3. Tag widths are measured with canvas `measureText` in both, at the page's text size in the app, so names show or hide alike. Differences come only from where the groups fall.
 4. Groups can differ from the prototype's, as in Deviations.
 5. The strip is built, and shows whenever a member is chosen. The prototype's dock button for the dial is not built.
 6. The keyboard on the plot is built.
 7. Legend pictures are 44 px, as in the prototype, in the app's list with its counts.
-8. The Expand button on the plot (#1074), the turrets, the mud, the grain, the eased moves and the Fit arrows are app additions.
-9. In the prototype's zoomed-out screenshots its marks look faded, even after 3.2 s of settling. So it is not the appear animation; the reason was not found. The app's marks are solid.
-10. The app keeps the castle clear of marks, as in Deviations; the prototype does not.
+8. App additions: Expand (#1074), now a 44 px button at the foot's right end and no longer on the plot; the turrets; the mud; the grain; the eased moves; the Fit arrows; the strip; and the callouts for rings set off their place.
+9. Corrected (round 2): the prototype's marks are solid and its "43" ring sits on the castle. My earlier pictures were wrong. The harness took full-page screenshots, which resize the viewport during the capture. Both maps then laid themselves out again at the taller size, the prototype's "43" split, and its marks replayed their fade-in. The harness now captures within the viewport (the castle line scrolled to the top, a 3.5 s wait), and whole-page pictures open tall from the start, so nothing is resized during a capture.
+10. The app keeps the castle clear of rings, as in Deviations; the prototype does not. A building is never moved, so one can touch the castle's symbol, as in the prototype.
+11. At a crowded phone Fit, a ring set off the castle can stand up to about two steps (45 px each) away, with its callout, because it must keep a tap target from every other mark (R1).
 
 Not tested on a real phone. WebKit was not run.
 

@@ -128,7 +128,7 @@ export function ExpandButton() {
       data-map-expand=""
       aria-label={name}
       title={name}
-      className={`${BUTTON_LOOK} px-0`}
+      className={`${BUTTON_LOOK} size-[44px] min-h-[44px] min-w-[44px] shrink-0 px-0`}
       onClick={on.toggle}
     >
       <svg

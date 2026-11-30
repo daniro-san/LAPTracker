@@ -191,6 +191,8 @@ export const insightsMapEn = {
     "KvK map of last known places. Arrow keys move it, + and − zoom, 0 fits. Everything in view is also in the list under it.",
   "insights.map.details": "Details",
   "insights.map.legend.sheetHead": "How to read the sheet",
+  "insights.map.legend.callout":
+    "A number set beside the castle: its members are where the line ends.",
 };
 
 type MapWords = Record<keyof typeof insightsMapEn, string>;
@@ -384,6 +386,8 @@ export const insightsMapPt: MapWords = {
     "Mapa da KvK com os últimos lugares conhecidos. As setas o movem, + e − aproximam e afastam, 0 mostra tudo. Tudo o que está à vista também está na lista abaixo.",
   "insights.map.details": "Detalhes",
   "insights.map.legend.sheetHead": "Como ler a folha",
+  "insights.map.legend.callout":
+    "Um número posto ao lado do castelo: os membros estão onde a linha termina.",
 };
 
 export const insightsMapFr: MapWords = {
@@ -579,4 +583,6 @@ export const insightsMapFr: MapWords = {
     "Carte de la KvK avec les derniers lieux connus. Les flèches la déplacent, + et − zooment, 0 montre tout. Tout ce qui est visible est aussi dans la liste en dessous.",
   "insights.map.details": "Détails",
   "insights.map.legend.sheetHead": "Comment lire la feuille",
+  "insights.map.legend.callout":
+    "Un nombre posé à côté du château : ses membres sont là où finit la ligne.",
 };

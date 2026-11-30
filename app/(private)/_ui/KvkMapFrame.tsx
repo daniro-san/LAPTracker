@@ -166,8 +166,10 @@ function Foot({ view, castle, words }: { view: View | null; castle: Point; words
   const bar = view && scaleBar(view.cam);
   const tick = view && castleTicks(view.cam, view.size, castle)?.across;
   return (
-    <div className="relative flex items-center gap-x-1 border-t border-ink ps-1.5 text-xs leading-tight">
-      <div className="flex min-w-0 flex-1 flex-wrap items-center justify-center gap-x-4 py-px">
+    // Its text clears the castle's X tab on its top edge, and takes the whole width where Expand has no room
+    // beside it (large text): Expand then goes under it, at its right (panel, round 2).
+    <div className="relative flex flex-wrap items-center justify-end gap-x-1 border-t border-ink ps-1.5 text-xs leading-tight">
+      <div className="flex min-w-[min(100%,12rem)] flex-1 flex-wrap items-center justify-center gap-x-4 pt-1.5 pb-px">
         {words.inMap && <p className="m-0 text-center font-semibold text-balance">{words.inMap}</p>}
         {bar && (
           <p

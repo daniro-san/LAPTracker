@@ -107,7 +107,7 @@ export function Label(props: {
   const { x, y, w, h, ax, ay } = box;
   const look =
     at === undefined
-      ? `pointer-events-none ${tag ? "text-xs leading-tight text-ink" : CLUSTER_LABEL}`
+      ? `pointer-events-none ${tag ? "rounded-xs bg-(--map-sheet)/85 px-0.5 text-xs leading-tight text-ink" : CLUSTER_LABEL}`
       : tag
         ? `cursor-pointer px-1 py-px text-xs leading-[1.2] font-semibold tabular-nums ${chosen ? "bg-plum text-paper" : "bg-(--map-sheet) text-ink shadow-[inset_0_0_0_1px_var(--map-line)]"}`
         : `cursor-pointer ${LABEL}`;

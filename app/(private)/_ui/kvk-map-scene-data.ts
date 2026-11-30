@@ -167,6 +167,7 @@ const legendWordsOf = (t: WorkspaceDictionary): SceneWords["legend"] => ({
   sheet: t["insights.map.legend.sheet"],
   hidden: t["insights.map.legend.hidden"],
   sheetHead: t["insights.map.legend.sheetHead"],
+  callout: t["insights.map.legend.callout"],
   trail: t["insights.map.legend.trail"],
   ghost: t["insights.map.legend.ghost"],
 });

@@ -55,21 +55,27 @@ const TAG_PAD = 10;
 const widths = new Map<string, number>();
 let pen: CanvasRenderingContext2D | null | undefined;
 
-/** A line's width in its tag, measured once per line with the tag's own font (canvas `measureText`), so a
- * tag is as wide as its text and never shows "…" where there is room. Without a canvas (a test, the
- * server), null: the room's letter estimate stands. */
-function measured(line: string): number | null {
-  const known = widths.get(line);
+/** The page's text size against the normal 16 px: tags, at text-xs, grow with it (200 % text is 2). */
+const textScale = () =>
+  typeof document === "undefined"
+    ? 1
+    : parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1;
+
+/** A line's width in its tag, measured once per line and text size with the tag's own font (canvas
+ * `measureText`), so a tag is as wide as its text and never shows "…" where there is room. Without a canvas
+ * (a test, the server), null: the room's letter estimate stands. */
+function measured(line: string, text: number): number | null {
+  const key = `${text} ${line}`;
+  const known = widths.get(key);
   if (known !== undefined) return known;
-  if (pen === undefined) {
+  if (pen === undefined)
     pen =
       typeof document === "undefined" ? null : document.createElement("canvas").getContext("2d");
-    if (pen) pen.font = `600 12px ${getComputedStyle(document.body).fontFamily}`;
-  }
   if (!pen) return null;
-  const w = Math.ceil(pen.measureText(line).width) + TAG_PAD;
+  pen.font = `600 ${12 * text}px ${getComputedStyle(document.body).fontFamily}`;
+  const w = Math.ceil(pen.measureText(line).width) + TAG_PAD * text;
   // Kept only once the page's fonts are in: a fallback font's width would stay wrong.
-  if (document.fonts.status === "loaded") widths.set(line, w);
+  if (document.fonts.status === "loaded") widths.set(key, w);
   return w;
 }
 const SVG = "pointer-events-none absolute inset-0 size-full";
@@ -219,27 +225,46 @@ function tagsOf(ctx: Ctx): { lines: string[][]; boxes: (LabelBox | null)[] } {
   const clusters = data.clusters.map((c) => ({ ...to(c.x, c.y), label: c.label }));
   const kindOf = (m: Marker) =>
     m.members.length > 1 ? "group" : shieldSeen(ctx, firstOf(data, m)) ? "shield" : "house";
+  const sizes = { extent: ENGRAVED.extent, selected: ENGRAVED.selected };
+  // Other alliances' labels are placed before the members' (after the chosen member's), and never dropped
+  // (panel, round 2): an alliance's mark always says which it is.
   const lines = [
+    ...clusters.map((c) => [c.label]),
     ...marks.map((m) =>
       m.members.length > 1 ? [] : linesOf(firstOf(data, m), data, state.layers),
     ),
-    ...clusters.map((c) => [c.label]),
   ];
-  const sizes = { extent: ENGRAVED.extent, selected: ENGRAVED.selected };
   const places = [
-    ...marks.map((m) => placeOf(m, kindOf(m), isChosen(m), PX, sizes)),
     ...clusters.map((c) => placeOf(c, "cluster", false, PX, sizes)),
+    ...marks.map((m) => placeOf(m, kindOf(m), isChosen(m), PX, sizes)),
   ];
   const { box, avoid } = labelRoom(cam, size);
   const wide = roomIn(box, PX, castleSide(cam) * ENGRAVED.castleSpan + 2 * PX, avoid, true);
+  const text = textScale();
   const room = {
     ...wide,
+    line: wide.line * text,
     // A name's tag holds about 8.6 of its 12 px letters' height before "…", as the prototype's.
-    nameMax: 12 * 8.6 + TAG_PAD,
-    measure: (line: string) => measured(line) ?? line.length * wide.letter + TAG_PAD,
+    nameMax: (12 * 8.6 + TAG_PAD) * text,
+    measure: (line: string) => measured(line, text) ?? (line.length * wide.letter + TAG_PAD) * text,
   };
+  const chosen = marks.findIndex(isChosen);
   const castle = to(data.castle.x, data.castle.y);
-  return { lines, boxes: labelsOf(lines, places, castle, marks.findIndex(isChosen), room) };
+  const all = labelsOf(lines, places, castle, chosen < 0 ? -1 : clusters.length + chosen, room);
+  // Kept for an alliance whose mark is on the plot; one off it has its label nowhere.
+  const kept = clusters.map(
+    (c, n) =>
+      all[n] ?? (onPlot(c, size) ? underIt(c, room.measure(c.label), room.line, size) : null),
+  );
+  const n = clusters.length;
+  return { lines: [...lines.slice(n), ...lines.slice(0, n)], boxes: [...all.slice(n), ...kept] };
+}
+
+/** An alliance's label where no spot was free: under its mark, kept on the plot. */
+function underIt(p: { cx: number; cy: number }, w: number, h: number, size: Size): LabelBox {
+  const x = Math.min(Math.max(p.cx - w / 2, 0), size.w - w);
+  const y = Math.min(p.cy + ENGRAVED.extent.cluster.reach * PX, size.h - h);
+  return { x, y, w, h, ax: 0.5, ay: 0 };
 }
 
 /** Whether a mark's point is on the plot. */
@@ -264,6 +289,22 @@ function Grounds({ view, marks }: Pick<Ctx, "view" | "marks">) {
   );
 }
 
+/** A callout from a ring to its place: a hairline and a "+" of 7 px. */
+function Callout({
+  from,
+  to,
+}: {
+  from: { cx: number; cy: number };
+  to: { cx: number; cy: number };
+}) {
+  return (
+    <g data-leader="" className="stroke-ink" strokeWidth={1}>
+      <line x1={from.cx} y1={from.cy} x2={to.cx} y2={to.cy} />
+      <path d={`M${to.cx - 3.5} ${to.cy}h7M${to.cx} ${to.cy - 3.5}v7`} strokeWidth={1.5} />
+    </g>
+  );
+}
+
 /** The other alliances and the marks, in pixels. */
 function Marks(ctx: Ctx) {
   const { data, state, view, marks, isChosen } = ctx;
@@ -272,28 +313,9 @@ function Marks(ctx: Ctx) {
   const plates = state.layers.kills && data.hasGains;
   return (
     <svg className={SVG}>
-      {data.clusters.map((c, i) => (
-        <g key={i} transform={scaled(to(c.x, c.y))}>
-          <Other />
-        </g>
-      ))}
-      {/* A mark standing off the castle: a fine line and a dot back to where it belongs. */}
-      {marks.map(
-        (m) =>
-          m.place && (
-            <g key={`p${m.members[0]}`} data-leader="" className="fill-ink stroke-ink">
-              <line
-                x1={m.cx}
-                y1={m.cy}
-                x2={m.place.cx}
-                y2={m.place.cy}
-                strokeWidth={1}
-                strokeDasharray="2 2"
-              />
-              <circle cx={m.place.cx} cy={m.place.cy} r={2} strokeWidth={0} />
-            </g>
-          ),
-      )}
+      {/* A ring set off its place (beside the castle, or apart at the mud's edge): a solid hairline from
+          the ring to a small "+" where its members are, a callout, never a route (panel, round 2). */}
+      {marks.map((m) => m.place && <Callout key={`p${m.members[0]}`} from={m} to={m.place} />)}
       {marks.map((m) => {
         const one = m.members.length === 1;
         const d = firstOf(data, m);
@@ -306,6 +328,12 @@ function Marks(ctx: Ctx) {
           </g>
         );
       })}
+      {/* Other alliances over the members' marks, so a building never hides one (panel, round 2). */}
+      {data.clusters.map((c, i) => (
+        <g key={i} transform={scaled(to(c.x, c.y))}>
+          <Other />
+        </g>
+      ))}
     </svg>
   );
 }
