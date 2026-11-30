@@ -121,6 +121,50 @@ describe("Raid prep (D137)", () => {
     expect(friday.when).toBe("reset");
   });
 
+  it("takes the newest map, not the newest read, and gives a reading with no map time no time (issue 971)", async () => {
+    const morning = { unionId: OGS, shieldType: 0 };
+    await db.insert(playerReads).values([
+      // 103: a later read returns an older copy, from before the shield went up.
+      {
+        ...morning,
+        uid: 103,
+        readAt: at("2026-11-21T12:04:00Z"),
+        shielding: 1,
+        mapUpdatedAt: at("2026-11-21T11:50:00Z"),
+      },
+      {
+        ...morning,
+        uid: 103,
+        readAt: at("2026-11-21T12:20:00Z"),
+        shielding: 0,
+        mapUpdatedAt: at("2026-11-21T09:00:00Z"),
+      },
+      // 104: a reading whose map time is missing.
+      {
+        ...morning,
+        uid: 104,
+        readAt: at("2026-11-21T12:10:00Z"),
+        shielding: 1,
+        mapUpdatedAt: null,
+      },
+    ]);
+    const access = await signedIn();
+    const opened = await openOccasion(db, access, await raidPrep(access));
+    const view = await prepView(db, access, opened as NonNullable<typeof opened>, {
+      zone: ZONE,
+      now: NOW,
+    });
+    expect(view.rows.get(103)?.tracker?.suggestion).toBe("on");
+    expect(view.rows.get(103)?.tracker?.checkpoints.at(-1)).toEqual({
+      pass: "morning",
+      at: at("2026-11-21T11:50:00Z").getTime(),
+      on: true,
+    });
+    expect(view.rows.get(104)?.tracker?.checkpoints).toEqual([
+      { pass: "morning", at: null, on: true },
+    ]);
+  });
+
   it("names the members to check by hand only once the morning check has read (issue 826)", async () => {
     const access = await signedIn();
     const occasion = await raidPrep(access);
@@ -190,7 +234,11 @@ describe("Raid prep (D137)", () => {
     );
     // Accept only applies the tracker's reading: its ✓ is the tracker's, so a later morning reading that
     // sees no shield on 104 still updates it, while the officer's tapped ✗ on 101 stays (D137, 2026-11-21).
-    const later = { unionId: OGS, readAt: at("2026-11-21T12:40:00Z"), shielding: 0, shieldType: 0 };
+    const later = {
+      ...{ unionId: OGS, readAt: at("2026-11-21T12:40:00Z"), shielding: 0, shieldType: 0 },
+      // A newer map than 104's first reading: the newest map decides (issue 971).
+      mapUpdatedAt: at("2026-11-21T12:35:00Z"),
+    };
     await db.insert(playerReads).values([
       { ...later, uid: 101 },
       { ...later, uid: 104 },

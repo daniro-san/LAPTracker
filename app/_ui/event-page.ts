@@ -50,6 +50,7 @@ export const loadEventPage = cache(async (id: number | null) => {
       (key, load) => sharedRead("event-page", key, load),
       sections,
       sharedEvents,
+      loadEventGains,
     ),
   );
 });

@@ -3,6 +3,7 @@
 // name history and the previous event's totals (issue 473).
 import { delta, windowedStartRows } from "../compute";
 import type { Db } from "../db";
+import type { KillsResult } from "../kills";
 import { whoCarried } from "./carried";
 import { coverageOf, expectedAlliances, type Coverage } from "./coverage";
 import {
@@ -117,6 +118,15 @@ function endCoverage(
 
 type Cell = Phases["snapshots"][number]["alliances"][number];
 
+/** Biggest changes' alliance lists, once the End has run: from the Start shifted by what changed between
+ * windows (D160), with D173's Kills list from `gains` (undefined keeps today's); null before the End. */
+const endAllianceMovers = async (
+  from: readonly Cell[] | undefined,
+  after: Phases["snapshots"][number] | undefined,
+  ranks: Parameters<typeof allianceMovers>[2],
+  gains: () => Promise<KillsResult | null | undefined>,
+) => (from && after ? allianceMovers(from, after.alliances, ranks, await gains()) : null);
+
 /** The selector's events, the home event and the page's event: `eventId`, else the home event. */
 async function whichEvent(
   listed: Promise<ListedEvent[]>,
@@ -133,7 +143,8 @@ async function whichEvent(
  * (public) event. `shared` keeps the event's reads for every viewer; by default it reads every time.
  * `windowMin` is SNAPSHOT_WINDOW_MIN, for `homeEvent`. `sections`: which war sections are read; it may still
  * be on its way, so the flags are read while the event list is. `listed`: the event list (the page passes the
- * shared one, D143).
+ * shared one, D143). `gains`: the event's D173 kills gained (app/_ui/event-gains.ts), for Biggest changes;
+ * undefined keeps today's.
  */
 export async function getEventPage(
   db: Db,
@@ -142,6 +153,7 @@ export async function getEventPage(
   shared: Shared = (_key, load) => load(db),
   sections: Sections | PromiseLike<Sections> = { turnout: true, carried: true },
   listed: () => Promise<ListedEvent[]> = () => listEventsAt(db, new Date(), windowMin),
+  gains: (id: number) => Promise<KillsResult | null | undefined> = async () => undefined,
 ) {
   const { events, homeId, id } = await whichEvent(listed(), eventId, windowMin);
   // The list holds every public event (the same `publicEvent` filter as getEventDetail): an id not in it is
@@ -159,7 +171,7 @@ export async function getEventPage(
   // D160: an alliance's change is the sum of its windows' changes.
   const changeFrom = before && windowedStartRows(before.alliances, detail.between ?? []);
   const movers = {
-    alliances: changeFrom && after ? allianceMovers(changeFrom, after.alliances, ranks) : null,
+    alliances: await endAllianceMovers(changeFrom, after, ranks, () => gains(id)),
     members,
   };
   const coverage = endCoverage(changeFrom, after, read.expected);

@@ -241,18 +241,24 @@ describe("the Insights read (issue 489)", () => {
       readAt: new Date(at),
       shielding,
     });
-    await db
-      .insert(playerReads)
-      .values([
-        reading(101, "2026-11-14T01:10:00Z", 0),
-        reading(101, "2026-11-14T01:40:00Z", 1),
-        reading(102, "2026-11-14T01:20:00Z", 0),
-        reading(103, "2026-11-14T01:30:00Z", 1, FERN),
-        ...[101, 102, 103].map((uid) => reading(uid, "2026-11-14T12:30:00Z", 1)),
-        reading(101, "2026-11-07T01:30:00Z", 1),
-        reading(102, "2026-11-07T01:30:00Z", 1),
-        reading(103, "2026-11-07T01:30:00Z", null),
-      ]);
+    await db.insert(playerReads).values([
+      reading(101, "2026-11-14T01:10:00Z", 0),
+      reading(101, "2026-11-14T01:40:00Z", 1),
+      {
+        ...reading(102, "2026-11-14T01:20:00Z", 0),
+        mapUpdatedAt: new Date("2026-11-14T01:15:00Z"),
+      },
+      // A later read returns an older copy: the newest map still counts (issue 971).
+      {
+        ...reading(102, "2026-11-14T01:50:00Z", 1),
+        mapUpdatedAt: new Date("2026-11-13T20:00:00Z"),
+      },
+      reading(103, "2026-11-14T01:30:00Z", 1, FERN),
+      ...[101, 102, 103].map((uid) => reading(uid, "2026-11-14T12:30:00Z", 1)),
+      reading(101, "2026-11-07T01:30:00Z", 1),
+      reading(102, "2026-11-07T01:30:00Z", 1),
+      reading(103, "2026-11-07T01:30:00Z", null),
+    ]);
 
     const view = await insightsView(db, access, NOW, ZONE);
     const counts = (roster: number, read: number, seen: number) => ({

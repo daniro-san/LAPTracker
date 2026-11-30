@@ -9,6 +9,7 @@ import { copy } from "./copy";
 import type { Db } from "./db";
 import { eventImage } from "./event-image";
 import { flagsOf } from "./flags";
+import { D173_FIGURES_ON } from "./kills-switch";
 import {
   adminEventMessage,
   adminSnapshotMessage,
@@ -20,6 +21,7 @@ import {
   type Notifier,
 } from "./notify";
 import { getEventDetail, memberTurnout } from "./queries";
+import { eventKills } from "./queries/kills";
 import { eventMatchup } from "./queries/kvk";
 import { gapsOf } from "./queries/window-gaps";
 import { rehearsalVerdict } from "./rehearsal";
@@ -106,6 +108,24 @@ async function endKvk(
   return { server: m.server, us: us.change, them: them.change };
 }
 
+/** D173's kills gained from Start to the End (`D173_FIGURES_ON`), read once for the picture and the text;
+ * undefined while the switch is off and for the Start. Null, so no kills lines, when `end` does not name the End
+ * (several windows: D173 point 6) or the read fails. */
+async function endGains(
+  db: Db,
+  eventId: number,
+  phase: Phase,
+  ctx: Pick<AppContext, "env" | "fetch">,
+) {
+  if (!D173_FIGURES_ON || phase !== "after") return undefined;
+  const result = await eventKills(db, eventId, "start", "end").catch((error: unknown) => {
+    console.error("notify.kills_failed", { event_id: eventId });
+    reportError(ctx, { route: "lib/run-notify.ts", kind: "notify.kills_failed", error });
+    return null;
+  });
+  return result?.to === "end" ? result : null;
+}
+
 type Detail = Awaited<ReturnType<typeof getEventDetail>>;
 
 /** This phase's rows and, on the End, the Start's rows its changes are measured from: shifted by what
@@ -137,9 +157,10 @@ async function notifyPublic(db: Db, s: Shared, ctx: Pick<AppContext, "env" | "fe
   // The next update the public message names is the event's End (the last window's After).
   const nextAt = phase === "before" && !event.manual ? event.afterAt : null;
   const beforeAt = startFinishedAt(s);
-  const [turnout, kvk] = await Promise.all([
+  const [turnout, kvk, gains] = await Promise.all([
     endTurnout(db, event.id, phase, detail, ctx),
     endKvk(db, event.id, phase, ctx),
+    endGains(db, event.id, phase, ctx),
   ]);
   // The picture (D58) needs this phase's rows; a failed run or an unread detail sends the text alone.
   const image =
@@ -158,6 +179,7 @@ async function notifyPublic(db: Db, s: Shared, ctx: Pick<AppContext, "env" | "fe
           turnout,
           several: detail?.several,
           kvk,
+          gains,
         })
       : null;
   const id = await s.notifier.public(
@@ -176,6 +198,7 @@ async function notifyPublic(db: Db, s: Shared, ctx: Pick<AppContext, "env" | "fe
         detail?.windowReads &&
         gapsOf(detail.windowReads, s.finishedAt, ctx.env.SNAPSHOT_WINDOW_MIN),
       several: detail?.several,
+      gains,
     }),
     event.discordPublicMessageId,
     image,

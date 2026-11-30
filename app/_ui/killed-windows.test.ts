@@ -143,7 +143,7 @@ describe("a run that was killed (D160)", () => {
     expect(await gapsAt(c, NEXT_DAY)).toEqual({ missingWindows: [2], partialWindows: [1] });
   });
 
-  it("is named because some readers leave its saved rows out: Kills by time, and all live figures", async () => {
+  it("stays the End once it has finished, while a run again leaves it running", async () => {
     const c = await ran(READINGS);
     const keys = async () => (await rangeReads(db, c.event.id))?.map((r) => r.key);
     expect(await keys()).toContain("end");

@@ -227,6 +227,7 @@ function moverScopesOf(
   changes: Map<number, RosterChange>,
   clock: Clock,
   copy: Dictionary,
+  gains: Awaited<ReturnType<typeof loadEventGains>>,
 ) {
   if (soFar) {
     const labels = new Map(
@@ -235,7 +236,7 @@ function moverScopesOf(
         { tag: r.tag, name: r.name, badgeId: r.before?.badgeId ?? null, rank: r.rank },
       ]),
     );
-    const alliances = allianceMoversSoFar(soFar.progress.standings, labels);
+    const alliances = allianceMoversSoFar(soFar.progress.standings, labels, gains);
     const older = (at: Date) => (soFar.at && at < soFar.at ? clock.hhmm(at) : null);
     return [
       allianceScope(alliances, eventId, changes, copy, older),
@@ -317,7 +318,7 @@ export async function EventView({ events, homeId, drill, belowMovers, ...page }:
   const soFar = soFarView(progress);
   const newest = soFar?.at ?? null;
   const rows = rowsOf(page, soFar, clock, copy, gains);
-  const moverScopes = moverScopesOf(movers, rows, soFar, detail.id, changes, clock, copy);
+  const moverScopes = moverScopesOf(movers, rows, soFar, detail.id, changes, clock, copy, gains);
   const tags = tagsOf(rows, page.names);
   const basis = { soFar, coverage: page.coverage, tags, clock, copy };
   const liveProps = {

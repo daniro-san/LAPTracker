@@ -82,4 +82,4 @@
 
 What was missing from the task prompt? Where on /admin the fields go (there was no per-event editor), and that no decision recorded the 10:45 → 14:00 window.
 
-PR: (added by the orchestrator)
+https://github.com/daniro-san/LAPTracker/pull/1027

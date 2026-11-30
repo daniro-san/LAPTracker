@@ -228,15 +228,21 @@ describe("kvkDebriefView", () => {
 
   it("gives Fighting in the mud as counts only, never a place, and keeps it off the card (issue 1005)", async () => {
     // Invented history of uid 1 (ours) and uid 7 (Bravo's): in the mud at 14:05 and 14:20, away at 15:00.
-    const rows = (uid: number) =>
+    const rows = (uid: number, union: number) =>
       [
         ["14:05", 523, 477],
         ["14:20", 477, 523],
         ["15:00", 777, 333],
-      ].map(([t, x, y]) => ({ uid, observed_at: Date.parse(`2026-11-21T${t}:00Z`) / 1000, x, y }));
+      ].map(([t, x, y]) => ({
+        uid,
+        observed_at: Date.parse(`2026-11-21T${t}:00Z`) / 1000,
+        x,
+        y,
+        union_id: union,
+      }));
     await db.insert(playerReads).values([
-      { unionId: OURS, uid: 1, readAt: NOW, rawJson: { uid: 1, history: rows(1) } },
-      { unionId: THEIRS, uid: 7, readAt: NOW, rawJson: { uid: 7, history: rows(7) } },
+      { unionId: OURS, uid: 1, readAt: NOW, rawJson: { uid: 1, history: rows(1, OURS) } },
+      { unionId: THEIRS, uid: 7, readAt: NOW, rawJson: { uid: 7, history: rows(7, THEIRS) } },
     ]);
     const d = await shown();
     expect(d.thanks.map((p) => p.mud)).toEqual([{ n: 2, notSeen: 0 }, null]);

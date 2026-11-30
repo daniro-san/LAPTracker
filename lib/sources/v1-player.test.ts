@@ -80,6 +80,7 @@ describe("v1.fetchPlayer (D117)", () => {
   it("keeps the facts, the history rows and the full body (D132, D170)", async () => {
     mockFetch(
       body({
+        age_seconds: 75_600,
         shielding: 1,
         shield_type: 0,
         map_updated_at: 1_763_340_000.5,
@@ -99,6 +100,8 @@ describe("v1.fetchPlayer (D117)", () => {
     );
     const player = await fetchPlayer(501);
     expect(player.facts).toMatchObject({
+      // The copy's stated age, for its time (issue 971).
+      ageSeconds: 75_600,
       shielding: 1,
       shieldType: 0,
       mapUpdatedAt: new Date(1_763_340_000_500),

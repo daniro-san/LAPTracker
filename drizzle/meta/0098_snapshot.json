@@ -1,5 +1,5 @@
 {
-  "id": "4e6fbe70-59e3-4051-816e-cded17da2ba0",
+  "id": "63e8c9dd-d2a1-4a99-8563-0db7e1f99258",
   "prevId": "bac72556-e3d0-4682-9742-6bcc0206e966",
   "version": "7",
   "dialect": "postgresql",
@@ -724,18 +724,6 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
-        },
-        "side": {
-          "name": "side",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "fought_on_server": {
-          "name": "fought_on_server",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {},
@@ -751,16 +739,7 @@
         }
       },
       "policies": {},
-      "checkConstraints": {
-        "events_side_check": {
-          "name": "events_side_check",
-          "value": "\"events\".\"side\" in ('attack', 'defence')"
-        },
-        "events_fought_on_server_check": {
-          "name": "events_fought_on_server_check",
-          "value": "\"events\".\"fought_on_server\" between 1 and 9999"
-        }
-      },
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.member_facts": {
@@ -6541,6 +6520,12 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": true
+        },
+        "data_at": {
+          "name": "data_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         },
         "raw_json": {
           "name": "raw_json",
