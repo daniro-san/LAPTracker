@@ -12,7 +12,8 @@ export const inviteEn = {
   "invite.e.link":
     "This link does not work. It may be cut short, or a newer link replaced it. Ask the person who sent it for a new one.",
   "invite.e.denied": "Discord did not confirm the sign-in. Try again.",
-  "invite.e.discord": "Discord did not answer. Try again in a minute.",
+  "invite.e.discord":
+    "Discord did not finish the sign-in. Tap “Sign in with Discord” below to start again.",
   "invite.e.claimed":
     "Someone else already set up this Desk with this link. Ask the person who sent it for a new one.",
   "invite.e.not_configured": "Sign-in is not set up on this site yet. Ask the site’s owner.",
@@ -135,7 +136,8 @@ export const invitePt: typeof inviteEn = {
   "invite.e.link":
     "Este link não funciona. Pode estar cortado, ou um link mais novo o substituiu. Peça um novo a quem o enviou.",
   "invite.e.denied": "O Discord não confirmou a entrada. Tente de novo.",
-  "invite.e.discord": "O Discord não respondeu. Tente de novo em um minuto.",
+  "invite.e.discord":
+    "O Discord não concluiu a entrada. Toque em “Entrar com o Discord” abaixo para começar de novo.",
   "invite.e.claimed":
     "Outra pessoa já montou esta Mesa com este link. Peça um novo a quem o enviou.",
   "invite.e.not_configured":

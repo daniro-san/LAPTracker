@@ -167,6 +167,7 @@ const SERVER_EVENTS = [
   "discord_command_used",
   "ws_sign_in_started",
   "ws_sign_in_failed",
+  "ws_invite_failed",
   "ws_action",
   "alliance_link_opened",
 ] as const;

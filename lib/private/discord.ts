@@ -4,6 +4,7 @@
 import { z } from "zod";
 
 import type { Env } from "../env";
+import { logCode, privateLog } from "./log";
 
 export const SCOPES = "identify guilds.members.read";
 const TIMEOUT_MS = 10_000;
@@ -65,20 +66,93 @@ export type DiscordMember =
   | { ok: false; code: "discord_token" | "discord_user" | "discord_member" };
 
 const NOT_FOUND = Symbol("404");
+/** The longest wait a 429's `retry-after` gets before the one retry; without one, half a second. */
+const RETRY_MAX_MS = 2_000;
+const RETRY_DEFAULT_MS = 500;
 
-/** A 2xx answer's JSON; NOT_FOUND for a 404; null for any other status, a timeout or a network error. */
+export type DiscordStep = "token" | "user" | "guilds" | "member";
+
+/** A Discord read that failed: which step and its HTTP status (0: no answer). Never the body. */
+export class DiscordFailure {
+  constructor(
+    readonly step: DiscordStep,
+    readonly status: number,
+  ) {}
+}
+
+const stepOf = (url: string): DiscordStep =>
+  url.endsWith("/oauth2/token")
+    ? "token"
+    : url.endsWith("/member")
+      ? "member"
+      : url.endsWith("/guilds")
+        ? "guilds"
+        : "user";
+
+/** Discord's `error` (OAuth) or `code` (API) from a JSON error; null for anything else. */
+function errorCode(body: unknown): string | null {
+  const said = (body && typeof body === "object" ? body : {}) as {
+    error?: unknown;
+    code?: unknown;
+  };
+  if (typeof said.error === "string") return said.error;
+  return typeof said.code === "number" ? `${said.code}` : null;
+}
+
+/**
+ * One log line for a failed step: its status, the answer's content type and, from a JSON error, Discord's
+ * `error` or `code` only. Never the body's text, a token or the code.
+ */
+function discordFailed(step: DiscordStep, res: Response | null, body?: unknown): DiscordFailure {
+  const error = errorCode(body);
+  const type = res?.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase() ?? "none";
+  const status = res?.status ?? 0;
+  privateLog("w.discord.failed", {
+    step: logCode(step),
+    status,
+    type: logCode(type),
+    ...(error !== null && { error: logCode(error) }),
+  });
+  return new DiscordFailure(step, status);
+}
+
+/** A 2xx answer whose JSON is not what the step expects: logged as status 200, error `shape`. */
+export function misshapen(step: DiscordStep): DiscordFailure {
+  privateLog("w.discord.failed", { step: logCode(step), status: 200, error: logCode("shape") });
+  return new DiscordFailure(step, 200);
+}
+
+const call = (fetcher: typeof fetch, url: string, init: RequestInit) =>
+  fetcher(url, { ...init, signal: AbortSignal.timeout(TIMEOUT_MS) }).catch(() => null);
+
+/** A 429's `retry-after` (seconds), at most RETRY_MAX_MS; a 5xx waits RETRY_DEFAULT_MS. */
+function retryDelay(res: Response): number {
+  const seconds = Number(res.headers.get("retry-after") ?? Number.NaN);
+  if (!Number.isFinite(seconds) || seconds < 0) return RETRY_DEFAULT_MS;
+  return Math.min(seconds * 1000, RETRY_MAX_MS);
+}
+
+/**
+ * A 2xx answer's JSON; NOT_FOUND for a 404; a logged DiscordFailure for any other status, a body that is
+ * not JSON, a timeout or a network error. `retry`: one more try after a 429 or a 5xx (never for the code
+ * exchange: a code works once).
+ */
 export async function readJson(
   fetcher: typeof fetch,
   url: string,
   init: RequestInit,
+  retry = false,
 ): Promise<unknown> {
-  try {
-    const res = await fetcher(url, { ...init, signal: AbortSignal.timeout(TIMEOUT_MS) });
-    if (res.status === 404) return NOT_FOUND;
-    return res.ok ? await res.json() : null;
-  } catch {
-    return null;
+  let res = await call(fetcher, url, init);
+  if (retry && res && (res.status === 429 || res.status >= 500)) {
+    const wait = retryDelay(res);
+    await new Promise((done) => setTimeout(done, wait));
+    res = await call(fetcher, url, init);
   }
+  if (res?.status === 404) return NOT_FOUND;
+  const body: unknown = await res?.json().catch(() => undefined);
+  if (res?.ok && body !== undefined) return body;
+  return discordFailed(stepOf(url), res, body);
 }
 
 /** The code exchange, then who the account is and its roles in `guildId`. Each step has its own code. */
@@ -90,7 +164,7 @@ export async function readMember(
   guildId: string,
 ): Promise<DiscordMember> {
   const get = await exchangeCode(fetcher, config, code, redirectUri);
-  if (!get) return { ok: false, code: "discord_token" };
+  if (get instanceof DiscordFailure) return { ok: false, code: "discord_token" };
   const user = userSchema.safeParse(await get("/users/@me"));
   if (!user.success) return { ok: false, code: "discord_user" };
   return memberIn(get, guildId, user.data);
@@ -116,33 +190,33 @@ export async function memberIn(
 }
 
 /**
- * The code exchange: a reader of Discord paths with the account's token, or null when Discord refused the
- * code. The token serves this request only and is never stored.
+ * The code exchange: a reader of Discord paths with the account's token (each read retried once after a 429
+ * or a 5xx), or the failure when Discord refused the code. The token serves this request only and is never
+ * stored.
  */
 export async function exchangeCode(
   fetcher: typeof fetch,
   config: DiscordConfig,
   code: string,
   redirectUri: string,
-): Promise<((path: string) => Promise<unknown>) | null> {
+): Promise<((path: string) => Promise<unknown>) | DiscordFailure> {
   const basic = Buffer.from(`${config.clientId}:${config.clientSecret}`).toString("base64");
-  const token = tokenSchema.safeParse(
-    await readJson(fetcher, `${config.baseUrl}/oauth2/token`, {
-      method: "POST",
-      headers: {
-        authorization: `Basic ${basic}`,
-        "content-type": "application/x-www-form-urlencoded",
-      },
-      body: new URLSearchParams({
-        grant_type: "authorization_code",
-        code,
-        redirect_uri: redirectUri,
-      }),
+  const answer = await readJson(fetcher, `${config.baseUrl}/oauth2/token`, {
+    method: "POST",
+    headers: {
+      authorization: `Basic ${basic}`,
+      "content-type": "application/x-www-form-urlencoded",
+    },
+    body: new URLSearchParams({
+      grant_type: "authorization_code",
+      code,
+      redirect_uri: redirectUri,
     }),
-  );
-  if (!token.success) return null;
+  });
+  if (answer instanceof DiscordFailure) return answer;
+  const token = tokenSchema.safeParse(answer);
+  if (!token.success) return misshapen("token");
+  const authorization = `Bearer ${token.data.access_token}`;
   return (path: string) =>
-    readJson(fetcher, `${config.baseUrl}${path}`, {
-      headers: { authorization: `Bearer ${token.data.access_token}` },
-    });
+    readJson(fetcher, `${config.baseUrl}${path}`, { headers: { authorization } }, true);
 }
