@@ -8,8 +8,8 @@ import { endOfDayReads } from "../repo/workspace-rosters";
 import { findWorkspaceBySlug, recordSignIn, saveWorkspace } from "../repo/workspaces";
 import { dailyReads, dailyRosters } from "../schema";
 import { requireWorkspace, type WorkspaceAccess } from "./access";
-import { calendarDays, createEntry } from "./calendar";
-import type { NewEntry } from "./calendar-model";
+import { calendarDays, createEntry, editEntry } from "./calendar";
+import type { FieldChange, NewEntry } from "./calendar-model";
 import { caravanSuggestions } from "./caravans";
 import { WEEK_READS, weekQuestPoints } from "./member-week";
 import { teamView } from "./roll-call-view";
@@ -91,11 +91,30 @@ describe("the week's daily quest points in the picks (D127, #739)", () => {
     const ana = await signedIn("Ana");
     await entry(ana, { kind: "caravan" });
     const caravans = await calendarDays(db, ana, "2026-11-16", "2026-11-22");
-    const [suggested] = (await caravanSuggestions(db, ana, caravans, ZONE)).values();
-    expect(suggested?.map((s) => s.uid)).toEqual([104, 101, 102]);
+    const [suggested] = (await caravanSuggestions(db, ana, caravans, ZONE, NOW)).values();
+    expect(suggested?.second.map((s) => s.uid)).toEqual([104, 101, 102]);
 
     const elixir = await entry(ana, { kind: "elixir", variant: "A" } as Partial<NewEntry>);
     const team = await teamView(db, ana, elixir, "en", ZONE);
     expect(team?.rows.map((r) => r.uid)).toEqual([104, 101, 102, 103]);
+  });
+});
+
+describe("standby and the 7-day rule (issue 1059)", () => {
+  it("does not count standby as a caravan role; a standby moved into a seat counts from then", async () => {
+    const ana = await signedIn("Ana");
+    const tuesday = await entry(ana, { kind: "caravan", day: "2026-11-17" });
+    await entry(ana, { kind: "caravan", day: "2026-11-20" });
+    const pick = (field: "standby" | "coach", value: unknown, version: number) =>
+      editEntry(db, ana, { ...tuesday, changes: [{ field, value, version } as FieldChange] }, NOW);
+    const friday = async () => {
+      const days = await calendarDays(db, ana, "2026-11-16", "2026-11-22");
+      const all = await caravanSuggestions(db, ana, days, ZONE, NOW);
+      return all.get(`${days[1]?.entry.id}:2026-11-16`)?.coach.map((s) => s.uid);
+    };
+    expect(await pick("standby", [{ uid: 104 }], 0)).toEqual({ ok: true });
+    expect(await friday()).toContain(104);
+    expect(await pick("coach", { uid: 104 }, 0)).toEqual({ ok: true });
+    expect(await friday()).not.toContain(104);
   });
 });

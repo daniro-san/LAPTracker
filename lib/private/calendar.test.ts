@@ -201,6 +201,38 @@ describe("the workspace calendar (issue 300)", () => {
     ).toEqual({ ok: false, code: "invalid" });
   });
 
+  it("keeps up to two standby, never seated: a standby picked for a seat leaves standby (issue 1059)", async () => {
+    const ogs = await signedIn("ogs");
+    const id = await create(ogs, { kind: "caravan" });
+    const week = "2026-11-16";
+    const standby = (uids: number[], version: number) =>
+      edit(ogs, id, week, { field: "standby", value: uids.map((uid) => ({ uid })), version });
+    expect(await standby([101, 102], 0)).toEqual({ ok: true });
+    const names = async () => (await db.select().from(calendarOccurrences))[0]?.standby;
+    expect(await names()).toEqual([
+      { uid: 101, name: "P101" },
+      { uid: 102, name: "P102" },
+    ]);
+    // Seating 102 takes them off standby and moves the standby's version on.
+    await edit(ogs, id, week, { field: "coach", value: { uid: 102 }, version: 0 });
+    expect(await names()).toEqual([{ uid: 101, name: "P101" }]);
+    expect(await standby([101, 102], 1)).toEqual({
+      ok: false,
+      code: "stale",
+      conflicts: expect.anything(),
+    });
+    expect(await standby([101, 102], 2)).toEqual({ ok: false, code: "same_person" });
+    expect(await standby([201], 2)).toEqual({ ok: false, code: "not_in_alliance" });
+    const three = {
+      field: "standby",
+      value: [{ uid: 101 }, { uid: 102 }, { uid: 103 }],
+      version: 2,
+    };
+    expect(fieldChange.safeParse(three).success).toBe(false);
+    expect(await standby([], 2)).toEqual({ ok: true });
+    expect(await names()).toEqual([]);
+  });
+
   it("refuses a field changed since the officer looked at it, with the newer value; other fields both persist", async () => {
     const ana = await signedIn("ogs", "Ana");
     const bo = await signedIn("ogs", "Bo");

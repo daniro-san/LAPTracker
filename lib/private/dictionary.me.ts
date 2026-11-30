@@ -55,6 +55,7 @@ export const meEn = {
   "me.caravan.coach": "Alliance Caravan, {day}: you are the Coachman.",
   "me.caravan.vip": "Alliance Caravan, {day}: you ride as VIP.",
   "me.caravan.guardian": "Alliance Caravan, {day}: you are the Guardian.",
+  "me.caravan.standby": "Alliance Caravan, {day}: you are on standby, ready to step in for a seat.",
   "me.mark": "{title}, {day} · your mark: “{mark}”",
   "me.step.shield.reset": "Next step: turn on your shield before the reset (00:00 ST).",
   "me.step.shield.kvk": "Next step: turn on your shield before KvK starts at {time} ST.",
@@ -159,6 +160,8 @@ export const mePt: MeWords = {
   "me.caravan.coach": "Alliance Caravan, {day}: você é o Coachman.",
   "me.caravan.vip": "Alliance Caravan, {day}: você vai como VIP.",
   "me.caravan.guardian": "Alliance Caravan, {day}: você é o Guardian.",
+  "me.caravan.standby":
+    "Alliance Caravan, {day}: você está em standby, pronto para entrar no lugar de alguém.",
   "me.mark": "{title}, {day} · sua marca: “{mark}”",
   "me.step.shield.reset": "Próximo passo: ligue o seu escudo antes do reset (00:00 ST).",
   "me.step.shield.kvk": "Próximo passo: ligue o seu escudo antes do KvK começar às {time} ST.",
@@ -243,6 +246,8 @@ export const meFr: MeWords = {
   "me.caravan.coach": "Alliance Caravan, {day} : vous êtes le Coachman.",
   "me.caravan.vip": "Alliance Caravan, {day} : vous voyagez en VIP.",
   "me.caravan.guardian": "Alliance Caravan, {day} : vous êtes le Guardian.",
+  "me.caravan.standby":
+    "Alliance Caravan, {day} : vous êtes remplaçant, prêt à reprendre un poste.",
   "me.mark": "{title}, {day} · votre marque : « {mark} »",
   "me.step.shield.reset": "Prochaine étape : activez votre bouclier avant le reset (00:00 ST).",
   "me.step.shield.kvk":

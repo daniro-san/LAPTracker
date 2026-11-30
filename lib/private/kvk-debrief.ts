@@ -25,6 +25,7 @@ import {
   newestEndedEvent,
   recapKills,
   scheduledEventMight,
+  type EventMight,
   type RecapMember,
   type RosterRead,
 } from "../repo/workspace-rosters";
@@ -177,6 +178,42 @@ async function prepOf(db: Db, access: WorkspaceAccess, day: string, zone: string
   return { shield, wall };
 }
 
+/** The own alliance's newest KvK End read of the last 4 weeks and its server day; null for none or an Origin of Chaos. */
+async function newestKvk(db: Db, access: WorkspaceAccess, now: Date, zone: string) {
+  const at = await newestEndedEvent(db, access.unionId, new Date(now.getTime() - SINCE_MS));
+  if (!at) return null;
+  const day = dayIn(zone, at.getTime());
+  return isKvkDay(day) ? { at, day } : null;
+}
+
+/** A member's might change from Start to End of `event`; null when either might is unknown (D15). */
+function mightChange(event: EventMight | undefined, uid: number): number | null {
+  const [was, now] = [event?.before.get(uid), event?.after.get(uid)];
+  return was == null || now == null ? null : now - was;
+}
+
+/**
+ * The newest KvK's might lost per member, the debrief's might change turned around (a gain is below zero),
+ * for the caravan suggestions (issue 1059); only members with both mights. Null with no KvK, as the debrief.
+ */
+export async function kvkMightLost(
+  db: Db,
+  access: WorkspaceAccess,
+  now: Date,
+  zone: string,
+): Promise<{ day: string; lost: Map<number, number> } | null> {
+  const kvk = await newestKvk(db, access, now, zone);
+  if (!kvk) return null;
+  const events = await scheduledEventMight(db, access.unionId, kvk.at);
+  const event = events.find((e) => e.at.getTime() === kvk.at.getTime());
+  const lost = new Map<number, number>();
+  for (const uid of event?.after.keys() ?? []) {
+    const change = mightChange(event, uid);
+    if (change !== null) lost.set(uid, -change);
+  }
+  return { day: kvk.day, lost };
+}
+
 /**
  * The debrief of the own alliance's newest KvK as of `now`; null with no KvK End read in the last 4 weeks, or
  * when that event is an Origin of Chaos. `matchup`: the `kvk-matchup` flag (D91), so the opponent shows only
@@ -189,10 +226,9 @@ export async function kvkDebriefView(
   { cfg, matchup }: { cfg: ScheduleConfig; matchup: boolean },
 ): Promise<KvkDebrief | null> {
   const zone = cfg.SERVER_TZ;
-  const at = await newestEndedEvent(db, access.unionId, new Date(now.getTime() - SINCE_MS));
-  if (!at) return null;
-  const day = dayIn(zone, at.getTime());
-  if (!isKvkDay(day)) return null;
+  const kvk = await newestKvk(db, access, now, zone);
+  if (!kvk) return null;
+  const { at, day } = kvk;
   const [recap, events, reads, prep, [where]] = await Promise.all([
     recapKills(db, access.unionId, at, new Date(at.getTime() + 1)),
     scheduledEventMight(db, access.unionId, at),
@@ -206,10 +242,6 @@ export async function kvkDebriefView(
   const names = namesOf(reads, recap);
   const mud = event ? await mudOf(db, access, event.id, recap) : null;
   const thanks = thanksOf(recap);
-  const mightOf = (uid: number) => {
-    const [was, now] = [event?.before.get(uid), event?.after.get(uid)];
-    return was == null || now == null ? null : now - was;
-  };
   const when =
     event &&
     kvkWhen(
@@ -225,7 +257,7 @@ export async function kvkDebriefView(
     ...thanks,
     thanks: thanks.thanks.map((p) => ({
       ...p,
-      might: mightOf(p.uid),
+      might: mightChange(event, p.uid),
       mud: mud?.members.get(p.uid) ?? null,
     })),
     when: when ?? null,

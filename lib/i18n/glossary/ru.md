@@ -143,5 +143,6 @@ The Officers' Desk and the members' board (`lib/private/dictionary*.ts`, the tra
 | Kept for             | Закреплена за         | `mapPlan.spot.member` — who a spot is kept for                               |
 | Free                 | Свободна              | `mapPlan.spots.free` — a spot kept for nobody                                |
 | Alliance link        | Ссылка альянса        | `alink.*`, `howto.link*` — a read-only link for members without Discord      |
+| Standby              | Резерв                | `calendar.role.standby`, `calendar.field.standby` — ready to step in for a caravan seat, not a role |
 
 Game names stay English as on the other desk languages: Sanctuary, KvK, AD Tech, Raid Shield, Elixir Scramble, Secret Operations, R1–R5, ST. Might, Kills and Members use the game's words above (Мощь, Убийства, Участники).

@@ -8,7 +8,7 @@ import { z } from "zod";
 import { requireWorkspace, type WorkspaceAccess } from "@/lib/private/access";
 import { createEntry, editEntry } from "@/lib/private/calendar";
 import { removeEntry } from "@/lib/private/calendar-delete";
-import { fieldChange, newEntry } from "@/lib/private/calendar-model";
+import { fieldChange, isPick, newEntry } from "@/lib/private/calendar-model";
 import { conflictSaid, conflictYours } from "@/lib/private/calendar-words";
 import { WORKSPACE_LANG_COOKIE } from "@/lib/private/cookies";
 import { withActionEvent } from "@/lib/private/desk-action";
@@ -93,13 +93,12 @@ export async function POST(
   });
 }
 
-/** D126: while Caravans is off, no caravan is added and no Coachman or second seat is picked. */
+/** D126: while Caravans is off, no caravan is added and no seat or standby is picked. */
 function caravansOff(input: z.infer<typeof body>, access: WorkspaceAccess): boolean {
   const caravan =
     input.action === "create"
       ? input.entry.kind === "caravan"
-      : input.action === "edit" &&
-        input.changes.some((c) => c.field === "coach" || c.field === "second");
+      : input.action === "edit" && input.changes.some((c) => isPick(c.field));
   return caravan && !featureOn(access, "caravans");
 }
 

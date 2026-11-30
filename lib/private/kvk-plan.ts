@@ -12,9 +12,7 @@ import type { Db } from "../db";
 import { findEntry } from "../repo/calendar";
 import { findKvkPlan, setPlanNotice, writeKvkPlan } from "../repo/kvk-plans";
 import { noticeInWorkspace } from "../repo/notices";
-import { lastSeenTimes } from "../repo/player-reads";
 import { latestSquadSightings } from "../repo/squads";
-import { endOfDayReads } from "../repo/workspace-rosters";
 import type { KvkRole } from "../schema";
 import { mainSquad } from "../squads";
 import type { WorkspaceAccess } from "./access";
@@ -29,8 +27,9 @@ import { kvkOpponent, type OpponentView } from "./kvk-opponent";
 import { NOTE_MAX, PEOPLE_MAX, planMessage, ROLE_MAX, ROLE_NAME_MAX } from "./kvk-plan-message";
 import { factsOf } from "./member-facts";
 import { saveNotice } from "./notices";
+import { presenceOf } from "./presence";
 import { placedOf, rosterOf } from "./roll-call";
-import { bandHours, presenceTimes, USUAL_DAYS, usualOf } from "./usual-hours";
+import { usualAt } from "./usual-hours";
 
 const id = z.number().int().positive();
 const MONDAY = z.string().refine((d) => isDay(d) && mondayOf(d) === d);
@@ -114,15 +113,6 @@ async function topSquads(db: Db, access: WorkspaceAccess): Promise<Map<number, n
   return top;
 }
 
-/** Each member's presence readings of the last USUAL_DAYS days (issue 873), own alliance only. */
-async function presenceOf(db: Db, access: WorkspaceAccess, now: Date) {
-  const [reads, seen] = await Promise.all([
-    endOfDayReads(db, access.unionId, USUAL_DAYS + 1),
-    lastSeenTimes(db, access.unionId, new Date(now.getTime() - USUAL_DAYS * 86_400_000)),
-  ]);
-  return presenceTimes(reads, seen);
-}
-
 /** The page's view, or null when the entry is not a KvK of this workspace in that week. */
 export async function kvkPlanView(
   db: Db,
@@ -171,12 +161,6 @@ export async function kvkPlanView(
     squadsOn,
     opponent,
   };
-}
-
-/** Whether server hour `hour` is in the usual hours these readings give; null with too few readings. */
-function usualAt(times: number[], hour: number, now: Date, zone: string): boolean | null {
-  const { band } = usualOf(times, now, zone);
-  return band && bandHours(band).includes(hour);
 }
 
 export type SaveResult =
