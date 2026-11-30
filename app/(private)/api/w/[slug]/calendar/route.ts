@@ -8,7 +8,13 @@ import { z } from "zod";
 import { requireWorkspace, type WorkspaceAccess } from "@/lib/private/access";
 import { createEntry, editEntry } from "@/lib/private/calendar";
 import { removeEntry } from "@/lib/private/calendar-delete";
-import { fieldChange, isPick, newEntry } from "@/lib/private/calendar-model";
+import {
+  editCounted,
+  fieldChange,
+  isPick,
+  newEntry,
+  type Field,
+} from "@/lib/private/calendar-model";
 import { conflictSaid, conflictYours } from "@/lib/private/calendar-words";
 import { WORKSPACE_LANG_COOKIE } from "@/lib/private/cookies";
 import { withActionEvent } from "@/lib/private/desk-action";
@@ -87,10 +93,21 @@ export async function POST(
       );
     }
     const result = await privately("calendar.edit", () => editEntry(db, access, input, now));
-    if (result.ok) return withActionEvent(ctx, access, "calendar", "edit", ok());
+    if (result.ok) return editDone(ctx, access, input.changes);
     if (result.code !== "stale") return privateError(STATUS[result.code], result.code);
     return stale(result.conflicts, request, now);
   });
+}
+
+/** An edit that went through, counted (issue 1064): a caravan's picks are `caravan` / `save`. */
+function editDone(
+  ctx: Parameters<typeof withActionEvent>[0],
+  access: WorkspaceAccess,
+  changes: { field: Field }[],
+): Response {
+  const counted = editCounted(changes.map((c) => c.field));
+  if (counted.feature === "calendar") return withActionEvent(ctx, access, "calendar", "edit", ok());
+  return withActionEvent(ctx, access, "caravan", "save", ok(), { standby: counted.standby });
 }
 
 /** D126: while Caravans is off, no caravan is added and no seat or standby is picked. */

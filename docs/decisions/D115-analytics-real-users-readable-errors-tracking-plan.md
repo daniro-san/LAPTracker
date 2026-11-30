@@ -181,3 +181,9 @@ This replaces the 2026-11-18 review line that the bar says "no tracking cookie i
 - **Maps.** With or without the key, every `*.map` and `*.map.<pid>.posthog-delete` under both directories is deleted.
 - **The proof.** Last, the step reads every script again. Each must be exactly what Next built, or the checked change. No map may be left. Otherwise the build fails ("do not deploy it").
 - **Cost** (a real-size build, 2026-11-29): see docs/handoff/fix-sourcemap-restore.md.
+
+**Amendment 2026-11-30 (owner, issue 1064): the desk language, GeoIP off, and returning public visitors only with consent.** This changes "Person properties are `tier` … and `workspace` (the slug), nothing else" above.
+
+- **Desk language.** Desk and board people also carry `language` (the closed `DeskLanguage` list: `en`, `pt-BR`, `fr`, `ru`) as a person property and, with `workspace` and `alliance`, as a super property on every event of the page load. Off `/w/<slug>`, `before_send` removes it as it removes the other two.
+- **GeoIP off.** The orchestrator turned off PostHog's GeoIP transformation in project 741657 on 2026-11-30 at 20:03 UTC (owner). New events carry no city, postcode or latitude/longitude. Profiles made before then keep their old `$geoip_*` and `$initial_geoip_*` values until they expire.
+- **Returning public visitors.** Counted only for visitors who said "Allow": they keep PostHog's id across days. Visitors without consent stay cookieless (one daily hash) and are never counted as returning. No code changes for this; the tracking plan says how the insight is built.

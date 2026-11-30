@@ -16,29 +16,31 @@ describe("analyticsPersonId (D115)", () => {
     expect(id).not.toContain("42");
   });
 
-  it("carries only the id, the tier, the slug and the alliance's tag, and is off without production analytics", () => {
+  it("carries only the id, the tier, the slug, the alliance's tag and the desk language, and is off without production analytics", () => {
     const person = analyticsPerson(ON, {
       userId: 42,
       tier: "member",
       slug: "ogs",
       alliance: { tag: "OGs" },
+      language: "pt-BR",
     });
     expect(person).toEqual({
       id: analyticsPersonId(42, SECRET),
       tier: "member",
       workspace: "ogs",
       alliance: "OGs",
+      language: "pt-BR",
     });
     expect(
       analyticsPerson(
         { ...ON, VERCEL_ENV: "preview" },
-        { userId: 42, tier: "officer", slug: "ogs", alliance: { tag: "OGs" } },
+        { userId: 42, tier: "officer", slug: "ogs", alliance: { tag: "OGs" }, language: "en" },
       ),
     ).toBeNull();
     expect(
       analyticsPerson(
         { CRON_SECRET: SECRET, VERCEL_ENV: "production" },
-        { userId: 42, tier: "officer", slug: "ogs", alliance: { tag: "OGs" } },
+        { userId: 42, tier: "officer", slug: "ogs", alliance: { tag: "OGs" }, language: "en" },
       ),
     ).toBeNull();
   });

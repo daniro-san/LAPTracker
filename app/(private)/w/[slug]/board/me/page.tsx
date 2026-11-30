@@ -33,7 +33,7 @@ import {
 import { SLUG } from "@/lib/private/sign-in";
 import { fill } from "@/lib/words";
 
-import { boardFrame } from "../../../../_ui/BoardAccount";
+import { boardFrame, BoardPerson } from "../../../../_ui/BoardAccount";
 import { LINK } from "../../../../_ui/BoardSections";
 import { calendarWords } from "../../../../_ui/calendar-data";
 import { editorWords } from "../../../../_ui/facts-form";
@@ -237,6 +237,8 @@ export default async function MePage({ params }: { params: Promise<{ slug: strin
   }
   return (
     <Frame {...boardFrame(board, language, t)} wide>
+      {/* Issue 1064: this page's events (the self-report's) carry the alliance as the board's do. */}
+      <BoardPerson env={env} access={board} language={language} />
       <p>
         <a href={`/w/${slug}/board`} className={LINK}>
           ← {t["me.back"]}

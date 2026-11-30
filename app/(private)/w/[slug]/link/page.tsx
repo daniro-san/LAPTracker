@@ -5,11 +5,13 @@
 // member's own page, the thanks card or Start here. A wrong, replaced or turned-off link, or one at the IP's
 // limit, is the standard not-found page. The secret is in the query string, which analytics drops
 // (lib/analytics/sanitise.ts); the page sends no Referer and is noindex (here and next.config.ts), and
-// proxy.ts keeps every /w page out of any shared cache.
+// proxy.ts keeps every /w page out of any shared cache. An open counts as the server's
+// `alliance_link_opened` (issue 1064): the workspace and its alliance's tag only, never the secret or the IP.
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 
+import { captureServer, eventWorkspace, sendLater } from "@/lib/analytics/server";
 import { clientIp } from "@/lib/auth";
 import { getEnv } from "@/lib/env";
 import { withPageDb } from "@/lib/page";
@@ -45,6 +47,10 @@ export default async function LinkPage(props: {
   });
   if (!page) notFound();
   const { view, alliance } = page;
+  const where = eventWorkspace({ slug, alliance });
+  sendLater(() =>
+    captureServer(getEnv(), fetch, [{ event: "alliance_link_opened", properties: {}, where }]),
+  );
   const subtitle = alliance?.tag ?? alliance?.name;
   const { language, t } = await workspaceWords(slug);
   const linked = new Set(view.entries.flatMap((e) => (e.noticeId === null ? [] : [e.noticeId])));

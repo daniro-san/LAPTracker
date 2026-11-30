@@ -147,12 +147,12 @@ describe("desk and /admin page loads (D115)", () => {
     vi.unstubAllEnvs();
   });
 
-  it("drop the workspace and alliance on a page outside the workspace; a public load is never touched (issue 452)", async () => {
+  it("drop the workspace, alliance and desk language on a page outside the workspace; a public load is never touched (issues 452, 1064)", async () => {
     const desk = await start("/w/ogs/members", null);
     desk.m.followPath(desk.ph, "/w/ogs/members");
     expect(sdk.unregister).not.toHaveBeenCalled();
     desk.m.followPath(desk.ph, "/players");
-    expect(sdk.unregister.mock.calls).toEqual([["workspace"], ["alliance"]]);
+    expect(sdk.unregister.mock.calls).toEqual([["workspace"], ["alliance"], ["language"]]);
     const cookieless = await start("/players", null);
     cookieless.m.followPath(cookieless.ph, "/players");
     expect(sdk.unregister).not.toHaveBeenCalled();
