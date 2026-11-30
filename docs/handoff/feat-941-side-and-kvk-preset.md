@@ -4,7 +4,7 @@
 
 **Task 1, issue #941: side and fought-on server.**
 
-- Migration `drizzle/0098_event_side.sql` adds `events.side` (`attack`/`defence`, check constraint) and `events.fought_on_server` (1–9999, check constraint). Both are nullable and blank by default. The migration sets no values.
+- Migration `drizzle/0099_event_side.sql` (renumbered from 0098 after #1021 took 0098) adds `events.side` (`attack`/`defence`, check constraint) and `events.fought_on_server` (1–9999, check constraint). Both are nullable and blank by default. The migration sets no values.
 - `lib/repo/events.ts`: `foughtEvents(db, upTo, limit)` reads the scheduled events up to a time, newest first, with both fields. `setFought(db, id, fought)` writes them.
 - `POST /api/admin/event-fought` (`app/api/admin/event-fought/route.ts`) takes `{event_id, side, server}` and needs the PIN. It accepts only scheduled events, never a manual round or a rehearsal. It refuses:
   - a side on an Origin of Chaos: 409 `no_side`;
