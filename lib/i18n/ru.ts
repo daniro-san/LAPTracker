@@ -476,6 +476,7 @@ export const ru = {
     throughShow: "Показать",
     throughStill: "без изменений",
     throughMissing: "чтения нет",
+    throughKillsSince: "с {time}",
     throughTime: "Серв. время",
     throughBiggest: "Крупнейшее изменение: Убийства {kills} и Мощь {might} между {from} и {to}.",
     throughStale: "Устарели: данные игры были старше 20 минут.",
@@ -602,6 +603,7 @@ export const ru = {
     endUnknown: "Конец неизвестен",
     latestUnknown: "Последнее неизвестно",
     countedAsZero: "учтено как 0",
+    notNewer: "время данных второго чтения не позже первого",
   },
   leadership: {
     title: "Руководство",

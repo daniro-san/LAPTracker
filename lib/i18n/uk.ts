@@ -474,6 +474,7 @@ export const uk = {
     throughShow: "Показати",
     throughStill: "без змін",
     throughMissing: "знімка немає",
+    throughKillsSince: "з {time}",
     throughTime: "Час (сер.)",
     throughBiggest: "Найбільша зміна: Kills {kills} і Might {might} між {from} і {to}.",
     throughStale: "Застарілі: дані гри були старші за 20 хвилин.",
@@ -600,6 +601,7 @@ export const uk = {
     endUnknown: "Кінець невідомий",
     latestUnknown: "Останній знімок невідомий",
     countedAsZero: "враховано як 0",
+    notNewer: "час даних другого знімка не пізніший",
   },
   leadership: {
     title: "Керівництво",

@@ -485,6 +485,7 @@ export const idID = {
     throughShow: "Tampilkan",
     throughStill: "tidak ada perubahan",
     throughMissing: "tidak dibaca",
+    throughKillsSince: "sejak {time}",
     throughTime: "Waktu (WS)",
     throughBiggest: "Perubahan terbesar: Kills {kills} dan Might {might} antara {from} dan {to}.",
     throughStale: "Usang: data game sudah lebih dari 20 menit.",
@@ -611,6 +612,7 @@ export const idID = {
     endUnknown: "Akhir tidak diketahui",
     latestUnknown: "Terbaru tidak diketahui",
     countedAsZero: "dihitung sebagai 0",
+    notNewer: "waktu data kedua tidak lebih baru",
   },
   leadership: {
     title: "Pimpinan",

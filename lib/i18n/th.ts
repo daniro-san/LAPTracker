@@ -458,6 +458,7 @@ export const th = {
     throughShow: "แสดง",
     throughStill: "ไม่เปลี่ยนแปลง",
     throughMissing: "ไม่มีการอ่าน",
+    throughKillsSince: "ตั้งแต่ {time}",
     throughTime: "เวลาเซิร์ฟ",
     throughBiggest: "การเปลี่ยนแปลงมากที่สุด: Kills {kills} และ Might {might} ระหว่าง {from} และ {to}",
     throughStale: "เก่า: ข้อมูลของเกมมีอายุเกิน 20 นาที",
@@ -582,6 +583,7 @@ export const th = {
     endUnknown: "ไม่ทราบตอนสิ้นสุด",
     latestUnknown: "ไม่ทราบการอ่านล่าสุด",
     countedAsZero: "นับเป็น 0",
+    notNewer: "เวลาข้อมูลครั้งที่สองไม่ได้ใหม่กว่า",
   },
   leadership: {
     title: "ผู้นำ",

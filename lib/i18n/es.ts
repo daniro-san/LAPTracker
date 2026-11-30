@@ -482,6 +482,7 @@ export const es = {
     throughShow: "Mostrar",
     throughStill: "sin cambio",
     throughMissing: "sin lectura",
+    throughKillsSince: "desde {time}",
     throughTime: "Hora (HS)",
     throughBiggest: "Mayor cambio: Kills {kills} y Might {might} entre {from} y {to}.",
     throughStale: "Desactualizado: los datos del juego tenían más de 20 minutos.",
@@ -608,6 +609,7 @@ export const es = {
     endUnknown: "Fin desconocido",
     latestUnknown: "Lectura desconocida",
     countedAsZero: "contado como 0",
+    notNewer: "la segunda hora de datos no es posterior",
   },
   leadership: {
     title: "Liderazgo",

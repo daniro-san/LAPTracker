@@ -488,6 +488,7 @@ export const fr = {
     throughShow: "Afficher",
     throughStill: "aucun changement",
     throughMissing: "aucun relevé",
+    throughKillsSince: "depuis {time}",
     throughTime: "Heure srv.",
     throughBiggest: "Plus forte évolution : Kills {kills} et Might {might} entre {from} et {to}.",
     throughStale: "Périmé : les données du jeu dataient de plus de 20 minutes.",
@@ -614,6 +615,7 @@ export const fr = {
     endUnknown: "Fin inconnue",
     latestUnknown: "Relevé inconnu",
     countedAsZero: "compté comme 0",
+    notNewer: "données du second relevé pas plus récentes",
   },
   leadership: {
     title: "Direction",

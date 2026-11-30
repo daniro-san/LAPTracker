@@ -441,6 +441,7 @@ export const zhCN = {
     throughShow: "显示",
     throughStill: "无变化",
     throughMissing: "未读取",
+    throughKillsSince: "自 {time}",
     throughTime: "时间（ST）",
     throughBiggest: "最大变化：Kills {kills}，Might {might}，从 {from} 到 {to}。",
     throughStale: "过期：游戏数据已超过 20 分钟。",
@@ -564,6 +565,7 @@ export const zhCN = {
     endUnknown: "结束未知",
     latestUnknown: "最近读取未知",
     countedAsZero: "按 0 计算",
+    notNewer: "第二次数据时间未晚于第一次",
   },
   leadership: {
     title: "领导层",
