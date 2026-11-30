@@ -69,6 +69,7 @@ Part of #1029. Built on 2026-11-30 from `origin/dev` at 24be817b (A2, #1042).
 - **No members' last known places under the plan.** That would be a new read of x/y from daily rosters, so it needs its own privacy review.
 - **The plan's type is set when it is made.** The editor shows it but cannot change it.
 - **The castle is not labelled in the PNG,** and the planner's plot has no castle arrow when the castle is off view (A2 has one).
+- **Spots stay 3 × 3** (coordinator, 2026-11-30): a plan places members' territories, which are 3 × 3. The owner's 13 × 13 is the size of the alliance cities (the 86 siege cities), a separate read-only layer later. Recorded in D176.
 - **Members are kept through a native `select`,** not a searchable sheet like the KvK plan's.
 
 ## Verified
@@ -95,17 +96,17 @@ Part of #1029. Built on 2026-11-30 from `origin/dev` at 24be817b (A2, #1042).
 ## Open issues
 - **Keyboard only:** without a pointer, the first spot cannot be placed (later spots can, with "Add a spot next to it"). An "Add a spot at X, Y" form would close this.
 - **A2 overlap:** if `feat/928-a2-finish` changes `useView`, `Ground`, `fitOf` or the plot class, this PR rebases onto it. The edits here are exports only.
-- **City size:** the owner said on 2026-11-30 that cities are 13 × 13. The planner places sanctuaries at `PLACE_TILES` (3), as #1049 keeps it. If the plan should place cities instead, the footprint, the overlap rule and "next to it" change together through one constant in `config/kvk-map.ts`.
 
 ## Next
 - Members see plans read-only on the board, with their own spot highlighted (#1029 build order step 2).
 - Members' last known places as a layer under the plan (privacy review first).
+- The alliance cities (86 siege cities, 13 × 13) as a separate read-only layer.
 - Region and buff overlays, once the tiles each region covers are marked from the game.
 - The castle arrow on the planner's plot, a castle label in the PNG, and a searchable member picker.
 - The public war-room sketch planner (later, its own design pass).
 
 Docs corrected under "Docs stay true": `docs/ARCHITECTURE.md` (Map plans row), `docs/analytics/tracking-plan.md` (`map_plan` row and changelog), `docs/decisions/README.md` (D176).
 
-What was missing from the task prompt? Whether a plan places sanctuaries (3 × 3) or cities (13 × 13), and where the planner sits in the desk's navigation once the flag is on.
+What was missing from the task prompt? That a plan places members' 3 × 3 territories, not the 13 × 13 alliance cities (answered by the coordinator during the work), and where the planner sits in the desk's navigation once the flag is on.
 
 PR: (added by the orchestrator)
