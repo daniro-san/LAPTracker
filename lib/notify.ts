@@ -16,6 +16,8 @@ import {
 } from "./discord-format";
 import { sendOrEdit as send } from "./discord-send";
 import type { Env } from "./env";
+import type { KillsResult } from "./kills";
+import { placeText, topAllianceGains } from "./kills-shown";
 import type { TurnoutLists } from "./queries";
 import type { WindowGaps } from "./queries/window-gaps";
 import type { Verdict } from "./rehearsal";
@@ -160,6 +162,8 @@ export interface PublicContext {
   gaps?: WindowGaps | undefined;
   /** The event has several windows: the message says what its turnout and gains count (D15). */
   several?: boolean | undefined;
+  /** D173's kills gained from Start to End (`D173_FIGURES_ON`); undefined keeps today's kills gains. */
+  gains?: KillsResult | null | undefined;
 }
 
 const MOVERS = 3;
@@ -167,13 +171,22 @@ export const usable = (a: PublicAlliance) => a.isFresh && !a.failed;
 
 /**
  * The top gains of one metric, ranked by compute.topMovers (D53): an alliance with a stale, failed or
- * missing side is out. The message's lines and the event picture both read this one ranking.
+ * missing side is out. The message's lines and the event picture both read this one ranking. Kills with
+ * `gains` (D173): the alliances' known kills gained, by place (`topAllianceGains`), with no percent.
  */
 export function topGains<A extends PublicAlliance>(
   alliances: readonly A[],
   before: readonly PublicAlliance[],
   metric: "power" | "kills",
-) {
+  gains?: KillsResult | null,
+): { row: { a: A }; rank: number; place?: string; delta: number; base: number | null }[] {
+  if (metric === "kills" && gains !== undefined) {
+    const own = new Map(alliances.map((a) => [a.unionId, { a }]));
+    return topAllianceGains(gains, MOVERS, (id) => own.get(id)).map((g) => ({
+      ...g,
+      place: placeText(g.place),
+    }));
+  }
   const was = new Map(before.map((a) => [a.unionId, a]));
   const side = (a: PublicAlliance) => ({ ...a, isFresh: usable(a) });
   const rows = alliances.map((a) => {
@@ -185,7 +198,8 @@ export function topGains<A extends PublicAlliance>(
 
 /** The top gains of one metric: `[OGs] OldGrandmas ▲ +85.8M (+2.0%)`. */
 function movers(ctx: PublicContext, metric: "power" | "kills"): string[] {
-  return topGains(ctx.alliances ?? [], ctx.before ?? [], metric).map(({ row, delta, base }) => {
+  const gains = topGains(ctx.alliances ?? [], ctx.before ?? [], metric, ctx.gains);
+  return gains.map(({ row, delta, base }) => {
     const pct = base ? ` (${sign(delta)}${percentFormat.format(delta / base)})` : "";
     return `${allianceLabel(row.a)} ▲ ${signedCompact(delta)}${pct}`;
   });
