@@ -64,4 +64,4 @@ Part of #1005. Built on #1017 (phase 1). Date: 2026-11-30.
 
 What was missing from the task prompt? That dev's D173 switch (#945) keeps `lib/kills.ts` figures off every page until the production check passes, and whether these counts should wait for it.
 
-PR: (added by the orchestrator)
+https://github.com/daniro-san/LAPTracker/pull/1020
