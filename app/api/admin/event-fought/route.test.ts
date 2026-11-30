@@ -51,7 +51,7 @@ beforeEach(async () => {
       row("2026-11-30T14:00:00Z", true),
     ])
     .returning({ id: events.id });
-  [ids.kvk, ids.ooc, ids.manual] = rows.map((r) => r.id);
+  [ids.kvk, ids.ooc, ids.manual] = rows.map((r) => r.id) as [number, number, number];
 });
 
 const stored = async (id: number) =>
