@@ -5,7 +5,8 @@
 // free one outlined; the selected one has A2's corners; a spot shows its number once it is big enough. Fit,
 // + and − are A2's; "Add spots" is a toggle. A tap selects the spot under it, or with "Add spots" on places
 // one on the tapped tile. One finger and a plain wheel scroll the page; two fingers, a mouse drag and Ctrl or
-// ⌘ with the wheel move the map. A spot picked in the list that is off the plot comes into view. The plot is
+// ⌘ with the wheel move the map; Expand (MapExpand.tsx) gives it the whole window, where one finger moves it
+// too. A spot picked in the list that is off the plot comes into view. The plot is
 // aria-hidden: the spots list under it says the same, as text.
 import { useEffect, useEffectEvent, type MouseEvent } from "react";
 
@@ -28,6 +29,7 @@ import { Chosen, CastleGround, GridGround } from "./KvkMapArt";
 import { BUTTON_LOOK } from "./KvkMapControls";
 import { PLOT, useView } from "./KvkMapTrueScale";
 import { hitAt, tileAt, type Spot } from "./map-plan-edit";
+import { ExpandButton } from "./MapExpand";
 
 const BUTTON = `${BUTTON_LOOK} px-2`;
 /** A spot's number shows once its footprint is this many pixels across. */
@@ -104,15 +106,18 @@ export function MapPlanMap(props: {
           {words.add}
         </button>
       </div>
-      <div
-        ref={plot}
-        aria-hidden="true"
-        data-plan-plot=""
-        data-adding={props.adding ? "" : undefined}
-        className={`${PLOT} mt-1 ${props.adding ? "cursor-crosshair" : ""}`}
-        onClick={tap}
-      >
-        {view && <Spots {...props} view={view} />}
+      <div className="relative mt-1">
+        <div
+          ref={plot}
+          aria-hidden="true"
+          data-plan-plot=""
+          data-adding={props.adding ? "" : undefined}
+          className={`${PLOT} ${props.adding ? "cursor-crosshair" : ""}`}
+          onClick={tap}
+        >
+          {view && <Spots {...props} view={view} />}
+        </div>
+        <ExpandButton />
       </div>
       <p className="mt-1 text-body-sm text-ink/80 tabular-nums">
         {view && fill(words.axes, edgesIn(view.cam, view.size))}

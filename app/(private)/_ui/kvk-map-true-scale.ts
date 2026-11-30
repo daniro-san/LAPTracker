@@ -229,10 +229,11 @@ export function castleTicks(cam: Camera, size: Size, castle: { x: number; y: num
 
 /** Which events d3-zoom takes: a mouse or pen drag with the main button, the wheel only with Ctrl or ⌘ (a
  * trackpad's pinch sends Ctrl), and two fingers. One finger and a plain wheel stay the page's, so scrolling
- * the page never gets stuck on the map. */
-export function gestureOf(e: Event): boolean {
+ * the page never gets stuck on the map; in the expanded layer (MapExpand.tsx), where there is no page to
+ * scroll, one finger moves the map too. */
+export function gestureOf(e: Event, expanded = false): boolean {
   if (e.type === "wheel") return (e as WheelEvent).ctrlKey || (e as WheelEvent).metaKey;
-  if (e.type.startsWith("touch")) return (e as TouchEvent).touches.length >= 2;
+  if (e.type.startsWith("touch")) return (e as TouchEvent).touches.length >= (expanded ? 1 : 2);
   const m = e as MouseEvent;
   return m.button === 0 && !m.ctrlKey;
 }

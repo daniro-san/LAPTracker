@@ -28,6 +28,7 @@ import {
   type Shield,
 } from "./kvk-map-view";
 import { MemberTimeline } from "./KvkMapTimeline";
+import type { ExpandWords } from "./MapExpand";
 
 export const BUTTON_LOOK =
   "tint-button inline-flex min-h-11 min-w-11 items-center justify-center text-body-sm font-semibold disabled:opacity-40";
@@ -89,6 +90,8 @@ export interface SceneWords {
     string
   >;
   sheet: SheetWords;
+  /** The true-scale plot's Expand (MapExpand.tsx). */
+  expand: ExpandWords;
 }
 
 /** Whether the view is Fit's, and what + and − can still do. */

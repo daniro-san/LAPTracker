@@ -2163,6 +2163,9 @@ export const ru: WorkspaceDictionary = {
   "insights.map.fit": "Вписать",
   "insights.map.zoomIn": "Приблизить",
   "insights.map.zoomOut": "Отдалить",
+  "insights.map.expand": "Развернуть",
+  "insights.map.expand.hint":
+    "Полный экран: один палец или перетаскивание мышью двигает карту. Два пальца или Ctrl или ⌘ с колесом мыши меняют масштаб.",
   "insights.map.find": "Найти",
   "insights.map.findLabel": "Найти участника по имени",
   "insights.map.findNone": "В чтениях этого KvK такого участника нет.",
