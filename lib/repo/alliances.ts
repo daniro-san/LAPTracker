@@ -205,3 +205,24 @@ export async function knownAlliances(
 export async function isKnownAlliance(db: Db, unionId: number): Promise<boolean> {
   return (await allianceLabels(db, [unionId])).size > 0;
 }
+
+/**
+ * The alliance's might from its newest ranks-board row or usable daily roster (D60), whichever was read
+ * later, with that read's time; null with neither. The desk's Opponent line (issue 1030).
+ */
+export async function newestMight(
+  db: Db,
+  unionId: number,
+): Promise<{ power: number; at: Date } | null> {
+  const result = await db.execute<{ power: string; at: string | Date }>(sql`
+    select power::text, at from (
+      select power, pulled_at as at from alliance_board
+      where union_id = ${unionId} and power is not null
+      union all
+      select total_power, source_updated_at from daily_rosters
+      where union_id = ${unionId} and is_fresh and error is null and member_count > 0
+        and total_power is not null and source_updated_at is not null
+    ) s order by at desc limit 1`);
+  const row = result.rows[0];
+  return row ? { power: Number(row.power), at: new Date(row.at) } : null;
+}

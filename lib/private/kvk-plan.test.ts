@@ -1,6 +1,8 @@
 // A KvK plan (issue 790, D161) against a real Postgres (PGlite): an officer's saved plan comes back, a save
 // over an old version is refused, the picker offers the members not away that day, and "Make the message"
-// makes a notice draft that names people by public name only. Names are invented.
+// makes a notice draft that names people by public name only. Issue 1032: the picker's top squad and usual
+// hours lines, own alliance only, in name order; neither, nor the Opponent line, leaves the desk. Names are
+// invented.
 import { randomUUID } from "node:crypto";
 
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -9,7 +11,9 @@ import type { Db } from "../db";
 import { openTestDb, truncateAll } from "../db.test-helpers";
 import { findWorkspaceBySlug, recordSignIn, saveWorkspace } from "../repo/workspaces";
 import { dailyReads, dailyRosters } from "../schema";
+import { kvkOpponents } from "../schema-kvk";
 import { notices } from "../schema-notices";
+import { memberSquads, playerReads } from "../schema-squads";
 import { requireWorkspace } from "./access";
 import { createEntry } from "./calendar";
 import { calendarDates } from "./calendar-words";
@@ -95,10 +99,10 @@ const message = async () => {
 describe("a KvK plan (issue 790)", () => {
   it("comes back as the officer saved it, and a save over an old version is refused", async () => {
     const ana = await officer();
-    expect((await kvkPlanView(db, ana, entry, WEEK, ZONE))?.roles).toBeNull();
+    expect((await kvkPlanView(db, ana, entry, WEEK, ZONE, NOW))?.roles).toBeNull();
     const roles = [{ name: "Rally lead", uids: [102, 103] }];
     expect(await save(0, roles, "Meet at the castle")).toEqual({ ok: true, rev: 1 });
-    const view = await kvkPlanView(db, ana, entry, WEEK, ZONE);
+    const view = await kvkPlanView(db, ana, entry, WEEK, ZONE, NOW);
     expect([view?.roles, view?.note, view?.rev]).toEqual([roles, "Meet at the castle", 1]);
     expect(await save(0, [])).toEqual({ ok: false, code: "stale" });
     expect(await save(1, [{ name: "Scout", uids: [999] }])).toEqual({ ok: false, code: "invalid" });
@@ -114,7 +118,7 @@ describe("a KvK plan (issue 790)", () => {
       [{ field: "away", version: 0, value: away, source: "officer" }],
       NOW,
     );
-    const view = await kvkPlanView(db, ana, entry, WEEK, ZONE);
+    const view = await kvkPlanView(db, ana, entry, WEEK, ZONE, NOW);
     expect(view?.members.filter((m) => !m.away).map((m) => m.name)).toEqual([
       "Bramble Fox",
       "Quillon Ash",
@@ -195,8 +199,69 @@ describe("a KvK plan (issue 790)", () => {
       memberPower: [1000, 1000],
       memberKills: [0, 0],
     });
-    const view = await kvkPlanView(db, await officer(), entry, WEEK, ZONE);
+    const view = await kvkPlanView(db, await officer(), entry, WEEK, ZONE, NOW);
     expect(view?.roles).toEqual([{ name: "Rally lead", uids: [101] }]);
     expect((await message())?.fields.en.value.split("\n")[1]).toBe("Rally lead: Wren Hollow");
+  });
+});
+
+const OTHER = 67110000;
+const squad = (unionId: number, uid: number, n: number, power: number, readAt: string) =>
+  db
+    .insert(memberSquads)
+    .values({ unionId, uid, squad: n, power, heroes: [], readAt: new Date(readAt) });
+/** `n` presence readings on consecutive days from 2026-11-10 at `utc` (ST is UTC−2). */
+const seen = (unionId: number, uid: number, n: number, utc: string) =>
+  db.insert(playerReads).values(
+    Array.from({ length: n }, (_, i) => {
+      const at = new Date(`2026-11-${String(10 + i).padStart(2, "0")}T${utc}Z`);
+      return { unionId, uid, readAt: at, lastSeenAt: at };
+    }),
+  );
+
+describe("the KvK plan's picker lines (issue 1032)", () => {
+  beforeEach(async () => {
+    // Wren Hollow: squad 1 fell from 70M to 50M at the newest read, squad 2 is 55M.
+    await squad(OGS, 101, 1, 70_000_000, "2026-11-20T10:00:00Z");
+    await squad(OGS, 101, 1, 50_000_000, "2026-11-23T10:00:00Z");
+    await squad(OGS, 101, 2, 55_000_000, "2026-11-23T10:00:00Z");
+    // Another alliance's rows for Bramble Fox's uid are never ours.
+    await squad(OTHER, 102, 1, 99_000_000, "2026-11-23T10:00:00Z");
+    await seen(OGS, 101, 8, "14:10:00"); // 12:10 ST
+    await seen(OGS, 102, 8, "22:00:00"); // 20:00 ST
+    await seen(OGS, 103, 3, "14:10:00");
+    await seen(OTHER, 103, 10, "14:10:00");
+  });
+
+  it("shows each member's top squad from the newest read and whether 12:00 ST is in their usual hours, in name order", async () => {
+    const view = await kvkPlanView(db, await officer(), entry, WEEK, ZONE, NOW);
+    expect(view?.members.map(({ name, squad, usual }) => ({ name, squad, usual }))).toEqual([
+      { name: "Bramble Fox", squad: null, usual: false },
+      { name: "Quillon Ash", squad: null, usual: null },
+      { name: "Wren Hollow", squad: 55_000_000, usual: true },
+    ]);
+    expect(view?.squadsOn).toBe(true);
+  });
+
+  it("puts no squad, usual hours or opponent in the message that leaves the desk", async () => {
+    await db.insert(kvkOpponents).values({
+      eventAt: new Date("2026-11-28T14:00:00Z"),
+      server: 4321,
+      tags: [],
+    });
+    await db.insert(kvkOpponents).values({
+      eventAt: new Date("2026-11-21T14:00:00Z"),
+      server: 4321,
+      tags: [],
+      result: "won",
+    });
+    const view = await kvkPlanView(db, await officer(), entry, WEEK, ZONE, NOW);
+    expect(view?.opponent?.server).toBe(4321);
+    await save(0, [{ name: "Rally lead", uids: [101, 102, 103] }]);
+    const sent = JSON.stringify((await message())?.fields);
+    for (const leak of ["55", "50000000", "4321", "won", "usual", "squad", "Battle"]) {
+      expect(sent).not.toContain(leak);
+    }
+    expect(sent).toContain("Wren Hollow");
   });
 });

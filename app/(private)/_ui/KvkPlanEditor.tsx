@@ -8,6 +8,7 @@
 // Roles are jobs, never a ranking (D75): no numbers, people in name order. Issue 831: under a role's people,
 // the members who said "I'm in" from their own page, "(asked)", each with Confirm (into the role, saved at
 // once) and Decline; off while the plan has unsaved changes, so an answer never drops an officer's edits.
+// Issue 1032: under each name in the sheet, the lines the page wrote (top squad, usual hours), in name order.
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -24,7 +25,8 @@ import { Asks, type Ask, type Reply } from "./KvkPlanAsks";
 import { newRequestId } from "./request-id";
 import { RefusalLine, SIGNED_OUT } from "./SignedOut";
 
-type Member = { uid: number; name: string; away: boolean };
+/** `lines`: issue 1032's words under the name in the sheet. */
+type Member = { uid: number; name: string; away: boolean; lines: string[] };
 type Role = { key: number; name: string; uids: number[] };
 type State = "idle" | "saving" | "saved" | "making" | "answering";
 
@@ -151,8 +153,15 @@ function PeopleSheet(props: {
                 onClick={() => props.onAdd(m.uid)}
                 className="flex min-h-11 w-full items-center justify-between gap-3 py-2 text-left disabled:opacity-60"
               >
-                <span translate="no" className="min-w-0 truncate font-semibold">
-                  {m.name}
+                <span className="min-w-0">
+                  <span translate="no" className="block truncate font-semibold">
+                    {m.name}
+                  </span>
+                  {m.lines.map((line) => (
+                    <span key={line} className="block text-body-sm">
+                      {line}
+                    </span>
+                  ))}
                 </span>
                 <span className="shrink-0 text-body-sm text-plum">
                   {added ? words["kvkPlan.pick.added"] : words["kvkPlan.pick.add"]}

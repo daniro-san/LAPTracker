@@ -1,20 +1,49 @@
 // /w/[slug]/calendar/kvk?entry=&week= (issue 790, D161): a KvK entry's plan, from its Calendar entry's week.
 // Roles with their people, a note, then "Make the message", which makes a notice draft the notice flow
 // translates, copies and posts. Officers only (requireWorkspace, D71); under the Notices switch (D126).
+// Issue 1030: the Opponent card first. Issue 1032: each name in the picker carries its top squad and usual
+// hours lines; "not known" when there is no reading, never 0 (D75).
 import { notFound } from "next/navigation";
 
+import { getEnv } from "@/lib/env";
+import { hhmm } from "@/lib/private/calendar-time";
 import { calendarDates, stOf, titleOf } from "@/lib/private/calendar-words";
+import type { WorkspaceDictionary, WorkspaceLanguage } from "@/lib/private/dictionary";
 import { kvkPlanEn, type KvkPlanWords } from "@/lib/private/dictionary.kvk-plan";
-import { kvkPlanView } from "@/lib/private/kvk-plan";
+import { compact } from "@/lib/private/insights-format";
+import { kvkPlanView, type KvkPlanView } from "@/lib/private/kvk-plan";
 import { DEFAULT_ROLES } from "@/lib/private/kvk-plan-message";
+import { fill } from "@/lib/words";
 
 import { SignedInFrame } from "../../../../_ui/Frame";
+import { KvkOpponent } from "../../../../_ui/KvkOpponent";
 import { KvkPlanEditor } from "../../../../_ui/KvkPlanEditor";
 import { occasionOf, openRollCall } from "../../../../_ui/roll-call-page";
 import { sheetWords } from "../../../../_ui/sheet-words";
 
 const LINK =
   "inline-flex min-h-11 items-center font-semibold text-plum underline underline-offset-4";
+
+/** Issue 1032: the lines under a member's name in the picker. */
+function pickLines(
+  m: KvkPlanView["members"][number],
+  view: Pick<KvkPlanView, "squadsOn" | "placed">,
+  t: WorkspaceDictionary,
+  language: WorkspaceLanguage,
+): string[] {
+  const time = hhmm(Math.floor((view.placed.minute ?? 0) / 60) * 60);
+  const usual =
+    m.usual === null
+      ? "kvkPlan.pick.usualUnknown"
+      : m.usual
+        ? "kvkPlan.pick.usualYes"
+        : "kvkPlan.pick.usualNo";
+  const squad =
+    m.squad === null
+      ? t["kvkPlan.pick.squadUnknown"]
+      : fill(t["kvkPlan.pick.squad"], { power: compact(m.squad, language) });
+  return [...(view.squadsOn ? [squad] : []), fill(t[usual], { time })];
+}
 
 export default async function KvkPlanPage({
   params,
@@ -29,7 +58,7 @@ export default async function KvkPlanPage({
     params,
     `calendar/kvk?entry=${occasion.entry}&week=${occasion.week}`,
     (db, access, _today, _language, zone) =>
-      kvkPlanView(db, access, occasion.entry, occasion.week, zone),
+      kvkPlanView(db, access, occasion.entry, occasion.week, zone, new Date()),
     "notices",
   );
   if (!page.data) notFound();
@@ -55,6 +84,7 @@ export default async function KvkPlanPage({
         ].join(" · ")}
       </p>
       <p className="mt-2 text-body-sm">{t["kvkPlan.intro"]}</p>
+      <KvkOpponent view={view.opponent} t={t} language={language} serverZone={getEnv().SERVER_TZ} />
       {/* A Confirm (issue 831) saves a new rev: the editor starts again from the saved plan. */}
       <KvkPlanEditor
         key={view.rev}
@@ -65,7 +95,12 @@ export default async function KvkPlanPage({
         suggested={view.roles === null}
         note={view.note}
         rev={view.rev}
-        members={view.members}
+        members={view.members.map((m) => ({
+          uid: m.uid,
+          name: m.name,
+          away: m.away,
+          lines: pickLines(m, view, t, language),
+        }))}
         noticeId={view.noticeId}
         asks={view.asks}
         words={words}

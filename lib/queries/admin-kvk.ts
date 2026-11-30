@@ -1,6 +1,6 @@
 // /admin's KvK opponent card (D152): the next KvK and the KvKs among the 4 scheduled events before it, each with its opponent,
-// what the Start and End read of each tag, and its server's ranks board suggestion (D155). Admin only: the
-// result, the error rows and the suggestion stay here.
+// what the Start and End read of each tag, and its server's ranks board suggestion (D155). The error rows stay here;
+// the desk reads past results and the suggestion through lib/private/kvk-opponent.ts (D152, D155 amendments 2026-11-30).
 import type { Db } from "../db";
 import { foughtEvents } from "../repo/events";
 import {

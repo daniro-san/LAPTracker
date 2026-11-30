@@ -22,7 +22,7 @@ const big = (name: string) => bigint(name, { mode: "number" });
 
 /**
  * One scheduled event's opponent, keyed by the event's `event_at_utc` (the war time): the owner sets it before
- * the event's row exists, which the tick makes a day ahead. `result` is admin-only (#286's closing comment).
+ * the event's row exists, which the tick makes a day ahead. `result` is shown on /admin, and on the desk as "battle result" (D152 amendment 2026-11-30).
  */
 export const kvkOpponents = pgTable(
   "kvk_opponents",
@@ -96,7 +96,7 @@ export interface SuggestedAlliance {
 /**
  * The opponent's ranks board read for one (KvK, server) (D155): claimed before the call, so a `read` row is
  * never read again (INVARIANT suggest.one-read-per-event-server) and a failed one at most 3 times in all
- * (INVARIANT suggest.attempt-cap). /admin only.
+ * (INVARIANT suggest.attempt-cap). /admin, and the desk's Opponent card (D155 amendment 2026-11-30).
  */
 export const kvkSuggestions = pgTable(
   "kvk_suggestions",

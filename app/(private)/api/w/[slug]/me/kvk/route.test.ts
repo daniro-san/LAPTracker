@@ -68,7 +68,7 @@ const anaCard = async () =>
     T0,
     ZONE,
   );
-const desk = async () => kvkPlanView(db, await rook(), entry, "2026-11-02", ZONE);
+const desk = async () => kvkPlanView(db, await rook(), entry, "2026-11-02", ZONE, T0);
 const ask = (who: string, role: string, action = "ask", extra: object = {}) =>
   kvk(who, { entry, role, action, ...extra });
 
