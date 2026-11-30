@@ -88,13 +88,16 @@ test("Home shows the alliance, its activity and its week line", async ({ page },
   );
   await expect(week.getByRole("heading", { name: "Top donors" })).toBeVisible();
   // Issue 465: the seed puts everyone at the cap every day, so the same name is also in "Helped the alliance
-  // every day"; the first row is the donors one.
+  // every day" once the week has 5 days of reads (`w.steady`: from Saturday to Monday); the first row is the
+  // donors one.
   const named = week.getByRole("listitem").filter({ hasText: A.names[0] as string });
   await expect(named.first()).toBeVisible();
   // #975: the seed thanks 10 people, 12 or fewer, so their lines stay open with no fold (the fold over 12 is
   // HomeMembers.test.ts's).
   await expect(week.getByText(/^People in this week’s thanks · \d+$/)).toHaveCount(0);
-  await expect(named.filter({ hasText: "Helped the alliance every day" })).toBeVisible();
+  const steady = named.filter({ hasText: "Helped the alliance every day" });
+  if (w.steady) await expect(steady).toBeVisible();
+  else await expect(steady).toHaveCount(0);
   // Issue 585: Follow-up's numbers, linked to Follow-up, in a card of Home's main column before "Today and
   // tomorrow" (slice 4), and no longer in "Members this week". The seed gives everyone quest points and coins
   // at the cap (DAILY) and records no facts for its new members, so the list holds `toLookOf`
@@ -127,8 +130,8 @@ test("Home shows the alliance, its activity and its week line", async ({ page },
       .getByRole("button", { name: "Send screenshots" }),
   ).toBeVisible();
   await expect(page.getByRole("link", { name: /waiting in “To review”/ })).toHaveCount(0);
-  // The server's clock cannot be moved (page.clock moves the browser's), so the day the suite runs picks the
-  // branch; thanks.test.ts covers the weekdays.
+  // The day the suite runs on (the real one, or E2E_DATE's: e2e/clock.ts) picks the branch; thanks.test.ts
+  // covers the weekdays.
   if ([0, 1].includes(new Date(cal.today).getUTCDay())) {
     await sees(week, "Time for the weekly appreciation post");
   } else {

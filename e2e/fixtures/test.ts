@@ -28,6 +28,7 @@ import {
 
 import { compactLarge } from "../../lib/compact";
 import { errorsCopy } from "../../lib/copy-errors";
+import { clockShift, shiftDate } from "../clock";
 import { BASE_URL } from "../env";
 import {
   ALLIANCES,
@@ -367,6 +368,8 @@ export interface Guards {
 export const test = base.extend<{ guards: Guards }>({
   guards: [
     async ({ context }, use) => {
+      // On another date (E2E_DATE), the browser's clock moves with the run's other clocks.
+      if (clockShift() !== 0) await context.addInitScript(shiftDate, clockShift());
       const outbound: string[] = [];
       const leaks: string[] = [];
       const reads: Promise<void>[] = [];

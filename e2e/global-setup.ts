@@ -3,6 +3,7 @@
 // servers are already running, and a refusal during their start must stay in it.
 import { spawnSync } from "node:child_process";
 
+import { clockShift, clockSql } from "./clock";
 import { BRIDGE_PORT, DATABASE_URL } from "./env";
 import { seedSql } from "./fixtures/seed";
 import { opponentSql } from "./fixtures/seed-kvk";
@@ -54,6 +55,8 @@ export default async function globalSetup() {
   const psql = (target: string, sql: string) =>
     run("psql", [target, "-X", "-q", "-v", "ON_ERROR_STOP=1"], sql);
   psql(admin.href, `drop database if exists "${name}" with (force);\ncreate database "${name}";\n`);
+  // On another date (E2E_DATE), now() moves with the run's other clocks, before the migrations' defaults use it.
+  if (clockShift() !== 0) psql(url.href, clockSql(name, clockShift()));
   run("node", ["scripts/db-local.mjs", "migrate"], undefined, local);
   // The specs lay out their dates from this same moment (seededAt).
   process.env.E2E_NOW = String(now.getTime());

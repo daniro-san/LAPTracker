@@ -12,11 +12,11 @@ import {
   calendarOf,
   changedAtLastEvent,
   DAY_MS,
-  eventTotals,
   IDLE_UIDS,
-  JOINER,
+  kvksOf,
   LEAVER,
   newMembers,
+  recoveryOf,
   lastRosterDay,
   rosterOf,
   seededAt,
@@ -509,32 +509,40 @@ test("Insights: a day of the pulse opens who did each, in name order, and only t
 test("Insights: a KvK recovery day opens its numbers, the share its column shows, and Back gives that KvK's days (D158 rule 7 (b))", async ({
   page,
 }) => {
-  // The older KvK (two Saturdays back): its recovery days always lie in the past, whatever today is.
-  const { events, today } = calendarOf(seededAt());
-  const kvk = events[0] as string;
-  const day = new Date(Date.parse(kvk) + DAY_MS).toISOString().slice(0, 10);
-  // Counted: in its Start, its End and its last recovery read (everyone but the joiner, not yet with us).
-  // It lost 3M each, and nobody more (the heavy hit is the last KvK's).
-  const counted = A.names.flatMap((_, k) => (k === JOINER ? [] : [k]));
-  const before = eventTotals("a", "before").might;
-  const after = before - 3_000_000 * counted.length;
-  const index = 14 - (today - Date.parse(day)) / DAY_MS;
-  const then = counted.reduce((s, k) => s + rosterOf("a", k, index).might, 0);
-  const back = new Intl.NumberFormat("en", { style: "percent", maximumFractionDigits: 0 }).format(
-    (then - after) / (before - after),
-  );
+  // KvKs only (`kvksOf`, by `isKvkDay`: an Origin of Chaos is not shown, #806), newest first. The one tested
+  // is the oldest with a recovery day read: the first event, two Saturdays back, unless it was an Origin of
+  // Chaos. The newest KvK is open in the details; an older one folds to one line.
+  const recoveries = kvksOf(seededAt()).map((k, n) => recoveryOf(k, n === 0));
+  const tested = recoveries.findLast((r): r is typeof r & { day: string } => r.day !== null);
   await page.goto(`${desk}/insights`);
   await deskFrame(page, A);
   const card = page.getByRole("region", { name: "KvK cost and recovery" });
   await card.getByText("Show the details").first().click();
-  // An older KvK folds to one line; open it, and its column says the share.
-  const line = card.locator("summary").filter({ hasText: new RegExp(`^KvK ${usDay(kvk)} ·`) });
-  await line.click();
-  const older = line.locator("xpath=..");
+  const heading = (day: string) =>
+    card.getByRole("heading", { level: 3, name: `KvK ${usDay(day)}`, exact: true });
+  if (!tested) {
+    // The day after the only KvK: its first recovery read is tonight's, so it has no day to open yet.
+    const only = (recoveries[0] as { kvk: string }).kvk;
+    await expect(heading(only)).toBeVisible();
+    const next = new Date(Date.parse(only) + DAY_MS).toISOString().slice(0, 10);
+    await expect(card.getByRole("link", { name: usDay(next) })).toHaveCount(0);
+    return;
+  }
+  const { kvk, day, counted, before, after, then } = tested;
+  const back = new Intl.NumberFormat("en", { style: "percent", maximumFractionDigits: 0 }).format(
+    (then - after) / (before - after),
+  );
+  let section = heading(kvk).locator("xpath=..");
+  if (tested !== recoveries[0]) {
+    const line = card.locator("summary").filter({ hasText: new RegExp(`^KvK ${usDay(kvk)} ·`) });
+    await line.click();
+    section = line.locator("xpath=..");
+  }
+  // Its column says the share.
   await expect(
-    older.getByText(`${shown(day, "en-US", { weekday: "short" })}: ${back}`),
+    section.getByText(`${shown(day, "en-US", { weekday: "short" })}: ${back}`),
   ).toHaveCount(1);
-  const pick = older.getByRole("link", { name: usDay(day) });
+  const pick = section.getByRole("link", { name: usDay(day) });
   await hydrated(pick);
   expect((await pick.boundingBox())?.height).toBeGreaterThanOrEqual(44);
   await pick.click();
@@ -543,7 +551,7 @@ test("Insights: a KvK recovery day opens its numbers, the share its column shows
   await sees(path, "KvK cost and recovery");
   await sees(path, `KvK ${usDay(kvk)}`);
   await sees(path, usDay(day));
-  await sees(card, `Counted: ${counted.length} of the ${counted.length} members this KvK counts.`);
+  await sees(card, `Counted: ${counted} of the ${counted} members this KvK counts.`);
   await expect(card).toContainText(
     new RegExp(`Before \\(Start read\\)\\s*${compactLarge(before, "en")}`),
   );

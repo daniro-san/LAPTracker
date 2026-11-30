@@ -95,10 +95,15 @@ export function calendarOf(now: Date) {
 }
 
 /**
- * Follow-up offers help after the last KvK (HEAVY_HIT, issue 585 slice 5) for the week after it: over on
- * the next KvK day, a Saturday (server days), when the seed's last event is 7 days back.
+ * Follow-up offers help after the last KvK (HEAVY_HIT, issue 585 slice 5) for the week after it: only when
+ * the seed's last event is a KvK (`isKvkDay`; after an Origin of Chaos the newest KvK is the first event,
+ * which has nobody to help, #806), and over on the next event day, a Saturday (server days), when it is 7
+ * days back.
  */
-export const kvkWeek = (now: Date) => new Date(calendarOf(now).today).getUTCDay() !== 6;
+export const kvkWeek = (now: Date) => {
+  const { today, events } = calendarOf(now);
+  return isKvkDay(events[1] as string) && new Date(today).getUTCDay() !== 6;
+};
 
 /** The moment the global setup seeded at (E2E_NOW, which Playwright passes to its workers). */
 export const seededAt = () => new Date(Number(process.env.E2E_NOW ?? Date.now()));
@@ -248,6 +253,32 @@ export function eventTotals(side: Side, phase: "before" | "after") {
     .reduce((t, f) => ({ might: t.might + f.might, kills: t.kills + f.kills }), { might: 0, kills: 0 });
 }
 
+/**
+ * Lantern Keep's recovery on the day after a seeded KvK, as Insights counts it (`eventOf`, D158 rule 7 (b)):
+ * the members in its Start, its End and the read it compares with (the newest read, after the last event,
+ * for the newest KvK; an older KvK's last recovery read, before it), their might at the Start and End, and
+ * on that day. `kvk` is the KvK's day; `day`, the day after it, is null while that day has no read yet.
+ */
+export function recoveryOf(kvk: { id: number; day: string }, newest: boolean) {
+  const { today, events } = calendarOf(seededAt());
+  const last = kvk.id === events.length;
+  const list = members("a", 0);
+  const counted = list.flatMap((m, k) =>
+    onRoster("a", k, false) && onRoster("a", k, last) && onRoster("a", k, newest) ? [{ m, k }] : [],
+  );
+  const sum = (f: (c: { m: Member; k: number }) => number) => counted.reduce((s, c) => s + f(c), 0);
+  const day = iso(Date.parse(kvk.day) + DAY_MS);
+  const index = 14 - (today - Date.parse(day)) / DAY_MS;
+  return {
+    kvk: kvk.day,
+    day: Date.parse(day) < today ? day : null,
+    counted: counted.length,
+    before: sum(({ m }) => m.power),
+    after: sum(({ m }) => m.power - 3_000_000 - hitOf(m.uid, last)),
+    then: sum(({ k }) => rosterOf("a", k, index).might),
+  };
+}
+
 /** What the members who joined (at the End) and left (at the Start) moved in the last event's might. */
 export function memberChange(side: Side) {
   const list = members(side, 0);
@@ -292,6 +323,11 @@ export function weekLine(now: Date) {
   return {
     members: n,
     week: new Date(today).getUTCDay() === 1 ? "last week" : "this week",
+    /**
+     * Whether "Helped the alliance every day" names anyone: this is also the thanks week (`thanksWeek`), and
+     * it needs at least 5 days with a read (STEADY_READS in lib/private/steady.ts, which e2e may not import).
+     */
+    steady: reads >= 5,
     donations: DAILY.tech * n * reads,
   };
 }
