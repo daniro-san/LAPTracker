@@ -245,6 +245,9 @@ Words already used in `lib/i18n/zh-CN.ts`. Reuse them so the pages stay consiste
 | Quick ranges              | 快捷范围                | `killsRange.presets`, `killsRange.lastHour`, `killsRange.lastTwoHours`, `killsRange.wholeEvent` — preset buttons for a kills interval                              |
 | Pre-KvK                   | KvK 前（自开始）        | `killsRange.preKvk` — a quick range from Start to End, leaders' fights before the KvK opens included; "KvK" stays English                                          |
 | so far / latest reading   | 截至目前 / 最近一次读取 | `ledger.soFar*`, `killsRange.ahead`, `members.joinedSoFar`, `leftSoFar`, `latestUnknown` — a running event with no End yet; its figures read to the latest reading |
+| in the mud                | in the mud              | `kvkMud.*` — kept English: the players' own term for a member's city near the castle or a turret (Fighting in the mud is also kept English)                        |
+| fighting outside          | 在外作战                | `kvkMud.row`, `kvkMud.rowUnknown` — a member with a place outside the mud who gained Kills by the next reading                                                     |
+| fight readings            | 战斗读取                | `kvkMud.row`, `kvkMud.lead` — readings with at least one member in the mud                                                                                         |
 
 - Might, Kills, Members and Level: the word in "Game terms (from the game)" below, also inside labels (`± Might`); English where that section has none. Never coin one (D52).
 - Counts read `Label: {n}` so no plural forms are needed.

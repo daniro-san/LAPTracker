@@ -570,6 +570,13 @@ export const ptBR = {
     changeHelp:
       "Kills contam cada kill, seja qual for o alvo. Só são contados os membros que estavam na aliança no Início e no Fim.",
   },
+  kvkMud: {
+    title: "Fighting in the mud",
+    lead: "A cada leitura de 15 minutos do KvK em que alguma aliança estava em Fighting in the mud, por aliança: membros cuja cidade ficou a até {d} casas do castelo ou de uma torre (em Fighting in the mud), e membros com um lugar fora dela que ganharam Kills até a leitura seguinte (lutando fora). Leituras de luta: leituras com pelo menos um dos seus membros em Fighting in the mud. Das leituras de alianças do rastreador, o mesmo para cada aliança. Um lugar pode estar desatualizado ou se repetir, e não mostra onde um kill aconteceu. Isto nunca é uma pontuação.",
+    row: "{n} em Fighting in the mud · {out} lutando fora · leituras de luta {m}",
+    rowUnknown: "{n} em Fighting in the mud · lutando fora: desconhecido · leituras de luta {m}",
+    noPlaces: "Não há dados de lugar para este KvK: as leituras dele não guardaram os lugares.",
+  },
   members: {
     search: "Nome do membro",
     sort: "Ordenar",

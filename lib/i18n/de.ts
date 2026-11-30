@@ -575,6 +575,13 @@ export const de = {
     changeHelp:
       "Kills zählen jeden Kill, egal gegen wen. Gezählt werden nur Members, die bei Beginn und bei Ende in der Allianz waren.",
   },
+  kvkMud: {
+    title: "Fighting in the mud",
+    lead: "Bei jeder 15-Minuten-Messung der KvK mit einer Allianz in the mud, je Allianz: Members, deren Stadt innerhalb von {d} Feldern um die Burg oder einen Turm stand (in the mud), und Members mit einem Ort außerhalb, die bis zur nächsten Messung Kills gewonnen haben (kämpfen außerhalb). Kampfmessungen: Messungen, bei denen mindestens einer ihrer Members in the mud stand. Aus den Allianz-Messungen der Chronik, für jede Allianz gleich. Ein Ort kann alt sein oder sich wiederholen, und er zeigt nicht, wo ein Kill passiert ist. Das ist nie eine Wertung.",
+    row: "{n} in the mud · {out} kämpfen außerhalb · Kampfmessungen {m}",
+    rowUnknown: "{n} in the mud · Kämpfe außerhalb unbekannt · Kampfmessungen {m}",
+    noPlaces: "Für diese KvK gibt es keine Ortsdaten: Ihre Messungen haben keine Orte gespeichert.",
+  },
   members: {
     search: "Mitgliedsname",
     sort: "Sortieren",

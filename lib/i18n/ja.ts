@@ -562,6 +562,14 @@ export const ja = {
     changeHelp:
       "Kills は、相手が誰であってもすべて数えます。開始と終了の両方で同盟にいた Members だけを数えます。",
   },
+  kvkMud: {
+    title: "Fighting in the mud",
+    lead: "KvK の15分ごとの読み取りのうち、いずれかの同盟が in the mud にいたものについて、同盟別に示します。in the mud にいるのは、都市が城または砦から {d} マス以内にあるメンバーです。その外に場所があり、次の読み取りまでに Kills を得たメンバーは fighting outside として数えます。戦闘の読み取りは、メンバーが1人でも in the mud にいた読み取りです。台帳の同盟の読み取りから、すべての同盟に同じ方法で数えます。場所は古いものや繰り返しのものがあり、Kills がどこで起きたかは示しません。これはスコアではありません。",
+    row: "{n}人 in the mud · {out}人 fighting outside · 戦闘の読み取り {m}",
+    rowUnknown: "{n}人 in the mud · fighting outside は不明 · 戦闘の読み取り {m}",
+    noPlaces:
+      "この KvK には場所のデータがありません：その読み取りに場所は保存されていませんでした。",
+  },
   members: {
     search: "メンバー名",
     sort: "並べ替え",

@@ -577,6 +577,13 @@ export const idID = {
     changeHelp:
       "Kills menghitung setiap kill, siapa pun sasarannya. Hanya Members yang ada di aliansi pada Awal dan Akhir yang dihitung.",
   },
+  kvkMud: {
+    title: "Fighting in the mud",
+    lead: "Pada tiap pembacaan KvK 15 menit saat sebuah aliansi berada in the mud, per aliansi: Members yang kotanya dalam {d} petak dari kastil atau menara (in the mud), dan Members di luar itu yang mendapat Kills pada pembacaan berikutnya (fighting outside). Pembacaan pertarungan: pembacaan dengan minimal satu Member-nya in the mud. Dari pembacaan aliansi yang dilacak, sama untuk semua aliansi. Sebuah posisi bisa lama atau berulang, dan tidak menunjukkan di mana kill terjadi. Ini bukan skor.",
+    row: "{n} in the mud · {out} fighting outside · pembacaan pertarungan {m}",
+    rowUnknown: "{n} in the mud · fighting outside tidak diketahui · pembacaan pertarungan {m}",
+    noPlaces: "Tidak ada data posisi untuk KvK ini: pembacaannya tidak menyimpan posisi.",
+  },
   members: {
     search: "Nama anggota",
     sort: "Urutkan",

@@ -83,6 +83,7 @@ Words already used in `lib/i18n/ru.ts`. Reuse them so the pages stay consistent;
 | Not in both reads             | Не в обоих чтениях             | `killsRange.unpaired`, `killsRange.unpairedCount` — a member missing from one of the two readings                                                                             |
 | Pre-KvK (from Start)          | До KvK (с начала)              | `killsRange.preKvk` — a KvK event's whole range, Start to End, leaders' fights before the KvK opens included                                                                  |
 | So far / latest reading       | пока / последнее чтение        | `ledger.soFar*`, `killsRange.ahead`, `members.joinedSoFar`, `members.leftSoFar`, `members.latestUnknown` — a running event's figures as of its latest reading, before its End |
+| Fight readings                | чтения боёв                    | `kvkMud.row`, `kvkMud.lead` — readings with at least one member in the mud                                                                                                    |
 
 - Might, Kills, Members and Level: the word in "Game terms (from the game)" below, also inside labels (`± Might`); English where that section has none. Never coin one (D52).
 - Counts read `Label: {n}` so no plural forms are needed.

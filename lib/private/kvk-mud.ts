@@ -3,21 +3,25 @@
 // opponent's castle is an attack, our own a defence). The source is the history[] rows of our own members'
 // player reads (D132), each with its own observed_at: no new upstream call. Officers only, behind
 // requireWorkspace, for the workspace's own alliance. x and y are read here and never leave this module: the
-// view carries counts only. A fight reading is one where at least one member with data is in the mud; a
+// debrief's view carries counts only; the map's places at one fight reading (`mudPlacesAt`) carry x and y to
+// the desk map only, as its other places (D163 amendment 2026-11-29b). Per reading it also counts the members
+// who gained kills in that 15-minute step (D173's known gains, `stepGainers`): outside the mud with a known
+// place, or with no place row there. A fight reading is one where at least one member with data is in the mud; a
 // member's line counts only those. A member who has already left while others are still in the mud counts as
 // not in the mud at that reading; a reading with nobody in the mud counts for no one. Never sorted, filtered, coloured or scored by; "not seen" never counts against
 // anyone, and a member with no row at all is "no data", never 0 (D75).
 import { sql } from "drizzle-orm";
 
-import { CASTLE_ZONE, KVK_EVENT_MIN, MUD_TILES } from "../../config/kvk-map";
+import { KVK_EVENT_MIN } from "../../config/kvk-map";
 import type { Db } from "../db";
+import { D173_FIGURES_ON } from "../kills-switch";
+import { inTheMud, MUD_SLOT_MIN, MUD_SLOT_MS } from "../kvk-mud";
+import { stepGainers } from "../queries/kills-steps";
 import { slotOf } from "../schedule";
 import { fill } from "../words";
 import type { WorkspaceDictionary } from "./dictionary";
 
-/** The readings' grid: every 15 minutes from the hour, as the event's samples (D69). */
-export const MUD_SLOT_MIN = 15;
-const SLOT_MS = MUD_SLOT_MIN * 60_000;
+export { inTheMud, MUD_SLOT_MIN };
 /** Player reads made from the war's start until this long after its end may hold its history rows. */
 const READS_AFTER_MS = 7 * 86_400_000;
 
@@ -35,15 +39,29 @@ export interface MudLine {
   notSeen: number;
 }
 
+export interface MudReading {
+  at: Date;
+  inMud: number;
+  seen: number;
+  fight: boolean;
+  outside: number | null;
+  unknownPlace: number | null;
+}
+
+/** By a reading's slot (epoch ms): the own alliance's members who gained kills in the step from it. */
+export type SlotGainers = ReadonlyMap<number, ReadonlySet<number>>;
+
 export interface KvkMud {
   /** The event: KVK_EVENT_MIN from the KvK's war time. */
   from: Date;
   to: Date;
   /** M: the fight readings, those with at least one member in the mud; 0 when no fight is seen. */
   fights: number;
-  /** Per reading of the event, in time order: members in the mud, members with a history row, and whether
-   * it is a fight reading. */
-  readings: { at: Date; inMud: number; seen: number; fight: boolean }[];
+  /** Per reading of the event, in time order: members in the mud, members with a history row, whether it is
+   * a fight reading, and the members who gained kills in the step from it to the next reading: with a known
+   * place outside the mud (`outside`), or with no row there (`unknownPlace`); both null when that step's
+   * kills are not known (a sample missing). */
+  readings: MudReading[];
   /** Per member with at least one row in the event; a member who is absent has no data. */
   members: Map<number, MudLine>;
 }
@@ -55,27 +73,26 @@ export function mudLine(line: MudLine | null, fights: number, t: WorkspaceDictio
   return fill(t["debrief.mud.member"], { n: line.n, m: fights, k: line.notSeen });
 }
 
-/** Whether a city stands within MUD_TILES of a castle-zone point: the larger of |dx| and |dy|. */
-export const inTheMud = (p: { x: number; y: number }) =>
-  CASTLE_ZONE.some((c) => Math.max(Math.abs(p.x - c.x), Math.abs(p.y - c.y)) <= MUD_TILES);
-
 /** The start of each reading of the event [from, to), on the 15-minute grid. */
 export function eventSlots(from: Date, to: Date): number[] {
   const slots: number[] = [];
-  for (let t = slotOf(from, MUD_SLOT_MIN).getTime(); t < to.getTime(); t += SLOT_MS) slots.push(t);
+  for (let t = slotOf(from, MUD_SLOT_MIN).getTime(); t < to.getTime(); t += MUD_SLOT_MS)
+    slots.push(t);
   return slots;
 }
 
 /**
  * The counts of `uids` from their history rows: each row inside [from, to) goes to its 15-minute reading,
  * and the newest row per member and reading decides it. Rows of other uids or outside the event are ignored.
- * Members are counted at the fight readings only.
+ * Members are counted at the fight readings only. `gainers`: who gained kills in each reading's step; a
+ * reading it does not hold has unknown kills.
  */
 export function kvkMudOf(
   rows: readonly PlaceRow[],
   uids: ReadonlySet<number>,
   from: Date,
   to: Date,
+  gainers: SlotGainers = new Map(),
 ): KvkMud {
   const slots = eventSlots(from, to);
   const newest = new Map<number, Map<number, PlaceRow>>();
@@ -88,10 +105,18 @@ export function kvkMudOf(
     if (!had || had.at.getTime() < t) bySlot.set(slot, r);
     newest.set(r.uid, bySlot);
   }
-  const readings = slots.map((slot) => {
+  const readings = slots.map((slot): MudReading => {
     const seen = [...newest.values()].flatMap((bySlot) => bySlot.get(slot) ?? []);
     const inMud = seen.filter(inTheMud).length;
-    return { at: new Date(slot), inMud, seen: seen.length, fight: inMud > 0 };
+    const gained = gainers.get(slot);
+    return {
+      at: new Date(slot),
+      inMud,
+      seen: seen.length,
+      fight: inMud > 0,
+      outside: gained ? seen.filter((r) => !inTheMud(r) && gained.has(r.uid)).length : null,
+      unknownPlace: gained ? [...gained].filter((uid) => !newest.get(uid)?.has(slot)).length : null,
+    };
   });
   const fights = readings.filter((r) => r.fight).map((r) => r.at.getTime());
   const members = new Map<number, MudLine>();
@@ -102,32 +127,32 @@ export function kvkMudOf(
   return { from, to, fights: fights.length, readings, members };
 }
 
+/** A history row with the server it was on and the member's home server, from the same player read. */
+export type ServerPlaceRow = PlaceRow & { sid: number | null; homeSid: number | null };
+
 /**
- * The counts for the own alliance's `uids` at scheduled event `eventId`, KVK_EVENT_MIN from its war time
- * (never its End's time): its history rows from the alliance's player reads made from the event's start
- * until a week after its end. Only uid, observed_at, x and y are taken from raw_json, in SQL, and only rows
- * with numeric values inside the event (observed_at in epoch
- * seconds, as measured, D132). Null when the event is not found.
+ * The own alliance's history rows of `uids` with observed_at in [from, to), from its player reads made from
+ * `from` until a week after the event's end (`readsTo`). Only uid, observed_at, x, y and sid are taken from
+ * raw_json, in SQL, and only rows with a numeric place and time (observed_at in epoch seconds, D132).
  */
-export async function kvkMudView(
+async function historyRows(
   db: Db,
   unionId: number,
-  eventId: number,
   uids: readonly number[],
-): Promise<KvkMud | null> {
-  const event = await db.execute<{ from: string | Date }>(
-    sql`select event_at_utc as "from" from events where id = ${eventId}`,
-  );
-  const w = event.rows[0];
-  if (!w) return null;
-  const from = new Date(w.from);
-  const to = new Date(from.getTime() + KVK_EVENT_MIN * 60_000);
-  const rows =
-    uids.length === 0
-      ? { rows: [] }
-      : await db.execute<{ uid: string; t: number; x: number; y: number }>(sql`
+  { from, to, readsTo }: { from: Date; to: Date; readsTo: Date },
+): Promise<ServerPlaceRow[]> {
+  if (uids.length === 0) return [];
+  const rows = await db.execute<{
+    uid: string;
+    t: number;
+    x: number;
+    y: number;
+    sid: number | null;
+    home: number | null;
+  }>(sql`
     select distinct r.uid::text as uid, (h->>'observed_at')::float8 as t,
-      (h->>'x')::float8 as x, (h->>'y')::float8 as y
+      (h->>'x')::float8 as x, (h->>'y')::float8 as y,
+      case when jsonb_typeof(h->'sid') = 'number' then (h->>'sid')::int end as sid, r.home_sid as home
     from player_reads r
     cross join lateral jsonb_array_elements(
       case when jsonb_typeof(r.raw_json->'history') = 'array' then r.raw_json->'history' else '[]'::jsonb end
@@ -138,16 +163,121 @@ export async function kvkMudView(
         sql`, `,
       )})
       and r.read_at >= ${from.toISOString()}::timestamptz
-      and r.read_at < ${new Date(to.getTime() + READS_AFTER_MS).toISOString()}::timestamptz
+      and r.read_at < ${readsTo.toISOString()}::timestamptz
       and jsonb_typeof(h->'observed_at') = 'number'
       and jsonb_typeof(h->'x') = 'number' and jsonb_typeof(h->'y') = 'number'
       and (h->>'observed_at')::float8 >= ${from.getTime() / 1000}
       and (h->>'observed_at')::float8 < ${to.getTime() / 1000}`);
-  const places = rows.rows.map((r) => ({
+  return rows.rows.map((r) => ({
     uid: Number(r.uid),
     at: new Date(Number(r.t) * 1000),
     x: Number(r.x),
     y: Number(r.y),
+    sid: r.sid === null ? null : Number(r.sid),
+    homeSid: r.home === null ? null : Number(r.home),
   }));
-  return kvkMudOf(places, new Set(uids), from, to);
+}
+
+/** The event's window: KVK_EVENT_MIN from its war time (never its End's time); null when it is not found. */
+async function windowOf(db: Db, eventId: number) {
+  const event = await db.execute<{ from: string | Date }>(
+    sql`select event_at_utc as "from" from events where id = ${eventId}`,
+  );
+  const w = event.rows[0];
+  if (!w) return null;
+  const from = new Date(w.from);
+  const to = new Date(from.getTime() + KVK_EVENT_MIN * 60_000);
+  return { from, to, readsTo: new Date(to.getTime() + READS_AFTER_MS) };
+}
+
+/**
+ * The counts for the own alliance's `uids` at scheduled event `eventId`, from their history rows
+ * (`historyRows`), with the members who gained kills in each step (`stepGainers`, of the own alliance; their
+ * rows are read too). Null when the event is not found.
+ */
+export async function kvkMudView(
+  db: Db,
+  unionId: number,
+  eventId: number,
+  uids: readonly number[],
+): Promise<KvkMud | null> {
+  const w = await windowOf(db, eventId);
+  if (!w) return null;
+  // D173's kills are read only once its switch is on (lib/kills-switch.ts): until then every step is unknown.
+  const steps = (D173_FIGURES_ON && (await stepGainers(db, eventId, MUD_SLOT_MS))) || new Map();
+  const gainers = new Map(
+    [...steps].flatMap(([slot, by]) => {
+      const own = by.get(unionId);
+      return own ? [[slot, own] as const] : [];
+    }),
+  );
+  const all = new Set([...uids, ...[...gainers.values()].flatMap((g) => [...g])]);
+  const rows = await historyRows(db, unionId, [...all], w);
+  return kvkMudOf(rows, all, w.from, w.to, gainers);
+}
+
+/** One server's last known places at a fight reading. `home`: the members' own server, from each read. */
+export interface MudServer {
+  sid: number | null;
+  home: boolean;
+  places: { x: number; y: number; mud: boolean }[];
+}
+
+/** The desk map's places at one fight reading: the newest history row per member observed in its 15
+ * minutes, by server (home first, then by server id, unknown last), and the rows' first and last time. */
+export interface MudPlaces {
+  at: Date;
+  inMud: number;
+  first: Date;
+  last: Date;
+  servers: MudServer[];
+}
+
+/** The places at the reading `slot`, from the newest row per member in it; null when it is outside the
+ * event or no member is in the mud there (not a fight reading). */
+export function mudPlacesOf(rows: readonly ServerPlaceRow[], slot: Date): MudPlaces | null {
+  const newest = new Map<number, ServerPlaceRow>();
+  const [from, to] = [slot.getTime(), slot.getTime() + MUD_SLOT_MS];
+  for (const r of rows) {
+    const t = r.at.getTime();
+    const had = newest.get(r.uid);
+    if (t >= from && t < to && (!had || had.at.getTime() < t)) newest.set(r.uid, r);
+  }
+  const seen = [...newest.values()];
+  const inMud = seen.filter(inTheMud).length;
+  if (inMud === 0) return null;
+  const bySid = new Map<number | null, MudServer>();
+  for (const r of seen) {
+    const server = bySid.get(r.sid) ?? {
+      sid: r.sid,
+      home: r.sid !== null && r.sid === r.homeSid,
+      places: [],
+    };
+    server.places.push({ x: r.x, y: r.y, mud: inTheMud(r) });
+    bySid.set(r.sid, server);
+  }
+  const rank = (s: MudServer) => (s.home ? 0 : s.sid === null ? 2 : 1);
+  const times = seen.map((r) => r.at.getTime());
+  return {
+    at: slot,
+    inMud,
+    first: new Date(Math.min(...times)),
+    last: new Date(Math.max(...times)),
+    servers: [...bySid.values()].sort((a, b) => rank(a) - rank(b) || (a.sid ?? 0) - (b.sid ?? 0)),
+  };
+}
+
+/** The desk map's places of the own alliance's `uids` at the reading `slot` of event `eventId`; null outside
+ * the event's window, or when it is not a fight reading. */
+export async function mudPlacesAt(
+  db: Db,
+  unionId: number,
+  eventId: number,
+  uids: readonly number[],
+  slot: Date,
+): Promise<MudPlaces | null> {
+  const w = await windowOf(db, eventId);
+  if (!w || slot < w.from || slot >= w.to) return null;
+  const to = new Date(slot.getTime() + MUD_SLOT_MS);
+  return mudPlacesOf(await historyRows(db, unionId, uids, { ...w, from: slot, to }), slot);
 }

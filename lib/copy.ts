@@ -365,6 +365,15 @@ export const en = {
   split: splitCopy,
   /** The event page's KvK matchup (D152). */
   kvk: kvkCopy,
+  /** Fighting in the mud per alliance on a finished KvK's page (issue 1005, D163 amendment 2026-11-29c). The
+   * name stays English in every language: it is the players' own term. */
+  kvkMud: {
+    title: "Fighting in the mud",
+    lead: "At each 15-minute reading of the KvK where some alliance was in the mud, per alliance: members whose city stood within {d} tiles of the castle or a turret (in the mud), and members with a place outside it who gained Kills by the next reading (fighting outside). Fight readings: readings with at least one of its members in the mud. From the tracker's alliance readings, the same for every alliance. A place can be old or repeat, and it does not show where a kill happened. This is never a score.",
+    row: "{n} in the mud · {out} fighting outside · fight readings {m}",
+    rowUnknown: "{n} in the mud · fighting outside not known · fight readings {m}",
+    noPlaces: "There is no place data for this KvK: its readings did not store places.",
+  },
   members: {
     search: "Member name",
     sort: "Sort",

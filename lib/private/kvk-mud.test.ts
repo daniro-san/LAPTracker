@@ -6,10 +6,21 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { CASTLE_ZONE, MUD_TILES } from "../../config/kvk-map";
 import type { Db } from "../db";
 import { openTestDb, truncateAll } from "../db.test-helpers";
+import { findBlockedKeys } from "../queries/blocked-keys";
 import { events } from "../schema";
 import { playerReads } from "../schema-squads";
 import { WORKSPACE_DICTIONARIES } from "./dictionary";
-import { eventSlots, inTheMud, kvkMudOf, kvkMudView, mudLine, type PlaceRow } from "./kvk-mud";
+import {
+  eventSlots,
+  inTheMud,
+  kvkMudOf,
+  kvkMudView,
+  mudLine,
+  mudPlacesAt,
+  mudPlacesOf,
+  type PlaceRow,
+  type ServerPlaceRow,
+} from "./kvk-mud";
 
 /** The event: 12:00 to 16:00, sixteen 15-minute readings. */
 const FROM = new Date("2026-11-21T12:00:00Z");
@@ -75,7 +86,7 @@ describe("kvkMudOf", () => {
     expect(m.readings).toHaveLength(16);
     expect(m.fights).toBe(2);
     expect(m.members.get(1)).toEqual({ n: 1, notSeen: 0 });
-    expect(m.readings.slice(0, 3)).toEqual([
+    expect(m.readings.slice(0, 3)).toMatchObject([
       { at: at("12:00:00"), inMud: 1, seen: 2, fight: true },
       { at: at("12:15:00"), inMud: 1, seen: 1, fight: true },
       { at: at("12:30:00"), inMud: 0, seen: 0, fight: false },
@@ -109,7 +120,7 @@ describe("kvkMudOf", () => {
       row(2, "15:05:00", IN), // still in the mud at 15:00
     ]);
     expect(m.fights).toBe(3);
-    expect(m.readings[12]).toEqual({ at: at("15:00:00"), inMud: 1, seen: 2, fight: true });
+    expect(m.readings[12]).toMatchObject({ at: at("15:00:00"), inMud: 1, seen: 2, fight: true });
     expect(m.members.get(1)).toEqual({ n: 2, notSeen: 0 });
     expect(m.members.get(2)).toEqual({ n: 1, notSeen: 2 });
   });
@@ -214,5 +225,104 @@ describe("kvkMudView", () => {
     expect(m?.members.get(1)).toEqual({ n: 2, notSeen: 0 });
     expect(m?.members.has(2)).toBe(false);
     expect(m?.readings.map((r) => r.seen)).toEqual([1, 1, ...Array<number>(14).fill(0)]);
+  });
+
+  it("gives the map the reading's places on the server each history row names, home from the read", async () => {
+    await db.insert(playerReads).values({
+      unionId: OURS,
+      uid: 1,
+      readAt: at("21:30:00"),
+      homeSid: 325,
+      rawJson: history([
+        { t: "12:05:00", x: 509, y: 509, sid: 328 },
+        { t: "12:20:00", x: 500, y: 500, sid: 325 },
+      ]),
+    });
+    const m = await mudPlacesAt(db, OURS, eventId, [1], at("12:00:00"));
+    expect(m?.servers).toEqual([
+      { sid: 328, home: false, places: [{ x: 509, y: 509, mud: true }] },
+    ]);
+    expect(await mudPlacesAt(db, OURS, eventId, [1], at("16:00:00"))).toBeNull();
+  });
+});
+
+describe("fighting outside the mud and fighting with no place (phase 1b)", () => {
+  const uids = new Set([1, 2, 3, 4]);
+  const noon = at("12:00:00").getTime();
+  /** Who gained kills (D173's known gains) in the step from 12:00; no other step is known. */
+  const gained = (...who: number[]) => new Map([[noon, new Set(who)]]);
+  const at12 = (rows: PlaceRow[], g: Map<number, Set<number>>) =>
+    kvkMudOf(rows, uids, FROM, TO, g).readings[0];
+  // D + 1 from every point: the nearest place that is not in the mud.
+  const EDGE_OUT = { x: 509 + MUD_TILES + 1, y: 500 };
+  const EDGE_IN = { x: 509 + MUD_TILES, y: 500 };
+
+  it("counts a known place outside with kills as fighting outside, at the zone's edge", () => {
+    const r = at12([row(1, "12:01:00", EDGE_OUT), row(2, "12:02:00", EDGE_IN)], gained(1, 2));
+    expect(r).toMatchObject({ inMud: 1, outside: 1, unknownPlace: 0 });
+  });
+
+  it("never counts a place outside without kills as fighting", () => {
+    const r = at12([row(1, "12:01:00", OUT), row(2, "12:02:00", IN)], gained(2));
+    expect(r).toMatchObject({ inMud: 1, outside: 0, unknownPlace: 0 });
+  });
+
+  it("counts kills with no place row in that reading as fighting, place unknown", () => {
+    // uid 3 has a row, but in the next reading: not this one's.
+    const r = at12([row(2, "12:02:00", IN), row(3, "12:15:00", OUT)], gained(3, 4));
+    expect(r).toMatchObject({ inMud: 1, outside: 0, unknownPlace: 2 });
+  });
+
+  it("says not known, never 0, for a reading whose step has no known kills", () => {
+    const m = kvkMudOf([row(1, "12:16:00", OUT)], uids, FROM, TO, gained(1));
+    expect(m.readings[1]).toMatchObject({ seen: 1, outside: null, unknownPlace: null });
+    expect(kvkMudOf([], uids, FROM, TO).readings[0]).toMatchObject({
+      outside: null,
+      unknownPlace: null,
+    });
+  });
+
+  it("gives the debrief counts only: no place, uid or name in its readings", () => {
+    const m = kvkMudOf(
+      [row(1, "12:01:00", OUT), row(2, "12:02:00", IN)],
+      uids,
+      FROM,
+      TO,
+      gained(1),
+    );
+    expect(findBlockedKeys(m.readings)).toEqual([]);
+    expect(Object.keys(m.readings[0] ?? {}).sort()).toEqual(
+      ["at", "fight", "inMud", "outside", "seen", "unknownPlace"].sort(),
+    );
+  });
+});
+
+describe("mudPlacesOf", () => {
+  const SLOT = at("12:15:00");
+  const place = (uid: number, hhmm: string, p: { x: number; y: number }, sid: number | null) =>
+    ({ ...row(uid, hhmm, p), sid, homeSid: 325 }) satisfies ServerPlaceRow;
+
+  it("puts each member's newest row of the reading on its server, home first", () => {
+    const m = mudPlacesOf(
+      [
+        place(1, "12:16:00", OUT, 325),
+        place(1, "12:29:00", IN, 328), // newest: on the opponent's server
+        place(2, "12:20:00", IN, 325),
+        place(3, "12:21:00", OUT, null),
+        place(4, "12:30:00", IN, 325), // the next reading's
+      ],
+      SLOT,
+    );
+    expect(m?.inMud).toBe(2);
+    expect(m?.servers.map((s) => [s.sid, s.home, s.places.length])).toEqual([
+      [325, true, 1],
+      [328, false, 1],
+      [null, false, 1],
+    ]);
+    expect([m?.first, m?.last]).toEqual([at("12:20:00"), at("12:29:00")]);
+  });
+
+  it("shows nothing at a reading where nobody is in the mud", () => {
+    expect(mudPlacesOf([place(1, "12:16:00", OUT, 325)], SLOT)).toBeNull();
   });
 });

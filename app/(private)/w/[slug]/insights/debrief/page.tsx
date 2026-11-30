@@ -111,6 +111,7 @@ function Mud({ d, t }: Props) {
       <Line>
         {fill(t["debrief.mud.lead"], { from: clock(m.from), to: clock(m.to), d: MUD_TILES })}
       </Line>
+      <Line>{t["debrief.mud.fighting.lead"]}</Line>
       {any && m.fights === 0 && <Line>{t["debrief.mud.nofight"]}</Line>}
       {any ? (
         <ul className="mt-1 text-body-sm">
@@ -121,6 +122,11 @@ function Mud({ d, t }: Props) {
               </span>
               <span className="tabular-nums">
                 {fill(t["debrief.mud.row"], { n: r.inMud, seen: r.seen })}
+              </span>
+              <span className="tabular-nums">
+                {r.outside === null || r.unknownPlace === null
+                  ? t["debrief.mud.fighting.unknown"]
+                  : fill(t["debrief.mud.fighting"], { out: r.outside, unknown: r.unknownPlace })}
               </span>
             </li>
           ))}

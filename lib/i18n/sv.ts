@@ -514,6 +514,15 @@ export const sv = {
     changeHelp:
       "Kills räknar varje kill, oavsett vem som var målet. Bara Members som fanns i alliansen vid Början och vid Slut räknas.",
   },
+  /** Fighting in the mud per alliance on a finished KvK's page (issue 1005, D163 amendment 2026-11-29c). The
+   * name stays English in every language: it is the players' own term. */
+  kvkMud: {
+    title: "Fighting in the mud",
+    lead: "Vid varje 15-minutersavläsning av KvK där någon allians var in the mud, per allians: Members vars stad låg inom {d} rutor från slottet eller ett torn (in the mud), och Members med en plats utanför som fick Kills till nästa avläsning (slåss utanför). Stridsavläsningar: avläsningar med minst en Member in the mud. Samma för varje allians, från de bevakade allianserna. En plats kan vara gammal eller återkomma, och den visar inte var en kill skedde. Det här är aldrig en poäng.",
+    row: "{n} in the mud · {out} slåss utanför · stridsavläsningar {m}",
+    rowUnknown: "{n} in the mud · slåss utanför okänt · stridsavläsningar {m}",
+    noPlaces: "Det här KvK:t har ingen platsdata: dess avläsningar sparade inga platser.",
+  },
   members: {
     search: "Medlemsnamn",
     sort: "Sortera",

@@ -569,6 +569,13 @@ export const vi = {
     changeHelp:
       "Tiêu diệt tính mọi lần tiêu diệt, bất kể ai là mục tiêu. Chỉ tính thành viên có trong liên minh cả lúc Bắt đầu lẫn lúc Kết thúc.",
   },
+  kvkMud: {
+    title: "Fighting in the mud",
+    lead: "Ở mỗi lần đọc 15 phút của KvK khi có liên minh in the mud, theo từng liên minh: thành viên có thành nằm trong {d} ô từ lâu đài hoặc tháp canh (in the mud), và thành viên ở vị trí khác mà tiêu diệt tăng đến lần đọc kế tiếp (đánh ngoài). Lần đọc giao tranh: lần đọc có ít nhất một thành viên in the mud. Lấy từ lần đọc của các liên minh trong sổ, cùng cách cho mọi liên minh. Vị trí có thể đã cũ hoặc lặp lại, và không cho biết tiêu diệt xảy ra ở đâu. Đây không bao giờ là điểm số.",
+    row: "{n} in the mud · {out} đánh ngoài · lần đọc giao tranh {m}",
+    rowUnknown: "{n} in the mud · đánh ngoài chưa rõ · lần đọc giao tranh {m}",
+    noPlaces: "KvK này không có dữ liệu vị trí: các lần đọc của nó không lưu vị trí.",
+  },
   members: {
     search: "Tên thành viên",
     sort: "Sắp xếp",

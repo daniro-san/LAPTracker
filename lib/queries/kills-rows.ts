@@ -1,4 +1,4 @@
-// The selects behind lib/queries/kills.ts (D173, issue 929), which is the only module that imports this one.
+// The selects behind lib/queries/kills.ts (D173, issue 929) and lib/queries/kills-steps.ts, the only modules that import this one.
 // Each takes the transaction it must run in. Every answer is JSON, so its numbers don't depend on the driver.
 // Columns read: ids, the alliance's tag, name and total kills, the tracker's time, and each member's uid, name
 // and kills. raw_json and the map-place arrays are never read.
