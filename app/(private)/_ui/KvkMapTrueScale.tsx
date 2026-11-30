@@ -9,7 +9,9 @@
 // the edge and a line above the controls in map views (D163 amendment 2026-11-30b); in view, two marks in
 // strips below and left of the plot give its X and Y, explained under the plot, with how to zoom. The plot is aria-hidden
 // (the readout, the lists and the sheet say the same) and, with the sheet, inside ph-no-capture; nothing of
-// the view goes to the address, storage, logs or analytics. kvk-map-true-scale.ts holds the steps.
+// the view goes to the address, storage, logs or analytics. kvk-map-true-scale.ts holds the steps. The readout's
+// member is followed from reading to reading and kept in view, with their trail and a tapped older place
+// (KvkMapFollow.tsx, issue 1044).
 import { select } from "d3-selection";
 import { zoom, ZoomTransform, type D3ZoomEvent } from "d3-zoom";
 import { useEffect, useReducer, useRef, useState, type RefObject } from "react";
@@ -70,6 +72,7 @@ import {
   GroupCount,
 } from "./KvkMapArt";
 import { Controls, Filters, ScenePick, type Props, type SceneWords } from "./KvkMapControls";
+import { FollowLayer, FollowLine, Followed, useFollow, type Follow } from "./KvkMapFollow";
 import { Label, MarkGlyph, NoMatch, tapOn, targetOf } from "./KvkMapScene";
 
 /** The plot's box: the card's width, square on a phone, 4:3 from 640, 16:9 from 1024, at most 72% of the
@@ -203,9 +206,11 @@ function Field({
   state,
   view,
   marks,
+  follow,
 }: Pick<Props, "data" | "words" | "state"> & {
   view: View;
   marks: Marker[];
+  follow?: Follow | undefined;
 }) {
   const at = useReadoutAt();
   const { size, cam } = view;
@@ -232,6 +237,7 @@ function Field({
   return (
     <>
       <Ground {...{ data, state, view }} />
+      <FollowLayer follow={follow} at={data.readingIndex} to={to} s={cam.s} />
       <svg className="pointer-events-none absolute inset-0 size-full">
         {clusters.map((c, i) => (
           <g key={i} data-cluster="" transform={scaled(c)}>
@@ -281,8 +287,15 @@ export function TrueSceneView({
   notice = null,
   view,
   plot,
+  follow,
   ...props
-}: Props & { notice?: string | null; view: View | null; plot?: RefObject<HTMLDivElement | null> }) {
+}: Props & {
+  notice?: string | null;
+  view: View | null;
+  plot?: RefObject<HTMLDivElement | null>;
+  /** The chosen member's trail and older place (issue 1044). */
+  follow?: Follow | undefined;
+}) {
   const { data, words, state, dispatch } = props;
   const marks = view ? marksOf(data, view.cam, view.size, state.filters) : [];
   const zoom = view
@@ -300,6 +313,7 @@ export function TrueSceneView({
         {away && fill(plural(away.views, words.castleViews, words.locale), { n: away.views })}
       </p>
       <Controls {...full} />
+      <FollowLine follow={follow} />
       {/* The strips below and left of the plot hold the castle's X and Y marks. */}
       <div className="relative mt-1" style={{ paddingLeft: STRIP, paddingBottom: STRIP }}>
         <div
@@ -309,7 +323,7 @@ export function TrueSceneView({
           className={PLOT}
           onClick={(e) => tapOn(e.target, dispatch)}
         >
-          {view && <Field {...{ data, words, state, view, marks }} />}
+          {view && <Field {...{ data, words, state, view, marks, follow }} />}
         </div>
         {view && (
           <CastleTicks ticks={castleTicks(view.cam, view.size, data.castle)} size={view.size} />
@@ -414,6 +428,8 @@ export function KvkMapTrueScale(props: {
   const { data, words, notice } = props;
   const [state, step] = useReducer((s: SceneState, a: SceneAction) => sceneStep(data, s, a), START);
   const { plot, view, go, by } = useView(data);
+  const close = () => step({ type: "close" });
+  const { follow, host, shared } = useFollow(data, words, { view, go, plot, close });
   // The view is d3-zoom's: the buttons and Find move it there; everything else is the scene's step.
   const dispatch = (a: SceneAction) => {
     if (a.type === "fit" && view) return go(fitOf(data, view.size));
@@ -425,5 +441,9 @@ export function KvkMapTrueScale(props: {
   const marks = view ? marksOf(data, view.cam, view.size, state.filters) : [];
   // A group that no longer holds is forgotten, so its list never opens again by itself.
   if (view && state.group && !groupOf(data, state, marks)) step({ type: "close" });
-  return <TrueSceneView {...{ data, words, notice, state, dispatch, view, plot }} />;
+  return (
+    <Followed host={host} shared={shared}>
+      <TrueSceneView {...{ data, words, notice, state, dispatch, view, plot, follow }} />
+    </Followed>
+  );
 }

@@ -89,6 +89,7 @@ Words already used in `lib/i18n/fr.ts`. Reuse them so the pages stay consistent;
 | Joins & leaves | Arrivées et départs | `alliancePage.movesTab` — the alliance page's tab; the filters reuse `Arrivés` / `Partis` (`members.joined`, `members.left`) |
 | Alliance page | Page de l’alliance | `alliancePage.alliancePage` — the public alliance page's link; `alliancePage.inEvent` reads `Dans {event}` |
 | fighting outside · fight readings | combat à l’extérieur · relevés de combat | `kvkMud.*` — a member with a place outside the mud who gained Kills by the next reading; a reading with a member in the mud. `in the mud` stays English (the game's term family) |
+| older place | ancien lieu | `insights.map.ghost.*`, `insights.map.legend.ghost` — an earlier place a member's list was tapped to show; not where they are now |
 | Pace | rythme | `race.*` — an alliance's middle weekly change in might, carried forward as a place at a week ahead; arithmetic only, never a forecast |
 | changed alliance | changé d’alliance | `ledger.killsSwitched` — a mark after a member's name in a Kills list: they moved to another alliance between the two readings; their own gain, no alliance total counts it |
 | Tracker data | données du suivi | `killsRange.trackerSpan` — the earliest and latest tracker times of the readings under the chosen range; `suivi` as in `alliances suivies` |

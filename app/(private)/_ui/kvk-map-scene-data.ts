@@ -8,7 +8,7 @@ import type { WorkspaceDictionary, WorkspaceLanguage } from "@/lib/private/dicti
 import { compact, whole } from "@/lib/private/insights-format";
 import type { KvkMap, KvkMapAbsent, KvkMapDot } from "@/lib/private/kvk-map";
 import type { KvkThrough } from "@/lib/private/kvk-map-through";
-import { placeWords, whenIn } from "@/lib/private/kvk-map-words";
+import { mudWordsOf, placeWords, whenIn } from "@/lib/private/kvk-map-words";
 import { fill } from "@/lib/words";
 
 import type { Mark, SceneData, SceneMember, Shield } from "./kvk-map-view";
@@ -128,6 +128,7 @@ export function sceneOf(ctx: Ctx, slug: string): SceneData {
     hasGains: map.hasGains,
     shields: map.shields,
     reading: `${map.event.id} ${shownOf(map).key}`,
+    readingIndex: map.chosen,
     timeline: {
       url: `/api/w/${slug}/insights/kvk-map`,
       event: map.event.id,
@@ -136,7 +137,11 @@ export function sceneOf(ctx: Ctx, slug: string): SceneData {
 }
 
 /** The scene's own words: the note, controls, layers, filters and the sheet's frame. */
-export function sceneWordsOf(map: KvkMap, t: WorkspaceDictionary, language: string): SceneWords {
+export function sceneWordsOf(
+  map: KvkMap,
+  t: WorkspaceDictionary,
+  language: WorkspaceLanguage,
+): SceneWords {
   return {
     note: t["insights.map.note"],
     times: t["insights.map.times"],
@@ -163,7 +168,17 @@ export function sceneWordsOf(map: KvkMap, t: WorkspaceDictionary, language: stri
       footprint: t["insights.map.legend.footprint"],
       castleSquare: t["insights.map.legend.castleSquare"],
       beyond: t["insights.map.legend.beyond"],
+      trail: t["insights.map.legend.trail"],
+      ghost: t["insights.map.legend.ghost"],
     },
+    ghost: {
+      label: t["insights.map.ghost.label"],
+      tag: t["insights.map.ghost.tag"],
+      hide: t["insights.map.ghost.hide"],
+      place: t["insights.map.place"],
+      tap: t["insights.map.places.tap"],
+    },
+    mud: mudWordsOf(t, language),
     locale: language,
     layers: {
       shields: t["insights.map.layer.shields"],

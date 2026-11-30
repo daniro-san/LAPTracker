@@ -2,8 +2,9 @@
 // stored reading of a KvK, running or past. Officers only, behind requireWorkspace, for the workspace's own
 // alliance, from data already stored (0 upstream calls). A place is the last one the tracker returned: it can
 // be hours old, can repeat and may be on another server, so nothing here says where a member was at a reading,
-// where a kill happened or who fought, and nothing counts, filters, ranks or labels by distance (D163
-// amendment 2026-11-28f). Places come from the event's own rows only, never a daily read. Every member's
+// where a kill happened or who fought, and nothing counts, filters or ranks by distance (D163 amendment
+// 2026-11-28f); with the `kvk-map-a2` flag on, the readout labels a member's own place with its distance
+// from the mud (2026-11-30d). Places come from the event's own rows only, never a daily read. Every member's
 // place is sent, and one member's timeline only when asked (`kvkTimeline`), with their tracker history
 // rows in the event, each with its own server and time (issue 972). Kills bands use one median for
 // every reading of the event, and there are none at Start. A reading's time is the tracker's
@@ -68,6 +69,8 @@ export interface KvkMapMember {
   shield: ShieldSuggestion;
   /** When that scan saw it, never the place's time; null with none. */
   scanAt: Date | null;
+  /** The same place as at the reading before (issue 1044); never "stood still". */
+  repeated: boolean;
   /** Might and last seen in game from the newest daily update; null when it sent none. */
   might: number | null;
   lastSeen: Date | null;
@@ -163,11 +166,12 @@ function memberWith(median: number | null, more: KvkMapMore) {
   const roster = new Map((more.roster ?? []).map((m) => [m.uid, m]));
   const shieldOf = (scan: ShieldScan | undefined): ShieldSuggestion =>
     !scan ? "unknown" : scan.shielding === 1 ? "on" : "not_seen";
-  return ({ uid, name, gain, sincePrev }: ThroughMember): KvkMapMember => ({
+  return ({ uid, name, gain, sincePrev, repeated }: ThroughMember): KvkMapMember => ({
     uid,
     name,
     gain,
     sincePrev,
+    repeated,
     band: bandOf(gain, median),
     shield: shieldOf(scans.get(uid)),
     scanAt: scans.get(uid)?.scanAt ?? null,

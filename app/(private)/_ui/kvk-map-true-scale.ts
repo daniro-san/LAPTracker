@@ -2,9 +2,9 @@
 // camera (the view's centre in tiles and its scale in pixels per tile, the same on X and Y), its limits,
 // Fit and Find, the castle's arrow and "map views away", and the marks. Places, the castle and its turrets
 // are drawn at their footprint in tiles, so they grow with the zoom; marks, labels and tap targets keep the
-// phone's pixel size (the square plot's sizes in kvk-map-art-size.ts, times PX). Nothing is computed from
-// how near the castle a member is: the castle's line measures the view, never a member (D163 amendment
-// 2026-11-30b).
+// phone's pixel size (the square plot's sizes in kvk-map-art-size.ts, times PX). Nothing here is computed
+// from how near the castle a member is: the castle's line measures the view, never a member (D163 amendment
+// 2026-11-30b). A chosen member's place is kept in view from reading to reading (issue 1044).
 import { CASTLE_ZONE, GRID, PLACE_TILES } from "@/config/kvk-map";
 
 import { RING } from "./kvk-map-art-size";
@@ -122,6 +122,30 @@ export function fitOf(data: Framed, size: Size): Camera {
 /** Find: the member in the middle, FIND_TILES across the shorter side. */
 export const foundAt = (p: { x: number; y: number }, size: Size): Camera =>
   clampCam({ cx: p.x, cy: p.y, s: Math.min(size.w, size.h) / FIND_TILES }, size);
+
+/** The view that keeps places on the plot (issue 1044): null when they are all inside Fit's margin, else
+ * centred on them at the same scale, or zoomed out as far as they need. A chosen member's new place at
+ * another reading; an older place tapped, with the member's newest one. */
+export function keptInView(
+  cam: Camera,
+  size: Size,
+  places: readonly { x: number; y: number }[],
+): Camera | null {
+  const at = projectIn(cam, size);
+  const inside = places.every((p) => {
+    const { cx, cy } = at(p.x, p.y);
+    return cx >= PAD && cx <= size.w - PAD && cy >= PAD && cy <= size.h - PAD;
+  });
+  if (inside || places.length === 0) return null;
+  const [xs, ys] = [places.map((p) => p.x), places.map((p) => p.y)];
+  const [x1, x2, y1, y2] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const s = Math.min(
+    cam.s,
+    (size.w - 2 * PAD) / (x2 - x1 + 2 * HALF),
+    (size.h - 2 * PAD) / (y2 - y1 + 2 * HALF),
+  );
+  return clampCam({ cx: (x1 + x2) / 2, cy: (y1 + y2) / 2, s }, size);
+}
 
 /** Two views are the same when they differ by less than a pixel. */
 export const sameView = (a: Camera, b: Camera, size: Size) => {

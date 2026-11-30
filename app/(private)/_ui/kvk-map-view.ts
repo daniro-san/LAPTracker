@@ -68,6 +68,8 @@ export interface SceneData {
   shields: boolean;
   /** The KvK and reading shown: a group's list closes when it changes. */
   reading: string;
+  /** The reading's place in the KvK's list: a member's trail is drawn up to it (issue 1044). */
+  readingIndex: number;
   /** The route and the KvK a member's timeline is read from. */
   timeline: { url: string; event: number };
 }

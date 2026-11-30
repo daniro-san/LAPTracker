@@ -12,12 +12,13 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 
 import { Readout } from "@/app/_ui/charts/Readout";
 
+import { GhostMark } from "./GhostPlace";
 import { Caret } from "./InsightsSets";
 import type { CardModel, LegendRow, OpenModel, Picker } from "./kvk-map-card-data";
 import { checked, noticeOf, waitFor, whenDue, type AskPart, type Notice } from "./kvk-map-live";
 import { Castle, Group, House } from "./KvkMapArt";
-import { TimelineContext, type TimelineSource } from "./KvkMapControls";
 import { KvkMapScene } from "./KvkMapScene";
+import { TimelineContext, type TimelineSource } from "./KvkMapTimeline";
 import { KvkReadingSelect } from "./KvkReadingSelect";
 
 /** The true-scale map, loaded only when its flag is on: d3-zoom stays off the page otherwise (D175). */
@@ -179,11 +180,21 @@ const SWATCH: Record<NonNullable<LegendRow["mark"]>, ReactNode> = {
     </g>
   ),
   beyond: <rect x={-6} y={-6} width={12} height={12} className="fill-ink/10" />,
+  trail: (
+    <g className="fill-plum/70">
+      <polyline points="-4,4 0,-1 4,2" className="fill-none stroke-plum/50" strokeWidth={1} />
+      <rect x={-5.5} y={2.5} width={3} height={3} />
+      <circle cx={0} cy={-1} r={1.2} />
+      <circle cx={4} cy={2} r={3} className="fill-none stroke-plum" strokeWidth={0.8} />
+    </g>
+  ),
+  ghost: <GhostMark cx={0} cy={0} side={10} />,
 };
 
-/** The true-scale plot's own rows: what its footprints, the castle's square and the grey beyond the grid are. */
+/** The true-scale plot's own rows: what its footprints, the castle's square, the grey beyond the grid, a
+ * member's trail and an older place are. */
 const trueScaleRows = ({ legend }: CardModel["words"]): LegendRow[] =>
-  (["footprint", "castleSquare", "beyond"] as const).map((mark) => ({
+  (["footprint", "castleSquare", "beyond", "trail", "ghost"] as const).map((mark) => ({
     mark,
     label: legend[mark],
     count: null,
@@ -222,6 +233,10 @@ function Shown({
 }) {
   const { labels, list } = model;
   const Scene = trueScale ? KvkMapTrueScale : KvkMapScene;
+  // At true scale the place's distance from the mud stands beside it (issue 1044).
+  const items = model.items.map(({ mudLine, ...item }) =>
+    trueScale && mudLine ? { ...item, line: mudLine } : item,
+  );
   const { url, event } = model.scene.timeline;
   return (
     <>
@@ -230,7 +245,7 @@ function Shown({
         <Readout
           key={model.event}
           id="kvk-map"
-          items={model.items}
+          items={items}
           initial={null}
           prompt={labels.prompt}
           words={{ earlier: labels.stepPrev, later: labels.stepNext }}
