@@ -5,6 +5,8 @@
 // them (D159 post 5, `recapKills` and `killsTurnout`), only members who gained kills, in name order. Roll call:
 // the ✓ marks of that KvK's Raid prep (D103, D137), in name order. Recovery: Insights' KvK cost and recovery for that KvK. Opponent: the matchup's Start to End (D152),
 // sums only, while the `kvk-matchup` flag is on. Nobody is ranked and nobody who gained nothing is named (D75).
+// Fighting in the mud (issue 1005, D163 amendment 2026-11-29): counts only, beside each thanked member's kills
+// and per reading for the alliance; never on the card.
 import { killsTurnout } from "../compute";
 import type { Db } from "../db";
 import type { KvkLine } from "../event-image-kvk";
@@ -25,6 +27,7 @@ import { raidOf } from "../shield-check";
 import type { WorkspaceAccess } from "./access";
 import { dayIn, mondayOf } from "./calendar-time";
 import { KVK_EVENTS, kvkOf, type KvkEvent } from "./insights-kvk";
+import { kvkMudView, type MudLine } from "./kvk-mud";
 import { raidOpponentView, type RaidOpponentView } from "./raid-opponent";
 
 /** The debrief is for a KvK of about the KvK card's month. */
@@ -35,8 +38,9 @@ const READS = KVK_EVENTS * 7 + 2;
 export interface KvkDebrief {
   /** The KvK's server day. */
   day: string;
-  /** Members who gained kills, in name order, with their gain (never a zero or a fall). */
-  thanks: { uid: number; name: string; gain: number }[];
+  /** Members who gained kills, in name order, with their gain (never a zero or a fall) and their
+   * Fighting in the mud line (null: no data). */
+  thanks: { uid: number; name: string; gain: number; mud: MudLine | null }[];
   /** Members in both the Start and End reads, and the kills the gainers gained together. */
   counted: number;
   gained: number;
@@ -51,6 +55,13 @@ export interface KvkDebrief {
    * with none set, with Raid prep's check off, or while either side lacks a usable read.
    */
   raid: { tag: string; server: number; us: MemberChange; them: MemberChange } | null;
+  /** Fighting in the mud per reading of the event (counts only); null when the event is not found. */
+  mud: {
+    from: Date;
+    to: Date;
+    fights: number;
+    readings: { at: Date; inMud: number; seen: number; fight: boolean }[];
+  } | null;
 }
 
 /** At most this many card renders per workspace per hour: far above officers saving a card or two. */
@@ -120,6 +131,12 @@ function raidResultOf(view: RaidOpponentView | null): KvkDebrief["raid"] {
   return o && us && them ? { tag: o.tag, server: o.server, us, them } : null;
 }
 
+/** Fighting in the mud for the KvK's Start and End members (issue 1005). */
+function mudOf(db: Db, access: WorkspaceAccess, eventId: number, recap: Recap) {
+  const uids = new Set([...(recap?.before ?? []), ...(recap?.after ?? [])].map((m) => m.uid));
+  return kvkMudView(db, access.unionId, eventId, [...uids]);
+}
+
 /** That KvK's Raid prep: the week's Raid Shield roll call whose raid is that Saturday, and its marks. */
 async function prepOf(db: Db, access: WorkspaceAccess, day: string, zone: string) {
   const calls = await callsOfWeeks(db, access.workspaceId, [mondayOf(day)]);
@@ -160,13 +177,17 @@ export async function kvkDebriefView(
   const opponent = opponentOf(matchup && event ? await eventMatchup(db, event.id) : null);
   const raid = opponent ? null : raidResultOf(await raidOpponentView(db, access, day, cfg, now));
   const names = namesOf(reads, recap);
+  const mud = event ? await mudOf(db, access, event.id, recap) : null;
+  const thanks = thanksOf(recap);
   const recovery = kvkOf(events, reads, zone, new Set(), now).events.find((e) => e.day === day);
   return {
     day,
-    ...thanksOf(recap),
+    ...thanks,
+    thanks: thanks.thanks.map((p) => ({ ...p, mud: mud?.members.get(p.uid) ?? null })),
     rollCall: prep && { shield: ticked(prep.shield, names), wall: ticked(prep.wall, names) },
     recovery: recovery ? { ...recovery, people: [], help: [] } : null,
     opponent,
     raid,
+    mud: mud && { from: mud.from, to: mud.to, fights: mud.fights, readings: mud.readings },
   };
 }

@@ -14,6 +14,17 @@ export const insightsDebriefEn = {
   "debrief.thanks.none": "No kills gained are known for this KvK.",
   "debrief.thanks.support":
     "Kills come from defending and reinforcing too, so everyone counts. Well done, all of you!",
+  "debrief.mud.head": "Fighting in the mud",
+  "debrief.mud.lead":
+    "At each 15-minute reading of the KvK event, {from}–{to} ST: members whose city stood within {d} tiles of the castle or a turret, on any server, attacking or defending. Only fight readings count: a fight reading is one where at least one of us was in the mud. A member who has already left while others are still in the mud shows as not in the mud there. From each member’s tracker history. It shows where a city stood, not what anyone fought. Not seen never counts against anyone, and this is never a score.",
+  "debrief.mud.row": "{n} in the mud · {seen} with data",
+  "debrief.mud.at": "{time} ST",
+  "debrief.mud.none": "No tracker history covers this KvK’s war, so there is no data.",
+  "debrief.mud.member": "Fighting in the mud at {n} of {m} fight readings · Not seen {k}",
+  "debrief.mud.nofight": "No member was in the mud at any reading, so no fight is seen.",
+  "debrief.mud.nofight.member": "Fighting in the mud: no fight seen",
+  "debrief.mud.atFight": "{time} ST · fight",
+  "debrief.mud.nodata": "Fighting in the mud: no data",
   "debrief.roll.head": "Roll call",
   "debrief.roll.lead": "The ✓ marks of this KvK’s {kind}, in name order.",
   "debrief.roll.empty": "No ✓ mark.",
@@ -49,6 +60,18 @@ export const insightsDebriefPt: DebriefWords = {
   "debrief.thanks.none": "Nenhum kill ganho é conhecido nesta KvK.",
   "debrief.thanks.support":
     "Kills também vêm de defender e de reforçar, então todo mundo conta. Muito bem, todos vocês!",
+  "debrief.mud.head": "Fighting in the mud",
+  "debrief.mud.lead":
+    "Em cada leitura de 15 minutos do evento da KvK, {from}–{to} ST: membros cuja cidade estava a até {d} casas do castelo ou de uma torre, em qualquer servidor, atacando ou defendendo. Só as leituras de luta contam: uma leitura de luta é aquela em que pelo menos um dos nossos aparece em Fighting in the mud. Um membro que já saiu enquanto outros ainda estão lá aparece como fora nessa leitura. Vem do histórico de cada membro no tracker. Mostra onde a cidade estava, não contra o que alguém lutou. Não visto nunca conta contra ninguém, e isto nunca é uma pontuação.",
+  "debrief.mud.row": "{n} em Fighting in the mud · {seen} com dados",
+  "debrief.mud.at": "{time} ST",
+  "debrief.mud.none": "Nenhum histórico do tracker cobre a guerra desta KvK, então não há dados.",
+  "debrief.mud.member": "Fighting in the mud em {n} de {m} leituras de luta · Não visto {k}",
+  "debrief.mud.nofight":
+    "Nenhum membro aparece em Fighting in the mud em nenhuma leitura, então nenhuma luta foi vista.",
+  "debrief.mud.nofight.member": "Fighting in the mud: nenhuma luta vista",
+  "debrief.mud.atFight": "{time} ST · luta",
+  "debrief.mud.nodata": "Fighting in the mud: sem dados",
   "debrief.roll.head": "Chamada",
   "debrief.roll.lead": "As marcas ✓ da {kind} desta KvK, em ordem alfabética.",
   "debrief.roll.empty": "Nenhuma marca ✓.",
@@ -84,6 +107,19 @@ export const insightsDebriefFr: DebriefWords = {
   "debrief.thanks.none": "Aucun Kill gagné n’est connu pour cette KvK.",
   "debrief.thanks.support":
     "Les Kills viennent aussi de la défense et du renfort, donc tout le monde compte. Bravo à tous !",
+  "debrief.mud.head": "Fighting in the mud",
+  "debrief.mud.lead":
+    "À chaque relevé de 15 minutes de l’événement KvK, {from}–{to} ST : les membres dont la ville se trouvait à {d} cases au plus du château ou d’une tourelle, sur n’importe quel serveur, en attaque ou en défense. Seuls les relevés de combat comptent : un relevé de combat est un relevé où au moins l’un des nôtres était en Fighting in the mud. Un membre déjà parti alors que d’autres y sont encore apparaît comme absent de la zone à ce relevé. D’après l’historique de chaque membre dans le tracker. Cela montre où se trouvait une ville, pas contre quoi quelqu’un s’est battu. Non vu ne compte jamais contre personne, et ce n’est jamais un score.",
+  "debrief.mud.row": "{n} en Fighting in the mud · {seen} avec données",
+  "debrief.mud.at": "{time} ST",
+  "debrief.mud.none":
+    "Aucun historique du tracker ne couvre la guerre de cette KvK : pas de données.",
+  "debrief.mud.member": "Fighting in the mud à {n} relevés de combat sur {m} · Non vu {k}",
+  "debrief.mud.nofight":
+    "Aucun membre n’était en Fighting in the mud à aucun relevé : aucun combat n’est vu.",
+  "debrief.mud.nofight.member": "Fighting in the mud : aucun combat vu",
+  "debrief.mud.atFight": "{time} ST · combat",
+  "debrief.mud.nodata": "Fighting in the mud : pas de données",
   "debrief.roll.head": "Appel",
   "debrief.roll.lead": "Les marques ✓ de la {kind} de cette KvK, dans l’ordre alphabétique.",
   "debrief.roll.empty": "Aucune marque ✓.",
