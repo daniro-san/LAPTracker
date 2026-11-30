@@ -92,6 +92,11 @@ test("the home page shows the last event's ledger with the seeded figures", asyn
   await expect(page.getByRole("region", { name: "Server kills by time" })).toBeVisible();
   await noErrorOrEmpty(page);
   expect(await sideways(page)).toBe(false);
+  // `/` is the Ledger tab and has no breadcrumb (issue 1065).
+  const tab = (name: string) =>
+    page.getByRole("navigation", { name: "Pages" }).getByRole("link", { name });
+  await expect(tab("Ledger")).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toHaveCount(0);
   // ... and so is its link preview card, the one /events/<id> carries (issue 830).
   const card = page.locator('meta[property="og:image"]');
   const url = (await card.getAttribute("content")) ?? "";
@@ -99,6 +104,14 @@ test("the home page shows the last event's ledger with the seeded figures", asyn
   expect(id).toBeTruthy();
   await leave(guards, () => page.goto(`/events/${id}`));
   await expect(card).toHaveAttribute("content", url);
+  // The same event opened from Events marks Events and links back to the list (issue 1065).
+  await expect(tab("Events")).toHaveAttribute("aria-current", "page");
+  await expect(tab("Ledger")).not.toHaveAttribute("aria-current", "page");
+  const crumb = page
+    .getByRole("navigation", { name: "Breadcrumb" })
+    .getByRole("link", { name: "Events" });
+  await expect(crumb).toHaveAttribute("href", "/events");
+  expect((await crumb.boundingBox())?.height).toBeGreaterThanOrEqual(44);
 });
 
 test("the alliance list shows yesterday's ranks board", async ({ page }) => {

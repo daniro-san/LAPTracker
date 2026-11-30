@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { en } from "@/lib/copy";
 
-import { EventLabel } from "./EventLabel";
+import { eventCrumbs, EventLabel } from "./EventLabel";
 import type { Clock } from "./format";
 
 const clock = { weekday: () => "Sat, Nov 7" } as unknown as Clock;
@@ -19,5 +19,13 @@ describe("EventLabel", () => {
     expect(html({ name: "Saturday Event 2026-11-07", manual: false })).toBe("Event · Sat, Nov 7");
     expect(html({ name: "KvK 12-11", manual: false })).toBe("KvK 12-11");
     expect(html({ name: "<b>teste</b>", manual: true })).toBe("&lt;b&gt;teste&lt;/b&gt;");
+  });
+
+  it("builds /events/[id]'s breadcrumb: Events, linked to /events, then the event as the page itself (issue 1065)", () => {
+    const e = { name: "KvK 12-11", manual: false, eventAtUtc: at };
+    expect(eventCrumbs(e, clock, en)).toEqual([
+      { key: "events", href: "/events", label: "Events" },
+      { key: "event", label: "KvK 12-11" },
+    ]);
   });
 });

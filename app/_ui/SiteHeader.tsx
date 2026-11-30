@@ -163,7 +163,7 @@ interface HeaderProps {
   /** The event `/` shows (`homeEvent`, chosen on the server): marked latest and linked to `/`. */
   homeId: number | null;
   /** Marks the navigation's link of the section the page belongs to; an event page (`currentId`) defaults
-   * to the ledger for the home event and to the events otherwise. */
+   * to the events (issue 1065): only `/` passes "ledger", whichever event it shows. */
   section?: Section;
   /** The request's clock (app/_ui/locale.ts) for the selector's dates; error pages have no events. */
   clock?: Clock;
@@ -252,9 +252,8 @@ function HeaderBar({
 }
 
 export function SiteHeader({ section, publicPage = true, prefetch = true, ...bar }: HeaderProps) {
-  const { events, currentId, homeId, copy } = bar;
-  const marked =
-    section ?? (currentId === null ? undefined : currentId === homeId ? "ledger" : "events");
+  const { events, currentId, copy } = bar;
+  const marked = section ?? (currentId === null ? undefined : "events");
   return (
     <>
       <HeaderBar {...bar} marked={marked} publicPage={publicPage} prefetch={prefetch} />
