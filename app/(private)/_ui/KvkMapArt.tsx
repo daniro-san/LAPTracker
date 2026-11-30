@@ -5,6 +5,7 @@
 import { CastleGlyph, HouseGlyph, ShieldBubble } from "@/lib/brand/components/MapGlyphs";
 
 import { CASTLE, EXTENT, HOUSE, RING, SELECTED } from "./kvk-map-art-size";
+import { CASTLE_HALF, HALF, TURRETS } from "./kvk-map-true-scale";
 
 type Point = { cx: number; cy: number };
 
@@ -77,4 +78,87 @@ export const Selected = (p: Point) =>
 /** Another alliance, at the centre of its members' last known places. */
 export const Cluster = (p: Point) => (
   <circle {...p} r={EXTENT.cluster.body} className="fill-ink/15 stroke-ink/40" strokeWidth={0.4} />
+);
+
+// The true-scale drawing (issue 928, map A2): what has a size on the game's grid is drawn in tiles, at (x, −y)
+// since Y grows upward on the grid, inside a group that scales it, so it grows with the zoom. Lines keep one
+// pixel. The marks above keep their pixel size.
+const LINE_1PX = { vectorEffect: "non-scaling-stroke", strokeWidth: 1 } as const;
+
+/** The castle with its four turrets at their footprint: 21 × 21 tiles round its point. */
+export function CastleGround({ x, y }: { x: number; y: number }) {
+  const inner = 2 * (CASTLE_HALF - 2 * HALF);
+  return (
+    <g data-castle="">
+      <rect
+        x={x - CASTLE_HALF}
+        y={-y - CASTLE_HALF}
+        width={2 * CASTLE_HALF}
+        height={2 * CASTLE_HALF}
+        className="fill-ink/10 stroke-ink/60"
+        {...LINE_1PX}
+      />
+      {TURRETS.map((t) => (
+        <rect
+          key={`${t.dx},${t.dy}`}
+          x={x + t.dx - HALF}
+          y={-(y + t.dy) - HALF}
+          width={2 * HALF}
+          height={2 * HALF}
+          className="fill-ink/45"
+        />
+      ))}
+      <CastleGlyph cx={x} cy={-y} size={inner} className="text-ink/60" />
+    </g>
+  );
+}
+
+/** A member's place: its 3 × 3 tile footprint, centred on its coordinate. */
+export const Footprint = ({ x, y }: { x: number; y: number }) => (
+  <rect
+    x={x - HALF}
+    y={-y - HALF}
+    width={2 * HALF}
+    height={2 * HALF}
+    className="fill-ink/20 stroke-ink/60"
+    {...LINE_1PX}
+  />
+);
+
+/** A corner at (x, y) with its arms `dx` and `dy` long. */
+const cornerOf = (x: number, y: number, dx: number, dy: number) =>
+  ["M", x, y + dy, "V", y, "H", x + dx].join(" ");
+
+/** The castle's arrow, pointing right round (0, 0). */
+const ARROW = ["M3 0", "L-2.4 -2.6", "L-1.2 0", "L-2.4 2.6Z"].join("");
+
+/** The selected mark on the true-scale plot: four corners round it, square, so it never reads as a shield's
+ * or a group's ring. */
+export function Chosen({ cx, cy }: Point) {
+  const [r, arm] = [SELECTED.reach - 1.2, 2.8];
+  return [
+    [-1, -1],
+    [1, -1],
+    [1, 1],
+    [-1, 1],
+  ].map(([sx = 0, sy = 0]) => (
+    <path
+      key={`${sx},${sy}`}
+      d={cornerOf(cx + sx * r, cy + sy * r, -sx * arm, -sy * arm)}
+      className="fill-none stroke-plum"
+      strokeWidth={1}
+      strokeLinecap="square"
+    />
+  ));
+}
+
+/** The castle's arrow at the plot's edge, pointing to it (`angle` in degrees from pointing right). */
+export const CastleArrow = ({ cx, cy, angle }: Point & { angle: number }) => (
+  <path
+    transform={`translate(${cx} ${cy}) rotate(${angle})`}
+    d={ARROW}
+    className="fill-ink stroke-paper"
+    strokeWidth={0.4}
+    strokeLinejoin="round"
+  />
 );

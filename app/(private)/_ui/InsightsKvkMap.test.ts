@@ -47,8 +47,9 @@ function card(o: {
   more?: KvkMapMore;
   view?: KvkMapView;
   language?: WorkspaceLanguage;
+  trueScale?: boolean;
 }) {
-  const { key = null, live = false, language = "en" } = o;
+  const { key = null, live = false, language = "en", trueScale = false } = o;
   const through = throughOf(o.readings ?? [START, SAMPLE, END], key);
   if (!through) throw new Error("no reading");
   const event = { id: 354, at: WAR, live };
@@ -66,6 +67,7 @@ function card(o: {
       slug: "alpha",
       t: WORKSPACE_DICTIONARIES[language],
       language,
+      trueScale,
     }),
   );
 }
@@ -261,5 +263,37 @@ describe("the KvK map card", () => {
     expect(card({ more: { clusters, clustersAt: at("23:00") } })).toContain(
       "Other alliances: newest tracker update Sat, Nov 21, 21:00 ST; some may be older. Centre of the members’ last known places. The note beside the map applies",
     );
+  });
+});
+
+describe("the true-scale flag (issue 928, kvk-map-a2)", () => {
+  const view = (): KvkMapView => {
+    const through = throughOf([START, SAMPLE, END], null);
+    if (!through) throw new Error("no reading");
+    const map = kvkMapOf({ id: 354, at: WAR, live: false }, through);
+    const places = [{ x: 512, y: 470, mud: true }];
+    const mud = { at: at("14:15"), inMud: 1, first: at("14:15"), last: at("14:20"), servers: [] };
+    return {
+      events: EVENTS,
+      found: true,
+      map,
+      missing: null,
+      mud: { ...mud, servers: [{ sid: 325, home: true, places }] },
+    };
+  };
+
+  it("off, draws today's square map and the mud's dots", () => {
+    const html = card({ view: view() });
+    expect(html).toBe(card({ view: view(), trueScale: false }));
+    expect(html).not.toContain("data-true-scale");
+    expect(html).toContain("aspect-square w-full max-w-md");
+    expect(html).not.toContain("data-castle-line");
+  });
+
+  it("on, leaves today's scene out (the true-scale one loads in the browser) and draws the mud as footprints", () => {
+    const html = card({ view: view(), trueScale: true });
+    expect(html).not.toContain("max-w-md touch-pan-y");
+    // The mud's plot: the castle with its turrets, and the place as a 3 × 3 footprint, not a dot.
+    expect(html).toMatch(/<rect x="510.5" y="-471.5" width="3" height="3"/);
   });
 });

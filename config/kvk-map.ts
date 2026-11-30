@@ -15,6 +15,15 @@ export const CASTLE_ZONE = [
   { name: "east turret", x: 509, y: 491 },
 ] as const;
 
+/** The game's grid: tiles 1 to 1000 on both axes, on every server (owner's screenshots, issue 928, 2026-11-30). */
+export const GRID = { first: 1, last: 1000 } as const;
+
+/**
+ * A sanctuary's footprint: 3 × 3 tiles centred on its coordinate (owner, issue 928, 2026-11-30). The turrets
+ * are drawn the same size, which makes the castle with its turrets 21 × 21 tiles, as the 2026-11-29 estimate.
+ */
+export const PLACE_TILES = 3;
+
 /**
  * The distance, in tiles, within which a city counts as fighting in the mud: the larger of |dx| and |dy|
  * to the nearest castle-zone point. 30 comes from the 2026-11-28 spike (event 354) and awaits confirmation

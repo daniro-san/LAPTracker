@@ -151,6 +151,12 @@ export function sceneWordsOf(map: KvkMap, t: WorkspaceDictionary, language: stri
     findLabel: t["insights.map.findLabel"],
     findNone: t["insights.map.findNone"],
     axes: t["insights.map.axes"],
+    castle: t["insights.map.castle.arrow"],
+    castleViews: {
+      one: t["insights.map.castle.views.one"],
+      other: t["insights.map.castle.views.other"],
+    },
+    locale: language,
     layers: {
       shields: t["insights.map.layer.shields"],
       kills: t["insights.map.layer.kills"],

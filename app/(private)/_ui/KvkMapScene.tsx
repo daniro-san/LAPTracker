@@ -56,14 +56,19 @@ export type { SceneWords };
 /** A drag starts past this many pixels; a shorter move is a tap. */
 const SLOP = 6;
 /** What a tap on a mark does, read from the element: the readout's member, or a group to choose from. */
-const targetOf = (m: Marker) =>
+export const targetOf = (m: Marker) =>
   m.members.length === 1 ? { "data-at": m.members[0] } : { "data-group": m.members.join(",") };
 
 const seenShield = (d: SceneDot, data: SceneData, state: SceneState) =>
   state.layers.shields && data.shields && d.shield === "on";
 
 /** One mark's drawing, inside its 45 px tap target. */
-function MarkGlyph(props: { mark: Marker; data: SceneData; state: SceneState; chosen: boolean }) {
+export function MarkGlyph(props: {
+  mark: Marker;
+  data: SceneData;
+  state: SceneState;
+  chosen: boolean;
+}) {
   const { mark, data, state, chosen } = props;
   const p = { cx: mark.cx, cy: mark.cy };
   const d = data.dots[mark.members[0] as number] as SceneDot;
@@ -90,7 +95,7 @@ function MarkGlyph(props: { mark: Marker; data: SceneData; state: SceneState; ch
 
 /** A label, its text held to the side of its box that faces its mark. A member's label is a tap target of
  * its own (`at`); another alliance's is not. */
-function Label(props: { box: LabelBox; lines: string[]; at?: number; chosen?: boolean }) {
+export function Label(props: { box: LabelBox; lines: string[]; at?: number; chosen?: boolean }) {
   const { box, lines, at, chosen = false } = props;
   const { x, y, w, h, ax, ay } = box;
   const look =
@@ -255,6 +260,15 @@ function useTwoFingers(ref: RefObject<HTMLDivElement | null>) {
   }, [ref]);
 }
 
+/** A tap on the plot: the member or the group under it, else nothing. */
+export function tapOn(target: EventTarget, dispatch: Props["dispatch"]) {
+  const el = (target as Element).closest<HTMLElement | SVGElement>("[data-at], [data-group]");
+  if (!el) return;
+  const { at, group } = el.dataset;
+  if (group) dispatch({ type: "group", members: group.split(",").map(Number) });
+  else dispatch({ type: "pick", i: Number(at) });
+}
+
 /** The plot: a drag or a pinch moves the map (and is not a tap); a tap opens a member or a group.
  * touch-action: pan-y leaves a one-finger vertical swipe to the page, so a phone never gets stuck here. */
 function Plot({ data, state, dispatch }: Omit<Props, "words">) {
@@ -276,15 +290,7 @@ function Plot({ data, state, dispatch }: Omit<Props, "words">) {
         if (drag.current?.moved) e.stopPropagation();
         drag.current = null;
       }}
-      onClick={(e) => {
-        const el = (e.target as Element).closest<HTMLElement | SVGElement>(
-          "[data-at], [data-group]",
-        );
-        if (!el) return;
-        const { at, group } = el.dataset;
-        if (group) dispatch({ type: "group", members: group.split(",").map(Number) });
-        else dispatch({ type: "pick", i: Number(at) });
-      }}
+      onClick={(e) => tapOn(e.target, dispatch)}
     >
       <Field data={data} state={state} />
     </div>
@@ -293,7 +299,7 @@ function Plot({ data, state, dispatch }: Omit<Props, "words">) {
 
 /** Says when the filters leave nobody on the map, with the way to clear them. It is under the plot, so
  * the plot does not move when a check changes whom they hide. */
-function NoMatch({ data, words, state, dispatch }: Props) {
+export function NoMatch({ data, words, state, dispatch }: Props) {
   if (data.dots.length === 0) return null;
   if (markersOf(data, frameIn({ level: "fit" }, data), state.filters).length > 0) return null;
   return (

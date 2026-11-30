@@ -15,7 +15,7 @@
 // and names never go to logs, analytics or AI.
 import { z } from "zod";
 
-import { CASTLE } from "../../config/kvk-map";
+import { CASTLE, GRID } from "../../config/kvk-map";
 import { dayIn, isKvkEvent } from "../calendar-time";
 import { FRESH_MAX_AGE_MS } from "../collector-rows";
 import type { Db } from "../db";
@@ -48,8 +48,7 @@ import {
 } from "./kvk-map-through";
 import { memberHistory, mudPlacesAt, type MudPlaces, type ServerPlaceRow } from "./kvk-mud";
 
-/** The map's grid, and the castle's point on it when the workspace saved none (D163 amendment 2026-11-28f). */
-const GRID = { min: 1, max: 1000 } as const;
+/** The castle's point on the map's grid when the workspace saved none (D163 amendment 2026-11-28f). */
 const CASTLE_DEFAULT: CastlePoint = CASTLE;
 
 /** The window both limits below count in. */
@@ -433,7 +432,7 @@ export async function kvkTimeline(
   return { steps, history: await memberHistory(db, access.unionId, event, uid) };
 }
 
-const square = z.number().int().min(GRID.min).max(GRID.max);
+const square = z.number().int().min(GRID.first).max(GRID.last);
 
 /** The castle point an officer saves, or both null to clear it. */
 export const castleInput = z.union([

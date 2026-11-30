@@ -44,6 +44,9 @@ export const insightsMapEn = {
   "insights.map.based.one": "{n} member with a last known place.",
   "insights.map.based.other": "{n} members with a last known place.",
   "insights.map.axes": "Map squares: X {x1} to {x2}, Y {y1} to {y2}.",
+  "insights.map.castle.arrow": "Castle",
+  "insights.map.castle.views.one": "Castle: {n} map view away",
+  "insights.map.castle.views.other": "Castle: {n} map views away",
   "insights.map.tap":
     "Fit centres the map on the castle. Tap a house to see whose it is, or a number to choose from the members there. Use +, two fingers or Find to go close up.",
   "insights.map.legend.none": "No kills gained",
@@ -186,6 +189,9 @@ export const insightsMapPt: MapWords = {
   "insights.map.based.one": "{n} membro com último lugar conhecido.",
   "insights.map.based.other": "{n} membros com último lugar conhecido.",
   "insights.map.axes": "Quadrados do mapa: X de {x1} a {x2}, Y de {y1} a {y2}.",
+  "insights.map.castle.arrow": "Castelo",
+  "insights.map.castle.views.one": "Castelo: a {n} vista do mapa",
+  "insights.map.castle.views.other": "Castelo: a {n} vistas do mapa",
   "insights.map.tap":
     "Ver tudo centraliza o mapa no castelo. Toque numa casa para ver de quem é, ou num número para escolher entre os membros ali. Use +, dois dedos ou Buscar para chegar perto.",
   "insights.map.legend.none": "Nenhum abate ganho",
@@ -328,6 +334,9 @@ export const insightsMapFr: MapWords = {
   "insights.map.based.one": "{n} membre avec un dernier lieu connu.",
   "insights.map.based.other": "{n} membres avec un dernier lieu connu.",
   "insights.map.axes": "Cases de la carte : X de {x1} à {x2}, Y de {y1} à {y2}.",
+  "insights.map.castle.arrow": "Château",
+  "insights.map.castle.views.one": "Château : à {n} vue de carte",
+  "insights.map.castle.views.other": "Château : à {n} vues de carte",
   "insights.map.tap":
     "Tout voir centre la carte sur le château. Touchez une maison pour voir à qui elle est, ou un nombre pour choisir parmi les membres. Utilisez +, deux doigts ou Chercher pour vous approcher.",
   "insights.map.legend.none": "Aucune élimination gagnée",
