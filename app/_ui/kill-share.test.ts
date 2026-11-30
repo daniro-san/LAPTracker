@@ -9,7 +9,7 @@ import { en } from "@/lib/copy";
 import type { Db } from "@/lib/db";
 import { openTestDb, truncateAll } from "@/lib/db.test-helpers";
 import { eventPulses } from "@/lib/queries/fight-clock";
-import { eventProgress, eventProgressOf, progressRows } from "@/lib/queries/live";
+import { eventProgress, eventProgressOf, progressPlan, progressRows } from "@/lib/queries/live";
 import { allianceSnapshots, events, memberSnapshots, snapshots } from "@/lib/schema";
 
 import { makeClock } from "./format";
@@ -117,7 +117,7 @@ const zone = makeClock("en", "UTC");
 
 /** The event's busiest time and share as each view gives it: live, then after the End, and the fight clock. */
 async function views(eventId: number) {
-  const live = await eventProgress(db, eventId, { now: at("13:31"), everyMin: 15 });
+  const live = await eventProgress(db, eventId, { now: at("13:31"), everyMin: 15, windowMin: 45 });
   await db.insert(snapshots).values({
     eventId,
     phase: "after",
@@ -125,7 +125,7 @@ async function views(eventId: number) {
     finishedAt: at("13:45"),
     status: "complete",
   });
-  const final = await eventProgress(db, eventId, { now: at("14:00"), everyMin: 15 });
+  const final = await eventProgress(db, eventId, { now: at("14:00"), everyMin: 15, windowMin: 45 });
   const [pulse] = await eventPulses(db, [{ id: eventId, done: true }], {
     everyMin: 15,
     serverTz: "UTC",
@@ -334,7 +334,8 @@ describe("the busiest time's share of the kills in one window (issues 963, 999)"
   it("is — for rows cached before the proof existed, which carry no `sure`", async () => {
     const id = await seed(rosters({ 1: [member(11, 100, [10, 10, 20, 20, 10, 10])] }));
     const rows = (await progressRows(db, id)).map(({ sure: _, ...r }) => r);
-    const p = eventProgressOf(rows, { now: at("13:31"), everyMin: 15 });
+    const plan = await progressPlan(db, id);
+    const p = eventProgressOf(rows, { now: at("13:31"), everyMin: 15, windowMin: 45, ...plan });
     expect(p?.busiest).toMatchObject({ kills: 40, share: null });
   });
 });

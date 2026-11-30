@@ -23,7 +23,6 @@ import { fill } from "@/lib/words";
 
 import { CompareTotals } from "./CompareTotals";
 import { EventMembers } from "./EventMembers";
-import { NoKillShare } from "./EventView";
 import { makeClock } from "./format";
 import { ServerKillsByTime } from "./KillsByTime";
 import { LiveSections } from "./LiveProgress";
@@ -31,6 +30,7 @@ import { Pulse } from "./LivePulse";
 import { PlayerDays } from "./PlayerDays";
 import { PlayerThroughEvent } from "./PlayerThroughEvent";
 import { PulseSplit } from "./PulseSplit";
+import { NoKillShare } from "./WarSections";
 import { seedWindows, still, viewsFor, type Options } from "./window-gap.test-helpers";
 
 let db: Db;
@@ -100,7 +100,7 @@ describe("Kills by time", () => {
 it.each([1, 2])(
   "Through the event says that every fight counts with one window only (%i)",
   async (windows) => {
-    const props = { uid: 1, options: [], selected: 1, lines: [], windows, keep: {} };
+    const props = { uid: 1, options: [], selected: 1, lines: [], windows, keep: {}, live: null };
     const text = await textIn(
       createElement(PlayerThroughEvent, { ...props, clock, copy: en, locale: "en" }),
     );
@@ -112,7 +112,14 @@ it("shows why there is no kill share with two windows, and neither its figures n
   const id = await seed({ rosters: still });
   const { carried, detail } = await pageOf(id);
   expect(carried).toBeNull();
-  const place = (d: typeof detail) => textIn(createElement(NoKillShare, { detail: d, copy: en }));
+  const place = (d: typeof detail) =>
+    textIn(
+      createElement(NoKillShare, {
+        detail: d,
+        ended: d.snapshots.some((x) => x.phase === "after"),
+        copy: en,
+      }),
+    );
   expect(await place(detail)).toBe(`${en.ledger.carried} ${en.ledger.carriedWindows}`);
   const listFrom = async (eventId: number, from: string) => {
     const { detail: own } = await allianceOf(eventId);
@@ -207,7 +214,7 @@ describe("the alliances the live views leave out", () => {
       eventId: id,
       rows: await rowsOf(id),
       endAt: null,
-      placement: "below",
+      tags: new Map(),
     });
     expect(await textIn(section)).toContain(fill(en.ledger.noTotal, { list: "[T3] Third" }));
     const rows = await progressRows(db, id);

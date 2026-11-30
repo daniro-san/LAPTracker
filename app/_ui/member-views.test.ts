@@ -4,9 +4,11 @@ import {
   canCompare,
   filterFromUrl,
   filterMembers,
+  keepRange,
   leadership,
   memberViews,
   mightSteps,
+  urlStep,
   type MemberFilter,
   type MemberView,
   withRoles,
@@ -84,6 +86,48 @@ describe("filterFromUrl", () => {
     expect(url({ sort: "killsDelta" })).toEqual({ show: "", sort: "killsDelta", desc: true });
     expect(url({ sort: "killsDelta" }, { canDelta: false, compared: false }).sort).toBe("might");
     expect(url({ sort: "nonsense" }).sort).toBe("might");
+  });
+});
+
+describe("keepRange", () => {
+  it("keeps the might range by its values when the figures change, and an open end open", () => {
+    const was = [10, 20, 30, 40];
+    expect(keepRange({ lo: 1, hi: 3 }, was, [5, 12, 21, 31, 45])).toEqual({ lo: 2, hi: 4 });
+    expect(keepRange({ lo: 0, hi: 2 }, was, [5, 12, 21, 30, 45])).toEqual({ lo: 0, hi: 3 });
+  });
+
+  it("never puts the lower end above the upper one when no value is left inside the range", () => {
+    expect(keepRange({ lo: 1, hi: 1 }, [10, 20, 30], [5, 15, 25, 35])).toEqual({ lo: 1, hi: 1 });
+  });
+});
+
+describe("urlStep", () => {
+  const asked = { show: "", sort: "killsDelta" };
+  const plain = { show: "", sort: "might", desc: true } as const;
+  const byKills = { show: "", sort: "killsDelta", desc: true } as const;
+
+  it("applies a link's sort once its figures are there, and leaves a list that did not change", () => {
+    const seen = { asked, next: plain };
+    expect(urlStep(seen, { asked, next: plain }, plain)).toBeNull();
+    expect(urlStep(seen, { asked, next: byKills }, plain)).toEqual({
+      kind: "follow",
+      filter: { sort: "killsDelta", desc: true },
+    });
+  });
+
+  it("clears Joined when nobody is in that set any more, and keeps the order", () => {
+    const joined = { show: "joined", sort: "" };
+    const seen = { asked: joined, next: { ...plain, show: "joined" as const } };
+    expect(urlStep(seen, { asked: joined, next: plain }, seen.next)).toEqual({
+      kind: "follow",
+      filter: { show: "" },
+    });
+  });
+
+  it("starts over for a link to another filter, not for the chips' own address", () => {
+    const seen = { asked: { show: "", sort: "" }, next: plain };
+    expect(urlStep(seen, { asked, next: byKills }, plain)?.kind).toBe("start");
+    expect(urlStep(seen, { asked, next: byKills }, byKills)?.kind).toBe("none");
   });
 });
 

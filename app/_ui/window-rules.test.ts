@@ -373,10 +373,10 @@ describe("the pulse", () => {
       eventId: id,
       rows: await rowsOf(id),
       endAt: utc("15:15"),
+      tags: new Map(),
       clock,
       copy: en,
       locale: "en-GB",
-      placement: "below",
       drill: { path: `/events/${id}`, interval },
     });
     return textOf(renderToStaticMarkup(section));

@@ -153,7 +153,8 @@ describe("a run that was killed (D160)", () => {
     expect(page?.detail.snapshots.find((s) => s.phase === "after")?.alliances).toHaveLength(
       IDS.length,
     );
-    expect(await keys()).not.toContain("end");
+    // A finished End that runs again stays the End (INVARIANT queries.end-finished-once, D173 point 5).
+    expect(await keys()).toContain("end");
     expect(await gapsAt(c, NEXT_DAY)).toEqual({ partialWindows: [2] });
   });
 

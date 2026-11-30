@@ -9,7 +9,7 @@ import type { Db } from "../db";
 import { allianceSnapshots, events, snapshots } from "../schema";
 import { severalWindows, type getEventDetail } from "./events";
 import type { TurnoutLists } from "./turnout";
-import { chainEvent, phaseColumn, phaseSnapshot } from "./visibility";
+import { chainEvent, phaseColumn, storedPhase } from "./visibility";
 
 /** Earlier events read for the ratio's range. */
 const HISTORY_EVENTS = 12;
@@ -137,7 +137,7 @@ async function earlierRatios(db: Db, before: Date): Promise<Map<number, number[]
     .innerJoin(snapshots, eq(snapshots.id, allianceSnapshots.snapshotId))
     .where(
       and(
-        phaseSnapshot,
+        storedPhase,
         inArray(snapshots.eventId, ids),
         isNull(allianceSnapshots.error),
         eq(allianceSnapshots.isFresh, true),

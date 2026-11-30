@@ -1,7 +1,7 @@
 // Read models for the player pages (plan Phase 5d, 5e). Served member fields: uid, name, power,
 // kills, lv only, plus the alliance tag, badge and event dates (§12.1) and whether a photo exists
 // (never its URL, D22); raw_json is never selected.
-import { and, asc, desc, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, ne, not, sql } from "drizzle-orm";
 
 import {
   delta,
@@ -19,7 +19,7 @@ import { severalWindows } from "./events";
 import { rolesOf, type Role } from "./leadership";
 import { type Photo, photoColumns } from "./photo";
 import type { Ranks } from "./ranks";
-import { chainEvent, phaseColumn, phaseSnapshot } from "./visibility";
+import { chainEvent, phaseColumn, storedPhase, unfinishedEnd } from "./visibility";
 import { betweenSlots } from "./windows";
 
 type Phase = "before" | "after";
@@ -156,7 +156,7 @@ export async function sightingsOf(db: Db, uids: number[]): Promise<(Sighting & {
     .innerJoin(snapshots, eq(snapshots.id, allianceSnapshots.snapshotId))
     .innerJoin(events, eq(events.id, snapshots.eventId))
     // The event's Start and End only: the rows between windows (D160) hold members too.
-    .where(and(inArray(memberSnapshots.uid, uids), chainEvent, phaseSnapshot))
+    .where(and(inArray(memberSnapshots.uid, uids), chainEvent, storedPhase))
     .orderBy(asc(events.eventAtUtc), sql`${snapshots.phase} desc`, desc(allianceSnapshots.id));
   // A snapshot is one event and phase (snapshots_event_phase_unique). A failed alliance row is stored
   // stale with no roster (collector-rows errorRow), so a roster row's read is usable when fresh.
@@ -313,7 +313,14 @@ async function betweenSightings(db: Db, uid: number) {
     .innerJoin(allianceSnapshots, eq(allianceSnapshots.id, memberSnapshots.allianceSnapshotId))
     .innerJoin(snapshots, eq(snapshots.id, allianceSnapshots.snapshotId))
     .innerJoin(events, eq(events.id, snapshots.eventId))
-    .where(and(eq(memberSnapshots.uid, uid), chainEvent, ne(snapshots.phase, "sample")));
+    .where(
+      and(
+        eq(memberSnapshots.uid, uid),
+        chainEvent,
+        ne(snapshots.phase, "sample"),
+        not(unfinishedEnd),
+      ),
+    );
   const several = new Set(rows.filter((r) => r.several).map((r) => r.eventId));
   const between = (eventId: number): (Side | undefined)[] => {
     const own = rows.filter((r) => r.eventId === eventId);

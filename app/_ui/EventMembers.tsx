@@ -3,6 +3,8 @@
 // line gives the two member lists' read times as the page's clock writes them ("10:00", "Nov 14, 14:00").
 // While the list sorts by kills, the URL's `kills_from=` and `kills_to=` pick two of the event's readings
 // (Kills by time, 2026-11-28; `memberRange`).
+import type { ReactNode } from "react";
+
 import type { AllianceRow, MemberRow, Role } from "@/lib/queries";
 import type { MemberGap } from "@/lib/queries/windows";
 
@@ -47,7 +49,10 @@ export async function EventMembers({
   page,
   eventId,
   unionId,
+  soFar = null,
 }: {
+  /** The line over the list while the event has no End (`SoFarLine`): its latest reading is the End here. */
+  soFar?: ReactNode;
   eventId: number;
   unionId: number;
   detail: Detail;
@@ -59,7 +64,6 @@ export async function EventMembers({
 }) {
   const [copy, params] = await Promise.all([requestCopy(), search]);
   const range = await memberRange(eventId, unionId, params, page, clock, copy);
-  const rangeKey = range ? `${range.choice.from}:${range.choice.to}` : "";
   const { before, after, membersBefore, membersAfter } = detail;
   const compared = canCompare(membersBefore, membersAfter);
   const members = viewsOf(detail);
@@ -91,16 +95,15 @@ export async function EventMembers({
             </p>
           )
         }
-        // A link to this page with another filter remounts the list, so it starts from the new URL.
-        key={`${initial.show}:${initial.sort}:${rangeKey}`}
         members={members}
         canDelta={canDelta}
         compared={compared}
         capacity={after?.capacity ?? before?.capacity ?? null}
         initial={initial}
         range={range}
+        soFar={soFar}
         windows={(canDelta && detail.windows) || 1}
-        reads={readTimes(before, after, clock)}
+        reads={{ ...readTimes(before, after, clock), soFar: soFar !== null }}
       />
     </section>
   );

@@ -114,12 +114,14 @@ describe("a two-window event through the tick (D160)", () => {
     });
 
     const first = await tickAt(t, [...grid("02:00", "02:45"), "08:00"]);
-    // Between the windows the event page waits for nothing, so no reading shows as late.
-    const gap = await eventProgress(db, event.id, { now: utc("08:00"), everyMin: 15 });
-    expect(gap).toMatchObject({ live: false, next: null, overdue: null, readings: 2 });
+    // Between the windows the event page waits for window 2's Before (issue 931), and nothing shows as late.
+    const cadence = { everyMin: 15, windowMin: 45 };
+    const gap = await eventProgress(db, event.id, { now: utc("08:05"), ...cadence });
+    expect(gap).toMatchObject({ live: true, ended: false, overdue: null, readings: 2 });
+    expect(gap?.next?.at).toEqual(utc("14:15"));
     const second = await tickAt(t, ["14:15"]);
     // Window 2's Before is its newest reading: its 14:15 slot is not late before the 14:30 sample.
-    const window2 = await eventProgress(db, event.id, { now: utc("14:25"), everyMin: 15 });
+    const window2 = await eventProgress(db, event.id, { now: utc("14:25"), ...cadence });
     expect(window2).toMatchObject({ live: true, overdue: null });
     expect(window2?.next?.at).toEqual(utc("14:30"));
     const kinds = [...first, ...second, ...(await tickAt(t, grid("14:30", "15:15")))];

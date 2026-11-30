@@ -47,6 +47,8 @@ export interface AllianceTurnout extends Omit<KillsTurnout, "gainerUids"> {
   tag: string | null;
   name: string | null;
   badgeId: number | null;
+  /** So far only: the reading the figures are from, the alliance's latest usable one. */
+  at?: Date;
 }
 
 export interface TurnoutLists {
@@ -146,6 +148,7 @@ const newestReadings = (db: Db, eventId: number) =>
       badgeId: allianceSnapshots.badgeId,
       phase: snapshots.phase,
       window: snapshots.windowN,
+      at: snapshots.slotAt,
     })
     .from(allianceSnapshots)
     .innerJoin(snapshots, eq(snapshots.id, allianceSnapshots.snapshotId))
@@ -214,7 +217,7 @@ export async function memberTurnoutSoFar(
       .where(endRows.length > 0 ? or(start, inArray(allianceSnapshots.id, endRows)) : start),
   ]);
   const ends = new Set(endRows);
-  const all = newest.flatMap(({ id, unionId, tag, name, badgeId, window }) => {
+  const all = newest.flatMap(({ id, unionId, tag, name, badgeId, window, at }) => {
     const row = arrays.find((a) => a.id === id);
     const kills = numbers(row?.kills ?? null);
     const now = ends.has(id)
@@ -223,7 +226,7 @@ export async function memberTurnoutSoFar(
     const was = rosters.filter((r) => r.unionId === unionId && !ends.has(r.id));
     const before = slots.slice(0, 2 * (window - 1));
     const figures = countsOf(turnoutOf(was, now, before, windows.length > 1));
-    return figures.n === 0 ? [] : [{ ...figures, unionId, tag, name, badgeId }];
+    return figures.n === 0 ? [] : [{ ...figures, unionId, tag, name, badgeId, ...(at && { at }) }];
   });
   return turnoutLists(all, true, windows.length > 1);
 }

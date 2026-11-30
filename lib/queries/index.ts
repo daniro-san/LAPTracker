@@ -100,7 +100,9 @@ export {
 export { rosterChanges, type RosterChange } from "./rosters";
 export {
   allianceMovers,
+  allianceMoversSoFar,
   memberMovers,
+  memberMoversSoFar,
   type AllianceMover,
   type AllianceMoverLists,
   type MemberMover,
@@ -136,7 +138,12 @@ export {
 export {
   killsRange,
   nearestUsable,
+  isRunning,
+  latestRead,
+  completeRange,
   pickRange,
+  slotKey,
+  type PickedRange,
   RANGE_PAGE,
   rangePage,
   rangeReads,

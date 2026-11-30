@@ -1,12 +1,19 @@
 // Read models for GET /api/events and /api/events/[id]. Columns are listed one by one: raw_json and
 // member rows are never selected, so no blocked roster key (plan §12.1) can reach a response.
 // Test events (rehearsals) are not public (plan Phase 6): /admin reads them elsewhere.
-import { and, asc, desc, eq, inArray, isNull, lt, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, lt, ne, not, sql } from "drizzle-orm";
 
 import { runAbandoned } from "../compute";
 import type { Db } from "../db";
 import { allianceSnapshots, events, snapshots } from "../schema";
-import { chainEvent, phaseColumn, phaseSnapshot, publicEvent } from "./visibility";
+import {
+  chainEvent,
+  phaseColumn,
+  phaseSnapshot,
+  publicEvent,
+  storedPhase,
+  unfinishedEnd,
+} from "./visibility";
 import { readWindows, withGaps, type WindowReads } from "./window-gaps";
 import { unknownKills, withKnownKills } from "./windows";
 
@@ -51,7 +58,7 @@ export async function eventBetweenIds(db: Db, eventId: number): Promise<{ id: nu
       between: snapshots.betweenWindows,
     })
     .from(snapshots)
-    .where(and(eq(snapshots.eventId, eventId), ne(snapshots.phase, "sample")));
+    .where(and(eq(snapshots.eventId, eventId), ne(snapshots.phase, "sample"), not(unfinishedEnd)));
   return betweenWindowIds(rows).map((id) => ({ id }));
 }
 
@@ -81,7 +88,7 @@ export async function listEvents(db: Db) {
     .orderBy(desc(events.eventAtUtc));
   const phases = rows.length
     ? await db
-        .select(snapshotColumns)
+        .select({ ...snapshotColumns, unfinished: unfinishedEnd })
         .from(snapshots)
         .where(
           and(
@@ -96,9 +103,35 @@ export async function listEvents(db: Db) {
   const reads = await readWindows(db);
   return rows.map((e) => ({
     ...e,
-    snapshots: phases.filter((s) => s.eventId === e.id).map(({ eventId: _, ...s }) => s),
+    ...byEnd(phases.filter((s) => s.eventId === e.id)),
     ...(reads.has(e.id) && { windowReads: reads.get(e.id) as WindowReads }),
   }));
+}
+
+/** An End's first run while it has not finished (`unfinishedEnd`): its state only, never its rows. */
+export interface EndRun {
+  phase: "after";
+  status: "running" | "complete" | "partial" | "failed";
+  startedAt: Date;
+  finishedAt: Date | null;
+}
+
+/** The phases that can be shown, and the End's unfinished run beside them. */
+function byEnd<S extends Omit<EndRun, "phase"> & { eventId: number; unfinished: boolean }>(
+  phases: readonly S[],
+) {
+  const run = phases.find((s) => s.unfinished);
+  return {
+    snapshots: phases.filter((s) => !s.unfinished).map(({ eventId: _, unfinished: __, ...s }) => s),
+    ...(run && {
+      endRun: {
+        phase: "after",
+        status: run.status,
+        startedAt: run.startedAt,
+        finishedAt: run.finishedAt,
+      } satisfies EndRun,
+    }),
+  };
 }
 
 /** `listEvents` with each event's gaps at `now`, which is taken before the read. */
@@ -113,14 +146,19 @@ export type EventSummary = Awaited<ReturnType<typeof listEvents>>[number];
 /** How often the tick runs (.github/workflows/tick.yml: every 15 minutes). */
 const TICK_EVERY_MS = 15 * 60_000;
 
+/** How long after its time an End is waited for: the tick's window for it (`windowMin`, SNAPSHOT_WINDOW_MIN,
+ * as `duePhases`) and one more tick. */
+export const endWaitMs = (windowMin: number) => windowMin * 60_000 + TICK_EVERY_MS;
+
 /**
  * The event `/` shows, from `listEvents` (newest first; D28): the newest real event with a complete
  * snapshot whose End is done or still to come, else the newest event of any kind like that, else the
  * newest real event with a complete snapshot, else the newest event with one, else the newest real event,
  * else the newest. An upcoming event the tick created a day ahead has no data yet, so it does not take the
  * home page. An event whose End never came has no result, so the last finished one keeps the home page
- * (panel PD-3): its End failed or was left running past RUN_STALE_AFTER_MS, or no End row exists once the
- * tick's window for it (`windowMin`, SNAPSHOT_WINDOW_MIN, as `duePhases`) and one more tick have passed.
+ * (panel PD-3): a run again of its End was left running past RUN_STALE_AFTER_MS, or it has no End once the
+ * wait for it is over (`endWaitMs`). An End that has not finished once counts as none (`unfinishedEnd`), so
+ * after a failed or killed first run the event stays until then, with its figures so far (#931).
  */
 export function homeEvent<
   E extends {
@@ -130,10 +168,9 @@ export function homeEvent<
   },
 >(events: E[], now: Date, windowMin: number): E | undefined {
   const hasData = (e: E) => e.snapshots.some((s) => s.status === "complete");
-  const endWaitMs = windowMin * 60_000 + TICK_EVERY_MS;
   const answered = (e: E) => {
     const end = e.snapshots.find((s) => s.phase === "after");
-    if (!end) return now.getTime() < e.afterAt.getTime() + endWaitMs;
+    if (!end) return now.getTime() < e.afterAt.getTime() + endWaitMs(windowMin);
     if (end.status === "running") return !runAbandoned(end, now);
     return end.status === "complete" || end.status === "partial";
   };
@@ -208,11 +245,14 @@ export async function getEventDetail(db: Db, eventId: number) {
       error: snapshots.error,
       window: snapshots.windowN,
       between: snapshots.betweenWindows,
+      unfinished: unfinishedEnd,
     })
     .from(snapshots)
     .where(and(eq(snapshots.eventId, eventId), ne(snapshots.phase, "sample")));
-  const phases = read.filter((r) => !r.between).map(({ window: _, between: __, ...s }) => s);
-  const betweenIds = betweenWindowIds(read);
+  const { snapshots: phases, ...end } = byEnd(
+    read.filter((r) => !r.between).map(({ window: _, between: __, ...s }) => s),
+  );
+  const betweenIds = betweenWindowIds(read.filter((r) => !r.unfinished));
   const inner = betweenIds.filter((id) => id !== null);
   const [stored, fixes] = await Promise.all([
     allianceRows(db, [...phases.map((s) => s.id), ...inner]),
@@ -223,8 +263,9 @@ export async function getEventDetail(db: Db, eventId: number) {
     rows.filter((r) => r.snapshotId === id).map(({ snapshotId: _, ...r }) => r);
   return {
     ...event,
+    ...end,
     ...(several && { several: true as const }),
-    snapshots: phases.map(({ eventId: _, ...s }) => ({ ...s, alliances: alliancesOf(s.id) })),
+    snapshots: phases.map((s) => ({ ...s, alliances: alliancesOf(s.id) })),
     // D160: the rows between windows, for the sum of the windows' changes (`windowedStartRows`), with their
     // kills as `unknownKills` corrects them, so never shown; left out for a one-window event.
     ...(betweenIds.length > 0 && {
@@ -257,7 +298,7 @@ export async function previousEventTotals(
     .selectDistinct({ id: events.id, eventAtUtc: events.eventAtUtc })
     .from(events)
     .innerJoin(snapshots, eq(snapshots.eventId, events.id))
-    .where(and(chainEvent, lt(events.eventAtUtc, event.eventAtUtc), phaseSnapshot))
+    .where(and(chainEvent, lt(events.eventAtUtc, event.eventAtUtc), storedPhase))
     .orderBy(desc(events.eventAtUtc))
     .limit(1);
   if (!previous) return null;
@@ -274,7 +315,7 @@ export async function previousEventTotals(
     .where(
       and(
         eq(snapshots.eventId, previous.id),
-        phaseSnapshot,
+        storedPhase,
         eq(allianceSnapshots.isFresh, true),
         isNull(allianceSnapshots.error),
       ),

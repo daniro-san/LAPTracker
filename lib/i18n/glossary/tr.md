@@ -311,6 +311,7 @@ Words already used in `lib/i18n/tr.ts`. Reuse them so the pages stay consistent;
 | Pre-KvK (the whole event from Start)   | KvK öncesi                      | `killsRange.preKvk` — the quick range from Start to the End, the leaders' fights before the KvK opens included                           |
 | no reading (a reading missing)         | okuma yok                       | `history.throughMissing` — a reading where the alliance had no row or the player was not in it                                           |
 | ST (server time)                       | SS (sunucu saati)               | `history.throughTime` — the column head for the server clock; "Saat (SS)"                                                                |
+| so far (an event with no End yet)      | şimdiye kadar                   | `ledger.soFar*`, `killsRange.ahead`, `members.*SoFar` — figures up to the latest reading while the event runs; the End is not yet known  |
 
 - Might, Kills, Members and Level: the word in "Game terms (from the game)" below, also inside labels (`± Might`); English where that section has none. Never coin one (D52).
 - Counts read `Label: {n}` so no plural forms are needed.
