@@ -253,21 +253,20 @@ describe("a run that must not pass", () => {
     expect((await onlyRow()).data).toMatchObject({ reason: "off_list", off_list: 1 });
   });
 
-  it("is not proven with any row of an alliance off the list, stale and failed rows too", async () => {
-    const stale = { ...row(99, 60, { 1: 9_999_999 }), isFresh: false };
-    const failed = { ...row(98, 60, {}), error: "HTTP 503" };
-    for (const extra of [stale, failed, row(97, 60, { 1: 5 })]) {
-      await truncateAll(db);
-      await store(0, [
-        ...READINGS.slice(0, 1),
-        ...READINGS.slice(1).map((r, i) => (i === 0 ? { ...r, rows: [...r.rows, extra] } : r)),
-      ]);
-      expect(await killsCheck(db, DEPS)).toBe("not_proven");
-      // Everything else was still compared, and agreed.
-      const { data } = await onlyRow();
-      expect(data).toMatchObject({ reason: "off_list", off_list: 1, mismatches: {} });
-      expect(data.ranges).toBe(data.ranges_planned);
-    }
+  it.each([
+    ["a stale row", { ...row(99, 60, { 1: 9_999_999 }), isFresh: false }],
+    ["a failed row", { ...row(98, 60, {}), error: "HTTP 503" }],
+    ["a fresh row", row(97, 60, { 1: 5 })],
+  ])("is not proven with %s of an alliance off the list", async (_name, extra) => {
+    await store(0, [
+      ...READINGS.slice(0, 1),
+      ...READINGS.slice(1).map((r, i) => (i === 0 ? { ...r, rows: [...r.rows, extra] } : r)),
+    ]);
+    expect(await killsCheck(db, DEPS)).toBe("not_proven");
+    // Everything else was still compared, and agreed.
+    const { data } = await onlyRow();
+    expect(data).toMatchObject({ reason: "off_list", off_list: 1, mismatches: {} });
+    expect(data.ranges).toBe(data.ranges_planned);
   });
 
   it.each([
@@ -289,16 +288,15 @@ describe("a run that must not pass", () => {
     expect(await killsCheck(db, DEPS)).toBe("none");
   });
 
-  it("keeps only a fixed code when either side's query fails or times out", async () => {
-    const secret = new Error("Failed query: select 'Member 1' params: 73190000");
-    const late = Object.assign(new Error("canceling"), { code: "57014" });
-    const cases = [
-      ["sql_failed", IS_ANSWER, secret],
-      ["reader_failed", "as members", secret],
-      ["timeout", "as members", new Error("wrapped", { cause: late })],
-    ] as const;
-    for (const [reason, at, error] of cases) {
-      await truncateAll(db);
+  const secret = new Error("Failed query: select 'Member 1' params: 73190000");
+  const late = Object.assign(new Error("canceling"), { code: "57014" });
+  it.each([
+    ["sql_failed", IS_ANSWER, secret],
+    ["reader_failed", "as members", secret],
+    ["timeout", "as members", new Error("wrapped", { cause: late })],
+  ] as const)(
+    "keeps only the fixed code %s when a side's query fails",
+    async (reason, at, error) => {
       await store();
       const failing = stepped(async (text) => {
         if (text.includes(at)) throw error;
@@ -307,8 +305,8 @@ describe("a run that must not pass", () => {
       const { data } = await onlyRow();
       expect(data).toMatchObject({ result: "not_proven", reason });
       expect(JSON.stringify(data)).not.toMatch(/Member|73190000|canceling/);
-    }
-  });
+    },
+  );
 
   it("is not proven when the two sides could read different states", async () => {
     await store();
