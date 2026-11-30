@@ -45,7 +45,9 @@ Also asked for: a test that reaches `loadRangeGains`' guard (app/_ui/event-gains
   - `app/_ui/event-gains-through.test.ts`: one new test. On: the End line's `tracker` is 13:59 and the drawn line reads "13:59 End · tracker data", never today's "12:00 End". The off test now also checks "12:00 End" and no "tracker data".
   - `app/_ui/event-gains-range.test.ts`: one new test, the End guard (above).
 - **Deliberate breaks: 18 of 18 caught** by an assertion, each file restored and its hash checked (`d5breaks/run2.py`, `d6.json` and `d6b.json` in the scratchpad): compare's switch, alliance gain, percent, switch mark, unaddable total, reason line, member gain, player gain and drawn player mark; Kills by time's End guard; the histories' two switches, alliance percent, player mark and player percent; the End line's run time and its tracker field while off. The two sample-as-End guards I first wrote in compare and the histories were not caught; see Decisions.
-- `pnpm vitest related --run`, `pnpm check` and e2e: in the report to the orchestrator.
+- `pnpm vitest related --run` on the 16 changed code and test files (absolute paths; `lib/copy.ts` left out because every test imports it): 74 files passed and 3 skipped, 716 tests passed and 23 skipped.
+- `pnpm check` through `heavy.sh` on `0c8f7610`: passed. 523 test files passed and 5 skipped, 3,544 tests passed and 27 skipped, i18n up to date in 17 languages.
+- e2e `e2e/public.spec.ts` on `phone` (360 px) and `wide` (1280 px) through `heavy.sh`, on a production build of `0c8f7610` and my own local Postgres 18 with `password` auth: 24 of 24 passed. These run with the switch off.
 
 ## Open issues
 
