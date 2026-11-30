@@ -1,11 +1,13 @@
 // /w/[slug]/how-to (issue 312): the one page the leadership pins in its Discord, in the reader's language
 // (the EN · PT · FR switch, else the phone's): open the address, sign in with Discord, add it to the home
-// screen on iPhone and on Android. It reads nothing, so it opens before anyone signs in. The address is
+// screen on iPhone and on Android; then setting up a Discord server in 5 minutes and the alliance link for
+// members without Discord (D177). It reads nothing, so it opens before anyone signs in. The address is
 // built from the request's own host and protocol, as the sign-in builds Discord's redirect address.
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 
 import { buttonClass } from "@/lib/brand/components/Button";
+import type { WorkspaceDictionary } from "@/lib/private/dictionary";
 import { SLUG } from "@/lib/private/sign-in";
 
 import { CopyButton } from "../../../_ui/CopyButton";
@@ -19,6 +21,39 @@ const COMMUNITY_SITES = [
   "lastasylumplague.com",
   "wiki-last-asylum.com",
 ];
+
+// D177 (issue 1054): the five steps of "Set up a Discord server for your alliance in 5 minutes".
+const DISCORD_STEPS = [
+  "howto.discord.1",
+  "howto.discord.2",
+  "howto.discord.3",
+  "howto.discord.4",
+  "howto.discord.5",
+] as const;
+
+/** D177: "Set up a Discord server for your alliance in 5 minutes", then the alliance link: how, when, and what it never shows. */
+function DiscordAndLink({ slug, t, h2 }: { slug: string; t: WorkspaceDictionary; h2: string }) {
+  return (
+    <>
+      <h2 className={h2}>{t["howto.discord"]}</h2>
+      <ol className="mt-2 grid gap-2">
+        {DISCORD_STEPS.map((key) => (
+          <li key={key}>{t[key]}</li>
+        ))}
+      </ol>
+      <h2 className={h2}>{t["howto.link"]}</h2>
+      <p className="mt-2">{t["howto.link.body"]}</p>
+      <p className="mt-2 font-semibold">{t["howto.link.never"]}</p>
+      <p className="mt-2">{t["howto.link.when"]}</p>
+      <a
+        href={`/w/${slug}/settings#alliance-link`}
+        className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4"
+      >
+        {t["howto.link.open"]}
+      </a>
+    </>
+  );
+}
 
 export default async function HowToPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -66,6 +101,7 @@ export default async function HowToPage({ params }: { params: Promise<{ slug: st
         <p className="mt-1">{t["howto.android.body"]}</p>
         <p className="mt-3">{t["howto.share"]}</p>
         <p className="mt-6">{t["howto.after"]}</p>
+        <DiscordAndLink slug={slug} t={t} h2={h2} />
         <h2 className={h2}>{t["howto.tools"]}</h2>
         <p className="mt-2">{t["howto.tools.body"]}</p>
         <ul className="mt-2">

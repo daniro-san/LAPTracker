@@ -62,7 +62,18 @@ const nextConfig: NextConfig = {
     ]),
   ),
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // D177: the alliance link's page carries its secret in the address, so no Referer ever leaves it, and
+      // it is never indexed. Listed after the site's headers, so its Referrer-Policy wins.
+      {
+        source: "/w/:slug/link",
+        headers: [
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+        ],
+      },
+    ];
   },
 };
 

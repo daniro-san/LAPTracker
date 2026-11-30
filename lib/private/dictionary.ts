@@ -4,6 +4,7 @@
 // and !.
 import { baseTag, DESK_LANGUAGES, isDeskLanguage, type DeskLanguage } from "../desk-languages";
 import { activityEn } from "./dictionary.activity";
+import { allianceLinkEn } from "./dictionary.alliance-link";
 import { boardEn } from "./dictionary.board";
 import { calendarEn } from "./dictionary.calendar";
 import { dataEn } from "./dictionary.data";
@@ -296,6 +297,7 @@ const en = {
   ...featuresEn,
   ...feedbackEn,
   ...recruitEn,
+  ...allianceLinkEn,
 } as const;
 
 export type WorkspaceKey = keyof typeof en;

@@ -125,3 +125,4 @@ The Officers' Desk and the members' board (`lib/private/dictionary*.ts`, the tra
 | Calendar       | Agenda                  | `tab.days`                                                                      |
 | server time    | heure du serveur        | written out only in a line that also says ST; never "heure serveur" on the desk |
 | daily update   | mise à jour quotidienne | the end-of-day roster update (docs/GLOSSARY.md "daily read"); never "relevé"    |
+| Alliance link  | Lien de l’alliance      | `alink.head`, `howto.link` — the read-only link for members without Discord     |

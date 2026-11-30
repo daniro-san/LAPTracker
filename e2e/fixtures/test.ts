@@ -124,6 +124,8 @@ function allowedAt(
     // D142: the member's own figures, for the link's uid only. Every member of an alliance has the same
     // seeded figures, so whose they are is not told apart here; another alliance's still is.
     if (path === `/w/${slug}/board/me`) return { side, fields: DAILY_FIELDS };
+    // D177: the alliance link's page shows the board's week and notices only: no private roster field.
+    if (path === `/w/${slug}/link`) return { side, fields: [] };
     // The export ZIP's files (D125 "Never in it"): no private roster field at all, the desk's own included.
     if (path === `/api/w/${slug}/data-export`) return { side, fields: [] };
     // The desk's pages and answers.

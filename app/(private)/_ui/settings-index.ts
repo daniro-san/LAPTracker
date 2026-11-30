@@ -24,6 +24,8 @@ export interface SettingsIndexInput {
   /** The Notifications card: the site has push keys. */
   push: boolean;
   discord: { channels: WebhookState[]; botOff: boolean };
+  /** "Alliance link" (D177), shown while the members' board is on: whether a link works now. */
+  link: { on: boolean } | null;
   /** "Posts" (D159), shown while the owner allows any catalog post: how many are on. */
   posts: { on: number; n: number } | null;
   /** "Your line on our posts" (D156), shown while `post_callouts` is on: how many posts have a line. */
@@ -58,6 +60,29 @@ function ownWordsRows(input: SettingsIndexInput, t: WorkspaceDictionary): IndexR
   return rows;
 }
 
+/** Discord's row, then the alliance link's while the board is on (D177): the link is for members without it. */
+function discordRows(input: SettingsIndexInput, t: WorkspaceDictionary): IndexRow[] {
+  const rows: IndexRow[] = [];
+  const { channels, botOff } = input.discord;
+  // A channel the site set up for the alliance posts too, so it counts as set.
+  const set = channels.filter((c) => c === "set" || c === "site").length;
+  const count = fill(t["settings.state.channels"], { set, n: channels.length });
+  rows.push({
+    id: "discord",
+    label: t["discord.head"],
+    state: botOff ? `${count} · ${t["settings.state.botOff"]}` : count,
+    attention: channels.includes("reenter"),
+  });
+  if (input.link)
+    rows.push({
+      id: "alliance-link",
+      label: t["alink.head"],
+      state: t[input.link.on ? "alink.on" : "alink.off"],
+      attention: false,
+    });
+  return rows;
+}
+
 export function settingsIndex(input: SettingsIndexInput, t: WorkspaceDictionary): IndexRow[] {
   const rows: IndexRow[] = [
     {
@@ -82,16 +107,7 @@ export function settingsIndex(input: SettingsIndexInput, t: WorkspaceDictionary)
       attention: input.shield.discord && input.shield.channel !== "ok",
     });
   if (input.push) rows.push({ id: "push", label: t["push.head"], state: null, attention: false });
-  const { channels, botOff } = input.discord;
-  // A channel the site set up for the alliance posts too, so it counts as set.
-  const set = channels.filter((c) => c === "set" || c === "site").length;
-  const count = fill(t["settings.state.channels"], { set, n: channels.length });
-  rows.push({
-    id: "discord",
-    label: t["discord.head"],
-    state: botOff ? `${count} · ${t["settings.state.botOff"]}` : count,
-    attention: channels.includes("reenter"),
-  });
+  rows.push(...discordRows(input, t));
   if (input.posts)
     rows.push({
       id: "posts",

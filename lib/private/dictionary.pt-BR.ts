@@ -317,4 +317,45 @@ export const pt: WorkspaceDictionary = {
   ...featuresPt,
   ...feedbackPt,
   ...recruitPt,
+  // D177: the alliance link and the how-to's Discord and link sections.
+  "alink.head": "Link da aliança",
+  "alink.lead":
+    "Um link para membros sem Discord. Ele abre uma página só de leitura com os eventos desta semana e os avisos marcados para os membros, sem precisar entrar. Cole no chat da aliança no jogo.",
+  "alink.never":
+    "Nunca mostra o mapa, a posição de ninguém, dados pessoais nem a página própria de um membro.",
+  "alink.on": "Um link funciona agora",
+  "alink.off": "Nenhum link funciona agora",
+  "alink.changed": "Última alteração: {when}",
+  "alink.make": "Criar um link",
+  "alink.replace": "Criar um novo link",
+  "alink.turnOff": "Desativar",
+  "alink.new": "Seu novo link",
+  "alink.once": "Copie agora: ele só aparece desta vez. Para pegar um link de novo, crie um novo.",
+  "alink.copy": "Copiar o link",
+  "alink.ask.replace": "Criar um novo link?",
+  "alink.ask.off": "Desativar o link da aliança?",
+  "alink.ask.stops": "O link que os membros têm para de funcionar na hora.",
+  "alink.keep": "Manter o link",
+  "alink.failed": "Não foi possível alterar o link. Tente de novo.",
+  "alink.rateLimited": "Muitas alterações. Tente de novo em 15 minutos.",
+  "alink.page.lead": "Só leitura. Seus oficiais mantêm esta página.",
+  "howto.discord": "Crie um servidor de Discord para a aliança em 5 minutos",
+  "howto.discord.1":
+    "1. No Discord, toque em + (Adicionar um servidor) e depois em Criar o meu. Dê o nome da aliança.",
+  "howto.discord.2":
+    "2. Em Configurações do servidor → Cargos, crie dois cargos: um para R4 e R5, outro para os membros.",
+  "howto.discord.3":
+    "3. Crie um canal de avisos em que só os oficiais possam escrever, e um canal de chat para todos.",
+  "howto.discord.4":
+    "4. Toque em Convidar pessoas, deixe o convite sem data para expirar e cole no chat da aliança no jogo.",
+  "howto.discord.5":
+    "5. Dê o cargo que a mesa usa para membros a cada pessoa que entrar. Com ele, ela entra no mural dos membros aqui.",
+  "howto.link": "O link da aliança, para membros sem Discord",
+  "howto.link.body":
+    "Em Configurações da aliança → Link da aliança, toque em Criar um link, copie e cole no chat da aliança no jogo. Ele abre os eventos desta semana e os avisos marcados para os membros, só de leitura, sem precisar entrar.",
+  "howto.link.never":
+    "Nunca mostra o mapa, a posição de ninguém, dados pessoais nem a página própria de um membro. Isso fica atrás da entrada com o Discord.",
+  "howto.link.when":
+    "Use para membros que não conseguem usar o Discord. Se o link chegar a alguém de fora da aliança, ou se um membro sair mal, crie um novo link: o antigo para na hora.",
+  "howto.link.open": "Abrir Configurações da aliança",
 };
