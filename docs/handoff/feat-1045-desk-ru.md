@@ -65,4 +65,6 @@ What was missing from the task prompt? Whether Russian copy needs a native revie
 
 Note 2026-11-30 (after the rebase onto #1049, the A2 map finish): Russian for its 5 new keys (`insights.map.castle.ticks`, `insights.map.zoomHint`, `insights.map.legend.footprint`, `insights.map.legend.castleSquare`, `insights.map.legend.beyond`) and the changed `insights.map.clusters`, from one `ru` translator run; the 8 keys of the removed castle point form deleted from `dictionary.ru.ts` and its stamps. Migration 0100 unchanged.
 
+Note 2026-11-30 (CI e2e of #1051, run 46469182970): two causes, both from Russian. (1) The notices draft route took at most 2 target languages (`.max(2)`), so Translate to PT, FR and RU got a 400 and the editor said the translator did not answer; the limit is now every language but the source, with a route test. (2) `e2e/isolation.spec.ts` loops over the desk languages but `LAST_ONLINE` had three dates; it now has the Russian ones («вс, 29 февр», «пт, 29 февр»), and the leak scan's printed-date pattern also matches «29 февр». Not caused by #1049. Local production build: `pnpm check` exit 0; full e2e exit 0 (144 passed, 11 skipped).
+
 PR: (added by the orchestrator)

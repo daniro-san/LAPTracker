@@ -69,8 +69,8 @@ const square = (side: Side, hundreds: string) => {
   const exponent = `${digits[0]}[.,]${digits.slice(1)}\\d*e\\+?8`;
   return alone(`(?:${whole}|${divided}|${exponent})`);
 };
-/** Both alliances' last online fall on 29 February, which the card prints without the year (EN, PT, FR). */
-const FORMATTED_LAST_ONLINE = /\bFeb 29\b|\b29 Feb\b|\b29 de fev|\b29 févr/i;
+/** Both alliances' last online fall on 29 February, which the card prints without the year (EN, PT, FR, RU). */
+const FORMATTED_LAST_ONLINE = /\bFeb 29\b|\b29 Feb\b|\b29 de fev|\b29 févr|\b29 февр/i;
 
 /** A private field's name as a key, in JSON or in the escaped RSC payload inside the HTML. */
 const KEYS: [string, RegExp][] = [
