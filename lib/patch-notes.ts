@@ -255,6 +255,34 @@ export const ownerTodo: OwnerTodo[] = [
 
 export const patchNotes: PatchNote[] = [
   {
+    version: "v5.78.0",
+    date: "2026-11-30",
+    title: "KvK reinforcement teams, a bigger map, and analytics that show what is used",
+    changes: [
+      "KvK plan: suggested reinforcement teams. Officers pick the rally leads, and the plan suggests two to four people of similar squad power who are usually online at 12:00 ST for each lead. Officers accept, swap or clear them. The message lists each team by name, and each member sees only their own team.",
+      "Desk maps (still off behind their switches): an Expand button gives the map the whole screen, with true fullscreen where the browser allows.",
+      "Analytics: the desk's newer pages and actions now report their use, including the KvK plan, the KvK map, the debrief, caravans and the alliance link, plus the language in use. Nothing personal is sent: no names, places or private figures. Location lookup from the visitor's address is off.",
+    ],
+    prs: [1073, 1074, 1075],
+    officer: [
+      {
+        title: {
+          en: "Reinforcement teams for the KvK",
+          "pt-BR": "Times de reforço para a KvK",
+          fr: "Équipes de renfort pour la KvK",
+          ru: "Команды подкрепления на KvK",
+        },
+        text: {
+          en: "In the KvK plan, pick your rally leads and tap Suggest teams: each lead gets two to four people of similar squad power who are usually online at 12:00 ST. Accept, swap or clear them. The message lists the teams by name, and each member sees their own team.",
+          "pt-BR":
+            "No plano da KvK, escolha os líderes de rally e toque em Sugerir times: cada líder recebe de duas a quatro pessoas com squad de força parecida que costumam estar online às 12:00 ST. Aceite, troque ou limpe. A mensagem lista os times pelo nome, e cada membro vê o próprio time.",
+          fr: "Dans le plan de KvK, choisissez vos chefs de rally et touchez Suggérer des équipes : chaque chef reçoit deux à quatre personnes d'escouade de force proche, souvent en ligne à 12:00 ST. Acceptez, échangez ou videz. Le message liste les équipes par nom, et chaque membre voit sa propre équipe.",
+          ru: "В плане KvK выберите лидеров ралли и нажмите «Предложить команды»: каждый лидер получает от двух до четырёх игроков с похожей силой отряда, которые обычно в сети в 12:00 ST. Примите, замените или очистите. В сообщении команды перечислены по именам, и каждый участник видит свою команду.",
+        },
+      },
+    ],
+  },
+  {
     version: "v5.77.0",
     date: "2026-11-30",
     title:
