@@ -57,7 +57,8 @@ All on the branch's last code commit `4274f95d`, plus this handoff and the comme
 - `pnpm vitest related --run` (absolute paths; relative ones found no files through the `/tmp` symlink):
   - Chunk 1's 15 files: 256 files and 1,889 tests. 1 failed, `app/(private)/api/w/[slug]/cross-workspace.test.ts`, a 10 s timeout under load. It passed alone (4 of 4).
   - Chunk 2's 9 files: 255 files, 1,859 passed and 23 skipped.
-- `pnpm check` and e2e: in the report to the orchestrator.
+- `pnpm check` through `heavy.sh` on `c5fb750d`: passed, 514 test files passed and 5 skipped, 3,462 tests passed and 27 skipped.
+- e2e `e2e/public.spec.ts` on `phone` (360 px) and `wide` (1280 px) through `heavy.sh`, on a production build of `c5fb750d` and a local Postgres 18 with `password` auth as in CI: 24 of 24 passed. The first two runs failed to connect because of the cluster's auth method (`trust`, then `scram-sha-256`), not because of the change.
 
 ## Open issues
 
