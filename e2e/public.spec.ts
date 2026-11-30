@@ -22,7 +22,8 @@ import {
   type Side,
 } from "./fixtures/seed";
 import { OPPONENT } from "./fixtures/seed-kvk";
-import { big, expect, hydrated, noError, sees, test } from "./fixtures/test";
+import { LIVE_ALLIANCES, LIVE_EVENT, liveTimes } from "./fixtures/seed-live";
+import { answered, big, expect, hydrated, leave, noError, sees, test } from "./fixtures/test";
 
 const A = ALLIANCES.a;
 const lastEvent = calendarOf(seededAt()).events[1] as string;
@@ -78,14 +79,26 @@ async function seededLedger(page: Page) {
   await expect(page.getByRole("link", tags)).toHaveCount(5 + inKills);
 }
 
-test("the home page shows the last event's ledger with the seeded figures", async ({ page }) => {
+test("the home page shows the last event's ledger with the seeded figures", async ({
+  page,
+  guards,
+}) => {
   await page.goto("/");
   await expect(
     page.getByRole("heading", { level: 1, name: "Server 325 · Event Ledger" }),
   ).toBeVisible();
   await seededLedger(page);
+  // The same page as /events/[id]: the server-wide Kills by time is on `/` too.
+  await expect(page.getByRole("region", { name: "Server kills by time" })).toBeVisible();
   await noErrorOrEmpty(page);
   expect(await sideways(page)).toBe(false);
+  // ... and so is its link preview card, the one /events/<id> carries (issue 830).
+  const card = page.locator('meta[property="og:image"]');
+  const url = (await card.getAttribute("content")) ?? "";
+  const id = /\/img\/card\/event\/(\d+)$/.exec(url)?.[1];
+  expect(id).toBeTruthy();
+  await leave(guards, () => page.goto(`/events/${id}`));
+  await expect(card).toHaveAttribute("content", url);
 });
 
 test("the alliance list shows yesterday's ranks board", async ({ page }) => {
@@ -366,6 +379,7 @@ const stays = (page: Page, y: number) =>
 
 test("the server pulse opens an interval's kills by alliance, which add up to it, and Back keeps the place (D158 rule 7 (b))", async ({
   page,
+  guards,
 }) => {
   const b = busiestInterval();
   await page.goto("/events/1");
@@ -386,18 +400,19 @@ test("the server pulse opens an interval's kills by alliance, which add up to it
   // Back, a 44 px step on the path, gives the interval bars again at the same place.
   const back = path.getByRole("link", { name: "All intervals" });
   expect((await back.boundingBox())?.height).toBeGreaterThanOrEqual(44);
-  await back.click();
+  await answered(page, guards, "/events/1", () => back.click());
   await expect(page).toHaveURL("/events/1#live-pulse");
   await expect(path).toHaveCount(0);
   await expect(open).toBeVisible();
   await stays(page, y);
   // The address keeps the level: a link to it opens the split.
-  await page.goto(`/events/1?interval=${b.i}`);
+  await leave(guards, () => page.goto(`/events/1?interval=${b.i}`));
   await seesSplit(page.getByRole("region", { name: "Server pulse" }), b);
 });
 
 test("the fight clock opens a slot's kills by alliance under its strip, each alliance linked to its members by kills, and Close keeps the place (issue 903)", async ({
   page,
+  guards,
 }) => {
   const b = busiestInterval();
   // The slot's start on the server clock, in minutes from midnight: the strips line up on it.
@@ -407,6 +422,11 @@ test("the fight clock opens a slot's kills by alliance under its strip, each all
   await expect(page.getByRole("heading", { level: 1, name: "Server fight clock" })).toBeVisible();
   await noError(page);
   const row = page.locator("#clock-1");
+  // The readout starts on the first event's busiest slot, and the seed's running event (seed-live.ts) is listed
+  // first: a tap on event 1's own column moves the readout there, and its link comes under the strip.
+  const column = row.locator("[data-at]").filter({ hasText: `${b.span}:` });
+  await hydrated(column);
+  await column.click();
   const open = row.getByRole("link", { name: `${b.span} by alliance ›` });
   await hydrated(open);
   expect((await open.boundingBox())?.height).toBeGreaterThanOrEqual(44);
@@ -425,11 +445,63 @@ test("the fight clock opens a slot's kills by alliance under its strip, each all
   ).toHaveAttribute("href", `/events/1/alliances/${top.unionId}?sort=killsDelta#members`);
   const close = row.getByRole("link", { name: "Close" });
   expect((await close.boundingBox())?.height).toBeGreaterThanOrEqual(44);
-  await close.click();
+  await answered(page, guards, "/events/fight-clock", () => close.click());
   await expect(page).toHaveURL("/events/fight-clock#clock-1");
   await expect(close).toHaveCount(0);
   await expect(open).toBeVisible();
   await stays(page, y);
-  await page.goto(`/events/fight-clock?event=1&at=${minute}`);
+  await leave(guards, () => page.goto(`/events/fight-clock?event=1&at=${minute}`));
   await seesSplit(page.locator("#clock-1"), b);
+});
+
+test("a running event says so far, as of when, and shows who leads in kills since a chosen time (#931)", async ({
+  page,
+}) => {
+  const times = liveTimes(seededAt());
+  const at = (i: number) =>
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Etc/GMT+2",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    }).format(times[i] as Date);
+  const [read, older] = LIVE_ALLIANCES;
+  await page.goto("/");
+  const selector = page.locator("header details", { hasText: LIVE_EVENT.name });
+  await hydrated(selector);
+  await selector.locator("summary").click();
+  await selector.getByRole("link", { name: LIVE_EVENT.name }).click();
+  await expect(page.getByRole("heading", { level: 2, name: LIVE_EVENT.name })).toBeVisible();
+
+  // Heathcote leads since the Start, on an older reading whose time stands beside its figure.
+  const soFar = `So far, as of ${at(4)} server time · since Start (${at(0)})`;
+  await expect(page.getByText(soFar).first()).toBeVisible();
+  // The next reading is named, or due: the suite can reach the next slot's time while it runs.
+  await expect(page.getByText(/(next reading|reading due) \d\d:\d\d/).first()).toBeVisible();
+  await expect(page.getByText(`Older readings: ${older.tag}\u00a0${at(3)}`).first()).toBeVisible();
+  const row = ledgerRow(page, older).last();
+  await sees(row, `As of ${at(3)} server time`);
+  await sees(row, `Kills ${big(older.kills[3])} ▲ +${big(older.kills[3] - older.kills[0])}`);
+
+  // Since the second reading, Brackenfold's member leads; Heathcote was not read at the newest one.
+  await page.getByRole("link", { name: "Server kills by time" }).click();
+  const kills = page.getByRole("region", { name: "Server kills by time" });
+  await kills
+    .getByRole("combobox", { name: "From" })
+    .selectOption(`${(times[2] as Date).toISOString().slice(0, 16)}Z`);
+  // The guard reads every answer: let the links' prefetches finish before the form loads the next page.
+  await page.waitForLoadState("networkidle");
+  await kills.getByRole("button", { name: "Show", exact: true }).click();
+  await expect(page).toHaveURL(/kills_from=.*&kills_to=end/);
+  await expect(kills.getByText(`So far, as of ${at(4)} server time · since`)).toBeVisible();
+  const ranked = kills.getByRole("list").filter({ hasText: read.member }).getByRole("listitem");
+  await expect(ranked).toHaveCount(1);
+  await sees(ranked, read.member);
+  await sees(ranked, `+${big(read.kills[4] - read.kills[2])}`);
+  await expect(
+    kills.getByRole("link", { name: `[${older.tag}] · Members: 1`, exact: true }),
+  ).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  await noErrorOrEmpty(page);
+  expect(await sideways(page)).toBe(false);
 });

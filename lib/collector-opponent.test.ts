@@ -84,6 +84,14 @@ describe("the KvK opponent's Start (D152)", () => {
     expect(summary).toMatchObject({ status: "complete", error: null });
   });
 
+  it("sends no opponent call when its server is saved with no tags (issue 991)", async () => {
+    const { deps, tagCalls, rows } = setup([], (tag) => enemy(tag));
+    const summary = await runSnapshot(EVENT_ID, "before", deps);
+    expect(tagCalls).toEqual([]);
+    expect(rows("before")).toEqual([]);
+    expect(summary).toMatchObject({ status: "complete", callsUsed: 1 + IDS.length });
+  });
+
   it("sends no Start call at or after the war time", async () => {
     const { deps, clock, tagCalls, rows } = setup(["AAA"], (tag) => enemy(tag));
     clock.now = WAR;

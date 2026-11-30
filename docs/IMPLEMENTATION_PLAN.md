@@ -1,6 +1,6 @@
 # LAP Tracker — Alliance Event Tracker: Implementation Plan
 
-> **For Claude Code:** read this whole file first. Implement phase by phase, in order. Stop after each phase and show what was built before moving on. Do not skip Phase 0 checks. Everything in the codebase (code, comments, UI copy, commit messages) is in **English**.
+> **Historical (2026-11-29).** This was the v1 build plan. Work is now issue-driven: start from the GitHub issue and CLAUDE.md. Where this file disagrees with CLAUDE.md, a decision in `docs/decisions/` or the code, those win, and stale text here should be fixed ("Docs stay true" in CLAUDE.md). Sections other harness files still cite (§2, §2b, §3.4–§3.8, §4, Phase 3 and Phase 6 "Logging guarantees", §11.3, §12) remain the reference for those rules. Everything in the codebase (code, comments, UI copy, commit messages) is in **English**.
 >
 > **Companion files:** `SESSION_PLAYBOOK.md` has one prompt per session with model/effort/mode and the handoff contract; `PREREQUISITES.md` lists accounts, CLIs, secrets and what the owner does by hand before each session. Sessions are driven from the playbook; this file is the specification they implement.
 

@@ -28,6 +28,16 @@ export const ja = {
     disclaimerMore: "詳細",
     signIn: "サインイン",
     signInFooter: "同盟の役員とメンバー：サインイン",
+    nav: "ページ",
+    fightClock: "戦闘時計",
+    newestEvent: "最新のイベント：{event}",
+    nextEvent: "次のイベント：{event}",
+  },
+  eventIndex: {
+    lead: "台帳にあるすべてのイベントを、新しい順に示します。",
+    kvk: "KvK",
+    originOfChaos: "Origin of Chaos",
+    upcoming: "開催予定",
   },
   ledger: {
     rank: "順位",
@@ -58,6 +68,7 @@ export const ja = {
     alliances: "同盟",
     movers: "このイベントの最も大きな変化",
     progressMight: "あなた：{date} から {change}。",
+    progressMightToDaily: "あなた：{date} から {change}、直近の毎日の更新まで。",
     progressMedian: "{tag} の典型的なメンバー：{percent}。",
     rankIn: "{tag} 所属",
     progressEvents: "イベント（開始から終了）、その読み取りは白丸：{dates}",
@@ -65,7 +76,6 @@ export const ja = {
     progressEmpty: "グラフにはまだ読み取りが足りません。",
     chart: "{label}：{from}に{first}、{to}に{last}",
     live: "ライブ",
-    liveUpdate: "更新：{updated} · 次回：{next}",
     liveReadings: "これまでの読み取り {n} 回",
     liveStandings: "ここまでの順位",
     liveStandingsDone: "最後の読み取り時点",
@@ -81,10 +91,23 @@ export const ja = {
     liveNoReading: "読み取りなし",
     liveInterval: "間隔",
     liveKillsGained: "獲得 Kills",
-    liveFirst: "開始 {start} · 最初の読み取り {next}",
     liveNoReadings: "まだ読み取りなし",
-    liveOverdue: "（読み取り予定 {time}）",
     liveKillsSoFar: "ここまでの Kills：{kills}",
+    soFar: "ここまで、{time} 時点",
+    soFarFrom: "{from} から",
+    soFarNext: "次の読み取り {time}",
+    soFarDue: "読み取り予定 {time}",
+    endNotRead: "終了の読み取りがまだありません",
+    endReload: "ページを再読み込みして、もう一度確認",
+    soFarOlder: "古い読み取り：{list}",
+    soFarMissing: "開始以降の読み取りなし：{list}",
+    coverage:
+      "このイベントの{total}同盟中{n}同盟が対象のため、全体の順位ではありません。使える読み取りがないもの：{list}",
+    coverageUnknown: "このイベントの同盟数は分からないため、この順位は不完全かもしれません。",
+    coverageLatest: "全同盟がそろう最新の範囲、{from} → {to} を使う",
+    soFarNotIn: "{time} の読み取りに載っていません。",
+    liveStale: "接続できません。このページは古いかもしれません。",
+    soFarRanks: "順位は終了まで開始時のままです。",
     liveLast: "直近{min}分：{last}（ピーク {peak}）",
     liveDone:
       "開始からの変化は {time} の読み取り時点のものです。上の表は終了時点（{end}）の値を使っています。",
@@ -184,6 +207,8 @@ export const ja = {
     unreadMembers: "{tag} · Members：{n}",
     unread: "その時刻に読み取りのない同盟",
     missing: "この同盟には{time}の読み取りがありません。",
+    latest: "{time} · ここまで",
+    ahead: "{time} · ここまで {latest}",
     nearest: "最も近い読み取りの{time}を使う",
     windows:
       "イベント中の Might と Kills の変化は、各イベント区間内の分だけを数えます。不明な Kills は数えないため、合計が不完全な場合があります。",
@@ -410,6 +435,7 @@ export const ja = {
     active: "クエストポイント",
     coins: "ヘルプコイン",
     tech: "寄付した科学",
+    toDaily: "{line}、最後の毎日の更新まで",
   },
   history: {
     title: "メンバー履歴",
@@ -478,6 +504,10 @@ export const ja = {
     start: "開始",
     end: "終了",
     endAfter: "{time} 以降",
+    windowsMissing:
+      "区間{n}には使える開始または終了の記録がありません。この数字はイベント全体のものではありません。",
+    windowsPartial:
+      "区間{n}に、不完全または中断された読み取りがあります。一部の数字は空欄になるか、イベントの一部を含まないことがあります。",
   },
   upstream: {
     title: "ゲームデータが遅れています",
@@ -532,6 +562,14 @@ export const ja = {
     changeHelp:
       "Kills は、相手が誰であってもすべて数えます。開始と終了の両方で同盟にいた Members だけを数えます。",
   },
+  kvkMud: {
+    title: "Fighting in the mud",
+    lead: "KvK の15分ごとの読み取りのうち、いずれかの同盟が in the mud にいたものについて、同盟別に示します。in the mud にいるのは、都市が城または砦から {d} マス以内にあるメンバーです。その外に場所があり、次の読み取りまでに Kills を得たメンバーは fighting outside として数えます。戦闘の読み取りは、メンバーが1人でも in the mud にいた読み取りです。台帳の同盟の読み取りから、すべての同盟に同じ方法で数えます。場所は古いものや繰り返しのものがあり、Kills がどこで起きたかは示しません。これはスコアではありません。",
+    row: "{n}人 in the mud · {out}人 fighting outside · 戦闘の読み取り {m}",
+    rowUnknown: "{n}人 in the mud · fighting outside は不明 · 戦闘の読み取り {m}",
+    noPlaces:
+      "この KvK には場所のデータがありません：その読み取りに場所は保存されていませんでした。",
+  },
   members: {
     search: "メンバー名",
     sort: "並べ替え",
@@ -551,8 +589,11 @@ export const ja = {
     left: "脱退",
     joinedReads: "終了時（{to}）のメンバー一覧にいて、開始時（{from}）にはいません。",
     leftReads: "開始時（{from}）のメンバー一覧にいて、終了時（{to}）にはいません。",
+    joinedSoFar: "最新の読み取り（{to}）のメンバー一覧にいて、開始時（{from}）にはいません。",
+    leftSoFar: "開始時（{from}）のメンバー一覧にいて、最新の読み取り（{to}）にはいません。",
     startUnknown: "開始は不明",
     endUnknown: "終了は不明",
+    latestUnknown: "最新は不明",
     countedAsZero: "0として集計",
   },
   leadership: {

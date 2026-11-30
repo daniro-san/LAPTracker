@@ -133,7 +133,12 @@ async function welcome(
  * that became a leadership role, gained a POWERFUL permission or moved above the bot since it was saved is
  * never given ("failed").
  */
-async function role(db: Db, access: WorkspaceAccess, deps: JoinDeps, userId: string) {
+async function role(
+  db: Db,
+  access: WorkspaceAccess,
+  deps: JoinDeps & { now: Date },
+  userId: string,
+) {
   const [state, workspace] = await Promise.all([
     discordState(db, access.workspaceId),
     findWorkspaceBySlug(db, access.slug),
@@ -195,7 +200,7 @@ export async function answerJoinRequest(
     await putBack();
     return { ok: false, code: "taken" };
   }
-  const given = await role(db, access, deps, request.discordUserId);
+  const given = await role(db, access, { ...deps, now }, request.discordUserId);
   // The daily welcome already named a member it saw new in a roster: no second welcome (issue 868).
   const named = await welcomedByDailyPost(db, access, player.uid);
   const welcomed = named ? "off" : await welcome(db, access, deps, player.name);

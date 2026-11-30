@@ -59,6 +59,7 @@ vi.mock("next/navigation", () => ({
     throw new Error("NEXT_NOT_FOUND");
   },
   useSearchParams: () => new URLSearchParams(),
+  useRouter: () => ({ refresh: () => undefined }),
 }));
 // The page and the route themselves, on the test database. The site's and the alliance's heads are not theirs.
 const holder = vi.hoisted(() => ({ ctx: null as AppContext | null }));

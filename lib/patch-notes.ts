@@ -45,14 +45,17 @@ export const ownerTodo: OwnerTodo[] = [
   {
     text: "PostHog → your personal API keys: give the source-map key (laptracker-sourcemaps) only the error_tracking:write scope, for project 741657 only. If its scopes can't be edited, create a new key with that scope and put it in Vercel → Production as POSTHOG_PERSONAL_API_KEY (Sensitive). The last two builds before v5.73.0 could not upload source maps because the key doesn't have that scope, so errors can't show their original lines. The key that reads the usage numbers is a different one: don't change it.",
     issue: 979,
+    done: true,
   },
   {
     text: "Before the Origin of Chaos fixes (#970) are released, check on /admin that the Grace window is 45 minutes.",
     issue: 951,
+    done: true,
   },
   {
     text: "KvK matchup: the opponent's server is saved for the 28 Nov KvK. After the Start (12:00 ST), check each tag's outcome on /admin → KvK opponent, then turn the kvk-matchup flag on in PostHog (it exists and is still off).",
     issue: 306,
+    done: true,
   },
   {
     text: "Raid Shield summary: posted in the Raid Shield channel on Fri 27 Nov at 23:31 ST (checked 2026-11-28).",
@@ -62,6 +65,7 @@ export const ownerTodo: OwnerTodo[] = [
   {
     text: "Alliances recruiting on /alliances: look at it on a phone with real data, then turn the alliances-recruiting flag on in PostHog (it exists and is off).",
     issue: 792,
+    done: true,
   },
   {
     text: "OGs /join after v5.71.0: add the bot again from Alliance settings → Discord (it now asks for Manage Roles), place the LAPTracker role above the member role in Discord, choose the member role, tap Check, then turn on the /join switch.",
@@ -251,6 +255,67 @@ export const ownerTodo: OwnerTodo[] = [
 
 export const patchNotes: PatchNote[] = [
   {
+    version: "v5.74.0",
+    date: "2026-11-30",
+    title: "Trusted KvK figures, the desk's KvK map, Fighting in the mud and public navigation",
+    changes: [
+      "Event runs are safer: a run that lost its claim can't write, a forced re-run that waited too long for the lock is refused with nothing changed, late readings can't mix an event's windows, and a silent KvK opponent can't keep a Start or End from closing.",
+      "Busiest time: its share of kills counts the same people in the bars and the total, so a member who left with kills no longer makes it wrong. The 28 Nov KvK shows 29% for 14:30–15:00 UTC.",
+      "Player pages: the link preview shows the page's newest reading, the alliance in the head matches its figures, and the growth chart's summary and change line use the same readings and say when they stop before an event reading.",
+      "KvK debrief: an older KvK with no daily update before the next one shows no recovery figure instead of the next KvK's loss. Alliance link previews show their own page's figures.",
+      "KvK debrief on the desk: each thanked member also shows the might they lost, and a new card shows when the kills came (before 12:00, the KvK, after 16:00, or no clear time) and how much the 5 biggest gains made of the total. Nothing is estimated: gains that readings can't place stay under no clear time.",
+      "Desk: the KvK map at every reading, live while the KvK runs, with our members' last known places on each server and the mud zone drawn during the fight. Fighting in the mud: each member's share of the fight readings with their city near the castle or a turret, never sorted or scored. Counts of members fighting outside the mud switch on with the new kills rule.",
+      "Public pages: a fixed navigation (Ledger, Events, Alliances, Players, Fight clock), an /events list, the server's Kills by time on the home page, and event pages that show the latest readings while an event runs.",
+      "Phones: Posts and Your line fold into one row per post, and long thanks lists fold behind their count. /admin: the KvK opponent form says which tags are saved and warns when none are.",
+      "Kills gained under the new rule (members in both rosters only) are calculated but not shown yet; they switch on after a production check.",
+    ],
+    prs: [
+      899, 929, 945, 959, 963, 967, 969, 970, 973, 975, 981, 987, 990, 991, 992, 993, 994, 995, 996,
+      997, 998, 1001, 1002, 1006, 1011, 1012, 1015, 1016, 1017,
+    ],
+    officer: [
+      {
+        title: {
+          en: "The KvK map at every reading",
+          "pt-BR": "O mapa da KvK em cada leitura",
+          fr: "La carte de la KvK à chaque relevé",
+        },
+        text: {
+          en: "Insights → KvK shows our members' last known places at the Start, each 15-minute reading and the End, live while the KvK runs.",
+          "pt-BR":
+            "Insights → KvK mostra os últimos lugares conhecidos dos nossos membros no Start, em cada leitura de 15 minutos e no End, ao vivo durante a KvK.",
+          fr: "Insights → KvK montre les derniers lieux connus de nos membres au Start, à chaque relevé de 15 minutes et à l’End, en direct pendant la KvK.",
+        },
+      },
+      {
+        title: {
+          en: "Fighting in the mud",
+          "pt-BR": "Fighting in the mud",
+          fr: "Fighting in the mud",
+        },
+        text: {
+          en: "The KvK debrief shows, for each member, in how many fight readings their city was near the castle or a turret. It is never sorted or scored, and readings with no data never count against anyone.",
+          "pt-BR":
+            "O debrief da KvK mostra, para cada membro, em quantas leituras de luta a cidade estava perto do castelo ou de uma torreta. Nunca é ordenado nem vira nota, e leituras sem dados nunca contam contra ninguém.",
+          fr: "Le débrief de la KvK montre, pour chaque membre, à combien de relevés de combat sa ville était près du château ou d’une tourelle. Ce n’est jamais trié ni noté, et les relevés sans données ne comptent jamais contre personne.",
+        },
+      },
+      {
+        title: {
+          en: "Shorter Posts and Thanks on phones",
+          "pt-BR": "Posts e Agradecimentos mais curtos no celular",
+          fr: "Publications et Remerciements plus courts sur téléphone",
+        },
+        text: {
+          en: "Each post is one row you tap to edit, and long thanks lists fold behind their count.",
+          "pt-BR":
+            "Cada post é uma linha que você toca para editar, e listas longas de agradecimento ficam recolhidas atrás da contagem.",
+          fr: "Chaque publication est une ligne à toucher pour la modifier, et les longues listes de remerciements se replient derrière leur nombre.",
+        },
+      },
+    ],
+  },
+  {
     version: "v5.73.1",
     date: "2026-11-29",
     title: "Events with two windows count only their windows",
@@ -327,7 +392,7 @@ export const patchNotes: PatchNote[] = [
       "The daily read now keeps its list of alliances, so /admin/runs shows an alliance it never reached and the automatic retry reads it. A roster the read itself stored is never read again (D72).",
       "Desktop shows one feedback entry: the floating badge from 1280 px, the button at the end of the page below that. The daily quest cap is 250, the game's limit.",
       'Calendar: every KvK entry has a KvK plan. Officers name roles (four are suggested), add members by name, write a note, and "Make the message" turns it into a notice with the day and time in ST, ready for languages, copying and Discord. Roles are never a ranking.',
-      "Insights → KvK: an officers-only map of where members were at the KvK's End reading, one unnamed dot each, in three bands of kills gained. Officers can type the castle's point to see who was near, mid or far. It shows where members stood at the reading, not where they fought, and never leaves the desk.",
+      "Insights → KvK: an officers-only map of members' last known places, in three bands of kills gained. A place is the last one the tracker returned and can be hours old. It does not show where a member was at that time, where a kill happened or whether they fought. It never leaves the desk.",
       "Errors now carry the release they happened in, and sign-in, sharing thanks and the screenshot import record where they stop, with reason codes only.",
       "Former members: officers can record why someone left (left, joined another alliance, removed by officers, inactive or unknown, with an optional note), and the view counts who left by month and reason, never by name.",
       'Desk Home: a "New" line points officers to What\'s new, a page of the changes for the features their alliance has on, in their language.',
@@ -336,10 +401,10 @@ export const patchNotes: PatchNote[] = [
       "Origin of Chaos weeks are never called KvK: the KvK recap is not sent that Saturday, the member page's recovery and thank-you lines and the Insights and Follow-up KvK lines count from the newest KvK, and the /admin KvK opponent form lists KvKs only.",
       "Notices: beside Translate, a line counts the members' game languages (for example English 18 · Português 9, from 31 of 40 members). It is a suggestion only and never picks a language.",
       "Members: a member's card on the desk shows their game language and the day it was read.",
-      "Officers' map: tapping a dot names the member, and each near, mid and far ring lists who is in it. Positions, presence and names are now desk data for the own alliance (D163); public pages never show whether a player is online.",
+      "Officers' map: tapping a dot names the member. Positions, presence and names are now desk data for the own alliance (D163); public pages never show whether a player is online.",
       'How-to: an "Other community tools" section lists sites for hero, building and research data, calculators and gift codes. They are not affiliated with LAPTracker and the list is not a ranking.',
       'Members: the card shows "Last seen in game" and "In the alliance since", and "Worth a hello" lists members not seen in game for 3 days or more, with the date. A new member stays New, and members on a break or away are never listed.',
-      "Officers' map: a drawn map with a house and a name per member, our own castle in the centre, and a light ring for a shield seen (a dashed ring when there is no reading). Fit, +, − and Find, other tracked alliances as \"TAG · n\" at their members' centre (3 members or more), and a sheet with might, kills gained, shield, distance to the castle and last seen.",
+      "Officers' map: a drawn map with a house and a name per member, our own castle as a reference point, and a light ring for a shield seen in a stored scan. Fit, +, − and Find, other tracked alliances as \"TAG · n\" at the centre of their members' last known places (3 members or more), and a sheet with might, kills gained, shield and last seen.",
       'Raid Shield: the Friday night post now gives counts only ("shield seen on 32 of 97 maps so far; maps refresh after the reset"). Names of members still not seen come after the morning check, in To check by hand.',
       "Board: a member can set the days they are away on their own page. Roll call, Raid prep, the KvK plan and Follow-up respect them, and officers see them on the card as the member's own report.",
       "New public alliance page: leader, might, members and server rank, the alliance's statement, might and members over 7, 30 or 90 days, and each member's rank, quest points, Help coins, tech donated and might. Never online, last seen, join date or positions.",
@@ -395,10 +460,10 @@ export const patchNotes: PatchNote[] = [
           fr: "Analyses : la carte de la KvK",
         },
         text: {
-          en: "Insights → KvK shows where members were at the KvK’s End reading, one unnamed dot each, in three bands of kills gained. Type the castle’s point to see who was near, mid or far. Only officers see it.",
+          en: "Insights → KvK shows members’ last known places, in three bands of kills gained. A place can be hours old: it does not show where a member was at that time, where a kill happened or whether they fought. Only officers see it.",
           "pt-BR":
-            "Análises → KvK mostra onde os membros estavam na leitura do Fim da KvK, um ponto sem nome para cada um, em três faixas de kills ganhas. Digite o ponto do castelo para ver quem estava perto, no meio ou longe. Só os oficiais veem.",
-          fr: "Analyses → KvK montre où étaient les membres au relevé de fin de la KvK, un point sans nom par membre, en trois tranches de kills gagnés. Tapez le point du château pour voir qui était près, à mi-distance ou loin. Seuls les officiers la voient.",
+            "Análises → KvK mostra os últimos lugares conhecidos dos membros, em três faixas de kills ganhas. Um lugar pode ter horas: não mostra onde o membro estava naquela hora, onde um abate aconteceu nem se ele lutou. Só os oficiais veem.",
+          fr: "Analyses → KvK montre les derniers lieux connus des membres, en trois tranches de kills gagnés. Un lieu peut dater de plusieurs heures : il ne montre ni où était le membre à ce moment, ni où une élimination a eu lieu, ni s’il a combattu. Seuls les officiers la voient.",
         },
         needs: ["insights"],
       },

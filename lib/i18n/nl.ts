@@ -28,6 +28,16 @@ export const nl = {
     disclaimerMore: "Meer",
     signIn: "Inloggen",
     signInFooter: "Allianceofficieren en leden: inloggen",
+    nav: "Pagina's",
+    fightClock: "Strijdklok",
+    newestEvent: "Nieuwste event: {event}",
+    nextEvent: "Volgend event: {event}",
+  },
+  eventIndex: {
+    lead: "Elk event in het logboek, nieuwste eerst.",
+    kvk: "KvK",
+    originOfChaos: "Origin of Chaos",
+    upcoming: "aankomend",
   },
   ledger: {
     rank: "Rang",
@@ -58,6 +68,7 @@ export const nl = {
     alliances: "Allianties",
     movers: "Grootste veranderingen in dit event",
     progressMight: "Jij: {change} sinds {date}.",
+    progressMightToDaily: "Jij: {change} sinds {date}, tot de laatste dagelijkse meting.",
     progressMedian: "Typisch lid van {tag}: {percent}.",
     rankIn: "in {tag}",
     progressEvents: "Event (Begin tot Einde), de metingen als open stippen: {dates}",
@@ -65,7 +76,6 @@ export const nl = {
     progressEmpty: "Nog niet genoeg metingen voor een grafiek.",
     chart: "{label}: {first} op {from}, {last} op {to}",
     live: "Live",
-    liveUpdate: "bijgewerkt {updated} · volgende {next}",
     liveReadings: "{n} metingen tot nu toe",
     liveStandings: "Stand tot nu toe",
     liveStandingsDone: "Bij de laatste meting",
@@ -81,10 +91,16 @@ export const nl = {
     liveNoReading: "Geen meting",
     liveInterval: "Interval",
     liveKillsGained: "Kills gewonnen",
-    liveFirst: "Begin {start} · eerste meting {next}",
     liveNoReadings: "Nog geen metingen",
-    liveOverdue: "(meting verwacht {time})",
     liveKillsSoFar: "Kills tot nu toe: {kills}",
+    soFar: "Tot nu toe, stand {time}",
+    soFarFrom: "sinds {from}",
+    soFarNext: "volgende meting {time}",
+    soFarDue: "meting verwacht {time}",
+    soFarOlder: "Oudere metingen: {list}",
+    soFarMissing: "Geen meting sinds Begin: {list}",
+    soFarNotIn: "Niet in de meting van {time}.",
+    soFarRanks: "Rangen blijven tot het Einde gelijk aan die van Begin.",
     liveLast: "Laatste {min} min: {last} (piek {peak})",
     liveDone:
       "Verschil sinds Begin bij de meting van {time}. De tabel hierboven gebruikt het Einde om {end}.",
@@ -159,6 +175,14 @@ export const nl = {
     splitLoss: "Samen verloren ze hier Kills; de strijdklok telt dat als 0.",
     splitLossPart: "Een verlies telt als 0 in de balken en aandelen: {names}.",
     splitKey: "Elke balk: het aandeel van de alliantie in deze {kills} Kills.",
+    endNotRead: "het Einde is nog niet gemeten",
+    endReload: "herlaad de pagina om opnieuw te kijken",
+    coverage:
+      "Dekt {n} van de {total} allianties van het event, dus dit is geen volledige ranglijst. Geen bruikbare meting: {list}",
+    coverageUnknown:
+      "Het aantal allianties in dit event is niet bekend, dus deze ranglijst kan onvolledig zijn.",
+    coverageLatest: "Gebruik {from} → {to}, het laatste bereik met elke alliantie",
+    liveStale: "Geen verbinding. Deze pagina is mogelijk verouderd.",
   },
   killsRange: {
     serverTitle: "Server-kills op tijd",
@@ -188,6 +212,8 @@ export const nl = {
     unreadMembers: "{tag} · Members: {n}",
     unread: "Allianties niet gemeten op dat moment",
     missing: "Deze alliantie heeft geen meting om {time}.",
+    latest: "{time} · tot nu toe",
+    ahead: "{time} · tot nu toe {latest}",
     nearest: "Gebruik {time}, de dichtstbijzijnde meting",
     windows:
       "Verschillen in Might en Kills tijdens het event tellen alleen binnen de eventvensters. Onbekende Kills tellen niet mee, dus totalen kunnen onvolledig zijn.",
@@ -397,6 +423,7 @@ export const nl = {
     overOne: "{change} in 1 dag",
     same: "Geen verschil in {n} dagen",
     sameOne: "Geen verschil in 1 dag",
+    toDaily: "{line}, tot de laatste dagelijkse meting",
     sections: "Onderdelen van de alliantie",
     membersTab: "Members ({n})",
     historyTab: "Geschiedenis",
@@ -488,6 +515,10 @@ export const nl = {
     start: "Begin",
     end: "Einde",
     endAfter: "na {time}",
+    windowsMissing:
+      "Venster {n} heeft geen bruikbaar Begin of Einde. Deze cijfers gaan niet over het hele event.",
+    windowsPartial:
+      "Een meting in venster {n} is onvolledig of werd onderbroken. Sommige cijfers kunnen leeg zijn of een deel van het event weglaten.",
   },
   upstream: {
     title: "Spelgegevens vertraagd",
@@ -542,6 +573,14 @@ export const nl = {
     changeHelp:
       "Kills tellen elke kill, ongeacht het doelwit. Alleen members die bij Begin én bij Einde in de alliantie zaten, tellen mee.",
   },
+  kvkMud: {
+    title: "Fighting in the mud",
+    lead: "Bij elke meting van 15 minuten van het KvK waarin een alliantie in the mud zat, per alliantie: members wier stad binnen {d} tegels van het kasteel of een toren stond (in the mud), en members met een plek daarbuiten die bij de volgende meting Kills hadden gewonnen (buiten de mud vechtend). Strijdmetingen: metingen met minstens één member in the mud. Uit de allianciemetingen van het logboek, hetzelfde voor elke alliantie. Een plek kan oud zijn of vaker voorkomen, en laat niet zien waar een kill gebeurde. Dit is nooit een score.",
+    row: "{n} in the mud · {out} buiten de mud vechtend · strijdmetingen {m}",
+    rowUnknown: "{n} in the mud · buiten de mud vechten onbekend · strijdmetingen {m}",
+    noPlaces:
+      "Er zijn geen plaatsgegevens voor dit KvK: de metingen hebben geen plaatsen opgeslagen.",
+  },
   members: {
     search: "Naam van lid",
     sort: "Sorteren",
@@ -561,8 +600,11 @@ export const nl = {
     left: "Weg",
     joinedReads: "In de ledenlijst bij Einde ({to}), niet bij Begin ({from}).",
     leftReads: "In de ledenlijst bij Begin ({from}), niet bij Einde ({to}).",
+    joinedSoFar: "In de ledenlijst bij de laatste meting ({to}), niet bij Begin ({from}).",
+    leftSoFar: "In de ledenlijst bij Begin ({from}), niet bij de laatste meting ({to}).",
     startUnknown: "Begin onbekend",
     endUnknown: "Einde onbekend",
+    latestUnknown: "Meting onbekend",
     countedAsZero: "geteld als 0",
   },
   leadership: {

@@ -59,6 +59,8 @@ const NOT_QUOTA: Record<string, string> = {
     "saves a workspace row; the alliance is checked against stored data (D133)",
   "admin/workspaces/sign-out/route.ts": "ends a workspace's sessions; database only",
   "alliances/[unionId]/history/route.ts": "a public read through lib/queries",
+  "events/[id]/latest/route.ts":
+    "a running event's newest reading key (#931), from the shared cache over lib/queries; database only",
   "events/[id]/route.ts": "a public read through lib/queries",
   "events/route.ts": "a public read through lib/queries",
   "manual-event/rename/route.ts": "renames an event row (D39)",

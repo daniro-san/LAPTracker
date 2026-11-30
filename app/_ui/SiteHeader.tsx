@@ -1,6 +1,6 @@
 // Sticky compact header (DESIGN.md `header`): plum field with the mark and wordmark, player search (the
-// magnifier and the word), the event selector and the settings gear (theme, times, dates), and the lace
-// border hanging below.
+// magnifier and the word), the event selector (events only, issue 899) and the settings gear (theme, times, dates), and the lace
+// border hanging below; on public pages the fixed navigation (`PublicNav`, issue 899) follows it.
 // The selector is a <details> list of links, so it works without JavaScript and every target is ≥ 44 px;
 // with it, Escape and a tap outside close it. Closed, it shows the event's date only, so it stays one
 // line in any language (D49); its list and the page show the title. Below 640 px the wordmark is the
@@ -30,17 +30,45 @@ export interface SelectorEvent extends LabeledEvent {
  * pressed or open, so they feel tappable. */
 const CONTROL = "tint-button rounded-xs";
 
-/** The first item of the Events list: the server fight clock, across events (D86). */
-function FightClockItem({ copy }: { copy: Dictionary }) {
+export type Section = "ledger" | "events" | "alliances" | "players" | "fightClock";
+
+/** The public pages' fixed navigation (issue 899), under the sticky bar so the bar keeps its height: the
+ * ledger, the events, the alliances, the players and, once any event has 15-minute readings (issue 473), the
+ * fight clock. Plain links in one row that wraps, each ≥ 44 px; the page's section is marked. */
+function PublicNav({
+  section,
+  fightClock,
+  copy,
+}: {
+  section: Section | undefined;
+  fightClock: boolean;
+  copy: Dictionary;
+}) {
+  const items: [Section, string, string][] = [
+    ["ledger", "/", copy.site.home],
+    ["events", "/events", copy.site.events],
+    ["alliances", "/alliances", copy.ledger.alliances],
+    ["players", "/players", copy.site.players],
+    ...(fightClock
+      ? [["fightClock", FIGHT_CLOCK_PATH, copy.site.fightClock] as [Section, string, string]]
+      : []),
+  ];
   return (
-    <li className="border-b border-rule">
-      <Link
-        href={FIGHT_CLOCK_PATH}
-        className="tint-button flex min-h-11 items-center px-3 py-1 text-sm font-medium"
-      >
-        {copy.ledger.fightClock}
-      </Link>
-    </li>
+    <nav aria-label={copy.site.nav} className="border-b border-rule bg-paper">
+      <ul className="mx-auto flex max-w-[960px] flex-wrap gap-x-1 px-2 sm:px-4">
+        {items.map(([key, href, label]) => (
+          <li key={key}>
+            <Link
+              href={href}
+              aria-current={section === key ? "page" : undefined}
+              className="tint-button flex min-h-11 items-center border-b-2 border-transparent px-2 text-sm font-medium whitespace-nowrap aria-[current=page]:border-plum aria-[current=page]:font-semibold"
+            >
+              {label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 }
 
@@ -89,8 +117,6 @@ function EventSelector({
         </span>
       </summary>
       <ul className="absolute right-0 z-40 mt-1 max-h-[70vh] w-[min(18rem,calc(100vw-2rem))] overflow-y-auto bg-paper p-1 text-ink drawn-frame before:inset-0">
-        {/* The fight clock only once any event has 15-minute readings (issue 473). */}
-        {events.some((e) => e.sampled) && <FightClockItem copy={copy} />}
         {events.map((e) => {
           const named = eventTitle(e);
           const home = e.id === homeId;
@@ -131,22 +157,14 @@ function Magnifier() {
   );
 }
 
-export function SiteHeader({
-  events,
-  currentId,
-  homeId,
-  section,
-  clock,
-  copy,
-  publicPage = true,
-  prefetch = true,
-}: {
+interface HeaderProps {
   events: SelectorEvent[];
   currentId: number | null;
   /** The event `/` shows (`homeEvent`, chosen on the server): marked latest and linked to `/`. */
   homeId: number | null;
-  /** Marks the header link of the section the page belongs to. */
-  section?: "players";
+  /** Marks the navigation's link of the section the page belongs to; an event page (`currentId`) defaults
+   * to the ledger for the home event and to the events otherwise. */
+  section?: Section;
   /** The request's clock (app/_ui/locale.ts) for the selector's dates; error pages have no events. */
   clock?: Clock;
   /** The request's words (requestCopy); /admin passes the English `copy`. */
@@ -155,6 +173,22 @@ export function SiteHeader({
   publicPage?: boolean;
   /** False on /admin (issue 521): each run watch refresh would prefetch `/` and `/players` again. */
   prefetch?: boolean;
+}
+
+/** The sticky bar: the skip link, the plum row and the lace. */
+function HeaderBar({
+  events,
+  currentId,
+  homeId,
+  marked,
+  clock,
+  copy,
+  publicPage,
+  prefetch,
+}: Omit<HeaderProps, "section" | "publicPage" | "prefetch"> & {
+  marked: Section | undefined;
+  publicPage: boolean;
+  prefetch: boolean;
 }) {
   return (
     <header className="sticky top-0 z-30 text-masthead">
@@ -185,8 +219,7 @@ export function SiteHeader({
             <Link
               href="/players"
               prefetch={prefetch ? null : false}
-              aria-current={section === "players" ? "page" : undefined}
-              className={`drawn-frame-soft flex min-h-11 min-w-11 items-center justify-center gap-1.5 whitespace-nowrap px-3 text-sm font-medium aria-[current=page]:bg-wax-paper/20 ${CONTROL}`}
+              className={`drawn-frame-soft flex min-h-11 min-w-11 items-center justify-center gap-1.5 whitespace-nowrap px-3 text-sm font-medium ${marked === "players" ? "bg-wax-paper/20" : ""} ${CONTROL}`}
             >
               <Magnifier />
               <span className="sr-only min-[420px]:not-sr-only">{copy.site.players}</span>
@@ -215,5 +248,19 @@ export function SiteHeader({
       </div>
       <LaceBorder className="block" />
     </header>
+  );
+}
+
+export function SiteHeader({ section, publicPage = true, prefetch = true, ...bar }: HeaderProps) {
+  const { events, currentId, homeId, copy } = bar;
+  const marked =
+    section ?? (currentId === null ? undefined : currentId === homeId ? "ledger" : "events");
+  return (
+    <>
+      <HeaderBar {...bar} marked={marked} publicPage={publicPage} prefetch={prefetch} />
+      {publicPage && (
+        <PublicNav section={marked} fightClock={events.some((e) => e.sampled)} copy={copy} />
+      )}
+    </>
   );
 }

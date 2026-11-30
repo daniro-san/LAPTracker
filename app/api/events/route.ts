@@ -2,17 +2,23 @@
 // no isTest: the public pages do not show it).
 import { z } from "zod";
 
-import { listEvents } from "@/lib/queries";
+import { listEventsAt } from "@/lib/queries";
+import { gapsCacheControl } from "@/lib/queries/window-gaps";
 import { errorResponse, parseQuery, withContext } from "@/lib/route";
 
 const noQuery = z.object({}).strict();
 
 export function GET(request: Request): Promise<Response> {
-  return withContext("/api/events", async (_ctx, db) => {
+  return withContext("/api/events", async (ctx, db) => {
     if (!parseQuery(request, noQuery)) return errorResponse(400, "bad_request");
-    const events = (await listEvents(db)).map(({ isTest: _, afterAt: __, ...e }) => e);
+    const now = ctx.now();
+    const listed = await listEventsAt(db, now, ctx.env.SNAPSHOT_WINDOW_MIN);
+    const events = listed.map(
+      ({ isTest: _, afterAt: __, gapsChangeAt: ___, endRun: ____, ...e }) => e,
+    );
     // Same short shared cache as /api/alliances/[unionId]/history: a visibility switch or rename
-    // reaches the CDN copy within 5 minutes.
-    return Response.json({ events }, { headers: { "Cache-Control": "public, s-maxage=300" } });
+    // reaches the CDN copy within 5 minutes. No copy is kept while time alone could change the windows.
+    const headers = { "Cache-Control": gapsCacheControl(listed, now) };
+    return Response.json({ events }, { headers });
   });
 }

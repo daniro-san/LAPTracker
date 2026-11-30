@@ -1,18 +1,20 @@
 // Everything the comparison page reads, in one call per page (plan Phase 5): the event, the
 // selector's events, joined/left counts per alliance, ledger ranks, who gained kills, kill share vs might share, every alliance's
 // name history and the previous event's totals (issue 473).
-import { windowedStartRows } from "../compute";
+import { delta, windowedStartRows } from "../compute";
 import type { Db } from "../db";
 import { whoCarried } from "./carried";
+import { coverageOf, expectedAlliances, type Coverage } from "./coverage";
 import {
   getEventDetail,
   homeEvent,
-  listEvents,
+  listEventsAt,
   previousEventTotals,
-  type EventSummary,
+  type ListedEvent,
 } from "./events";
 import { eventMatchup } from "./kvk";
-import { allianceMovers, memberMovers } from "./movers";
+import { readingKey } from "./live";
+import { allianceMovers, memberMovers, memberMoversSoFar } from "./movers";
 import { allianceNames } from "./names";
 import { eventRanks } from "./ranks";
 import { rosterChanges, type RosterChange } from "./rosters";
@@ -50,11 +52,16 @@ interface Sections {
  * the turnout, so without the turnout it has none. The Maps go as their entries, so the value is JSON.
  */
 async function eventReads(db: Db, id: number, sections: Sections) {
+  // Before any figure: a reading stored while these are read then shows as a newer one to the page's poll.
+  // Not `key`: the pages spread this into EventView, where React would take it as its own.
+  const reading = await readingKey(db, id);
   const detail = await getEventDetail(db, id);
   if (!detail) return null;
   const before = detail.snapshots.find((s) => s.phase === "before");
   const after = detail.snapshots.find((s) => s.phase === "after");
-  const unionIds = [...new Set(detail.snapshots.flatMap((s) => s.alliances.map((a) => a.unionId)))];
+  const expected = (await expectedAlliances(db, [id])).get(id) ?? null;
+  const read = detail.snapshots.flatMap((s) => s.alliances.map((a) => a.unionId));
+  const unionIds = [...new Set([...read, ...(expected ?? [])])];
   const turnoutRead = Promise.resolve(sections.turnout ? turnoutOf(db, id, detail) : null);
   const [names, ranks, changes, members, turnout, carried, previous, matchup] = await Promise.all([
     allianceNames(db, unionIds),
@@ -66,13 +73,17 @@ async function eventReads(db: Db, id: number, sections: Sections) {
           between: detail.between,
         })
       : Promise.resolve(new Map<number, RosterChange>()),
-    memberMovers(db, detail.snapshots, detail.between),
+    before && !after
+      ? memberMoversSoFar(db, id, before.id)
+      : memberMovers(db, detail.snapshots, detail.between),
     turnoutRead,
     sections.carried ? whoCarried(db, detail, turnoutRead) : null,
     previousEventTotals(db, detail),
     sections.matchup ? eventMatchup(db, id) : null,
   ]);
   return {
+    reading,
+    expected,
     detail,
     names: [...names],
     ranks: [...ranks],
@@ -85,9 +96,30 @@ async function eventReads(db: Db, id: number, sections: Sections) {
   };
 }
 
+/** The alliances with a change from Start to End, which the finished event's rankings are of, against the
+ * event's; null until both are there. */
+function endCoverage(
+  from: readonly Cell[] | undefined,
+  after: { alliances: readonly Cell[] } | undefined,
+  expected: readonly number[] | null,
+): Coverage | null {
+  if (!from || !after) return null;
+  const starts = new Map(from.map((a) => [a.unionId, a]));
+  const compared = after.alliances.filter((a) => {
+    const start = starts.get(a.unionId);
+    return start && !start.failed && !a.failed && delta(start, a) !== null;
+  });
+  return coverageOf(
+    expected,
+    compared.map((a) => a.unionId),
+  );
+}
+
+type Cell = Phases["snapshots"][number]["alliances"][number];
+
 /** The selector's events, the home event and the page's event: `eventId`, else the home event. */
 async function whichEvent(
-  listed: Promise<EventSummary[]>,
+  listed: Promise<ListedEvent[]>,
   eventId: number | null,
   windowMin: number,
 ) {
@@ -109,7 +141,7 @@ export async function getEventPage(
   windowMin: number,
   shared: Shared = (_key, load) => load(db),
   sections: Sections | PromiseLike<Sections> = { turnout: true, carried: true },
-  listed: () => Promise<EventSummary[]> = () => listEvents(db),
+  listed: () => Promise<ListedEvent[]> = () => listEventsAt(db, new Date(), windowMin),
 ) {
   const { events, homeId, id } = await whichEvent(listed(), eventId, windowMin);
   // The list holds every public event (the same `publicEvent` filter as getEventDetail): an id not in it is
@@ -120,7 +152,7 @@ export async function getEventPage(
     eventReads(own, id, on),
   );
   if (!read) return { events, homeId, page: null };
-  const { detail, members, turnout, carried, matchup } = read;
+  const { reading, detail, members, turnout, carried, matchup } = read;
   const ranks = new Map(read.ranks);
   const before = detail.snapshots.find((s) => s.phase === "before");
   const after = detail.snapshots.find((s) => s.phase === "after");
@@ -130,12 +162,25 @@ export async function getEventPage(
     alliances: changeFrom && after ? allianceMovers(changeFrom, after.alliances, ranks) : null,
     members,
   };
+  const coverage = endCoverage(changeFrom, after, read.expected);
   const names = new Map(read.names);
   const changes = new Map(read.changes);
   const previous = read.previous && { at: read.previous.at, rows: new Map(read.previous.rows) };
   return {
     events,
     homeId,
-    page: { detail, names, ranks, changes, movers, turnout, carried, previous, matchup },
+    page: {
+      reading,
+      detail,
+      names,
+      ranks,
+      changes,
+      movers,
+      turnout,
+      carried,
+      previous,
+      matchup,
+      coverage,
+    },
   };
 }

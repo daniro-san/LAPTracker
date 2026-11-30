@@ -29,6 +29,16 @@ export const tr = {
     disclaimerMore: "Devamı",
     signIn: "Giriş yap",
     signInFooter: "İttifak yetkilileri ve üyeler: giriş yap",
+    nav: "Sayfalar",
+    fightClock: "Savaş saati",
+    newestEvent: "En yeni etkinlik: {event}",
+    nextEvent: "Sonraki etkinlik: {event}",
+  },
+  eventIndex: {
+    lead: "Defterdeki her etkinlik, en yenisi önce.",
+    kvk: "KvK",
+    originOfChaos: "Origin of Chaos",
+    upcoming: "yaklaşan",
   },
   ledger: {
     rank: "Sıra",
@@ -59,6 +69,7 @@ export const tr = {
     alliances: "İttifaklar",
     movers: "Bu etkinlikteki en büyük değişimler",
     progressMight: "Sen: {date} sonrası {change}.",
+    progressMightToDaily: "Sen: {date} sonrası {change}, son günlük okumaya kadar.",
     progressMedian: "{tag} tipik üyesi: {percent}.",
     rankIn: "{tag} içinde",
     progressEvents: "Etkinlik (Başlangıç–Bitiş), okumaları içi boş noktalar: {dates}",
@@ -66,7 +77,6 @@ export const tr = {
     progressEmpty: "Grafik için henüz yeterli okuma yok.",
     chart: "{label}: {from} itibarıyla {first}, {to} itibarıyla {last}",
     live: "Canlı",
-    liveUpdate: "güncellendi: {updated} · sonraki {next}",
     liveReadings: "Şimdiye kadar {n} okuma",
     liveStandings: "Şimdiye kadarki durum",
     liveStandingsDone: "Son okumada",
@@ -82,10 +92,24 @@ export const tr = {
     liveNoReading: "Okuma yok",
     liveInterval: "Aralık",
     liveKillsGained: "Kazanılan Kills",
-    liveFirst: "Başlangıç {start} · ilk okuma {next}",
     liveNoReadings: "Henüz okuma yok",
-    liveOverdue: "(okuma {time} bekleniyordu)",
     liveKillsSoFar: "Şimdiye kadar Kills: {kills}",
+    soFar: "Şimdiye kadar, {time} itibarıyla",
+    soFarFrom: "{from} sonrası",
+    soFarNext: "sonraki okuma {time}",
+    soFarDue: "okuma {time} bekleniyor",
+    endNotRead: "Bitiş henüz okunmadı",
+    endReload: "kontrol etmek için sayfayı yenile",
+    soFarOlder: "Daha eski okumalar: {list}",
+    soFarMissing: "Başlangıç’tan beri okuma yok: {list}",
+    coverage:
+      "Etkinliğin {total} ittifakından {n} tanesini kapsıyor, bu yüzden tam bir sıralama değil. Kullanılabilir okuma yok: {list}",
+    coverageUnknown:
+      "Bu etkinlikteki ittifak sayısı bilinmiyor, bu yüzden bu sıralama eksik olabilir.",
+    coverageLatest: "{from} → {to} aralığını kullan, her ittifakın olduğu en son aralık",
+    soFarNotIn: "{time} okumasında yok.",
+    liveStale: "Bağlantı yok. Bu sayfa güncel olmayabilir.",
+    soFarRanks: "Sıralar, Bitiş’e kadar Başlangıç’takiyle aynı kalır.",
     liveLast: "Son {min} dk: {last} (zirve {peak})",
     liveDone:
       "{time} okumasına göre Başlangıç’tan beri değişim. Yukarıdaki tablo {end} itibarıyla Bitiş’i kullanır.",
@@ -189,6 +213,8 @@ export const tr = {
     unreadMembers: "{tag} · Members: {n}",
     unread: "Bu saatte okunmayan ittifaklar",
     missing: "Bu ittifakın {time} okuması yok.",
+    ahead: "{time} · şimdiye kadar {latest}",
+    latest: "{time} · şimdiye kadar",
     nearest: "{time} kullan, en yakın okuma",
     windows:
       "Etkinlik sırasındaki Might ve Kills değişimleri yalnızca etkinlik pencereleri içinde sayılır. Bilinmeyen Kills sayılmaz, bu yüzden toplamlar eksik olabilir.",
@@ -397,6 +423,7 @@ export const tr = {
     overOne: "{change}, 1 günde",
     same: "{n} günde değişim yok",
     sameOne: "1 günde değişim yok",
+    toDaily: "{line}, son günlük okumaya kadar",
     sections: "İttifak bölümleri",
     membersTab: "Members ({n})",
     historyTab: "Geçmiş",
@@ -488,6 +515,10 @@ export const tr = {
     start: "Başlangıç",
     end: "Bitiş",
     endAfter: "{time} sonrası",
+    windowsMissing:
+      "Pencere {n} için kullanılabilir Başlangıç veya Bitiş yok. Bu sayılar etkinliğin tamamını kapsamaz.",
+    windowsPartial:
+      "Pencere {n} içindeki bir okuma eksik veya yarıda kaldı. Bazı sayılar boş olabilir ya da etkinliğin bir kısmını içermeyebilir.",
   },
   upstream: {
     title: "Oyun verileri gecikiyor",
@@ -542,6 +573,13 @@ export const tr = {
     changeHelp:
       "Kills, hedefi kim olursa olsun her kill’i sayar. Yalnızca Başlangıç’ta ve Bitiş’te ittifakta olan Members sayılır.",
   },
+  kvkMud: {
+    title: "Fighting in the mud",
+    lead: "KvK’nin her 15 dakikalık okumasında, bir ittifak Fighting in the mud’daysa, ittifak başına: şehri kaleye ya da bir kuleye {d} kare içinde olan in the mud Members ile yeri dışarıda olup bir sonraki okumaya kadar Kills kazanan dışarıda savaşan Members. Savaş okumaları: en az bir Member’ı in the mud olan okumalar. Takip edilen ittifakların okumalarından alınır, her ittifak için aynı. Bir yer eski olabilir ya da tekrar edebilir, bir kill’in nerede olduğunu göstermez. Bu asla bir skor değildir.",
+    row: "{n} in the mud · {out} dışarıda savaşan · savaş okumaları {m}",
+    rowUnknown: "{n} in the mud · dışarıda savaşan bilinmiyor · savaş okumaları {m}",
+    noPlaces: "Bu KvK için yer verisi yok: okumaları yerleri kaydetmemiş.",
+  },
   members: {
     search: "Üye adı",
     sort: "Sırala",
@@ -561,8 +599,11 @@ export const tr = {
     left: "Ayrıldı",
     joinedReads: "Bitiş ({to}) itibarıyla üye listesinde, Başlangıç ({from}) itibarıyla değil.",
     leftReads: "Başlangıç ({from}) itibarıyla üye listesinde, Bitiş ({to}) itibarıyla değil.",
+    joinedSoFar: "Son okuma ({to}) itibarıyla üye listesinde, Başlangıç ({from}) itibarıyla değil.",
+    leftSoFar: "Başlangıç ({from}) itibarıyla üye listesinde, son okuma ({to}) itibarıyla değil.",
     startUnknown: "Başlangıç bilinmiyor",
     endUnknown: "Bitiş bilinmiyor",
+    latestUnknown: "Son okuma bilinmiyor",
     countedAsZero: "0 sayıldı",
   },
   leadership: {

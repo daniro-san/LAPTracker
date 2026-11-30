@@ -1,0 +1,447 @@
+// The only database reader of kills gained in an event (D173, issue 929). The pages read it only through
+// app/_ui/event-gains.ts, and only while `D173_FIGURES_ON` (lib/kills-switch.ts) is on.
+// Each answer comes from one read-only repeatable-read transaction, so all of its rows are of one state.
+// lib/kills.ts decides every status, figure, place and order; SQL only picks rows and, in `killsTotals`, adds
+// the members whose values have nothing unusual. Fields served: uid, public name, the alliance's id, tag, name
+// and stored total kills, kills, and the tracker's times. raw_json and the map-place arrays are never read.
+import { sql } from "drizzle-orm";
+
+import type { Db } from "../db";
+import {
+  completeKeys,
+  killsBetween,
+  playerTimeline,
+  serverGain,
+  type KillsHistory,
+  type KillsInput,
+  type KillsMember,
+  type KillsReading,
+  type KillsResult,
+  type KillsRow,
+  type Place,
+  type PlayerStep,
+} from "../kills";
+import { packKills, unpackKills } from "../kills-pack";
+import type { PublicCache } from "../public-cache";
+import type { SnapshotPhase } from "../repo";
+import {
+  list,
+  listings,
+  readHistory,
+  readIndex,
+  readMembers,
+  type Found,
+  type Head,
+  type Index,
+  type Listed,
+  type Tx,
+} from "./kills-rows";
+
+/** One finished reading, in time order in `KillsReadings`. */
+export interface KillsReadingInfo {
+  key: string;
+  kind: SnapshotPhase;
+  window: number;
+  /** A sample's slot, epoch ms. */
+  slotAt: number | null;
+  /** The earliest and latest tracker time; null with no usable row. */
+  at: Place | null;
+  /** The expected alliances with a usable row. */
+  usable: readonly number[];
+}
+
+export interface KillsReadings {
+  expected: readonly number[];
+  readings: readonly KillsReadingInfo[];
+  complete: readonly string[];
+  /** What `end` means now: the newest started window's After, else its newest sample; null: no figure yet. */
+  end: string | null;
+  /** That window's After has finished without a usable row: it is not final. */
+  endFailed: boolean;
+  /** Readings that have started and not finished, running or abandoned. */
+  unfinished: readonly string[];
+  /** Each window's planned After, epoch ms; an event with no stored window is one, with the event's time.
+   * Null for a manual round: it has no planned End (its stored time is when it was created). */
+  windows: readonly { window: number; afterAt: number | null }[];
+}
+
+const completeIn = (index: Index, readings: readonly Found[]) =>
+  completeKeys(index.expected, readings);
+
+/** What `end` means (D173): see `KillsReadings.end`. */
+function endOf(readings: readonly Found[]): Pick<KillsReadings, "end" | "endFailed"> {
+  const newest = readings.at(-1)?.window;
+  const own = readings.filter((r) => r.window === newest);
+  const after = own.find((r) => r.kind === "after");
+  if (after && after.rows.length > 0) return { end: after.key, endFailed: false };
+  const sample = own.findLast((r) => r.kind === "sample" && r.rows.length > 0);
+  return { end: sample?.key ?? null, endFailed: after !== undefined };
+}
+
+function infoOf(index: Index): KillsReadings {
+  return {
+    expected: index.expected,
+    readings: index.readings.map(({ key, kind, window, slotAt, rows }) => {
+      const ats = rows.map((r) => r.at);
+      return {
+        key,
+        kind,
+        window,
+        slotAt,
+        at: ats.length === 0 ? null : [Math.min(...ats), Math.max(...ats)],
+        usable: rows.map((r) => r.unionId).sort((a, b) => a - b),
+      };
+    }),
+    complete: completeIn(index, index.readings),
+    ...endOf(index.readings),
+    unfinished: index.unfinished,
+    windows: index.windows,
+  };
+}
+
+type Ranged = Pick<KillsReadingInfo, "key" | "window">;
+
+/** The stored readings two keys name, when they are one window's and From comes first; else null. */
+function rangeOf<T extends Ranged>(
+  { readings, end }: { readings: readonly T[]; end: string | null },
+  from: string,
+  to: string,
+): { from: T; to: T } | null {
+  const at = (key: string) => readings.findIndex((r) => r.key === (key === "end" ? end : key));
+  const [i, j] = [at(from), at(to)];
+  const [a, b] = [readings[i], readings[j]];
+  return a && b && i < j && a.window === b.window ? { from: a, to: b } : null;
+}
+
+const rangeIn = (index: Index, from: string, to: string) =>
+  rangeOf({ readings: index.readings, end: endOf(index.readings).end }, from, to);
+
+/** The two readings these stored keys name: `end` is only the End itself, never a sample in its place, and
+ * the End is not a reading without a usable row (D173). */
+const exactRangeIn = ({ readings }: Index, from: string, to: string) =>
+  rangeOf(
+    { readings: readings.filter((r) => r.key !== "end" || r.rows.length > 0), end: "end" },
+    from,
+    to,
+  );
+
+/** A reading with the members `membersOf` gives each row. */
+export const withMembers = (
+  { key, window, rows }: Found,
+  membersOf: (row: Head) => KillsRow["members"],
+): KillsReading => ({
+  key,
+  window,
+  rows: rows.map(({ id, ...row }) => ({ ...row, members: membersOf({ id, ...row }) })),
+});
+
+/** The input of `killsBetween` for two readings, with the rest of their window beside them. */
+function inputOf(
+  index: Index,
+  range: { from: Found; to: Found },
+  history: KillsHistory,
+  membersOf: (row: Head) => KillsRow["members"],
+): KillsInput {
+  const own = index.readings.filter((r) => r.window === range.from.window);
+  return {
+    expected: index.expected,
+    labels: index.labels,
+    from: withMembers(range.from, membersOf),
+    to: withMembers(range.to, membersOf),
+    nearby: own.map((r) => withMembers(r, membersOf)),
+    complete: completeIn(index, own),
+    history,
+  };
+}
+
+/** The rows whose members a range's figures use: both readings', and a missing alliance's nearby ones. */
+function rowsNeeded(index: Index, range: { from: Found; to: Found }): number[] {
+  const plan = killsBetween(inputOf(index, range, new Map(), () => []));
+  const idOf = (key: string | undefined, unionId: number) =>
+    index.readings.find((r) => r.key === key)?.rows.find((row) => row.unionId === unionId)?.id ??
+    [];
+  const needed = plan.alliances.flatMap(({ unionId, nearby }) => {
+    const near = [nearby?.inside, nearby?.around].flatMap((n) => [n?.from, n?.to]);
+    // A To row with no newer data too: someone also in it is listed twice.
+    return [plan.from, plan.to, ...near].flatMap((key) => idOf(key, unionId));
+  });
+  return [...new Set(needed)];
+}
+
+/** Three selects: the result, and the index and history it came from; null for a range that isn't one. */
+async function readResult(
+  tx: Tx,
+  eventId: number,
+  from: string,
+  to: string,
+  rangeFor: typeof rangeIn = rangeIn,
+) {
+  const index = await readIndex(tx, eventId);
+  const range = index && rangeFor(index, from, to);
+  if (!index || !range) return null;
+  const members = await readMembers(tx, rowsNeeded(index, range));
+  const own = index.readings.filter((r) => r.window === range.from.window);
+  const history = (await readHistory(tx, own)).get(range.from.window) ?? new Map();
+  const input = inputOf(index, range, history, (row) => members.get(row.id) ?? []);
+  return { result: killsBetween(input), own, expected: index.expected };
+}
+
+/** INVARIANT kills.one-state (D173): every answer is read in one snapshot of the database. */
+export const inOneState = <T>(db: Db, read: (tx: Tx) => Promise<T>): Promise<T> =>
+  db.transaction(read, { isolationLevel: "repeatable read", accessMode: "read only" });
+
+/** The public event's finished readings; null when it is not public. One select. */
+export const killsReadings = (db: Db, eventId: number): Promise<KillsReadings | null> =>
+  inOneState(db, async (tx) => {
+    const index = await readIndex(tx, eventId);
+    return index && infoOf(index);
+  });
+
+/**
+ * Kills gained between two readings, for the whole server: one alliance's view filters it. Null when the event
+ * is not public, a key names no finished reading, or the two aren't one window's in time order. Three selects.
+ */
+export const eventKills = (
+  db: Db,
+  eventId: number,
+  from: string,
+  to: string,
+): Promise<KillsResult | null> =>
+  inOneState(db, async (tx) => (await readResult(tx, eventId, from, to))?.result ?? null);
+
+/**
+ * `eventKills` kept once per event and stored range (D143), in its compact form: a bad key makes no entry.
+ * The readings can be older than the figures, so `end` is resolved once, from the readings. When a key no
+ * longer names the same reading, the answer is null and nothing is kept: a sample is never kept as the End.
+ * At most four selects.
+ */
+export async function cachedEventKills(
+  cache: PublicCache,
+  load: <T>(read: (db: Db) => Promise<T>) => Promise<T>,
+  eventId: number,
+  from: string,
+  to: string,
+): Promise<KillsResult | null> {
+  const info = await cache.read("kills-readings", [eventId], () =>
+    load((db) => killsReadings(db, eventId)),
+  );
+  const range = info && rangeOf(info, from, to);
+  if (!range) return null;
+  const keys = [range.from.key, range.to.key] as const;
+  const packed = await cache.read("kills", [eventId, ...keys], async () => {
+    const read = await load((db) =>
+      inOneState(db, (tx) => readResult(tx, eventId, ...keys, exactRangeIn)),
+    );
+    const result = read?.result;
+    return result?.from === keys[0] && result.to === keys[1] ? packKills(result) : null;
+  });
+  return packed && unpackKills(packed);
+}
+
+/** A player's figure between two readings, with the range it is for, and their timeline inside it. */
+export type PlayerKills = Omit<KillsResult, "alliances" | "members"> & {
+  /** Null: not listed at either reading. */
+  member: KillsMember | null;
+  steps: PlayerStep[];
+};
+
+const headOf = ({ alliances: _, members: __, ...head }: KillsResult) => head;
+
+/** One player's timeline in a window, from their listings by row: their steps between any two readings. */
+function timelineOf(
+  { own, expected }: { own: readonly Found[]; expected: readonly number[] },
+  uid: number,
+  listed: readonly Listed[],
+): (range: { from: string; to: string }) => PlayerStep[] {
+  const byRow = groupListed(listed);
+  const keys = own.map((r) => r.key);
+  const stepsIn = playerTimeline({
+    uid,
+    expected,
+    readings: own.map((r) =>
+      withMembers(r, (row) => (byRow.get(row.id) ?? []).map((kills) => ({ uid, name: "", kills }))),
+    ),
+  });
+  return ({ from, to }) => stepsIn(keys.slice(keys.indexOf(from), keys.indexOf(to) + 1));
+}
+
+function groupListed(listed: readonly Listed[]): Map<number, (number | null)[]> {
+  const byRow = new Map<number, (number | null)[]>();
+  for (const [id, kills] of listed) byRow.set(id, [...(byRow.get(id) ?? []), kills]);
+  return byRow;
+}
+
+/** Null as `eventKills`. At most four selects. */
+export const playerEventKills = (
+  db: Db,
+  eventId: number,
+  uid: number,
+  range: { from: string; to: string },
+): Promise<PlayerKills | null> =>
+  inOneState(db, async (tx) => {
+    const read = await readResult(tx, eventId, range.from, range.to);
+    if (!read) return null;
+    const { result } = read;
+    const ids = read.own.flatMap((r) => r.rows.map((row) => row.id));
+    const stored = await tx.execute<{ listed: Listed[] }>(sql`
+      select coalesce(json_agg(json_build_array(l.id, l.kills)), '[]'::json) as listed
+      from (${listings(ids, uid)}) l`);
+    return {
+      ...headOf(result),
+      member: result.members.find((m) => m.uid === uid) ?? null,
+      steps: timelineOf(read, uid, stored.rows[0]?.listed ?? [])(result),
+    };
+  });
+
+/**
+ * For the one-off check only (lib/kills-check-run.ts; removed with it): every player of a window, and the
+ * timeline `playerEventKills` gives each of them. Two selects for all of them.
+ */
+export const windowTimelines = (db: Db, eventId: number, window: number) =>
+  inOneState(db, async (tx) => {
+    const index = await readIndex(tx, eventId);
+    if (!index) return null;
+    const own = index.readings.filter((r) => r.window === window);
+    const ids = own.flatMap((r) => r.rows.map((row) => row.id));
+    const { rows } = await tx.execute<{ uid: string; listed: Listed[] }>(sql`
+      select l.uid, json_agg(json_build_array(l.id, l.kills)) as listed
+      from (${listings(ids)}) l group by l.uid`);
+    const players = new Map(rows.map((r) => [Number(r.uid), r.listed]));
+    const read = { own, expected: index.expected };
+    return {
+      uids: [...players.keys()],
+      timelineOf: (uid: number) => timelineOf(read, uid, players.get(uid) ?? []),
+    };
+  });
+
+/** One range's totals, with no places: alliances by id, not by kills. */
+export interface KillsTotals {
+  from: string;
+  to: string;
+  window: number;
+  why: KillsResult["why"];
+  server: KillsResult["server"];
+  alliances: readonly Pick<
+    KillsResult["alliances"][number],
+    "unionId" | "fromAt" | "toAt" | "gain" | "counted" | "unresolved"
+  >[];
+}
+
+/** The members of a row that are in their window's history. */
+function unusualMembers(histories: ReadonlyMap<number, KillsHistory>, window: number) {
+  const out = new Map<string, { uid: number; name: string; kills: number | null }[]>();
+  for (const [uid, all] of histories.get(window) ?? [])
+    for (const { reading, unionId, kills } of all) {
+      const key = `${reading}:${unionId}`;
+      out.set(key, [...(out.get(key) ?? []), { uid, name: "", kills }]);
+    }
+  return out;
+}
+
+type Sum = { counted: number; gain: number };
+
+/** One select: for each pair of rows of one alliance, the gains of its members outside every history. */
+async function readOrdinary(
+  tx: Tx,
+  pairs: readonly { from: number; to: number }[],
+  histories: ReadonlyMap<number, KillsHistory>,
+): Promise<Map<number, Sum>> {
+  const unusual = [...histories].flatMap(([window, own]) =>
+    [...own.keys()].map((uid) => ({ window, uid })),
+  );
+  const ids = [...new Set(pairs.flatMap((p) => [p.from, p.to]))];
+  const { rows } = await tx.execute<{ n: number } & Sum>(sql`
+    with pairs as (
+      select * from unnest(
+        ${list(pairs.map((_, i) => i))}, ${list(pairs.map((p) => p.from))}, ${list(pairs.map((p) => p.to))}
+      ) as p(n, from_id, to_id)
+    ),
+    unusual as (
+      select * from unnest(
+        ${list(unusual.map((u) => u.window))}, ${list(unusual.map((u) => u.uid))}
+      ) as u(window_n, uid)
+    ),
+    listed as materialized (
+      select l.id, l.uid, l.kills from (${listings(ids)}) l
+      where not exists (select from unusual u where u.window_n = l.window_n and u.uid = l.uid)
+    )
+    select p.n::int, count(*)::int as counted, sum(t.kills - f.kills)::float8 as gain
+    from pairs p
+    join listed f on f.id = p.from_id
+    join listed t on t.id = p.to_id and t.uid = f.uid
+    group by p.n`);
+  return new Map(
+    rows.map((r) => [Number(r.n), { counted: Number(r.counted), gain: Number(r.gain) }]),
+  );
+}
+
+/**
+ * Each alliance's `eventKills` totals for several ranges, in the order given, without moving their members out
+ * of the database; a range that isn't one is null, and the whole answer when the event is not public. SQL adds
+ * the members outside every history. lib/kills.ts does the rest, and says which rows are readings. Three
+ * selects.
+ */
+export const killsTotals = (
+  db: Db,
+  eventId: number,
+  pairs: readonly { from: string; to: string }[],
+): Promise<(KillsTotals | null)[] | null> =>
+  inOneState(db, async (tx) => {
+    const index = await readIndex(tx, eventId);
+    if (!index) return null;
+    const ranges = pairs.map((p) => rangeIn(index, p.from, p.to));
+    const windows = new Set(ranges.flatMap((r) => r?.from.window ?? []));
+    const histories = await readHistory(
+      tx,
+      index.readings.filter((r) => windows.has(r.window)),
+    );
+    const results = ranges.map((range) => {
+      if (!range) return null;
+      const unusual = unusualMembers(histories, range.from.window);
+      const membersOf = (key: string) => (row: Head) => unusual.get(`${key}:${row.unionId}`) ?? [];
+      return killsBetween({
+        expected: index.expected,
+        labels: index.labels,
+        from: withMembers(range.from, membersOf(range.from.key)),
+        to: withMembers(range.to, membersOf(range.to.key)),
+        nearby: [],
+        complete: [],
+        history: histories.get(range.from.window) ?? new Map(),
+      });
+    });
+    const rowPairs = results.flatMap((result, i) =>
+      (result?.alliances ?? []).flatMap(({ unionId, fromAt, toAt }) => {
+        const idAt = (r: Found | undefined) => r?.rows.find((row) => row.unionId === unionId)?.id;
+        const [from, to] = [idAt(ranges[i]?.from), idAt(ranges[i]?.to)];
+        const read = fromAt !== null && toAt !== null && from !== undefined && to !== undefined;
+        return read ? [{ key: `${i}:${unionId}`, from, to }] : [];
+      }),
+    );
+    const sums = await readOrdinary(tx, rowPairs, histories);
+    const ordinary = new Map(rowPairs.map((p, n) => [p.key, sums.get(n)]));
+    return results.map((result, i) => {
+      if (!result) return null;
+      const alliances = result.alliances.map(({ unionId, fromAt, toAt, gain, ...rest }) => {
+        const more = ordinary.get(`${i}:${unionId}`);
+        return {
+          unionId,
+          fromAt,
+          toAt,
+          gain: more ? (gain ?? 0) + more.gain : gain,
+          counted: rest.counted + (more?.counted ?? 0),
+          unresolved: rest.unresolved,
+        };
+      });
+      return {
+        from: result.from,
+        to: result.to,
+        window: result.window,
+        why: result.why,
+        server: serverGain(
+          result.why,
+          alliances.map((a) => a.gain),
+        ),
+        alliances: alliances.sort((a, b) => a.unionId - b.unionId),
+      };
+    });
+  });

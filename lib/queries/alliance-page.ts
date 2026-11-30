@@ -190,7 +190,7 @@ export interface PlayerInAlliance {
   active: number | null;
 }
 
-/** The player's newest usable daily roster that kept its response: the alliance, its server, and the player's
+/** The player's newest usable daily roster that kept its response, by the data's time: the alliance, its server, and the player's
  * rank and quest points there. Null when no such roster holds the player. */
 export async function playerInAlliance(db: Db, uid: number): Promise<PlayerInAlliance | null> {
   const [row] = await db
@@ -208,7 +208,8 @@ export async function playerInAlliance(db: Db, uid: number): Promise<PlayerInAll
     .where(
       and(dailyFit, isNotNull(dailyRosters.rawJson), arrayContains(dailyRosters.memberUids, [uid])),
     )
-    .orderBy(desc(dailyRosters.readDay), desc(dailyRosters.sourceUpdatedAt))
+    // By the data's time, as the page's head orders its readings (#967); a read with no time last.
+    .orderBy(sql`${dailyRosters.sourceUpdatedAt} desc nulls last`, desc(dailyRosters.readDay))
     .limit(1);
   if (!row) return null;
   const { member, server, ...rest } = row;

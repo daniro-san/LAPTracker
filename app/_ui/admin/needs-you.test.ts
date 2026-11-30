@@ -11,6 +11,7 @@ const quiet: NeedsInput = {
   now: NOW,
   tick: { last: at("2026-11-22T09:07:00Z"), lastText: "Sun, 22/11/2026, 07:07 server time" },
   dailyRetry: false,
+  windowGaps: [],
   requests: 0,
   errors24h: 0,
   cleanups: [],
@@ -51,6 +52,29 @@ describe("Needs you (issue 585, F11)", () => {
     ]);
     // Everything but the standing to-dos is in yarn.
     expect(rows.filter((r) => !r.attention).map((r) => r.label)).toEqual(["Your to-dos"]);
+  });
+
+  it("names each event that lacks a window's Start or End, so it stays after /admin's target moves on (D160)", () => {
+    const interrupted =
+      "is incomplete or was interrupted. Some figures can be blank or leave out part of the event.";
+    const rows = needsYou({
+      ...quiet,
+      windowGaps: [
+        { event: "Origin of Chaos 2026-12-05", missingWindows: [1], partialWindows: [2] },
+        { event: "Origin of Chaos 2027-01-02", partialWindows: [1, 2] },
+      ],
+    });
+    expect(rows.map((r) => [r.state, r.href])).toEqual([
+      [
+        [
+          "Origin of Chaos 2026-12-05: window 1 has no usable Start or End",
+          `Origin of Chaos 2026-12-05: A reading in window 2 ${interrupted}`,
+          `Origin of Chaos 2027-01-02: A reading in window 1 ${interrupted}`,
+          `Origin of Chaos 2027-01-02: A reading in window 2 ${interrupted}`,
+        ].join(" · "),
+        "/admin/runs?show=events",
+      ],
+    ]);
   });
 
   it("lists only what waits, and nothing when nothing does", () => {
@@ -104,5 +128,20 @@ describe("tickLate (D45, D141)", () => {
     expect(tickLate(tick, at("2026-11-22T06:05:00Z"))).toBe(false);
     expect(tickLate(tick, at("2026-11-22T06:11:00Z"))).toBe(true);
     expect(tickLate(null, NOW)).toBe(true);
+  });
+});
+
+describe("Needs you: the KvK opponent (issue 991)", () => {
+  it("warns about a KvK in the next 24 h whose opponent has no saved tags, linked to the card (issue 991)", () => {
+    expect(needsYou(quiet)).toEqual([]);
+    const rows = needsYou({ ...quiet, kvkNoTags: { server: 326, dayText: "Sat, Nov 28" } });
+    expect(rows.map((r) => [r.label, r.state, r.href, r.attention])).toEqual([
+      [
+        "KvK opponent",
+        "Server 326 has no saved tags for Sat, Nov 28: the Start won't read it",
+        "#kvk",
+        true,
+      ],
+    ]);
   });
 });

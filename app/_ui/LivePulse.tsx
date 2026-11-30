@@ -240,7 +240,7 @@ function PulseSummary(props: {
     <>
       {busiest ? (
         <p className="mt-2 font-medium tabular-nums">
-          {fill(progress.live ? copy.ledger.liveBusiest : copy.ledger.liveBusiestDone, {
+          {fill(progress.ended ? copy.ledger.liveBusiestDone : copy.ledger.liveBusiest, {
             span: 2 * progress.everyMin,
             from: clock.hhmm(busiest.from),
             to: clock.time(busiest.to),
@@ -249,13 +249,14 @@ function PulseSummary(props: {
         </p>
       ) : (
         // Too few intervals to name a busiest span: the total is the honest figure.
-        progress.live && (
+        !progress.ended &&
+        progress.killsTotal !== null && (
           <p className="mt-2 font-medium tabular-nums">
             {fill(copy.ledger.liveKillsSoFar, { kills: compact(progress.killsTotal, locale) })}
           </p>
         )
       )}
-      {busiest && progress.live && last && last.kills !== null && (
+      {busiest && !progress.ended && last && last.kills !== null && (
         <p className="text-body-sm tabular-nums text-ink/70">
           {fill(copy.ledger.liveLast, {
             min: progress.everyMin,
@@ -266,6 +267,14 @@ function PulseSummary(props: {
       )}
     </>
   );
+}
+
+/** How many alliances the compared intervals count: "11–12" when that is not the same in each. */
+export function alliancesOf(pulse: Progress["pulse"]): string {
+  const counts = pulse.flatMap((s) => (s.alliances > 0 ? [s.alliances] : []));
+  if (counts.length === 0) return "0";
+  const [least, most] = [Math.min(...counts), Math.max(...counts)];
+  return least === most ? String(most) : `${least}–${most}`;
 }
 
 /** Kills gained per interval as bars, the busiest two intervals underlined and named, the numbers under
@@ -295,14 +304,16 @@ export function Pulse({
   );
   if (pulse.length === 0) return note ? <div className="mb-6">{note}</div> : null;
   const split = splitOf(pulse, drill.interval);
-  const alliances = Math.max(...pulse.map((s) => s.alliances));
   return (
     <section aria-labelledby={PULSE_ID} className="mb-6">
       <h3 id={PULSE_ID} className="scroll-mt-20 font-subhead text-display-sm leading-tight">
         {copy.ledger.livePulse}
       </h3>
       <p className="text-body-sm text-ink/70">
-        {fill(copy.ledger.livePulseHelp, { n: alliances, min: progress.everyMin })}
+        {fill(copy.ledger.livePulseHelp, {
+          n: alliancesOf(pulse),
+          min: progress.everyMin,
+        })}
       </p>
       <PulseSummary {...{ progress, clock, copy, locale }} />
       <WindowsNote several={progress.several} copy={copy} className="mt-1" />
@@ -315,7 +326,12 @@ export function Pulse({
       ) : (
         <IntervalSplit
           slot={pulse[split] as Progress["pulse"][number]}
-          read={progress.standings.map((s) => s.unionId)}
+          read={[
+            ...new Set([
+              ...progress.standings.map((s) => s.unionId),
+              ...(progress.coverage?.missing ?? []),
+            ]),
+          ]}
           noTotal={progress.noTotal}
           several={progress.several}
           {...{ drill, labels, clock, copy, locale }}

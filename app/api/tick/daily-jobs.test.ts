@@ -126,6 +126,7 @@ async function needs(now: Date) {
     now,
     tick: { last: now, lastText: null },
     dailyRetry: false,
+    windowGaps: [],
     requests: 0,
     errors24h: 0,
     cleanups,

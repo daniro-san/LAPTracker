@@ -86,6 +86,7 @@ Words already used in `lib/i18n/uk.ts`. Reuse them so the pages stay consistent;
 | split by alliance                   | за альянсами                | `ledger.splitLink`, `ledger.splitSum`, `ledger.splitKey` — an interval's Kills split by alliance                                                                    |
 | recruiting (alliance with room)     | Набирають учасників         | `alliances.recruiting`, `alliances.recruitingLead` — alliances with a free seat; the heading must read at first sight                                               |
 | pace (weekly change rate)           | темп                        | `race.*` — the median weekly might change; arithmetic, never a forecast                                                                                             |
+| so far / latest reading             | поки що / останній знімок   | `ledger.soFar*`, `killsRange.ahead`, `members.joinedSoFar`, `members.leftSoFar`, `members.latestUnknown` — a running event, before its End                          |
 
 - Might, Kills, Members and Level: the word in "Game terms (from the game)" below, also inside labels (`± Might`); English where that section has none. Never coin one (D52).
 - Counts read `Label: {n}` so no plural forms are needed.
@@ -98,8 +99,11 @@ None sourced yet: Might, Kills, Members and Level stay English.
 
 ## Kills by time (#917)
 
-| English                    | uk                           | Key and use                                                                                                                            |
-| -------------------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| event window               | вікно події                  | `killsRange.windows`, `killsRange.gap` — one of an event's time windows; the time between windows is not counted                       |
-| Pre-KvK                    | Перед KvK                    | `killsRange.preKvk` — the range from Start to the KvK's own time                                                                       |
-| Quick ranges / Whole event | Швидкі діапазони / Уся подія | `killsRange.presets`, `killsRange.lastHour`, `killsRange.lastTwoHours`, `killsRange.wholeEvent` — preset time ranges for kills by time |
+| English                                  | uk                           | Key and use                                                                                                                            |
+| ---------------------------------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| event window                             | вікно події                  | `killsRange.windows`, `killsRange.gap` — one of an event's time windows; the time between windows is not counted                       |
+| Pre-KvK                                  | Перед KvK                    | `killsRange.preKvk` — the range from Start to the KvK's own time                                                                       |
+| Quick ranges / Whole event               | Швидкі діапазони / Уся подія | `killsRange.presets`, `killsRange.lastHour`, `killsRange.lastTwoHours`, `killsRange.wholeEvent` — preset time ranges for kills by time |
+| fight readings                           | знімки боїв                  | `kvkMud.row`, `kvkMud.lead` — readings with at least one of an alliance's members in the mud                                           |
+| fighting outside                         | б’ються ззовні               | `kvkMud.row`, `kvkMud.rowUnknown`, `kvkMud.lead` — a member whose place is outside the mud and who gained Kills by the next reading    |
+| covers (alliances with a usable reading) | Охоплює                      | `ledger.coverage` — how many of the event's alliances a ranking counts; not a full ranking                                             |

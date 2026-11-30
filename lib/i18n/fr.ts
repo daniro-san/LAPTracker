@@ -28,6 +28,16 @@ export const fr = {
     disclaimerMore: "Plus",
     signIn: "Connexion",
     signInFooter: "Officiers et membres d’alliance : se connecter",
+    nav: "Pages",
+    fightClock: "Horloge des combats",
+    newestEvent: "Dernier événement : {event}",
+    nextEvent: "Prochain événement : {event}",
+  },
+  eventIndex: {
+    lead: "Chaque événement du registre, du plus récent au plus ancien.",
+    kvk: "KvK",
+    originOfChaos: "Origin of Chaos",
+    upcoming: "à venir",
   },
   ledger: {
     rank: "Rang",
@@ -58,6 +68,8 @@ export const fr = {
     alliances: "Alliances",
     movers: "Plus fortes évolutions de l’événement",
     progressMight: "Vous : {change} depuis {date}.",
+    progressMightToDaily:
+      "Vous : {change} depuis {date}, jusqu’à la dernière mise à jour quotidienne.",
     progressMedian: "Membre du milieu de {tag} : {percent}.",
     rankIn: "dans {tag}",
     progressEvents: "Événement (Début à Fin), ses relevés en points creux : {dates}",
@@ -65,7 +77,6 @@ export const fr = {
     progressEmpty: "Pas encore assez de relevés pour un graphique.",
     chart: "{label} : {first} le {from}, {last} le {to}",
     live: "En direct",
-    liveUpdate: "mise à jour {updated} · prochaine {next}",
     liveReadings: "{n} relevés pour l’instant",
     liveStandings: "Classement pour l’instant",
     liveStandingsDone: "Au dernier relevé",
@@ -81,13 +92,27 @@ export const fr = {
     liveNoReading: "Aucun relevé",
     liveInterval: "Intervalle",
     liveKillsGained: "Kills gagnés",
-    liveFirst: "Début {start} · premier relevé {next}",
     liveNoReadings: "Aucun relevé pour l’instant",
-    liveOverdue: "(relevé attendu {time})",
     liveKillsSoFar: "Kills pour l’instant : {kills}",
+    soFar: "Pour l’instant, à {time}",
+    soFarFrom: "depuis {from}",
+    soFarNext: "prochain relevé {time}",
+    soFarDue: "relevé attendu {time}",
+    soFarOlder: "Relevés plus anciens : {list}",
+    soFarMissing: "Aucun relevé depuis le Début : {list}",
+    soFarNotIn: "Absent du relevé de {time}.",
+    soFarRanks: "Les rangs restent ceux du Début jusqu’à la Fin.",
+    endNotRead: "la Fin n’a pas été relevée",
+    endReload: "rechargez la page pour vérifier à nouveau",
     liveLast: "Dernières {min} min : {last} (pic {peak})",
     liveDone:
       "Évolution depuis Début, au relevé de {time}. Le tableau ci-dessus utilise la Fin à {end}.",
+    coverage:
+      "Couvre {n} des {total} alliances de l’événement, ce n’est donc pas un classement complet. Aucun relevé utilisable : {list}",
+    coverageUnknown:
+      "Le nombre d’alliances de cet événement n’est pas connu, ce classement peut donc être incomplet.",
+    coverageLatest: "Utiliser {from} → {to}, la plage la plus récente avec toutes les alliances",
+    liveStale: "Hors ligne. Cette page est peut-être périmée.",
     fightClock: "Horloge des combats du serveur",
     fightClockLead:
       "Les Kills des alliances suivies, par tranches de {min} minutes, événement par événement, du Début au dernier relevé. Les colonnes de chaque événement sont rapportées à ses propres {min} minutes les plus actives, dont les Kills sont écrits en haut.",
@@ -191,6 +216,8 @@ export const fr = {
     unreadMembers: "{tag} · Members : {n}",
     unread: "Alliances non relevées à cette heure",
     missing: "Cette alliance n’a pas de relevé à {time}.",
+    latest: "{time} · pour l’instant",
+    ahead: "{time} · pour l’instant {latest}",
     nearest: "Utiliser {time}, le relevé le plus proche",
     windows:
       "Les évolutions de Might et de Kills pendant l’événement ne comptent que dans les fenêtres de l’événement. Les Kills inconnus ne sont pas comptés, donc les totaux peuvent être incomplets.",
@@ -402,6 +429,7 @@ export const fr = {
     overOne: "{change} sur 1 jour",
     same: "Pas d’évolution sur {n} jours",
     sameOne: "Pas d’évolution sur 1 jour",
+    toDaily: "{line}, jusqu’à la dernière mise à jour quotidienne",
     sections: "Sections de l’alliance",
     membersTab: "Membres ({n})",
     historyTab: "Historique",
@@ -493,6 +521,10 @@ export const fr = {
     start: "Début",
     end: "Fin",
     endAfter: "après {time}",
+    windowsMissing:
+      "La fenêtre {n} n’a pas de Début ou de Fin utilisable. Ces chiffres ne couvrent pas tout l’événement.",
+    windowsPartial:
+      "Un relevé de la fenêtre {n} est incomplet ou a été interrompu. Certains chiffres peuvent être vides ou laisser de côté une partie de l’événement.",
   },
   upstream: {
     title: "Données du jeu en retard",
@@ -547,6 +579,13 @@ export const fr = {
     changeHelp:
       "Les Kills comptent tous les kills, quelle que soit la cible. Seuls les members présents dans l’alliance au Début et à la Fin sont comptés.",
   },
+  kvkMud: {
+    title: "Fighting in the mud",
+    lead: "À chaque relevé de 15 minutes du KvK où une alliance était in the mud, par alliance, les membres dont la ville se trouvait à moins de {d} cases du château ou d’une tourelle (in the mud), et les membres hors de cette zone qui ont gagné des Kills au relevé suivant (combat à l’extérieur). Un relevé de combat est un relevé où au moins un de ses membres était in the mud. Calcul à partir des relevés d’alliances suivies, le même pour chaque alliance. Un lieu peut être ancien ou revenir, et il n’indique pas où un kill a eu lieu. Ce n’est jamais un score.",
+    row: "{n} in the mud · {out} en combat à l’extérieur · relevés de combat {m}",
+    rowUnknown: "{n} in the mud · combat à l’extérieur inconnu · relevés de combat {m}",
+    noPlaces: "Aucune donnée de lieu pour ce KvK : ses relevés n’ont pas enregistré les lieux.",
+  },
   members: {
     search: "Nom du membre",
     sort: "Trier",
@@ -566,8 +605,11 @@ export const fr = {
     left: "Partis",
     joinedReads: "Dans la liste des membres à la Fin ({to}), pas au Début ({from}).",
     leftReads: "Dans la liste des membres au Début ({from}), pas à la Fin ({to}).",
+    joinedSoFar: "Dans la liste des membres au dernier relevé ({to}), pas au Début ({from}).",
+    leftSoFar: "Dans la liste des membres au Début ({from}), pas au dernier relevé ({to}).",
     startUnknown: "Début inconnu",
     endUnknown: "Fin inconnue",
+    latestUnknown: "Relevé inconnu",
     countedAsZero: "compté comme 0",
   },
   leadership: {

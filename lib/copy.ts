@@ -55,6 +55,24 @@ export const en = {
     signIn: "Sign in",
     /** The same link in the footer, saying who it is for. */
     signInFooter: "Alliance officers and members: sign in",
+    /** The accessible name of the public pages' fixed navigation (issue 899). */
+    nav: "Pages",
+    /** The navigation's link to the server fight clock. */
+    fightClock: "Fight clock",
+    /** The home page's link to the newest event when it is not the one shown and has readings:
+     * `Newest event: Saturday, December 5`. `{event}`: its title or long date. */
+    newestEvent: "Newest event: {event}",
+    /** The same link while that event is still ahead with no reading: `Next event: Saturday, December 5`. */
+    nextEvent: "Next event: {event}",
+  },
+  /** `/events` (issue 899): every public event, newest first. */
+  eventIndex: {
+    lead: "Every event on the ledger, newest first.",
+    /** An event's type, beside its date. */
+    kvk: "KvK",
+    originOfChaos: "Origin of Chaos",
+    /** Beside a future event's type while it has no reading yet. */
+    upcoming: "upcoming",
   },
   /** The words of one data row, at every depth. */
   ledger: {
@@ -90,6 +108,9 @@ export const en = {
     /** The player page's section of every reading (#270): daily reads and events' Start and End. */
     /** Its summary line, the player's might change in percent: `You: +4.1% since Nov 9.` */
     progressMight: "You: {change} since {date}.",
+    /** The same, when the chart's newest reading is an event's Start or End, after the last daily update: the
+     * change stops at that update, as the change line under it says. */
+    progressMightToDaily: "You: {change} since {date}, up to the last daily update.",
     /** After it, when both readings are of one alliance: the change of that alliance's typical member (the
      * median member). `{tag}` is `[OGs]`. */
     progressMedian: "Typical {tag} member: {percent}.",
@@ -153,6 +174,10 @@ export const en = {
     unread: "Alliances not read at that time",
     /** The alliance has no usable row at a chosen reading. */
     missing: "This alliance has no reading at {time}.",
+    /** The option of the latest reading while the event runs. The time is first: a phone cuts off the rest. */
+    latest: "{time} · so far",
+    /** An option for a time still ahead: the range runs to the latest reading until then. */
+    ahead: "{time} · so far {latest}",
     /** A link to the same range with the nearest reading the alliance has instead. */
     nearest: "Use {time}, the nearest reading",
     /** Beside every total of an event with several windows (D15, D160), and in its link previews and
@@ -304,6 +329,13 @@ export const en = {
     end: "End",
     /** The End's side of the capture window while the event runs: `END after 16:31 server time`. */
     endAfter: "after {time}",
+    /** An event with several windows that lacks one's Start or End (D160). {n}: the windows, "1" or "1, 2". */
+    windowsMissing:
+      "Window {n} has no usable Start or End. These figures do not cover the whole event.",
+    /** A window with a reading that lacks an alliance, or whose run was killed (D160). {n}: one window; each
+     * has its own line. */
+    windowsPartial:
+      "A reading in window {n} is incomplete or was interrupted. Some figures can be blank or leave out part of the event.",
   },
   /** The banner shown while the game's data service does not answer (docs/decisions/D27). */
   upstream: {
@@ -333,6 +365,15 @@ export const en = {
   split: splitCopy,
   /** The event page's KvK matchup (D152). */
   kvk: kvkCopy,
+  /** Fighting in the mud per alliance on a finished KvK's page (issue 1005, D163 amendment 2026-11-29c). The
+   * name stays English in every language: it is the players' own term. */
+  kvkMud: {
+    title: "Fighting in the mud",
+    lead: "At each 15-minute reading of the KvK where some alliance was in the mud, per alliance: members whose city stood within {d} tiles of the castle or a turret (in the mud), and members with a place outside it who gained Kills by the next reading (fighting outside). Fight readings: readings with at least one of its members in the mud. From the tracker's alliance readings, the same for every alliance. A place can be old or repeat, and it does not show where a kill happened. This is never a score.",
+    row: "{n} in the mud · {out} fighting outside · fight readings {m}",
+    rowUnknown: "{n} in the mud · fighting outside not known · fight readings {m}",
+    noPlaces: "There is no place data for this KvK: its readings did not store places.",
+  },
   members: {
     search: "Member name",
     sort: "Sort",
@@ -355,9 +396,14 @@ export const en = {
     /** Under the member list's Joined / Left chips while one is on: when the two member lists were read. */
     joinedReads: "In the member list at End ({to}), not at Start ({from}).",
     leftReads: "In the member list at Start ({from}), not at End ({to}).",
+    /** The same two lines while the event has no End: its latest reading stands in for it. */
+    joinedSoFar: "In the member list at the latest reading ({to}), not at Start ({from}).",
+    leftSoFar: "In the member list at Start ({from}), not at the latest reading ({to}).",
     /** After a member's `—` kills change when one side's kills are unknown (D15 amendment, #692). */
     startUnknown: "Start unknown",
     endUnknown: "End unknown",
+    /** In place of `endUnknown` while the event has no End. */
+    latestUnknown: "Latest unknown",
     /** Added after it while the list is sorted by ± Kills, which counts the unknown figure as 0. */
     countedAsZero: "counted as 0",
   },

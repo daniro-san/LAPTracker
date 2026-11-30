@@ -8,7 +8,9 @@ export {
   getEventDetail,
   homeEvent,
   listEvents,
+  listEventsAt,
   type EventSummary,
+  type ListedEvent,
 } from "./events";
 export {
   memberHistory,
@@ -79,8 +81,10 @@ export type { Photo } from "./photo";
 export type { PlayerEventRow, PlayerHistory } from "./players";
 export {
   playerProgress,
+  progressDays,
   progressSteps,
   type PlayerProgress,
+  type ProgressDay,
   type ProgressReading,
   type ProgressStep,
   type ProgressSummary,
@@ -96,7 +100,9 @@ export {
 export { rosterChanges, type RosterChange } from "./rosters";
 export {
   allianceMovers,
+  allianceMoversSoFar,
   memberMovers,
+  memberMoversSoFar,
   type AllianceMover,
   type AllianceMoverLists,
   type MemberMover,
@@ -132,7 +138,12 @@ export {
 export {
   killsRange,
   nearestUsable,
+  isRunning,
+  latestRead,
+  completeRange,
   pickRange,
+  slotKey,
+  type PickedRange,
   RANGE_PAGE,
   rangePage,
   rangeReads,

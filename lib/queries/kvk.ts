@@ -14,7 +14,7 @@ import {
 } from "../kvk";
 import { opponentFor, opponentReads, type OpponentRead } from "../repo/kvk";
 import { snapshots } from "../schema";
-import { phaseSnapshot } from "./visibility";
+import { storedPhase } from "./visibility";
 
 export interface EventMatchup {
   server: number;
@@ -117,17 +117,17 @@ export async function eventMatchup(db: Db, eventId: number): Promise<EventMatchu
   const o = await opponentFor(db, eventId);
   if (!o) return null;
   const phases = await db
-    .select({ id: snapshots.id, phase: snapshots.phase, status: snapshots.status })
+    .select({ id: snapshots.id, phase: snapshots.phase })
     .from(snapshots)
     .where(
       and(
         eq(snapshots.eventId, eventId),
-        phaseSnapshot,
+        storedPhase,
         inArray(snapshots.phase, ["before", "after"]),
       ),
     );
   const before = phases.find((p) => p.phase === "before");
-  const after = phases.find((p) => p.phase === "after" && p.status !== "running");
+  const after = phases.find((p) => p.phase === "after");
   if (!before) return null;
   const [reads, starts, changes] = await Promise.all([
     opponentReads(db, [o.id]),

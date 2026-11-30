@@ -4,7 +4,7 @@ import { and, eq, inArray, isNotNull } from "drizzle-orm";
 import { nameHistory, withoutMisreads, type NameHistoryEntry, type NameSighting } from "../compute";
 import type { Db } from "../db";
 import { allianceSnapshots, events, snapshots } from "../schema";
-import { phaseColumn, phaseSnapshot, publicEvent } from "./visibility";
+import { phaseColumn, storedPhase, publicEvent } from "./visibility";
 
 /** Distinct (tag, name) pairs per alliance, oldest first, without the source's one-off misreads. Test events are not part of the history. */
 export async function allianceNames(
@@ -27,7 +27,7 @@ export async function allianceNames(
       and(
         inArray(allianceSnapshots.unionId, unionIds),
         publicEvent,
-        phaseSnapshot,
+        storedPhase,
         isNotNull(allianceSnapshots.tag),
         isNotNull(allianceSnapshots.name),
       ),

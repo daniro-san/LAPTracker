@@ -8,7 +8,13 @@ import { useState, type ReactNode } from "react";
 import { fill } from "@/lib/words";
 
 import { useCopy } from "./LocaleProvider";
-import { filterFromUrl, type MemberFilter, type MemberShow, type MemberView } from "./member-views";
+import {
+  filterFromUrl,
+  urlStep,
+  type MemberFilter,
+  type MemberShow,
+  type MemberView,
+} from "./member-views";
 
 export const CHIP =
   "drawn-frame-soft tint-button inline-flex min-h-11 shrink-0 items-center gap-1 px-3 text-body-sm font-medium";
@@ -70,33 +76,45 @@ export function ShowReads({
   reads,
 }: {
   show: MemberShow;
-  reads: { from: string; to: string };
+  /** `soFar`: the event has no End, and its latest reading stands in for it. */
+  reads: { from: string; to: string; soFar: boolean };
 }) {
   const copy = useCopy();
   if (show === "") return null;
+  const m = copy.members;
+  const { soFar, ...times } = reads;
+  const [joined, left] = soFar ? [m.joinedSoFar, m.leftSoFar] : [m.joinedReads, m.leftReads];
   return (
     <p className="mb-2 text-body-sm tabular-nums text-ink/70">
-      {fill(show === "joined" ? copy.members.joinedReads : copy.members.leftReads, reads)}
+      {fill(show === "joined" ? joined : left, times)}
     </p>
   );
 }
 
 /**
- * The list follows the address's `show=`: a link on the same page (the split's lines) navigates without
- * remounting the list, so the server's first filter alone would leave it on All. The chips' own
- * `replaceState` changes the address too; `apply` then sets what the chip already set.
+ * The list follows the address's `show=` and `sort=`: a link on the same page (the split's lines) starts it
+ * from its own filter (`start`). The chips' own `replaceState` changes the address to what the list already
+ * shows, and a page that updates itself while the event runs (issue 931) does not change it: both leave the
+ * search, the range and the order as they are. What the address asks for is applied once its figures are
+ * there, and Joined or Left is cleared when nobody is in that set any more (`follow`): neither touches the
+ * search or the range.
  */
-export function useShowFromUrl(
+export function useFilterFromUrl(
   members: MemberView[],
   mode: { canDelta: boolean; compared: boolean },
-  apply: (show: MemberShow) => void,
+  f: MemberFilter,
+  start: (filter: ReturnType<typeof filterFromUrl>) => void,
+  follow: (filter: Partial<ReturnType<typeof filterFromUrl>>) => void,
 ) {
-  const show = filterFromUrl({ show: useSearchParams().get("show") }, mode, members).show;
-  const [seen, setSeen] = useState(show);
-  if (seen !== show) {
-    setSeen(show);
-    apply(show);
-  }
+  const params = useSearchParams();
+  const asked = { show: params.get("show") ?? "", sort: params.get("sort") ?? "" };
+  const next = filterFromUrl(asked, mode, members);
+  const [seen, setSeen] = useState({ asked, next });
+  const step = urlStep(seen, { asked, next }, f);
+  if (!step) return;
+  setSeen({ asked, next });
+  if (step.kind === "start") start(next);
+  else if (step.kind === "follow") follow(step.filter);
 }
 
 /** The URL's `show=` and `sort=` follow the chips, without a reload (Next's router keeps the address). */

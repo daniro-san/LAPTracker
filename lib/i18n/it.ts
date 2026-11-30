@@ -28,6 +28,16 @@ export const itIT = {
     disclaimerMore: "Altro",
     signIn: "Accedi",
     signInFooter: "Ufficiali e membri delle alleanze: accedi",
+    nav: "Pagine",
+    fightClock: "Orologio combattimenti",
+    newestEvent: "Ultimo evento: {event}",
+    nextEvent: "Prossimo evento: {event}",
+  },
+  eventIndex: {
+    lead: "Tutti gli eventi del registro, dal più recente.",
+    kvk: "KvK",
+    originOfChaos: "Origin of Chaos",
+    upcoming: "in programma",
   },
   ledger: {
     rank: "Posizione",
@@ -58,6 +68,7 @@ export const itIT = {
     alliances: "Alleanze",
     movers: "Variazioni maggiori di questo evento",
     progressMight: "Tu: {change} da {date}.",
+    progressMightToDaily: "Tu: {change} da {date}, fino all’ultimo aggiornamento giornaliero.",
     progressMedian: "Membro tipico di {tag}: {percent}.",
     rankIn: "in {tag}",
     progressEvents: "Evento (da Inizio a Fine), con le letture come punti vuoti: {dates}",
@@ -65,7 +76,6 @@ export const itIT = {
     progressEmpty: "Ancora poche letture per un grafico.",
     chart: "{label}: {first} il {from}, {last} il {to}",
     live: "Live",
-    liveUpdate: "aggiornato {updated} · prossimo {next}",
     liveReadings: "{n} letture finora",
     liveStandings: "Graduatoria finora",
     liveStandingsDone: "All’ultima lettura",
@@ -81,10 +91,24 @@ export const itIT = {
     liveNoReading: "Nessuna lettura",
     liveInterval: "Intervallo",
     liveKillsGained: "Kills guadagnati",
-    liveFirst: "Inizio {start} · prima lettura {next}",
     liveNoReadings: "Ancora nessuna lettura",
-    liveOverdue: "(lettura prevista {time})",
     liveKillsSoFar: "Kills finora: {kills}",
+    soFar: "Finora, alle {time}",
+    soFarFrom: "da {from}",
+    soFarNext: "prossima lettura {time}",
+    soFarDue: "lettura prevista {time}",
+    soFarOlder: "Letture precedenti: {list}",
+    soFarMissing: "Nessuna lettura dall’Inizio: {list}",
+    soFarNotIn: "Non nella lettura delle {time}.",
+    soFarRanks: "Le posizioni restano quelle di Inizio fino alla Fine.",
+    endNotRead: "la Fine non è stata letta",
+    endReload: "ricarica la pagina per controllare di nuovo",
+    coverage:
+      "Copre {n} delle {total} alleanze dell’evento, quindi non è una classifica completa. Nessuna lettura utilizzabile: {list}",
+    coverageUnknown:
+      "Il numero di alleanze di questo evento non è noto, quindi questa classifica potrebbe essere incompleta.",
+    coverageLatest: "Usa {from} → {to}, l’intervallo più recente con tutte le alleanze",
+    liveStale: "Nessuna connessione. Questa pagina potrebbe non essere aggiornata.",
     liveLast: "Ultimi {min} min: {last} (picco {peak})",
     liveDone:
       "Variazione da Inizio alla lettura delle {time}. La tabella sopra usa la Fine alle {end}.",
@@ -176,6 +200,8 @@ export const itIT = {
     unpaired: "Non in entrambe le letture",
     unread: "Alleanze non lette a quell’ora",
     missing: "Questa alleanza non ha una lettura alle {time}.",
+    ahead: "{time} · finora alle {latest}",
+    latest: "{time} · finora",
     nearest: "Usa {time}, la lettura più vicina",
     windows:
       "Le variazioni di Might e Kills durante l’evento contano solo all’interno delle finestre dell’evento. Le Kills sconosciute non vengono conteggiate, quindi i totali possono essere incompleti.",
@@ -398,6 +424,7 @@ export const itIT = {
     overOne: "{change} in 1 giorno",
     same: "Nessuna variazione in {n} giorni",
     sameOne: "Nessuna variazione in 1 giorno",
+    toDaily: "{line}, fino all’ultimo aggiornamento giornaliero",
     sections: "Sezioni dell’alleanza",
     membersTab: "Members ({n})",
     historyTab: "Storico",
@@ -489,6 +516,10 @@ export const itIT = {
     start: "Inizio",
     end: "Fine",
     endAfter: "dopo {time}",
+    windowsMissing:
+      "La finestra {n} non ha un Inizio o una Fine utilizzabile. Questi numeri non coprono tutto l’evento.",
+    windowsPartial:
+      "Una lettura nella finestra {n} è incompleta o è stata interrotta. Alcuni numeri possono essere vuoti o escludere una parte dell’evento.",
   },
   upstream: {
     title: "Dati del gioco in ritardo",
@@ -543,6 +574,14 @@ export const itIT = {
     changeHelp:
       "Le Kills contano ogni uccisione, chiunque sia il bersaglio. Contano solo i Members presenti nell’alleanza a Inizio e a Fine.",
   },
+  kvkMud: {
+    title: "Fighting in the mud",
+    lead: "Ad ogni lettura del KvK di 15 minuti in cui un’alleanza era in the mud, per alleanza: i Members la cui città stava entro {d} caselle dal castello o da una torre (in the mud), e i Members con una posizione fuori che hanno guadagnato Kills entro la lettura successiva (combattimenti fuori). Letture di combattimento: letture con almeno un Member in the mud. Dalle letture delle alleanze del registro, lo stesso per ogni alleanza. Una posizione può essere vecchia o ripetersi, e non indica dove è avvenuta un’uccisione. Non è mai un punteggio.",
+    row: "{n} in the mud · {out} combattono fuori · letture di combattimento {m}",
+    rowUnknown: "{n} in the mud · combattimenti fuori non noti · letture di combattimento {m}",
+    noPlaces:
+      "Non ci sono dati di posizione per questo KvK: le sue letture non hanno salvato le posizioni.",
+  },
   members: {
     search: "Nome del membro",
     sort: "Ordina",
@@ -562,8 +601,11 @@ export const itIT = {
     left: "Usciti",
     joinedReads: "Nell’elenco dei Members a Fine ({to}), non a Inizio ({from}).",
     leftReads: "Nell’elenco dei Members a Inizio ({from}), non a Fine ({to}).",
+    joinedSoFar: "Nell’elenco dei Members all’ultima lettura ({to}), non a Inizio ({from}).",
+    leftSoFar: "Nell’elenco dei Members a Inizio ({from}), non all’ultima lettura ({to}).",
     startUnknown: "Inizio sconosciuto",
     endUnknown: "Fine sconosciuta",
+    latestUnknown: "Lettura sconosciuta",
     countedAsZero: "contato come 0",
   },
   leadership: {

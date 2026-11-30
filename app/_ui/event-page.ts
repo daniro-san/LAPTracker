@@ -5,10 +5,13 @@ import type { Metadata } from "next";
 import { cache } from "react";
 
 import { getAppContext } from "@/lib/app-context";
-import { copy } from "@/lib/copy";
+import { copy, type Dictionary } from "@/lib/copy";
+import { discordClock } from "@/lib/discord-format";
 import { DONE_MAX_AGE_S, LIVE_MAX_AGE_S } from "@/lib/event-cache";
 import { isOn } from "@/lib/flags";
+import { progressWithGains } from "@/lib/kills-shown";
 import { withOwnDb, withPageDb } from "@/lib/page";
+import { isDone } from "@/lib/queries";
 import { getEventPage } from "@/lib/queries/event-page";
 import {
   eventPulses,
@@ -17,9 +20,12 @@ import {
   type PulseOptions,
   type RowsOf,
 } from "@/lib/queries/fight-clock";
-import { eventProgressOf, progressRows } from "@/lib/queries/live";
+import { eventProgressOf, progressPlan, progressRows, readingKey } from "@/lib/queries/live";
+import { withGaps } from "@/lib/queries/window-gaps";
 
+import { loadEventGains } from "./event-gains";
 import { comparisonRows } from "./event-rows";
+import { allianceCard } from "./link-card-facts";
 import { requestClock, requestCopy } from "./locale";
 import { sharedEvents, sharedRead } from "./public-reads";
 
@@ -57,16 +63,36 @@ export async function eventTitle({
   return { title: `${clock.weekday(page.detail.eventAtUtc)} · ${copy.site.name}` };
 }
 
-/** The event's ledger rows as its page orders them, in English, for the link preview cards (issue 830); null
- * for no such (public) event. */
-export async function eventCardRows(id: number) {
-  const { page } = await loadEventPage(id);
+/** The event's ledger rows as its page orders them, for the link preview cards (issue 830), with `words`'
+ * labels (the pictures' English by default); null for no such (public) event. */
+export async function eventCardRows(id: number, words: Dictionary = copy) {
+  const [{ page }, gains] = await Promise.all([loadEventPage(id), loadEventGains(id)]);
   if (!page) return null;
   const { detail, changes, names, ranks } = page;
   return {
     detail,
-    rows: comparisonRows(detail.snapshots, changes, names, ranks, copy, detail.between),
+    rows: comparisonRows(detail.snapshots, changes, names, ranks, words, detail.between, gains),
   };
+}
+
+/**
+ * One alliance in one event's link preview: its ledger row, the same figures as the page's summary band
+ * (D160), and the page's rank: the End's by might, else the Start's. Its picture and og:description are this
+ * one card (#1010). `several`: the event has several windows. Null: no such event, or the alliance is not in it.
+ */
+export async function eventAllianceCard(
+  eventId: number,
+  unionId: number,
+  words: Dictionary,
+  locale: string,
+) {
+  const read = await eventCardRows(eventId, words);
+  const row = read?.rows.find((r) => r.unionId === unionId);
+  if (!read || !row) return null;
+  const day = discordClock(getAppContext().env.SERVER_TZ).day(read.detail.eventAtUtc);
+  const rank = row.ranks.might.after ?? row.ranks.might.before;
+  const { several } = read.detail;
+  return { card: allianceCard({ ...row, rank }, day, words, locale, several), several };
 }
 
 /**
@@ -79,9 +105,51 @@ export async function loadProgress(
   now: Date,
 ) {
   const done = detail.snapshots.some((s) => s.phase === "after");
-  const rows = await progressRowsOf(detail.id, done);
-  return eventProgressOf(rows, { now, everyMin: getAppContext().env.SAMPLE_EVERY_MIN });
+  const [rows, plan] = await Promise.all([
+    progressRowsOf(detail.id, done),
+    sharedRead("event-plan", [detail.id], (db) => progressPlan(db, detail.id)),
+  ]);
+  const { SAMPLE_EVERY_MIN: everyMin, SNAPSHOT_WINDOW_MIN: windowMin } = getAppContext().env;
+  const progress = eventProgressOf(rows, { now, everyMin, windowMin, ...plan });
+  const gains = progress && (await loadEventGains(detail.id));
+  // D173: the live strip, the standings and the alliance page's figures so far take the same gains.
+  return progress && gains !== undefined ? progressWithGains(progress, gains) : progress;
 }
+
+/** The key of the event's newest finished reading, for the pages' poll; null for no such (public) event or no
+ * reading. Through the shared cache, "no reading" too, and never read for an id not in the event list. */
+export async function newestReading(eventId: number): Promise<string | null> {
+  if (!(await sharedEvents()).some((e) => e.id === eventId)) return null;
+  const read = await sharedRead("reading-key", [eventId], async (db) => ({
+    key: await readingKey(db, eventId),
+  }));
+  return read.key;
+}
+
+/**
+ * The progress of an event of the event list that has no End there, for the pages other than the event's
+ * own; null with an End and before the Start. `soFar`: the progress has no End either. When it has one, the
+ * two disagree: the page shows nothing as "so far" and asks again (LivePage).
+ */
+export async function liveOf(event: Parameters<typeof isDone>[0] & { id: number }) {
+  if (isDone(event)) return null;
+  const progress = await loadProgress(event, getAppContext().now());
+  return progress && { progress, soFar: !progress.ended };
+}
+
+/** `liveOf` the event with this id, once per request; null for no such (public) event. */
+export const loadLive = cache(async (eventId: number) => {
+  const event = (await sharedEvents()).find((e) => e.id === eventId);
+  return event ? liveOf(event) : null;
+});
+
+export type Live = NonNullable<Awaited<ReturnType<typeof loadLive>>>;
+
+/** `loadLive`'s progress for the words and figures so far; null when there are none. */
+export const loadSoFar = async (eventId: number) => {
+  const live = await loadLive(eventId);
+  return live?.soFar ? live.progress : null;
+};
 
 /** An event's progress rows through the shared cache, under the key its End picks (issue 327): the
  * event page and the views across events (D86) read the same entry. */
@@ -102,8 +170,11 @@ export const pulseOptions = (): PulseOptions => {
 /** The server fight clock's data (D86), once per request. Its rows come through the shared event cache. */
 export const loadFightClock = cache(async () => {
   const options = pulseOptions();
-  const data = await withPageDb((db) => getFightClock(db, getAppContext().now(), options));
-  return { ...data, everyMin: options.everyMin };
+  const { env, now: clock } = getAppContext();
+  const now = clock();
+  const data = await withPageDb((db) => getFightClock(db, now, options));
+  const events = data.events.map((e) => withGaps(e, now, env.SNAPSHOT_WINDOW_MIN));
+  return { ...data, events, everyMin: options.everyMin };
 });
 
 /** Events A and B of the compare page on their samples (D86), once per request. */

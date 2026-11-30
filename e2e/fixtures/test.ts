@@ -7,7 +7,11 @@
 //    A workspace's desk shows only its own alliance's: joined_at, daily quest points, coins and donations on
 //    its pages (CLAUDE.md: the desk may; the Members copy for a spreadsheet carries joined_at; D71 keeps x, y,
 //    online and last_online_at out of copies; the export ZIP holds none of the fields, D125), and the map position and last online only in an
-//    officer's member card (/api/w/<slug>/members/<uid>, read when the card opens). The member's own page
+//    officer's member card (/api/w/<slug>/members/<uid>, read when the card opens). The KvK map's two desk
+//    answers (Insights, and its API's ?part=card) may also hold two things, which are taken out before the
+//    scan: the exact list of centres (D163: the other alliance's one), and the own side's last online as its
+//    sheet writes it, with its weekday. Any other number where an alliance's places are (`placeOf`) is a leak,
+//    there too: a member's place (the seeded event rows have none) or an average. The member's own page
 //    (/w/<slug>/board/me) shows their own quest points, coins and donations (D142). No answer carries the
 //    photo URL, and a private answer of one seeded workspace never names another's members. The D76
 //    exception (alliance aggregates of the daily fields on public pages) is for OWN_ALLIANCE_ID only, which
@@ -18,13 +22,26 @@ import {
   type BrowserContext,
   type Locator,
   type Page,
+  type Request,
   type Response,
 } from "@playwright/test";
 
 import { compactLarge } from "../../lib/compact";
 import { errorsCopy } from "../../lib/copy-errors";
 import { BASE_URL } from "../env";
-import { ALLIANCES, AVATAR_SENTINEL, SENTINELS, TOKENS, WORKSPACES, type Side } from "./seed";
+import {
+  ALLIANCES,
+  AVATAR_SENTINEL,
+  centreOn,
+  kvksOf,
+  LAST_ONLINE,
+  seededAt,
+  SENTINELS,
+  SQUARES,
+  TOKENS,
+  WORKSPACES,
+  type Side,
+} from "./seed";
 
 const LOCAL_HOSTS = new Set(["127.0.0.1", "localhost"]);
 const HOST = new URL(BASE_URL).hostname;
@@ -36,9 +53,22 @@ const SIDES = ["a", "b"] as const;
  * such as `\t` in a JSON string (a tab-separated copy row).
  */
 const alone = (re: string) => new RegExp(`(?<!(?<!\\\\)[\\w.])${re}(?![\\w])`);
-/** A figure as sent or as printed with thousands separators ("713,579", "713 579", "3.917"). */
-const figure = (n: number) =>
-  alone(String(n).replace(/\B(?=(\d{3})+$)/g, "[,.\\s\\u00a0\\u202f]?"));
+/** What may be between a figure's thousands, as printed ("713,579", "713 579", "3.917"). */
+const SEPARATOR = "[,.\\s\\u00a0\\u202f]?";
+/** A figure as sent or as printed. */
+const figure = (n: number) => alone(String(n).replace(/\B(?=(\d{3})+$)/g, SEPARATOR));
+/**
+ * Any number in the alliance's thousand whose hundreds are `hundreds`, with or without decimals. X or Y, also
+ * any divided by 1,000 ("713579.1025") or with an exponent ("7.13579e+8"), which has no hundreds to tell them.
+ */
+const square = (side: Side, hundreds: string) => {
+  const digits = String(SQUARES[side]);
+  const thousands = digits.replace(/(?=\d{3}$)/, SEPARATOR);
+  const whole = `${thousands}${SEPARATOR}[${hundreds}]\\d{2}`;
+  const divided = `${thousands}[.,]\\d+`;
+  const exponent = `${digits[0]}[.,]${digits.slice(1)}\\d*e\\+?8`;
+  return alone(`(?:${whole}|${divided}|${exponent})`);
+};
 /** Both alliances' last online fall on 29 February, which the card prints without the year (EN, PT, FR). */
 const FORMATTED_LAST_ONLINE = /\bFeb 29\b|\b29 Feb\b|\b29 de fev|\b29 févr/i;
 
@@ -55,8 +85,9 @@ const KEYS: [string, RegExp][] = [
 function sentinelPatterns(side: Side): [string, RegExp][] {
   const s = SENTINELS[side];
   return [
-    ["x", figure(s.x)],
-    ["y", figure(s.y)],
+    // Any member's square, and any average of members' squares (`placeOf`).
+    ["x", square(side, "0-2")],
+    ["y", square(side, "3-9")],
     ["last_online_at", alone(s.lastOnline.slice(0, 4))],
     ["joined_at", alone(s.joined.slice(0, 4))],
     ["active", figure(s.active)],
@@ -103,6 +134,31 @@ function allowedAt(
   return null;
 }
 
+/** Whose desk's KvK map the answer holds: Insights itself, or its API's card; null for any other answer. */
+function mapAt(path: string, search: URLSearchParams): Side | null {
+  const holds = (side: Side) =>
+    path === `/w/${slugOf(side)}/insights` ||
+    (path === `/api/w/${slugOf(side)}/insights/kvk-map` && search.get("part") === "card");
+  return SIDES.find(holds) ?? null;
+}
+
+/**
+ * `body` of `side`'s KvK map without the two things that only it may hold, so all the rest is still scanned:
+ * the whole list of centres it sends for a seeded KvK (plain or escaped JSON), exactly the other alliance's
+ * one; and the own side's last online day with its weekday (`LAST_ONLINE`).
+ */
+function withoutMapParts(side: Side, body: string): { squares: string; days: string } {
+  const other: Side = side === "a" ? "b" : "a";
+  const lists = kvksOf(seededAt()).flatMap(({ day }) => {
+    const list = `"clusters":${JSON.stringify([centreOn(other, day)])}`;
+    return [list, list.replaceAll('"', '\\"')];
+  });
+  return {
+    squares: lists.reduce((text, list) => text.replaceAll(list, "(centre)"), body),
+    days: LAST_ONLINE[side].reduce((text, day) => text.replaceAll(day, "(own day)"), body),
+  };
+}
+
 /** Every check: what it reports, its pattern, the field it stands for, and whose value it is (none: anyone's). */
 const CHECKS: { label: string; re: RegExp; field: string; side?: Side }[] = [
   ...SIDES.flatMap((side) =>
@@ -116,10 +172,18 @@ const CHECKS: { label: string; re: RegExp; field: string; side?: Side }[] = [
 export function leaksIn(url: string, body: string): string[] {
   const { pathname: path, searchParams } = new URL(url);
   const allowed = allowedAt(path, searchParams);
+  const map = mapAt(path, searchParams);
   const mayCarry = (field: string, side?: Side) =>
     !!allowed?.fields.includes(field) &&
     (side === undefined || allowed.side === null || side === allowed.side);
-  const found = CHECKS.filter((c) => !mayCarry(c.field, c.side) && c.re.test(body)).map((c) => c.label);
+  const { squares, days } = map ? withoutMapParts(map, body) : { squares: body, days: body };
+  const textFor = (c: (typeof CHECKS)[number]) => {
+    if (c.field === "x" || c.field === "y") return squares;
+    return c.re === FORMATTED_LAST_ONLINE ? days : body;
+  };
+  const found = CHECKS.filter((c) => !mayCarry(c.field, c.side) && c.re.test(textFor(c))).map(
+    (c) => c.label,
+  );
   if (body.includes(AVATAR_SENTINEL)) found.unshift("avatar_url");
   return [...found, ...otherMembersIn(path, body)];
 }
@@ -131,6 +195,28 @@ function otherMembersIn(path: string, body: string): string[] {
   return WORKSPACES.filter((w) => w !== own)
     .flatMap((w) => w.names)
     .filter((name) => body.includes(name));
+}
+
+/** The byte each windows-1252 character stands for. */
+const BYTES = new Map(
+  [...new TextDecoder("windows-1252").decode(Uint8Array.from({ length: 256 }, (_, n) => n))].map(
+    (char, byte) => [char, byte],
+  ),
+);
+
+/**
+ * The text of an RSC answer. It names no charset, so the browser gives its UTF-8 read as windows-1252 ("29
+ * fÃ©vr"), where no accent, "·" or no-break space can be found: read as UTF-8 again. A text that was not
+ * read that way stays as it is.
+ */
+export function rscText(text: string): string {
+  const bytes = Array.from(text, (char) => BYTES.get(char));
+  if (bytes.some((byte) => byte === undefined)) return text;
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(bytes as number[]));
+  } catch {
+    return text;
+  }
 }
 
 const SCANNED = /text\/html|application\/json|text\/x-component/;
@@ -228,6 +314,30 @@ export async function savedAndRefreshed(page: Page, path: string, action: () => 
 }
 
 /**
+ * Runs `step` (a tap, a Back), then waits for the page's own answer from `path` that it starts (a refresh, a
+ * navigation, a read; not a link's prefetch) and until the guards have read it: once the page is left, an
+ * answer still being read cannot be, even one that had arrived in whole.
+ */
+export async function answered(page: Page, guards: Guards, path: string, step: () => Promise<unknown>) {
+  const answer = page.waitForResponse(
+    (r) => new URL(r.url()).pathname === path && !r.request().headers()["next-router-prefetch"],
+  );
+  await step();
+  await answer;
+  await guards.readAll();
+}
+
+/**
+ * How every test leaves a page (#936, #969): `go` (a reload, a goto, a Back) runs only once the guards have
+ * read every answer they have received, so none is cut off unread ("unreadable answer"). The answer of the
+ * step before is waited for first (`answered`), so it is among them.
+ */
+export async function leave(guards: Guards, go: () => Promise<unknown>) {
+  await guards.readAll();
+  await go();
+}
+
+/**
  * Taps a feed's "Show more" (Home's Recent activity) until `item` is listed: the tests' own writes are newer
  * than the seed's rows, so a seeded line may be on a later page.
  */
@@ -244,7 +354,10 @@ export async function showMoreUntil(feed: Locator, item: Locator) {
 /** A figure of 1,000 or more as the pages write it (lib/compact, D78). */
 export const big = (n: number) => compactLarge(n, "en-GB");
 
-/** What a test can ask of the guards: `readAll` waits until every answer so far has been read. */
+/**
+ * What a test can ask of the guards: `readAll` waits until every page request so far has ended and every
+ * answer has been read, again while new ones start (a prefetch can start the moment another ends, #936).
+ */
 export interface Guards {
   readAll(): Promise<void>;
 }
@@ -264,11 +377,13 @@ export const test = base.extend<{ guards: Guards }>({
       const scan = (response: Response) => {
         // A redirect has no body to read.
         if (response.status() >= 300 && response.status() < 400) return;
-        if (!SCANNED.test(response.headers()["content-type"] ?? "")) return;
+        const type = response.headers()["content-type"] ?? "";
+        if (!SCANNED.test(type)) return;
         const url = response.url();
         reads.push(
           response.text().then(
-            (body) => {
+            (text) => {
+              const body = type.startsWith("text/x-component") ? rscText(text) : text;
               leaks.push(...leaksIn(url, body).map((l) => `${l} in ${url}`));
             },
             // An answer that could not be read could not be checked either.
@@ -279,11 +394,29 @@ export const test = base.extend<{ guards: Guards }>({
         );
       };
       context.on("response", scan);
+      // The page's own requests (documents, fetches) until each ends, answered, failed or cut off.
+      const ends: Promise<void>[] = [];
+      const open = new Map<Request, () => void>();
+      const started = (request: Request) => {
+        if (!/^(document|fetch|xhr)$/.test(request.resourceType())) return;
+        ends.push(new Promise((done) => open.set(request, done)));
+      };
+      const ended = (request: Request) => open.get(request)?.();
+      context.on("request", started);
+      context.on("requestfinished", ended);
+      context.on("requestfailed", ended);
       await use({
         async readAll() {
-          await Promise.all(reads);
+          let seen = -1;
+          while (seen !== reads.length + ends.length) {
+            seen = reads.length + ends.length;
+            await Promise.all([...ends, ...reads]);
+          }
         },
       });
+      context.off("request", started);
+      context.off("requestfinished", ended);
+      context.off("requestfailed", ended);
       context.off("response", scan);
       await Promise.all(reads);
       expect(outbound, "requests that left this machine").toEqual([]);

@@ -10,19 +10,24 @@ import { BASE_URL } from "./env";
 import {
   ALLIANCES,
   calendarOf,
+  centreOn,
   KVK_ENTRY,
+  kvksOf,
   DAILY,
+  LAST_ONLINE,
   lastRosterDay,
   LEAVER,
   LINKED,
   memberUid,
+  placeOf,
   seededAt,
   SENTINELS,
+  SQUARES,
   TOKENS,
   type Side,
   WORKSPACES,
 } from "./fixtures/seed";
-import { expect, leaksIn, noError, sees, signIn, test } from "./fixtures/test";
+import { expect, leaksIn, noError, rscText, sees, signIn, test } from "./fixtures/test";
 
 const other = (side: Side): Side => (side === "a" ? "b" : "a");
 const slug = (side: Side) => ALLIANCES[side].slug;
@@ -82,6 +87,14 @@ const keysOf = (v: unknown): string[] =>
     : v !== null && typeof v === "object"
       ? Object.entries(v).flatMap(([k, child]) => [k, ...keysOf(child)])
       : [];
+
+/** Where a parsed JSON answer has an `x` or a `y`, at any depth, in the answer's order. */
+const squaresIn = (v: unknown, at = ""): string[] =>
+  v !== null && typeof v === "object"
+    ? Object.entries(v).flatMap(([k, child]) =>
+        k === "x" || k === "y" ? [`${at}.${k}`] : squaresIn(child, `${at}.${k}`),
+      )
+    : [];
 
 /** Every cookie name that could carry `side`'s session to the other workspace: its own, the other's, the old one. */
 const cookieNames = (side: Side) => [
@@ -372,7 +385,8 @@ test.describe("no answer carries a private roster field", () => {
     expect(leaksIn(`${BASE_URL}/api/events`, `donations 3,917`)).toContain("a.daily_tech");
     const alliancePage = `${BASE_URL}/alliances/${ALLIANCES.b.unionId}`;
     expect(leaksIn(alliancePage, daily)).toEqual([]);
-    expect(leaksIn(alliancePage, `map ${a.x}`)).toEqual(["a.x"]);
+    const place = placeOf("a", 0);
+    expect(leaksIn(alliancePage, `map ${place.x}`)).toEqual(["a.x"]);
     expect(leaksIn(`${alliancePage}/history`, daily)).toContain("a.active");
     expect(leaksIn(`${alliancePage}?tab=moves`, daily)).toContain("a.active");
     expect(leaksIn(`${BASE_URL}/w/${slug("a")}/board`, daily)).toContain("a.active");
@@ -384,7 +398,7 @@ test.describe("no answer carries a private roster field", () => {
     // The export allows none of them (D125), the desk's own joined_at and daily fields included.
     const exported = `${BASE_URL}/api/w/${slug("a")}/data-export`;
     expect(leaksIn(exported, `uid,joined\n1,${a.joined.slice(0, 10)}`)).toEqual(["a.joined_at"]);
-    expect(leaksIn(exported, `uid,map\n1,${a.x}`)).toEqual(["a.x"]);
+    expect(leaksIn(exported, `uid,map\n1,${place.x}`)).toEqual(["a.x"]);
     expect(leaksIn(exported, daily)).toEqual(
       expect.arrayContaining(["a.active", "a.daily_tech", "daily_honor (as a key)"]),
     );
@@ -406,13 +420,292 @@ test.describe("no answer carries a private roster field", () => {
       "online (as a key)",
     );
     expect(leaksIn(publicPage, '\\"online\\":false')).toContain("online (as a key)");
-    expect(leaksIn(publicPage, `{"map":[${s.x},${s.y}]}`)).toEqual(
+    const { x, y } = placeOf("a", 0);
+    expect(leaksIn(publicPage, `{"map":[${x},${y}]}`)).toEqual(
       expect.arrayContaining(["a.x", "a.y"]),
     );
     expect(leaksIn(publicPage, `name,joined\nEsk Vale,${s.joined.slice(0, 10)}`)).toContain(
       "a.joined_at",
     );
   });
+
+  // The KvK map (D163): each side's desk, in each language, as a page, as an RSC answer and from its API.
+  for (const side of ["a", "b"] as const)
+    test(`${side}'s KvK map holds only the other alliance's centre and its own side's last online`, async () => {
+      const rival = other(side);
+      const own = ALLIANCES[side];
+      // The newest KvK: the last event, or the one before it when that was an Origin of Chaos.
+      const [kvk] = kvksOf(seededAt());
+      if (!kvk) throw new Error("no seeded KvK");
+      const centres = [centreOn(rival, kvk.day)];
+      const page = `/w/${own.slug}/insights`;
+      const mapApi = `/api/w/${own.slug}/insights/kvk-map`;
+      for (const [n, language] of ["en", "pt-BR", "fr"].entries()) {
+        const ctx = await api(`${cookiesOf(side, "officer")[0]}; lap_ws_lang=${language}`);
+        const read = async (path: string, type: string, headers = {}) => {
+          // No redirect is followed: it would drop the cookie, and the scan would read a signed-out answer.
+          const res = await ctx.get(path, { headers, maxRedirects: 0 });
+          const where = `${path} in ${language}`;
+          expect(res.status(), where).toBe(200);
+          expect(res.headers()["content-type"], where).toContain(type);
+          const body = await res.text();
+          expect(leaksIn(`${BASE_URL}${path}`, body), where).toEqual([]);
+          return body;
+        };
+        for (const body of [
+          await read(page, "text/html"),
+          await read(`${page}?_rsc`, "text/x-component", { rsc: "1" }),
+        ]) {
+          expect(body).toContain(LAST_ONLINE[side][n]);
+          const sent = /"clusters":(\[[^\]]*\])/.exec(body.replace(/\\"/g, '"'))?.[1];
+          expect(JSON.parse(sent ?? "null"), `${page} in ${language}`).toEqual(centres);
+        }
+        const card = JSON.parse(await read(`${mapApi}?part=card`, "application/json")) as {
+          scene: { clusters: unknown };
+        };
+        const text = JSON.stringify(card);
+        expect(text).toContain(own.names[0]);
+        expect(text).toContain(LAST_ONLINE[side][n]);
+        expect(card.scene.clusters).toEqual(centres);
+        for (const k of ALLIANCES[rival].names.keys())
+          expect(text).not.toContain(String(memberUid(rival, k)));
+        // Where a coordinate is sent at all: the castle's and the centre's, no member's in these seeded rows.
+        expect(squaresIn(card)).toEqual([
+          ".scene.castle.x",
+          ".scene.castle.y",
+          ".scene.clusters.0.x",
+          ".scene.clusters.0.y",
+        ]);
+        const list = JSON.parse(await read(`${mapApi}?part=list`, "application/json")) as {
+          version: string;
+        };
+        expect(JSON.stringify(list)).not.toContain(own.names[0]);
+        const timeline = await ctx.post(mapApi, {
+          data: { event: kvk.id, uid: memberUid(side, 0), version: list.version },
+        });
+        expect(timeline.status()).toBe(200);
+        expect(leaksIn(`${BASE_URL}${mapApi}`, await timeline.text())).toEqual([]);
+        await ctx.dispose();
+      }
+    });
+
+  // What the scan allows on the KvK map's answers, and only there, checked on each rule.
+  const surfacesOf = (side: Side) => {
+    const desk = `/w/${slug(side)}`;
+    const mapApi = `/api${desk}/insights/kvk-map`;
+    const at = (path: string) => `${BASE_URL}${path}`;
+    return {
+      maps: [
+        `${desk}/insights`,
+        `${desk}/insights?mapEvent=2&reading=end`,
+        `${mapApi}?mapEvent=2&part=card`,
+      ].map(at),
+      elsewhere: [
+        "/",
+        `/alliances/${ALLIANCES[side].unionId}`,
+        `/players/${memberUid(side, 0)}`,
+        `${desk}/board`,
+        `${desk}/board/me`,
+        `${desk}/members`,
+        `${desk}/insights/debrief`,
+        `/api${desk}/data-export`,
+        mapApi,
+        `${mapApi}?part=list`,
+      ].map(at),
+      rivalMap: at(`/w/${slug(other(side))}/insights`),
+    };
+  };
+  const sides = ["a", "b"] as const;
+  const pair = ({ x, y }: { x: number; y: number }) => `{"x":${x},"y":${y}}`;
+  /** `side`'s members' places on their own, and the average of each `n` members who follow one another. */
+  const averagesOf = (side: Side, n: number) => {
+    const places = ALLIANCES[side].names.map((_, k) => placeOf(side, k));
+    const mean = (part: typeof places, axis: "x" | "y") =>
+      part.reduce((sum, p) => sum + p[axis], 0) / n;
+    return places.slice(n - 1).map((_, k) => {
+      const part = places.slice(k, k + n);
+      return { x: mean(part, "x"), y: mean(part, "y") };
+    });
+  };
+
+  /** Something was found, and only `whose` squares: a shortened number does not always tell X from Y. */
+  const ofSquares = (whose: Side, found: string[]) =>
+    found.length > 0 && found.every((label) => label === `${whose}.x` || label === `${whose}.y`);
+
+  test("the scan finds any members' places and averages on every answer, the KvK map's too", () => {
+    for (const side of sides) {
+      const squares = averagesOf(side, 1).flatMap(({ x, y }) => [x, y]);
+      expect(new Set(squares).size).toBe(squares.length);
+      // An average is never outside its members, and rounding keeps the order, so these bounds hold for
+      // every group: rounded to 10, to 100 or as a 32-bit float, it stays in the thousand, and to six
+      // digits it is the thousand itself.
+      const thousand = SQUARES[side] * 1000;
+      for (const bound of [Math.min(...squares), Math.max(...squares)]) {
+        for (const near of [10, 100].map((unit) => Math.round(bound / unit) * unit))
+          expect(Math.floor(near / 1000)).toBe(SQUARES[side]);
+        expect(Math.floor(Math.fround(bound) / 1000)).toBe(SQUARES[side]);
+        expect(Number(bound.toPrecision(6))).toBe(thousand);
+      }
+    }
+    const urls = sides
+      .map(surfacesOf)
+      .flatMap(({ maps, elsewhere }) => [...maps, ...elsewhere, `${BASE_URL}/events/2`]);
+    const groups = sides.flatMap((whose) =>
+      [1, 2, 3, 7].flatMap((n) => averagesOf(whose, n).map((place) => ({ whose, place }))),
+    );
+    for (const url of urls)
+      for (const { whose, place } of groups) {
+        expect(leaksIn(url, pair(place)), url).toEqual([`${whose}.x`, `${whose}.y`]);
+        expect(leaksIn(url, `<p>X ${place.x}</p>`), url).toEqual([`${whose}.x`]);
+        expect(leaksIn(url, `{\\"top\\":${place.y}}`), url).toEqual([`${whose}.y`]);
+      }
+  });
+
+  test("the scan reads a browser's RSC answer as UTF-8, so it finds what has an accent or a space", () => {
+    const place = placeOf("a", 2).x.toLocaleString("fr");
+    const sent = `["MSH · 8","ven. ${LAST_ONLINE.b[2].slice(5)}. 日本","${place}"]`;
+    const read = new TextDecoder("windows-1252").decode(new TextEncoder().encode(sent));
+    expect(read).not.toBe(sent);
+    expect(rscText(read)).toBe(sent);
+    const url = `${BASE_URL}/`;
+    const found = ["a.x", "last_online_at (as printed)"];
+    expect(leaksIn(url, read)).toEqual([]);
+    expect(leaksIn(url, rscText(read))).toEqual(found);
+    // A text that was read as UTF-8, with or without another alphabet, is not changed.
+    for (const right of [sent, "29 févr", "é", "plain", ""]) expect(rscText(right)).toBe(right);
+  });
+
+  test("the scan finds a place or an average however it is written", () => {
+    const sep = (n: number, by: string) => String(Math.floor(n)).replace(/\B(?=(\d{3})+$)/g, by);
+    const written: ((n: number) => string)[] = [
+      (n) => `<b>${n.toFixed(1)}</b>`,
+      (n) => `"${n.toFixed(2)}"`,
+      (n) => `${Math.floor(n)}`,
+      (n) => `${Math.ceil(n)}`,
+      (n) => `${Math.round(n / 10) * 10}`,
+      (n) => `${Math.round(n / 100) * 100}`,
+      (n) => `name,y\nSomeone,${n}`,
+      (n) => `"Someone\\t${n}"`,
+      ...[",", ".", " ", "\u00a0", "\u202f"].map((by) => (n: number) => `<td>${sep(n, by)}</td>`),
+      ...["en", "pt-BR", "fr"].map(
+        (l) => (n: number) => `<td>${n.toLocaleString(l, { minimumFractionDigits: 1 })}</td>`,
+      ),
+    ];
+    const places = sides.flatMap((whose) =>
+      [1, 2, 3].flatMap((n) =>
+        averagesOf(whose, n).flatMap(({ x, y }) => [x, y].map((value) => ({ whose, value }))),
+      ),
+    );
+    const urls = ["/", `/w/${slug("a")}/board`, `/w/${slug("a")}/insights`];
+    for (const url of urls.map((path) => `${BASE_URL}${path}`))
+      for (const { whose, value } of places)
+        for (const write of written) {
+          const body = write(value);
+          expect(ofSquares(whose, leaksIn(url, body)), `${body} on ${url}`).toBe(true);
+        }
+  });
+
+  // Three ways that a number can lose its last digits (toPrecision keeps 6, 7 or 8 of them).
+  const shortened: [string, ((n: number) => string)[]][] = [
+    [
+      "with an exponent",
+      [
+        ...[6, 7, 8].map((digits) => (n: number) => n.toPrecision(digits)),
+        (n) => n.toExponential().replace(".", ",").replace("+", ""),
+      ],
+    ],
+    [
+      "divided by 1,000",
+      [(n) => `${n / 1000}`, (n) => (n / 1000).toLocaleString("en", { maximumFractionDigits: 3 })],
+    ],
+    ["as a 32-bit float", [(n) => `${Math.fround(n)}`]],
+  ];
+  for (const [name, ways] of shortened)
+    test(`the scan finds a place, or an average of 2 or 3, ${name}`, () => {
+      const desk = `/w/${slug("a")}`;
+      const urls = ["/events/2", `${desk}/board`, ...surfacesOf("a").maps];
+      const values = sides.flatMap((whose) =>
+        [1, 2, 3].flatMap((n) =>
+          averagesOf(whose, n).flatMap(({ x, y }) => [x, y].map((value) => ({ whose, value }))),
+        ),
+      );
+      for (const url of urls.map((path) => new URL(path, BASE_URL).href))
+        for (const { whose, value } of values)
+          for (const body of ways.map((write) => `<p>${write(value)}</p>`))
+            expect(ofSquares(whose, leaksIn(url, body)), `${body} on ${url}`).toBe(true);
+    });
+
+  for (const side of sides) {
+    const { maps, elsewhere, rivalMap } = surfacesOf(side);
+    const rival = other(side);
+
+    const leak = [`${rival}.x`, `${rival}.y`];
+    const ownLeak = [`${side}.x`, `${side}.y`];
+    const list = (...centres: object[]) => `{"clusters":${JSON.stringify(centres)}}`;
+    /** A list of centres, as JSON and as the HTML's escaped RSC. */
+    const bothWays = (text: string) => [text, text.replaceAll('"', '\\"')];
+
+    test(`the scan takes ${rival}'s exact centre out of ${side}'s KvK map only, and scans the rest`, () => {
+      const kvks = kvksOf(seededAt());
+      expect(kvks.length).toBeGreaterThan(0);
+      const rest: [string, string[]][] = [
+        ...[1, 2, 3].map((n): [string, string[]] => [averagesOf(rival, n).map(pair).join(), leak]),
+        ...[1, 2, 3].map((n): [string, string[]] => [
+          averagesOf(side, n).map(pair).join(),
+          ownLeak,
+        ]),
+      ];
+      for (const sent of kvks.flatMap(({ day }) => bothWays(list(centreOn(rival, day))))) {
+        for (const url of maps) expect(leaksIn(url, sent), url).toEqual([]);
+        for (const url of [...elsewhere, rivalMap]) expect(leaksIn(url, sent), url).toEqual(leak);
+        for (const url of maps)
+          for (const [more, found] of rest)
+            expect(leaksIn(url, sent + more), `${more} on ${url}`).toEqual(found);
+      }
+    });
+
+    test(`the scan takes nothing but that exact list out of ${side}'s KvK map`, () => {
+      const member = placeOf(rival, 1);
+      const other = kvksOf(seededAt()).flatMap(({ day }) => {
+        const centre = centreOn(rival, day);
+        return [
+          pair(centre),
+          list({ ...centre, ...averagesOf(rival, 3)[0] }),
+          list({ ...centre, label: `${ALLIANCES[rival].tag} · 2` }),
+          list(centre, { ...centre, ...member }),
+          list({ ...centre, name: "x" }),
+        ].flatMap(bothWays);
+      });
+      for (const url of maps)
+        for (const sent of other) expect(leaksIn(url, sent), `${sent} on ${url}`).toEqual(leak);
+      const own = kvksOf(seededAt()).flatMap(({ day }) => bothWays(list(centreOn(side, day))));
+      for (const url of maps)
+        for (const sent of own) expect(leaksIn(url, sent), url).toEqual(ownLeak);
+    });
+
+    test(`the scan allows ${side}'s last online, with its weekday, on ${side}'s KvK map only`, () => {
+      const leak = ["last_online_at (as printed)"];
+      const said = (day: string) => `["Last seen in game","${day}., 10:00 ST"]`;
+      for (const [n, locale] of ["en-US", "pt-BR", "fr-FR"].entries()) {
+        const [own, theirs] = [LAST_ONLINE[side][n], LAST_ONLINE[rival][n]] as [string, string];
+        const printed = new Intl.DateTimeFormat(locale, {
+          weekday: "short",
+          month: "short",
+          day: "numeric",
+          timeZone: "UTC",
+        }).format(new Date(SENTINELS[side].lastOnline));
+        expect(printed.replace(/\.$/, "")).toBe(own);
+        const noWeekday = own.replace(/^\S+ /, "");
+        for (const url of maps) {
+          expect(leaksIn(url, said(own)), url).toEqual([]);
+          for (const day of [said(theirs), said(own) + said(theirs), said(noWeekday)])
+            expect(leaksIn(url, day), url).toEqual(leak);
+        }
+        for (const url of [...elsewhere, rivalMap])
+          expect(leaksIn(url, said(own)), url).toEqual(leak);
+      }
+    });
+  }
 
   // Every seeded workspace, the filler alliances' too: a private answer of one that names another's member
   // is a leak; its own members are not.

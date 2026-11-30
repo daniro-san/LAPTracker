@@ -2,7 +2,7 @@
 // after the server's midnight, the instant a server day and time fall on, and the same instant on the
 // viewer's own clock. Weeks run Monday to Sunday (naming.md: the calendar week starts on Monday in all
 // three languages). Works for any IANA zone; the server's (Etc/GMT+2) has no daylight saving.
-import { serverInstant } from "./schedule";
+import { isKvkDay, serverInstant } from "./schedule";
 
 export const DAY_MS = 86_400_000;
 
@@ -114,3 +114,8 @@ export function offsetText(minutes: number): string {
 
 /** The zone's offset at `at`, as `offsetText` writes it. */
 export const offsetLabel = (zone: string, at: number) => offsetText(zoneOffset(zone, at));
+
+/** A KvK: never an Origin of Chaos (#877, as #806). Its first one, 2026-11-07, is before the cycle
+ * `isKvkDay` knows, so only its name tells it. */
+export const isKvkEvent = (e: { name: string; at: Date }, zone: string) =>
+  isKvkDay(dayIn(zone, e.at.getTime())) && !/origin of chaos/i.test(e.name);

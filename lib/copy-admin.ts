@@ -101,9 +101,11 @@ export const adminCopy = {
     confirmRehearse: "Start a rehearsal? About 45 API calls over about 50 minutes.",
     confirmBefore: "Take the before snapshot now? About 21 API calls, up to a minute.",
     confirmAfter: "Take the after snapshot now? About 21 API calls, up to a minute.",
-    again: "This snapshot is already done. Take it again?",
+    /** Both re-reads delete first (`clearAllianceRows`, `clearFailedAllianceRows`), in every event. */
+    again:
+      "This snapshot is already done. Before taking it again, everything saved in it is deleted: every alliance and its members. If the new read fails, it may not be possible to recover that data, because a later try may be refused or too late. Accept only if this data is wrong and you can lose it. Take it again?",
     staleAgain:
-      "{count} alliances in this snapshot are stale. Read them again? About {calls} API calls. Alliances that failed are read again too.",
+      "{count} alliances in this snapshot are stale. Before they are read again, their saved data is deleted, members included. So is the data of alliances that failed, which are read again too. Fresh alliances are kept. If the new read fails, it may not be possible to recover the deleted data, because a later try may be refused or too late. Stale and failed data can't be used to work out changes. Accept only if you can lose the stale numbers and there is time for the new read to finish. For a Start, it must finish before the event begins. Read them again? About {calls} API calls.",
     live: {
       title: "A run is in progress",
       line: "{phase}, {event}. Started {at}.",
@@ -120,6 +122,18 @@ export const adminCopy = {
       "{mark} {phase} {status}. API calls used: {calls}. Stale: {stale}. Failed: {failed}. Snapshot {id}.",
     refusals: {
       snapshot_running: "A run is already in progress.",
+      window_over:
+        "Window 1 has no End, and window 2 has begun. An End taken now would also count window 2's kills, so none was taken. Window 1 stays without an End, and the pages say so. No saved reading changed.",
+      window_closed:
+        "Window 2 has begun, so window 1's End can't be taken again: it would also count window 2's kills. What is saved for window 1's End hasn't changed. If it is missing or incomplete, it stays that way, and the affected figures stay blank.",
+      retry_too_late:
+        "It is too late to take this snapshot again: it would also count time outside its window. What is saved hasn't changed. Anything missing or incomplete can't be recovered, and the affected figures stay blank.",
+      run_too_late:
+        "It is too late to take this snapshot: it would also count time outside its window, so none was taken. No saved reading changed. This reading can't be recovered, and the figures that need it stay blank.",
+      snapshot_taken_over:
+        "This run took too long and another run took over its snapshot. Check the newer run on the Runs page before you press again.",
+      snapshot_waited_too_long:
+        "This run waited too long for an earlier one, so it was refused. Nothing changed: the snapshot and its saved rows are as they were. Try again in at least 5 minutes.",
       event_started:
         "The event has started: a before snapshot read now would count the event's own kills.",
       event_not_found: "That manual event no longer exists.",

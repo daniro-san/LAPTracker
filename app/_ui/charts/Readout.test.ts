@@ -4,7 +4,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { atOf, Readout } from "./Readout";
+import { atOf, placeOf, Readout } from "./Readout";
 
 describe("the readout under a chart", () => {
   it("takes back only its own column from the fragment, inside the chart's columns", () => {
@@ -20,6 +20,16 @@ describe("the readout under a chart", () => {
       "#at-pulse-1x",
     ])
       expect(atOf(hash, "pulse", 8)).toBeNull();
+  });
+
+  it("follows its item by id when the items change, and keeps a position without one", () => {
+    const items = (...ids: number[]) =>
+      ids.map((id) => ({ id, label: `Invented ${id}`, line: "" }));
+    expect(placeOf(items(5, 1, 2), { at: 0, id: 1 })).toBe(1);
+    // Gone: nobody, never whoever took the position.
+    expect(placeOf(items(5, 6, 7), { at: 2, id: 1 })).toBeNull();
+    expect(placeOf(items(5), { at: null, id: undefined })).toBeNull();
+    expect(placeOf([{ label: "11:00", line: "" }], { at: 0, id: undefined })).toBe(0);
   });
 
   it("starts on the column it is given and names it with its numbers, with 44 px steps", () => {

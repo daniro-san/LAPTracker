@@ -7,6 +7,7 @@ import type { Db } from "../db";
 import { opponentCallsDue } from "../kvk";
 import { events, snapshots } from "../schema";
 import { kvkOpponents, kvkReads, kvkSuggestions, type SuggestedAlliance } from "../schema-kvk";
+import { claimedWrite, type RunClaim } from "./claim";
 import type { Phase } from "./index";
 import { codeOnly } from "./write-failed";
 
@@ -109,17 +110,25 @@ const arraysOf = (row: OpponentRead) => ({
   memberKills: row.memberKills as number[] | null,
 });
 
-/** Claims (opponent, phase, tag) before its call (INVARIANT kvk.one-call-per-row): false when a row exists. */
-export async function insertOpponentRead(db: Db, row: OpponentRead): Promise<boolean> {
-  const inserted = await db
-    .insert(kvkReads)
-    .values({ ...row, ...arraysOf(row) })
-    .onConflictDoNothing()
-    .returning({ id: kvkReads.id });
+/** Claims (opponent, phase, tag) before its call (INVARIANT kvk.one-call-per-row): false when a row exists.
+ * A run that lost its snapshot claims none, so it makes no call. */
+export async function insertOpponentRead(
+  db: Db,
+  row: OpponentRead,
+  claim: RunClaim,
+): Promise<boolean> {
+  const inserted = await claimedWrite(db, claim, (tx) =>
+    tx
+      .insert(kvkReads)
+      .values({ ...row, ...arraysOf(row) })
+      .onConflictDoNothing()
+      .returning({ id: kvkReads.id }),
+  );
   return inserted.length > 0;
 }
 
-/** The call's answer over its claim. */
+/** The call's answer over its claim. Not tied to the run's snapshot claim (issue 951): no other run can hold
+ * this row or make its call again, so an answer refused here would be lost. */
 export async function updateOpponentRead(db: Db, row: OpponentWrite): Promise<void> {
   const { opponentId, phase, tag, ...rest } = row;
   await codeOnly("kvk_reads", async () => {

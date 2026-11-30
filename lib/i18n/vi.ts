@@ -28,6 +28,16 @@ export const vi = {
     disclaimerMore: "Xem thêm",
     signIn: "Đăng nhập",
     signInFooter: "Cán bộ và thành viên liên minh: đăng nhập",
+    nav: "Các trang",
+    fightClock: "Đồng hồ giao tranh",
+    newestEvent: "Sự kiện mới nhất: {event}",
+    nextEvent: "Sự kiện tiếp theo: {event}",
+  },
+  eventIndex: {
+    lead: "Mọi sự kiện trong sổ, mới nhất trước.",
+    kvk: "KvK",
+    originOfChaos: "Origin of Chaos",
+    upcoming: "sắp tới",
   },
   ledger: {
     rank: "Hạng",
@@ -58,6 +68,7 @@ export const vi = {
     alliances: "Liên minh",
     movers: "Thay đổi lớn nhất trong sự kiện",
     progressMight: "Bạn: {change} từ {date}.",
+    progressMightToDaily: "Bạn: {change} từ {date}, đến lần đọc hằng ngày gần nhất.",
     progressMedian: "Thành viên điển hình của {tag}: {percent}.",
     rankIn: "ở {tag}",
     progressEvents: "Sự kiện (Bắt đầu đến Kết thúc), các lần đọc là chấm rỗng: {dates}",
@@ -65,7 +76,6 @@ export const vi = {
     progressEmpty: "Chưa đủ lần đọc để vẽ biểu đồ.",
     chart: "{label}: {first} vào {from}, {last} vào {to}",
     live: "Trực tiếp",
-    liveUpdate: "cập nhật {updated} · lần tới {next}",
     liveReadings: "{n} lần đọc đến nay",
     liveStandings: "Bảng xếp hạng đến nay",
     liveStandingsDone: "Tại lần đọc cuối",
@@ -81,10 +91,16 @@ export const vi = {
     liveNoReading: "Chưa đọc",
     liveInterval: "Chu kỳ",
     liveKillsGained: "Tiêu diệt tăng",
-    liveFirst: "Bắt đầu {start} · lần đọc đầu {next}",
     liveNoReadings: "Chưa có lần đọc nào",
-    liveOverdue: "(lần đọc đến hạn {time})",
     liveKillsSoFar: "Tiêu diệt đến nay: {kills}",
+    soFar: "Đến nay, tính lúc {time}",
+    soFarFrom: "từ {from}",
+    soFarNext: "lần đọc tới {time}",
+    soFarDue: "lần đọc đến hạn {time}",
+    soFarOlder: "Lần đọc cũ hơn: {list}",
+    soFarMissing: "Chưa có lần đọc từ Bắt đầu: {list}",
+    soFarNotIn: "Không có trong lần đọc {time}.",
+    soFarRanks: "Hạng giữ như lúc Bắt đầu cho đến Kết thúc.",
     liveLast: "{min} phút gần nhất: {last} (đỉnh {peak})",
     liveDone: "Thay đổi từ Bắt đầu tại lần đọc {time}. Bảng trên dùng Kết thúc lúc {end}.",
     fightClock: "Đồng hồ giao tranh máy chủ",
@@ -156,6 +172,14 @@ export const vi = {
       "Gộp lại, các liên minh này giảm tiêu diệt ở đây; đồng hồ giao tranh máy chủ tính là 0.",
     splitLossPart: "Mức giảm tiêu diệt được tính là 0 ở các thanh và phần tiêu diệt: {names}.",
     splitKey: "Mỗi thanh: phần tiêu diệt của liên minh trong {kills} tiêu diệt này.",
+    endNotRead: "Kết thúc chưa được đọc",
+    endReload: "tải lại trang để kiểm tra",
+    coverage:
+      "Đang có {n} trong {total} liên minh của sự kiện, nên đây không phải bảng xếp hạng đầy đủ. Không có lần đọc dùng được: {list}",
+    coverageUnknown:
+      "Chưa biết số liên minh của sự kiện này, nên bảng xếp hạng có thể chưa đầy đủ.",
+    coverageLatest: "Dùng {from} → {to}, khoảng mới nhất có đủ mọi liên minh",
+    liveStale: "Mất kết nối. Trang này có thể đã cũ.",
   },
   killsRange: {
     serverTitle: "Tiêu diệt máy chủ theo thời gian",
@@ -185,6 +209,8 @@ export const vi = {
     unreadMembers: "{tag} · Thành viên: {n}",
     unread: "Liên minh chưa đọc vào giờ đó",
     missing: "Liên minh này không có lần đọc lúc {time}.",
+    latest: "{time} · đến nay",
+    ahead: "{time} · đến nay {latest}",
     nearest: "Dùng {time}, lần đọc gần nhất",
     windows:
       "Thay đổi về Lực Chiến và Tiêu diệt trong sự kiện chỉ tính trong các cửa sổ sự kiện. Số tiêu diệt chưa rõ không được tính, nên tổng có thể chưa đầy đủ.",
@@ -392,6 +418,7 @@ export const vi = {
     overOne: "{change} trong 1 ngày",
     same: "Không đổi trong {n} ngày",
     sameOne: "Không đổi trong 1 ngày",
+    toDaily: "{line}, tính đến lần đọc hằng ngày gần nhất",
     sections: "Mục của liên minh",
     membersTab: "Thành viên ({n})",
     historyTab: "Lịch sử",
@@ -484,6 +511,10 @@ export const vi = {
     start: "Bắt đầu",
     end: "Kết thúc",
     endAfter: "sau {time}",
+    windowsMissing:
+      "Cửa sổ {n} không có Bắt đầu hoặc Kết thúc dùng được. Các số này không bao gồm toàn bộ sự kiện.",
+    windowsPartial:
+      "Một lần đọc ở cửa sổ {n} chưa đầy đủ hoặc bị gián đoạn. Một số con số có thể để trống hoặc thiếu một phần của sự kiện.",
   },
   upstream: {
     title: "Dữ liệu game bị chậm",
@@ -538,6 +569,13 @@ export const vi = {
     changeHelp:
       "Tiêu diệt tính mọi lần tiêu diệt, bất kể ai là mục tiêu. Chỉ tính thành viên có trong liên minh cả lúc Bắt đầu lẫn lúc Kết thúc.",
   },
+  kvkMud: {
+    title: "Fighting in the mud",
+    lead: "Ở mỗi lần đọc 15 phút của KvK khi có liên minh in the mud, theo từng liên minh: thành viên có thành nằm trong {d} ô từ lâu đài hoặc tháp canh (in the mud), và thành viên ở vị trí khác mà tiêu diệt tăng đến lần đọc kế tiếp (đánh ngoài). Lần đọc giao tranh: lần đọc có ít nhất một thành viên in the mud. Lấy từ lần đọc của các liên minh trong sổ, cùng cách cho mọi liên minh. Vị trí có thể đã cũ hoặc lặp lại, và không cho biết tiêu diệt xảy ra ở đâu. Đây không bao giờ là điểm số.",
+    row: "{n} in the mud · {out} đánh ngoài · lần đọc giao tranh {m}",
+    rowUnknown: "{n} in the mud · đánh ngoài chưa rõ · lần đọc giao tranh {m}",
+    noPlaces: "KvK này không có dữ liệu vị trí: các lần đọc của nó không lưu vị trí.",
+  },
   members: {
     search: "Tên thành viên",
     sort: "Sắp xếp",
@@ -558,8 +596,13 @@ export const vi = {
     joinedReads:
       "Có trong danh sách thành viên lúc Kết thúc ({to}), không có lúc Bắt đầu ({from}).",
     leftReads: "Có trong danh sách thành viên lúc Bắt đầu ({from}), không có lúc Kết thúc ({to}).",
+    joinedSoFar:
+      "Có trong danh sách thành viên ở lần đọc mới nhất ({to}), không có lúc Bắt đầu ({from}).",
+    leftSoFar:
+      "Có trong danh sách thành viên lúc Bắt đầu ({from}), không có ở lần đọc mới nhất ({to}).",
     startUnknown: "Bắt đầu chưa rõ",
     endUnknown: "Kết thúc chưa rõ",
+    latestUnknown: "Lần đọc mới nhất chưa rõ",
     countedAsZero: "tính là 0",
   },
   leadership: {

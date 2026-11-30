@@ -28,6 +28,16 @@ export const es = {
     disclaimerMore: "Más",
     signIn: "Iniciar sesión",
     signInFooter: "Oficiales y miembros de alianza: iniciar sesión",
+    nav: "Páginas",
+    fightClock: "Reloj de combate",
+    newestEvent: "Último evento: {event}",
+    nextEvent: "Próximo evento: {event}",
+  },
+  eventIndex: {
+    lead: "Todos los eventos del registro, del más reciente al más antiguo.",
+    kvk: "KvK",
+    originOfChaos: "Origin of Chaos",
+    upcoming: "próximo",
   },
   ledger: {
     rank: "Puesto",
@@ -58,6 +68,7 @@ export const es = {
     alliances: "Alianzas",
     movers: "Lo que más cambió en este evento",
     progressMight: "Tú: {change} desde {date}.",
+    progressMightToDaily: "Tú: {change} desde {date}, hasta la última actualización diaria.",
     progressMedian: "Miembro típico de {tag}: {percent}.",
     rankIn: "en {tag}",
     progressEvents: "Evento (de Inicio a Fin), con sus lecturas como puntos huecos: {dates}",
@@ -65,7 +76,6 @@ export const es = {
     progressEmpty: "Todavía no hay suficientes lecturas para un gráfico.",
     chart: "{label}: {first} el {from}, {last} el {to}",
     live: "En vivo",
-    liveUpdate: "actualizado {updated} · próxima {next}",
     liveReadings: "{n} lecturas hasta ahora",
     liveStandings: "Clasificación hasta ahora",
     liveStandingsDone: "En la última lectura",
@@ -81,13 +91,27 @@ export const es = {
     liveNoReading: "Sin lectura",
     liveInterval: "Intervalo",
     liveKillsGained: "Kills ganados",
-    liveFirst: "Inicio {start} · primera lectura {next}",
     liveNoReadings: "Aún no hay lecturas",
-    liveOverdue: "(lectura prevista {time})",
     liveKillsSoFar: "Kills hasta ahora: {kills}",
     liveLast: "Últimos {min} min: {last} (pico {peak})",
     liveDone:
       "Cambio desde Inicio en la lectura de {time}. La tabla de arriba usa el Fin de {end}.",
+    soFar: "Hasta ahora, a {time}",
+    soFarFrom: "desde {from}",
+    soFarNext: "próxima lectura {time}",
+    soFarDue: "lectura prevista {time}",
+    soFarOlder: "Lecturas anteriores: {list}",
+    soFarMissing: "Sin lectura desde el Inicio: {list}",
+    soFarNotIn: "No está en la lectura de {time}.",
+    soFarRanks: "Los puestos quedan como al Inicio hasta el Fin.",
+    endNotRead: "el Fin aún no se ha leído",
+    endReload: "recarga la página para volver a comprobarlo",
+    coverage:
+      "Cubre {n} de las {total} alianzas del evento, así que no es un ranking completo. Sin lectura utilizable: {list}",
+    coverageUnknown:
+      "No se sabe cuántas alianzas tiene este evento, así que este ranking puede estar incompleto.",
+    coverageLatest: "Usa {from} → {to}, el tramo más reciente con todas las alianzas",
+    liveStale: "Sin conexión. Esta página puede estar desactualizada.",
     fightClock: "Reloj de combate del servidor",
     fightClockLead:
       "Los Kills de las alianzas seguidas en tramos de {min} minutos, evento por evento, desde el Inicio hasta su última lectura. Las columnas de cada evento se dibujan frente a sus propios {min} minutos más intensos, cuyos Kills se escriben arriba.",
@@ -175,6 +199,8 @@ export const es = {
     unpaired: "No está en las dos lecturas",
     unread: "Alianzas sin lectura a esa hora",
     missing: "Esta alianza no tiene lectura a las {time}.",
+    latest: "{time} · hasta ahora",
+    ahead: "{time} · hasta ahora {latest}",
     nearest: "Usar {time}, la lectura más cercana",
     windows:
       "Los cambios de Might y Kills durante el evento solo cuentan dentro de las ventanas del evento. Los Kills desconocidos no se cuentan, así que los totales pueden estar incompletos.",
@@ -398,6 +424,7 @@ export const es = {
     overOne: "{change} en 1 día",
     same: "Sin cambios en {n} días",
     sameOne: "Sin cambios en 1 día",
+    toDaily: "{line}, hasta la última actualización diaria",
     sections: "Secciones de la alianza",
     membersTab: "Members ({n})",
     historyTab: "Historial",
@@ -489,6 +516,10 @@ export const es = {
     start: "Inicio",
     end: "Fin",
     endAfter: "después de {time}",
+    windowsMissing:
+      "La ventana {n} no tiene un Inicio o un Fin utilizable. Estas cifras no cubren todo el evento.",
+    windowsPartial:
+      "Una lectura de la ventana {n} está incompleta o se interrumpió. Algunas cifras pueden quedar en blanco o dejar fuera parte del evento.",
   },
   upstream: {
     title: "Datos del juego con retraso",
@@ -543,6 +574,13 @@ export const es = {
     changeHelp:
       "Los Kills cuentan todos, sea cual sea el objetivo. Solo cuentan los Members que estaban en la alianza al Inicio y al Fin.",
   },
+  kvkMud: {
+    title: "Fighting in the mud",
+    lead: "En cada lectura de 15 minutos del KvK en que alguna alianza estaba in the mud, por alianza: los Members con su ciudad a menos de {d} casillas del castillo o de una torreta (in the mud), y los Members con un lugar fuera de esa zona que sumaron Kills hasta la siguiente lectura (luchando fuera). Lecturas de combate: lecturas con al menos un Member in the mud. Se toma de las lecturas de alianzas del registro, lo mismo para cada alianza. Un lugar puede ser antiguo o repetirse, y no indica dónde ocurrió una muerte. Esto nunca es una puntuación.",
+    row: "{n} in the mud · {out} luchando fuera · lecturas de combate {m}",
+    rowUnknown: "{n} in the mud · luchando fuera: desconocido · lecturas de combate {m}",
+    noPlaces: "No hay datos de lugares para este KvK: sus lecturas no guardaron lugares.",
+  },
   members: {
     search: "Nombre del miembro",
     sort: "Ordenar",
@@ -562,8 +600,11 @@ export const es = {
     left: "Salieron",
     joinedReads: "En la lista de miembros al Fin ({to}), no al Inicio ({from}).",
     leftReads: "En la lista de miembros al Inicio ({from}), no al Fin ({to}).",
+    joinedSoFar: "En la lista de miembros de la última lectura ({to}), no al Inicio ({from}).",
+    leftSoFar: "En la lista de miembros al Inicio ({from}), no en la última lectura ({to}).",
     startUnknown: "Inicio desconocido",
     endUnknown: "Fin desconocido",
+    latestUnknown: "Lectura desconocida",
     countedAsZero: "contado como 0",
   },
   leadership: {

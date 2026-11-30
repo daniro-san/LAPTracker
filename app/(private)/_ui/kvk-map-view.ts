@@ -1,24 +1,28 @@
-// The officers' KvK map's view (issue 817 part 2), with no React: what the server hands the client scene
-// (each member's place, marks and sheet facts already in words; the other alliances' clusters; the rings'
-// counts), the two zoom levels and their steps, the visible box the scene draws, Find, the layer chips and
-// the filters, and where each name label goes. Places are in map squares (Y grows upward, as in the game);
-// the plot is 100 units square.
-import type { KillBand, Ring } from "@/lib/private/kvk-map";
+// The officers' KvK map's view (issue 817; D163 amendment 2026-11-28f), with no React: what the server hands
+// the client scene (each member's last known place, marks and sheet facts already in words; the other
+// alliances' clusters), the fit view centred on the castle, zoom and pan, the groups of members too close
+// together to tap apart, Find, the layers and filters, and where each label goes. Nothing is computed from
+// how near the castle a member is. Places are in map squares (Y grows upward, as in the game); the plot is
+// 100 units square.
+import type { KillBand } from "@/lib/private/kvk-map";
 import type { ShieldSuggestion } from "@/lib/shield-check";
 
-/** The plot's inner margin at the home and fit views, in plot units: room for a name beside an edge house. */
+import { CASTLE, EXTENT, RING, SELECTED, type Extent } from "./kvk-map-art-size";
+
+/** The plot's inner margin at the fit view, in plot units: room for a label beside an edge house. */
 const PAD = 12;
-/** The smallest span the home and fit views frame, in map squares, so a tight cluster is not blown up. */
+/** The smallest span the fit and home views frame, in map squares. */
 const MIN_SPAN = 20;
 /** The closest zoom: this many map squares across the plot. */
 export const CLOSEST = 20;
 /** Find frames its member in at most this many map squares across. */
 const FIND_SPAN = 40;
-/** Glyph sizes in plot units (of 100): a house, its shield ring, the castle. */
-export const HOUSE = 5.6;
-export const RING = 11.2;
-export const CASTLE = 17.5;
-/** A name label's room in plot units at 360 px (12 px text): one line's height, one letter's width, the cap. */
+/** The grid's first and last square, on both axes. */
+const GRID = [1, 1000] as const;
+/** A tap target, in plot units: 15.5 of 100 is 45 px on the 293 px plot at 360 px, more when wider. Two
+ * marks are never nearer than this, so their targets never overlap. */
+export const HIT = 15.5;
+/** A label's room in plot units at 360 px (12 px text): one line's height, one letter's width, a name's cap. */
 const LINE = 5.2;
 const LETTER = 2.6;
 const NAME_MAX = 30;
@@ -26,32 +30,50 @@ const NAME_MAX = 30;
 export type Mark = KillBand | "unknown";
 export type Shield = ShieldSuggestion;
 
-export interface SceneDot {
+/** A member as the readout, Find and the sheet show them. */
+export interface SceneMember {
+  uid: number;
   name: string;
-  x: number;
-  y: number;
-  band: Mark;
-  shield: Shield;
-  ring: Ring | null;
+  /** Kills gained since Start, as text ("+1.2K", "0"); null at Start or when not known. */
+  kills: string | null;
   /** The detail sheet's rows, label then value, in words. */
   facts: [string, string][];
   /** The member card. */
   href: string;
 }
 
-export interface SceneData {
-  /** In name order: the readout's order, so `data-at` matches it. */
-  dots: SceneDot[];
-  castle: { x: number; y: number } | null;
-  /** Near, mid and far round the castle point, each with its outer distance and its count in words. */
-  rings: { ring: Ring; radius: number; label: string }[];
-  /** At the fit level without a castle point: the own members' count, at their centre. */
-  ownLabel: string;
-  /** The other tracked alliances: "TAG · n" at their members' centre. */
-  clusters: { label: string; x: number; y: number }[];
+export interface SceneDot extends SceneMember {
+  x: number;
+  y: number;
+  band: Mark;
+  shield: Shield;
+  /** "Shield: Fri 23:40" beside a shield seen: its scan's time. */
+  shieldText: string | null;
 }
 
-/** The fit level frames everything; the city level is a box of `span` map squares round (cx, cy). */
+/** A member with no marker at this reading, and why in words. */
+export interface SceneAbsent extends SceneMember {
+  why: string;
+}
+
+export interface SceneData {
+  /** In name order, then the absent: the readout's order, so `data-at` matches it. */
+  dots: SceneDot[];
+  absent: SceneAbsent[];
+  castle: { x: number; y: number };
+  /** The other tracked alliances: "TAG · n" at the centre of their members' last known places. */
+  clusters: { label: string; x: number; y: number }[];
+  /** Kills are drawn: not at Start, and once someone gained some. */
+  hasGains: boolean;
+  /** Shields are drawn: before the war's start only. */
+  shields: boolean;
+  /** The KvK and reading shown: a group's list closes when it changes. */
+  reading: string;
+  /** The route and the KvK a member's timeline is read from. */
+  timeline: { url: string; event: number };
+}
+
+/** The fit view frames everything round the castle; the other is a box of `span` squares round (cx, cy). */
 export type View = { level: "fit" } | { level: "city"; cx: number; cy: number; span: number };
 export interface Frame {
   cx: number;
@@ -60,48 +82,67 @@ export interface Frame {
 }
 export interface Layers {
   shields: boolean;
-  bands: boolean;
+  kills: boolean;
   names: boolean;
 }
 export interface Filters {
   band: Mark[];
   shield: Shield[];
-  ring: Ring[];
 }
 export interface SceneState {
   view: View;
   layers: Layers;
   filters: Filters;
-  /** The member whose sheet is open, by index in `dots`. */
+  /** The member whose sheet is open, by uid, so it stays theirs when the reading changes. */
   selected: number | null;
+  /** The tapped group's members, by uid, and the reading it was tapped at (see `groupOf`). */
+  group: { members: number[]; reading: string } | null;
 }
+
+const NO_FILTERS: Filters = { band: [], shield: [] };
 
 export const START: SceneState = {
   view: { level: "fit" },
-  layers: { shields: true, bands: false, names: true },
-  filters: { band: [], shield: [], ring: [] },
+  layers: { shields: true, kills: true, names: true },
+  filters: NO_FILTERS,
   selected: null,
+  group: null,
 };
 
 export type Point = { cx: number; cy: number };
 export type Box = { x: number; y: number; w: number; h: number };
 
-/** The square that holds `points` with the plot's margin round it. */
-function frameOf(points: { x: number; y: number }[]): Frame {
-  const xs = points.map((p) => p.x);
-  const ys = points.map((p) => p.y);
-  const [x1, x2, y1, y2] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-  const range = Math.max(x2 - x1, y2 - y1, MIN_SPAN);
-  return { cx: (x1 + x2) / 2, cy: (y1 + y2) / 2, span: (range * 100) / (100 - 2 * PAD) };
+/** Every member, in the readout's order. */
+export const everyone = (data: SceneData): (SceneDot | SceneAbsent)[] => [
+  ...data.dots,
+  ...data.absent,
+];
+
+const padded = (range: number) => (Math.max(range, MIN_SPAN) * 100) / (100 - 2 * PAD);
+
+const inGrid = (n: number) => Math.min(GRID[1], Math.max(GRID[0], n));
+
+/** The fit view: centred on the castle, wide enough for every member and for the other alliances' centres
+ * inside the grid (one outside it would shrink the members to a point). */
+export function fitOf(data: SceneData): Frame {
+  const { x, y } = data.castle;
+  const centres = data.clusters.map((c) => ({ x: inGrid(c.x), y: inGrid(c.y) }));
+  const reach = [...data.dots, ...centres].map((p) =>
+    Math.max(Math.abs(p.x - x), Math.abs(p.y - y)),
+  );
+  return { cx: x, cy: y, span: padded(2 * Math.max(0, ...reach)) };
 }
 
-/** The city level's first view: the own members and the castle point, as part 1 framed them. */
-export const homeOf = (data: SceneData) =>
-  frameOf([...data.dots, ...(data.castle ? [data.castle] : [])]);
-
-/** The fit level: the own members, the castle point and every other alliance's centre. */
-export const fitOf = (data: SceneData) =>
-  frameOf([...data.dots, ...(data.castle ? [data.castle] : []), ...data.clusters]);
+/** The first step closer: round the own members, at most half the fit view's span. */
+export function homeOf(data: SceneData): Frame {
+  const fit = fitOf(data);
+  if (data.dots.length === 0) return { ...fit, span: Math.max(CLOSEST, fit.span / 2) };
+  const xs = data.dots.map((d) => d.x);
+  const ys = data.dots.map((d) => d.y);
+  const [x1, x2, y1, y2] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const span = Math.min(padded(Math.max(x2 - x1, y2 - y1)), fit.span / 2);
+  return { cx: (x1 + x2) / 2, cy: (y1 + y2) / 2, span: Math.max(CLOSEST, span) };
+}
 
 export const frameIn = (view: View, data: SceneData): Frame =>
   view.level === "fit" ? fitOf(data) : view;
@@ -114,51 +155,57 @@ export const project =
     cy: 50 - ((y - f.cy) * 100) / f.span,
   });
 
-/** The plot's edges in map squares, as the words under it name them. */
+/** The plot's edges in map squares, inside the grid, as the words under it name them. */
 export const edgesOf = (f: Frame) => ({
-  x1: Math.round(f.cx - f.span / 2),
-  x2: Math.round(f.cx + f.span / 2),
-  y1: Math.round(f.cy - f.span / 2),
-  y2: Math.round(f.cy + f.span / 2),
+  x1: Math.round(inGrid(f.cx - f.span / 2)),
+  x2: Math.round(inGrid(f.cx + f.span / 2)),
+  y1: Math.round(inGrid(f.cy - f.span / 2)),
+  y2: Math.round(inGrid(f.cy + f.span / 2)),
 });
-
-/** The members whose house falls in the visible box (with a ring's room round it): the only ones drawn. */
-export function visibleOf(dots: { x: number; y: number }[], f: Frame): number[] {
-  const at = project(f);
-  const m = RING / 2;
-  return dots.flatMap((d, i) => {
-    const p = at(d.x, d.y);
-    return p.cx >= -m && p.cx <= 100 + m && p.cy >= -m && p.cy <= 100 + m ? [i] : [];
-  });
-}
 
 export const canZoomIn = (view: View) => view.level === "fit" || view.span > CLOSEST;
 
-/** + : the fit level opens the home view; the city level halves its span, down to CLOSEST. */
-export function zoomIn(view: View, data: SceneData): View {
-  if (view.level === "fit") return { level: "city", ...homeOf(data) };
-  return { ...view, span: Math.max(CLOSEST, view.span / 2) };
+/** Zooms `k` times closer, keeping what is under the plot's point `at` in place; as wide as the fit view
+ * or wider is the fit view. */
+export function zoomed(view: View, data: SceneData, k: number, at: Point): View {
+  const f = frameIn(view, data);
+  const span = Math.max(CLOSEST, f.span / k);
+  if (span >= fitOf(data).span) return { level: "fit" };
+  const shift = (f.span - span) / 100;
+  return {
+    level: "city",
+    cx: inGrid(f.cx + (at.cx - 50) * shift),
+    cy: inGrid(f.cy - (at.cy - 50) * shift),
+    span,
+  };
 }
 
-/** − : the city level doubles its span up to the home view's, then goes back to the fit level. */
-export function zoomOut(view: View, data: SceneData): View {
-  if (view.level === "fit") return view;
-  const home = homeOf(data).span;
-  return view.span >= home ? { level: "fit" } : { ...view, span: Math.min(home, view.span * 2) };
-}
+const MIDDLE: Point = { cx: 50, cy: 50 };
 
-/** A drag of (dx, dy) plot units moves the city level's box the other way; the fit level stays. */
+/** + : the fit view opens the home view; a closer one halves its span, down to CLOSEST. */
+export const zoomIn = (view: View, data: SceneData): View =>
+  view.level === "fit" ? { level: "city", ...homeOf(data) } : zoomed(view, data, 2, MIDDLE);
+
+/** − : doubles the span, up to the fit view. */
+export const zoomOut = (view: View, data: SceneData): View =>
+  view.level === "fit" ? view : zoomed(view, data, 0.5, MIDDLE);
+
+/** A drag of (dx, dy) plot units moves the box the other way, its middle inside the grid; fit stays. */
 export function panned(view: View, dx: number, dy: number): View {
   if (view.level === "fit") return view;
-  return { ...view, cx: view.cx - (dx * view.span) / 100, cy: view.cy + (dy * view.span) / 100 };
+  return {
+    ...view,
+    cx: inGrid(view.cx - (dx * view.span) / 100),
+    cy: inGrid(view.cy + (dy * view.span) / 100),
+  };
 }
 
-/** How a drag pans the city level, decided once it passes the slop: "any" way, sideways only ("sideways"), or not
- * at all (null, the page scrolls). A mouse or a pen pans any way; two fingers too; one finger pans only a
- * mostly sideways drag, so a vertical swipe over the map scrolls the page (the map is touch-action: pan-y). */
+/** How a one-pointer drag pans, decided once it passes the slop: "any" way, sideways only, or not at all
+ * (null, the page scrolls). A mouse or a pen pans any way; one finger pans only a mostly sideways drag, so a
+ * vertical swipe over the map scrolls the page (the map is touch-action: pan-y). */
 export type Axis = "any" | "sideways" | null;
-export function axisOf(kind: string, fingers: number, dx: number, dy: number): Axis {
-  if (kind !== "touch" || fingers >= 2) return "any";
+export function axisOf(kind: string, dx: number, dy: number): Axis {
+  if (kind !== "touch") return "any";
   return Math.abs(dx) > Math.abs(dy) ? "sideways" : null;
 }
 
@@ -168,117 +215,243 @@ export const alongAxis = (axis: "any" | "sideways", dx: number, dy: number) => (
   dy: axis === "sideways" ? 0 : dy,
 });
 
-/** Find: the members whose name holds `query`, any case, in name order; none for an empty query. */
-export function findOf(dots: { name: string }[], query: string, limit = 8): number[] {
+/** Find: everyone whose name holds `query`, any case, placed or not; none for an empty query. */
+export function findOf(members: { name: string }[], query: string, limit = 8): number[] {
   const q = query.trim().toLocaleLowerCase();
   if (q === "") return [];
-  return dots
+  return members
     .flatMap((d, i) => (d.name.toLocaleLowerCase().includes(q) ? [i] : []))
     .slice(0, limit);
 }
 
-/** A member passes when each filter group is empty or holds its value. */
-export const passes = (d: Pick<SceneDot, "band" | "shield" | "ring">, f: Filters) =>
-  (f.band.length === 0 || f.band.includes(d.band)) &&
-  (f.shield.length === 0 || f.shield.includes(d.shield)) &&
-  (f.ring.length === 0 || (d.ring !== null && f.ring.includes(d.ring)));
+/** A member passes when each filter group this reading shows is empty or holds its value. */
+export const passes = (
+  d: Pick<SceneDot, "band" | "shield">,
+  f: Filters,
+  data: Pick<SceneData, "hasGains" | "shields">,
+) =>
+  (!data.hasGains || f.band.length === 0 || f.band.includes(d.band)) &&
+  (!data.shields || f.shield.length === 0 || f.shield.includes(d.shield));
+
+/** One mark on the plot: a member, or a group of members too close together to tap apart. */
+export interface Marker extends Point {
+  /** Indexes in `dots`; the first one's place is where the mark is drawn. */
+  members: number[];
+}
+
+/**
+ * The marks at a zoom: each member joins the nearest mark closer than a tap target, else starts one, in name
+ * order. So two marks are at least HIT apart, and a tap can mean only one. Members at one place stay a
+ * group at every zoom.
+ */
+export function markersOf(data: SceneData, f: Frame, filters: Filters): Marker[] {
+  const at = project(f);
+  const marks: Marker[] = [];
+  data.dots.forEach((d, i) => {
+    if (!passes(d, filters, data)) return;
+    const p = at(d.x, d.y);
+    const near = marks
+      .map((m) => ({ m, far: Math.hypot(m.cx - p.cx, m.cy - p.cy) }))
+      .filter(({ far }) => far < HIT)
+      .sort((a, b) => a.far - b.far)[0];
+    if (near) near.m.members.push(i);
+    else marks.push({ ...p, members: [i] });
+  });
+  const m = RING / 2;
+  return marks.filter((p) => p.cx >= -m && p.cx <= 100 + m && p.cy >= -m && p.cy <= 100 + m);
+}
+
+/** The tapped group's members (indexes in `dots`) while its list may show: at its own reading, and only
+ * while one mark still holds all of them; else null, so it never says members are together who are not. */
+export function groupOf(data: SceneData, s: SceneState): number[] | null {
+  if (!s.group || s.group.reading !== data.reading) return null;
+  const members = s.group.members.map((uid) => data.dots.findIndex((d) => d.uid === uid));
+  const mark = markersOf(data, frameIn(s.view, data), s.filters).find((m) =>
+    members.every((i) => m.members.includes(i)),
+  );
+  return mark ? members : null;
+}
 
 const toggled = <T>(list: T[], v: T) =>
   list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
 
 export type SceneAction =
-  | { type: "fit" | "in" | "out" | "close" }
+  | { type: "fit" | "in" | "out" | "close" | "clear" }
   | { type: "pan"; dx: number; dy: number }
+  | { type: "zoom"; k: number; at: Point }
   | { type: "pick" | "find"; i: number }
+  | { type: "group"; members: number[] }
   | { type: "layer"; key: keyof Layers }
   | { type: "band"; value: Mark }
-  | { type: "shield"; value: Shield }
-  | { type: "ring"; value: Ring };
+  | { type: "shield"; value: Shield };
 
-/** The scene's one state step. Find opens its member's sheet and frames it at the city level. */
-export function sceneStep(data: SceneData, s: SceneState, a: SceneAction): SceneState {
+/** Find opens its member's sheet, and frames them close up when they have a place. */
+function found(data: SceneData, s: SceneState, i: number): SceneState {
+  const d = data.dots[i];
+  const picked = { ...s, selected: everyone(data)[i]?.uid ?? null, group: null };
+  if (!d) return picked;
+  const span = Math.max(CLOSEST, Math.min(homeOf(data).span, FIND_SPAN));
+  return { ...picked, view: { level: "city", cx: d.x, cy: d.y, span } };
+}
+
+/** A step that moves the map; null for one that does not. */
+function viewStep(data: SceneData, view: View, a: SceneAction): View | null {
   switch (a.type) {
     case "fit":
-      return { ...s, view: { level: "fit" } };
+      return { level: "fit" };
     case "in":
-      return { ...s, view: zoomIn(s.view, data) };
+      return zoomIn(view, data);
     case "out":
-      return { ...s, view: zoomOut(s.view, data) };
+      return zoomOut(view, data);
     case "pan":
-      return { ...s, view: panned(s.view, a.dx, a.dy) };
-    case "pick":
-      return { ...s, selected: a.i };
-    case "find": {
-      const d = data.dots[a.i] as SceneDot;
-      const span = Math.max(CLOSEST, Math.min(homeOf(data).span, FIND_SPAN));
-      return { ...s, selected: a.i, view: { level: "city", cx: d.x, cy: d.y, span } };
-    }
-    case "close":
-      return { ...s, selected: null };
-    case "layer":
-      return { ...s, layers: { ...s.layers, [a.key]: !s.layers[a.key] } };
+      return panned(view, a.dx, a.dy);
+    case "zoom":
+      return zoomed(view, data, a.k, a.at);
     default:
-      return {
-        ...s,
-        filters: { ...s.filters, [a.type]: toggled<string>(s.filters[a.type], a.value) },
-      };
+      return null;
   }
 }
 
-const dist = (a: Point, b: Point) => Math.hypot(a.cx - b.cx, a.cy - b.cy);
+/** The scene's one state step. */
+export function sceneStep(data: SceneData, s: SceneState, a: SceneAction): SceneState {
+  const view = viewStep(data, s.view, a);
+  if (view) return { ...s, view };
+  switch (a.type) {
+    case "pick":
+      return { ...s, selected: everyone(data)[a.i]?.uid ?? null, group: null };
+    case "find":
+      return found(data, s, a.i);
+    case "group":
+      return {
+        ...s,
+        group: {
+          members: a.members.flatMap((i) => data.dots[i]?.uid ?? []),
+          reading: data.reading,
+        },
+      };
+    case "close":
+      return { ...s, selected: null, group: null };
+    case "clear":
+      return { ...s, filters: NO_FILTERS };
+    case "layer":
+      return { ...s, layers: { ...s.layers, [a.key]: !s.layers[a.key] } };
+    case "band":
+      return { ...s, filters: { ...s.filters, band: toggled(s.filters.band, a.value) } };
+    case "shield":
+      return { ...s, filters: { ...s.filters, shield: toggled(s.filters.shield, a.value) } };
+    default:
+      return s;
+  }
+}
+
+/** A single member's label lines: the name, kills as text, the shield's scan time, as the layers say. */
+export function linesOf(d: SceneDot, data: SceneData, layers: Layers): string[] {
+  return [
+    layers.names ? d.name : null,
+    layers.kills && data.hasGains ? d.kills : null,
+    layers.shields && data.shields ? d.shieldText : null,
+  ].filter((line) => line !== null);
+}
 
 const overlaps = (a: Box, b: Box) =>
   a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
-/** The box no name may cover around the castle: the drawing and 1 plot unit round it. */
-export function keepOutOf(castle: Point): Box {
-  const clear = CASTLE / 2 + 1;
-  return { x: castle.cx - clear, y: castle.cy - clear, w: 2 * clear, h: 2 * clear };
+const boxAt = ({ cx, cy }: Point, size: number): Box => ({
+  x: cx - size / 2,
+  y: cy - size / 2,
+  w: size,
+  h: size,
+});
+
+/** The castle's drawing and 1 plot unit round it: a label goes there only when nowhere else is free. */
+export const keepOutOf = (castle: Point): Box => boxAt(castle, CASTLE + 2);
+
+/** Something drawn on the plot that a label can stand by. */
+export interface Place extends Point, Extent {}
+
+/** A mark's size round its point: the selection's rings are part of the selected one. */
+export function placeOf(p: Point, kind: keyof typeof EXTENT, selected = false): Place {
+  const extent = EXTENT[kind];
+  const body = selected ? SELECTED.reach : extent.body;
+  return { cx: p.cx, cy: p.cy, body, reach: Math.max(body, extent.reach) };
 }
 
-/** The 8 spots a name may take round its house at (cx, cy): under, above, right, left, then the corners. */
-function spotsOf({ cx, cy }: Point, w: number): Box[] {
-  const [r, h] = [RING / 2, LINE];
-  return [
-    { x: cx - w / 2, y: cy + r, w, h },
-    { x: cx - w / 2, y: cy - r - h, w, h },
-    { x: cx + r, y: cy - h / 2, w, h },
-    { x: cx - r - w, y: cy - h / 2, w, h },
-    { x: cx + r * 0.7, y: cy + r * 0.7, w, h },
-    { x: cx - r * 0.7 - w, y: cy + r * 0.7, w, h },
-    { x: cx + r * 0.7, y: cy - r * 0.7 - h, w, h },
-    { x: cx - r * 0.7 - w, y: cy - r * 0.7 - h, w, h },
-  ];
+/** Where a label's text goes: inside the box, held to the side (`ax`, `ay`: 0, 0.5 or 1 of the box) that
+ * faces its mark, so text narrower than the box is never further from the mark. */
+export interface LabelBox extends Box {
+  ax: number;
+  ay: number;
 }
+
+/** The space between label and mark, in plot units. */
+const SPACE = 0.2;
+/** How much nearer its own mark than any other a label must be, in plot units. */
+const NEARER = 0.5;
+
+/** The 8 spots a label may take by its mark: under, above, right, left, then the corners. */
+function spotsOf({ cx, cy, reach }: Place, w: number, h: number): LabelBox[] {
+  const far = reach + SPACE;
+  const near = far * 0.75;
+  return (
+    [
+      [cx, cy + far, 0.5, 0],
+      [cx, cy - far, 0.5, 1],
+      [cx + far, cy, 0, 0.5],
+      [cx - far, cy, 1, 0.5],
+      [cx + near, cy + near, 0, 0],
+      [cx - near, cy + near, 1, 0],
+      [cx + near, cy - near, 0, 1],
+      [cx - near, cy - near, 1, 1],
+    ] as const
+  ).map(([x, y, ax, ay]) => ({ x: x - ax * w, y: y - ay * h, w, h, ax, ay }));
+}
+
+/** From a box to a round mark's edge, in plot units; negative when they touch. */
+function gapTo(b: Box, p: Point, radius: number): number {
+  const dx = Math.max(b.x - p.cx, 0, p.cx - b.x - b.w);
+  const dy = Math.max(b.y - p.cy, 0, p.cy - b.y - b.h);
+  return Math.hypot(dx, dy) - radius;
+}
+
+const inPlot = (b: Box) => b.x >= 0 && b.y >= 0 && b.x + b.w <= 100 && b.y + b.h <= 100;
+
+/** Every line of the label is nearer its own mark than any other, so none reads as another mark's. */
+const byItsOwn = (b: Box, lines: number, own: Place, others: Place[]) =>
+  Array.from({ length: lines }, (_, n) => ({ ...b, y: b.y + n * LINE, h: LINE })).every((line) => {
+    const mine = gapTo(line, own, own.body);
+    return others.every((o) => gapTo(line, o, o.reach) >= mine + NEARER);
+  });
 
 /**
- * Where each member's name goes, in plot units, nearest the castle first: of under, above, right, left and
- * the four corners of its house, the first spot inside the plot that covers neither the castle nor another
- * name nor another house's ring. When none is free, the spot that covers the fewest names, then rings; never
- * the castle when any spot avoids it.
+ * Where each mark's label goes, in plot units, or null: for a mark with no lines, one that is not wholly
+ * inside the plot, or one with no free spot (a tap, a move, a closer zoom or Find still names it). `places`
+ * holds everything drawn, cut off or not. A label is never moved from its mark to fit: each spot is inside
+ * the plot, off every other mark and label, and nearer its own mark than any other. It covers the castle
+ * only when no other spot is free. `first` (the selected mark) is placed first, then the rest in order.
  */
-export function labelsOf(dots: { name: string }[], points: Point[], castle: Point | null): Box[] {
-  const r = RING / 2;
-  const keep = castle ? [keepOutOf(castle)] : [];
-  const rings = points.map((p) => ({ x: p.cx - r, y: p.cy - r, w: RING, h: RING }));
-  const names: Box[] = [];
-  const count = (b: Box, of: Box[]) => of.filter((o) => overlaps(b, o)).length;
-  const outside = (b: Box) => b.x < 0 || b.y < 0 || b.x + b.w > 100 || b.y + b.h > 100;
-  const cost = (b: Box) =>
-    (outside(b) ? 1000 : 0) + 100 * count(b, keep) + 10 * count(b, names) + count(b, rings);
-  // Nearest the castle first: those names have the fewest free spots.
-  const from = castle ?? { cx: 50, cy: 50 };
-  const order = dots
-    .map((_, i) => i)
-    .sort((a, b) => dist(points[a] as Point, from) - dist(points[b] as Point, from));
-  const placed: Box[] = [];
+export function labelsOf(
+  labels: string[][],
+  places: Place[],
+  castle: Point,
+  first = -1,
+): (LabelBox | null)[] {
+  const keep = keepOutOf(castle);
+  const boxes: (LabelBox | null)[] = labels.map(() => null);
+  const order = labels.map((_, i) => i).sort((a, b) => Number(b === first) - Number(a === first));
   for (const i of order) {
-    const w = Math.min(NAME_MAX, (dots[i] as { name: string }).name.length * LETTER + 2);
-    const box = spotsOf(points[i] as Point, w).reduce((best, b) =>
-      cost(b) < cost(best) ? b : best,
+    const lines = labels[i] ?? [];
+    const own = places[i] as Place;
+    if (lines.length === 0 || !inPlot(boxAt(own, 2 * own.reach))) continue;
+    const others = places.filter((_, j) => j !== i);
+    const width = (s: string, n: number) =>
+      n === 0 ? Math.min(NAME_MAX, s.length * LETTER + 2) : s.length * LETTER + 2;
+    const free = spotsOf(own, Math.max(...lines.map(width)), lines.length * LINE).filter(
+      (b) =>
+        inPlot(b) &&
+        !boxes.some((o) => o && overlaps(b, o)) &&
+        byItsOwn(b, lines.length, own, others),
     );
-    names.push(box);
-    placed[i] = box;
+    boxes[i] = free.find((b) => !overlaps(b, keep)) ?? free[0] ?? null;
   }
-  return placed;
+  return boxes;
 }

@@ -2,7 +2,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Db } from "../db";
 import { openTestDb, truncateAll } from "../db.test-helpers";
-import { allianceSnapshots, events, snapshots } from "../schema";
+import { allianceSnapshots, events, memberSnapshots, snapshots } from "../schema";
 import {
   eventPulses,
   FIGHT_CLOCK_EVENTS,
@@ -10,7 +10,7 @@ import {
   sampledEventIds,
   type PulseOptions,
 } from "./fight-clock";
-import { eventProgressOf, progressRows } from "./live";
+import { eventProgressOf, progressRows, progressPlan } from "./live";
 
 let db: Db;
 beforeAll(async () => {
@@ -33,7 +33,8 @@ interface Sample {
   failed?: boolean;
 }
 
-/** One event on `day` 12:00Z–16:00Z with a Start (100 kills), these samples of alliance 1, and no End unless asked. */
+/** One event on `day` 12:00Z–16:00Z with a Start (100 kills), these samples of alliance 1, and no End unless
+ * asked. Alliance 1 is one member, 11, who has all its kills. */
 async function seedEvent(
   day: string,
   samples: Sample[],
@@ -68,15 +69,32 @@ async function seedEvent(
         status: "complete",
       })
       .returning({ id: snapshots.id });
-    await db.insert(allianceSnapshots).values({
-      snapshotId: (snap as { id: number }).id,
-      unionId: 1,
-      totalPower: 1000,
-      totalKills: failed ? null : kills,
-      source: "v1",
-      isFresh: fresh,
-      error: failed ? "v1 503" : null,
-    });
+    const [row] = await db
+      .insert(allianceSnapshots)
+      .values({
+        snapshotId: (snap as { id: number }).id,
+        unionId: 1,
+        totalPower: 1000,
+        totalKills: failed ? null : kills,
+        source: "v1",
+        isFresh: fresh,
+        error: failed ? "v1 503" : null,
+        ...(phase === "sample" &&
+          !failed && {
+            memberUids: [11],
+            memberNames: ["11"],
+            memberKills: [kills],
+            memberPower: [1000],
+          }),
+      })
+      .returning({ id: allianceSnapshots.id });
+    if (phase !== "sample" && !failed)
+      await db.insert(memberSnapshots).values({
+        allianceSnapshotId: (row as { id: number }).id,
+        uid: 11,
+        name: "11",
+        kills,
+      });
   };
   await reading("before", "12:00", 100);
   for (const s of samples) await reading("sample", s.time, s.kills, s);
@@ -115,7 +133,7 @@ describe("eventPulses", () => {
     const id = await seedEvent("2026-11-14", []);
     const rowsOf = vi.fn(OPTIONS.rowsOf);
     expect(await eventPulses(db, [{ id, done: true }], { ...OPTIONS, rowsOf })).toEqual([
-      { id, sampled: false, clock: null, allianceIds: [] },
+      { id, sampled: false, clock: null, allianceIds: [], coverage: null },
     ]);
     expect(rowsOf).not.toHaveBeenCalled();
   });
@@ -168,7 +186,7 @@ describe("eventPulses", () => {
   it("gives the busiest 30 minutes the same kills and share as the event page, a missed reading and a net loss included (issue 902)", async () => {
     // 12:45 was not read, so the 60 kills of 12:30-13:00 are in the event's total (140 since Start) but in
     // no slot. 13:15-13:30 lost 10 kills: both views count it as 0, so its pair with the next slot (+50) is
-    // the busiest at 50 kills, not 40.
+    // the busiest at 50 kills, not 40. A member's kills went down, so neither view gives a share (issue 963).
     const id = await seedEvent("2026-11-21", [
       { time: "12:15", kills: 110 },
       { time: "12:30", kills: 120 },
@@ -180,13 +198,15 @@ describe("eventPulses", () => {
     const page = eventProgressOf(await progressRows(db, id), {
       now: at("2026-11-22", "10:00"),
       everyMin: 15,
+      windowMin: 45,
+      ...(await progressPlan(db, id)),
     });
     const [pulse] = await eventPulses(db, [{ id, done: true }], OPTIONS);
     expect(page?.killsTotal).toBe(140);
     expect(pulse?.clock?.kills).toBe(140);
     expect(page?.pulse.map((s) => s.kills)).toContain(-10);
-    expect(page?.busiest).toMatchObject({ index: 5, kills: 50, share: 50 / 140 });
-    expect(pulse?.clock?.busiest).toMatchObject({ index: 5, kills: 50, share: 50 / 140 });
+    expect(page?.busiest).toMatchObject({ index: 5, kills: 50, share: null });
+    expect(pulse?.clock?.busiest).toMatchObject({ index: 5, kills: 50, share: null });
   });
 
   it("reads a finished event's rows under the done key and a running one's under the live key", async () => {

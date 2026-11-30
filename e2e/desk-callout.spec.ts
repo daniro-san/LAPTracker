@@ -43,13 +43,21 @@ test("Lines on our posts: an officer's line for the garrison post opens the plan
   const card = page.getByRole("region", { name: "Your line on our posts" });
   const garrison = card.getByRole("group", { name: "Garrison post" });
   const field = garrison.getByRole("textbox", { name: "Garrison post" });
+  // Closed at first (#975): one tap on its summary opens it.
+  await expect(field).toBeHidden();
+  await garrison.locator("summary").click();
   await hydrated(field);
   await field.fill(line);
   await sees(garrison, `${line.length} of 120 characters`);
   await sees(garrison.getByRole("figure"), `${line} Garrison plan`);
+  await sees(garrison.locator("summary"), `After you save: ${line}`);
+  await sees(garrison.locator("summary"), "Not saved yet");
   await savedAndRefreshed(page, settings, () => card.getByRole("button", { name: "Save" }).click());
   await sees(card.getByRole("status"), "Saved.");
   await page.reload();
+  await sees(garrison.locator("summary"), `Garrison post ${line}`);
+  // Closed again after the reload: open it to read the saved line.
+  await garrison.locator("summary").click();
   await expect(garrison.getByRole("textbox", { name: "Garrison post" })).toHaveValue(line);
 
   // The siege's garrison page: save the enemy might, then post the plan to the leaders' channel.

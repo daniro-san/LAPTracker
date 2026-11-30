@@ -23,6 +23,12 @@ export const insightsMoreEn = {
     "Counted over the {n} member in its Start and End reads who is still with us.",
   "insights.kvk.counted.other":
     "Counted over the {n} members in its Start and End reads who are still with us.",
+  "insights.kvk.headlineNoRead":
+    "Last KvK, {date}: the alliance lost {lost} of its might. No daily update came before the next KvK, so its recovery is not known.",
+  "insights.kvk.eventLineNoRead": "KvK {date} · lost {lost} · recovery not known",
+  "insights.kvk.countedNoRead.one": "Counted over the {n} member in its Start and End reads.",
+  "insights.kvk.countedNoRead.other": "Counted over the {n} members in its Start and End reads.",
+  "insights.kvk.noRead": "No daily update before the next KvK",
   "insights.kvk.notCounted": "Not counted: {list}.",
   "insights.kvk.others.one":
     "{n} other current member (joined since, missing from a KvK read, or no might now)",
@@ -113,6 +119,12 @@ export const insightsMorePt: MoreWords = {
     "Conta o {n} membro das leituras de Início e de Fim que ainda está com a gente.",
   "insights.kvk.counted.other":
     "Conta os {n} membros das leituras de Início e de Fim que ainda estão com a gente.",
+  "insights.kvk.headlineNoRead":
+    "Última KvK, {date}: a aliança perdeu {lost} do seu poder. Não houve atualização diária antes da KvK seguinte, então a recuperação não é conhecida.",
+  "insights.kvk.eventLineNoRead": "KvK {date} · perdeu {lost} · recuperação desconhecida",
+  "insights.kvk.countedNoRead.one": "Conta o {n} membro das leituras de Início e de Fim.",
+  "insights.kvk.countedNoRead.other": "Conta os {n} membros das leituras de Início e de Fim.",
+  "insights.kvk.noRead": "Sem atualização diária antes da KvK seguinte",
   "insights.kvk.notCounted": "Fora da conta: {list}.",
   "insights.kvk.others.one":
     "{n} outro membro atual (entrou depois, faltou numa leitura da KvK ou está sem poder agora)",
@@ -202,6 +214,13 @@ export const insightsMoreFr: MoreWords = {
     "Compté sur le {n} membre de ses relevés de Début et de Fin qui est toujours avec nous.",
   "insights.kvk.counted.other":
     "Compté sur les {n} membres de ses relevés de Début et de Fin qui sont toujours avec nous.",
+  "insights.kvk.headlineNoRead":
+    "Dernière KvK, {date} : l’alliance a perdu {lost} de sa puissance. Aucune mise à jour quotidienne n’est venue avant la KvK suivante, donc sa reprise n’est pas connue.",
+  "insights.kvk.eventLineNoRead": "KvK {date} · perdu {lost} · reprise inconnue",
+  "insights.kvk.countedNoRead.one": "Compté sur le {n} membre de ses relevés de Début et de Fin.",
+  "insights.kvk.countedNoRead.other":
+    "Compté sur les {n} membres de ses relevés de Début et de Fin.",
+  "insights.kvk.noRead": "Pas de mise à jour quotidienne avant la KvK suivante",
   "insights.kvk.notCounted": "Pas comptés : {list}.",
   "insights.kvk.others.one":
     "{n} autre membre actuel (arrivé depuis, absent d’un relevé de la KvK ou sans puissance maintenant)",

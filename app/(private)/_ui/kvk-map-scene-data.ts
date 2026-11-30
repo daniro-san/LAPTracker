@@ -1,27 +1,22 @@
-// The KvK map's scene in words (issue 817 part 2), made on the server so the client scene formats nothing:
-// each own member's marks and sheet facts (might, KvK kills gained, shield and its "as of", distance to the
-// castle point, last seen in game) and card link, the near/mid/far counts, the other alliances' "TAG · n"
-// labels, and the scene's own words. Other alliances carry their tag, member count and centre only.
-import { clockIn, dayIn } from "@/lib/private/calendar-time";
-import { calendarDates } from "@/lib/private/calendar-words";
+// The KvK map's scene in words (issue 817; D163 amendment 2026-11-28f), made on the server so the client
+// scene formats nothing: each own member's marks, label texts and sheet facts (last known place, the
+// tracker's data time, might, kills, the shield scan before the war, last seen in game) and card link, the
+// other alliances' "TAG · n" labels, and the scene's own words. Other alliances carry their tag, member count
+// and centre only. A member's timeline is not here: the sheet asks for it.
 import type { WorkspaceDictionary, WorkspaceLanguage } from "@/lib/private/dictionary";
 import { compact, whole } from "@/lib/private/insights-format";
-import type { KvkMap, KvkMapDot } from "@/lib/private/kvk-map";
-import { fill, plural } from "@/lib/words";
+import type { KvkMap, KvkMapAbsent, KvkMapDot } from "@/lib/private/kvk-map";
+import type { KvkThrough } from "@/lib/private/kvk-map-through";
+import { placeWords, whenIn } from "@/lib/private/kvk-map-words";
+import { fill } from "@/lib/words";
 
-import type { Mark, SceneData, Shield } from "./kvk-map-view";
+import type { Mark, SceneData, SceneMember, Shield } from "./kvk-map-view";
 import type { SceneWords } from "./KvkMapScene";
 import { sheetWords } from "./sheet-words";
 
-/** "Sat, Nov 21" and "14:00" of `at` in ST. */
-export function whenIn(zone: string, language: WorkspaceLanguage, at: Date) {
-  const on = dayIn(zone, at.getTime());
-  return { date: calendarDates(language).short(on), time: clockIn(at.getTime(), zone, on).time };
-}
-
 /** Each kills band's words, as the legend, the readout and the filters write them. */
 export function markWords(
-  map: KvkMap,
+  map: Pick<KvkMap, "median">,
   t: WorkspaceDictionary,
   language: string,
 ): Record<Mark, string> {
@@ -34,84 +29,121 @@ export function markWords(
   };
 }
 
-export const shieldWordsOf = (t: WorkspaceDictionary): Record<Shield, string> => ({
+const shieldWordsOf = (t: WorkspaceDictionary): Record<Shield, string> => ({
   on: t["insights.map.shield.on"],
   not_seen: t["insights.map.shield.notSeen"],
   unknown: t["insights.map.shield.none"],
 });
 
-type Ctx = { map: KvkMap; t: WorkspaceDictionary; language: WorkspaceLanguage; zone: string };
+export type Ctx = {
+  map: KvkMap;
+  t: WorkspaceDictionary;
+  language: WorkspaceLanguage;
+  zone: string;
+};
 
-/** A member's sheet rows: place, might, KvK kills gained, shield, distance to the castle, last seen. */
-function factsOf(d: KvkMapDot, { map, t, language, zone }: Ctx): [string, string][] {
-  const shield = shieldWordsOf(t)[d.shield];
-  const none = t["members.don.none"];
-  const far = map.castle && Math.round(Math.hypot(d.x - map.castle.x, d.y - map.castle.y));
-  return [
-    [t["insights.map.sheet.place"], fill(t["insights.map.place"], { x: d.x, y: d.y })],
-    [t["insights.map.sheet.might"], d.might === null ? none : compact(d.might, language)],
-    [
-      t["insights.map.sheet.gained"],
-      d.gain === null ? t["insights.map.sheet.notKnown"] : whole(d.gain, language),
-    ],
-    [
-      t["insights.map.sheet.shield"],
-      d.shieldAt
-        ? fill(t["insights.map.sheet.shieldAt"], { shield, ...whenIn(zone, language, d.shieldAt) })
-        : shield,
-    ],
-    [
-      t["insights.map.sheet.distance"],
-      far === null
-        ? t["insights.map.sheet.noCastle"]
-        : fill(t["insights.map.sheet.squares"], { n: whole(far, language) }),
-    ],
-    [
-      t["insights.map.sheet.seen"],
-      d.lastSeen ? fill(t["insights.map.sheet.seenAt"], whenIn(zone, language, d.lastSeen)) : none,
-    ],
-  ];
+type Member = KvkMapDot | KvkMapAbsent;
+
+/** The reading the map shows. */
+export const shownOf = (map: KvkMap) => map.readings[map.chosen] as KvkThrough["readings"][number];
+
+/** What the shield scan says with its time, or "no reading"; null from the war's start on. */
+export function shieldLine(m: Member, { map, t, language, zone }: Ctx): string | null {
+  if (!map.shields) return null;
+  const shield = shieldWordsOf(t)[m.shield];
+  return m.scanAt
+    ? fill(t["insights.map.shield.scan"], { shield, ...whenIn(zone, language, m.scanAt) })
+    : shield;
 }
 
-/** The scene's data: every own member with its marks and facts, the rings' counts, the other alliances. */
+/** "+1.2K", or "0" for none; null at Start, before anyone gained kills, or when not known. */
+const killsText = (m: Member, { map, language }: Ctx) =>
+  !map.hasGains || m.gain === null ? null : `${m.gain > 0 ? "+" : ""}${compact(m.gain, language)}`;
+
+/** "Shield: Fri 23:40" for a shield seen: the scan's own time, never the place's. */
+function shieldText(d: KvkMapDot, { map, t, language, zone }: Ctx): string | null {
+  if (!map.shields || d.shield !== "on" || !d.scanAt) return null;
+  const day = new Intl.DateTimeFormat(language, { weekday: "short", timeZone: zone });
+  return fill(t["insights.map.shield.short"], {
+    day: day.format(d.scanAt),
+    time: whenIn(zone, language, d.scanAt).time,
+  });
+}
+
+/** Kills since the previous reading, when that says something: not without one, nor a second zero. */
+export const sincePrevOf = (m: Member): number | null =>
+  m.sincePrev !== null && (m.sincePrev > 0 || (m.gain ?? 0) > 0) ? m.sincePrev : null;
+
+/** A member's sheet rows. */
+function factsOf(m: Member, ctx: Ctx): [string, string][] {
+  const { map, t, language, zone } = ctx;
+  const none = t["members.don.none"];
+  const when = (at: Date) => fill(t["insights.map.sheet.seenAt"], whenIn(zone, language, at));
+  const known = (n: number | null) =>
+    n === null ? t["insights.map.sheet.notKnown"] : whole(n, language);
+  const shield = shieldLine(m, ctx);
+  const { readAt } = shownOf(map);
+  const rows: [string, string | null][] = [
+    [t["insights.map.sheet.place"], placeWords("why" in m ? m.why : { x: m.x, y: m.y }, t)],
+    [
+      t["insights.map.sheet.read"],
+      readAt && fill(t["insights.map.sheet.readAt"], whenIn(zone, language, readAt)),
+    ],
+    [t["insights.map.sheet.might"], m.might === null ? none : compact(m.might, language)],
+    [t["insights.map.sheet.gained"], shownOf(map).kind === "start" ? null : known(m.gain)],
+    [t["insights.map.sheet.sincePrev"], sincePrevOf(m) === null ? null : known(m.sincePrev)],
+    [t["insights.map.sheet.shield"], shield],
+    [t["insights.map.sheet.seen"], m.lastSeen ? when(m.lastSeen) : none],
+  ];
+  return rows.flatMap(([label, value]) => (value === null ? [] : [[label, value]]));
+}
+
+/** The scene's data: every own member, placed or not, and the other alliances' centres. */
 export function sceneOf(ctx: Ctx, slug: string): SceneData {
   const { map, t, language } = ctx;
-  const n = map.dots.length;
+  const memberOf = (m: Member): SceneMember => ({
+    uid: m.uid,
+    name: m.name,
+    kills: killsText(m, ctx),
+    facts: factsOf(m, ctx),
+    href: `/w/${slug}/members?m=${m.uid}`,
+  });
   return {
     dots: map.dots.map((d) => ({
-      name: d.name,
+      ...memberOf(d),
       x: d.x,
       y: d.y,
       band: d.band ?? "unknown",
       shield: d.shield,
-      ring: d.ring,
-      facts: factsOf(d, ctx),
-      href: `/w/${slug}/members?m=${d.uid}`,
+      shieldText: shieldText(d, ctx),
     })),
-    castle: map.castle,
-    rings: (map.bands ?? []).map((b) => ({
-      ring: b.band,
-      radius: b.to,
-      label: fill(t["insights.map.ring.count"], {
-        ring: t[`insights.map.bands.${b.band}`],
-        n: whole(b.members, language),
-      }),
-    })),
-    ownLabel: fill(
-      plural(n, { one: t["insights.map.own.one"], other: t["insights.map.own.other"] }, language),
-      { n: whole(n, language) },
-    ),
+    absent: map.absent.map((m) => ({ ...memberOf(m), why: t[`insights.map.why.${m.why}`] })),
+    castle: { x: map.castle.x, y: map.castle.y },
     clusters: map.clusters.map((c) => ({
       label: fill(t["insights.map.cluster"], { tag: c.tag, n: whole(c.members, language) }),
       x: c.x,
       y: c.y,
     })),
+    hasGains: map.hasGains,
+    shields: map.shields,
+    reading: `${map.event.id} ${shownOf(map).key}`,
+    timeline: {
+      url: `/api/w/${slug}/insights/kvk-map`,
+      event: map.event.id,
+    },
   };
 }
 
-/** The scene's own words: controls, chips, filters and the sheet's frame. */
+/** The scene's own words: the note, controls, layers, filters and the sheet's frame. */
 export function sceneWordsOf(map: KvkMap, t: WorkspaceDictionary, language: string): SceneWords {
   return {
+    note: t["insights.map.note"],
+    times: t["insights.map.times"],
+    notices: {
+      changed: t["insights.map.changed"],
+      notNewest: `${t["insights.map.changed"]} ${t["insights.map.changed.notNewest"]}`,
+      othersGone: `${t["insights.map.changed"]} ${t["insights.map.changed.othersGone"]}`,
+    },
     fit: t["insights.map.fit"],
     zoomIn: t["insights.map.zoomIn"],
     zoomOut: t["insights.map.zoomOut"],
@@ -121,21 +153,29 @@ export function sceneWordsOf(map: KvkMap, t: WorkspaceDictionary, language: stri
     axes: t["insights.map.axes"],
     layers: {
       shields: t["insights.map.layer.shields"],
-      bands: t["insights.map.layer.bands"],
+      kills: t["insights.map.layer.kills"],
       names: t["insights.map.layer.names"],
     },
     filters: t["insights.map.filters"],
+    filterNone: t["insights.map.filter.none"],
+    filterClear: t["insights.map.filter.clear"],
     bandHead: t["insights.map.filter.band"],
     shieldHead: t["insights.map.filter.shield"],
-    ringHead: t["insights.map.filter.ring"],
     bands: markWords(map, t, language),
     shields: shieldWordsOf(t),
-    rings: {
-      near: t["insights.map.bands.near"],
-      mid: t["insights.map.bands.mid"],
-      far: t["insights.map.bands.far"],
-    },
+    group: t["insights.map.group"],
     card: t["insights.map.sheet.card"],
+    timeline: {
+      head: t["insights.map.timeline.head"],
+      reading: t["insights.map.timeline.reading"],
+      place: t["insights.map.timeline.place"],
+      kills: t["insights.map.timeline.kills"],
+      might: t["insights.map.timeline.might"],
+      note: t["insights.map.timeline.note"],
+      loading: t["insights.map.timeline.loading"],
+      failed: t["insights.map.timeline.failed"],
+      retry: t["insights.map.timeline.retry"],
+    },
     sheet: sheetWords(t),
   };
 }

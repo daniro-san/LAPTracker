@@ -22,6 +22,7 @@ import { ExactToggle } from "@/app/_ui/ExactToggle";
 import { allianceLabel, type Clock } from "@/app/_ui/format";
 import { notFoundTitle, requestClock, requestCopy, requestLocale } from "@/app/_ui/locale";
 import { MemberCompareCard } from "@/app/_ui/MemberCompare";
+import { MissingWindows } from "@/app/_ui/MissingWindows";
 import { PlayerCompareCard, PlayerCompareTitle } from "@/app/_ui/PlayerCompare";
 import { sharedEvents } from "@/app/_ui/public-reads";
 import { ShowFirst } from "@/app/_ui/ShowFirst";
@@ -254,7 +255,14 @@ export default async function ComparePage({ searchParams }: { searchParams: Sear
   const one = unionId !== null ? c?.alliances[0] : undefined;
   return (
     <>
-      <SiteHeader events={listed} currentId={null} homeId={page.homeId} clock={clock} copy={copy} />
+      <SiteHeader
+        events={listed}
+        currentId={null}
+        homeId={page.homeId}
+        section="events"
+        clock={clock}
+        copy={copy}
+      />
       <main id="main" className="scroll-mt-20 mx-auto max-w-[960px] px-4 py-4 sm:px-6">
         {one && (
           <Breadcrumbs
@@ -277,6 +285,11 @@ export default async function ComparePage({ searchParams }: { searchParams: Sear
           b={page.b}
           unionId={unionId}
           uid={page.uid}
+          clock={clock}
+          copy={copy}
+        />
+        <MissingWindows
+          events={listed.filter((e) => e.id === page.a || e.id === page.b)}
           clock={clock}
           copy={copy}
         />

@@ -3,10 +3,11 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { TEST_ENV } from "./app-context.test-helpers";
+import { seedOpponentRead } from "./collector-opponent.test-helpers";
 import type { Db } from "./db";
 import { noQueryDb, openTestDb, truncateAll } from "./db.test-helpers";
 import { opponentReserve } from "./kvk-reserve";
-import { insertOpponentRead, saveOpponent } from "./repo/kvk";
+import { saveOpponent } from "./repo/kvk";
 import { kvkOpponents } from "./schema-kvk";
 import { squadsReserve } from "./squads";
 
@@ -62,8 +63,8 @@ describe("opponentReserve (D152)", () => {
       "insert into events (name, event_at_utc, alliance_ids, before_at, after_at) values ('e', now(), '{}', now(), now())",
     );
     const snapshotId = await firstSnapshot();
-    await insertOpponentRead(db, { ...row, snapshotId, tag: "AAA" });
-    await insertOpponentRead(db, {
+    await seedOpponentRead(db, { ...row, snapshotId, tag: "AAA" });
+    await seedOpponentRead(db, {
       ...row,
       snapshotId,
       tag: "BBB",

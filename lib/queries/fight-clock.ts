@@ -13,8 +13,10 @@ import { and, eq, exists, inArray, isNull, ne } from "drizzle-orm";
 
 import type { Db } from "../db";
 import { eventClock, offReason, type EventClock, type OffReason } from "../fight-clock";
+import { comparedIn } from "../live";
 import { serverMinuteOfDay } from "../schedule";
 import { allianceSnapshots, events, snapshots } from "../schema";
+import { coverageOf, expectedAlliances, type Coverage } from "./coverage";
 import { listEvents, type EventSummary } from "./events";
 import { pulseOf, readingsOf, type ProgressRow } from "./live";
 import { publicEvent } from "./visibility";
@@ -65,8 +67,11 @@ export interface EventPulse {
   sampled: boolean;
   /** Null when the event is not sampled; its slots may be empty when its Start or samples cannot be read. */
   clock: EventClock | null;
-  /** The alliances its Start read: a slot's split names the ones not in its parts (D158 rule 7 (b)). */
+  /** The alliances its Start read and the event's others: a slot's split names the ones not in its parts
+   * (D158 rule 7 (b)). */
   allianceIds: number[];
+  /** The alliances its total and shares are from; null when the event is not sampled. */
+  coverage: Coverage | null;
   /** The alliances left out of its slots and shares (`EventProgress.noTotal`); absent when there is none. */
   noTotal?: number[];
   /** The event is configured with several windows: no shares (D69), and the windows note. */
@@ -87,18 +92,20 @@ export async function eventPulses(
     db,
     refs.map((r) => r.id),
   );
+  const lists = await expectedAlliances(db, [...sampled]);
   const out: EventPulse[] = [];
   for (const { id, done } of refs) {
     if (!sampled.has(id)) {
-      out.push({ id, sampled: false, clock: null, allianceIds: [] });
+      out.push({ id, sampled: false, clock: null, allianceIds: [], coverage: null });
       continue;
     }
     const read = readingsOf(await rowsOf(id, done));
     const { start } = read;
     // The event page's pulse and denominator (issue 902): the same share of the kills on both views.
-    const { pulse, total, noTotal } = start
+    const { pulse, total, noTotal, shares, rank } = start
       ? pulseOf(start, read, everyMin)
-      : { pulse: [], total: 0, noTotal: undefined };
+      : { pulse: [], total: 0, noTotal: undefined, shares: false, rank: [] };
+    const coverage = coverageOf(lists.get(id) ?? null, comparedIn(rank));
     out.push({
       id,
       sampled: true,
@@ -107,9 +114,10 @@ export async function eventPulses(
         everyMin,
         (at) => serverMinuteOfDay(at, { SERVER_TZ: serverTz }),
         total,
-        !read.several,
+        shares,
       ),
-      allianceIds: [...(start?.alliances.keys() ?? [])],
+      allianceIds: [...new Set([...(start?.alliances.keys() ?? []), ...coverage.missing])],
+      coverage,
       ...(noTotal && { noTotal }),
       ...(read.several && { several: true }),
     });

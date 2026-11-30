@@ -157,6 +157,23 @@ export interface DetailsState {
   eventWindow: boolean;
 }
 
+/** When a lookup last changed: its end, else its claim. */
+const lookupAt = (l: { finishedAt: Date | null; claimedAt: Date }) => l.finishedAt ?? l.claimedAt;
+
+/**
+ * When today's lookup of the alliance last changed (ms), as `detailsState` gives it; null with none. The
+ * alliance page keys its shared read by it, and its link preview picture checks its URL against it (#1010).
+ */
+export async function todaysLookupAt(
+  db: Db,
+  unionId: number,
+  now: Date,
+  cfg: ScheduleConfig,
+): Promise<number | null> {
+  const lookup = await lookupOf(db, unionId, serverDay(now, cfg));
+  return lookup ? lookupAt(lookup).getTime() : null;
+}
+
 export async function detailsState(
   db: Db,
   unionId: number,
@@ -171,10 +188,7 @@ export async function detailsState(
   ]);
   return {
     daily: daily.includes(unionId),
-    lookup: lookup && {
-      status: shownStatus(lookup, now),
-      at: lookup.finishedAt ?? lookup.claimedAt,
-    },
+    lookup: lookup && { status: shownStatus(lookup, now), at: lookupAt(lookup) },
     usedUp: today.length >= LOOKUPS_PER_DAY,
     eventWindow: inEventWindow(now, cfg),
   };

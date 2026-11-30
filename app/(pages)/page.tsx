@@ -1,24 +1,13 @@
-// `/`: the home event's comparison (`homeEvent`: the newest event with data, D28; plan Phase 5).
+// `/`: the home event's comparison, the same page as `/events/[id]` (`app/_ui/event-route.tsx`).
 import type { Metadata } from "next";
 
-import { EmptyEvents } from "@/app/_ui/EmptyEvents";
-import { eventTitle, loadEventPage } from "@/app/_ui/event-page";
-import { EventView } from "@/app/_ui/EventView";
+import { EventRoute, eventRouteMetadata } from "@/app/_ui/event-route";
 
-export async function generateMetadata(): Promise<Metadata> {
-  return eventTitle(await loadEventPage(null));
-}
+type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
-export default async function HomePage({
-  searchParams,
-}: {
-  searchParams: Promise<{ interval?: string | string[] }>;
-}) {
-  const [{ events, homeId, page }, { interval }] = await Promise.all([
-    loadEventPage(null),
-    searchParams,
-  ]);
-  if (!page) return <EmptyEvents />;
-  const drill = { path: "/", interval: typeof interval === "string" ? interval : undefined };
-  return <EventView events={events} homeId={homeId} {...page} drill={drill} />;
+export const generateMetadata = ({ searchParams }: Props): Promise<Metadata> =>
+  eventRouteMetadata(null, searchParams);
+
+export default function HomePage({ searchParams }: Props) {
+  return <EventRoute id={null} path="/" searchParams={searchParams} />;
 }

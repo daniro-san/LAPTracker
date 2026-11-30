@@ -21,6 +21,7 @@ import {
   CHANGE_SORTS,
   change,
   filterMembers,
+  keepRange,
   killsUnknownAt,
   mightSteps,
   plainFilter,
@@ -28,7 +29,7 @@ import {
   type MemberView,
   type SortKey,
 } from "./member-views";
-import { CHIP, keepInUrl, ShowChips, ShowReads, STATUS, useShowFromUrl } from "./MemberShow";
+import { CHIP, keepInUrl, ShowChips, ShowReads, STATUS, useFilterFromUrl } from "./MemberShow";
 import { MightRange } from "./MightRange";
 import { Num } from "./Num";
 import { PlayerAvatar } from "./Pictures";
@@ -52,29 +53,36 @@ const SORTS: { key: SortKey; label: (copy: Dictionary) => string }[] = [
 type Field = "power" | "kills" | "lv";
 
 /** `compared`: both rosters exist. Without it (the After has not run) there are no changes to show.
- * `sort`: the list's order, for the note on a kills change the ± Kills order counts from 0. */
-type Mode = { canDelta: boolean; compared: boolean; sort: SortKey };
+ * `sort`: the list's order, for the note on a kills change the ± Kills order counts from 0. `soFar`: the
+ * latest reading stands in for an End that has not run; it has no level, so a level is the Start's. */
+type Mode = { canDelta: boolean; compared: boolean; sort: SortKey; soFar?: boolean };
 
 /** "Start unknown" or "End unknown" after a `—` kills change; "· counted as 0" while ± Kills orders the
  * list, which counts the unknown figure as 0 (D15 amendment, #692). */
 function unknownKills(m: MemberView, mode: Mode, copy: Dictionary): Pick<StatMetric, "unknown"> {
   const side = killsUnknownAt(m, mode.canDelta);
   if (!side) return {};
-  const text = side === "start" ? copy.members.startUnknown : copy.members.endUnknown;
+  const end = mode.soFar ? copy.members.latestUnknown : copy.members.endUnknown;
+  const text = side === "start" ? copy.members.startUnknown : end;
   // With several windows no unknown counts as 0 (D15, amendment of 2026-11-28).
   const asZero = mode.sort === "killsDelta" && m.gap === undefined;
   return { unknown: asZero ? `${text} · ${copy.members.countedAsZero}` : text };
 }
 
+/** No change to show: one roster, or a level so far. */
+const isStill = (field: Field, mode: Mode) =>
+  !mode.compared || (mode.soFar === true && field === "lv");
+
 function metric(m: MemberView, label: string, field: Field, mode: Mode): StatMetric {
   const now = m.after ?? m.before;
-  const from = m.before && m.after && mode.canDelta ? { from: m.before[field] } : {};
+  const still = isStill(field, mode);
+  const from = m.before && m.after && mode.canDelta && !still ? { from: m.before[field] } : {};
   return {
     label,
     value: now?.[field] ?? null,
     ...from,
     delta: change(m, field, mode.canDelta),
-    ...(mode.compared ? {} : { noChange: true }),
+    ...(still ? { noChange: true } : {}),
     base: field === "lv" ? null : (m.before?.[field] ?? null),
   };
 }
@@ -324,6 +332,49 @@ function SortAndRange({
   );
 }
 
+/** The list's filter, the members it keeps and whether it shows them all. New figures (a page that updates
+ * itself) keep all three; a link to another filter starts over. */
+function useMemberFilter(
+  members: MemberView[],
+  mode: { canDelta: boolean; compared: boolean },
+  initial: Pick<MemberFilter, "show" | "sort" | "desc">,
+) {
+  const steps = useMemo(() => mightSteps(members), [members]);
+  const plain = plainFilter(steps);
+  const [f, setF] = useState<MemberFilter>({ ...plain, ...initial });
+  const [seen, setSeen] = useState(steps);
+  const [all, setAll] = useState(false);
+  if (seen !== steps) {
+    setSeen(steps);
+    setF((was) => keepRange(was, seen, steps));
+  }
+  useFilterFromUrl(
+    members,
+    mode,
+    f,
+    (start) => {
+      setF({ ...plain, ...start });
+      setAll(false);
+    },
+    (filter) => setF((was) => ({ ...was, ...filter })),
+  );
+  const kept = useMemo(
+    () => filterMembers(members, f, steps, mode.canDelta),
+    [members, f, steps, mode.canDelta],
+  );
+  const set = (patch: Partial<MemberFilter>) => {
+    const next = { ...f, ...patch };
+    if (next.show !== f.show || next.sort !== f.sort) keepInUrl(next);
+    setF(next);
+  };
+  const filtered = f.name.trim() !== "" || f.lo > 0 || f.hi < steps.length - 1 || f.show !== "";
+  return { f, set, steps, plain, kept, all, setAll, filtered };
+}
+
+/** The "So far" line over the list, or none while the range picker, with its own, is shown. */
+const listLine = (range: MemberRange | null, f: MemberFilter, soFar: ReactNode) =>
+  range && killsSort(f) ? null : soFar;
+
 export function MembersExplorer({
   members,
   canDelta,
@@ -332,10 +383,13 @@ export function MembersExplorer({
   initial,
   reads,
   range,
+  soFar = null,
   windows,
   arrival = null,
 }: {
   range: MemberRange | null;
+  /** The line over the list while the event has no End (`SoFarLine`); a range has its own. */
+  soFar?: ReactNode;
   /** How many of the event's windows the changes cover (D160); 1 with no changes. */
   windows: number;
   /** The line saying which chart opened the list sorted by ± Kills (D158 rule 7 (d)); shown only while
@@ -350,31 +404,22 @@ export function MembersExplorer({
   /** The filter the page's URL asks for (`filterFromUrl`). */
   initial: Pick<MemberFilter, "show" | "sort" | "desc">;
   /** When the Start and End member lists were read, as the page writes them; for the Joined / Left line. */
-  reads: { from: string; to: string };
+  reads: { from: string; to: string; soFar: boolean };
 }) {
   const copy = useCopy();
-  const steps = useMemo(() => mightSteps(members), [members]);
-  const plain = plainFilter(steps);
-  const [f, setF] = useState<MemberFilter>({ ...plain, ...initial });
-  useShowFromUrl(members, { canDelta, compared }, (show) => setF({ ...f, show }));
-  const [all, setAll] = useState(false);
-  const kept = useMemo(
-    () => filterMembers(members, f, steps, canDelta),
-    [members, f, steps, canDelta],
+  const { f, set, steps, plain, kept, all, setAll, filtered } = useMemberFilter(
+    members,
+    { canDelta, compared },
+    initial,
   );
   const shown = all ? kept : kept.slice(0, TOP);
-  const set = (patch: Partial<MemberFilter>) => {
-    const next = { ...f, ...patch };
-    if (next.show !== f.show || next.sort !== f.sort) keepInUrl(next);
-    setF(next);
-  };
-  const mode = { canDelta, compared, sort: f.sort };
+  const mode = { canDelta, compared, sort: f.sort, soFar: reads.soFar };
   // No Joined / Left against a stale side (REVIEW item 1), nor with one roster (D32).
   const shows = canDelta && compared && members.some((m) => m.status !== "");
-  const filtered = f.name.trim() !== "" || f.lo > 0 || f.hi < steps.length - 1 || f.show !== "";
   return (
     <div>
       {whileArrived(f, arrival)}
+      {listLine(range, f, soFar)}
       <div className="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:items-end">
         <input
           className="drawn-field min-h-11 w-full px-3 text-base"

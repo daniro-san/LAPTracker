@@ -28,6 +28,16 @@ export const sv = {
     disclaimerMore: "Mer",
     signIn: "Logga in",
     signInFooter: "Allianschefer och medlemmar: logga in",
+    nav: "Sidor",
+    fightClock: "Stridsklocka",
+    newestEvent: "Senaste event: {event}",
+    nextEvent: "Nästa event: {event}",
+  },
+  eventIndex: {
+    lead: "Alla event i loggen, nyast först.",
+    kvk: "KvK",
+    originOfChaos: "Origin of Chaos",
+    upcoming: "kommande",
   },
   ledger: {
     rank: "Placering",
@@ -58,6 +68,7 @@ export const sv = {
     alliances: "Allianser",
     movers: "Största förändringarna i eventet",
     progressMight: "Du: {change} sedan {date}.",
+    progressMightToDaily: "Du: {change} sedan {date}, fram till den senaste dagliga uppdateringen.",
     progressMedian: "Typisk medlem i {tag}: {percent}.",
     rankIn: "i {tag}",
     progressEvents: "Event (Början till Slut), deras avläsningar som ihåliga prickar: {dates}",
@@ -65,7 +76,6 @@ export const sv = {
     progressEmpty: "Inte tillräckligt med avläsningar för ett diagram än.",
     chart: "{label}: {first} den {from}, {last} den {to}",
     live: "Live",
-    liveUpdate: "uppdaterad {updated} · nästa {next}",
     liveReadings: "{n} avläsningar hittills",
     liveStandings: "Ställningen hittills",
     liveStandingsDone: "Vid senaste avläsningen",
@@ -81,13 +91,27 @@ export const sv = {
     liveNoReading: "Ingen avläsning",
     liveInterval: "Intervall",
     liveKillsGained: "Kills vunna",
-    liveFirst: "Början {start} · första avläsningen {next}",
     liveNoReadings: "Inga avläsningar än",
-    liveOverdue: "(avläsning väntas {time})",
     liveKillsSoFar: "Kills hittills: {kills}",
+    soFar: "Hittills, per {time}",
+    soFarFrom: "sedan {from}",
+    soFarNext: "nästa avläsning {time}",
+    soFarDue: "avläsning väntas {time}",
+    soFarOlder: "Äldre avläsningar: {list}",
+    soFarMissing: "Ingen avläsning sedan Början: {list}",
+    soFarNotIn: "Inte med i avläsningen {time}.",
+    soFarRanks: "Placeringarna är från Början och uppdateras inte förrän Slut sparas.",
     liveLast: "Senaste {min} min: {last} (topp {peak})",
     liveDone:
       "Förändring sedan Början vid avläsningen {time}. Tabellen ovan använder Slut vid {end}.",
+    endNotRead: "Slut är ännu inte avläst",
+    endReload: "ladda om sidan för att kolla igen",
+    coverage:
+      "Täcker {n} av eventets {total} allianser, så det här är ingen fullständig rankning. Ingen användbar avläsning: {list}",
+    coverageUnknown:
+      "Antalet allianser i eventet är inte känt, så rankningen kan vara ofullständig.",
+    coverageLatest: "Använd {from} → {to}, det senaste intervallet med alla allianser",
+    liveStale: "Ingen anslutning. Sidan kan vara inaktuell.",
     fought: "Krigsdeltagande",
     foughtSoFar: "Krigsdeltagande hittills",
     foughtHelp:
@@ -186,6 +210,8 @@ export const sv = {
     unreadMembers: "{tag} · Members: {n}",
     unread: "Allianser som inte lästes vid den tiden",
     missing: "Den här alliansen har ingen avläsning vid {time}.",
+    latest: "{time} · hittills",
+    ahead: "{time} · hittills {latest}",
     nearest: "Använd {time}, den närmaste avläsningen",
     windows:
       "Förändringar av Might och Kills under eventet räknas bara inom eventfönstren. Okända Kills räknas inte, så summorna kan vara ofullständiga.",
@@ -338,6 +364,7 @@ export const sv = {
     overOne: "{change} under 1 dag",
     same: "Ingen förändring under {n} dagar",
     sameOne: "Ingen förändring under 1 dag",
+    toDaily: "{line}, fram till den senaste dagliga uppdateringen",
     sections: "Allianssektioner",
     membersTab: "Medlemmar ({n})",
     historyTab: "Historik",
@@ -429,6 +456,10 @@ export const sv = {
     start: "Början",
     end: "Slut",
     endAfter: "efter {time}",
+    windowsMissing:
+      "Fönster {n} saknar en användbar Början eller ett användbart Slut. Siffrorna gäller inte hela eventet.",
+    windowsPartial:
+      "En avläsning i fönster {n} är ofullständig eller avbröts. Vissa siffror kan vara tomma eller utelämna en del av eventet.",
   },
   upstream: {
     title: "Speldata är försenad",
@@ -483,6 +514,15 @@ export const sv = {
     changeHelp:
       "Kills räknar varje kill, oavsett vem som var målet. Bara Members som fanns i alliansen vid Början och vid Slut räknas.",
   },
+  /** Fighting in the mud per alliance on a finished KvK's page (issue 1005, D163 amendment 2026-11-29c). The
+   * name stays English in every language: it is the players' own term. */
+  kvkMud: {
+    title: "Fighting in the mud",
+    lead: "Vid varje 15-minutersavläsning av KvK där någon allians var in the mud, per allians: Members vars stad låg inom {d} rutor från slottet eller ett torn (in the mud), och Members med en plats utanför som fick Kills till nästa avläsning (slåss utanför). Stridsavläsningar: avläsningar med minst en Member in the mud. Samma för varje allians, från de bevakade allianserna. En plats kan vara gammal eller återkomma, och den visar inte var en kill skedde. Det här är aldrig en poäng.",
+    row: "{n} in the mud · {out} slåss utanför · stridsavläsningar {m}",
+    rowUnknown: "{n} in the mud · slåss utanför okänt · stridsavläsningar {m}",
+    noPlaces: "Det här KvK:t har ingen platsdata: dess avläsningar sparade inga platser.",
+  },
   members: {
     search: "Medlemsnamn",
     sort: "Sortera",
@@ -502,8 +542,11 @@ export const sv = {
     left: "Lämnade",
     joinedReads: "I medlemslistan vid Slut ({to}), inte vid Början ({from}).",
     leftReads: "I medlemslistan vid Början ({from}), inte vid Slut ({to}).",
+    joinedSoFar: "I medlemslistan vid senaste avläsningen ({to}), inte vid Början ({from}).",
+    leftSoFar: "I medlemslistan vid Början ({from}), inte vid senaste avläsningen ({to}).",
     startUnknown: "Början okänd",
     endUnknown: "Slut okänt",
+    latestUnknown: "Senaste okänd",
     countedAsZero: "räknas som 0",
   },
   leadership: {

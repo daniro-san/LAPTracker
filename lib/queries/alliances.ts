@@ -1,6 +1,6 @@
 // Read models for the alliance page (plan Phase 5c, 5e). Served member fields: uid, name, power,
 // kills, lv only (§12.1), plus whether a photo exists (never its URL, D22); raw_json is never selected.
-import { and, asc, eq, inArray, ne } from "drizzle-orm";
+import { and, asc, eq, inArray, ne, not } from "drizzle-orm";
 
 import {
   comparable,
@@ -17,7 +17,7 @@ import { allianceSnapshots, events, memberSnapshots, snapshots } from "../schema
 import { rolesOf, type Role } from "./leadership";
 import { type Photo, photoColumns } from "./photo";
 import { historyRanks, type Ranks } from "./ranks";
-import { chainEvent, phaseColumn, publicEvent } from "./visibility";
+import { chainEvent, phaseColumn, publicEvent, unfinishedEnd } from "./visibility";
 import {
   betweenMembers,
   betweenSlots,
@@ -109,6 +109,7 @@ export async function getAllianceDetail(db: Db, eventId: number, unionId: number
         eq(events.id, eventId),
         publicEvent,
         ne(snapshots.phase, "sample"),
+        not(unfinishedEnd),
         eq(allianceSnapshots.unionId, unionId),
       ),
     );
@@ -287,7 +288,14 @@ const chainRows = (db: Db, unionId: number) =>
     .from(allianceSnapshots)
     .innerJoin(snapshots, eq(snapshots.id, allianceSnapshots.snapshotId))
     .innerJoin(events, eq(events.id, snapshots.eventId))
-    .where(and(eq(allianceSnapshots.unionId, unionId), chainEvent, ne(snapshots.phase, "sample")))
+    .where(
+      and(
+        eq(allianceSnapshots.unionId, unionId),
+        chainEvent,
+        ne(snapshots.phase, "sample"),
+        not(unfinishedEnd),
+      ),
+    )
     .orderBy(asc(events.eventAtUtc));
 
 /** The alliance's reference row per event, oldest first, with deltas vs the previous event. */

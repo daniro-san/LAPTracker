@@ -1,15 +1,43 @@
 // Pure functions only: sums, deltas, freshness predicate, roster diff. No IO, no Date.now() (passed in).
 
 /**
- * The run lock (D43): a snapshot still `running` this long after it started was killed, and may be
- * taken over. maxDuration is 120 s on both routes that run the collector, plus margin. The collector,
- * the rehearsal guard, the upstream banner (D27 rule 1) and /admin's live list all read this one.
+ * The run lock (D43): a snapshot still `running` this long after it started may be taken over. Its run's
+ * reads ended at RUN_DEADLINE_MS. The run itself may still be alive (/api/tick has 300 s), but it can store
+ * nothing more (INVARIANT run.claimed-writes-only). The collector, the rehearsal guard, the upstream banner
+ * (D27 rule 1) and /admin's live list all read this one.
  */
 export const RUN_STALE_AFTER_MS = 150_000;
 
 /** A run left `running` past RUN_STALE_AFTER_MS was killed: it never finishes, so it is not "updating now". */
 export const runAbandoned = (run: { status: string; startedAt: Date }, now: Date): boolean =>
   run.status === "running" && now.getTime() - run.startedAt.getTime() >= RUN_STALE_AFTER_MS;
+
+/** A read is fresh for this long (§3.7), so one whose data is older than this before the End's time was
+ * taken before it. */
+const READ_AHEAD_MS = 20 * 60_000;
+
+/** `readAt` (the earliest data time of an End's figures) when it shows that the End was run early; else null. */
+export const earlyReadAt = (afterAt: Date, readAt: Date | null): Date | null =>
+  readAt && readAt.getTime() < afterAt.getTime() - READ_AHEAD_MS ? readAt : null;
+
+/**
+ * When an End's figures were read: the End's time; for an End run early from /admin, the figures' own
+ * (`readAt`: the data's time, the earliest when there are several), because a run again keeps the rows it
+ * does not read again but moves the run's own times. Without a data time, when the run finished if early.
+ */
+export function endReadAt(
+  afterAt: Date,
+  run: { startedAt: Date; finishedAt: Date | null },
+  readAt: Date | null,
+): Date {
+  const early = earlyReadAt(afterAt, readAt);
+  if (early) return early;
+  return new Date(Math.min(afterAt.getTime(), (run.finishedAt ?? run.startedAt).getTime()));
+}
+
+/** The earliest of these times; null when there is none. */
+export const earliest = (times: readonly (Date | null | undefined)[]): Date | null =>
+  times.reduce<Date | null>((min, t) => (t && (!min || t < min) ? t : min), null);
 
 /** Measured from the start of the run; the route's maxDuration is 120 s (docs/decisions/D25). */
 export const RUN_DEADLINE_MS = 100_000;

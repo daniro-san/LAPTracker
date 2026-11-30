@@ -380,6 +380,9 @@ Words already used in `lib/i18n/id.ts`. Reuse them so the pages stay consistent;
 | Server kills by time                  | Kills server per waktu              | `killsRange.serverTitle` — the event page's section: Kills gained between two readings the viewer picks                             |
 | Quick ranges                          | Rentang cepat                       | `killsRange.presets`, `killsRange.lastHour`, `killsRange.lastTwoHours`, `killsRange.wholeEvent` — shortcut ranges above the selects |
 | Pre-KvK                               | Pra-KvK                             | `killsRange.preKvk` — the quick range from Start to the End, the leaders' fights before the KvK opens included; KvK stays English   |
+| Latest reading                        | pembacaan terbaru                   | `members.joinedSoFar`, `members.leftSoFar`, `ledger.soFar*` — the newest reading that stands in for the End while an event has none |
+| Event window                          | jendela event                       | `killsRange.windows` — a stretch of an event's own time; the time between windows is not counted                                    |
+| Fight readings                        | pembacaan pertarungan               | `kvkMud.row`, `kvkMud.lead` — a 15-minute reading where at least one member was in the mud                                          |
 
 - Might, Kills, Members and Level: the word in "Game terms (from the game)" below, also inside labels (`± Might`); English where that section has none. Never coin one (D52).
 - Counts read `Label: {n}` so no plural forms are needed.

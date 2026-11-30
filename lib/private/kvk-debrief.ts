@@ -1,36 +1,41 @@
 // Insights → KvK → Debrief (issue 872): the post-war meeting on one screen, from data already stored (0
 // upstream calls). Officers only, behind requireWorkspace, for the workspace's own alliance (D71). The KvK is
-// the one the KvK map shows (the newest public scheduled event of the last 4 weeks with a fresh Start and End);
+// the newest public scheduled event of the last 4 weeks with a fresh Start and End;
 // an Origin of Chaos week has no debrief (#806). Thanks: the kills gained per member as the KvK recap counts
 // them (D159 post 5, `recapKills` and `killsTurnout`), only members who gained kills, in name order. Roll call:
-// the ✓ marks of that KvK's Raid prep (D103, D137), in name order. Map: kills gained by distance band, counts
-// only. Recovery: Insights' KvK cost and recovery for that KvK. Opponent: the matchup's Start to End (D152),
+// the ✓ marks of that KvK's Raid prep (D103, D137), in name order. Recovery: Insights' KvK cost and recovery for that KvK. Opponent: the matchup's Start to End (D152),
 // sums only, while the `kvk-matchup` flag is on. Nobody is ranked and nobody who gained nothing is named (D75).
-import { killsTurnout } from "../compute";
+// Fighting in the mud (issue 1005, D163 amendment 2026-11-29): counts only, beside each thanked member's kills
+// and per reading for the alliance; never on the card.
+// Context (issues 920, 924): each thanked member's might change beside their kills, the share the 5 biggest
+// gains made, and when the kills came (`kvkWhen`), all from the same Start and End as the Thanks list.
+import { KVK_EVENT_MIN } from "../../config/kvk-map";
+import { killsTurnout, TURNOUT_MIN_GAINERS } from "../compute";
 import type { Db } from "../db";
 import type { KvkLine } from "../event-image-kvk";
 import type { MemberChange } from "../kvk";
 import { eventMatchup, type EventMatchup } from "../queries/kvk";
 import { recordFailure } from "../repo/auth-attempts";
+import { eventReadings } from "../repo/event-readings";
 import { callsOfWeeks, newestMarks, type MarkRow } from "../repo/roll-call";
 import {
   endOfDayReads,
-  eventEndPlaces,
+  newestEndedEvent,
   recapKills,
   scheduledEventMight,
   type RecapMember,
   type RosterRead,
 } from "../repo/workspace-rosters";
-import { castleOf } from "../repo/workspaces";
 import { isKvkDay, type ScheduleConfig } from "../schedule";
 import { raidOf } from "../shield-check";
 import type { WorkspaceAccess } from "./access";
 import { dayIn, mondayOf } from "./calendar-time";
 import { KVK_EVENTS, kvkOf, type KvkEvent } from "./insights-kvk";
-import { kvkMapOf, type Ring } from "./kvk-map";
+import { kvkWhen, type KvkWhenResult } from "./kvk-debrief-when";
+import { kvkMudView, type MudLine, type MudReading } from "./kvk-mud";
 import { raidOpponentView, type RaidOpponentView } from "./raid-opponent";
 
-/** The KvK map's month: the debrief is for the KvK it shows. */
+/** The debrief is for a KvK of about the KvK card's month. */
 const SINCE_MS = KVK_EVENTS * 7 * 86_400_000;
 /** Daily updates read: from the day before that KvK to today, at most the month and a day or two. */
 const READS = KVK_EVENTS * 7 + 2;
@@ -38,16 +43,20 @@ const READS = KVK_EVENTS * 7 + 2;
 export interface KvkDebrief {
   /** The KvK's server day. */
   day: string;
-  /** Members who gained kills, in name order, with their gain (never a zero or a fall). */
-  thanks: { uid: number; name: string; gain: number }[];
+  /** Members who gained kills, in name order, with their gain (never a zero or a fall), their might change
+   * from Start to End (null when either might is unknown, D15) and their Fighting in the mud line (null: no
+   * data). */
+  thanks: { uid: number; name: string; gain: number; might: number | null; mud: MudLine | null }[];
   /** Members in both the Start and End reads, and the kills the gainers gained together. */
   counted: number;
   gained: number;
+  /** The kills the `TURNOUT_TOP` biggest gains made up, a part of `gained`; null with fewer than
+   * `TURNOUT_MIN_GAINERS` gainers, as the event page's turnout (the share is near 100 % by arithmetic). */
+  top: number | null;
+  /** When the kills came; null without the event's usable Start and End rows. */
+  when: KvkWhenResult | null;
   /** That KvK's Raid prep ✓ marks by name, in name order; null with no Raid prep that week. */
   rollCall: { shield: string[]; wall: string[] } | null;
-  /** Near, mid and far: members and kills gained only; null without a castle point or with too few. */
-  bands: { band: Ring; members: number; kills: number }[] | null;
-  castle: boolean;
   /** Insights' cost and recovery of that KvK, without its per-member lists; null before a daily update. */
   recovery: KvkEvent | null;
   /** The matchup's Start to End, each side's sums; null with no opponent, before the End, or flag off. */
@@ -57,6 +66,13 @@ export interface KvkDebrief {
    * with none set, with Raid prep's check off, or while either side lacks a usable read.
    */
   raid: { tag: string; server: number; us: MemberChange; them: MemberChange } | null;
+  /** Fighting in the mud per reading of the event (counts only); null when the event is not found. */
+  mud: {
+    from: Date;
+    to: Date;
+    fights: number;
+    readings: MudReading[];
+  } | null;
 }
 
 /** At most this many card renders per workspace per hour: far above officers saving a card or two. */
@@ -83,8 +99,8 @@ const byName = (a: string, b: string) => a.localeCompare(b);
 type Recap = { before: RecapMember[]; after: RecapMember[] } | null | undefined;
 
 /** Post 5's counting (D159): the gainers in name order with their gain, how many counted, the sum. */
-function thanksOf(recap: Recap) {
-  if (!recap) return { thanks: [], counted: 0, gained: 0 };
+export function thanksOf(recap: Recap) {
+  if (!recap) return { thanks: [], counted: 0, gained: 0, top: null };
   const turnout = killsTurnout(recap.before, recap.after);
   const was = new Map(recap.before.map((m) => [m.uid, m.kills ?? 0]));
   const gainers = new Set(turnout.gainerUids);
@@ -92,7 +108,12 @@ function thanksOf(recap: Recap) {
     .filter((m) => gainers.has(m.uid))
     .map((m) => ({ uid: m.uid, name: m.name, gain: (m.kills ?? 0) - (was.get(m.uid) ?? 0) }))
     .sort((a, b) => byName(a.name, b.name));
-  return { thanks, counted: turnout.n, gained: turnout.gained };
+  return {
+    thanks,
+    counted: turnout.n,
+    gained: turnout.gained,
+    top: turnout.gainers >= TURNOUT_MIN_GAINERS ? turnout.top : null,
+  };
 }
 
 /** Public names (D22): the event's Start and End, else the newest daily update's. */
@@ -126,6 +147,12 @@ function raidResultOf(view: RaidOpponentView | null): KvkDebrief["raid"] {
   return o && us && them ? { tag: o.tag, server: o.server, us, them } : null;
 }
 
+/** Fighting in the mud for the KvK's Start and End members (issue 1005). */
+function mudOf(db: Db, access: WorkspaceAccess, eventId: number, recap: Recap) {
+  const uids = new Set([...(recap?.before ?? []), ...(recap?.after ?? [])].map((m) => m.uid));
+  return kvkMudView(db, access.unionId, eventId, [...uids]);
+}
+
 /** That KvK's Raid prep: the week's Raid Shield roll call whose raid is that Saturday, and its marks. */
 async function prepOf(db: Db, access: WorkspaceAccess, day: string, zone: string) {
   const calls = await callsOfWeeks(db, access.workspaceId, [mondayOf(day)]);
@@ -152,31 +179,48 @@ export async function kvkDebriefView(
   { cfg, matchup }: { cfg: ScheduleConfig; matchup: boolean },
 ): Promise<KvkDebrief | null> {
   const zone = cfg.SERVER_TZ;
-  const end = await eventEndPlaces(db, access.unionId, new Date(now.getTime() - SINCE_MS));
-  if (!end) return null;
-  const day = dayIn(zone, end.at.getTime());
+  const at = await newestEndedEvent(db, access.unionId, new Date(now.getTime() - SINCE_MS));
+  if (!at) return null;
+  const day = dayIn(zone, at.getTime());
   if (!isKvkDay(day)) return null;
-  const [castle, recap, events, reads, prep] = await Promise.all([
-    castleOf(db, access.workspaceId),
-    recapKills(db, access.unionId, end.at, new Date(end.at.getTime() + 1)),
-    scheduledEventMight(db, access.unionId, end.at),
+  const [recap, events, reads, prep] = await Promise.all([
+    recapKills(db, access.unionId, at, new Date(at.getTime() + 1)),
+    scheduledEventMight(db, access.unionId, at),
     endOfDayReads(db, access.unionId, READS),
     prepOf(db, access, day, zone),
   ]);
-  const event = events.find((e) => e.at.getTime() === end.at.getTime());
+  const event = events.find((e) => e.at.getTime() === at.getTime());
   const opponent = opponentOf(matchup && event ? await eventMatchup(db, event.id) : null);
   const raid = opponent ? null : raidResultOf(await raidOpponentView(db, access, day, cfg, now));
   const names = namesOf(reads, recap);
-  const bands = kvkMapOf(end, castle).bands;
+  const mud = event ? await mudOf(db, access, event.id, recap) : null;
+  const thanks = thanksOf(recap);
+  const mightOf = (uid: number) => {
+    const [was, now] = [event?.before.get(uid), event?.after.get(uid)];
+    return was == null || now == null ? null : now - was;
+  };
+  const when =
+    event &&
+    kvkWhen(
+      await eventReadings(db, access.unionId, event.id),
+      thanks.thanks,
+      at,
+      new Date(at.getTime() + KVK_EVENT_MIN * 60_000),
+    );
   const recovery = kvkOf(events, reads, zone, new Set(), now).events.find((e) => e.day === day);
   return {
     day,
-    ...thanksOf(recap),
+    ...thanks,
+    thanks: thanks.thanks.map((p) => ({
+      ...p,
+      might: mightOf(p.uid),
+      mud: mud?.members.get(p.uid) ?? null,
+    })),
+    when: when ?? null,
     rollCall: prep && { shield: ticked(prep.shield, names), wall: ticked(prep.wall, names) },
-    bands: bands && bands.map(({ band, members, kills }) => ({ band, members, kills })),
-    castle: castle !== null,
     recovery: recovery ? { ...recovery, people: [], help: [] } : null,
     opponent,
     raid,
+    mud: mud && { from: mud.from, to: mud.to, fights: mud.fights, readings: mud.readings },
   };
 }

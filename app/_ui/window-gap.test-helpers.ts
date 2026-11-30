@@ -195,7 +195,7 @@ export const still = (): Rosters => ({ 1: [11, 12], 2: [21] });
 /** The views' data, read as the pages do; `allianceOf` is alliance 1's page. */
 export function viewsFor(db: () => Db) {
   const progressOf = (id: number, now: string) =>
-    eventProgress(db(), id, { now: utc(now), everyMin: 15 });
+    eventProgress(db(), id, { now: utc(now), everyMin: 15, windowMin: 45 });
 
   async function clockOf(id: number) {
     const [pulse] = await eventPulses(db(), [{ id, done: false }], {

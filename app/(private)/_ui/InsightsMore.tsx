@@ -6,8 +6,6 @@
 // beside a name, and each name opens that member's card (`?m=`, D122). A recovery day opens its numbers in
 // the card's place (D158 rule 7 (b), `?kvk=<day>&kvkDay=<day>`), under a path whose middle step is that KvK
 // with its days unfolded. Squads and Raid Shields are counts only: no lineup, no names.
-import type { ReactNode } from "react";
-
 import { Bar } from "@/app/_ui/charts/Bar";
 import { DrillPath } from "@/app/_ui/charts/DrillPath";
 import type { WorkspaceDictionary } from "@/lib/private/dictionary";
@@ -22,27 +20,10 @@ import type {
 import type { BarRow } from "@/lib/private/insights-words";
 import { fill } from "@/lib/words";
 
+import { Fold } from "./Fold";
 import { Bars, Card, KVK_CARD, Sub, type LevelNav } from "./InsightsBars";
 import { DayPicks } from "./InsightsDays";
 import { withNoData } from "./NoData";
-
-const SUMMARY =
-  "text-button flex min-h-11 cursor-pointer list-none items-center font-semibold text-plum [&::-webkit-details-marker]:hidden";
-
-/** A fold: its summary line, a ▾ that turns when open, and what it hides. */
-export function Fold(props: { summary: ReactNode; className?: string; children: ReactNode }) {
-  return (
-    <details className={`group border-t border-rule ${props.className ?? ""}`}>
-      <summary className={SUMMARY}>
-        <span className="min-w-0">{props.summary}</span>
-        <span aria-hidden="true" className="ml-1 transition-transform group-open:rotate-180">
-          ▾
-        </span>
-      </summary>
-      {props.children}
-    </details>
-  );
-}
 
 /**
  * The share of the loss back on each day after the event, one column a day, the number under the bar, and
