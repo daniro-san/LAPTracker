@@ -90,6 +90,8 @@ export interface SquadInput {
  * avatar_url. `unionId` is the alliance the body names.
  */
 export interface PlayerFacts {
+  /** The copy's age the answer states (`age_seconds`); its time is `copyTimeOf` (issue 971). */
+  ageSeconds: number | null;
   shielding: number | null;
   shieldType: number | null;
   mapUpdatedAt: Date | null;

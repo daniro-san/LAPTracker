@@ -243,8 +243,8 @@ export async function fetchPlayer(
   signal?: AbortSignal,
   options?: CallOptions,
 ): Promise<PlayerSquadsInput> {
-  // D117: no `fresh`: the tracker's cached copy (up to 60 minutes old) is enough for squads, and the
-  // maintainer's game account makes no live read for it.
+  // D117: no `fresh`: the tracker's cached copy is enough for squads, and the maintainer's game account
+  // makes no live read for it. The copy is often about a day old (issue 971): its time is `copyTimeOf`.
   const response = await request(`/players/${uid}`, onAttempt, signal, options);
   const { data, raw } = await readBody(response, playerSchema, "v1.schema");
   return toPlayerSquads(data, raw);

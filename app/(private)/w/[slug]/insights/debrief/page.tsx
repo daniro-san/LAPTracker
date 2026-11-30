@@ -1,7 +1,8 @@
 // /w/[slug]/insights/debrief (issue 872): Insights → KvK → Debrief, the meeting after a KvK on one screen.
 // Officers only, own alliance (D71), under the Insights switch (D126); from data already stored (0 upstream
 // calls). Thanks (each member's might change under their kills, issue 920), When the kills came (issue 924),
-// Roll call, Recovery, Opponent, then the card to download for the leaders' channel.
+// Roll call, Recovery, Opponent, then the card to download for the leaders' channel. Under the lead, where
+// we fought (D174), only once the owner set the side on /admin.
 // People first (D75): names only in the thanks list (members who gained kills) and the roll call's ✓ lists,
 // both in name order with no ranking word. Bars follow D68/D158 (labels and numbers in
 // HTML). Names are ph-no-capture. An Origin of Chaos week has no debrief (#806). Fighting in the mud (issue
@@ -18,7 +19,7 @@ import type { WorkspaceDictionary, WorkspaceLanguage } from "@/lib/private/dicti
 import { percent } from "@/lib/private/insights-format";
 import { kvkWords } from "@/lib/private/insights-more-words";
 import { kvkDebriefView, type KvkDebrief } from "@/lib/private/kvk-debrief";
-import { opponentWords, signed, thanksLine } from "@/lib/private/kvk-debrief-card";
+import { foughtLine, opponentWords, signed, thanksLine } from "@/lib/private/kvk-debrief-card";
 import { kvkWhenWords } from "@/lib/private/kvk-debrief-when";
 import { mudLine } from "@/lib/private/kvk-mud";
 import { serverClock } from "@/lib/private/read-status";
@@ -212,11 +213,13 @@ function Opponent({ d, t, language }: Props) {
 
 function Sections(props: Props) {
   const { d, slug, t, language } = props;
+  const fought = foughtLine(d, { t });
   return (
     <>
       <p className="mt-2 text-body-sm text-ink/80">
         {fill(t["debrief.lead"], { date: calendarDates(language).short(d.day) })}
       </p>
+      {fought && <p className="mt-1 text-body-sm font-semibold">{fought}</p>}
       <Thanks {...props} />
       <When {...props} />
       <Mud {...props} />

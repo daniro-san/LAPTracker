@@ -9,6 +9,8 @@ export const insightsDebriefEn = {
   "debrief.none":
     "No KvK debrief yet. It shows after a KvK’s End reading of the last 4 weeks. Origin of Chaos weeks have none.",
   "debrief.back": "Back to Insights",
+  "debrief.fought.attack": "Attack on server {server}",
+  "debrief.fought.defence": "Defence at home",
   "debrief.thanks.head": "Thanks",
   "debrief.thanks.lead": "Members with kills gained: {n} of {m}. Kills gained together: {kills}.",
   "debrief.thanks.none": "No kills gained are known for this KvK.",
@@ -75,6 +77,8 @@ export const insightsDebriefPt: DebriefWords = {
   "debrief.none":
     "Ainda não há resumo da KvK. Ele aparece depois da leitura do Fim de uma KvK das últimas 4 semanas. Semanas de Origin of Chaos não têm resumo.",
   "debrief.back": "Voltar para Análises",
+  "debrief.fought.attack": "Ataque no servidor {server}",
+  "debrief.fought.defence": "Defesa em casa",
   "debrief.thanks.head": "Obrigado",
   "debrief.thanks.lead": "Membros com kills ganhos: {n} de {m}. Kills ganhos juntos: {kills}.",
   "debrief.thanks.none": "Nenhum kill ganho é conhecido nesta KvK.",
@@ -141,6 +145,8 @@ export const insightsDebriefFr: DebriefWords = {
   "debrief.none":
     "Pas encore de bilan de la KvK. Il s’affiche après le relevé de fin d’une KvK des 4 dernières semaines. Les semaines d’Origin of Chaos n’en ont pas.",
   "debrief.back": "Retour aux Analyses",
+  "debrief.fought.attack": "Attaque sur le serveur {server}",
+  "debrief.fought.defence": "Défense à domicile",
   "debrief.thanks.head": "Merci",
   "debrief.thanks.lead":
     "Membres ayant gagné des Kills : {n} sur {m}. Kills gagnés ensemble : {kills}.",

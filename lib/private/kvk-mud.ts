@@ -4,7 +4,8 @@
 // player reads (D132), each with its own observed_at: no new upstream call. Officers only, behind
 // requireWorkspace, for the workspace's own alliance. x and y are read here and never leave this module: the
 // debrief's view carries counts only; the map's places at one fight reading (`mudPlacesAt`) carry x and y to
-// the desk map only, as its other places (D163 amendment 2026-11-29b). Per reading it also counts the members
+// the desk map only, as its other places (D163 amendment 2026-11-29b), and so do one member's rows through the
+// event (`memberHistory`, issue 972), each with its server and observed_at. Per reading it also counts the members
 // who gained kills in that 15-minute step (D173's known gains, `stepGainers`): outside the mud with a known
 // place, or with no place row there. A fight reading is one where at least one member with data is in the mud; a
 // member's line counts only those. A member who has already left while others are still in the mud counts as
@@ -216,6 +217,24 @@ export async function kvkMudView(
   const all = new Set([...uids, ...[...gainers.values()].flatMap((g) => [...g])]);
   const rows = await historyRows(db, unionId, [...all], w);
   return kvkMudOf(rows, all, w.from, w.to, gainers);
+}
+
+/** Each history row once, oldest first: nightly reads repeat the same rows. */
+export function onceEach(rows: readonly ServerPlaceRow[]): ServerPlaceRow[] {
+  const byKey = new Map(rows.map((r) => [[r.at.getTime(), r.x, r.y, r.sid].join("|"), r]));
+  return [...byKey.values()].sort((a, b) => a.at.getTime() - b.at.getTime());
+}
+
+/** One own member's history rows observed in event `eventId`'s window, each once, oldest first; none when
+ * the event is not found. For the member's places on the desk map (issue 972). */
+export async function memberHistory(
+  db: Db,
+  unionId: number,
+  eventId: number,
+  uid: number,
+): Promise<ServerPlaceRow[]> {
+  const w = await windowOf(db, eventId);
+  return w ? onceEach(await historyRows(db, unionId, [uid], w)) : [];
 }
 
 /** One server's last known places at a fight reading. `home`: the members' own server, from each read. */

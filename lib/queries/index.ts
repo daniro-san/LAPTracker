@@ -103,6 +103,8 @@ export {
   allianceMoversSoFar,
   memberMovers,
   memberMoversSoFar,
+  memberKills,
+  withMemberKills,
   type AllianceMover,
   type AllianceMoverLists,
   type MemberMover,

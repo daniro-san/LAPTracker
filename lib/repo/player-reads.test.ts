@@ -6,11 +6,20 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { Db } from "../db";
 import { openTestDb, truncateAll } from "../db.test-helpers";
 import { appErrorDetail } from "../report-error";
+import { serverDay } from "../schedule";
 import { playerHistory, playerReads } from "../schema-squads";
 import type { HistoryInput } from "../sources/types";
 import { playerAnswer } from "../squads.test-helpers";
 import { seedRoster } from "../workspace-data.test-helpers";
-import { clearOldPlayerRaw, gameLanguages, storePlayerRead, trailNames } from "./player-reads";
+import {
+  clearOldPlayerRaw,
+  gameLanguageReads,
+  gameLanguages,
+  lastSeenTimes,
+  playerTrail,
+  storePlayerRead,
+  trailNames,
+} from "./player-reads";
 import { workspaceDumps } from "./workspace-data";
 
 const NOW = new Date("2026-11-20T02:00:00Z");
@@ -49,6 +58,54 @@ describe("player reads (D132)", () => {
     ]);
     expect(await gameLanguages(db, 900001, [7, 8], at(14))).toEqual(new Map([[7, "fr"]]));
     expect(await gameLanguages(db, 900001, [], at(14))).toEqual(new Map());
+  });
+
+  it("dates a read's facts by its copy's time, across midnight server time, and leaves an unknown one out (issue 971)", async () => {
+    // Read at 00:10 ST (UTC−2) on the 20th; the copy is 40 minutes old: from 23:30 ST on the 19th.
+    const readAt = new Date("2026-11-20T02:10:00Z");
+    const facts = (ageSeconds: number | null) => ({
+      ...playerAnswer(7).facts,
+      ageSeconds,
+      power: 900,
+    });
+    await storePlayerRead(db, 900001, playerAnswer(7, [], null, { facts: facts(2_400) }), readAt);
+    // A read whose answer states no age: its time is unknown, never our read's.
+    await storePlayerRead(db, 900001, playerAnswer(7, [], null, { facts: facts(null) }), NOW);
+    const copyAt = new Date("2026-11-20T01:30:00Z");
+    const rows = await db.select({ dataAt: playerReads.dataAt }).from(playerReads);
+    expect(rows.map((r) => r.dataAt)).toEqual([copyAt, null]);
+    const zone = { SERVER_TZ: "Etc/GMT+2" };
+    expect([serverDay(readAt, zone), serverDay(copyAt, zone)]).toEqual([
+      "2026-11-20",
+      "2026-11-19",
+    ]);
+    // The recruit check's trail: the copy's time only.
+    expect((await playerTrail(db, 900001, 7)).map((p) => [p.at, p.power])).toEqual([[copyAt, 900]]);
+  });
+
+  it("takes the game language of the newest data, not of the newest read (issue 971)", async () => {
+    const at = (hours: number) => new Date(NOW.getTime() - hours * 3_600_000);
+    await db.insert(playerReads).values([
+      { unionId: 900001, uid: 7, readAt: at(3), dataAt: at(3), language: "fr" },
+      // A later read returns a day-old copy.
+      { unionId: 900001, uid: 7, readAt: at(1), dataAt: at(25), language: "pt" },
+      // A read whose data time is unknown comes after both.
+      { unionId: 900001, uid: 7, readAt: at(0), dataAt: null, language: "en" },
+    ]);
+    const read = (await gameLanguageReads(db, 900001, [7], at(48))).get(7);
+    expect(read).toEqual({ language: "fr", readAt: at(3) });
+  });
+
+  it("gives only last-seen times inside the window, not every time a read in it holds (issue 971)", async () => {
+    const since = new Date(NOW.getTime() - DAY);
+    await db.insert(playerReads).values([
+      { unionId: 900001, uid: 7, readAt: NOW, lastSeenAt: new Date(NOW.getTime() - 2 * 3_600_000) },
+      // A read inside the window whose copy saw the player before it.
+      { unionId: 900001, uid: 8, readAt: NOW, lastSeenAt: new Date(since.getTime() - 3_600_000) },
+    ]);
+    expect(await lastSeenTimes(db, 900001, since)).toEqual([
+      { uid: 7, at: new Date(NOW.getTime() - 2 * 3_600_000) },
+    ]);
   });
 
   it("adds each history row once per alliance and member, however the reads overlap", async () => {

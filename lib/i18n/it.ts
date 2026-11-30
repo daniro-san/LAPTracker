@@ -67,6 +67,9 @@ export const itIT = {
     names: "Nomi",
     alliances: "Alleanze",
     movers: "Variazioni maggiori di questo evento",
+    killsBothLists:
+      "Le posizioni includono solo i membri di questa alleanza in entrambe le letture.",
+    killsSwitched: "cambio alleanza",
     progressMight: "Tu: {change} da {date}.",
     progressMightToDaily: "Tu: {change} da {date}, fino all’ultimo aggiornamento giornaliero.",
     progressMedian: "Membro tipico di {tag}: {percent}.",

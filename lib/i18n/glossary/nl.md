@@ -343,6 +343,8 @@ Words already used in `lib/i18n/nl.ts`. Reuse them so the pages stay consistent;
 | Pre-KvK (from Start)                  | Pre-KvK (vanaf Begin)                       | `killsRange.preKvk` — a KvK's whole event, Start to End, the fights before the KvK opens included                                 |
 | Joins & leaves                        | Erbij & weg                                 | `alliancePage.movesTab`, `alliancePage.joinedFilter`, `alliancePage.leftFilter` — members in or out by day                        |
 | fight reading                         | strijdmetingen                              | `kvkMud.lead`, `kvkMud.row`, `kvkMud.rowUnknown` — a KvK reading with at least one member in the mud; "in the mud" stays English  |
+| changed alliance                      | alliantie gewisseld                         | `ledger.killsSwitched` — a mark after a member's name in a Kills list when the two readings list them in different alliances      |
+| places (a ranked list's positions)    | Plaatsen                                    | `ledger.killsBothLists` — the positions in a Kills list; not the same as Rang                                                     |
 
 - Might, Kills, Members and Level: the word in "Game terms (from the game)" below, also inside labels (`± Might`); English where that section has none. Never coin one (D52).
 - Counts read `Label: {n}` so no plural forms are needed.

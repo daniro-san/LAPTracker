@@ -6,8 +6,11 @@ import { and, desc, eq, inArray, isNull, lt, not, sql } from "drizzle-orm";
 
 import { carriedShares, ratioSpread, type CarriedInput, type CarriedShare } from "../compute";
 import type { Db } from "../db";
+import type { KillsResult } from "../kills";
+import { D173_FIGURES_ON } from "../kills-switch";
 import { allianceSnapshots, events, snapshots } from "../schema";
 import { severalWindows, type getEventDetail } from "./events";
+import { killsTotals } from "./kills";
 import type { TurnoutLists } from "./turnout";
 import { chainEvent, phaseColumn, storedPhase } from "./visibility";
 
@@ -112,9 +115,28 @@ function inputsOf(
     }));
 }
 
+/** D173 (`D173_FIGURES_ON`): per event and alliance (`eventId:unionId`), its known kills gained from Start to the
+ * End (`killsTotals`, the same rule as `eventKills`); none for an event whose `end` is not its End, or whose
+ * alliances' times don't allow comparing them (`server.gain` null). Three selects per event. */
+async function endGains(db: Db, eventIds: readonly number[]): Promise<Map<string, number>> {
+  const totals = await Promise.all(
+    eventIds.map((id) => killsTotals(db, id, [{ from: "start", to: "end" }])),
+  );
+  return new Map(
+    totals.flatMap((t, i) => {
+      const range = t?.[0];
+      if (!range || range.to !== "end" || range.server.gain === null) return [];
+      return range.alliances.flatMap((a) =>
+        a.gain === null ? [] : [[`${eventIds[i]}:${a.unionId}`, a.gain] as const],
+      );
+    }),
+  );
+}
+
 /** The ratio of each alliance in each of the earlier events: unionId to its ratios. An event with several
- * windows has none (D83, amendment of 2026-11-29) and takes none of the places read. */
-async function earlierRatios(db: Db, before: Date): Promise<Map<number, number[]>> {
+ * windows has none (D83, amendment of 2026-11-29) and takes none of the places read. The kills gained are
+ * D173's (`endGains`) while `D173_FIGURES_ON` is on. */
+export async function earlierRatios(db: Db, before: Date): Promise<Map<number, number[]>> {
   const earlier = await db
     .select({ id: events.id })
     .from(events)
@@ -123,7 +145,7 @@ async function earlierRatios(db: Db, before: Date): Promise<Map<number, number[]
     .limit(HISTORY_EVENTS);
   if (earlier.length === 0) return new Map();
   const ids = earlier.map((e) => e.id);
-  const gains = await stayedGains(db, ids);
+  const gains = await (D173_FIGURES_ON ? endGains : stayedGains)(db, ids);
   const rows = await db
     .select({
       eventId: snapshots.eventId,
@@ -157,38 +179,28 @@ async function earlierRatios(db: Db, before: Date): Promise<Map<number, number[]
   return ratios;
 }
 
-/**
- * The section's figures for an event; null until it has both a Start and an End, when it has several windows
- * (D83, amendment of 2026-11-29: its members' gains and the might at Start are of different people), and when
- * no alliance with a usable Start and End gained kills. An alliance whose Start or End row is stale or failed has no figure
- * (INVARIANT freshness.no-stale-delta) and is not in the totals. `turnout` is the event's #271 lists, or
- * their read still on its way: the earlier events are read meanwhile, since they do not depend on it.
- */
-export async function whoCarried(
-  db: Db,
-  detail: Detail,
-  turnout: TurnoutLists | null | PromiseLike<TurnoutLists | null>,
-): Promise<Carried | null> {
-  const before = detail.snapshots.find((s) => s.phase === "before");
-  const after = detail.snapshots.find((s) => s.phase === "after");
-  if (detail.several || !before || !after) return null;
-  const gains = await stayedGains(db, [detail.id]);
-  const inputs = inputsOf(before.alliances, after.alliances, (u) => gains.get(`${detail.id}:${u}`));
+/** The rows and totals of one event's shares: `earlier`'s ratios with this event's for each range, the turnout
+ * from `lists`. Null when no alliance can be counted. */
+function carriedOf(
+  inputs: CarriedInput[],
+  after: readonly Side[],
+  earlier: ReadonlyMap<number, number[]>,
+  lists: TurnoutLists | null,
+): Carried | null {
   const shares = carriedShares(inputs);
   if (shares.length === 0) return null;
-  const [earlier, lists] = await Promise.all([earlierRatios(db, detail.eventAtUtc), turnout]);
-  const names = new Map(after.alliances.map((a) => [a.unionId, a]));
+  const names = new Map(after.map((a) => [a.unionId, a]));
   const turnoutOf = new Map(lists?.withKills.map((t) => [t.unionId, t]));
   const rows = shares.map((s: CarriedShare): CarriedRow => {
-    const a = names.get(s.key) as Side;
+    const a = names.get(s.key);
     const own = [...(earlier.get(s.key) ?? []), ...(s.ratio === null ? [] : [s.ratio])];
     const spread = ratioSpread(own);
     const t = turnoutOf.get(s.key);
     return {
       unionId: s.key,
-      tag: a.tag,
-      name: a.name,
-      badgeId: a.badgeId,
+      tag: a?.tag ?? null,
+      name: a?.name ?? null,
+      badgeId: a?.badgeId ?? null,
       mightShare: s.mightShare,
       killShare: s.killShare,
       spread,
@@ -209,4 +221,48 @@ export async function whoCarried(
       might: sum((i) => i.might ?? 0),
     },
   };
+}
+
+/**
+ * The section's figures for an event; null until it has both a Start and an End, when it has several windows
+ * (D83, amendment of 2026-11-29: its members' gains and the might at Start are of different people), and when
+ * no alliance with a usable Start and End gained kills. An alliance whose Start or End row is stale or failed has no figure
+ * (INVARIANT freshness.no-stale-delta) and is not in the totals. `turnout` is the event's #271 lists, or
+ * their read still on its way: the earlier events are read meanwhile, since they do not depend on it.
+ */
+export async function whoCarried(
+  db: Db,
+  detail: Detail,
+  turnout: TurnoutLists | null | PromiseLike<TurnoutLists | null>,
+): Promise<Carried | null> {
+  const before = detail.snapshots.find((s) => s.phase === "before");
+  const after = detail.snapshots.find((s) => s.phase === "after");
+  if (detail.several || !before || !after) return null;
+  const gains = await stayedGains(db, [detail.id]);
+  const inputs = inputsOf(before.alliances, after.alliances, (u) => gains.get(`${detail.id}:${u}`));
+  if (carriedShares(inputs).length === 0) return null;
+  const [earlier, lists] = await Promise.all([earlierRatios(db, detail.eventAtUtc), turnout]);
+  return carriedOf(inputs, after.alliances, earlier, lists);
+}
+
+/**
+ * D173 (`D173_FIGURES_ON`): the same section from one `eventKills` result from Start to the End, the one the
+ * page's War turnout (`gainsTurnout`) takes too, so their "with kills" figures agree. Each alliance's gain is its
+ * known kills gained; one with none has no share. Null as `whoCarried`, and also when `end` is not the End, or
+ * the alliances' times don't allow adding their gains (`server.gain` null: D173 point 3). `earlier`:
+ * `earlierRatios`.
+ */
+export function gainsCarried(
+  detail: Detail,
+  result: KillsResult | null,
+  earlier: ReadonlyMap<number, number[]>,
+  turnout: TurnoutLists | null,
+): Carried | null {
+  const before = detail.snapshots.find((s) => s.phase === "before");
+  const after = detail.snapshots.find((s) => s.phase === "after");
+  if (detail.several || !before || !after) return null;
+  if (!result || result.to !== "end" || result.server.gain === null) return null;
+  const gained = new Map(result.alliances.map((a) => [a.unionId, a.gain]));
+  const inputs = inputsOf(before.alliances, after.alliances, (u) => gained.get(u) ?? undefined);
+  return carriedOf(inputs, after.alliances, earlier, turnout);
 }

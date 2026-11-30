@@ -24,9 +24,10 @@ export interface PrepTrackerView {
   on: boolean;
   /**
    * The checkpoints that happened: "Night check: shield seen" with "map from 22:33 ST", then "Morning
-   * check: no shield seen" with its own scan. The time is the member's map scan, never the check's.
+   * check: no shield seen" with its own scan. The time is the member's map scan, never the check's: with
+   * no map time, "map time unknown" and no age (issue 971).
    */
-  checks: { text: string; scan: string; age: string; on: boolean }[];
+  checks: { text: string; scan: string; age: string | null; on: boolean }[];
 }
 
 export interface PrepRowView {
@@ -103,8 +104,11 @@ function trackerView(h: TrackerHint, said: Said, reset: number): PrepTrackerView
         state: t[c.on ? "roll.prep.on" : "roll.prep.notSeen"],
       }),
       // The day too: a Thursday map must never read like Friday's (issue 726).
-      scan: fill(t["roll.prep.map"], { day: weekday(new Date(c.at)), time: clock(c.at) }),
-      age: ageOf(c.at, reset, t),
+      scan:
+        c.at === null
+          ? t["roll.prep.map.unknown"]
+          : fill(t["roll.prep.map"], { day: weekday(new Date(c.at)), time: clock(c.at) }),
+      age: c.at === null ? null : ageOf(c.at, reset, t),
       on: c.on,
     })),
   };

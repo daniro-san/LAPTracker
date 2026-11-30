@@ -6,6 +6,7 @@
 import { and, desc, eq, gte, ilike, inArray, isNotNull, lt } from "drizzle-orm";
 
 import type { Db } from "../db";
+import { copyTimeOf, newestDataFirst } from "../player-read-time";
 import { playerHistory, playerReads } from "../schema-squads";
 import type { PlayerSquadsInput } from "../sources/types";
 import { codeOnly } from "./write-failed";
@@ -36,6 +37,7 @@ async function insertPlayerRead(
     unionId,
     uid,
     readAt,
+    dataAt: copyTimeOf(readAt, f.ageSeconds),
     rawJson: read.raw,
     shielding: f.shielding,
     shieldType: f.shieldType,
@@ -85,8 +87,9 @@ export async function clearOldPlayerRaw(db: Db, now: Date): Promise<number> {
 }
 
 /**
- * Each of `uids`' game language and the time of the read it came from: the newest read of `unionId`'s own
- * workspace since `since` that has one (D132), by uid: one row per member (`DISTINCT ON`), on the members
+ * Each of `uids`' game language and the time of the read it came from: the read of `unionId`'s own
+ * workspace since `since` with the newest data that has one (D132, issue 971: a later read can hold an older
+ * copy; a read whose data time is unknown comes after those with one), by uid: one row per member (`DISTINCT ON`), on the members
  * asked for and a bounded window only, never the whole history (#521). Only that alliance's rows: a player
  * read by another workspace is not seen here (D71).
  */
@@ -109,12 +112,13 @@ export async function gameLanguageReads(
         isNotNull(p.language),
       ),
     )
-    .orderBy(p.uid, desc(p.readAt));
+    .orderBy(p.uid, newestDataFirst(p.dataAt), desc(p.readAt));
   return new Map(rows.map((r) => [r.uid, { language: r.language as string, readAt: r.readAt }]));
 }
 
 /**
- * The distinct `last_seen_at` times of `unionId`'s own reads since `since` (a bounded window, issue 873),
+ * The distinct `last_seen_at` times since `since` of `unionId`'s own reads (a bounded window, issue 873):
+ * the time itself is in the window, not only the read (issue 971: a read can hold a day-old copy),
  * for `uid` only or for every member: one row per member and time, so a time seen in many reads counts once.
  * Own alliance's rows only (D132); desk only (D163), never a public read model.
  */
@@ -132,7 +136,7 @@ export async function lastSeenTimes(
       and(
         eq(p.unionId, unionId),
         gte(p.readAt, since),
-        isNotNull(p.lastSeenAt),
+        gte(p.lastSeenAt, since),
         uid === undefined ? undefined : eq(p.uid, uid),
       ),
     );
@@ -162,7 +166,9 @@ export interface TrailPoint {
 
 /**
  * Every history row and read `unionId`'s workspace keeps of `uid` (issue 833): the alliance, tag, name, might
- * and kills at each time. Only that alliance's rows (D132); never raw_json or a private field.
+ * and kills at each time: a history row's `observed_at`, a read's copy time (issue 971), never its `read_at`.
+ * A read whose copy time is unknown is left out: it cannot be placed in time. Only that alliance's rows
+ * (D132); never raw_json or a private field.
  */
 export async function playerTrail(db: Db, unionId: number, uid: number): Promise<TrailPoint[]> {
   const h = playerHistory;
@@ -180,11 +186,14 @@ export async function playerTrail(db: Db, unionId: number, uid: number): Promise
       .from(h)
       .where(and(eq(h.unionId, unionId), eq(h.uid, uid))),
     db
-      .select({ at: p.readAt, unionId: p.playerUnionId, power: p.power, kills: p.kills })
+      .select({ at: p.dataAt, unionId: p.playerUnionId, power: p.power, kills: p.kills })
       .from(p)
-      .where(and(eq(p.unionId, unionId), eq(p.uid, uid))),
+      .where(and(eq(p.unionId, unionId), eq(p.uid, uid), isNotNull(p.dataAt))),
   ]);
-  return [...history, ...reads.map((r) => ({ ...r, tag: null, name: null }))];
+  return [
+    ...history,
+    ...reads.flatMap((r) => (r.at ? [{ ...r, at: r.at, tag: null, name: null }] : [])),
+  ];
 }
 
 /** The name search reads history rows this recent only (D149: a growing table is read by a window). */

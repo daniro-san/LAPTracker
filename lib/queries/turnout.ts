@@ -6,9 +6,11 @@ import { and, desc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 
 import { killsTurnout, knownKills, TURNOUT_MIN_GAINERS, type KillsTurnout } from "../compute";
 import type { Db } from "../db";
+import type { KillsResult } from "../kills";
 import { listEventWindows } from "../repo/events";
 import { allianceSnapshots, memberSnapshots, snapshots } from "../schema";
 import { numbers } from "./history-readings";
+import { eventKills } from "./kills";
 import { betweenIds } from "./kills-range";
 import { betweenWindows } from "./visibility";
 import { betweenMembers, memberGap, type BetweenMembers } from "./windows";
@@ -88,6 +90,49 @@ function turnoutLists(
     withKills: [...all].sort(byFigure((t) => t.gainers / t.n)),
     topShare: [...share.filter(ranked), ...share.filter((t) => !ranked(t))],
   };
+}
+
+/**
+ * D173 (`D173_FIGURES_ON`): the two lists from one `eventKills` result, so they agree with every other kills
+ * figure of the same readings. Per alliance read at both readings: the members with a known gain (`counted`),
+ * those whose gain is above 0, the gain and the top 5's part of it; an unknown gain never counts against anyone
+ * (D173 point 9). Null with no result, and when the alliances' times don't allow comparing them (`server.gain`
+ * null: D173 point 3). `badges`: each alliance's emblem, from the page's rows.
+ */
+export function gainsTurnout(
+  result: KillsResult | null,
+  soFar: boolean,
+  badges: ReadonlyMap<number, number | null> = new Map(),
+): TurnoutLists | null {
+  if (!result || result.server.gain === null) return null;
+  const all = result.alliances.flatMap((a): AllianceTurnout[] =>
+    a.fromAt === null || a.toAt === null || a.counted === 0
+      ? []
+      : [
+          {
+            unionId: a.unionId,
+            tag: a.tag,
+            name: a.name,
+            badgeId: badges.get(a.unionId) ?? null,
+            n: a.counted,
+            gainers: a.gainers,
+            gained: a.gain ?? 0,
+            top: a.top5,
+          },
+        ],
+  );
+  return turnoutLists(all, soFar, false);
+}
+
+/** D173: the End's lists, from Start to the End itself; null when `end` is not the End (it has no usable row, or
+ * the event has several windows: D173 point 6). */
+export async function endGainsTurnout(
+  db: Db,
+  eventId: number,
+  badges?: ReadonlyMap<number, number | null>,
+): Promise<TurnoutLists | null> {
+  const result = await eventKills(db, eventId, "start", "end");
+  return gainsTurnout(result?.to === "end" ? result : null, false, badges);
 }
 
 /**

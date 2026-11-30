@@ -127,7 +127,12 @@ export const insightsMapEn = {
   "insights.map.sheet.sincePrev": "Since the previous reading",
   "insights.map.timeline.head": "Through the KvK",
   "insights.map.timeline.reading": "Reading",
-  "insights.map.timeline.place": "Last known place",
+  "insights.map.places.head": "Last known places",
+  "insights.map.places.note":
+    "Each is the last place the tracker returned. An alliance reading’s time is the tracker’s last update for the alliance, not the time of the place, and it names no server. A player history time is when the tracker saw the place. Places can repeat. They do not show where a kill happened or whether the member fought.",
+  "insights.map.places.alliance": "Alliance reading, {reading} ST",
+  "insights.map.places.history": "Player history, seen by the tracker at {time} ST",
+  "insights.map.places.notSeen": "Not seen",
   "insights.map.timeline.kills": "Kills",
   "insights.map.timeline.might": "Might",
   "insights.map.timeline.note":
@@ -264,7 +269,12 @@ export const insightsMapPt: MapWords = {
   "insights.map.sheet.sincePrev": "Desde a leitura anterior",
   "insights.map.timeline.head": "Ao longo da KvK",
   "insights.map.timeline.reading": "Leitura",
-  "insights.map.timeline.place": "Último lugar conhecido",
+  "insights.map.places.head": "Últimos lugares conhecidos",
+  "insights.map.places.note":
+    "Cada um é o último lugar que o rastreador retornou. A hora de uma leitura da aliança é a última atualização do rastreador para a aliança, não a hora do lugar, e ela não diz o servidor. A hora do histórico do jogador é quando o rastreador viu o lugar. Os lugares podem se repetir. Eles não mostram onde um abate aconteceu nem se o membro lutou.",
+  "insights.map.places.alliance": "Leitura da aliança, {reading} ST",
+  "insights.map.places.history": "Histórico do jogador, visto pelo rastreador às {time} ST",
+  "insights.map.places.notSeen": "Não visto",
   "insights.map.timeline.kills": "Abates",
   "insights.map.timeline.might": "Might",
   "insights.map.timeline.note":
@@ -402,7 +412,12 @@ export const insightsMapFr: MapWords = {
   "insights.map.sheet.sincePrev": "Depuis le relevé précédent",
   "insights.map.timeline.head": "Au fil de la KvK",
   "insights.map.timeline.reading": "Relevé",
-  "insights.map.timeline.place": "Dernier lieu connu",
+  "insights.map.places.head": "Derniers lieux connus",
+  "insights.map.places.note":
+    "Chacun est le dernier lieu renvoyé par le tracker. L’heure d’un relevé de l’alliance est la dernière mise à jour du tracker pour l’alliance, pas l’heure du lieu, et il ne nomme aucun serveur. L’heure de l’historique du joueur est celle où le tracker a vu le lieu. Les lieux peuvent se répéter. Ils ne montrent pas où une élimination a eu lieu ni si le membre a combattu.",
+  "insights.map.places.alliance": "Relevé de l’alliance, {reading} ST",
+  "insights.map.places.history": "Historique du joueur, vu par le tracker à {time} ST",
+  "insights.map.places.notSeen": "Non vu",
   "insights.map.timeline.kills": "Élim.",
   "insights.map.timeline.might": "Might",
   "insights.map.timeline.note":

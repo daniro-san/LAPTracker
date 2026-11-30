@@ -26,6 +26,8 @@ import {
   type Colors,
 } from "./event-image-parts";
 import { turnoutBlock } from "./event-image-turnout";
+import type { KillsResult } from "./kills";
+import { trackerTimes } from "./kills-shown";
 import { topGains, usable, type PublicAlliance } from "./notify";
 import type { TurnoutLists } from "./queries";
 import type { Phase } from "./repo";
@@ -58,6 +60,8 @@ export interface EventImageInput {
   several?: boolean | undefined;
   /** The KvK opponent's Start to End (D152); null or left out draws no block. */
   kvk?: KvkLine | null;
+  /** D173's kills gained from Start to End (`D173_FIGURES_ON`); undefined keeps today's kills gains. */
+  gains?: KillsResult | null | undefined;
 }
 
 // Layout in CSS px at 1×; every box has a fixed height, so the picture's height is their sum.
@@ -126,7 +130,17 @@ interface Cell {
 }
 
 /** One row: the rank, the tag in bold, the name cut to fit, then the numbers right-aligned. */
-function Row({ c, rank, a, cells }: { c: Colors; rank: number; a: PublicAlliance; cells: Cell[] }) {
+function Row({
+  c,
+  rank,
+  a,
+  cells,
+}: {
+  c: Colors;
+  rank: number | string;
+  a: PublicAlliance;
+  cells: Cell[];
+}) {
   const { tag, name } = label(a);
   return (
     <div
@@ -194,6 +208,13 @@ function afterCells(c: Colors, a: ImageAlliance, b: PublicAlliance | undefined):
   ];
 }
 
+/** The kills heading: with D173's gains, the End's tracker times the gains run to (`13:58–14:01`). */
+export function killsHeading(e: Pick<EventImageInput, "gains" | "clock">): string {
+  const t = copy.discord.image;
+  const times = e.gains ? trackerTimes(e.gains.toAt, e.clock.time) : null;
+  return times ? fill(t.killsUpAt, { times }) : t.killsUp;
+}
+
 /** The sections under the header and the height they take. */
 function body(e: EventImageInput, c: Colors) {
   const t = copy.discord.image;
@@ -220,9 +241,10 @@ function body(e: EventImageInput, c: Colors) {
       ["power", MightMark({}), t.mightUp],
       ["kills", KillsMark({}), t.killsUp],
     ] as const) {
-      const gains = topGains(e.alliances, e.before, metric);
+      const gains = topGains(e.alliances, e.before, metric, e.gains);
       if (gains.length === 0) continue;
-      parts.push(<Section key={metric} c={c} icon={icon} color={c.yarn} text={text} />);
+      const heading = metric === "kills" ? killsHeading(e) : text;
+      parts.push(<Section key={metric} c={c} icon={icon} color={c.yarn} text={heading} />);
       if (e.several && metric === "kills") {
         parts.push(<KnownKills key="known" c={c} />);
         height += KNOWN;
@@ -230,7 +252,13 @@ function body(e: EventImageInput, c: Colors) {
       for (const g of gains) {
         const cells = [{ text: signedCompact(g.delta), width: 80, bold: true, color: c.yarn }];
         parts.push(
-          <Row key={`${metric}${g.row.a.unionId}`} c={c} rank={g.rank} a={g.row.a} cells={cells} />,
+          <Row
+            key={`${metric}${g.row.a.unionId}`}
+            c={c}
+            rank={g.place ?? g.rank}
+            a={g.row.a}
+            cells={cells}
+          />,
         );
       }
       height += SECTION + gains.length * ROW;

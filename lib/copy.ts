@@ -105,6 +105,12 @@ export const en = {
     alliances: "Alliances",
     /** The event's biggest gains and losses (#70). */
     movers: "Biggest changes in this event",
+    /** Under a member Kills list of one alliance when its readings can't be compared across alliances (D173):
+     * who its places are among. */
+    killsBothLists: "Places include only members in this alliance at both readings.",
+    /** After a member's name in a Kills list when the two readings list them in different alliances (D173):
+     * their own gain, which no alliance total counts. */
+    killsSwitched: "changed alliance",
     /** The player page's section of every reading (#270): daily reads and events' Start and End. */
     /** Its summary line, the player's might change in percent: `You: +4.1% since Nov 9.` */
     progressMight: "You: {change} since {date}.",

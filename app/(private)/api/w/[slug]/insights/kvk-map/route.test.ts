@@ -1,6 +1,7 @@
 // /api/w/[slug]/insights/kvk-map (D163 amendment 2026-11-28f): the Insights switch, the POST's same-origin
 // and input checks, its limits, the answers' no-store header, what each part holds, and that an open map,
-// its picker and its timeline always come from the same reading and data. The sessions are in
+// its picker and its timeline always come from the same reading and data, and that a member's history places
+// reach the timeline only (issue 972), never logs, Discord, the card or the export. The sessions are in
 // member-session.test.ts (D105). Invented names and places only.
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -24,6 +25,8 @@ import {
 import { createSession, SESSION_COOKIE } from "@/lib/private/session";
 import { allianceSnapshots, authAttempts, snapshots, workspaceUsers } from "@/lib/schema";
 import { workspaceFeatures } from "@/lib/schema-features";
+import { playerReads } from "@/lib/schema-squads";
+import { unzip } from "@/lib/zip.test-helpers";
 
 const holder = vi.hoisted(() => ({ ctx: null as AppContext | null }));
 vi.mock("@/lib/app-context", async (original) => ({
@@ -32,6 +35,7 @@ vi.mock("@/lib/app-context", async (original) => ({
 }));
 
 const route = await import("./route");
+const dataExport = await import("@/app/(private)/api/w/[slug]/data-export/route");
 
 const ORIGIN = "https://laptracker.test";
 const params = { params: Promise.resolve({ slug: "alpha" }) };
@@ -89,6 +93,55 @@ describe("/api/w/[slug]/insights/kvk-map", () => {
     expect(timeline).not.toContain("402");
     expect(list).not.toMatch(/Invented|50[12]/);
     expect(card).toContain("Invented 2");
+  });
+
+  it("puts a member's history places, server and time in the timeline only: never in logs, Discord, the card, the list or the export", async () => {
+    const { ctx, posts } = testContext(db);
+    holder.ctx = ctx;
+    await db.insert(playerReads).values({
+      unionId: OURS,
+      uid: 1,
+      readAt: at("21:30"),
+      rawJson: {
+        uid: 1,
+        history: [
+          {
+            observed_at: at("12:05").getTime() / 1000,
+            union_id: OURS,
+            x: 613,
+            y: 619,
+            sid: 331,
+          },
+        ],
+      },
+    });
+    const said: unknown[] = [];
+    const spies = (["log", "info", "warn", "error", "debug"] as const).map((level) =>
+      vi.spyOn(console, level).mockImplementation((...args) => void said.push(args)),
+    );
+    try {
+      const timeline = await (await post({ event, uid: 1, version })).text();
+      // Positive control: the timeline has the place, its server and the tracker's time.
+      expect(timeline).toContain("X 613, Y 619");
+      expect(timeline).toContain("Server 331");
+      expect(timeline).toContain("seen by the tracker at");
+      const card = await (await get(`part=card&mapEvent=${event}`)).text();
+      const list = await (await get(`part=list&mapEvent=${event}`)).text();
+      const zip = await dataExport.POST(
+        new Request(`${ORIGIN}/api/w/alpha/data-export`, {
+          method: "POST",
+          headers: { origin: ORIGIN, "content-type": "application/json", cookie },
+          body: JSON.stringify({ requestId: crypto.randomUUID() }),
+        }),
+        params,
+      );
+      expect(zip.status).toBe(200);
+      const files = [...unzip(new Uint8Array(await zip.arrayBuffer())).values()].join("\n");
+      for (const text of [card, list, files, JSON.stringify(said), JSON.stringify(posts)])
+        expect(text).not.toMatch(/613|619|\b331\b/);
+    } finally {
+      for (const spy of spies) spy.mockRestore();
+    }
   });
 
   it("is off when Insights is off", async () => {

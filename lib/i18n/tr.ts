@@ -68,6 +68,8 @@ export const tr = {
     names: "İsimler",
     alliances: "İttifaklar",
     movers: "Bu etkinlikteki en büyük değişimler",
+    killsBothLists: "Sıralar yalnızca iki okumada da bu ittifakta olan Members’ı kapsar.",
+    killsSwitched: "ittifak değiştirdi",
     progressMight: "Sen: {date} sonrası {change}.",
     progressMightToDaily: "Sen: {date} sonrası {change}, son günlük okumaya kadar.",
     progressMedian: "{tag} tipik üyesi: {percent}.",

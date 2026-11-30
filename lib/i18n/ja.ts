@@ -67,6 +67,8 @@ export const ja = {
     names: "名前",
     alliances: "同盟",
     movers: "このイベントの最も大きな変化",
+    killsBothLists: "順位には、両方の読み取りでこの同盟にいたメンバーだけを含みます。",
+    killsSwitched: "同盟移動",
     progressMight: "あなた：{date} から {change}。",
     progressMightToDaily: "あなた：{date} から {change}、直近の毎日の更新まで。",
     progressMedian: "{tag} の典型的なメンバー：{percent}。",

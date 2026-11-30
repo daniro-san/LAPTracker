@@ -12,6 +12,8 @@ import {
   type RankMoverInput,
 } from "../compute";
 import type { Db } from "../db";
+import { ownMembers, topOf, type KillsResult, type OwnList, type Place } from "../kills";
+import { topAllianceGains } from "../kills-shown";
 import type { Standing } from "../live";
 import { allianceSnapshots, memberSnapshots } from "../schema";
 import type { Ranks } from "./ranks";
@@ -79,14 +81,37 @@ export interface AllianceMoverLists extends MoverLists<AllianceMover> {
   rankDown: { row: AllianceMover; move: number }[];
 }
 
+/** D173 (`D173_FIGURES_ON`): the Kills list is the alliances' known kills gained, by place; `gains` undefined
+ * keeps today's. An alliance with a place but no row of its own takes the result's label. */
+const killsListOf = (rows: readonly AllianceMover[], gains: KillsResult | null | undefined) =>
+  gains === undefined
+    ? {}
+    : {
+        killsGains: topAllianceGains(
+          gains,
+          ALLIANCE_MOVERS,
+          ({ unionId, tag, name }): AllianceMover =>
+            rows.find((r) => r.unionId === unionId) ?? {
+              unionId,
+              tag,
+              name,
+              badgeId: null,
+              before: null,
+              after: null,
+              ledger: { before: null, after: null },
+            },
+        ),
+      };
+
 /**
  * Alliance movers from the event detail's two snapshot rows and the event's ledger ranks
- * (`eventRanks`); an alliance seen on one side only is out.
+ * (`eventRanks`); an alliance seen on one side only is out. `gains`: `killsListOf`.
  */
 export function allianceMovers(
   before: readonly AllianceSide[],
   after: readonly AllianceSide[],
   ranks: Map<number, Partial<Record<"before" | "after", Ranks>>>,
+  gains?: KillsResult | null,
 ): AllianceMoverLists {
   const was = new Map(before.map((a) => [a.unionId, a]));
   const rows = after.map((a) => {
@@ -103,6 +128,7 @@ export function allianceMovers(
   });
   return {
     ...moverLists(rows, ALLIANCE_MOVERS),
+    ...killsListOf(rows, gains),
     rankUp: topRankMovers(rows, ALLIANCE_MOVERS, "gain"),
     rankDown: topRankMovers(rows, ALLIANCE_MOVERS, "loss"),
   };
@@ -111,6 +137,7 @@ export function allianceMovers(
 /**
  * Alliance movers while there is no End, from the standings so far: each alliance's change since Start at its
  * own latest usable reading, the figures the standings show. No rank lists: the End ranks the alliances.
+ * `gains`: `killsListOf`.
  */
 export function allianceMoversSoFar(
   standings: readonly Standing[],
@@ -118,6 +145,7 @@ export function allianceMoversSoFar(
     number,
     Pick<AllianceMover, "tag" | "name" | "badgeId"> & { rank: number | null }
   >,
+  gains?: KillsResult | null,
 ): MoverLists<AllianceMover> {
   const rows = standings.map(({ unionId, at, start, change }): AllianceMover => {
     const { rank = null, ...label } = labels.get(unionId) ?? {
@@ -138,7 +166,7 @@ export function allianceMoversSoFar(
       ledger: { before: rank, after: null },
     };
   });
-  return moverLists(rows, ALLIANCE_MOVERS);
+  return { ...moverLists(rows, ALLIANCE_MOVERS), ...killsListOf(rows, gains) };
 }
 
 export interface MemberMover extends MoverInput {
@@ -262,4 +290,63 @@ export async function memberMoversSoFar(
     .filter((m) => unionId === undefined || m.unionId === unionId)
     .sort((x, y) => x.uid - y.uid);
   return moverLists(listed, MEMBER_MOVERS);
+}
+
+/** One member of D173's Kills list: their known gain and place, and whether they changed alliance between the
+ * two readings (a personal gain that no alliance total counts). */
+export interface MemberKills {
+  row: MemberMover;
+  place: Place;
+  rank: number;
+  delta: number;
+  base: null;
+  switched: boolean;
+}
+
+/**
+ * D173 (`D173_FIGURES_ON`): Biggest changes' member Kills list from one result, by place (`topOf`): across the
+ * server, or `unionId`'s own list (`ownMembers`), whose places are among the people `covers` names. No places,
+ * so no list, when the readings can't be compared. Each row's alliance is the one listing them at the later
+ * reading.
+ */
+export function memberKills(
+  result: KillsResult | null,
+  unionId?: number,
+): { killsGains: MemberKills[]; covers: OwnList["covers"] } {
+  const own = result && unionId !== undefined ? ownMembers(result, unionId) : null;
+  const tags = new Map(result?.alliances.map((a) => [a.unionId, a.tag]));
+  const killsGains = topOf(own?.members ?? result?.members ?? [], MEMBER_MOVERS).flatMap((m) => {
+    const home = unionId ?? m.to[0] ?? m.from[0];
+    if (!m.place || m.gain === null || home === undefined) return [];
+    return [
+      {
+        row: {
+          uid: m.uid,
+          name: m.name,
+          unionId: home,
+          tag: tags.get(home) ?? null,
+          before: null,
+          after: null,
+        },
+        place: m.place,
+        rank: m.place[0],
+        delta: m.gain,
+        base: null,
+        switched: m.status === "switched",
+      },
+    ];
+  });
+  const covers = own ? own.covers : result?.comparable ? "to_list" : null;
+  return { killsGains, covers };
+}
+
+/** The member lists with D173's Kills list (`memberKills`); undefined `gains` keeps them as they are. */
+export function withMemberKills(
+  lists: MoverLists<MemberMover> | null,
+  gains: KillsResult | null | undefined,
+  unionId?: number,
+): MoverLists<MemberMover> | null {
+  if (gains === undefined) return lists;
+  const { killsGains } = memberKills(gains, unionId);
+  return { mightGains: lists?.mightGains ?? [], mightLosses: lists?.mightLosses ?? [], killsGains };
 }

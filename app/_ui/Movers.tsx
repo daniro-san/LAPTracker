@@ -1,7 +1,8 @@
 "use client";
 
 // The Movers section (#70, D53): one framed card whose segmented tabs pick the lists (Might ▲, Might ▼,
-// Kills ▲, Rank ▲▼). An alliance line reads `#rank move · name · change`, a member line `place · name ·
+// Kills ▲, Rank ▲▼). An alliance line reads `#rank move · name · change` (on D173's Kills list, its kills place
+// `1–2 · name · change`), a member line `place · name ·
 // change` (the place a plain numeral in the label style, so the two columns do not show the same `#`
 // twice). The event page shows alliances and members side by side from 640 px, and the Rank tab the
 // alliances that climbed and fell; the alliance page shows its members only, without a Rank tab. A list
@@ -26,10 +27,11 @@ import { LABEL } from "./StatTable";
 import { WindowsNote } from "./WindowsNote";
 
 function Row({ m }: { m: MoverItem }) {
+  const copy = useCopy();
   return (
     <li>
       <Link href={m.href} className="tint-button flex min-h-11 items-center gap-2 py-1">
-        {m.rank.move === undefined ? (
+        {m.rank.move === undefined || typeof m.rank.n === "string" ? (
           <span className={`w-7 shrink-0 tabular-nums ${LABEL}`}>{m.rank.n ?? "—"}</span>
         ) : (
           <span className="w-16 shrink-0">
@@ -42,6 +44,9 @@ function Row({ m }: { m: MoverItem }) {
             {m.label}
             {m.tag && <span className="text-sm text-ink/70"> [{m.tag}]</span>}
             {m.at && <span className="text-sm tabular-nums text-ink/70"> · {m.at}</span>}
+            {m.switched && (
+              <span className="text-sm text-ink/70"> · {copy.ledger.killsSwitched}</span>
+            )}
           </span>
           <span className="ml-auto text-sm tabular-nums">
             <Delta delta={m.delta} base={m.base} memberMark={m.mark} />
@@ -90,11 +95,14 @@ function MoverList({
   title,
   up,
   items,
+  note,
   copy,
 }: {
   title: string | null;
   up: boolean | null;
   items: MoverItem[];
+  /** A line under the list (`MoverScope.notes`). */
+  note: string | undefined;
   copy: Dictionary;
 }) {
   return (
@@ -115,6 +123,7 @@ function MoverList({
           ))}
         </ol>
       )}
+      {note && <p className="py-1 text-sm text-ink/70">{note}</p>}
     </div>
   );
 }
@@ -154,7 +163,7 @@ export function Movers({ scopes, several, note = null }: Props) {
       const items = s.lists[k];
       if (!items) return [];
       const up = k === "rankUp" ? true : k === "rankDown" ? false : null;
-      return [{ key: `${s.key}-${k}`, title: s.title, up, items }];
+      return [{ key: `${s.key}-${k}`, title: s.title, up, items, note: s.notes?.[k] }];
     }),
   );
   return (
@@ -203,8 +212,8 @@ export function Movers({ scopes, several, note = null }: Props) {
               <Head word={copy.ledger[current.word]} up={current.up} copy={copy} />
             </p>
           )}
-          {sections.map((s) => (
-            <MoverList key={s.key} title={s.title} up={s.up} items={s.items} copy={copy} />
+          {sections.map(({ key, ...s }) => (
+            <MoverList key={key} {...s} copy={copy} />
           ))}
         </div>
       </div>

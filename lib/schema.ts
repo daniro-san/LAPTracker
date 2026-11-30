@@ -57,8 +57,16 @@ export const events = pgTable(
     afterAt: tstz("after_at").notNull(),
     // INVARIANT tick.friday-check-once: claimed by a conditional update, like the run lock.
     quotaCheckedAt: tstz("quota_checked_at"),
+    // Where we fought (issue 941, D174): set by the owner on /admin, blank by default, never inferred.
+    // `side` only on a KvK; an Origin of Chaos has the server only.
+    side: text("side", { enum: ["attack", "defence"] }),
+    foughtOnServer: integer("fought_on_server"),
   },
-  (t) => [unique("events_event_at_utc_unique").on(t.eventAtUtc)],
+  (t) => [
+    unique("events_event_at_utc_unique").on(t.eventAtUtc),
+    check("events_side_check", sql`${t.side} in ('attack', 'defence')`),
+    check("events_fought_on_server_check", sql`${t.foughtOnServer} between 1 and 9999`),
+  ],
 );
 
 /**

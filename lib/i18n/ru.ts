@@ -67,6 +67,8 @@ export const ru = {
     names: "Имена",
     alliances: "Альянсы",
     movers: "Крупнейшие изменения в событии",
+    killsBothLists: "Места учитывают только участников этого альянса в обоих чтениях.",
+    killsSwitched: "сменил альянс",
     progressMight: "Вы: {change} с {date}.",
     progressMightToDaily: "Вы: {change} с {date}, до последнего ежедневного обновления.",
     progressMedian: "Типичный участник {tag}: {percent}.",

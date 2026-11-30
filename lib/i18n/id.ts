@@ -68,6 +68,8 @@ export const idID = {
     names: "Nama",
     alliances: "Aliansi",
     movers: "Perubahan terbesar di event ini",
+    killsBothLists: "Peringkat hanya memuat Members yang ada di aliansi ini pada kedua pembacaan.",
+    killsSwitched: "pindah aliansi",
     progressMight: "Kamu: {change} sejak {date}.",
     progressMightToDaily: "Kamu: {change} sejak {date}, sampai pembacaan harian terakhir.",
     progressMedian: "Anggota khas {tag}: {percent}.",

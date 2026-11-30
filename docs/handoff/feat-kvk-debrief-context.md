@@ -47,4 +47,6 @@
 
 What was missing from the task prompt? Whether new figures may use `lib/kills.ts` before PR D. The guard test forbids it, so I used the debrief's current rule.
 
+**Note 2026-11-30 (feat/941-side-and-kvk-preset):** the KvK quick range is now 12:00 → 16:00 ST, from `event_at_utc` and `KVK_EVENT_MIN` (D69 amendment 2026-11-30); `KVK_WINDOW` is gone.
+
 https://github.com/daniro-san/LAPTracker/pull/1019

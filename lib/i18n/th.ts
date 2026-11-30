@@ -67,6 +67,8 @@ export const th = {
     names: "ชื่อ",
     alliances: "พันธมิตร",
     movers: "การเปลี่ยนแปลงมากที่สุดในกิจกรรมนี้",
+    killsBothLists: "อันดับนี้มีเฉพาะสมาชิกที่อยู่ในพันธมิตรนี้ในทั้งสองการอ่าน",
+    killsSwitched: "เปลี่ยนพันธมิตร",
     progressMight: "คุณ: {change} ตั้งแต่ {date}",
     progressMightToDaily: "คุณ: {change} ตั้งแต่ {date} ถึงการอัปเดตรายวันล่าสุด",
     progressMedian: "สมาชิกทั่วไปของ {tag}: {percent}",

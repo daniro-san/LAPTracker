@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { EmptyEvents } from "@/app/_ui/EmptyEvents";
+import { loadEventGains } from "@/app/_ui/event-gains";
 import { eventTitle, loadEventPage } from "@/app/_ui/event-page";
 import { comparisonRows } from "@/app/_ui/event-rows";
 import { EventView } from "@/app/_ui/EventView";
@@ -23,14 +24,16 @@ export async function eventRouteMetadata(
   const noIndex = killsRangeIn(await searchParams) ? { robots: { index: false } } : {};
   const loaded = await loadEventPage(id);
   if (!loaded.page) return id === null ? {} : notFoundTitle();
-  const [meta, copy, locale] = await Promise.all([
+  const { detail, changes, names, ranks } = loaded.page;
+  const [meta, copy, locale, gains] = await Promise.all([
     eventTitle(loaded),
     requestCopy(),
     requestLocale(),
+    loadEventGains(detail.id),
   ]);
-  // The ledger's first rows, as the page orders them, are the link preview's facts (issue 830).
-  const { detail, changes, names, ranks } = loaded.page;
-  const rows = comparisonRows(detail.snapshots, changes, names, ranks, copy, detail.between);
+  // The ledger's first rows, as the page orders them, with its kills gained (D173 point 7), are the link
+  // preview's facts (issue 830).
+  const rows = comparisonRows(detail.snapshots, changes, names, ranks, copy, detail.between, gains);
   const title = String(meta.title);
   const facts = cardText(eventCard(title, null, rows, locale));
   return { ...meta, ...cardPreview(`/img/card/event/${detail.id}`, title, facts), ...noIndex };
