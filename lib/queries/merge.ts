@@ -8,12 +8,13 @@ import { and, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 
 import { sumPower } from "../compute";
 import type { Db } from "../db";
+import { D173_FIGURES_ON } from "../kills-switch";
 import { mergedCapacity, simulateMerge, type MergeResult } from "../merge";
 import { trackedAllianceIds } from "../repo/alliances";
 import { allianceSnapshots, dailyRosters, events, memberSnapshots, snapshots } from "../schema";
 import { eventBetweenIds, listEvents } from "./events";
 import { dailyFit, eventFit, numbers } from "./history-readings";
-import { memberTurnout } from "./turnout";
+import { endGainsTurnout, memberTurnout } from "./turnout";
 import { publicEvent } from "./visibility";
 
 export interface MergeAlliance {
@@ -193,9 +194,12 @@ async function latestTurnouts(
     }
   };
   const [newest, ...older] = withBoth.slice(0, TURNOUT_EVENTS);
-  // D160: each event's rows between windows, so a two-window event's gains are its windows' sum.
+  // D160: each event's rows between windows, so a two-window event's gains are its windows' sum. D173
+  // (`D173_FIGURES_ON`): the End's known kills gained instead, none across windows (`endGainsTurnout`).
   const turnoutOf = async (e: Events[number]) =>
-    memberTurnout(db, e.snapshots, await eventBetweenIds(db, e.id));
+    D173_FIGURES_ON
+      ? endGainsTurnout(db, e.id)
+      : memberTurnout(db, e.snapshots, await eventBetweenIds(db, e.id));
   if (newest) keep(newest, await turnoutOf(newest));
   if (older.length > 0 && !ids.every((id) => found.has(id))) {
     const lists = await Promise.all(older.map(turnoutOf));

@@ -67,6 +67,8 @@ export const vi = {
     names: "Tên",
     alliances: "Liên minh",
     movers: "Thay đổi lớn nhất trong sự kiện",
+    killsBothLists: "Hạng chỉ tính thành viên của liên minh này ở cả hai lần đọc.",
+    killsSwitched: "đổi liên minh",
     progressMight: "Bạn: {change} từ {date}.",
     progressMightToDaily: "Bạn: {change} từ {date}, đến lần đọc hằng ngày gần nhất.",
     progressMedian: "Thành viên điển hình của {tag}: {percent}.",

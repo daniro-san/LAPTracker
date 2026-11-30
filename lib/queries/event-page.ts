@@ -4,7 +4,8 @@
 import { delta, windowedStartRows } from "../compute";
 import type { Db } from "../db";
 import type { KillsResult } from "../kills";
-import { whoCarried } from "./carried";
+import { D173_FIGURES_ON } from "../kills-switch";
+import { earlierRatios, gainsCarried, whoCarried } from "./carried";
 import { coverageOf, expectedAlliances, type Coverage } from "./coverage";
 import {
   getEventDetail,
@@ -15,11 +16,11 @@ import {
 } from "./events";
 import { eventMatchup } from "./kvk";
 import { readingKey } from "./live";
-import { allianceMovers, memberMovers, memberMoversSoFar } from "./movers";
+import { allianceMovers, memberMovers, memberMoversSoFar, withMemberKills } from "./movers";
 import { allianceNames } from "./names";
 import { eventRanks } from "./ranks";
 import { rosterChanges, type RosterChange } from "./rosters";
-import { memberTurnout, memberTurnoutSoFar } from "./turnout";
+import { gainsTurnout, memberTurnout, memberTurnoutSoFar } from "./turnout";
 
 /** The page's reads of one event, shared between requests (the page passes the public cache, D143): `key`
  * is the event's id and the section flags. `load` gets the connection to read with: a shared read can run
@@ -48,6 +49,25 @@ interface Sections {
 }
 
 /**
+ * War turnout and kill share vs might share, while their flags are on. D173 (`D173_FIGURES_ON`): both come from
+ * the page's kills result (`gainsSections`), and only the earlier events' ratios are read here.
+ */
+function warReads(db: Db, id: number, detail: Phases, sections: Sections) {
+  const ended = detail.snapshots.some((s) => s.phase === "after");
+  const turnoutRead = Promise.resolve(
+    sections.turnout && !D173_FIGURES_ON ? turnoutOf(db, id, detail) : null,
+  );
+  return {
+    turnoutRead,
+    carriedRead: sections.carried && !D173_FIGURES_ON ? whoCarried(db, detail, turnoutRead) : null,
+    earlierRead:
+      sections.carried && D173_FIGURES_ON && !detail.several && ended
+        ? earlierRatios(db, detail.eventAtUtc).then((m) => [...m])
+        : null,
+  };
+}
+
+/**
  * What the page reads about one event; null for no such (public) event. War turnout and kill share vs might
  * share only while their flags are on; kill share vs might share takes each row's "with kills" figure from
  * the turnout, so without the turnout it has none. The Maps go as their entries, so the value is JSON.
@@ -63,25 +83,27 @@ async function eventReads(db: Db, id: number, sections: Sections) {
   const expected = (await expectedAlliances(db, [id])).get(id) ?? null;
   const read = detail.snapshots.flatMap((s) => s.alliances.map((a) => a.unionId));
   const unionIds = [...new Set([...read, ...(expected ?? [])])];
-  const turnoutRead = Promise.resolve(sections.turnout ? turnoutOf(db, id, detail) : null);
-  const [names, ranks, changes, members, turnout, carried, previous, matchup] = await Promise.all([
-    allianceNames(db, unionIds),
-    eventRanks(db, id),
-    before && after
-      ? rosterChanges(db, id, {
-          before: before.id,
-          after: after.id,
-          between: detail.between,
-        })
-      : Promise.resolve(new Map<number, RosterChange>()),
-    before && !after
-      ? memberMoversSoFar(db, id, before.id)
-      : memberMovers(db, detail.snapshots, detail.between),
-    turnoutRead,
-    sections.carried ? whoCarried(db, detail, turnoutRead) : null,
-    previousEventTotals(db, detail),
-    sections.matchup ? eventMatchup(db, id) : null,
-  ]);
+  const { turnoutRead, carriedRead, earlierRead } = warReads(db, id, detail, sections);
+  const [names, ranks, changes, members, turnout, carried, previous, matchup, earlier] =
+    await Promise.all([
+      allianceNames(db, unionIds),
+      eventRanks(db, id),
+      before && after
+        ? rosterChanges(db, id, {
+            before: before.id,
+            after: after.id,
+            between: detail.between,
+          })
+        : Promise.resolve(new Map<number, RosterChange>()),
+      before && !after
+        ? memberMoversSoFar(db, id, before.id)
+        : memberMovers(db, detail.snapshots, detail.between),
+      turnoutRead,
+      carriedRead,
+      previousEventTotals(db, detail),
+      sections.matchup ? eventMatchup(db, id) : null,
+      earlierRead,
+    ]);
   return {
     reading,
     expected,
@@ -94,6 +116,7 @@ async function eventReads(db: Db, id: number, sections: Sections) {
     carried,
     previous,
     matchup,
+    earlier,
   };
 }
 
@@ -120,12 +143,38 @@ type Cell = Phases["snapshots"][number]["alliances"][number];
 
 /** Biggest changes' alliance lists, once the End has run: from the Start shifted by what changed between
  * windows (D160), with D173's Kills list from `gains` (undefined keeps today's); null before the End. */
-const endAllianceMovers = async (
+const endAllianceMovers = (
   from: readonly Cell[] | undefined,
   after: Phases["snapshots"][number] | undefined,
   ranks: Parameters<typeof allianceMovers>[2],
-  gains: () => Promise<KillsResult | null | undefined>,
-) => (from && after ? allianceMovers(from, after.alliances, ranks, await gains()) : null);
+  gains: KillsResult | null | undefined,
+) => (from && after ? allianceMovers(from, after.alliances, ranks, gains) : null);
+
+type Read = NonNullable<Awaited<ReturnType<typeof eventReads>>>;
+
+/**
+ * War turnout and kill share vs might share: as read, or with D173's `gains` both from that one result, so the
+ * two never disagree (`gainsTurnout`, `gainsCarried`). At the End the turnout is the End's only: none when
+ * `end` is not the End (it has no usable row).
+ */
+function gainsSections(
+  read: Read,
+  on: Sections,
+  gains: KillsResult | null | undefined,
+): Pick<Read, "turnout" | "carried"> {
+  if (gains === undefined) return { turnout: read.turnout, carried: read.carried };
+  const { detail } = read;
+  const ended = detail.snapshots.some((s) => s.phase === "after");
+  const badges = new Map(
+    detail.snapshots.flatMap((s) => s.alliances.map((a) => [a.unionId, a.badgeId] as const)),
+  );
+  const shown = ended && gains?.to !== "end" ? null : gains;
+  const turnout = on.turnout ? gainsTurnout(shown, !ended, badges) : null;
+  const carried = on.carried
+    ? gainsCarried(detail, shown, new Map(read.earlier ?? []), turnout)
+    : null;
+  return { turnout, carried };
+}
 
 /** The selector's events, the home event and the page's event: `eventId`, else the home event. */
 async function whichEvent(
@@ -143,8 +192,8 @@ async function whichEvent(
  * (public) event. `shared` keeps the event's reads for every viewer; by default it reads every time.
  * `windowMin` is SNAPSHOT_WINDOW_MIN, for `homeEvent`. `sections`: which war sections are read; it may still
  * be on its way, so the flags are read while the event list is. `listed`: the event list (the page passes the
- * shared one, D143). `gains`: the event's D173 kills gained (app/_ui/event-gains.ts), for Biggest changes;
- * undefined keeps today's.
+ * shared one, D143). `gains`: the event's D173 kills gained (app/_ui/event-gains.ts), for Biggest changes,
+ * War turnout and kill share vs might share; undefined keeps today's.
  */
 export async function getEventPage(
   db: Db,
@@ -164,15 +213,17 @@ export async function getEventPage(
     eventReads(own, id, on),
   );
   if (!read) return { events, homeId, page: null };
-  const { reading, detail, members, turnout, carried, matchup } = read;
+  const { reading, detail, members, matchup } = read;
+  const ownGains = await gains(id);
+  const { turnout, carried } = gainsSections(read, on, ownGains);
   const ranks = new Map(read.ranks);
   const before = detail.snapshots.find((s) => s.phase === "before");
   const after = detail.snapshots.find((s) => s.phase === "after");
   // D160: an alliance's change is the sum of its windows' changes.
   const changeFrom = before && windowedStartRows(before.alliances, detail.between ?? []);
   const movers = {
-    alliances: await endAllianceMovers(changeFrom, after, ranks, () => gains(id)),
-    members,
+    alliances: endAllianceMovers(changeFrom, after, ranks, ownGains),
+    members: withMemberKills(members, ownGains),
   };
   const coverage = endCoverage(changeFrom, after, read.expected);
   const names = new Map(read.names);

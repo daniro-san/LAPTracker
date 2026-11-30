@@ -9,6 +9,7 @@ import { copy } from "./copy";
 import type { Db } from "./db";
 import { eventImage } from "./event-image";
 import { flagsOf } from "./flags";
+import type { KillsResult } from "./kills";
 import { D173_FIGURES_ON } from "./kills-switch";
 import {
   adminEventMessage,
@@ -23,6 +24,7 @@ import {
 import { getEventDetail, memberTurnout } from "./queries";
 import { eventKills } from "./queries/kills";
 import { eventMatchup } from "./queries/kvk";
+import { gainsTurnout } from "./queries/turnout";
 import { gapsOf } from "./queries/window-gaps";
 import { rehearsalVerdict } from "./rehearsal";
 import type { Phase } from "./repo";
@@ -70,19 +72,30 @@ async function storeId(db: Db, shared: Shared, channel: "public" | "admin", id: 
 }
 
 /** The End's turnout (#271), read once for the picture and the text; null for the Start, an unread detail,
- * a failed read or while the `war-turnout` flag is off (D91). */
+ * a failed read or while the `war-turnout` flag is off (D91). With D173's `gains` (`endGains`) it is built
+ * from them, so it agrees with the kills lines: none while they are null. */
 async function endTurnout(
   db: Db,
   eventId: number,
   phase: Phase,
   detail: {
-    snapshots: Parameters<typeof memberTurnout>[1];
+    snapshots: (Parameters<typeof memberTurnout>[1][number] & {
+      alliances: readonly { unionId: number; badgeId: number | null }[];
+    })[];
     between?: Parameters<typeof memberTurnout>[2];
   } | null,
   ctx: Pick<AppContext, "env" | "fetch">,
+  gains: Promise<KillsResult | null | undefined>,
 ) {
   if (phase !== "after" || !detail || !(await flagsOf(ctx.env, ctx.fetch)).has("war-turnout"))
     return null;
+  const own = await gains;
+  if (own !== undefined) {
+    const badges = new Map(
+      detail.snapshots.flatMap((s) => s.alliances.map((a) => [a.unionId, a.badgeId] as const)),
+    );
+    return gainsTurnout(own, false, badges);
+  }
   return memberTurnout(db, detail.snapshots, detail.between).catch((error: unknown) => {
     console.error("notify.turnout_failed", { event_id: eventId });
     reportError(ctx, { route: "lib/run-notify.ts", kind: "notify.turnout_failed", error });
@@ -157,10 +170,11 @@ async function notifyPublic(db: Db, s: Shared, ctx: Pick<AppContext, "env" | "fe
   // The next update the public message names is the event's End (the last window's After).
   const nextAt = phase === "before" && !event.manual ? event.afterAt : null;
   const beforeAt = startFinishedAt(s);
+  const gainsRead = endGains(db, event.id, phase, ctx);
   const [turnout, kvk, gains] = await Promise.all([
-    endTurnout(db, event.id, phase, detail, ctx),
+    endTurnout(db, event.id, phase, detail, ctx, gainsRead),
     endKvk(db, event.id, phase, ctx),
-    endGains(db, event.id, phase, ctx),
+    gainsRead,
   ]);
   // The picture (D58) needs this phase's rows; a failed run or an unread detail sends the text alone.
   const image =

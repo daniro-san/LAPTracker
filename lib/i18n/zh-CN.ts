@@ -67,6 +67,8 @@ export const zhCN = {
     names: "名称",
     alliances: "联盟",
     movers: "本次活动的最大变化",
+    killsBothLists: "排名只计入两次读取时都在本联盟的成员。",
+    killsSwitched: "更换联盟",
     progressMight: "你：自 {date} 以来 {change}。",
     progressMightToDaily: "你：自 {date} 以来 {change}，截至最后一次每日更新。",
     progressMedian: "{tag} 的典型成员：{percent}。",

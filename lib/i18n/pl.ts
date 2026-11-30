@@ -67,6 +67,8 @@ export const pl = {
     names: "Nazwy",
     alliances: "Sojusze",
     movers: "Największe zmiany w tym wydarzeniu",
+    killsBothLists: "Miejsca obejmują tylko członków tego sojuszu z obu odczytów.",
+    killsSwitched: "zmiana sojuszu",
     progressMight: "Ty: {change} od {date}.",
     progressMightToDaily: "Ty: {change} od {date}, do ostatniej aktualizacji dziennej.",
     progressMedian: "Typowy członek {tag}: {percent}.",

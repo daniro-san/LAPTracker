@@ -180,6 +180,7 @@ Words already used in `lib/i18n/pl.ts`. Reuse them so the pages stay consistent;
 | fighting outside              | walczą poza nim                    | `kvkMud.row` — a member with a place outside the mud who gained Kills; `kvkMud.rowUnknown` says "walka poza nim nieznana"                                                      |
 | fight readings                | odczyty walki                      | `kvkMud.row`, `kvkMud.lead` — readings in which at least one member was in the mud                                                                                             |
 | Latest reading                | ostatni odczyt                     | `members.joinedSoFar`, `members.leftSoFar`, `members.latestUnknown` — the reading that stands in for End while the event runs                                                  |
+| changed alliance              | zmiana sojuszu                     | `ledger.killsSwitched` — a member's mark in a Kills list when the two readings list them in different alliances                                                                |
 
 - Might, Kills, Members and Level: the word in "Game terms (from the game)" below, also inside labels (`± Might`); English where that section has none. Never coin one (D52).
 - Counts read `Label: {n}` so no plural forms are needed.

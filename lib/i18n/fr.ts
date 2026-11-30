@@ -67,6 +67,9 @@ export const fr = {
     names: "Noms",
     alliances: "Alliances",
     movers: "Plus fortes évolutions de l’événement",
+    killsBothLists:
+      "Les places ne comptent que les membres présents dans cette alliance aux deux relevés.",
+    killsSwitched: "changé d’alliance",
     progressMight: "Vous : {change} depuis {date}.",
     progressMightToDaily:
       "Vous : {change} depuis {date}, jusqu’à la dernière mise à jour quotidienne.",

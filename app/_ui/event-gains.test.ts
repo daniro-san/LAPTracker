@@ -14,7 +14,8 @@ import { discordClock, publicSnapshotMessage, topGains } from "@/lib/notify";
 import { allianceMoversSoFar } from "@/lib/queries";
 import { eventKills } from "@/lib/queries/kills";
 import { storeEvent } from "@/lib/queries/kills.test-helpers";
-import { notifyFinished } from "@/lib/run-notify";
+
+import { at, DAY, finishEnd, READINGS, row, slot, T0 } from "./event-gains.test-helpers";
 
 const holder: { ctx: AppContext | null; on: boolean } = { ctx: null, on: true };
 vi.mock("@/lib/kills-switch", () => ({
@@ -61,86 +62,6 @@ beforeEach(async () => {
   holder.ctx = testContext(db).ctx;
   holder.on = true;
 });
-
-const DAY = 1;
-const T0 = Date.UTC(2026, 0, 1 + DAY, 12);
-const at = (minutes: number) => T0 + minutes * 60_000;
-type Members = [uid: number, kills: number | null][];
-const row = (unionId: number, minutes: number, members: Members) => ({
-  unionId,
-  tag: `T${unionId}`,
-  name: `Alliance ${unionId}`,
-  at: at(minutes),
-  totalKills: members.reduce((s, [, k]) => s + (k ?? 0), 0),
-  members: members.map(([uid, kills]) => ({ uid, name: `P${uid}`, kills })),
-});
-const slot = (minutes: number) => new Date(at(minutes)).toISOString().slice(0, 16) + "Z";
-
-/**
- * Alliance 1: 11 stays (+100 at the End), 12 leaves, 13 joins with 5M lifetime kills, 14's kills are unknown at
- * the End, and 21 switches in from alliance 2. Alliance 2: 22 stays (+60). Alliance 3: 31 stays (+30), and the
- * newest sample missed it.
- */
-const READINGS: KillsReading[] = [
-  {
-    key: "start",
-    window: 1,
-    rows: [
-      row(1, 0, [
-        [11, 1000],
-        [12, 2000],
-        [14, 500],
-      ]),
-      row(2, 0, [
-        [21, 3000],
-        [22, 700],
-      ]),
-      row(3, 0, [[31, 10]]),
-    ],
-  },
-  {
-    key: slot(15),
-    window: 1,
-    rows: [
-      row(1, 14, [
-        [11, 1040],
-        [12, 2000],
-        [14, 520],
-      ]),
-      row(2, 14, [
-        [21, 3005],
-        [22, 710],
-      ]),
-      row(3, 14, [[31, 15]]),
-    ],
-  },
-  {
-    key: slot(30),
-    window: 1,
-    rows: [
-      row(1, 29, [
-        [11, 1080],
-        [14, 540],
-        [21, 3008],
-      ]),
-      row(2, 29, [[22, 720]]),
-    ],
-  },
-  {
-    key: "end",
-    window: 1,
-    rows: [
-      row(1, 119, [
-        [11, 1100],
-        [13, 5_000_000],
-        [14, null],
-        [21, 3010],
-      ]),
-      row(2, 119, [[22, 760]]),
-      row(3, 119, [[31, 40]]),
-    ],
-  },
-];
 
 const store = (readings: readonly KillsReading[]) =>
   storeEvent(db, { day: DAY, expected: [1, 2, 3], readings });
@@ -217,48 +138,6 @@ const killsList = (
   list: readonly { row: { unionId: number }; delta: number; base: number | null }[],
 ) => list.map((m) => [m.row.unionId, m.delta, m.base]);
 
-/** The End's run finishing: the public message as Discord got it, and the picture's input. */
-async function finishEnd(eventId: number) {
-  const { ctx, posts } = testContext(db);
-  const at = new Date(T0);
-  await notifyFinished(
-    ctx,
-    db,
-    {
-      event: {
-        id: eventId,
-        name: `Event ${DAY}`,
-        isTest: false,
-        manual: false,
-        postPublic: false,
-        discordPublicMessageId: null,
-        discordAdminMessageId: null,
-        eventAtUtc: at,
-        beforeAt: at,
-        afterAt: new Date(at.getTime() + 2 * 3_600_000),
-      },
-      phase: "after",
-      origin: "https://lap.test",
-    },
-    {
-      summary: {
-        snapshotId: 0,
-        phase: "after",
-        status: "complete",
-        callsUsed: 3,
-        quotaRemainingAfter: 700,
-        durationMs: 1000,
-        error: null,
-        stale: [],
-        failed: [],
-      },
-      startedAt: at,
-      logWriteFailures: 0,
-    },
-  );
-  return { posts, drawn: vi.mocked(eventImage).mock.calls.at(-1)?.[0] };
-}
-
 /** Alliance 3's second member has no kills at the End and no later value, so no limit: places become ranges. */
 const OPEN: KillsReading[] = [
   {
@@ -306,7 +185,7 @@ describe("Biggest changes, the link preview and the End's picture and message on
   it("give the End's picture and message the same list, with places", async () => {
     const { eventId } = await store(READINGS);
     const truth = await eventKills(db, eventId, "start", "end");
-    const { drawn } = await finishEnd(eventId);
+    const { drawn } = await finishEnd(db, eventId);
     expect(drawn?.gains).toEqual(truth);
     const [alliances, before] = [drawn?.alliances ?? [], drawn?.before ?? []];
     const pictured = topGains(alliances, before, "kills", drawn?.gains);
@@ -338,13 +217,13 @@ describe("Biggest changes, the link preview and the End's picture and message on
       },
     );
     expect(description).toContain(
-      "[T1] Alliance 1 ▲ +100\n[T2] Alliance 2 ▲ +60\n[T3] Alliance 3 ▲ +30",
+      "#1 [T1] Alliance 1 ▲ +100\n#2 [T2] Alliance 2 ▲ +60\n#3 [T3] Alliance 3 ▲ +30",
     );
   });
 
   it("show a range of places when an unknown gain could change them", async () => {
     const { eventId } = await store(OPEN);
-    const { drawn } = await finishEnd(eventId);
+    const { drawn } = await finishEnd(db, eventId);
     const pictured = topGains(drawn?.alliances ?? [], drawn?.before ?? [], "kills", drawn?.gains);
     expect(pictured.map((g) => [g.row.a.unionId, g.delta, g.place])).toEqual([
       [1, 100, "1–2"],
@@ -395,7 +274,7 @@ describe("Biggest changes, the link preview and the End's picture and message on
     const killsGains = page?.movers.alliances?.killsGains ?? [];
     // The stored totals' change, with its percent of the Start's total.
     expect(killsList(killsGains)[0]).toEqual([1, 5_000_000 + 1100 + 3010 - 3500, 3500]);
-    const { drawn } = await finishEnd(eventId);
+    const { drawn } = await finishEnd(db, eventId);
     expect(drawn && "gains" in drawn ? drawn.gains : undefined).toBeUndefined();
   });
 });

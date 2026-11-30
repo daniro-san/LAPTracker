@@ -368,7 +368,16 @@ export default async function AlliancePage({ params, searchParams }: Props) {
         />
         <AllianceStatementCard statement={statement} clock={clock} locale={locale} copy={copy} />
         <Leadership members={leadership(viewsOf(detail))} />
-        <Movers scopes={[memberScope(movers, null)]} several={severalOf(detail)} note={line} />
+        <Movers
+          scopes={[
+            memberScope(movers, null, undefined, {
+              // D173: places among the members in this alliance at both readings only.
+              ...(data.killsCovers === "both_lists" && { killsGains: copy.ledger.killsBothLists }),
+            }),
+          ]}
+          several={severalOf(detail)}
+          note={line}
+        />
         <EventMembers
           {...{ detail, canDelta, clock, page, ...ids }}
           search={searchParams}

@@ -67,6 +67,9 @@ export const sv = {
     names: "Namn",
     alliances: "Allianser",
     movers: "Största förändringarna i eventet",
+    killsBothLists:
+      "Placeringarna räknar bara Members som fanns i alliansen vid båda avläsningarna.",
+    killsSwitched: "bytte allians",
     progressMight: "Du: {change} sedan {date}.",
     progressMightToDaily: "Du: {change} sedan {date}, fram till den senaste dagliga uppdateringen.",
     progressMedian: "Typisk medlem i {tag}: {percent}.",

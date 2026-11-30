@@ -12,9 +12,11 @@ import {
   eventRanks,
   getAllianceDetail,
   homeEvent,
+  memberKills,
   memberMovers,
   memberMoversSoFar,
   rosterChanges,
+  withMemberKills,
 } from "@/lib/queries";
 import { readingKey } from "@/lib/queries/live";
 import { gapsBefore, latestSamples, withLatest } from "@/lib/queries/so-far";
@@ -104,10 +106,15 @@ export const loadAlliance = cache((eventId: number, unionId: number) =>
       ledger: ranks.get(unionId),
       statement,
       phases,
-      movers:
+      // D173: its own members' Kills list from the same gains; `covers` says who its places are among.
+      movers: withMemberKills(
         soFar && start
           ? await memberMoversSoFar(db, eventId, start.id, unionId)
           : await memberMovers(db, phases, between, unionId),
+        gains,
+        unionId,
+      ),
+      killsCovers: gains === undefined ? undefined : memberKills(gains, unionId).covers,
     };
   }),
 );
