@@ -31,7 +31,7 @@ Closes #1044. Cut on 2026-11-30 from `origin/dev` (5a90be79). Everything here is
 
 ## Verified
 - `pnpm vitest related --run` on the changed files: 145 files, 1,077 tests passed (after the last change).
-- `pnpm check` via `heavy.sh`: see the report (run on the final commit).
+- `pnpm check` via `heavy.sh` on fa1eb016: exit 0 (524 test files, 3,573 tests passed, 27 skipped; drift clean; i18n: 17 public and 3 desk languages up to date). The first full run caught the D71 roster-field guard on a quoted `"x"` in `KvkMapFollow.tsx`, fixed in fa1eb016.
 - New tests, on invented data, one per rule:
   - `kvk-map-true-scale.test.ts`: keep in view (one place at the same zoom; two places framed); trail drawn only up to the reading shown, with square, dots and ring; older place drawn dashed with its line while the member's mark stays; a written place is a 44 px button only under a host.
   - `lib/private/kvk-mud.test.ts`: the mud distance words at D, D + 1 and far; `trailOf` (newest row per slot, no point at Start, End or an empty sample); privacy on PGlite: a row naming another alliance, and another alliance's read of the same uid, never reach the trail.
