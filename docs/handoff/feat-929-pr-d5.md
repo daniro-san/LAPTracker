@@ -51,7 +51,9 @@ Moves to keep files under the lint limits: the range picking (`pickRange`, `comp
   - Off: `sharedKillsRange` equals `killsRange` (total 140, the switcher counted, places 1–4), no `tracker` or `late` field, no "changed alliance" or "Tracker data" drawn.
   - Quick ranges (pure): Last hour from 13:00 on (tracker time of the End 14:01) against 13:15 off; the End's label `End · 14:01` on against `End · 14:15` off; a late sample removes Last hour; the KvK's 12:00 → 16:00 range ends at the 15:15 sample on and at the End off; a stored sample is late only when both rows are 7 and 8 minutes early.
 - **Deliberate breaks: 17 of 17 caught** by an assertion, each file restored and its hash checked (`d5breaks/run.py` and `range.json` in the scratchpad): switch ignored, switch mark dropped, places dropped, total adding the switcher, own list ignored, `both_lists` line dropped, reason lines dropped, a null result falling back to today's, the End's run time, lengths by planned time, late samples kept, the late threshold reversed in SQL, the KvK range ending at the End, tracker fields while off, the tracker line dropped, the alliance order resorted by kills, "Members counted" including switchers.
-- `pnpm vitest related --run`, `pnpm check` and e2e `public.spec.ts`: in the report to the orchestrator.
+- `pnpm vitest related --run` on the 14 changed code files (absolute paths; `lib/copy.ts` left out because every test imports it): 177 files passed and 3 skipped, 1,420 tests passed and 23 skipped.
+- `pnpm check` through `heavy.sh` on `3da79956`: passed. 519 test files passed and 5 skipped, 3,499 tests passed and 27 skipped, i18n up to date in 17 languages.
+- e2e `e2e/public.spec.ts` on `phone` (360 px) and `wide` (1280 px) through `heavy.sh`, on a production build of `3da79956` and my own local Postgres 18 with `password` auth: 24 of 24 passed. These run with the switch off. No e2e runs with it on.
 - **Not checked:** the drawn place range and "changed alliance" at 360 px by eye.
 
 ## Open issues
