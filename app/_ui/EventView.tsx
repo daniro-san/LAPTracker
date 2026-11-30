@@ -39,6 +39,7 @@ import { ExactToggle } from "./ExactToggle";
 import { type Clock } from "./format";
 import { KeepPlace, LivePlaces } from "./KeepPlace";
 import { KILLS_BY_TIME_ID } from "./KillsByTime";
+import { KvkMud } from "./KvkMud";
 import { fresh, sinceLast, toStatRow } from "./LedgerRow";
 import { LivePage } from "./LivePage";
 import { LiveSections, LiveStrip } from "./LiveProgress";
@@ -371,6 +372,7 @@ export async function EventView({ events, homeId, drill, belowMovers, ...page }:
             copy={copy}
           />
           {matchup && <Matchup data={matchup} endAt={detail.afterAt} />}
+          <KvkMud detail={detail} order={rows.map((r) => r.unionId)} />
           <Movers scopes={moverScopes} several={detail.several} note={<Basis {...basis} />} />
           {belowMovers}
         </LivePlaces>

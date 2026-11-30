@@ -15,7 +15,9 @@ import { events, snapshots } from "../schema";
 // and the alliance page so far), `memberTurnoutSoFar` (lib/queries/turnout.ts: each alliance's newest
 // sample's member arrays), `rangeReads` and `killsRange` (lib/queries/kills-range.ts),
 // `playerEventReadings` (lib/queries/player-event.ts: one player's element of each sample's arrays),
-// `eventReadings` (lib/repo/event-readings.ts: the desk map, one alliance's members of one event, D163) and
+// `eventReadings` (lib/repo/event-readings.ts: the desk map, one alliance's members of one event, D163),
+// `publicKvkMud` (lib/queries/kvk-mud.ts: counts of sample places, D163 amendment 2026-11-29c), `stepGainers`
+// (lib/queries/kills-steps.ts: kills per sample step, D173) and
 // the admin run lists read samples. The predicate is defined once, in lib/repo/snapshots.ts, because lib/repo readers need it too. Since D160 it is the event's Start
 // and End only; `betweenWindows` is the Befores and Afters between windows, read to sum the windows' changes.
 export { betweenWindows, phaseSnapshot } from "../repo/snapshots";

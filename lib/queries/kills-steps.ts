@@ -5,21 +5,25 @@ import { killsBetween, type KillsResult } from "../kills";
 import { inOneState, withMembers } from "./kills";
 import { readHistory, readIndex, readMembers, type Head } from "./kills-rows";
 
-/** Each alliance's members counted in it at both readings with a known gain above 0 (D173). */
+/** Each alliance read at both readings, with its members counted in it at both with a known gain above 0
+ * (D173); an alliance not read at one of them is left out: its kills there are not known. */
 function gainersOf(result: KillsResult): Map<number, Set<number>> {
-  const byAlliance = new Map<number, Set<number>>();
+  const byAlliance = new Map(
+    result.alliances
+      .filter((a) => a.fromAt !== null && a.toAt !== null)
+      .map((a) => [a.unionId, new Set<number>()] as const),
+  );
   for (const m of result.members) {
-    const id = m.to[0];
-    if (m.status !== "counted" || m.gain === null || m.gain <= 0 || id === undefined) continue;
-    byAlliance.set(id, (byAlliance.get(id) ?? new Set<number>()).add(m.uid));
+    const known = m.status === "counted" && m.gain !== null && m.gain > 0;
+    if (known) byAlliance.get(m.to[0] ?? -1)?.add(m.uid);
   }
   return byAlliance;
 }
 
 /**
  * Who gained kills in each step from one sample to the next, `stepMs` later in the same window (Fighting in
- * the mud, issue 1005): by the From sample's slot (epoch ms), each alliance's members with a known gain above
- * 0 under D173's rules, so never a fall and never an unknown. A sample whose next one is missing has no step.
+ * the mud, issue 1005): by the From sample's slot (epoch ms), each alliance read at both samples, with its members whose
+ * gain is known and above 0 under D173's rules, so never a fall and never an unknown. A sample whose next one is missing has no step.
  * Null when the event is not public. Three selects. Uids stay on the server: callers return counts only.
  */
 export const stepGainers = (

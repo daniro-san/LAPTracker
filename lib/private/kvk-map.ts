@@ -15,7 +15,7 @@
 import { z } from "zod";
 
 import { CASTLE } from "../../config/kvk-map";
-import { dayIn } from "../calendar-time";
+import { dayIn, isKvkEvent } from "../calendar-time";
 import { FRESH_MAX_AGE_MS } from "../collector-rows";
 import type { Db } from "../db";
 import { nextReading } from "../live";
@@ -25,7 +25,6 @@ import {
   eventReadings,
   memberReadings,
   readingTimes,
-  type AllianceEvent,
   type EventReading,
   type ReadingTime,
 } from "../repo/event-readings";
@@ -33,7 +32,6 @@ import { mapClusters, type MapCluster } from "../repo/map-clusters";
 import { shieldScans, shieldSettingsOf, type ShieldScan } from "../repo/shield-checks";
 import { endOfDayReads, type RosterMember } from "../repo/workspace-rosters";
 import { castleOf, saveCastle, type CastlePoint } from "../repo/workspaces";
-import { isKvkDay } from "../schedule";
 import { passWindows, raidOf, timesOf, type ShieldSuggestion } from "../shield-check";
 import type { WorkspaceAccess } from "./access";
 import {
@@ -224,11 +222,6 @@ export interface KvkMapConfig {
   everyMin: number;
 }
 
-/** A KvK: never an Origin of Chaos (#877, as #806). Its first one, 2026-11-07, is before the cycle
- * `isKvkDay` knows, so only its name tells it. */
-const isKvk = (e: AllianceEvent, zone: string) =>
-  isKvkDay(dayIn(zone, e.at.getTime())) && !/origin of chaos/i.test(e.name);
-
 /** The own alliance's KvKs, newest first, each with whether it is still running at `now`. */
 async function kvksOf(
   db: Db,
@@ -239,7 +232,7 @@ async function kvksOf(
   const waitMs = windowMin * 60_000 + TICK_EVERY_MS;
   const all = await allianceEvents(db, access.unionId);
   return all
-    .filter((e) => isKvk(e, zone))
+    .filter((e) => isKvkEvent(e, zone))
     .map(({ id, at, afterAt, endRan }) => ({
       id,
       at,

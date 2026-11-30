@@ -196,6 +196,8 @@ With it on, `app/_ui/event-gains.ts` (`loadEventGains`) reads `cachedEventKills(
 
 A null result (no comparable range: several windows, nothing after the Start, or an End being read again) leaves every kills change unknown, never 0. `/api/events/[id]` serves stored totals only, so it needs no change. `lib/queries/kills-callers.test.ts` is deleted, as planned.
 
+Note 2026-11-30 (issue 1005 phase 1b, branch feat/1005-mud-1b-public): two more readers sit behind the same switch. `stepGainers` (`lib/queries/kills-steps.ts`) gives who gained kills in each sample-to-sample step, for Fighting in the mud's "fighting outside" and "fighting, place unknown" counts on the desk debrief (`kvkMudView`) and on the public event page (`publicKvkMud`, also behind the `kvk-mud` flag). While the switch is off both say the step's kills are not known. Turning it on lights them with the rest.
+
 **Not switched yet, so the switch must stay off until they are:**
 
 - Biggest changes (`allianceMovers`, `memberMovers`), the Members list's ± Kills and Kills sort (`ownMembers` with the `both_lists` text), Kills by time (`killsRange`), War turnout, the pulse and fight clock totals (`serverGain`), "Through the event" (`playerSteps`), compare, the alliance and player histories, the event and alliance pictures' kills lines, and the End's Discord message and image.

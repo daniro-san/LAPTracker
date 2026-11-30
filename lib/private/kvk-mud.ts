@@ -14,6 +14,7 @@ import { sql } from "drizzle-orm";
 
 import { KVK_EVENT_MIN } from "../../config/kvk-map";
 import type { Db } from "../db";
+import { D173_FIGURES_ON } from "../kills-switch";
 import { inTheMud, MUD_SLOT_MIN, MUD_SLOT_MS } from "../kvk-mud";
 import { stepGainers } from "../queries/kills-steps";
 import { slotOf } from "../schedule";
@@ -202,9 +203,13 @@ export async function kvkMudView(
 ): Promise<KvkMud | null> {
   const w = await windowOf(db, eventId);
   if (!w) return null;
-  const steps = (await stepGainers(db, eventId, MUD_SLOT_MS)) ?? new Map();
+  // D173's kills are read only once its switch is on (lib/kills-switch.ts): until then every step is unknown.
+  const steps = (D173_FIGURES_ON && (await stepGainers(db, eventId, MUD_SLOT_MS))) || new Map();
   const gainers = new Map(
-    [...steps].map(([slot, by]) => [slot, by.get(unionId) ?? new Set<number>()] as const),
+    [...steps].flatMap(([slot, by]) => {
+      const own = by.get(unionId);
+      return own ? [[slot, own] as const] : [];
+    }),
   );
   const all = new Set([...uids, ...[...gainers.values()].flatMap((g) => [...g])]);
   const rows = await historyRows(db, unionId, [...all], w);

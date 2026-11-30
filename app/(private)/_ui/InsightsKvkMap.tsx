@@ -18,6 +18,7 @@ import { Card } from "./InsightsBars";
 import { hrefOf, MAP_CARD, openModel } from "./kvk-map-card-data";
 import { KvkCastleForm } from "./KvkCastleForm";
 import { KvkMapBody } from "./KvkMapBody";
+import { KvkMudPlaces } from "./KvkMudPlaces";
 
 export function KvkMapCard(props: {
   view: KvkMapView;
@@ -52,6 +53,7 @@ export function KvkMapCard(props: {
       <KvkMapBody model={model}>
         {map && <KvkCastleForm slug={slug} castle={map.castle.saved ? map.castle : null} t={t} />}
       </KvkMapBody>
+      {view.mud && <KvkMudPlaces mud={view.mud} t={t} />}
     </Card>
   );
 }
