@@ -8,7 +8,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { Readout } from "@/app/_ui/charts/Readout";
-import { WORKSPACE_DICTIONARIES } from "@/lib/private/dictionary";
+import { WORKSPACE_DICTIONARIES, WORKSPACE_LANGUAGES } from "@/lib/private/dictionary";
 import { kvkMapOf } from "@/lib/private/kvk-map";
 import { throughOf } from "@/lib/private/kvk-map-through";
 import { readingOf } from "@/lib/private/kvk-reading.test-helpers";
@@ -292,7 +292,7 @@ describe("kills, shields, filters and Find", () => {
 
 describe("a member's sheet on its own", () => {
   it("has the note, and says its times and the timeline's are not the places', in every language", () => {
-    for (const language of ["en", "pt-BR", "fr"] as const) {
+    for (const language of WORKSPACE_LANGUAGES) {
       const copy = WORKSPACE_DICTIONARIES[language];
       const { data: scene, words: said } = at(null, "yes", language);
       const sheetOf = (state: SceneState) => {

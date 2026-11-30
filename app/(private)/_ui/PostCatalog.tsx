@@ -23,14 +23,9 @@ import type { CatalogPost, PostChannel } from "@/lib/schema-discord";
 import { fill } from "@/lib/words";
 
 import { Fold } from "./Fold";
+import { LANGUAGE_CHOICES } from "./languages";
 import { FoldNotes, rowRefusal, SaveRow } from "./SaveRow";
 import { SIGNED_OUT } from "./SignedOut";
-
-const LANGUAGES: { code: WorkspaceLanguage; name: string }[] = [
-  { code: "en", name: "English" },
-  { code: "pt-BR", name: "Português" },
-  { code: "fr", name: "Français" },
-];
 
 type Values = Pick<PostView, "on" | "channel" | "title" | "language">;
 const valuesOf = (r: Values): Values => ({
@@ -280,8 +275,8 @@ function PostFields(props: {
             onChange={(e) => props.onChange({ language: e.target.value as WorkspaceLanguage })}
             className={`${FIELD} max-w-56 text-[16px]`}
           >
-            {LANGUAGES.map((l) => (
-              <option key={l.code} value={l.code}>
+            {LANGUAGE_CHOICES.map((l) => (
+              <option key={l.id} value={l.id}>
                 {l.name}
               </option>
             ))}

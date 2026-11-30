@@ -7,7 +7,11 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
-import { WORKSPACE_DICTIONARIES, type WorkspaceLanguage } from "@/lib/private/dictionary";
+import {
+  WORKSPACE_DICTIONARIES,
+  WORKSPACE_LANGUAGES,
+  type WorkspaceLanguage,
+} from "@/lib/private/dictionary";
 import { levelsOf } from "@/lib/private/insights-days-words";
 import { kvkMapOf, type KvkMapMore, type KvkMapView } from "@/lib/private/kvk-map";
 import { readingsOf, throughOf } from "@/lib/private/kvk-map-through";
@@ -119,7 +123,7 @@ describe("the readout's lines", () => {
 
 describe("the KvK map card", () => {
   it("always shows the note, outside anything to open, and says what the time is", () => {
-    for (const language of ["en", "pt-BR", "fr"] as const) {
+    for (const language of WORKSPACE_LANGUAGES) {
       const html = card({ language });
       const note = WORKSPACE_DICTIONARIES[language]["insights.map.note"];
       const before = html.slice(0, html.indexOf(note.slice(0, 40)));

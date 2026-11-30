@@ -5,6 +5,7 @@
 import { z } from "zod";
 
 import type { Db } from "../db";
+import { perDeskLanguage } from "../desk-languages";
 import { keptBy } from "../repo/notice-picture-cleanup";
 import { pictureFacts } from "../repo/notice-pictures";
 import {
@@ -41,9 +42,7 @@ const isDay = (v: string) => DAY.test(v) && !Number.isNaN(Date.parse(`${v}T00:00
 /** What each field may hold. Languages may be emptied; the counter's limit is a warning, this is a cap. */
 const VALID: Record<NoticeField, (value: string) => boolean> = {
   title: (v) => v.trim() !== "" && v.length <= 200,
-  en: (v) => v.length <= 8000,
-  "pt-BR": (v) => v.length <= 8000,
-  fr: (v) => v.length <= 8000,
+  ...perDeskLanguage(() => (v: string) => v.length <= 8000),
   for_members: (v) => v === "true" || v === "false",
   ends_on: (v) => v === "" || isDay(v),
 };

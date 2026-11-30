@@ -4,6 +4,7 @@
 // sentinels. Runs on the phone project only: none of it depends on the window.
 import { request, type APIRequestContext, type Page } from "@playwright/test";
 
+import { DESK_LANGUAGES } from "../lib/desk-languages";
 import { UNLOGGED_ROSTER_KEYS } from "../lib/queries/blocked-keys";
 import { unzip } from "../lib/zip.test-helpers";
 import { BASE_URL } from "./env";
@@ -440,7 +441,7 @@ test.describe("no answer carries a private roster field", () => {
       const centres = [centreOn(rival, kvk.day)];
       const page = `/w/${own.slug}/insights`;
       const mapApi = `/api/w/${own.slug}/insights/kvk-map`;
-      for (const [n, language] of ["en", "pt-BR", "fr"].entries()) {
+      for (const [n, language] of DESK_LANGUAGES.entries()) {
         const ctx = await api(`${cookiesOf(side, "officer")[0]}; lap_ws_lang=${language}`);
         const read = async (path: string, type: string, headers = {}) => {
           // No redirect is followed: it would drop the cookie, and the scan would read a signed-out answer.
@@ -587,7 +588,7 @@ test.describe("no answer carries a private roster field", () => {
       (n) => `name,y\nSomeone,${n}`,
       (n) => `"Someone\\t${n}"`,
       ...[",", ".", " ", "\u00a0", "\u202f"].map((by) => (n: number) => `<td>${sep(n, by)}</td>`),
-      ...["en", "pt-BR", "fr"].map(
+      ...DESK_LANGUAGES.map(
         (l) => (n: number) => `<td>${n.toLocaleString(l, { minimumFractionDigits: 1 })}</td>`,
       ),
     ];

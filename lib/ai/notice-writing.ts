@@ -1,24 +1,28 @@
 // Translate and Improve writing for the notices library (D81, issues 304 and 305): the two system prompts
 // and the one request each makes. Input is the officer's own text and nothing else: this module imports
-// nothing from the project, so no roster field or name list can reach a request (D71). The result is a
-// draft the officer reviews before saving.
+// nothing from the project but the desk's language list (lib/desk-languages.ts, which imports nothing), so no
+// roster field or name list can reach a request (D71). The result is a draft the officer reviews before saving.
+import {
+  DESK_LANGUAGE_NAMES,
+  DESK_LANGUAGES,
+  perDeskLanguage,
+  type DeskLanguage,
+} from "../desk-languages";
 import { DO_NOT_TRANSLATE, GLOSSARY, ITEM_EXAMPLES, TRANSLATED_TERMS } from "./glossary";
 import { ChatError, type ChatModel, type Retune } from "./groq";
 import { placeholdersIntact, protectWords, restoreWords } from "./protect";
 import { untranslatedShare, UNTRANSLATED_SHARE } from "./untranslated";
 
-export const WRITING_LANGUAGES = ["en", "pt-BR", "fr"] as const;
-export type WritingLanguage = (typeof WRITING_LANGUAGES)[number];
+/** The languages the writing help writes: the desk's (lib/desk-languages.ts). */
+export const WRITING_LANGUAGES = DESK_LANGUAGES;
+export type WritingLanguage = DeskLanguage;
 
 /** Improve writing's tone chips, in the order shown. */
 export const TONES = ["formal", "warmer", "kinder", "direct", "shorter", "fix"] as const;
 export type Tone = (typeof TONES)[number];
 
-const NAME: Record<WritingLanguage, string> = {
-  en: "English",
-  "pt-BR": "Brazilian Portuguese (pt-BR)",
-  fr: "French",
-};
+/** Each language as a model is told to write it. */
+export const NAME = perDeskLanguage((l) => DESK_LANGUAGE_NAMES[l].english);
 
 const TONE: Record<Tone, string> = {
   formal: "More formal: polite and clear, like an official alliance notice, still friendly.",

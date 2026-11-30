@@ -10,6 +10,7 @@ import { useState } from "react";
 import { track, type ThanksFailure } from "@/lib/analytics/events";
 import { buttonClass } from "@/lib/brand/components/Button";
 import { Sheet } from "@/lib/brand/components/Sheet";
+import { perDeskLanguage } from "@/lib/desk-languages";
 import { thanksPost, withWords } from "@/lib/private/thanks-post";
 import { fill } from "@/lib/words";
 
@@ -34,12 +35,9 @@ async function draft(slug: string, body: object): Promise<Texts | string> {
   }
 }
 
-/** The post's template in the three languages, each person's few words as typed (issue 772). */
-const template = (chosen: (SharePerson & { note: string })[], lastWeek: boolean): Texts => ({
-  en: thanksPost(chosen, "en", lastWeek),
-  "pt-BR": thanksPost(chosen, "pt-BR", lastWeek),
-  fr: thanksPost(chosen, "fr", lastWeek),
-});
+/** The post's template in every desk language, each person's few words as typed (issue 772). */
+const template = (chosen: (SharePerson & { note: string })[], lastWeek: boolean): Texts =>
+  perDeskLanguage((l) => thanksPost(chosen, l, lastWeek));
 
 /** Issue 781: the draft's code when no text came, so the thanks stops unless the officer writes it. */
 const draftFailure = (answer: string): ThanksFailure =>

@@ -112,3 +112,16 @@ None sourced yet: Might, Kills, Members and Level stay English.
 | Pre-KvK (from Start)        | Pré-KvK (depuis le Début) | `killsRange.preKvk` — the quick range from Start to End, the leaders' fights before the KvK opens included; KvK stays English                                                 |
 | latest reading (no End yet) | dernier relevé            | `members.joinedSoFar`, `members.leftSoFar`, `ledger.soFar*` — the newest read of an event still running, standing in for the End; `Relevé inconnu` is `members.latestUnknown` |
 | usable reading              | relevé utilisable         | `ledger.coverage`, `ledger.coverageUnknown` — a reading an alliance's ranking can use; `Aucun relevé utilisable` lists the alliances without one                              |
+
+## Desk words
+
+The Officers' Desk and the members' board (`lib/private/dictionary*.ts`, the translate-copy skill's `desk` set). Where a row here and a row above name the same English, the desk uses this one.
+
+| English        | fr                      | Key and use                                                                     |
+| -------------- | ----------------------- | ------------------------------------------------------------------------------- |
+| Officers’ Desk | Bureau des officiers    | `app.name` — the desk's name                                                    |
+| Members’ board | Tableau des membres     | `board.name` — the members' page                                                |
+| Roll call      | Appel                   | `tab.mark`                                                                      |
+| Calendar       | Agenda                  | `tab.days`                                                                      |
+| server time    | heure du serveur        | written out only in a line that also says ST; never "heure serveur" on the desk |
+| daily update   | mise à jour quotidienne | the end-of-day roster update (docs/GLOSSARY.md "daily read"); never "relevé"    |

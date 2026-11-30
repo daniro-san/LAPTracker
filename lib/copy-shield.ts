@@ -2,8 +2,7 @@
 // picked in Alliance settings. Sent by the tick, outside lib/private, so its words live here. People first
 // (D75): "not seen yet" is a hint about the tracker's map scan, never a ✗; members without a reading are a
 // count, never named.
-export const SHIELD_LANGUAGES = ["en", "pt-BR", "fr"] as const;
-export type ShieldLanguage = (typeof SHIELD_LANGUAGES)[number];
+import type { DeskLanguage } from "./desk-languages";
 
 export interface ShieldPostWords {
   title: string;
@@ -26,7 +25,7 @@ export interface ShieldPostWords {
   sat: string;
 }
 
-export const SHIELD_POST: Record<ShieldLanguage, ShieldPostWords> = {
+export const SHIELD_POST: Record<DeskLanguage, ShieldPostWords> = {
   en: {
     title: "**Raid Shield check**",
     read: "{day} {time} ST: {n} of {total} with a shield seen",

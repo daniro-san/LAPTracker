@@ -9,6 +9,7 @@ import { useRef, useState } from "react";
 
 import { track, type RaidPrepSet } from "@/lib/analytics/events";
 import { chip } from "@/lib/brand/components/controls";
+import { deskLanguageOr } from "@/lib/desk-languages";
 import { PREP_MESSAGE } from "@/lib/private/dictionary.raidprep";
 import { fill, plural } from "@/lib/words";
 
@@ -170,8 +171,7 @@ export function TrackerBar(props: {
 }
 
 /** The officers' language's words for the one message; English for any other. */
-const officersMessage = (language: string) =>
-  language === "pt-BR" || language === "fr" ? PREP_MESSAGE[language] : PREP_MESSAGE.en;
+const officersMessage = (language: string) => PREP_MESSAGE[deskLanguageOr(language)];
 
 /** How long a chip says what it copied before it reads its own label again. */
 const COPIED_MS = 3_000;

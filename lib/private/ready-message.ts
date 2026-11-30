@@ -4,6 +4,7 @@
 // in, the Alliance Help coins tip, the facts still to ask by name, and a warm end (never a thanks for the
 // tip alone, which would read as praise for doing better). Copied by an officer,
 // never sent by the app. People first (D75): no number, no "you didn't", a missing fact is a question.
+import { baseTag, DESK_LANGUAGES } from "../desk-languages";
 import { fill } from "../words";
 import type { WorkspaceLanguage } from "./dictionary";
 import { READY_MESSAGE, type ReadyWords } from "./dictionary.ready";
@@ -14,9 +15,8 @@ import type { AskFact } from "./members-list";
 export function messageLanguage(codes: readonly (string | null)[]): WorkspaceLanguage | null {
   for (const raw of codes) {
     const c = (raw ?? "").toLowerCase();
-    if (c.startsWith("pt")) return "pt-BR";
-    if (c.startsWith("fr")) return "fr";
-    if (c.startsWith("en")) return "en";
+    const language = DESK_LANGUAGES.find((l) => c.startsWith(baseTag(l)));
+    if (language) return language;
   }
   return null;
 }
@@ -82,9 +82,7 @@ export const inputOf = (
 
 /** The message in each language the officer can pick (the EN · PT · FR chips). */
 export const readyTexts = (m: MessageInput) =>
-  Object.fromEntries(
-    (Object.keys(READY_MESSAGE) as WorkspaceLanguage[]).map((l) => [
-      l,
-      readyMessage(readyWords(l), m),
-    ]),
-  ) as Record<WorkspaceLanguage, string>;
+  Object.fromEntries(DESK_LANGUAGES.map((l) => [l, readyMessage(readyWords(l), m)])) as Record<
+    WorkspaceLanguage,
+    string
+  >;

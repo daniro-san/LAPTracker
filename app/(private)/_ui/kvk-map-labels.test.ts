@@ -4,7 +4,7 @@
 // labels the review found. Invented names.
 import { describe, expect, it } from "vitest";
 
-import { WORKSPACE_DICTIONARIES } from "@/lib/private/dictionary";
+import { WORKSPACE_DICTIONARIES, WORKSPACE_LANGUAGES } from "@/lib/private/dictionary";
 import { fill } from "@/lib/words";
 
 import { EXTENT } from "./kvk-map-art-size";
@@ -70,7 +70,7 @@ const group = (cx: number, cy: number) => placeOf({ cx, cy }, "group");
 const shielded = (cx: number, cy: number) => placeOf({ cx, cy }, "shield");
 const LONG = "Invented Longfellow Willow of the Northern Lantern";
 /** A name, the kills and the shield's time, in each language. */
-const LABELS = (["en", "pt-BR", "fr"] as const).flatMap((language) => {
+const LABELS = WORKSPACE_LANGUAGES.flatMap((language) => {
   const t = WORKSPACE_DICTIONARIES[language];
   const day = new Intl.DateTimeFormat(language, { weekday: "short", timeZone: "UTC" });
   const shield = fill(t["insights.map.shield.short"], {

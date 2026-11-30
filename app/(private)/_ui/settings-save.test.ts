@@ -2,7 +2,7 @@
 // sends one request per switch that differs from what is stored, and a refusal stops it with the rest kept.
 import { describe, expect, it } from "vitest";
 
-import { WORKSPACE_DICTIONARIES } from "@/lib/private/dictionary";
+import { WORKSPACE_DICTIONARIES, WORKSPACE_LANGUAGES } from "@/lib/private/dictionary";
 
 import {
   afterSave,
@@ -83,7 +83,7 @@ describe("Features in Alliance settings", () => {
       feature === "insights" ? { saved: null, code: "not_allowed" } : { saved: on, code: null };
     const result = await sendChanges(changes, ownerOff);
     expect(result.code).toBe("not_allowed");
-    for (const language of ["en", "pt-BR", "fr"] as const) {
+    for (const language of WORKSPACE_LANGUAGES) {
       const t = WORKSPACE_DICTIONARIES[language];
       const words = refusalWords("not_allowed", result.unsent[0], t);
       expect(words, language).toContain(t["switches.name.insights"]);

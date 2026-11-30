@@ -4,7 +4,7 @@
 // The whole way through the route is in its own test.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { WORKSPACE_DICTIONARIES } from "@/lib/private/dictionary";
+import { WORKSPACE_DICTIONARIES, WORKSPACE_LANGUAGES } from "@/lib/private/dictionary";
 
 import type { CardModel, ListModel } from "./kvk-map-card-data";
 import { askTimeline, checked, noticeOf, waitFor, whenDue, type AskPart } from "./kvk-map-live";
@@ -112,7 +112,7 @@ describe("what the page says after a check", () => {
       [shown({ others: true }), shown({ others: true })],
     ] as const)
       expect(noticeOf(before, after, null)).toBe("changed");
-    for (const language of ["en", "pt-BR", "fr"] as const)
+    for (const language of WORKSPACE_LANGUAGES)
       expect(WORKSPACE_DICTIONARIES[language]["insights.map.changed"]).not.toMatch(
         /updated|new reading|atualiza|nova leitura|novas leituras|mis à jour|nouveau/i,
       );

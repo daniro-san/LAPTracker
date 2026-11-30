@@ -3,6 +3,7 @@
 import { sql } from "drizzle-orm";
 import { check, index, integer, pgTable, serial, text, timestamp } from "drizzle-orm/pg-core";
 
+import { DESK_LANGUAGES_SQL } from "./desk-languages";
 import {
   FEEDBACK_AREAS,
   FEEDBACK_KINDS,
@@ -39,7 +40,7 @@ export const feedback = pgTable(
     check("feedback_kind_check", sql`${t.kind} in ('idea', 'problem', 'good')`),
     check("feedback_status_check", sql`${t.status} in ('new', 'read', 'issue', 'dropped')`),
     check("feedback_tier_check", sql`${t.tier} in ('officer', 'member')`),
-    check("feedback_language_check", sql`${t.language} in ('en', 'pt-BR', 'fr')`),
+    check("feedback_language_check", sql`${t.language} in (${sql.raw(DESK_LANGUAGES_SQL)})`),
   ],
 );
 

@@ -29,11 +29,12 @@ const zones = [
   },
   {
     // D81: what goes to Groq is built from the officer's text alone, so no roster field can reach a request.
+    // The desk's language list (issue 1045) imports nothing and holds no data, only language tags and names.
     target: "./lib/ai",
     from: ".",
-    except: ["./node_modules", "./lib/ai"],
+    except: ["./node_modules", "./lib/ai", "./lib/desk-languages.ts"],
     message:
-      "lib/ai imports nothing from the project: a request carries only the officer's text (D81).",
+      "lib/ai imports nothing from the project but lib/desk-languages: a request carries only the officer's text (D81).",
   },
   {
     target: "./lib/schedule.ts",
@@ -173,6 +174,22 @@ export default defineConfig(
           from: "./lib/private",
           except: ["./catalog-posts.ts"],
           message: "lib/posts-tick.ts imports only lib/private/catalog-posts.ts (D159).",
+        },
+      ]),
+    },
+  },
+  {
+    // D71 amendment 2026-11-30 (issue 1045), the third exception: the translation check reads the desk's
+    // dictionaries, words only, so `pnpm check` finds a missing or stale desk string as it does a public one.
+    files: ["scripts/i18n-check.ts"],
+    rules: {
+      "import-x/no-restricted-paths": restrict([
+        {
+          target: "./scripts/i18n-check.ts",
+          from: "./lib/private",
+          except: ["./dictionary.ts"],
+          message:
+            "scripts/i18n-check.ts imports only lib/private/dictionary.ts (D71, issue 1045).",
         },
       ]),
     },

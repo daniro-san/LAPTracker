@@ -1,5 +1,5 @@
 // Alliance settings → Language (issue 438): the desk's language for a viewer who has not used the EN · PT · FR
-// switch. Officers of the workspace only (`WorkspaceAccess`). The saved value is one of the three desk
+// switch. Officers of the workspace only (`WorkspaceAccess`). The saved value is one of the desk
 // languages or none (null: follow the browser's Accept-Language, as before). The switch's cookie still wins.
 import { z } from "zod";
 

@@ -14,6 +14,7 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 
+import { DESK_LANGUAGES_SQL } from "./desk-languages";
 import { workspaces, workspaceUsers } from "./schema";
 
 const tstz = (name: string) => timestamp(name, { withTimezone: true });
@@ -84,7 +85,7 @@ export const noticeEdits = pgTable(
     index("notice_edits_workspace_edited_idx").on(t.workspaceId, t.editedAt),
     check(
       "notice_edits_field_check",
-      sql`${t.field} in ('title', 'en', 'pt-BR', 'fr', 'for_members', 'ends_on')`,
+      sql`${t.field} in ('title', ${sql.raw(DESK_LANGUAGES_SQL)}, 'for_members', 'ends_on')`,
     ),
   ],
 );
@@ -159,7 +160,7 @@ export const noticeReviews = pgTable(
   (t) => [
     uniqueIndex("notice_reviews_request_unique").on(t.workspaceId, t.requestId),
     index("notice_reviews_notice_idx").on(t.noticeId, t.id),
-    check("notice_reviews_language_check", sql`${t.language} in ('en', 'pt-BR', 'fr')`),
+    check("notice_reviews_language_check", sql`${t.language} in (${sql.raw(DESK_LANGUAGES_SQL)})`),
   ],
 );
 
