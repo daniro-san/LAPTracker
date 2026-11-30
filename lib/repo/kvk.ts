@@ -1,6 +1,6 @@
 // The KvK opponent's tables (D152): the collector's view (which opponent a run reads, its rows so far, a row's
 // insert) and /admin's (save the server and tags, the result, the card's list).
-import { and, asc, desc, eq, gt, inArray, lt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, inArray, isNotNull, lt, sql } from "drizzle-orm";
 
 import { RUN_STALE_AFTER_MS } from "../compute";
 import type { Db } from "../db";
@@ -215,6 +215,35 @@ export async function opponentsAt(db: Db, eventAts: Date[]) {
     })
     .from(kvkOpponents)
     .where(inArray(kvkOpponents.eventAt, eventAts));
+}
+
+/**
+ * The opponent whose war time falls in [from, to), with its past battle results against the same server
+ * (owner's result, D152), newest first: the desk's Opponent line (issue 1030). Null with none saved.
+ */
+export async function opponentBetween(db: Db, from: Date, to: Date) {
+  const [row] = await db
+    .select({ eventAt: kvkOpponents.eventAt, server: kvkOpponents.server })
+    .from(kvkOpponents)
+    .where(and(gte(kvkOpponents.eventAt, from), lt(kvkOpponents.eventAt, to)))
+    .orderBy(asc(kvkOpponents.eventAt))
+    .limit(1);
+  if (!row) return null;
+  const results = await db
+    .select({ eventAt: kvkOpponents.eventAt, result: kvkOpponents.result })
+    .from(kvkOpponents)
+    .where(
+      and(
+        eq(kvkOpponents.server, row.server),
+        lt(kvkOpponents.eventAt, row.eventAt),
+        isNotNull(kvkOpponents.result),
+      ),
+    )
+    .orderBy(desc(kvkOpponents.eventAt));
+  return {
+    ...row,
+    results: results.flatMap((r) => (r.result ? [{ eventAt: r.eventAt, result: r.result }] : [])),
+  };
 }
 
 /** The scheduled events /admin offers an opponent for: the next one (its row may not exist yet) and the

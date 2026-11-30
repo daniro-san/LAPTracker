@@ -128,7 +128,9 @@ export interface SquadSeen {
 }
 
 /** The main squad: the strongest stored squad (each number's newest row); a tie goes to the lower number. */
-export function mainSquad<S extends SquadSeen>(squads: readonly S[]): S | null {
+export function mainSquad<S extends Pick<SquadSeen, "squad" | "power">>(
+  squads: readonly S[],
+): S | null {
   let best: S | null = null;
   for (const s of squads)
     if (!best || s.power > best.power || (s.power === best.power && s.squad < best.squad)) best = s;
