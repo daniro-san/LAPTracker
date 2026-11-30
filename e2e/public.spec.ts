@@ -422,6 +422,11 @@ test("the fight clock opens a slot's kills by alliance under its strip, each all
   await expect(page.getByRole("heading", { level: 1, name: "Server fight clock" })).toBeVisible();
   await noError(page);
   const row = page.locator("#clock-1");
+  // The readout starts on the first event's busiest slot, and the seed's running event (seed-live.ts) is listed
+  // first: a tap on event 1's own column moves the readout there, and its link comes under the strip.
+  const column = row.locator("[data-at]").filter({ hasText: `${b.span}:` });
+  await hydrated(column);
+  await column.click();
   const open = row.getByRole("link", { name: `${b.span} by alliance ›` });
   await hydrated(open);
   expect((await open.boundingBox())?.height).toBeGreaterThanOrEqual(44);
