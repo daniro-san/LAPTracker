@@ -292,12 +292,13 @@ describe("one member's last known places (issue 972)", () => {
     uid: number,
     readAt: Date,
     rows: { t: string; x: number | null; y: number; sid?: number }[],
+    homeSid: number | null = 325,
   ) =>
     db.insert(playerReads).values({
       unionId,
       uid,
       readAt,
-      homeSid: 325,
+      homeSid,
       rawJson: {
         uid,
         history: rows.map((r) => ({ observed_at: at(r.t).getTime() / 1000, ...r, t: undefined })),
@@ -312,13 +313,19 @@ describe("one member's last known places (issue 972)", () => {
   it("names each place's server and the time the tracker saw it, never our read's, once per scan", async () => {
     const id = await started();
     await sample(id, "12:15", [[OURS, [1, 2]]]);
-    // The nightly read, and a later one that repeats the same old scan.
+    // The nightly read, and a later one, with no home server, that repeats the same old scan.
     await read(OURS, 1, at("21:30"), [
       { t: "12:05", x: 509, y: 509, sid: 328 },
       { t: "12:20", x: 300, y: 300, sid: 325 },
       { t: "12:40", x: 310, y: 310 },
     ]);
-    await read(OURS, 1, at("21:30", "2026-11-22"), [{ t: "12:05", x: 509, y: 509, sid: 328 }]);
+    await read(
+      OURS,
+      1,
+      at("21:30", "2026-11-22"),
+      [{ t: "12:05", x: 509, y: 509, sid: 328 }],
+      null,
+    );
     expect(await placesOf(id, 1)).toEqual([
       ["X 401, Y 601", "Alliance reading, Start 10:00 ST", "Server not known"],
       ["X 509, Y 509", "Player history, seen by the tracker at 12:05 ST", "Server 328"],
