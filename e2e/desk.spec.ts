@@ -24,7 +24,7 @@ import {
   raidOf,
   rosterOf,
   seededAt,
-  SENTINELS,
+  placeOf,
   usDay,
   SHIELD_MARKED,
   WALL_ONLY,
@@ -264,7 +264,8 @@ test("Members: a card opens from the list and stays closed once closed, after a 
   await expect(message).toHaveAttribute("aria-expanded", "false");
   await expect(card.getByRole("heading", { name: "A message you can send" })).toBeHidden();
   // Info: the map position stays hidden until "Show map position" is tapped (D71: the own alliance only).
-  const map = `X ${SENTINELS.a.x} · Y ${SENTINELS.a.y}`;
+  const place = placeOf("a", k);
+  const map = `X ${place.x} · Y ${place.y}`;
   await card.getByRole("tab", { name: "Info" }).click();
   await expect(card.getByText(map)).toHaveCount(0);
   await card.getByRole("button", { name: "Show map position" }).click();

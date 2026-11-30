@@ -1,6 +1,6 @@
 // /w/[slug]/insights (issue 489): the officers' analysis of their own alliance, a view of Members. The
 // week's pulse, effort at every might level with "Quiet contributors", the membership flow, KvK cost and
-// recovery, the KvK map at the End reading (issue 791), squads seen, the Raid Shield history and the
+// recovery, the KvK map of last known places (issue 791), squads seen, the Raid Shield history and the
 // members' time zones, all from data already stored (0 upstream calls). The access check runs before anything is read (D71); a page turned
 // off for the alliance goes to Home (D126).
 // Nobody is ranked: names show in a thanks list, a help list, and behind a tap on a count, the members it
@@ -28,7 +28,7 @@ import {
   squadsWords,
 } from "@/lib/private/insights-more-words";
 import { insightsWords } from "@/lib/private/insights-words";
-import { kvkMapView } from "@/lib/private/kvk-map";
+import { askedOf, kvkMapView } from "@/lib/private/kvk-map";
 
 import { SignedInFrame } from "../../../_ui/Frame";
 import { EffortCard } from "../../../_ui/InsightsEffort";
@@ -65,14 +65,21 @@ const openInsights = (params: Promise<{ slug: string }>, levels: InsightsLevels)
     "insights",
     async (db, access, _today, _language, zone) => {
       const now = new Date();
+      const env = getEnv();
       const [view, channels, map] = await Promise.all([
         insightsView(db, access, now, zone, {
           pulseWeek: levels.pulse,
           pulseDay: levels.pulseDay,
           flowDay: levels.flowDay,
         }),
-        channelNames(db, access, getEnv()),
-        kvkMapView(db, access, now, zone),
+        channelNames(db, access, env),
+        kvkMapView(
+          db,
+          access,
+          now,
+          { zone, windowMin: env.SNAPSHOT_WINDOW_MIN, everyMin: env.SAMPLE_EVERY_MIN },
+          askedOf(levels),
+        ),
       ]);
       return { view, channel: channels.members, now, map };
     },
@@ -133,7 +140,7 @@ export default async function InsightsPage({
         followUp={data.view.kvkFollowUp}
         {...{ slug, t, noData, nav }}
       />
-      <KvkMapCard map={data.map} {...{ slug, t, language }} />
+      <KvkMapCard view={data.map} levels={levels} {...{ slug, t, language }} />
       {data.view.squads && (
         <SquadsCard squads={squadsWords(data.view.squads, { t, language })} t={t} noData={noData} />
       )}

@@ -18,10 +18,6 @@ export const insightsDebriefEn = {
   "debrief.roll.lead": "The ✓ marks of this KvK’s {kind}, in name order.",
   "debrief.roll.empty": "No ✓ mark.",
   "debrief.roll.none": "No {kind} roll call for this KvK.",
-  "debrief.map.head": "Map",
-  "debrief.map.lead":
-    "Kills gained by distance from the castle point, at the End reading. Counts only.",
-  "debrief.map.row": "{band} · {n} members",
   "debrief.recovery.head": "Recovery",
   "debrief.recovery.none": "The recovery shows from the first daily update after the KvK.",
   "debrief.opponent.head": "Opponent",
@@ -57,10 +53,6 @@ export const insightsDebriefPt: DebriefWords = {
   "debrief.roll.lead": "As marcas ✓ da {kind} desta KvK, em ordem alfabética.",
   "debrief.roll.empty": "Nenhuma marca ✓.",
   "debrief.roll.none": "Nenhuma chamada de {kind} nesta KvK.",
-  "debrief.map.head": "Mapa",
-  "debrief.map.lead":
-    "Kills ganhos pela distância do ponto do castelo, na leitura do Fim. Só contagens.",
-  "debrief.map.row": "{band} · {n} membros",
   "debrief.recovery.head": "Recuperação",
   "debrief.recovery.none":
     "A recuperação aparece a partir da primeira atualização diária depois da KvK.",
@@ -96,10 +88,6 @@ export const insightsDebriefFr: DebriefWords = {
   "debrief.roll.lead": "Les marques ✓ de la {kind} de cette KvK, dans l’ordre alphabétique.",
   "debrief.roll.empty": "Aucune marque ✓.",
   "debrief.roll.none": "Pas d’appel de {kind} pour cette KvK.",
-  "debrief.map.head": "Carte",
-  "debrief.map.lead":
-    "Kills gagnés selon la distance au point du château, au relevé de fin. Des nombres seulement.",
-  "debrief.map.row": "{band} · {n} membres",
   "debrief.recovery.head": "Reprise",
   "debrief.recovery.none":
     "La reprise s’affiche dès la première mise à jour quotidienne après la KvK.",

@@ -11,9 +11,9 @@ import { events, snapshots } from "../schema";
 // so every page, route and message built on them reads exactly as before samples existed. Only
 // `eventSamples` (lib/queries/samples.ts), `eventProgress` (lib/queries/live.ts: alliance totals),
 // `memberTurnoutSoFar` (lib/queries/turnout.ts: each alliance's newest sample's member arrays),
-// `playerEventReadings` (lib/queries/player-event.ts: one player's element of each sample's arrays) and the
-// admin run lists read samples. The predicate is defined
-// once, in lib/repo/snapshots.ts, because lib/repo readers need it too. Since D160 it is the event's Start
+// `playerEventReadings` (lib/queries/player-event.ts: one player's element of each sample's arrays),
+// `eventReadings` (lib/repo/event-readings.ts: the desk map, one alliance's members of one event, D163) and
+// the admin run lists read samples. The predicate is defined once, in lib/repo/snapshots.ts, because lib/repo readers need it too. Since D160 it is the event's Start
 // and End only; `betweenWindows` is the Befores and Afters between windows, read to sum the windows' changes.
 export { betweenWindows, phaseSnapshot } from "../repo/snapshots";
 

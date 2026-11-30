@@ -1,8 +1,8 @@
 // /w/[slug]/insights/debrief (issue 872): Insights → KvK → Debrief, the meeting after a KvK on one screen.
 // Officers only, own alliance (D71), under the Insights switch (D126); from data already stored (0 upstream
-// calls). Thanks, Roll call, Map, Recovery, Opponent, then the card to download for the leaders' channel.
+// calls). Thanks, Roll call, Recovery, Opponent, then the card to download for the leaders' channel.
 // People first (D75): names only in the thanks list (members who gained kills) and the roll call's ✓ lists,
-// both in name order with no ranking word; the map is counts only. Bars follow D68/D158 (labels and numbers in
+// both in name order with no ranking word. Bars follow D68/D158 (labels and numbers in
 // HTML). Names are ph-no-capture. An Origin of Chaos week has no debrief (#806).
 import type { ReactNode } from "react";
 
@@ -11,7 +11,6 @@ import { getEnv } from "@/lib/env";
 import { isOn } from "@/lib/flags";
 import { calendarDates } from "@/lib/private/calendar-words";
 import type { WorkspaceDictionary, WorkspaceLanguage } from "@/lib/private/dictionary";
-import { compact } from "@/lib/private/insights-format";
 import { kvkWords } from "@/lib/private/insights-more-words";
 import { kvkDebriefView, type KvkDebrief } from "@/lib/private/kvk-debrief";
 import { opponentWords, signed, thanksLine } from "@/lib/private/kvk-debrief-card";
@@ -30,8 +29,6 @@ interface Props {
 }
 
 const ROW = "flex items-baseline justify-between gap-x-3 border-t border-rule py-1.5";
-const LINK =
-  "inline-flex min-h-11 items-center font-semibold text-plum underline underline-offset-4";
 
 function Line({ children }: { children: ReactNode }) {
   return <p className="text-body-sm text-ink/80">{children}</p>;
@@ -87,35 +84,6 @@ function RollCall({ d, t }: Props) {
         </>
       ) : (
         <Line>{fill(t["debrief.roll.none"], { kind })}</Line>
-      )}
-    </Card>
-  );
-}
-
-function MapBands({ d, slug, t, language }: Props) {
-  const total = (d.bands ?? []).reduce((a, b) => a + b.kills, 0);
-  return (
-    <Card id="debrief-map" title={t["debrief.map.head"]} based={[]}>
-      <Line>{t["debrief.map.lead"]}</Line>
-      {d.bands ? (
-        <Bars
-          rows={d.bands.map((b) => ({
-            label: fill(t["debrief.map.row"], {
-              band: t[`insights.map.bands.${b.band}`],
-              n: b.members,
-            }),
-            value: compact(b.kills, language),
-            share: total > 0 ? b.kills / total : null,
-          }))}
-          noData={t["nodata.mark"]}
-        />
-      ) : (
-        <p className="mt-1 text-body-sm">
-          {t[d.castle ? "insights.map.bands.few" : "insights.map.bands.empty"]}{" "}
-          <a href={`/w/${slug}/insights#insights-kvk-map`} className={LINK}>
-            {t["insights.map.head"]}
-          </a>
-        </p>
       )}
     </Card>
   );
@@ -182,7 +150,6 @@ function Sections(props: Props) {
       </p>
       <Thanks {...props} />
       <RollCall {...props} />
-      <MapBands {...props} />
       <Recovery {...props} />
       <Opponent {...props} />
       <Card id="debrief-card" title={t["debrief.card.head"]} based={[t["debrief.card.lead"]]}>

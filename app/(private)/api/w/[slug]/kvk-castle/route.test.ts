@@ -1,5 +1,5 @@
 // POST /api/w/[slug]/kvk-castle (issue 791): Insights → KvK's castle point. An officer's point is stored and
-// can be cleared; a square outside 0–999 is refused; a member's session saves nothing (D105). Another
+// can be cleared; a square outside 1–1000 is refused; a member's session saves nothing (D105). Another
 // workspace's officer is refused in member-session.test.ts. Invented names only.
 import { eq } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -77,10 +77,15 @@ describe("POST /api/w/[slug]/kvk-castle (issue 791)", () => {
     expect(await stored()).toEqual([null, null]);
   });
 
-  it("refuses a square outside 0 to 999, or only one of the two, and stores nothing", async () => {
+  it("takes the grid's edges, 1 and 1000", async () => {
+    expect((await post({ castleX: 1, castleY: 1000 })).status).toBe(200);
+    expect(await stored()).toEqual([1, 1000]);
+  });
+
+  it("refuses a square outside 1 to 1000, or only one of the two, and stores nothing", async () => {
     for (const body of [
-      { castleX: 1000, castleY: 5 },
-      { castleX: -1, castleY: 5 },
+      { castleX: 1001, castleY: 5 },
+      { castleX: 0, castleY: 5 },
       { castleX: 2.5, castleY: 5 },
       { castleX: 5, castleY: null },
     ]) {
