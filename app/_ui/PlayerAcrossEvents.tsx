@@ -149,17 +149,19 @@ function ChangeLine({
   head,
   delta,
   base,
+  note = () => undefined,
 }: {
   head: string;
   delta: (f: Stat) => number | null;
   base: (f: Stat) => number | null;
+  note?: (f: Stat) => string | undefined;
 }) {
   return (
     <Line
       head={head}
       cells={STATS.map((f) => (
         <span key={f} className="text-sm">
-          <Delta delta={delta(f)} base={f === "lv" ? null : base(f)} stack="md" />
+          <Delta delta={delta(f)} base={f === "lv" ? null : base(f)} note={note(f)} stack="md" />
         </span>
       ))}
     />
@@ -241,7 +243,10 @@ function EventRow(props: RowProps) {
         <ChangeLine
           head={fill(copy.ledger.since, { date: times.since })}
           delta={(f) => r.inEvent?.[f] ?? null}
-          base={(f) => r.inEvent?.[FROM[f]] ?? null}
+          base={(f) => (f === "kills" && r.inEvent?.gained ? null : (r.inEvent?.[FROM[f]] ?? null))}
+          note={(f) =>
+            f === "kills" && r.inEvent?.gained?.switched ? copy.ledger.killsSwitched : undefined
+          }
         />
       )}
       {prev && (

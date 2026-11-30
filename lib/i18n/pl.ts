@@ -486,6 +486,7 @@ export const pl = {
     throughStill: "bez zmian",
     throughMissing: "brak odczytu",
     throughKillsSince: "od {time}",
+    throughEndTracker: "Koniec · dane trackera",
     throughTime: "Czas (CS)",
     throughBiggest: "Największa zmiana: Kills {kills} i Might {might} między {from} a {to}.",
     throughStale: "Nieaktualne: dane gry były starsze niż 20 minut.",

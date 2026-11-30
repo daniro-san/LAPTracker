@@ -474,6 +474,7 @@ export const ja = {
     throughStill: "変化なし",
     throughMissing: "読み取りなし",
     throughKillsSince: "{time} から",
+    throughEndTracker: "終了 · 追跡データ",
     throughTime: "時刻（ST）",
     throughBiggest: "最も大きな変化：{from}から{to}の間に Kills {kills}、Might {might}。",
     throughStale: "古いデータ：ゲームのデータが20分以上前のものでした。",

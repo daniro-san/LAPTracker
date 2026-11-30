@@ -491,6 +491,7 @@ export const nl = {
     throughBiggest: "Grootste verandering: kills {kills} en might {might} tussen {from} en {to}.",
     throughStale: "Verouderd: de gegevens van het spel waren meer dan 20 minuten oud.",
     throughLink: "Minuut voor minuut",
+    throughEndTracker: "Einde · Tracker-gegevens",
   },
   settings: {
     language: "Taal",

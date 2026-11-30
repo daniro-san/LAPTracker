@@ -494,6 +494,7 @@ export const fr = {
     throughStill: "aucun changement",
     throughMissing: "aucun relevé",
     throughKillsSince: "depuis {time}",
+    throughEndTracker: "Fin · données du suivi",
     throughTime: "Heure srv.",
     throughBiggest: "Plus forte évolution : Kills {kills} et Might {might} entre {from} et {to}.",
     throughStale: "Périmé : les données du jeu dataient de plus de 20 minutes.",

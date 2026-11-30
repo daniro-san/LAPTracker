@@ -478,6 +478,7 @@ export const uk = {
     throughStill: "без змін",
     throughMissing: "знімка немає",
     throughKillsSince: "з {time}",
+    throughEndTracker: "Кінець · дані трекера",
     throughTime: "Час (сер.)",
     throughBiggest: "Найбільша зміна: Kills {kills} і Might {might} між {from} і {to}.",
     throughStale: "Застарілі: дані гри були старші за 20 хвилин.",

@@ -14,6 +14,7 @@ import {
 } from "../compute";
 import type { Db } from "../db";
 import { allianceSnapshots, events, memberSnapshots, snapshots } from "../schema";
+import { allianceEventGains } from "./history-gains";
 import { rolesOf, type Role } from "./leadership";
 import { type Photo, photoColumns } from "./photo";
 import { historyRanks, type Ranks } from "./ranks";
@@ -204,7 +205,8 @@ export interface HistoryRow {
   inEvent: {
     fromAt: Date | null;
     fromPower: number;
-    fromKills: number;
+    /** Null on D173's figures (`D173_FIGURES_ON`): a kills gain has no percent. */
+    fromKills: number | null;
     power: number;
     kills: number | null;
     members: number | null;
@@ -300,6 +302,22 @@ const chainRows = (db: Db, unionId: number) =>
 
 /** The alliance's reference row per event, oldest first, with deltas vs the previous event. */
 export async function allianceHistory(db: Db, unionId: number): Promise<HistoryRow[]> {
+  const rows = await historyRows(db, unionId);
+  // D173: the kills change inside each event is the alliance's known gain (lib/queries/history-gains.ts).
+  const gains = await allianceEventGains(
+    db,
+    rows.flatMap((r) => (r.inEvent ? [r.eventId] : [])),
+    unionId,
+  );
+  if (!gains) return rows;
+  return rows.map((r) => ({
+    ...r,
+    inEvent: r.inEvent && { ...r.inEvent, kills: gains.get(r.eventId) ?? null, fromKills: null },
+  }));
+}
+
+/** `allianceHistory` on the stored totals. */
+async function historyRows(db: Db, unionId: number): Promise<HistoryRow[]> {
   const read = await chainRows(db, unionId);
   const found = read.filter((r) => !r.between);
   const stored = read.filter((r) => r.between);

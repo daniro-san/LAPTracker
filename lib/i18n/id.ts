@@ -490,6 +490,7 @@ export const idID = {
     throughStill: "tidak ada perubahan",
     throughMissing: "tidak dibaca",
     throughKillsSince: "sejak {time}",
+    throughEndTracker: "Akhir · data tracker",
     throughTime: "Waktu (WS)",
     throughBiggest: "Perubahan terbesar: Kills {kills} dan Might {might} antara {from} dan {to}.",
     throughStale: "Usang: data game sudah lebih dari 20 menit.",

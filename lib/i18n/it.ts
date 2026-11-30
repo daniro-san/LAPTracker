@@ -492,6 +492,7 @@ export const itIT = {
     throughBiggest: "Variazione maggiore: Kills {kills} e Might {might} tra {from} e {to}.",
     throughStale: "Non aggiornato: i dati del gioco avevano più di 20 minuti.",
     throughLink: "Minuto per minuto",
+    throughEndTracker: "Fine · dati del tracker",
   },
   settings: {
     language: "Lingua",

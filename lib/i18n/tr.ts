@@ -485,6 +485,7 @@ export const tr = {
     throughStill: "değişim yok",
     throughMissing: "okuma yok",
     throughKillsSince: "{time} sonrası",
+    throughEndTracker: "Bitiş · takip verisi",
     throughTime: "Saat (SS)",
     throughBiggest: "En büyük değişim: Kills {kills} ve Might {might}, {from} ile {to} arasında.",
     throughStale: "Eskimiş: oyunun verisi 20 dakikadan daha eskiydi.",

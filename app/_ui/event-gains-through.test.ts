@@ -1,7 +1,8 @@
 // D173 (issue 929, PR D4), with `D173_FIGURES_ON` forced on and off: "Through the event" on the player page
 // takes each kills change from lib/kills.ts's timeline of the player (`playerEventKills`' steps), window by
 // window. A gain that skips a reading with no known value says when it starts, and one across a change of
-// alliance is marked. Off, every line is today's. Invented events on PGlite.
+// alliance is marked, and the End line shows its tracker times (PR D6). Off, every line is today's. Invented
+// events on PGlite.
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -163,6 +164,16 @@ describe("Through the event on D173's kills gained", () => {
     ]);
   });
 
+  it("show the End line's tracker times, never when the End was read (PR D6)", async () => {
+    // The End rows' data is from 13:59; the fixture's run finished at 12:00, which today's line shows.
+    const { eventId } = await store(READINGS);
+    const lines = await linesOf(21, eventId);
+    const end = lines.at(-1);
+    expect(end?.kind === "reading" && end.reading.tracker).toEqual([at(119), at(119)]);
+    expect(drawn(lines)).toContain("13:59 End · tracker data");
+    expect(drawn(lines)).not.toContain(`${END} End`);
+  });
+
   it("keep today's lines while the switch is off", async () => {
     holder.on = false;
     const { eventId } = await store(READINGS);
@@ -177,5 +188,7 @@ describe("Through the event on D173's kills gained", () => {
       [END, 2, null, false],
     ]);
     expect(drawn(lines)).not.toContain("changed alliance");
+    expect(drawn(lines)).toContain(`${END} End`);
+    expect(drawn(lines)).not.toContain("tracker data");
   });
 });

@@ -462,6 +462,7 @@ export const th = {
     throughStill: "ไม่เปลี่ยนแปลง",
     throughMissing: "ไม่มีการอ่าน",
     throughKillsSince: "ตั้งแต่ {time}",
+    throughEndTracker: "สิ้นสุด · ข้อมูล Tracker",
     throughTime: "เวลาเซิร์ฟ",
     throughBiggest: "การเปลี่ยนแปลงมากที่สุด: Kills {kills} และ Might {might} ระหว่าง {from} และ {to}",
     throughStale: "เก่า: ข้อมูลของเกมมีอายุเกิน 20 นาที",
