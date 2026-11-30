@@ -47,4 +47,4 @@
 
 What was missing from the task prompt? Whether new figures may use `lib/kills.ts` before PR D. The guard test forbids it, so I used the debrief's current rule.
 
-PR: (added by the orchestrator)
+https://github.com/daniro-san/LAPTracker/pull/1019
