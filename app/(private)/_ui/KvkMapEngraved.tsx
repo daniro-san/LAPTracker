@@ -11,6 +11,17 @@ import { ABBEY_ART, CASTLE_ART, CASTLE_TINY_ART, type Engraving } from "./kvk-ma
 import type { Mark } from "./kvk-map-view";
 
 export const SHEET = "fill-(--map-sheet)";
+
+/** Path data, kept here so JSX carries names, not strings. The arrow at the edge for members Fit leaves out
+ * (KvkMapMarks.tsx and the legend), and the legend's grid key. */
+export const EDGE_ARROW = "M4-7L17 0L4 7Z";
+export const GRID_KEY = "M8 .5V11.5M.5 6H15.5";
+const DIAMOND = "M0-2.4L2.4 0L0 2.4L-2.4 0Z";
+const POINT = "M5-9.2L21 0L5 9.2Z";
+const POINT_ON = "M5-9.2L21 0H5Z";
+const POINT_OFF = "M5 9.2L21 0H5Z";
+const DIAL_TICKS = "M0-11V-9M0 11V9M-11 0H-9M11 0H9";
+const TURRET_LINES = "M-3.4-2.6H3.4M-1 4.4V2.7A1 1 0 0 1 1 2.7V4.4M0-1.2V.4";
 const LINE = "fill-(--map-line)";
 
 /** The layers of an engraving, in its own 1000 × 1000 picture. `halo` lays its paper wider first, so it
@@ -143,7 +154,7 @@ export const ChosenRing = () => {
 export const Other = () => (
   <g data-cluster="">
     <path
-      d="M0-2.4L2.4 0L0 2.4L-2.4 0Z"
+      d={DIAMOND}
       className={`${SHEET} stroke-ink`}
       strokeWidth={0.42}
       strokeDasharray="1 0.65"
@@ -161,14 +172,14 @@ export const Dial = ({ angle }: { angle: number }) => (
   <g data-castle-arrow="">
     <circle r={11.6} className={SHEET} />
     <g transform={`rotate(${angle})`}>
-      <path d="M5-9.2L21 0L5 9.2Z" className={`${SHEET} stroke-(--map-sheet)`} strokeWidth={3} />
-      <path d="M5-9.2L21 0H5Z" className="fill-ink" />
-      <path d="M5 9.2L21 0H5Z" className={SHEET} />
-      <path d="M5-9.2L21 0L5 9.2Z" className="fill-none stroke-ink" strokeWidth={1.1} />
+      <path d={POINT} className={`${SHEET} stroke-(--map-sheet)`} strokeWidth={3} />
+      <path d={POINT_ON} className="fill-ink" />
+      <path d={POINT_OFF} className={SHEET} />
+      <path d={POINT} className="fill-none stroke-ink" strokeWidth={1.1} />
     </g>
     <circle r={11} className={`${SHEET} stroke-ink`} strokeWidth={1.5} />
     <circle r={9} className="fill-none stroke-ink" strokeWidth={0.8} />
-    <path d="M0-11V-9M0 11V9M-11 0H-9M11 0H9" className="fill-none stroke-ink" strokeWidth={0.8} />
+    <path d={DIAL_TICKS} className="fill-none stroke-ink" strokeWidth={0.8} />
     <path d={KEEP} transform="translate(0 -.15) scale(1.02)" className="fill-ink" />
   </g>
 );
@@ -209,11 +220,7 @@ export function Turret({ cx, cy, side }: { cx: number; cy: number; side: number 
       <path d="M1.2-2.6H3.4V4.4H1.2Z" className="fill-(--map-shade)" />
       <path d="M-.6 4.4V-2.6H.4V4.4Z" className="fill-(--map-roof)" />
       <path d={tower} className="fill-none stroke-(--map-line)" {...line} />
-      <path
-        d="M-3.4-2.6H3.4M-1 4.4V2.7A1 1 0 0 1 1 2.7V4.4M0-1.2V.4"
-        className="fill-none stroke-(--map-line)"
-        {...line}
-      />
+      <path d={TURRET_LINES} className="fill-none stroke-(--map-line)" {...line} />
     </g>
   );
 }

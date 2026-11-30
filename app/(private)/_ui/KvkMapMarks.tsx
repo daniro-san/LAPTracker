@@ -35,7 +35,17 @@ import {
   type SceneState,
 } from "./kvk-map-view";
 import type { SceneWords } from "./KvkMapControls";
-import { Building, ChosenRing, Dial, Ground, Jar, Other, Plate, Rings } from "./KvkMapEngraved";
+import {
+  Building,
+  ChosenRing,
+  Dial,
+  EDGE_ARROW,
+  Ground,
+  Jar,
+  Other,
+  Plate,
+  Rings,
+} from "./KvkMapEngraved";
 import { FollowLayer, type Follow } from "./KvkMapFollow";
 import { Label, targetOf } from "./KvkMapScene";
 import type { View } from "./useMapView";
@@ -91,7 +101,7 @@ export function PastEdge({ data, view }: { data: SceneData; view: View }) {
     >
       <svg viewBox="-11 -11 22 22" className="absolute inset-0 size-full overflow-visible">
         <g transform={`rotate(${m.angle})`}>
-          <path d="M4-7L17 0L4 7Z" className="fill-ink stroke-(--map-sheet)" strokeWidth={1.5} />
+          <path d={EDGE_ARROW} className="fill-ink stroke-(--map-sheet)" strokeWidth={1.5} />
         </g>
         <circle r={7.5} className="fill-(--map-sheet) stroke-ink" strokeWidth={1.2} />
       </svg>

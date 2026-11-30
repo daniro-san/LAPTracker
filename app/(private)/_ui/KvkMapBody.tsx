@@ -21,6 +21,8 @@ import {
   Building,
   CastlePicture,
   Dial,
+  EDGE_ARROW,
+  GRID_KEY,
   Ground,
   Jar,
   MudBand,
@@ -207,7 +209,7 @@ const ENGRAVED_SWATCH: Partial<Record<NonNullable<LegendRow["mark"]>, [string, R
   edge: [
     "-9 -9 27 18",
     <g key="e">
-      <path d="M4-7L17 0L4 7Z" className="fill-ink" />
+      <path d={EDGE_ARROW} className="fill-ink" />
       <circle r={7.5} className="fill-(--map-sheet) stroke-ink" strokeWidth={1.2} />
     </g>,
   ],
@@ -215,7 +217,7 @@ const ENGRAVED_SWATCH: Partial<Record<NonNullable<LegendRow["mark"]>, [string, R
     "0 0 16 12",
     <g key="h" className="fill-none stroke-ink">
       <rect x={0.5} y={0.5} width={15} height={11} strokeWidth={1} />
-      <path d="M8 .5V11.5M.5 6H15.5" strokeOpacity={0.3} strokeWidth={1} />
+      <path d={GRID_KEY} strokeOpacity={0.3} strokeWidth={1} />
     </g>,
   ],
   trail: [
