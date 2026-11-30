@@ -200,6 +200,8 @@ Note 2026-11-30 (issue 1005 phase 1b, branch feat/1005-mud-1b-public): two more 
 
 Note 2026-11-30 (PR D2, branch feat/929-pr-d2, docs/handoff/feat-929-pr-d2.md): the alliances' Kills tab of Biggest changes (at the End and so far), the End picture's kills block, the Discord End message's kills lines and the event page's link preview now follow the switch too. In the list below, Biggest changes means its Members tabs only. Kill share vs might share (`whoCarried`) belongs on the list as well, because it reads the turnout.
 
+Note 2026-11-30 (PR D3, branch feat/929-pr-d3, docs/handoff/feat-929-pr-d3.md): Biggest changes' Members tabs, War turnout with kill share vs might share (event page, End picture and message, merge simulator), and the End's tracker times now follow the switch too. Still not switched: the Members list's ± Kills and Kills sort, Kills by time and its shortcuts, "Through the event", the pulse and fight clock, compare, and the alliance and player histories.
+
 **Not switched yet, so the switch must stay off until they are:**
 
 - Biggest changes (`allianceMovers`, `memberMovers`), the Members list's ± Kills and Kills sort (`ownMembers` with the `both_lists` text), Kills by time (`killsRange`), War turnout, the pulse and fight clock totals (`serverGain`), "Through the event" (`playerSteps`), compare, the alliance and player histories, the event and alliance pictures' kills lines, and the End's Discord message and image.
