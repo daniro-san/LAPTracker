@@ -402,8 +402,9 @@ export const workspaces = pgTable("workspaces", {
   deletionRequestedBy: integer("deletion_requested_by"),
   purgeAfter: tstz("purge_after"),
   /**
-   * Insights → KvK's map (issue 791, D71 amendment 2026-11-27): the castle point the officers typed in, on
-   * the game map's grid; both null when none is set. Never in copies, exports, Discord, logs or analytics.
+   * Insights → KvK's map (issue 791, D71 amendment 2026-11-27): the castle point officers could type in.
+   * Unused since 2026-11-30 (the castle is always config/kvk-map.ts's CASTLE, issue 928); nothing reads or
+   * writes them. Never in copies, exports, Discord, logs or analytics.
    */
   castleX: integer("castle_x"),
   castleY: integer("castle_y"),

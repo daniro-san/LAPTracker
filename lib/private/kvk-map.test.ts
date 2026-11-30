@@ -1,14 +1,12 @@
 // Insights → KvK's map (D163 amendment 2026-11-28f): which KvKs it can open (running, past, with no usable
 // End) and which it never does, also by an id in the address; places from the chosen reading's own row, by
-// uid, for the own alliance only and never from a daily read; the
-// workspace's own castle point or the default; and one own member's timeline, with their last known places
+// uid, for the own alliance only and never from a daily read; and one own member's timeline, with their last known places
 // from alliance readings and tracker history (issue 972). Against a real Postgres
 // (PGlite). Invented names and places only.
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 
 import { mapClusters } from "../repo/map-clusters";
-import { saveCastle } from "../repo/workspaces";
 import { dailyRosters, snapshots } from "../schema";
 import { playerReads } from "../schema-squads";
 import { WORKSPACE_DICTIONARIES } from "./dictionary";
@@ -20,7 +18,6 @@ import {
   CFG,
   db,
   event,
-  ids,
   LATER,
   OURS,
   phase,
@@ -193,14 +190,6 @@ describe("a reading's last known places", () => {
       [402, 5],
     ]);
     expect((await view(LATER)).map?.dots).toEqual([]);
-  });
-
-  it("show the own workspace's castle point, else (500, 500)", async () => {
-    await started();
-    await saveCastle(db, ids.theirs, { x: 9, y: 9 });
-    expect((await view(LATER)).map?.castle).toEqual({ x: 500, y: 500, saved: false });
-    await saveCastle(db, ids.ours, { x: 412, y: 87 });
-    expect((await view(LATER)).map?.castle).toEqual({ x: 412, y: 87, saved: true });
   });
 });
 

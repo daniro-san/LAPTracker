@@ -3,6 +3,7 @@
 // tracker's data time, might, kills, the shield scan before the war, last seen in game) and card link, the
 // other alliances' "TAG · n" labels, and the scene's own words. Other alliances carry their tag, member count
 // and centre only. A member's timeline is not here: the sheet asks for it.
+import { CASTLE } from "@/config/kvk-map";
 import type { WorkspaceDictionary, WorkspaceLanguage } from "@/lib/private/dictionary";
 import { compact, whole } from "@/lib/private/insights-format";
 import type { KvkMap, KvkMapAbsent, KvkMapDot } from "@/lib/private/kvk-map";
@@ -118,7 +119,7 @@ export function sceneOf(ctx: Ctx, slug: string): SceneData {
       shieldText: shieldText(d, ctx),
     })),
     absent: map.absent.map((m) => ({ ...memberOf(m), why: t[`insights.map.why.${m.why}`] })),
-    castle: { x: map.castle.x, y: map.castle.y },
+    castle: CASTLE,
     clusters: map.clusters.map((c) => ({
       label: fill(t["insights.map.cluster"], { tag: c.tag, n: whole(c.members, language) }),
       x: c.x,
@@ -155,6 +156,13 @@ export function sceneWordsOf(map: KvkMap, t: WorkspaceDictionary, language: stri
     castleViews: {
       one: t["insights.map.castle.views.one"],
       other: t["insights.map.castle.views.other"],
+    },
+    castleTicks: t["insights.map.castle.ticks"],
+    zoomHint: t["insights.map.zoomHint"],
+    legend: {
+      footprint: t["insights.map.legend.footprint"],
+      castleSquare: t["insights.map.legend.castleSquare"],
+      beyond: t["insights.map.legend.beyond"],
     },
     locale: language,
     layers: {

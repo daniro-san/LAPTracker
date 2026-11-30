@@ -2,11 +2,13 @@
 // Not player data. "Fighting in the mud" (D163 amendment 2026-11-29) counts a member whose city stands within
 // MUD_TILES of any of these points at a reading.
 
-/** The castle's point on the game's 1–1000 grid; the desk map's default when a workspace saved none (D163
- * amendment 2026-11-28f). */
+/** The castle's point on the game's 1–1000 grid, the same on every server (owner, 2026-11-30): the only
+ * castle point; officers can no longer type another (issue 928). */
 export const CASTLE = { x: 500, y: 500 } as const;
 
-/** The castle and its four turrets, on the game's 1–1000 grid. */
+/** The castle and its four turrets, on the game's 1–1000 grid. Confirmed in the game (owner, 2026-11-30): each
+ * turret covers 3 × 3 tiles and sits in a corner of the castle's 21 × 21 square, tiles 490–510 on both axes,
+ * as the game's no-placement zone shows. */
 export const CASTLE_ZONE = [
   { name: "castle", ...CASTLE },
   { name: "south turret", x: 491, y: 491 },
@@ -19,8 +21,8 @@ export const CASTLE_ZONE = [
 export const GRID = { first: 1, last: 1000 } as const;
 
 /**
- * A sanctuary's footprint: 3 × 3 tiles centred on its coordinate (owner, issue 928, 2026-11-30). The turrets
- * are drawn the same size, which makes the castle with its turrets 21 × 21 tiles, as the 2026-11-29 estimate.
+ * A sanctuary's footprint: 3 × 3 tiles centred on its coordinate (owner, issue 928, 2026-11-30). A turret is
+ * the same size (confirmed in the game, owner, 2026-11-30), so the castle with its turrets is 21 × 21 tiles.
  */
 export const PLACE_TILES = 3;
 

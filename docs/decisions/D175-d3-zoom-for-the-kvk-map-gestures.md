@@ -21,3 +21,19 @@ Why: the owner approved continuing the map track on 2026-11-30, with map A2 buil
 **Coexistence:** while `kvk-map-a2` is off, the square map (`KvkMapScene.tsx`, its gestures and `markersOf`) and the true-scale map live side by side. When the owner turns the flag on for good, a follow-up PR on issue 928 removes the square scene, its gesture code and the flag.
 
 **Still needed before the flag goes on (D172 point 4):** the product-strategy persona and an independent adversarial reviewer approve this decision; the issue-928 review asked for this reviewer before the package is relied on. Until then the flag stays off.
+
+**Amendment 2026-11-30 (D172 point 4 reviews, issue 928): kept, with conditions.** A product-strategy persona approved with conditions. An independent adversarial reviewer tried to show that the platform would do, and concluded "keep with conditions".
+
+- **The saving, plainly:** platform code (Pointer Events with a map of active pointers, a non-passive wheel listener, a pinch from two pointers, click suppression after a drag, `clampCam` as the limit) would take about 110–130 lines, much of it already in `KvkMapScene.tsx`. d3-zoom needs about 25 lines of glue (`asTransform`, `toTransform`/`fromTransform`, the behaviour's setup and the constrain adapter). The net custom code it removes is about 80–100 lines, for 18.2 KB gzip on one flagged page. It meets point 3, but narrowly. What it gets right that we would own: pinch anchored under the fingers, wheel zoom anchored at the pointer with a trackpad pinch grouped into one gesture, drags that leave the plot, the click after a drag, and interrupts.
+- **Corrections to the text above:**
+  - "One finger stays with the page" is true when a touch starts with one finger. When a pinch ends with one finger still down, d3-zoom keeps panning with that finger. This is usual map behaviour.
+  - "A pen drag" holds for pens that send pointer and mouse events. On an iPad, Apple Pencil sends touch events, so it counts as one finger and scrolls the page.
+  - `zoom()` is constructed during the server render too (`useState(() => zoom())`). It touches no browser globals then and attaches nothing, so this is harmless.
+  - The CSSOM style property is not subject to `style-src`, so CSP plays no part in it.
+- **Bug fixed with this amendment:** d3-zoom returns without cancelling a Ctrl or ⌘ wheel when the view is already at a zoom limit. Chrome and Firefox then zoom the whole page. `useView` now cancels every wheel event that `gestureOf` takes.
+- **Conditions before the flag goes on:**
+  - The owner tests a trackpad pinch in macOS Safari, which may send `gesture*` events that d3-zoom ignores.
+  - The owner tests two-finger pan and pinch on a real iPhone (Safari) and a real Android phone (Chrome).
+  - No other d3 module is added without a new decision.
+  - Within one release of the flag going on for good, the square scene, `markersOf` and its gesture code are removed.
+  - If Safari's pinch can't be handled within d3-zoom, the gestures are replaced with the platform code sketched above, behind `gestureOf` and the camera.

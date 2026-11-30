@@ -60,10 +60,11 @@ export interface Camera {
   s: number;
 }
 
-/** The widest zoom shows the whole grid on the plot's shorter side; the closest, CLOSEST_TILES. */
+/** The widest zoom shows the whole grid on the plot's shorter side with Fit's margin round it, so a place on
+ * the grid's edge is drawn whole; the closest, CLOSEST_TILES. */
 export function limitsOf({ w, h }: Size) {
   const short = Math.min(w, h);
-  return { min: short / (EDGE.hi - EDGE.lo), max: short / CLOSEST_TILES };
+  return { min: (short - 2 * PAD) / (EDGE.hi - EDGE.lo), max: short / CLOSEST_TILES };
 }
 
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
@@ -181,6 +182,19 @@ export function castleAway(cam: Camera, size: Size, castle: { x: number; y: numb
     angle: (Math.atan2(dy, dx) * 180) / Math.PI,
     views: Math.max(1, Math.round(views)),
   } satisfies CastleAway;
+}
+
+/**
+ * The castle's X and Y marks in the strips below and left of the plot (issue 928, reviews of 2026-11-29 and
+ * 2026-11-30), in the plot's pixels: where its point is across and down the plot, or null where it is off the
+ * plot on that axis. A group's mark can cover the small castle at Fit; these marks are outside the plot, so
+ * no mark or label sits on them. They show while the castle is in view; off it, its arrow does instead.
+ */
+export function castleTicks(cam: Camera, size: Size, castle: { x: number; y: number }) {
+  if (castleAway(cam, size, castle)) return null;
+  const p = projectIn(cam, size)(castle.x, castle.y);
+  const on = (v: number, max: number) => (v >= 0 && v <= max ? v : null);
+  return { across: on(p.cx, size.w), down: on(p.cy, size.h) };
 }
 
 /** Which events d3-zoom takes: a mouse or pen drag with the main button, the wheel only with Ctrl or ⌘ (a

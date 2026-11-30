@@ -140,7 +140,7 @@ describe("the KvK map card", () => {
     expect(html).not.toMatch(/Where members were|Places as of|End reading\b|Near|Mid-way|distance/);
   });
 
-  it("opens with nobody selected, with the rest under the map and the castle form closed", () => {
+  it("opens with nobody selected, with the rest under the map and no castle point to type", () => {
     const html = card({ more: { shieldNote: "after" } });
     expect(html).toMatch(/aria-live="polite"[^>]*>Tap a house or use Find<\/p>/);
     expect(html).not.toMatch(/data-selected|stroke-seal/);
@@ -149,8 +149,7 @@ describe("the KvK map card", () => {
       expect(html.indexOf(above)).toBeLessThan(plot);
     for (const below of ["Kills are counted from", "Shields are not shown", "Fit centres the map"])
       expect(html.indexOf(below)).toBeGreaterThan(plot);
-    expect(html).toMatch(/<details class="[^"]*"><summary[^>]*>Castle point \(optional\)/);
-    expect(html).not.toMatch(/<details[^>]* open/);
+    expect(html).not.toMatch(/Castle point|kvk-castle/);
   });
 
   it("puts the KvK and the reading in every link, with the other levels kept", () => {
@@ -265,7 +264,7 @@ describe("the KvK map card", () => {
   it("labels the clusters with the newest update among them, and says some may be older", () => {
     const clusters = [{ tag: "RIV", members: 94, x: 600, y: 300 }];
     expect(card({ more: { clusters, clustersAt: at("23:00") } })).toContain(
-      "Other alliances: newest tracker update Sat, Nov 21, 21:00 ST; some may be older. Centre of the members’ last known places. The note beside the map applies",
+      "Other alliances: newest tracker update Sat, Nov 21, 21:00 ST; some may be older. Centre of the members’ last known places. The note about last known places applies",
     );
   });
 });

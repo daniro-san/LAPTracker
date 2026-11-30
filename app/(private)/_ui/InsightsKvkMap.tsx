@@ -16,7 +16,6 @@ import type { KvkMapView } from "@/lib/private/kvk-map";
 
 import { Card } from "./InsightsBars";
 import { hrefOf, MAP_CARD, openModel } from "./kvk-map-card-data";
-import { KvkCastleForm } from "./KvkCastleForm";
 import { KvkMapBody } from "./KvkMapBody";
 import { KvkMudPlaces } from "./KvkMudPlaces";
 
@@ -31,7 +30,7 @@ export function KvkMapCard(props: {
 }) {
   const { view, levels, slug, t, language, trueScale = false } = props;
   const title = t["insights.map.head"];
-  const { events, found, map } = view;
+  const { events, found } = view;
   const model = openModel(view, { slug, levels, t, language, zone: getEnv().SERVER_TZ });
   if (!model) {
     const why = !found ? "event.missing" : events.length > 0 ? "event.empty" : "none";
@@ -52,9 +51,7 @@ export function KvkMapCard(props: {
   }
   return (
     <Card id={MAP_CARD} title={title} based={[]}>
-      <KvkMapBody model={model} trueScale={trueScale}>
-        {map && <KvkCastleForm slug={slug} castle={map.castle.saved ? map.castle : null} t={t} />}
-      </KvkMapBody>
+      <KvkMapBody model={model} trueScale={trueScale} />
       {view.mud && <KvkMudPlaces mud={view.mud} t={t} trueScale={trueScale} />}
     </Card>
   );
