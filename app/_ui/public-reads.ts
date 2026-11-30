@@ -21,8 +21,11 @@ import {
 } from "@/lib/queries";
 import { allianceList, allianceOnBoard, eventAllianceIds } from "@/lib/queries/alliance-list";
 import { sampledEventIds } from "@/lib/queries/fight-clock";
+import { rangeFromGains } from "@/lib/queries/kills-range-gains";
 import { allianceNames } from "@/lib/queries/names";
 import { lastChange, needsFreshRead, readWindows, withGaps } from "@/lib/queries/window-gaps";
+
+import { loadRangeGains } from "./event-gains";
 
 /** `load`'s value under `name` and `key`, shared by every viewer until the next write. A key holds
  * ids, days and fixed names only (D143). */
@@ -155,17 +158,24 @@ export const sharedRangeReads = (eventId: number, unionId: number | null) =>
     rangeReads(db, eventId, unionId ?? undefined),
   );
 
+const todayRange = (eventId: number, from: RangeRead, to: RangeRead, unionId: number | null) =>
+  sharedRead("kills-range", [eventId, from.key, to.key, unionId], (db) =>
+    killsRange(db, eventId, from, to, unionId ?? undefined),
+  );
+
 /** Kills by time between two of those readings, for one alliance or the server (null). Only readings from
- * `sharedRangeReads` reach it, so a made-up URL adds no entry. */
-export const sharedKillsRange = (
+ * `sharedRangeReads` reach it, so a made-up URL adds no entry. While `D173_FIGURES_ON` is on, its gains are
+ * D173's for the same readings (`rangeFromGains`). */
+export async function sharedKillsRange(
   eventId: number,
   from: RangeRead,
   to: RangeRead,
   unionId: number | null,
-) =>
-  sharedRead("kills-range", [eventId, from.key, to.key, unionId], (db) =>
-    killsRange(db, eventId, from, to, unionId ?? undefined),
-  );
+) {
+  const gains = await loadRangeGains(eventId, from.key, to.key);
+  if (gains === undefined) return todayRange(eventId, from, to, unionId);
+  return rangeFromGains(gains, await todayRange(eventId, from, to, null), unionId);
+}
 
 /** The upstream banner's rows; "down" is computed from them per request (upstreamStatusOf). */
 export const sharedUpstreamRows = () => sharedRead("upstream", [], upstreamRows);

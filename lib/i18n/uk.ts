@@ -69,6 +69,8 @@ export const uk = {
     movers: "Найбільші зміни в цій події",
     killsBothLists: "Місця враховують лише учасників цього альянсу на обох знімках.",
     killsSwitched: "змінили альянс",
+    killsTimesApart: "Немає місць і підсумку: дані альянсів з різних часів.",
+    killsOverlap: "Немає місць і підсумку: дані альянсів охоплюють замало спільного часу.",
     progressMight: "Ви: {change} з {date}.",
     progressMightToDaily: "Ви: {change} з {date}, до останнього щоденного оновлення.",
     progressMedian: "Типовий учасник {tag}: {percent}.",
@@ -199,6 +201,7 @@ export const uk = {
     missing: "Цей альянс не має знімка о {time}.",
     latest: "{time} · поки що",
     ahead: "{time} · поки що {latest}",
+    trackerSpan: "Дані трекера: з {from} до {to}",
     nearest: "Використати {time}, найближчий знімок",
     windows:
       "Зміни Might і Kills під час події враховуються лише в межах вікон події. Невідомі Kills не враховуються, тож підсумки можуть бути неповними.",

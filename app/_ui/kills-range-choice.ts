@@ -1,8 +1,13 @@
 // Kills by time's picker contents (2026-11-28), built on the server: each reading's label in the page's
 // clock, the quick ranges (with a KvK's own one), and the notes for a chosen reading the alliance lacks.
+// On D173's figures (readings with `tracker`, while `D173_FIGURES_ON` is on; issue 929) an End shows its
+// tracker times, quick ranges are measured by tracker times, never end at the End in place of a fixed time,
+// and never start or end at a late sample (PR C's shortcut rules); the chosen range's tracker times show
+// under it.
 import { KVK_EVENT_MIN } from "@/config/kvk-map";
 import type { Dictionary } from "@/lib/copy";
 import { getEnv } from "@/lib/env";
+import { trackerTimes } from "@/lib/kills-shown";
 import {
   isRunning,
   latestRead,
@@ -22,10 +27,21 @@ import { soFarText } from "./SoFar";
 
 type Range = Pick<PickedRange, "from" | "to">;
 
+/** A reading's time as the picker shows it: on D173's figures an End's is its tracker times (D173 point 5:
+ * never when its run read it), any other reading's its planned time. */
+function timeOf(clock: Clock, r: RangeRead, withDay: boolean) {
+  const tracker = r.kind === "after" ? trackerTimes(r.tracker ?? null, clock.hhmm) : null;
+  if (tracker === null) return hhmmOn(clock, r.at, withDay);
+  return withDay ? `${clock.day(r.at)}, ${tracker}` : tracker;
+}
+
+/** The time a quick range's length is measured by: on D173's figures the reading's earliest tracker time. */
+const lengthAt = (r: RangeRead) => r.tracker?.[0] ?? r.at.getTime();
+
 function labeler(reads: readonly RangeRead[], clock: Clock, copy: Dictionary) {
   const withDay = onTwoDays(clock, reads[0]?.at, reads.at(-1)?.at);
   return (r: RangeRead) => {
-    const time = hhmmOn(clock, r.at, withDay);
+    const time = timeOf(clock, r, withDay);
     if (r.kind === "before") return `${copy.status.start} · ${time}`;
     if (r.kind === "after") return `${copy.status.end} · ${time}`;
     return time;
@@ -112,7 +128,14 @@ function kvkPresets(
 ): Presets {
   const c = copy.killsRange;
   const open = reads.find((r) => r.kind === "sample" && r.at >= kvk.at);
-  const inside = reads.filter((r) => r.usable && r.at >= kvk.at && r.at <= kvk.to);
+  // On D173's figures a range that ends at a fixed time ends at a sample, never at the End.
+  const inside = reads.filter(
+    (r) =>
+      r.usable &&
+      r.at >= kvk.at &&
+      r.at <= kvk.to &&
+      (r.tracker === undefined || r.kind === "sample"),
+  );
   const [from, to] = [inside[0], inside.at(-1)];
   const running = isRunning(reads);
   const ahead = running && last.at < kvk.to;
@@ -154,18 +177,21 @@ function presetsOf(
   const [first, last] = [reads[0], latestRead(reads)];
   if (!first || !last || first === last) return [];
   const back = (min: number) =>
-    [...reads].reverse().find((r) => r.at.getTime() <= last.at.getTime() - min * 60_000);
+    [...reads].reverse().find((r) => lengthAt(r) <= lengthAt(last) - min * 60_000);
   const hours = [
     [c.lastHour, back(60)],
     [c.lastTwoHours, back(120)],
   ] as const;
-  return [
+  const presets = [
     ...(kvk ? kvkPresets(reads, [first, last], kvk, clock, copy) : []),
     ...hours.flatMap(([label, from]) =>
       from && from !== first ? [{ label, from: from.key, to: last.key }] : [],
     ),
     ...(kvk ? [] : [{ label: c.wholeEvent, from: first.key, to: endKey(reads, last) }]),
   ];
+  // D173: no quick range starts or ends at a late sample; it can still be picked in the selects.
+  const late = (key: string) => (key === "end" ? last : reads.find((r) => r.key === key))?.late;
+  return presets.filter((p) => !late(p.from) && !late(p.to));
 }
 
 /** The readings as options. While there is no End, the latest one is `end`, the option that moves on with
@@ -221,11 +247,21 @@ function soFarLineOf(
 function optionLabeler(reads: readonly RangeRead[], clock: Clock, copy: Dictionary) {
   const withDay = onTwoDays(clock, reads[0]?.at, reads.at(-1)?.at);
   return (r: RangeRead) => {
-    const time = hhmmOn(clock, r.at, withDay);
+    const time = timeOf(clock, r, withDay);
     if (r.kind === "before") return `${time} · ${copy.status.start}`;
     if (r.kind === "after") return `${time} · ${copy.status.end}`;
     return time;
   };
+}
+
+/** On D173's figures, the chosen range's tracker times, so a late row's time shows (PR C's shortcut rule). */
+function trackerLine({ from, to }: PickedRange, clock: Clock, copy: Dictionary) {
+  if (from.tracker === undefined) return {};
+  const [a, b] = [
+    trackerTimes(from.tracker, clock.hhmm),
+    trackerTimes(to.tracker ?? null, clock.hhmm),
+  ];
+  return a && b ? { tracker: fill(copy.killsRange.trackerSpan, { from: a, to: b }) } : {};
 }
 
 /** The picker's options, the chosen range and its span line. `progress`: the event's, while it has no End. */
@@ -248,6 +284,7 @@ export function choiceOf(
     from: range.from.key,
     to: range.toKey,
     span: fill(c.span, { from: labelOf(range.from), to: labelOf(range.to), zone: clock.zone }),
+    ...trackerLine(range, clock, copy),
     notes: [],
   };
   return { choice, labelOf };

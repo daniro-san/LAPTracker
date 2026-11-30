@@ -69,6 +69,10 @@ export const nl = {
     movers: "Grootste veranderingen in dit event",
     killsBothLists: "Plaatsen tellen alleen leden die bij beide metingen in deze alliantie zaten.",
     killsSwitched: "alliantie gewisseld",
+    killsTimesApart:
+      "Geen plaatsen of totaal: de gegevens van de allianties zijn van verschillende tijdstippen.",
+    killsOverlap:
+      "Geen plaatsen of totaal: de gegevens van de allianties overlappen te weinig in de tijd.",
     progressMight: "Jij: {change} sinds {date}.",
     progressMightToDaily: "Jij: {change} sinds {date}, tot de laatste dagelijkse meting.",
     progressMedian: "Typisch lid van {tag}: {percent}.",
@@ -216,6 +220,7 @@ export const nl = {
     missing: "Deze alliantie heeft geen meting om {time}.",
     latest: "{time} · tot nu toe",
     ahead: "{time} · tot nu toe {latest}",
+    trackerSpan: "Tracker-gegevens: {from} tot {to}",
     nearest: "Gebruik {time}, de dichtstbijzijnde meting",
     windows:
       "Verschillen in Might en Kills tijdens het event tellen alleen binnen de eventvensters. Onbekende Kills tellen niet mee, dus totalen kunnen onvolledig zijn.",

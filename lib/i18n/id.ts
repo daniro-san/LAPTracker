@@ -70,6 +70,9 @@ export const idID = {
     movers: "Perubahan terbesar di event ini",
     killsBothLists: "Peringkat hanya memuat Members yang ada di aliansi ini pada kedua pembacaan.",
     killsSwitched: "pindah aliansi",
+    killsTimesApart: "Tidak ada peringkat atau total: data aliansinya dari waktu yang berbeda.",
+    killsOverlap:
+      "Tidak ada peringkat atau total: data aliansinya tidak cukup berada di waktu yang sama.",
     progressMight: "Kamu: {change} sejak {date}.",
     progressMightToDaily: "Kamu: {change} sejak {date}, sampai pembacaan harian terakhir.",
     progressMedian: "Anggota khas {tag}: {percent}.",
@@ -218,6 +221,7 @@ export const idID = {
     missing: "Aliansi ini tidak punya pembacaan pada {time}.",
     ahead: "{time} · sejauh ini {latest}",
     latest: "{time} · sejauh ini",
+    trackerSpan: "Data tracker: {from} sampai {to}",
     nearest: "Pakai {time}, pembacaan terdekat",
     windows:
       "Perubahan Might dan Kills selama event hanya dihitung di dalam setiap jendela event. Kills yang tidak diketahui tidak dihitung, jadi totalnya mungkin tidak lengkap.",

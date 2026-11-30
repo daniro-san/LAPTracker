@@ -13,8 +13,8 @@ import { useMemo, useState, type ReactNode } from "react";
 import { type Dictionary } from "@/lib/copy";
 import { fill } from "@/lib/words";
 
-import type { MemberRange } from "./KillsByTime";
 import { useCopy } from "./LocaleProvider";
+import type { MemberRange } from "./member-range";
 import { toRow } from "./member-row";
 import {
   CHANGE_SORTS,

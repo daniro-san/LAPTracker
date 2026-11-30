@@ -70,6 +70,9 @@ export const itIT = {
     killsBothLists:
       "Le posizioni includono solo i membri di questa alleanza in entrambe le letture.",
     killsSwitched: "cambio alleanza",
+    killsTimesApart: "Né posizioni né totale: i dati delle alleanze sono di orari diversi.",
+    killsOverlap:
+      "Né posizioni né totale: i dati delle alleanze non coprono abbastanza lo stesso tempo.",
     progressMight: "Tu: {change} da {date}.",
     progressMightToDaily: "Tu: {change} da {date}, fino all’ultimo aggiornamento giornaliero.",
     progressMedian: "Membro tipico di {tag}: {percent}.",
@@ -205,6 +208,7 @@ export const itIT = {
     missing: "Questa alleanza non ha una lettura alle {time}.",
     ahead: "{time} · finora alle {latest}",
     latest: "{time} · finora",
+    trackerSpan: "Dati del tracker: da {from} a {to}",
     nearest: "Usa {time}, la lettura più vicina",
     windows:
       "Le variazioni di Might e Kills durante l’evento contano solo all’interno delle finestre dell’evento. Le Kills sconosciute non vengono conteggiate, quindi i totali possono essere incompleti.",
