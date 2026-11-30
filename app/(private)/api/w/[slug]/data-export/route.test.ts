@@ -109,6 +109,7 @@ describe("POST /api/w/[slug]/data-export (D125)", () => {
       "garrison-plans",
       "kvk-plans",
       "kvk-claims",
+      "map-plans",
       "notices",
       "notice-texts",
       "notice-posts",
@@ -147,6 +148,7 @@ describe("POST /api/w/[slug]/data-export (D125)", () => {
       "roll-calls",
       "follow-ups",
       "thefts",
+      "map-plans",
     ];
     const expected = [
       "README.txt",

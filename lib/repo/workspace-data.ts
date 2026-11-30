@@ -14,6 +14,7 @@ import {
   garrisonPlans,
   kvkClaims,
   kvkPlans,
+  mapPlans,
   memberFacts,
   memberSelfReports,
   memberFollowUps,
@@ -120,6 +121,8 @@ export const WORKSPACE_TABLES: readonly WorkspaceTable[] = [
   { file: "kvk-plans", table: kvkPlans, scope: "workspace" },
   // Issue 831: the members' "I'm in" for a KvK role, not answered yet.
   { file: "kvk-claims", table: kvkClaims, scope: "workspace" },
+  // D176: the desk's map plans, their spots and who each is kept for.
+  { file: "map-plans", table: mapPlans, scope: "workspace" },
   { file: "notices", table: notices, scope: "workspace" },
   { file: "notice-texts", table: noticeEdits, scope: "workspace" },
   { file: "notice-posts", table: noticePublishes, scope: "workspace" },

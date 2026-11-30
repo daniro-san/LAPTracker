@@ -76,8 +76,8 @@ export const SERVER_ENV: Record<string, string> = {
   POSTHOG_KEY: "",
   POSTHOG_PERSONAL_API_KEY: "",
   POSTHOG_QUERY_API_KEY: "",
-  // The KvK matchup (D152) is on, so its section is tested; no other flag is.
-  LOCAL_FLAGS: "kvk-matchup",
+  // The KvK matchup (D152) and the map planner (D176) are on, so they are tested; no other flag is.
+  LOCAL_FLAGS: "kvk-matchup,map-planner",
   GROQ_API_KEY: "gsk_e2e-placeholder-not-a-real-key",
   WORKSPACE_DISCORD_WEBHOOKS: JSON.stringify(
     Object.fromEntries(

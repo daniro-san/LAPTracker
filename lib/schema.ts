@@ -476,6 +476,8 @@ export { workspaceSessions } from "./schema-sessions";
 
 // The workspace calendar (issue 300), in its own file for size.
 export * from "./schema-calendar";
+// The desk's map plans (issue 1029, D176), in their own file for size.
+export * from "./schema-map-plans";
 // The Roll call tab (issue 298), in its own file for size.
 export * from "./schema-rollcall";
 // The workspace's member facts and remembered sheet names (D80), in their own file for size.

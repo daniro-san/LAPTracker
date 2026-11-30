@@ -101,9 +101,15 @@ export const fromTransform = (t: { k: number; x: number; y: number }, { w, h }: 
   s: t.k,
 });
 
+/** What Fit frames: the castle, the places (members', or a plan's spots) and the other alliances' centres. */
+export type Framed = Pick<SceneData, "castle"> & {
+  dots: readonly { x: number; y: number }[];
+  clusters: readonly { x: number; y: number }[];
+};
+
 /** Fit: centred on the castle, every member's footprint, the castle with its turrets and the other
  * alliances' centres inside the grid in view, on both axes, at one scale. */
-export function fitOf(data: SceneData, size: Size): Camera {
+export function fitOf(data: Framed, size: Size): Camera {
   const { x, y } = data.castle;
   const centres = data.clusters.map((c) => ({ x: inGrid(c.x), y: inGrid(c.y) }));
   const points = [...data.dots, ...centres];

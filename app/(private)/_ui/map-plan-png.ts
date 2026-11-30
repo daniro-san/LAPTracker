@@ -1,0 +1,149 @@
+// The map plan's PNG (issue 1029, D176): the platform's Canvas 2D and `toBlob`, no library (the D172 comparison
+// is in D176). Drawn in the officer's browser at their tap, to post in the game; nothing is sent anywhere. The
+// picture holds the plan's name and type, the castle with its turrets, each spot at true scale with its number,
+// and under the map the numbered list: the coordinate and who the spot is kept for. Never a member's current
+// place. The frame is the spots and the castle, with a margin; the colours are the page's theme.
+import { CASTLE_HALF, HALF, TURRETS } from "./kvk-map-true-scale";
+import { readingOrder, type Spot } from "./map-plan-edit";
+
+/** The picture's width, and its map's greatest height, in pixels. */
+const WIDTH = 1200;
+const MAP_MAX = 1600;
+/** Tiles of margin round what the picture frames. */
+const MARGIN = 6;
+/** The largest and smallest size of a tile, in pixels. */
+const TILE_MAX = 24;
+const TILE_MIN = 1;
+const HEAD = 64;
+const LINE = 26;
+const COLUMN = 300;
+const GAP = 16;
+
+export interface PngPlan {
+  title: string;
+  spots: Spot[];
+  castle: { x: number; y: number };
+  /** Each spot's line under the map: "X 120, Y 340 · Name" or "… · Free". */
+  lineOf: (spot: Spot) => string;
+}
+
+/** The tiles the picture frames (the spots and the castle with its turrets, plus the margin), the size of a
+ * tile in pixels, and the map's height. */
+export function frameOf(spots: Spot[], castle: { x: number; y: number }) {
+  const xs = [
+    castle.x - CASTLE_HALF,
+    castle.x + CASTLE_HALF,
+    ...spots.flatMap((s) => [s.x - HALF, s.x + HALF]),
+  ];
+  const ys = [
+    castle.y - CASTLE_HALF,
+    castle.y + CASTLE_HALF,
+    ...spots.flatMap((s) => [s.y - HALF, s.y + HALF]),
+  ];
+  const [x1, x2] = [Math.min(...xs) - MARGIN, Math.max(...xs) + MARGIN];
+  const [y1, y2] = [Math.min(...ys) - MARGIN, Math.max(...ys) + MARGIN];
+  const tile = Math.max(TILE_MIN, Math.min(TILE_MAX, WIDTH / (x2 - x1), MAP_MAX / (y2 - y1)));
+  // Centred across when the frame is narrower than the picture.
+  const left = (WIDTH - (x2 - x1) * tile) / 2;
+  return { x1, y2, tile, left, height: Math.ceil((y2 - y1) * tile) };
+}
+
+/** The theme's colours and font, as the page shows them now. */
+function lookOf() {
+  // Each colour as the browser resolves it on an element, so the canvas gets a plain rgb() whatever the token's
+  // own form.
+  const probe = document.createElement("span");
+  document.body.append(probe);
+  const token = (name: string) => {
+    probe.style.color = `var(--color-${name})`;
+    return getComputedStyle(probe).color;
+  };
+  const look = {
+    paper: token("paper"),
+    ink: token("ink"),
+    plum: token("plum"),
+    rule: token("rule"),
+    font: getComputedStyle(document.body).fontFamily,
+  };
+  probe.remove();
+  return look;
+}
+
+/** Draws the plan on a new canvas. */
+export function drawPlan(plan: PngPlan): HTMLCanvasElement {
+  const f = frameOf(plan.spots, plan.castle);
+  const order = readingOrder(plan.spots);
+  const perColumn = Math.ceil(order.length / Math.floor(WIDTH / COLUMN)) || 0;
+  const listHeight = perColumn * LINE + (perColumn ? 2 * GAP : 0);
+  const canvas = document.createElement("canvas");
+  canvas.width = WIDTH;
+  canvas.height = HEAD + f.height + listHeight;
+  const ctx = canvas.getContext("2d") as CanvasRenderingContext2D;
+  const look = lookOf();
+  const at = (x: number, y: number) => ({
+    px: f.left + (x - f.x1) * f.tile,
+    py: HEAD + (f.y2 - y) * f.tile,
+  });
+  const square = (x: number, y: number, half: number) => {
+    const p = at(x - half, y + half);
+    return [p.px, p.py, 2 * half * f.tile, 2 * half * f.tile] as const;
+  };
+  ctx.fillStyle = look.paper;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = look.ink;
+  ctx.textBaseline = "middle";
+  ctx.font = `600 28px ${look.font}`;
+  ctx.fillText(plan.title, GAP, HEAD / 2, WIDTH - 2 * GAP);
+  // The castle with its turrets.
+  ctx.strokeStyle = look.ink;
+  ctx.globalAlpha = 0.15;
+  ctx.fillRect(...square(plan.castle.x, plan.castle.y, CASTLE_HALF));
+  ctx.globalAlpha = 0.6;
+  for (const t of TURRETS)
+    ctx.fillRect(...square(plan.castle.x + t.dx, plan.castle.y + t.dy, HALF));
+  ctx.globalAlpha = 1;
+  ctx.strokeRect(...square(plan.castle.x, plan.castle.y, CASTLE_HALF));
+  // The spots, numbered; a kept spot is filled.
+  ctx.textAlign = "center";
+  const side = 2 * HALF * f.tile;
+  ctx.font = `600 ${Math.max(10, Math.min(18, side / 2.4))}px ${look.font}`;
+  order.forEach((i, n) => {
+    const s = plan.spots[i] as Spot;
+    const box = square(s.x, s.y, HALF);
+    ctx.fillStyle = s.uid === null ? look.paper : look.plum;
+    ctx.fillRect(...box);
+    ctx.strokeStyle = s.uid === null ? look.ink : look.plum;
+    ctx.strokeRect(...box);
+    if (side >= 14) {
+      ctx.fillStyle = s.uid === null ? look.ink : look.paper;
+      ctx.fillText(String(n + 1), box[0] + side / 2, box[1] + side / 2);
+    }
+  });
+  // The numbered list.
+  ctx.textAlign = "left";
+  ctx.fillStyle = look.ink;
+  ctx.font = `400 18px ${look.font}`;
+  order.forEach((i, n) => {
+    const [col, row] = [Math.floor(n / perColumn), n % perColumn];
+    const text = `${n + 1}. ${plan.lineOf(plan.spots[i] as Spot)}`;
+    ctx.fillText(
+      text,
+      GAP + col * COLUMN,
+      HEAD + f.height + GAP + row * LINE + LINE / 2,
+      COLUMN - GAP,
+    );
+  });
+  return canvas;
+}
+
+/** Saves the plan as `<file>.png`. */
+export function exportPng(plan: PngPlan, file: string) {
+  drawPlan(plan).toBlob((blob) => {
+    if (!blob) return;
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = `${file}.png`;
+    link.click();
+    URL.revokeObjectURL(link.href);
+  }, "image/png");
+}

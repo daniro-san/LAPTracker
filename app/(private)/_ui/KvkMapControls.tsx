@@ -34,7 +34,7 @@ import {
 } from "./kvk-map-view";
 import { TimelineTable } from "./KvkMapTimeline";
 
-const BUTTON_LOOK =
+export const BUTTON_LOOK =
   "tint-button inline-flex min-h-11 min-w-11 items-center justify-center text-body-sm font-semibold disabled:opacity-40";
 const BUTTON = `${BUTTON_LOOK} px-2`;
 

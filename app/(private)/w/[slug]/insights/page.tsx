@@ -59,6 +59,16 @@ function Margin({ t }: { t: WorkspaceDictionary }) {
   );
 }
 
+/** Issue 1029: the map plans, behind the `map-planner` flag. */
+const PlansLink = ({ slug, t }: { slug: string; t: WorkspaceDictionary }) => (
+  <a
+    href={`/w/${slug}/plans`}
+    className="inline-flex min-h-11 items-center font-semibold text-plum underline underline-offset-4"
+  >
+    {t["mapPlan.open"]}
+  </a>
+);
+
 /** The thanks sheet of "Quiet contributors". Its help names this list, not the week's growth list (D114's
  * words stay on Members and Home). */
 function quietShare(
@@ -83,7 +93,7 @@ const openInsights = (params: Promise<{ slug: string }>, levels: InsightsLevels)
     async (db, access, _today, _language, zone) => {
       const now = new Date();
       const env = getEnv();
-      const [view, channels, map, trueScale] = await Promise.all([
+      const [view, channels, map, trueScale, planner] = await Promise.all([
         insightsView(db, access, now, zone, {
           pulseWeek: levels.pulse,
           pulseDay: levels.pulseDay,
@@ -98,8 +108,9 @@ const openInsights = (params: Promise<{ slug: string }>, levels: InsightsLevels)
           askedOf(levels),
         ),
         isOn("kvk-map-a2"),
+        isOn("map-planner"),
       ]);
-      return { view, channel: channels.members, now, map, trueScale };
+      return { view, channel: channels.members, now, map, trueScale, planner };
     },
     "insights",
   );
@@ -176,6 +187,7 @@ export default async function InsightsPage({
       <PageHead title={t["members.view.insights"]} />
       <ViewSwitch slug={slug} open="insights" on={access.features.on} t={t} />
       <p className="mt-2 text-body-sm text-ink/80">{t["insights.lead"]}</p>
+      {data.planner && <PlansLink slug={slug} t={t} />}
       <div className="mt-4">
         <Spread main={main} margin={<Margin t={t} />} />
         {trueScale && data.view.newest && map}

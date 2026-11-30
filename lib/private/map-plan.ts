@@ -1,0 +1,122 @@
+// The desk's map plans (issue 1029, D176): the list, one plan's editor view, and the officers' writes. Only
+// the workspace's own plans, and only the own alliance's members (D71, D163): a spot is kept for a member of
+// the newest roster, by uid, and the view names them by their public name. A member who left the roster
+// leaves the spot free in the view. Every officer of the workspace sees and edits every plan. No history: a
+// save replaces the spots over `rev` (409 when another officer saved first); a delete is the one soft delete
+// with Undo (D123). Plans, names and spots never go to logs, analytics, Discord, AI or a shared cache.
+import { CASTLE } from "../../config/kvk-map";
+import type { Db } from "../db";
+import { findMapPlan, insertMapPlan, listMapPlans, writeMapPlan } from "../repo/map-plans";
+import { softDelete, undoDelete } from "../repo/trash";
+import { mapPlans, type MapPlanKind, type MapPlanSpot } from "../schema";
+import type { WorkspaceAccess } from "./access";
+import type { MapPlanInput } from "./map-plan-rules";
+import { rosterOf } from "./roll-call";
+
+type Input<A extends MapPlanInput["action"]> = Extract<MapPlanInput, { action: A }>;
+
+/** A plan as the list shows it. */
+export interface MapPlanSummary {
+  id: number;
+  kind: MapPlanKind;
+  name: string;
+  spots: number;
+  updatedAt: Date;
+  updatedBy: string | null;
+}
+
+export interface MapPlanView extends Omit<MapPlanSummary, "spots"> {
+  rev: number;
+  spots: MapPlanSpot[];
+  /** The newest roster, in name order, public names only. */
+  members: { uid: number; name: string }[];
+  /** The castle's point, the same on every server (config/kvk-map.ts). */
+  castle: { x: number; y: number };
+}
+
+export async function mapPlanList(db: Db, access: WorkspaceAccess): Promise<MapPlanSummary[]> {
+  const rows = await listMapPlans(db, access.workspaceId);
+  return rows.map(({ items, ...row }) => ({ ...row, spots: items.length }));
+}
+
+const byName = (a: { uid: number; name: string }, b: { uid: number; name: string }) =>
+  a.name.localeCompare(b.name, "en") || a.uid - b.uid;
+
+/** One plan's editor view, or null when the workspace has no live plan by that id. */
+export async function mapPlanView(
+  db: Db,
+  access: WorkspaceAccess,
+  id: number,
+): Promise<MapPlanView | null> {
+  const [found, roster] = await Promise.all([
+    findMapPlan(db, access.workspaceId, id),
+    rosterOf(db, access),
+  ]);
+  if (!found) return null;
+  const { plan } = found;
+  const onRoster = new Set(roster.map((m) => m.uid));
+  return {
+    id: plan.id,
+    kind: plan.kind,
+    name: plan.name,
+    rev: plan.rev,
+    updatedAt: plan.updatedAt,
+    updatedBy: found.updatedBy,
+    spots: plan.items.map((s) => ({
+      ...s,
+      uid: s.uid !== null && onRoster.has(s.uid) ? s.uid : null,
+    })),
+    members: roster.map((m) => ({ uid: m.uid, name: m.name })).sort(byName),
+    castle: CASTLE,
+  };
+}
+
+/** Makes an empty plan; answers its id (the same one again for a retry of the same request). */
+export const createMapPlan = (db: Db, access: WorkspaceAccess, input: Input<"create">, now: Date) =>
+  insertMapPlan(
+    db,
+    {
+      workspaceId: access.workspaceId,
+      kind: input.kind,
+      name: input.name,
+      requestId: input.requestId,
+    },
+    access.user.id,
+    now,
+  );
+
+export type MapPlanSave =
+  { ok: true; rev: number } | { ok: false; code: "not_found" | "invalid" | "stale" };
+
+/** Saves the name and the spots over `rev`; each kept spot's uid must be on the newest roster. */
+export async function saveMapPlan(
+  db: Db,
+  access: WorkspaceAccess,
+  input: Input<"save">,
+  now: Date,
+): Promise<MapPlanSave> {
+  const roster = new Set((await rosterOf(db, access)).map((m) => m.uid));
+  if (input.items.some((s) => s.uid !== null && !roster.has(s.uid))) {
+    return { ok: false, code: "invalid" };
+  }
+  const key = { workspaceId: access.workspaceId, id: input.id };
+  const plan = { name: input.name, items: input.items };
+  const row = await writeMapPlan(db, key, input.rev, plan, access.user.id, now);
+  if (row) return { ok: true, rev: row.rev };
+  const live = await findMapPlan(db, access.workspaceId, input.id);
+  return { ok: false, code: live ? "stale" : "not_found" };
+}
+
+/** Deletes the plan (D123), or with `undo` takes the officer's own delete back within UNDO_MS. */
+export async function removeMapPlan(
+  db: Db,
+  access: WorkspaceAccess,
+  input: Input<"delete"> | Input<"undo">,
+  now: Date,
+): Promise<boolean> {
+  const { id, requestId } = input;
+  const trash = { workspaceId: access.workspaceId, id, userId: access.user.id, requestId, now };
+  return input.action === "undo"
+    ? undoDelete(db, mapPlans, trash)
+    : softDelete(db, mapPlans, trash);
+}
