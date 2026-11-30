@@ -16,8 +16,8 @@ import {
 } from "./discord-format";
 import { sendOrEdit as send } from "./discord-send";
 import type { Env } from "./env";
-import type { KillsResult } from "./kills";
-import { placeText, topAllianceGains } from "./kills-shown";
+import type { KillsAlliance, KillsResult } from "./kills";
+import { placeText, topAllianceGains, trackerTimes } from "./kills-shown";
 import type { TurnoutLists } from "./queries";
 import type { WindowGaps } from "./queries/window-gaps";
 import type { Verdict } from "./rehearsal";
@@ -172,17 +172,35 @@ export const usable = (a: PublicAlliance) => a.isFresh && !a.failed;
 /**
  * The top gains of one metric, ranked by compute.topMovers (D53): an alliance with a stale, failed or
  * missing side is out. The message's lines and the event picture both read this one ranking. Kills with
- * `gains` (D173): the alliances' known kills gained, by place (`topAllianceGains`), with no percent.
+ * `gains` (D173): the alliances' known kills gained, by place (`topAllianceGains`), with no percent; the place
+ * goes on every line, since a range of places can put a smaller gain above a larger one.
  */
-export function topGains<A extends PublicAlliance>(
-  alliances: readonly A[],
+export function topGains(
+  alliances: readonly PublicAlliance[],
   before: readonly PublicAlliance[],
   metric: "power" | "kills",
   gains?: KillsResult | null,
-): { row: { a: A }; rank: number; place?: string; delta: number; base: number | null }[] {
+): {
+  row: { a: PublicAlliance };
+  rank: number;
+  place?: string;
+  delta: number;
+  base: number | null;
+}[] {
   if (metric === "kills" && gains !== undefined) {
-    const own = new Map(alliances.map((a) => [a.unionId, { a }]));
-    return topAllianceGains(gains, MOVERS, (id) => own.get(id)).map((g) => ({
+    const own = new Map(alliances.map((a) => [a.unionId, a]));
+    const rowOf = ({ unionId, tag, name }: KillsAlliance) => ({
+      a: own.get(unionId) ?? {
+        unionId,
+        tag,
+        name,
+        isFresh: true,
+        failed: false,
+        totalPower: null,
+        totalKills: null,
+      },
+    });
+    return topAllianceGains(gains, MOVERS, rowOf).map((g) => ({
       ...g,
       place: placeText(g.place),
     }));
@@ -196,19 +214,25 @@ export function topGains<A extends PublicAlliance>(
   return topMovers(rows, metric, MOVERS, "gain");
 }
 
-/** The top gains of one metric: `[OGs] OldGrandmas ▲ +85.8M (+2.0%)`. */
+/** The top gains of one metric: `[OGs] OldGrandmas ▲ +85.8M (+2.0%)`; D173's kills with their place first,
+ * `#1–2 [OGs] OldGrandmas ▲ +1.2M`. */
 function movers(ctx: PublicContext, metric: "power" | "kills"): string[] {
   const gains = topGains(ctx.alliances ?? [], ctx.before ?? [], metric, ctx.gains);
-  return gains.map(({ row, delta, base }) => {
+  return gains.map(({ row, delta, base, place }) => {
     const pct = base ? ` (${sign(delta)}${percentFormat.format(delta / base)})` : "";
-    return `${allianceLabel(row.a)} ▲ ${signedCompact(delta)}${pct}`;
+    const at = place === undefined ? "" : `#${place} `;
+    return `${at}${allianceLabel(row.a)} ▲ ${signedCompact(delta)}${pct}`;
   });
 }
 
-/** A heading and its top gains, or nothing when no alliance gained. */
+/** A heading and its top gains, or nothing when no alliance gained; D173's kills with the End's tracker times
+ * under the heading. */
 function moverBlock(ctx: PublicContext, heading: string, metric: "power" | "kills"): string[] {
   const top = movers(ctx, metric);
-  return top.length > 0 ? [heading, ...top] : [];
+  const times =
+    metric === "kills" && ctx.gains ? trackerTimes(ctx.gains.toAt, ctx.clock.time) : null;
+  const at = times ? [fill(copy.discord.public.killsAt, { times })] : [];
+  return top.length > 0 ? [heading, ...at, ...top] : [];
 }
 
 /** The leading alliance by members with kills gained (#271), or nothing when the event has no turnout. */

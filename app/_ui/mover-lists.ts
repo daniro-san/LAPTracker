@@ -2,6 +2,8 @@
 // the Rank tab; one list per scope (alliances, members). Server side; app/_ui/Movers.tsx draws them.
 import { rankDelta } from "@/lib/compute";
 import type { Dictionary } from "@/lib/copy";
+import type { Place } from "@/lib/kills";
+import { placeText } from "@/lib/kills-shown";
 import type {
   AllianceMover,
   AllianceMoverLists,
@@ -18,9 +20,10 @@ export interface MoverItem {
   href: string;
   /**
    * Alliances: the ledger rank by might after the event and its move (D23), as on the comparison
-   * table. Members: the place in the list, without a move.
+   * table; on D173's Kills list, the kills place instead, a range such as `1–2`, without a move. Members: the
+   * place in the list, without a move.
    */
-  rank: { n: number | null; move?: number | null };
+  rank: { n: number | string | null; move?: number | null };
   label: string;
   /** A member's alliance tag after the event. */
   tag?: string | null;
@@ -59,10 +62,10 @@ export type MoverTab = (typeof MOVER_TABS)[number]["key"];
 
 const listKeys = ["mightGains", "mightLosses", "killsGains"] as const;
 
-function lists<R>(
-  lists: MoverLists<R> | null,
-  item: (m: MoverLists<R>["mightGains"][number]) => MoverItem,
-) {
+/** A list's row, with D173's kills place when it has one (`KillsTop`). */
+type ListRow<R> = MoverLists<R>["mightGains"][number] & { place?: Place };
+
+function lists<R>(lists: MoverLists<R> | null, item: (m: ListRow<R>) => MoverItem) {
   return Object.fromEntries(listKeys.map((k) => [k, (lists?.[k] ?? []).map(item)]));
 }
 
@@ -80,8 +83,14 @@ export function allianceScope(
   copy: Dictionary,
   older?: OlderTime,
 ): MoverScope {
-  /** One alliance row: its ledger rank and move, then its might change unless a delta is given. */
-  const item = (row: AllianceMover, delta?: number, base?: number | null): MoverItem => {
+  /** One alliance row: its ledger rank and move, or its kills place, then its might change unless a delta is
+   * given. */
+  const item = (
+    row: AllianceMover,
+    delta?: number,
+    base?: number | null,
+    place?: Place,
+  ): MoverItem => {
     const might =
       row.before?.totalPower != null && row.after?.totalPower != null
         ? row.after.totalPower - row.before.totalPower
@@ -90,10 +99,12 @@ export function allianceScope(
     return {
       key: String(row.unionId),
       href: `/events/${eventId}/alliances/${row.unionId}`,
-      rank: {
-        n: older ? row.ledger.before : row.ledger.after,
-        move: rankDelta(row.ledger.before, row.ledger.after),
-      },
+      rank: place
+        ? { n: placeText(place) }
+        : {
+            n: older ? row.ledger.before : row.ledger.after,
+            move: rankDelta(row.ledger.before, row.ledger.after),
+          },
       label: allianceLabel(row.tag, row.name),
       badgeId: row.badgeId,
       delta: d,
@@ -107,7 +118,7 @@ export function allianceScope(
     key: "alliances",
     title: copy.ledger.alliances,
     lists: {
-      ...lists(movers, (m) => item(m.row, m.delta, m.base)),
+      ...lists(movers, (m) => item(m.row, m.delta, m.base, m.place)),
       ...(!older && {
         rankUp: ranked.rankUp.map((m) => item(m.row)),
         rankDown: ranked.rankDown.map((m) => item(m.row)),

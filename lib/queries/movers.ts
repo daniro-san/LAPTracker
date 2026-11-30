@@ -82,13 +82,24 @@ export interface AllianceMoverLists extends MoverLists<AllianceMover> {
 }
 
 /** D173 (`D173_FIGURES_ON`): the Kills list is the alliances' known kills gained, by place; `gains` undefined
- * keeps today's. */
+ * keeps today's. An alliance with a place but no row of its own takes the result's label. */
 const killsListOf = (rows: readonly AllianceMover[], gains: KillsResult | null | undefined) =>
   gains === undefined
     ? {}
     : {
-        killsGains: topAllianceGains(gains, ALLIANCE_MOVERS, (id) =>
-          rows.find((r) => r.unionId === id),
+        killsGains: topAllianceGains(
+          gains,
+          ALLIANCE_MOVERS,
+          ({ unionId, tag, name }): AllianceMover =>
+            rows.find((r) => r.unionId === unionId) ?? {
+              unionId,
+              tag,
+              name,
+              badgeId: null,
+              before: null,
+              after: null,
+              ledger: { before: null, after: null },
+            },
         ),
       };
 

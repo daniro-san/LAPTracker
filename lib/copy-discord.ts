@@ -18,6 +18,8 @@ export const discordCopy = {
       "⚠ A reading in window {n} is incomplete or was interrupted. Some figures can be blank or leave out part of the event.",
     might: "**Might ▲**",
     kills: "**Kills ▲**",
+    /** Under the kills heading with D173's figures: the End's earliest and latest tracker time (`13:58–14:01`). */
+    killsAt: "End · tracker data {times} server time",
     /** The leading alliance by members with kills gained (#271): the picture's first figure, in the text too. */
     turnout: "Most members with kills gained: {alliance} {share}",
     /** The message is plain text (D58): the status chip in bold, then the lines, then this link. */
@@ -35,6 +37,8 @@ export const discordCopy = {
     ledger: "Ledger · Might",
     mightUp: "Might ▲",
     killsUp: "Kills ▲",
+    /** The kills heading with D173's figures: the End's tracker times; the footer says they are server time. */
+    killsUpAt: "Kills ▲ · tracker data {times}",
     turnout: "Members with kills gained",
     /** One line under the bars: the alliance whose top 5 made the largest share of its kills gained. */
     topShare: "Highest top 5's share of kills",

@@ -1,7 +1,8 @@
 "use client";
 
 // The Movers section (#70, D53): one framed card whose segmented tabs pick the lists (Might ▲, Might ▼,
-// Kills ▲, Rank ▲▼). An alliance line reads `#rank move · name · change`, a member line `place · name ·
+// Kills ▲, Rank ▲▼). An alliance line reads `#rank move · name · change` (on D173's Kills list, its kills place
+// `1–2 · name · change`), a member line `place · name ·
 // change` (the place a plain numeral in the label style, so the two columns do not show the same `#`
 // twice). The event page shows alliances and members side by side from 640 px, and the Rank tab the
 // alliances that climbed and fell; the alliance page shows its members only, without a Rank tab. A list
@@ -29,7 +30,7 @@ function Row({ m }: { m: MoverItem }) {
   return (
     <li>
       <Link href={m.href} className="tint-button flex min-h-11 items-center gap-2 py-1">
-        {m.rank.move === undefined ? (
+        {m.rank.move === undefined || typeof m.rank.n === "string" ? (
           <span className={`w-7 shrink-0 tabular-nums ${LABEL}`}>{m.rank.n ?? "—"}</span>
         ) : (
           <span className="w-16 shrink-0">

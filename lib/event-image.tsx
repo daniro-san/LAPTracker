@@ -27,6 +27,7 @@ import {
 } from "./event-image-parts";
 import { turnoutBlock } from "./event-image-turnout";
 import type { KillsResult } from "./kills";
+import { trackerTimes } from "./kills-shown";
 import { topGains, usable, type PublicAlliance } from "./notify";
 import type { TurnoutLists } from "./queries";
 import type { Phase } from "./repo";
@@ -207,6 +208,13 @@ function afterCells(c: Colors, a: ImageAlliance, b: PublicAlliance | undefined):
   ];
 }
 
+/** The kills heading: with D173's gains, the End's tracker times the gains run to (`13:58–14:01`). */
+export function killsHeading(e: Pick<EventImageInput, "gains" | "clock">): string {
+  const t = copy.discord.image;
+  const times = e.gains ? trackerTimes(e.gains.toAt, e.clock.time) : null;
+  return times ? fill(t.killsUpAt, { times }) : t.killsUp;
+}
+
 /** The sections under the header and the height they take. */
 function body(e: EventImageInput, c: Colors) {
   const t = copy.discord.image;
@@ -235,7 +243,8 @@ function body(e: EventImageInput, c: Colors) {
     ] as const) {
       const gains = topGains(e.alliances, e.before, metric, e.gains);
       if (gains.length === 0) continue;
-      parts.push(<Section key={metric} c={c} icon={icon} color={c.yarn} text={text} />);
+      const heading = metric === "kills" ? killsHeading(e) : text;
+      parts.push(<Section key={metric} c={c} icon={icon} color={c.yarn} text={heading} />);
       if (e.several && metric === "kills") {
         parts.push(<KnownKills key="known" c={c} />);
         height += KNOWN;

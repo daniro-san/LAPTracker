@@ -4,7 +4,7 @@
 // alliance page, Biggest changes, and the End's picture and Discord message show the same figure for the same
 // readings (D173 point 7). A null result (no comparable range yet, or an event with several windows: D173
 // point 6) leaves every kills change unknown, never 0 (D15).
-import { topOf, type KillsResult, type Place } from "./kills";
+import { topOf, type KillsAlliance, type KillsResult, type Place } from "./kills";
 import type { Standing } from "./live";
 
 /** The alliance's known gain; null when the result has none for it, or there is no result. */
@@ -65,6 +65,14 @@ export interface KillsTop<R> {
   base: null;
 }
 
+/** The earliest and latest tracker time of a reading, as `13:58–14:01`, or one time when they are the same
+ * minute (D173 point 5: kills show tracker times, never when a run started or finished). */
+export function trackerTimes(at: Place | null, time: (d: Date) => string): string | null {
+  if (!at) return null;
+  const [from, to] = at.map((ms) => time(new Date(ms)));
+  return from === to ? (from ?? null) : `${from}–${to}`;
+}
+
 /** A place as the lists show it: one number, or the range every unknown gain allows (`2–3`). */
 export const placeText = ([best, worst]: Place) =>
   best === worst ? `${best}` : `${best}–${worst}`;
@@ -73,17 +81,16 @@ export const placeText = ([best, worst]: Place) =>
  * The alliances with the most known kills gained, for Biggest changes and the End's picture and Discord message
  * (`topOf`, D173 point 3): places only in a comparable range, so never a leader from data of different times,
  * and none when ties make the list too long or there is no result. `rowOf` gives the caller's row of an
- * alliance; one with no row is left out.
+ * alliance, from its own rows or else from the result's label, so no place is ever left out of the list.
  */
 export function topAllianceGains<R>(
   result: KillsResult | null,
   n: number,
-  rowOf: (unionId: number) => R | undefined,
+  rowOf: (alliance: KillsAlliance) => R,
 ): KillsTop<R>[] {
-  return topOf(result?.alliances ?? [], n).flatMap(({ unionId, gain, place }) => {
-    const row = rowOf(unionId);
-    return row && place && gain !== null
-      ? [{ row, place, rank: place[0], delta: gain, base: null }]
-      : [];
-  });
+  return topOf(result?.alliances ?? [], n).flatMap((a) =>
+    a.place && a.gain !== null
+      ? [{ row: rowOf(a), place: a.place, rank: a.place[0], delta: a.gain, base: null }]
+      : [],
+  );
 }
