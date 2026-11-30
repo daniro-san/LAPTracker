@@ -2,6 +2,7 @@
 // what the Start and End read of each tag, and its server's ranks board suggestion (D155). Admin only: the
 // result, the error rows and the suggestion stay here.
 import type { Db } from "../db";
+import { foughtEvents } from "../repo/events";
 import {
   kvkEventTimes,
   opponentReads,
@@ -76,4 +77,13 @@ export async function kvkWithoutTags(db: Db, now: Date, cfg: ScheduleConfig) {
   if (now >= at || at.getTime() - now.getTime() > DAY_MS) return null;
   const [o] = await opponentsAt(db, [at]);
   return o && o.tags.length === 0 ? { at, server: o.server } : null;
+}
+
+/**
+ * /admin's "Where we fought" card (issue 941, D174): the next scheduled event once its row exists and the 4
+ * before it, as the KvK card offers, Origin of Chaos included; `kvk` says whether it may have a side.
+ */
+export async function adminFought(db: Db, next: Date, cfg: Pick<ScheduleConfig, "SERVER_TZ">) {
+  const rows = await foughtEvents(db, next, 5);
+  return rows.map((r) => ({ ...r, kvk: isKvkDay(serverDay(r.at, cfg)) }));
 }

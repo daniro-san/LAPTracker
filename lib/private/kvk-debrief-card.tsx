@@ -36,6 +36,14 @@ export function thanksLine(d: KvkDebrief, { t, language }: Formats): string {
     : t["debrief.thanks.none"];
 }
 
+/** Where we fought (D174): "Attack on server 324" or "Defence at home"; null while the side is not set, or for
+ * an attack with no server. */
+export function foughtLine({ fought: f }: Pick<KvkDebrief, "fought">, { t }: Pick<Formats, "t">) {
+  if (f.side === "attack" && f.server !== null)
+    return fill(t["debrief.fought.attack"], { server: f.server });
+  return f.side === "defence" ? t["debrief.fought.defence"] : null;
+}
+
 type Sums = { kills: number; might: number };
 
 /** Two rows, kills gained and might change, each "us · them". */
