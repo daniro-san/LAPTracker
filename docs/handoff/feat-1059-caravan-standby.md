@@ -2,7 +2,7 @@
 
 ## Built
 
-- **Standby per caravan.** New column `calendar_occurrences.standby` (jsonb list of `{uid, name}`, default `[]`), migration `drizzle/0102_caravan_standby.sql`. A new edit field `standby` (`lib/private/calendar-model.ts`) holds the whole list: at most `STANDBY` (2) members, each once, all on the newest roster. It uses the same field versions and 409 as the seats. `PICKS` (coach, second, standby) is the one list the edit and the calendar route's Caravans-off check (D126) both read.
+- **Standby per caravan.** New column `calendar_occurrences.standby` (jsonb list of `{uid, name}`, default `[]`), migration `drizzle/0103_caravan_standby.sql`. A new edit field `standby` (`lib/private/calendar-model.ts`) holds the whole list: at most `STANDBY` (2) members, each once, all on the newest roster. It uses the same field versions and 409 as the seats. `PICKS` (coach, second, standby) is the one list the edit and the calendar route's Caravans-off check (D126) both read.
 - **Never seated.** In `write()` (`lib/private/calendar.ts`), picking a standby member for a seat takes them off standby and moves the standby field's version on. Sending a standby list that holds a seated member is refused with `same_person`.
 - **Suggestions blend the week's signals** (`lib/private/caravan-suggest.ts`). The signals are quest points, tech, Alliance Help coins, might lost at the last KvK (only 1 to 7 days after it) and the wait since a caravan role. Each is a percentile within the alliance, then a weighted average over the signals the member has. `WEIGHTS` holds one weight set per pick (coach, second, standby); might lost weighs 3 for the Coachman and 1 for the others. A missing signal is skipped. Standby puts members whose usual hours hold the caravan's hour first. Each suggestion carries its top one or two reasons (`Reason`), never a score. Kills gained (#929) join as a new `Signal` and a `WEIGHTS` entry.
 - **The data** (`lib/private/caravans.ts`): `caravanSuggestions` now takes `now` and returns per caravan `{coach, second, standby}`. Sources:
@@ -41,7 +41,7 @@
 - Deliberate breaks, each restored and hash-checked: 12 of 12 caught. They covered: the 7-day exclusion, percentile (one figure dominates), a missing signal counted as zero, the Coachman's weight on might lost, the 7-day KvK window, standby usual hours first, a seated standby leaving standby, standby counted as a role, a seat counting from then, the board's standby query, the board line, and the roles line's names.
 - e2e (`heavy.sh`, phone): `desk-calendar.spec.ts` + `board.spec.ts`, 4 passed, exit 0. The first attempt failed 4/4 on 08P01 because my local cluster used scram auth; the project's clusters use `password`. No e2e spec opens the Caravans page.
 - Screenshots at 360 px, light and dark, from a temporary spec on the e2e harness (not committed): the Caravans page, the standby picker, the Calendar roles line, and the member's own page.
-- `pnpm check` (`heavy.sh`) on 1344bd7d: exit 0. 3,573 tests passed, 27 skipped; drift and i18n clean (17 public and 3 desk languages up to date).
+- `pnpm check` (`heavy.sh`): see below, after the rebase onto #1057.
 
 ## Open issues
 
