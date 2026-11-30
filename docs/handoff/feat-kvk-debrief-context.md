@@ -2,7 +2,7 @@
 
 ## Built
 - **Might beside kills (#920), desk debrief only.** Each thanked member's row shows "Might −5.2M" under their kills gained: End − Start might from the same Start and End rows as Recovery (`scheduledEventMight`). Null when either might is unknown; then nothing is shown. One neutral note above the list: "Under each member's kills: their might change from Start to End. Kills count attacking and defending." No cause is claimed (D173 point 9).
-- **Top 5 share (#924 turnout).** "The 5 biggest gains made X% of the kills gained together." It shows only when more than 5 members gained kills. It is `killsTurnout`'s existing `top` (the Thanks list's own counting). No names, no top-1 share (#924's adversarial review).
+- **Top 5 share (#924 turnout).** "The 5 biggest gains made X% of the kills gained together." It shows only from `TURNOUT_MIN_GAINERS` (10) gainers, the event page's rule in `WhoFought` (review of PR #1019, 2026-11-30; it replaced the first version's "more than 5"). It is `killsTurnout`'s existing `top` (the Thanks list's own counting). No names, no top-1 share (#924's adversarial review).
 - **When the kills came (#924 breakdown).** A new card after Thanks, with bars and numbers in HTML (D68/D158): "Before 12:00, from the Start", "12:00–16:00, the KvK", "After 16:00, to the End", and "No clear time" when some gains can't be split. `lib/private/kvk-debrief-when.ts` (pure):
   - It splits at the KvK's own time (`event_at_utc`) and at the end of the game's clock, `event_at_utc + KVK_EVENT_MIN` (240 minutes, 12:00–16:00 ST; owner, 2026-11-29). That is #1017's constant in `config/kvk-map.ts`, so the mud card and this split read one clock.
   - It needs the alliance's usable sample at exactly those two times. With an End due at or before 16:00, the End is the close and the After row is left out ("12:00 to the End, the KvK"). A missing reading gives one line, "No reading of the alliance at 12:00, so the kills are not split by time", and no bars.
@@ -37,6 +37,8 @@
   - Deliberate breaks: going back to the scheduled time fails the new test, and `endFirst = false` fails two tests. Dropping the data time survives, correctly: `endReadAt` then uses when the early run finished, which is also before 16:00.
   - Proof SQL on the local seed, in a transaction that rolls back: an early End's data time splits, with the parts adding up. A real late End (finished 16:16) with no 16:00 sample gives no split.
   - `origin/dev` 313d92f1 (#945) is merged in with no conflict.
+
+- **Review fixes (note 2026-11-30, PR #1019).** The top-5 rule now uses `TURNOUT_MIN_GAINERS`, decided in the view (`top` is null below it) and tested on `thanksOf` at 9 and 10 gainers. "No clear time"'s note (EN, PT-BR, FR) now names all three cases: a reading lacks the kills, the kills go down, or the readings don't add up to the Thanks gain. The card's lead says "the war is often decided in the first hour". The source is the owner (2026-11-29): a KvK is usually decided in 30 to 60 minutes, while the event's clock runs 12:00–16:00 ST.
 
 ## Next
 - After PR D: move `kvkWhen`'s gainers onto `killsBetween`'s members, and add #920's might and #924's split, turnout and bar to the public pages through `lib/queries`, with translate-copy.

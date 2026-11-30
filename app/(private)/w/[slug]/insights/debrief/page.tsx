@@ -11,7 +11,6 @@ import type { ReactNode } from "react";
 
 import { MUD_TILES } from "@/config/kvk-map";
 import { PageHead } from "@/lib/brand/components/layout/PageHead";
-import { TURNOUT_TOP } from "@/lib/compute";
 import { getEnv } from "@/lib/env";
 import { isOn } from "@/lib/flags";
 import { calendarDates } from "@/lib/private/calendar-words";
@@ -61,7 +60,7 @@ function Thanks({ d, t, language }: Props) {
   return (
     <Card id="debrief-thanks" title={t["debrief.thanks.head"]} based={[]}>
       <Line>{thanksLine(d, { t, language })}</Line>
-      {d.thanks.length > TURNOUT_TOP && (
+      {d.top !== null && (
         <Line>{fill(t["debrief.thanks.top"], { share: percent(d.top / d.gained, language) })}</Line>
       )}
       {d.thanks.some((p) => p.might !== null) && <Line>{t["debrief.thanks.mightNote"]}</Line>}

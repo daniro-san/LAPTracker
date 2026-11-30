@@ -26,7 +26,8 @@ export const insightsDebriefEn = {
   "debrief.when.kvkToEnd": "{open} to the End, the KvK",
   "debrief.when.after": "After {close}, to the End",
   "debrief.when.unsplit": "No clear time",
-  "debrief.when.unsplitNote": "A reading lacks these members’ kills, so their gains are not split.",
+  "debrief.when.unsplitNote":
+    "Gains with no clear time: a reading lacks the member’s kills, their kills go down between readings, or the readings don’t add up to their gain above. They are never split by guess.",
   "debrief.when.missing":
     "No reading of the alliance at {time}, so the kills are not split by time.",
   "debrief.mud.head": "Fighting in the mud",
@@ -88,7 +89,7 @@ export const insightsDebriefPt: DebriefWords = {
   "debrief.when.after": "Depois das {close}, até o Fim",
   "debrief.when.unsplit": "Sem horário claro",
   "debrief.when.unsplitNote":
-    "Uma leitura não tem os kills desses membros, então os ganhos deles não são divididos.",
+    "Ganhos sem horário claro: uma leitura não tem os kills do membro, os kills dele caem entre leituras, ou as leituras não somam o ganho mostrado acima. Eles nunca são divididos por palpite.",
   "debrief.when.missing":
     "Nenhuma leitura da aliança às {time}, então os kills não são divididos por horário.",
   "debrief.mud.head": "Fighting in the mud",
@@ -151,7 +152,7 @@ export const insightsDebriefFr: DebriefWords = {
   "debrief.when.after": "Après {close}, jusqu’à la fin",
   "debrief.when.unsplit": "Sans heure claire",
   "debrief.when.unsplitNote":
-    "Un relevé n’a pas les Kills de ces membres, donc leurs gains ne sont pas répartis.",
+    "Gains sans heure claire : un relevé n’a pas les Kills du membre, ses Kills baissent entre deux relevés, ou les relevés ne donnent pas son gain ci-dessus. Ils ne sont jamais répartis par estimation.",
   "debrief.when.missing":
     "Aucun relevé de l’alliance à {time}, donc les Kills ne sont pas répartis par heure.",
   "debrief.mud.head": "Fighting in the mud",

@@ -10,7 +10,7 @@
 // Context (issues 920, 924): each thanked member's might change beside their kills, the share the 5 biggest
 // gains made, and when the kills came (`kvkWhen`), all from the same Start and End as the Thanks list.
 import { KVK_EVENT_MIN } from "../../config/kvk-map";
-import { killsTurnout } from "../compute";
+import { killsTurnout, TURNOUT_MIN_GAINERS } from "../compute";
 import type { Db } from "../db";
 import type { KvkLine } from "../event-image-kvk";
 import type { MemberChange } from "../kvk";
@@ -50,8 +50,9 @@ export interface KvkDebrief {
   /** Members in both the Start and End reads, and the kills the gainers gained together. */
   counted: number;
   gained: number;
-  /** The kills the `TURNOUT_TOP` biggest gains made up, a part of `gained`. */
-  top: number;
+  /** The kills the `TURNOUT_TOP` biggest gains made up, a part of `gained`; null with fewer than
+   * `TURNOUT_MIN_GAINERS` gainers, as the event page's turnout (the share is near 100 % by arithmetic). */
+  top: number | null;
   /** When the kills came; null without the event's usable Start and End rows. */
   when: KvkWhenResult | null;
   /** That KvK's Raid prep ✓ marks by name, in name order; null with no Raid prep that week. */
@@ -98,8 +99,8 @@ const byName = (a: string, b: string) => a.localeCompare(b);
 type Recap = { before: RecapMember[]; after: RecapMember[] } | null | undefined;
 
 /** Post 5's counting (D159): the gainers in name order with their gain, how many counted, the sum. */
-function thanksOf(recap: Recap) {
-  if (!recap) return { thanks: [], counted: 0, gained: 0, top: 0 };
+export function thanksOf(recap: Recap) {
+  if (!recap) return { thanks: [], counted: 0, gained: 0, top: null };
   const turnout = killsTurnout(recap.before, recap.after);
   const was = new Map(recap.before.map((m) => [m.uid, m.kills ?? 0]));
   const gainers = new Set(turnout.gainerUids);
@@ -107,7 +108,12 @@ function thanksOf(recap: Recap) {
     .filter((m) => gainers.has(m.uid))
     .map((m) => ({ uid: m.uid, name: m.name, gain: (m.kills ?? 0) - (was.get(m.uid) ?? 0) }))
     .sort((a, b) => byName(a.name, b.name));
-  return { thanks, counted: turnout.n, gained: turnout.gained, top: turnout.top };
+  return {
+    thanks,
+    counted: turnout.n,
+    gained: turnout.gained,
+    top: turnout.gainers >= TURNOUT_MIN_GAINERS ? turnout.top : null,
+  };
 }
 
 /** Public names (D22): the event's Start and End, else the newest daily update's. */
