@@ -1,0 +1,109 @@
+# feat/928-a2-approved-design: the desk's true-scale map as the approved engraved A2 prototype
+
+Part of #928. Built on 2026-11-30 from `origin/dev`, rebased on dd8f2c70 (#1074, Expand). Behind `kvk-map-a2`; no new flag.
+
+## Built
+- **The mud as one measured square** (commit `fix(mud)`). `MUD = { lo: 450, hi: 550 }` in `config/kvk-map.ts` is the owner's in-game measurement of 2026-11-30. It replaces the 30-tile rule (`MUD_TILES` is removed). It is used by:
+  - `inTheMud`, `tilesFromMud` (the larger of the X and Y distances to the square) and `inTheMudSql` in `lib/kvk-mud.ts`. Those reach the desk's counts, the mud plots, the trail's "N tiles from the mud" and the public per-alliance counts.
+  - The texts that said "within {d} tiles" now say "the Royal City's square, X and Y {lo}–{hi}". That covers the desk in EN, PT-BR, FR and RU, and the public `kvkMud.lead` in all 17 languages (I edited the one clause by hand and stamped).
+  - The tests check the edges: 450 and 550 are in, 449 and 551 are out.
+- **The engraved art:**
+  - `kvk-map-engraving.ts` holds the prototype engraver's castle cuts (`castle`, `castleTiny`) and building, as path data generated from the prototype's `art.json`.
+  - `KvkMapEngraved.tsx` draws the building, the kills plate (4 states), the group rings, the shield jar, the selection ring, the other alliance's dotted mark, the castle dial, the castle picture, a hand-drawn engraved turret, a base's ground tile, the desk hatching and the mud stipple.
+  - The colours are map tokens mixed from paper, ink and plum (`.engraved` in `app/globals.css`), with ink lines in light and scratch lines in dark.
+- **The frame** (`KvkMapFrame.tsx` plus `kvk-map-sheet.ts`, one module for the desk map and the planner):
+  - The Y ruler; the plot with the hatched desk, the sheet's graduated border and coarse grid, the mud with a "Mud" label, the paper grain, the castle and turrets, then the marks.
+  - The foot holds "Last known; may be hours old or on another server" and "Scale: N coordinates", then the X ruler.
+  - The castle's X and Y tabs sit on the Y ruler's edge and the foot's top edge, outside the plot.
+  - `PLOT` is the prototype's: square, and capped at the window less 15rem except on a phone held upright.
+- **Marks** (`KvkMapMarks.tsx`):
+  - Each member is an engraved building. Its kills plate is left out where it would be cut off or crowd the chosen member's ring.
+  - Up close (3 tiles ≥ a 45 px tap target) the building stands on its 3 × 3 ground at real size.
+  - Groups are numbered rings; other alliances show "TAG · n" beside a dotted mark.
+  - Names are boxed tags. Where the two-line tag has no room they go side by side ("Name · +1.2K"), and they may stand on the hatched desk but never on the border.
+  - Turrets are named on tap. The castle dial is a tap target that goes to the castle.
+- **Behaviour:**
+  - Tapping a group zooms in on it (`openedAt`). Where no closer view parts it, its list opens.
+  - The closest zoom is about 29 px a tile, as in the prototype.
+  - Back (`useMapView.ts`) goes to the previous view.
+  - "In this view: N members" lists what is on the plot, with Zoom in and List for groups (`KvkMapInView.tsx`).
+  - The controls row has icon buttons for Fit, Back, +, − and Find, with Names at the end (`KvkMapControls.tsx`).
+- **Fit to most** (`fitOf`): it frames the castle plus 90 % of members and other alliances' centres. It leaves out the rest only when holding them too would make the view more than 2× wider.
+  - Edge arrows (`pastEdgeOf`) show where the left-out members are, with how many.
+  - A line reads "Fit shows N of M members", with Show everyone (`fitAllOf`).
+  - The planner keeps a Fit that holds every spot.
+- **Legend:** engraved swatches, plates on the band rows, and rows for the other alliances, rings, castle, mud, dial, edge arrows, ground, sheet, hatching, trail, ghost and "some names are hidden". In EN, PT-BR, FR and RU.
+- **Beyond the prototype, from MAP-BRIEF.md:**
+  - eased moves: Fit, a group's tap, Find, the castle and Back glide over 420 ms, with no new dependency; they jump at once where motion is reduced;
+  - the member's trail draws on when the reading changes;
+  - a faint paper grain under every mark;
+  - engraved turrets;
+  - the mud band.
+  Reason: the brief asks for motion that feels physical, ink-and-paper texture and landmarks drawn with care. None of these hides a figure or adds a fact.
+- **The planner and the mud plots** use the same frame and drawings. No grey squares and no house-and-dot icons remain on any true-scale view.
+- **Tests:**
+  - `kvk-map-engraved.test.ts` (new): group tap zooms or lists; Fit leaves the far member out and points to it; Fit takes everyone within 2×; each band's plate; no plate without gains or with Kills off; the turret drawing and target at the config points, and none while the castle is a symbol; the mud box against `inTheMud` at 449, 450, 550 and 551.
+  - `InsightsKvkMap.test.ts`: the engraved legend in all four languages.
+  - `lib/private/kvk-mud.test.ts`: the new edges.
+  - Updated assertions for the closest zoom, the tabs and the ground tile.
+
+## Decisions
+- **Fit to most, as a dated D163 amendment (2026-11-30f).** The prototype's Fit, like the app's before, frames every member, so one far member shrinks everyone. 90 % and 2× are my choice: the smallest rule that leaves a real outlier out and never cuts a spread-out alliance. With the prototype's own "desk" data (members spread to all four corners), Fit still shows the whole map.
+- **Scale bar and 3 × 3 ground kept, as the task asked.** The review of 2026-11-29 said to drop both. The owner's true-scale geometry of 2026-11-30 brought back the footprints. The ground shows only up close, and the bar measures the zoom, never a member. Recorded in the same amendment.
+- **Turrets drawn only once the castle is at its size.** While the castle is a symbol, the symbol stands for the castle with its turrets. Four turret symbols on it would only make a blob. After the switch they follow the castle's own rule: a symbol first, then 3 × 3 tiles.
+- **The castle line keeps the app's rule and wording** ("Castle: N map views away", measured from the plot's middle). D163 2026-11-30b records it. The prototype says "about N map views past the edge".
+- **The middle castle cut (`castleSmall`) is left out:** about 45 KB gzip instead of 62 KB. Between 75 and 140 px the full cut is used.
+- **Turret names** come from `CASTLE_ZONE`. A tap shows "North turret" and nothing else.
+- **Mud drawing and legend line,** recorded in D163 amendment 2026-11-30e, with the counts change: places at 450–459 or 541–550 now count as in the mud.
+
+## Deviations
+- **The 360 px phone at Fit:** the group mark nearest the castle can cover the castle symbol. In the prototype the castle stays clear in its 360 shot. The grouping is the app's own (#1049, review fix 1), so its counts differ from the prototype's (59 against 43 for the same data). The tabs still mark the castle.
+- **Removed as unused:** the old true-scale art in `KvkMapArt.tsx` (`GridGround`, `CastleGround`, `Footprint`, `CastleArrow`, `CastleTick`) and the dictionary keys `insights.map.castle.ticks` and `insights.map.legend.castleSquare`. Their meaning moved into the castle's legend row.
+
+## Verified
+- `pnpm vitest related --run` on the changed files: 66 files and 334 tests passed in `app/(private)/_ui` plus the mud tests. The copy test passed after stamping.
+- **Deliberate breaks (9), each caught, each file restored to the same hash:**
+  - group tap never zooms;
+  - Fit always frames everyone;
+  - every plate says "more";
+  - the legend loses its mud row;
+  - a turret target one tile off;
+  - the turret drawing one tile off, in the shared helper and in the frame (the frame break first passed, so the test now checks the drawing too);
+  - the mud drawn a tile wider;
+  - `MUD` set to 450–549.
+- `pnpm check` and the e2e specs: see the report. The results are added there and not repeated here.
+- **Side-by-side images** (prototype | app) in `orchestrator-tools/design/a2-compare/`, 21 files: `map-{360,1280,1920}-{light,dark}-{fit,closest}.png`, `page-{360,1280,1920}-light.png` and `shot05-{rows-closest,rows-mid,castle-closest}-{light,dark}.png`. They use the prototype's own invented cases (taken from `window.__a2`), rendered through a temporary preview route that was never committed.
+
+## Open issues
+**Differences that remain, and why:**
+1. The castle line's wording and rule, as in Decisions.
+2. Numbers read "+74.0K" in the app and "+74K" in the prototype: the app's `compact` formatter is shared with every page.
+3. The prototype measures text width in a canvas. The app estimates it (0.88 of the plain label's letter width), so a few names show or hide differently in dense views.
+4. Groups can differ from the prototype's, as in Deviations.
+5. The prototype's strip under the map for a chosen member with no room for their tag (`.mine`) and its dock button for the dial are not built. The readout line already names the chosen member.
+6. The prototype's keyboard on the plot (arrows pan; +, − and 0) is not built. The plot stays aria-hidden. "In this view" and Find are the keyboard path.
+7. Legend pictures are 24 px in the app's list, which keeps its counts; the prototype uses 44 px.
+8. The Expand button on the plot (#1074), the turrets, the mud, the grain, the eased moves and the Fit arrows are app additions.
+9. In the prototype's zoomed-out screenshots its marks look faded. That looks like its own appear animation caught mid-way; the app's marks are solid.
+
+Not tested on a real phone. WebKit was not run.
+
+## Next
+- Owner's phone test of the flagged map. Then the five-reviewer gate in MAP-BRIEF.md (designer, game designer, game artist, user persona, adversarial).
+- **References, from a short search; look and learn only:**
+  - [d3-interpolate zoom](https://d3js.org/d3-interpolate/zoom) and [Observable's smooth zooming](https://observablehq.com/notebook-kit/ex/d3/smooth-zooming): moving the centre linearly and the scale by equal ratios, as van Wijk's smooth zoom does, is why the eased moves feel the same at every scale.
+  - [The Hearts of Iron IV battle-plan dev diary](https://forum.paradoxplaza.com/forum/threads/hearts-of-iron-iv-45th-development-diary-19th-of-february-2016.909353/): plans drawn as arrows on the map read as orders, an idea for the planner.
+  - [The Packsify Elixir Scramble guide](https://www.packsify.com/blogs/last-asylum-plague-elixir-scramble-strategy): players treat the castle as the focus, which supports keeping the castle prominent.
+  - No public Last Asylum map tool turned up.
+- **Planner follow-ups for #1076** (owner's notes on tactics games and manga; not built here): pick a piece, then a tile; footprint previews in green or red with "not allowed here"; plan phases framed like turns (draft, orders given); orders drawn as arrows; a map-room menu.
+- Remove the square map (`KvkMapScene.tsx`) once the flag is on for good (D175 coexistence).
+- A test for the eased moves (it needs a browser).
+
+**Docs corrected under "Docs stay true":**
+- D163: amendments 2026-11-30e and 2026-11-30f.
+- D175: amendment 2026-11-30c.
+- `docs/GLOSSARY.md`: "fighting in the mud" now says 450–550.
+
+What was missing from the task prompt? Whether the prototype's keyboard panning and its `.mine` strip were in scope, and whether the review's "no scale bar / no ground" or the task's "scale bar and ground" should win. I followed the task.
+
+PR: (added by the orchestrator)
