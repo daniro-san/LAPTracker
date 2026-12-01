@@ -61,6 +61,10 @@ export const insightsDebriefEn = {
   "debrief.mud.fighting.unknown": "kills in this step not known",
   "debrief.mud.fighting.lead":
     "Fighting outside: a known city outside the mud, and kills gained from this reading to the next. Fighting, place unknown: kills gained with no place at this reading. Kills count only known gains, never a fall; a member with a place and no kills is just outside.",
+  "debrief.mud.open": "Open a reading to see who, in name order.",
+  "debrief.mud.who.inMud": "In the mud ({n})",
+  "debrief.mud.who.outside": "Fighting outside ({n})",
+  "debrief.mud.who.unknownPlace": "Fighting, place unknown ({n})",
   "debrief.roll.head": "Roll call",
   "debrief.roll.lead": "The ✓ marks of this KvK’s {kind}, in name order.",
   "debrief.roll.empty": "No ✓ mark.",
@@ -143,6 +147,10 @@ export const insightsDebriefPt: DebriefWords = {
   "debrief.mud.fighting.unknown": "kills deste intervalo desconhecidos",
   "debrief.mud.fighting.lead":
     "Lutando fora: cidade conhecida fora de Fighting in the mud, com kills ganhos desta leitura até a próxima. Lutando, lugar desconhecido: kills ganhos sem lugar nesta leitura. Só contam ganhos conhecidos, nunca uma queda; um membro com lugar e sem kills está apenas fora.",
+  "debrief.mud.open": "Abra uma leitura para ver quem, em ordem de nome.",
+  "debrief.mud.who.inMud": "Em Fighting in the mud ({n})",
+  "debrief.mud.who.outside": "Lutando fora ({n})",
+  "debrief.mud.who.unknownPlace": "Lutando, lugar desconhecido ({n})",
   "debrief.roll.head": "Chamada",
   "debrief.roll.lead": "As marcas ✓ da {kind} desta KvK, em ordem alfabética.",
   "debrief.roll.empty": "Nenhuma marca ✓.",
@@ -226,6 +234,10 @@ export const insightsDebriefFr: DebriefWords = {
   "debrief.mud.fighting.unknown": "Kills de cet intervalle inconnus",
   "debrief.mud.fighting.lead":
     "Combattent dehors : une ville connue hors de Fighting in the mud, avec des Kills gagnés de ce relevé au suivant. Combattent, lieu inconnu : des Kills gagnés sans lieu à ce relevé. Seuls les gains connus comptent, jamais une baisse ; un membre avec un lieu et sans Kills est seulement dehors.",
+  "debrief.mud.open": "Ouvrez un relevé pour voir qui, par ordre de nom.",
+  "debrief.mud.who.inMud": "En Fighting in the mud ({n})",
+  "debrief.mud.who.outside": "Combattent dehors ({n})",
+  "debrief.mud.who.unknownPlace": "Combattent, lieu inconnu ({n})",
   "debrief.roll.head": "Appel",
   "debrief.roll.lead": "Les marques ✓ de la {kind} de cette KvK, dans l’ordre alphabétique.",
   "debrief.roll.empty": "Aucune marque ✓.",
