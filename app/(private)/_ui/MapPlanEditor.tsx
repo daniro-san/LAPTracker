@@ -261,7 +261,7 @@ function PlanMapArea(props: {
         onPlace={(uid, at) => step({ type: "place", uid, at })}
       />
       <p role="status" className="min-h-lh text-body-sm font-semibold">
-        {noticeOf(state, w)}
+        {noticeOf(state, w) || (selected && w["mapPlan.dragHint"])}
       </p>
       {selected && (
         <SpotCard

@@ -58,7 +58,9 @@ export const mapPlanEn = {
   "mapPlan.dropHere": "Let go to move it here",
   "mapPlan.addMember": "Add member",
   "mapPlan.addMember.hint":
-    "Members on no spot. Pick one to place them near the middle of the map, then drag them where they go.",
+    "Members on no spot. Pick one to place them in the middle of what the map shows now, then drag them where they go.",
+  "mapPlan.addMember.find": "Find a member",
+  "mapPlan.dragHint": "Drag it on the map to move it, or tap its new place twice.",
   "mapPlan.addMember.none": "Every member is on the map.",
   "mapPlan.noRoom": "No free place near here.",
   "mapPlan.fix.one":
@@ -164,7 +166,9 @@ export const mapPlanPt: MapPlanWords = {
   "mapPlan.dropHere": "Solte para mover para cá",
   "mapPlan.addMember": "Adicionar membro",
   "mapPlan.addMember.hint":
-    "Membros sem lugar. Escolha um para colocá-lo perto do centro do mapa e depois arraste-o até onde ele deve ficar.",
+    "Membros sem lugar. Escolha um para colocá-lo no centro do que o mapa mostra agora e depois arraste-o até onde ele deve ficar.",
+  "mapPlan.addMember.find": "Buscar membro",
+  "mapPlan.dragHint": "Arraste-o no mapa para movê-lo, ou toque duas vezes no novo lugar.",
   "mapPlan.addMember.none": "Todos os membros estão no mapa.",
   "mapPlan.noRoom": "Nenhum lugar livre perto daqui.",
   "mapPlan.fix.one":
@@ -267,7 +271,10 @@ export const mapPlanFr: MapPlanWords = {
   "mapPlan.dropHere": "Relâchez pour la déplacer ici",
   "mapPlan.addMember": "Ajouter membre",
   "mapPlan.addMember.hint":
-    "Membres sans place. Choisissez-en un pour le placer près du centre de la carte, puis faites-le glisser où il doit aller.",
+    "Membres sans place. Choisissez-en un pour le placer au centre de ce que la carte montre maintenant, puis faites-le glisser où il doit aller.",
+  "mapPlan.addMember.find": "Chercher membre",
+  "mapPlan.dragHint":
+    "Faites-le glisser sur la carte pour le déplacer, ou touchez deux fois sa nouvelle place.",
   "mapPlan.addMember.none": "Tous les membres sont sur la carte.",
   "mapPlan.noRoom": "Aucune place libre près d’ici.",
   "mapPlan.fix.one":

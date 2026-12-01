@@ -4,8 +4,8 @@
 // target at least 44 px and never smaller than its footprint, and over each ring one that glides in on it.
 // Pointer Events, the platform's (D172: one handle, one gesture; no library needed): a press and a move past
 // SLOP drags the piece, its footprint following the tile under it as the piece was grabbed (`dragTo`), green
-// where the game allows it and red with the reason where it doesn't; letting go drops it by the same rule as
-// a tap or a nudge; a press with no move is a tap. A mouse drags any piece; a finger drags the selected one
+// where the game allows it and red with the reason where it doesn't; letting go on green moves it (the same
+// step as a tap or a nudge), on red leaves it where it was; a press with no move is a tap. A mouse drags any piece; a finger drags the selected one
 // (`touch-none`), so a finger on any other piece still scrolls the page (or, expanded, moves the map). d3-zoom
 // leaves a press on a handle that drags alone (`data-drag`, useMapView.ts). Handles are aria-hidden with the
 // plot; the card under the map moves the selected spot by keys and arrows.
@@ -47,9 +47,12 @@ export function usePieceDrag(
 ) {
   const [drag, setDrag] = useState<Drag | null>(null);
   const press = useRef<Press | null>(null);
+  // The pointer on the plot, held inside it: a piece dragged past the edge stops there, in sight.
   const local = (e: PointerEvent) => {
     const box = plot.current?.getBoundingClientRect();
-    return box ? [e.clientX - box.left, e.clientY - box.top] : [e.clientX, e.clientY];
+    if (!box) return [e.clientX, e.clientY];
+    const inside = (n: number, max: number) => Math.min(Math.max(n, 0), max);
+    return [inside(e.clientX - box.left, box.width), inside(e.clientY - box.top, box.height)];
   };
   const end = () => {
     press.current = null;
@@ -84,7 +87,8 @@ export function usePieceDrag(
       if (!p || p.id !== e.pointerId) return;
       end();
       if (!p.moved) on.tap(p.i);
-      else if (p.last) on.drop(p.last);
+      // Let go where the game refuses it, the piece stays where it was: nothing to undo.
+      else if (p.last && !p.last.why) on.drop(p.last);
     },
     onPointerCancel: end,
     // The tap was taken on the pointer's release: the plot's click must not take it again.

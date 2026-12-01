@@ -49,6 +49,33 @@ function othersOf(plan: MapPlanView, { t, language, zone }: Ctx) {
   };
 }
 
+/** The plan map's words (MapPlanMap.tsx). */
+function mapWordsOf(t: WorkspaceDictionary, language: WorkspaceLanguage) {
+  const w = planWordsOf(t);
+  return {
+    fit: t["insights.map.fit"],
+    zoomIn: t["insights.map.zoomIn"],
+    zoomOut: t["insights.map.zoomOut"],
+    add: w["mapPlan.add"],
+    axes: t["insights.map.axes"],
+    frame: frameWordsOf(t, language),
+    why: {
+      spot: w["mapPlan.why.spot"],
+      castle: w["mapPlan.why.castle"],
+      city: w["mapPlan.why.city"],
+      off: w["mapPlan.why.off"],
+    },
+    moveHere: w["mapPlan.moveHere"],
+    dropHere: w["mapPlan.dropHere"],
+    addMember: w["mapPlan.addMember"],
+    addMemberHint: w["mapPlan.addMember.hint"],
+    addMemberNone: w["mapPlan.addMember.none"],
+    addMemberFind: w["mapPlan.addMember.find"],
+    others: w["mapPlan.others"],
+    inView: t["insights.map.others"],
+  };
+}
+
 export default async function MapPlanPage({
   params,
 }: {
@@ -103,27 +130,7 @@ export default async function MapPlanPage({
           ...w,
           kind: w[`mapPlan.kind.${plan.kind}`],
           expand: expandWordsOf(t),
-          map: {
-            fit: t["insights.map.fit"],
-            zoomIn: t["insights.map.zoomIn"],
-            zoomOut: t["insights.map.zoomOut"],
-            add: w["mapPlan.add"],
-            axes: t["insights.map.axes"],
-            frame: frameWordsOf(t, language),
-            why: {
-              spot: w["mapPlan.why.spot"],
-              castle: w["mapPlan.why.castle"],
-              city: w["mapPlan.why.city"],
-              off: w["mapPlan.why.off"],
-            },
-            moveHere: w["mapPlan.moveHere"],
-            dropHere: w["mapPlan.dropHere"],
-            addMember: w["mapPlan.addMember"],
-            addMemberHint: w["mapPlan.addMember.hint"],
-            addMemberNone: w["mapPlan.addMember.none"],
-            others: w["mapPlan.others"],
-            inView: t["insights.map.others"],
-          },
+          map: mapWordsOf(t, language),
         }}
       />
     </SignedInFrame>

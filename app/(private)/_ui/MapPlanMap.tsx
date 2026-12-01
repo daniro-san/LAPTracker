@@ -18,7 +18,7 @@
 // seen. The plot is aria-hidden: the spots list and the status line under it say the same, as text.
 import { useEffect, useEffectEvent, useState, type MouseEvent, type PointerEvent } from "react";
 
-import { chip } from "@/lib/brand/components/controls";
+import { chip, FIELD } from "@/lib/brand/components/controls";
 import { canPlace, type Blocked } from "@/lib/private/map-plan-rules";
 import { fill } from "@/lib/words";
 
@@ -63,6 +63,8 @@ export interface PlanMapWords {
   addMember: string;
   addMemberHint: string;
   addMemberNone: string;
+  /** The list's filter's label. */
+  addMemberFind: string;
   /** The other alliances' toggle, and "Other alliances in view: {list}". */
   others: string;
   inView: string;
@@ -206,6 +208,7 @@ export function MapPlanMap(props: MapProps) {
               blocked={props.blocked}
               marks={layer.marks}
               tags={layer.tags}
+              origin={drag ? (spots[drag.i] ?? null) : null}
             />
             <Handles
               {...{ view, selected, handlers }}
@@ -231,13 +234,23 @@ export function MapPlanMap(props: MapProps) {
 
 type View = NonNullable<ReturnType<typeof useView>["view"]>;
 
-/** "Add member"'s list: the roster's members on no spot, each a 44 px button that places them. */
+/** Above this many members on no spot, "Add member"'s list has a filter. */
+const FIND_FROM = 8;
+
+/** "Add member"'s list: the roster's members on no spot, A to Z, each a 44 px button that places them; a
+ * filter by name for a long list. */
 function AddMember(props: {
   words: PlanMapWords;
   absent: Member[];
   onPick: (uid: number) => void;
 }) {
   const { words: w, absent } = props;
+  const [query, setQuery] = useState("");
+  const collator = new Intl.Collator(w.frame.locale);
+  const q = query.trim().toLocaleLowerCase(w.frame.locale);
+  const shown = absent
+    .filter((m) => m.name.toLocaleLowerCase(w.frame.locale).includes(q))
+    .sort((a, b) => collator.compare(a.name, b.name));
   return (
     <div
       id="map-plan-add-member"
@@ -245,9 +258,20 @@ function AddMember(props: {
       className="mt-2 border-l-4 border-plum pl-3"
     >
       <p className="text-body-sm">{absent.length === 0 ? w.addMemberNone : w.addMemberHint}</p>
-      {absent.length > 0 && (
-        <ul className="mt-1 flex max-h-56 flex-wrap gap-1 overflow-y-auto">
-          {absent.map((m) => (
+      {absent.length > FIND_FROM && (
+        <label className="mt-2 block text-body-sm font-semibold">
+          {w.addMemberFind}
+          <input
+            type="search"
+            className={`${FIELD} mt-1`}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </label>
+      )}
+      {shown.length > 0 && (
+        <ul className="mt-2 flex max-h-56 flex-wrap gap-1 overflow-y-auto">
+          {shown.map((m) => (
             <li key={m.uid}>
               <button type="button" className={chip()} onClick={() => props.onPick(m.uid)}>
                 <bdi translate="no">{m.name}</bdi>

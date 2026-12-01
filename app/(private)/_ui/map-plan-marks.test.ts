@@ -39,6 +39,7 @@ describe("a plan started from members' places (issue 1113)", () => {
         marks,
         tags,
         placing: false,
+        origin: null,
         ghost: null,
         tag: null,
       }),

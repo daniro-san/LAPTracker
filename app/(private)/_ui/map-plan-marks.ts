@@ -8,6 +8,7 @@ import { PLACE_TILES } from "@/config/kvk-map";
 
 import { ENGRAVED } from "./kvk-map-art-size";
 import { marksOf, openedAt } from "./kvk-map-marks";
+import { textScale } from "./kvk-map-measure";
 import { withOthers, type Tags } from "./kvk-map-others";
 import { HALF, projectIn, PX, type Camera, type Size } from "./kvk-map-true-scale";
 import { placeOf, type Filters, type Point, type SceneData } from "./kvk-map-view";
@@ -27,9 +28,11 @@ const NONE: Filters = { band: [], shield: [] };
 /** From this many pixels across a footprint, spots stand apart as buildings, never in rings: a building fits
  * on its own ground, and each one's 44 px handle reaches at most 4 px over the next. */
 export const SPREAD_PX = 36;
-/** From this many pixels across a footprint, every name is cut to its footprint's width rather than left
- * out: wide enough for about seven letters. */
+/** From this many pixels across a footprint, every name sits at the foot of its own ground, cut to its width
+ * rather than left out: wide enough for about seven letters. */
 const NAMES_PX = 60;
+/** A name tag's height, in pixels at the reader's text size 1 (12 px letters, a hairline box). */
+const TAG_LINE = 17;
 
 /** The spots at `idx` as the desk map's scene, so its grouping reads them: places only, no member's facts. */
 const sceneOf = (spots: Spot[], idx: number[], castle: { x: number; y: number }): SceneData => ({
@@ -129,9 +132,34 @@ export function planTags(
       : [],
   );
   const first = marks.findIndex((m) => m.spots.length === 1 && m.spots[0] === selected);
-  const all = { lines: [...lines, ...under.map(() => [])], places: [...places, ...under], first };
-  // Up close, buildings side by side: each name fits its footprint's width, cut with "…" (a narrower ground
-  // keeps the desk map's rule: a name with no room is left out until a closer zoom or a tap).
   const side = PLACE_TILES * view.cam.s;
-  return withOthers(clusters, all, view, castle, side >= NAMES_PX ? side - 4 : undefined);
+  if (side < NAMES_PX) {
+    const all = { lines: [...lines, ...under.map(() => [])], places: [...places, ...under], first };
+    return withOthers(clusters, all, view, castle);
+  }
+  // Up close, buildings side by side as on the game's map: each name sits at the foot of its own ground, cut
+  // to its width with "…", and the other alliances' tags keep off every ground.
+  const ground = { body: (side / 2) * Math.SQRT2, reach: (side / 2) * Math.SQRT2 };
+  const grounds = marks.map((m) => ({ cx: m.cx, cy: m.cy, ...ground }));
+  const none = [...lines, ...under].map(() => []);
+  const tags = withOthers(
+    clusters,
+    { lines: none, places: [...grounds, ...under], first },
+    view,
+    castle,
+  );
+  const h = TAG_LINE * textScale();
+  // The part of its ground on the plot: a tag at the plot's edge stays on it, inside its own ground.
+  const boxes = marks.map((m, n) => {
+    const [x1, x2] = [Math.max(m.cx - side / 2 + 2, 0), Math.min(m.cx + side / 2 - 2, view.size.w)];
+    const bottom = Math.min(m.cy + side / 2 - 2, view.size.h);
+    const box = { x: x1, y: bottom - h, w: x2 - x1, h, ax: 0.5, ay: 1 };
+    return lines[n]?.length && box.w >= NAMES_PX / 2 && box.y >= m.cy ? box : null;
+  });
+  const n = marks.length;
+  return {
+    ...tags,
+    lines: [...lines, ...tags.lines.slice(n)],
+    boxes: [...boxes, ...tags.boxes.slice(n)],
+  };
 }

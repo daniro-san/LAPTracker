@@ -74,6 +74,7 @@ describe("the planner's other alliances (issue 1093)", () => {
           marks: [],
           tags,
           placing: false,
+          origin: null,
           ghost: null,
           tag: null,
         }),

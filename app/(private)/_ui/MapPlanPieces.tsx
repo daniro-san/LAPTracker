@@ -195,6 +195,20 @@ function Footprint(props: {
   );
 }
 
+/** Where a dragged piece stood: its footprint's faint dashed outline, so a move reads from here to there. */
+const Origin = ({ spot, k }: { spot: Spot; k: number }) => (
+  <rect
+    data-plan-origin=""
+    x={spot.x - HALF}
+    y={-spot.y - HALF}
+    width={2 * HALF}
+    height={2 * HALF}
+    className="fill-ink/10 stroke-ink/60"
+    strokeWidth={1.5 / k}
+    strokeDasharray={`${4 / k} ${3 / k}`}
+  />
+);
+
 /** A free spot's mark at a building's size: an empty dashed plot with its number, so a reserved place reads
  * at every zoom. */
 const FREE = "M-3.6-3.6H3.6V3.6H-3.6Z";
@@ -336,6 +350,8 @@ export function PlanPieces(props: {
   tags: Tags;
   /** A spot is being placed or moved: the cities and the castle light up red. */
   placing: boolean;
+  /** A dragged piece's place before the drag: a faint outline there, and the move's line from it. */
+  origin: Spot | null;
   /** The aimed footprint (a tap, a nudge, a drag, or the mouse over the plot), and its tag's words. */
   ghost: Ghost | null;
   tag: string | null;
@@ -343,7 +359,8 @@ export function PlanPieces(props: {
   const { view, spots, selected, ghost, tags } = props;
   const id = `p${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const t = toTransform(view.cam, view.size);
-  const from = ghost && selected !== null && !ghost.why ? (spots[selected] ?? null) : null;
+  const from =
+    ghost && selected !== null && !ghost.why ? (props.origin ?? spots[selected] ?? null) : null;
   const lone = props.marks.flatMap((m) => (m.spots.length === 1 ? m.spots : []));
   // A ring's spots show their ground once it is a tap target wide, as the desk map's bases do.
   const ground = groundSide(view.cam) !== null;
@@ -366,6 +383,7 @@ export function PlanPieces(props: {
                 />
               ),
           )}
+          {props.origin && <Origin spot={props.origin} k={t.k} />}
           {lone.map((i) => (
             <Standing
               key={props.keys[i]}
