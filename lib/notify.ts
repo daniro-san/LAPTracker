@@ -165,6 +165,8 @@ export interface PublicContext {
   several?: boolean | undefined;
   /** D173's kills gained from Start to End (`D173_FIGURES_ON`); undefined keeps today's kills gains. */
   gains?: KillsResult | null | undefined;
+  /** A Start read after the event or its window began (issue 1123, lib/late-start.ts): one line each. */
+  late?: string[] | undefined;
 }
 
 const MOVERS = 3;
@@ -276,6 +278,7 @@ export function publicSnapshotMessage(summary: RunSummary, ctx: PublicContext): 
     : [];
   lines.push(...gapLines(ctx.gaps));
   if (ctx.beforeAt) lines.push(fill(t.start, { time: ctx.clock.at(ctx.beforeAt) }));
+  lines.push(...(ctx.late ?? []));
   if (summary.status !== "failed" && ctx.alliances) {
     const bad = ctx.alliances.filter((a) => !usable(a));
     lines.push(

@@ -59,8 +59,9 @@ const mark = (el: ReactElement, color: string) =>
 /** The height of `KnownKills`. */
 export const KNOWN = 22;
 
-/** Under a section's heading, in an event with several windows (D15): what its kills count. */
-export function KnownKills({ c }: { c: Colors }) {
+/** Under a section's heading, in an event with several windows (D15): what its kills count; `text`, another
+ * one-line note in the same place (a late Start, issue 1123). */
+export function KnownKills({ c, text }: { c: Colors; text?: string }) {
   return (
     <div
       style={{
@@ -71,7 +72,7 @@ export function KnownKills({ c }: { c: Colors }) {
         color: c.ink,
       }}
     >
-      {copy.discord.image.knownKills}
+      {text ?? copy.discord.image.knownKills}
     </div>
   );
 }

@@ -11,6 +11,7 @@ import { eventImage } from "./event-image";
 import { flagsOf, pausedBy } from "./flags";
 import type { KillsResult } from "./kills";
 import { D173_FIGURES_ON } from "./kills-switch";
+import { latestAt, lateStartLines, type WindowStarts } from "./late-start";
 import {
   adminEventMessage,
   adminSnapshotMessage,
@@ -154,6 +155,33 @@ function publicSides(detail: Detail, phase: Phase) {
   };
 }
 
+/** Each window's Start at the latest of its alliances' tracker times, for the late-Start lines (issue 1123): window
+ * 1's is the event's Start; a later window's Before is every second row between windows (window 1's After,
+ * window 2's Before, …). */
+function eventStarts(detail: Detail): WindowStarts {
+  const start = detail?.snapshots.find((x) => x.phase === "before")?.alliances;
+  const later = (detail?.between ?? []).flatMap((row, i) =>
+    i % 2 === 1 ? [{ n: (i + 3) / 2, at: latestAt(row.alliances) }] : [],
+  );
+  return [{ n: 1, at: latestAt(start) }, ...later];
+}
+
+/** The late-Start lines in the message's words and, short, the picture's (lib/late-start.ts). */
+function lateLines(detail: Detail, event: EventInfo, clock: DiscordClock, zone: string) {
+  const starts = eventStarts(detail);
+  const words = { day: clock.day, hhmm: clock.time, word: copy.time.serverTime };
+  const lines = (labels: { event: string; window: string }) =>
+    lateStartLines(starts, event, zone, words, labels);
+  const image = copy.discord.image;
+  return {
+    message: lines({
+      event: copy.killsContext.lateStart,
+      window: copy.killsContext.lateStartWindow,
+    }),
+    image: lines({ event: image.lateStart, window: image.lateStartWindow }),
+  };
+}
+
 /** When the event's Start finished, on the End's message (window 1's Before). */
 const startFinishedAt = (s: Shared) =>
   s.req.phase === "after"
@@ -169,6 +197,7 @@ async function notifyPublic(db: Db, s: Shared, ctx: Pick<AppContext, "env" | "fe
     return null;
   });
   const { alliances, before } = publicSides(detail, phase);
+  const late = lateLines(detail, event, s.clock, ctx.env.SERVER_TZ);
   // The next update the public message names is the event's End (the last window's After).
   const nextAt = phase === "before" && !event.manual ? event.afterAt : null;
   const beforeAt = startFinishedAt(s);
@@ -196,6 +225,7 @@ async function notifyPublic(db: Db, s: Shared, ctx: Pick<AppContext, "env" | "fe
           several: detail?.several,
           kvk,
           gains,
+          late: late.image,
         })
       : null;
   const id = await s.notifier.public(
@@ -215,6 +245,7 @@ async function notifyPublic(db: Db, s: Shared, ctx: Pick<AppContext, "env" | "fe
         gapsOf(detail.windowReads, s.finishedAt, ctx.env.SNAPSHOT_WINDOW_MIN),
       several: detail?.several,
       gains,
+      late: late.message,
     }),
     event.discordPublicMessageId,
     image,

@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 
 import { en } from "./copy";
-import { lateStartsText, lateStartText } from "./late-start";
+import { lateStartLines, lateStartText } from "./late-start";
 import type { TimeWords } from "./tracker-time";
 
 const f = (o: Intl.DateTimeFormatOptions) =>
@@ -49,7 +49,7 @@ describe("a later window's Start read after its fight began (issue 1123)", () =>
   const origin = { eventAtUtc: at("02:10"), manual: false };
   const labels = { event: en.killsContext.lateStart, window: en.killsContext.lateStartWindow };
   const lines = (window2: Date) =>
-    lateStartsText(
+    lateStartLines(
       [
         { n: 2, at: window2 },
         { n: 1, at: at("02:05") },
@@ -61,12 +61,12 @@ describe("a later window's Start read after its fight began (issue 1123)", () =>
     );
 
   it("says when window 2's Start was read after 12:30 ST", () => {
-    expect(lines(at("14:47"))).toBe(
+    expect(lines(at("14:47"))).toEqual([
       "Window 2 began at 12:30; its Start data is from 12:47 server time, 17 min later. Kills from before then are not counted.",
-    );
+    ]);
   });
 
   it("shows nothing when window 2's Start was read before 12:30 ST", () => {
-    expect(lines(at("14:20"))).toBeNull();
+    expect(lines(at("14:20"))).toEqual([]);
   });
 });

@@ -52,16 +52,16 @@ export function lateStartText(
 /** Each window's Start tracker time for one alliance (`n` from 1). */
 export type WindowStarts = readonly { n: number; at: Date | number | null | undefined }[];
 
-/** One alliance's late-Start lines, one per window whose Start was late, in window order, as one text: window 1
- * in `labels.event`, a later window in `labels.window` (with `{n}`). Null when no Start is known to be late. */
-export function lateStartsText(
+/** The late-Start lines, one per window whose Start was late, in window order: window 1 in `labels.event`, a
+ * later window in `labels.window` (with `{n}`). Empty when no Start is known to be late. */
+export function lateStartLines(
   starts: WindowStarts,
   e: EventTimes | null | undefined,
   zone: string,
   w: TimeWords,
   labels: { event: string; window: string },
-): string | null {
-  const lines = [...starts]
+): string[] {
+  return [...starts]
     .sort((a, b) => a.n - b.n)
     .map(({ n, at }) =>
       lateStartText(
@@ -73,5 +73,13 @@ export function lateStartsText(
       ),
     )
     .filter((line) => line !== null);
-  return lines.length > 0 ? lines.join(" ") : null;
+}
+
+/** The latest of the alliances' tracker times at one Start: the time a line about all of them uses (the
+ * Discord message, the event picture); null when none has one. */
+export function latestAt(rows: readonly { sourceUpdatedAt: Date | null }[] | null | undefined) {
+  const times = (rows ?? []).flatMap((r) =>
+    r.sourceUpdatedAt ? [r.sourceUpdatedAt.getTime()] : [],
+  );
+  return times.length > 0 ? Math.max(...times) : null;
 }

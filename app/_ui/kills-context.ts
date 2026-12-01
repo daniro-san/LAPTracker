@@ -13,7 +13,7 @@ import type { Dictionary } from "@/lib/copy";
 import { killsGainsPaused } from "@/lib/flags";
 import type { KillsResult } from "@/lib/kills";
 import { D173_FIGURES_ON } from "@/lib/kills-switch";
-import { lateStartsText, type WindowStarts } from "@/lib/late-start";
+import { lateStartLines, type WindowStarts } from "@/lib/late-start";
 import { withOwnDb } from "@/lib/page";
 import { slotKey, type RangeRead } from "@/lib/queries";
 import { cachedEventKills, cachedKillsReadings } from "@/lib/queries/kills";
@@ -69,10 +69,10 @@ export const lateStartLine = (
   clock: Clock,
   copy: Dictionary,
 ) =>
-  lateStartsText(starts, event, getAppContext().env.SERVER_TZ, clock, {
+  lateStartLines(starts, event, getAppContext().env.SERVER_TZ, clock, {
     event: copy.killsContext.lateStart,
     window: copy.killsContext.lateStartWindow,
-  });
+  }).join(" ") || null;
 
 /** The same for one alliance: its Start tracker time `startAt`, and its later windows' from `later`
  * (`loadLaterStarts`). */
