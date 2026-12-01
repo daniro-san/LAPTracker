@@ -59,7 +59,7 @@ export const recruitEn = {
   "recruit.left": "Recently left their alliance",
   "recruit.left.lead":
     "Left an alliance we read in the last {days} days and not seen in any alliance we read since. They may be in one we don’t read.",
-  "recruit.left.checked": "Checked against our daily reads up to {time} ST.",
+  "recruit.left.checked": "Checked against our daily updates up to {time} ST.",
   "recruit.left.none":
     "Nobody left an alliance we read in the last {days} days without being seen in one again.",
   "recruit.left.from": "Left {tag} · gone from its list at {now} ST (tracker time)",
@@ -130,10 +130,10 @@ export const recruitPt: typeof recruitEn = {
   "recruit.left": "Saíram da aliança há pouco",
   "recruit.left.lead":
     "Saíram de uma aliança que lemos nos últimos {days} dias e não aparecem em nenhuma aliança que lemos desde então. Podem estar numa que não lemos.",
-  "recruit.left.checked": "Conferido com as nossas leituras diárias até {time} ST.",
+  "recruit.left.checked": "Conferido com as nossas atualizações diárias até {time} ST.",
   "recruit.left.none":
     "Ninguém saiu de uma aliança que lemos nos últimos {days} dias sem aparecer de novo em uma.",
-  "recruit.left.from": "Saiu de {tag} · fora da lista às {now} ST (horário do tracker)",
+  "recruit.left.from": "Saiu de {tag} · fora da lista em {now} ST (horário do tracker)",
   "recruit.left.might": "Might na última lista: {might}",
   "recruit.left.mightUnknown": "Might na última lista: não conhecido",
   "recruit.left.kvk": "Kills ganhos no KvK de {date}: {kills}",
@@ -203,7 +203,7 @@ export const recruitFr: typeof recruitEn = {
   "recruit.left": "Ont quitté leur alliance récemment",
   "recruit.left.lead":
     "Ont quitté une alliance que nous lisons ces {days} derniers jours et ne sont vus dans aucune alliance que nous lisons depuis. Ils sont peut-être dans une que nous ne lisons pas.",
-  "recruit.left.checked": "Vérifié avec nos relevés quotidiens jusqu’au {time} ST.",
+  "recruit.left.checked": "Vérifié avec nos mises à jour quotidiennes jusqu’au {time} ST.",
   "recruit.left.none":
     "Personne n’a quitté une alliance que nous lisons ces {days} derniers jours sans être revu dans l’une d’elles.",
   "recruit.left.from": "A quitté {tag} · absent de sa liste à {now} ST (heure du tracker)",
