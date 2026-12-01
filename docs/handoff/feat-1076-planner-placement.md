@@ -68,6 +68,7 @@ Rebased on origin/dev after #1089 (the turret art). The planner's PNG draws its 
   - `06-row-of-six`: the panel's case, at Fit;
   - `07-typed-refused`: X 428 refused, the field back at 436, the reason kept;
   - `08-city-close`: the full engraving at the closest zoom.
+- **Checks at 241912f3:** `heavy.sh pnpm check` exit 0, with 532 test files and 3,656 tests passed (27 skipped) and i18n up to date. `heavy.sh pnpm test:e2e e2e/desk-map-plans.spec.ts e2e/isolation.spec.ts` on a build of that app code: 41 passed, exit 0.
 - **Breaks:** the aim count fixed at 1, caught by the unit test, file restored to the same hash. The field's key and the Export rule have no break: the first is covered by e2e only, and the second has no test.
 
 ## Verified
