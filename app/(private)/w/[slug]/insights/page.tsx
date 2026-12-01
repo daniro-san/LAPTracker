@@ -6,12 +6,14 @@
 // off for the alliance goes to Home (D126).
 // Nobody is ranked: names show in a thanks list, a help list, and behind a tap on a count, the members it
 // counts in name order with nothing beside them (D75, D114, issue 678). Every section says what it rests on.
+import { redirect } from "next/navigation";
+
 import { MarginNote } from "@/lib/brand/components/layout/MarginNote";
 import { PageHead } from "@/lib/brand/components/layout/PageHead";
 import { Spread } from "@/lib/brand/components/layout/Spread";
 import { getEnv } from "@/lib/env";
 import { isOn } from "@/lib/flags";
-import type { WorkspaceDictionary } from "@/lib/private/dictionary";
+import type { WorkspaceDictionary, WorkspaceLanguage } from "@/lib/private/dictionary";
 import { channelNames } from "@/lib/private/discord-webhooks";
 import { thanksSwitches } from "@/lib/private/features";
 import { insightsView } from "@/lib/private/insights";
@@ -41,6 +43,7 @@ import { NowMapCard } from "../../../_ui/InsightsNowMap";
 import { FlowCard, PulseCard } from "../../../_ui/InsightsSections";
 import { InsightsSetMemory } from "../../../_ui/InsightsSetMemory";
 import { TimeCards } from "../../../_ui/InsightsUsual";
+import { hrefOf, mapPage } from "../../../_ui/kvk-map-card-data";
 import { ViewSwitch } from "../../../_ui/MembersHead";
 import { openRollCall } from "../../../_ui/roll-call-page";
 import { PANE_ID } from "../../../_ui/SetSheet";
@@ -124,6 +127,30 @@ const openInsights = (params: Promise<{ slug: string }>, levels: InsightsLevels)
     "insights",
   );
 
+/** An old address of the KvK map (`?mapEvent=`) goes to where the map is now, the debrief (issue 1088). */
+function movedMap(trueScale: boolean, slug: string, levels: InsightsLevels) {
+  if (trueScale && levels.mapEvent !== null)
+    redirect(
+      hrefOf({ page: mapPage(slug, true), levels }, Number(levels.mapEvent), levels.reading),
+    );
+}
+
+/** The desk map: the Now view at true scale (issue 1088), else the KvK map. */
+function DeskMap(props: {
+  map: Awaited<ReturnType<typeof openInsights>>["data"]["map"];
+  levels: InsightsLevels;
+  slug: string;
+  t: WorkspaceDictionary;
+  language: WorkspaceLanguage;
+}) {
+  const { map, levels, ...words } = props;
+  return map.kind === "now" ? (
+    <NowMapCard now={map.now} zone={getEnv().SERVER_TZ} {...words} />
+  ) : (
+    <KvkMapCard view={map.view} levels={levels} {...words} />
+  );
+}
+
 export default async function InsightsPage({
   params,
   searchParams,
@@ -134,6 +161,7 @@ export default async function InsightsPage({
 }) {
   const levels = levelsOf(await searchParams);
   const { access, slug, t, language, today, data, waiting } = await openInsights(params, levels);
+  movedMap(data.trueScale, slug, levels);
   const f = { t, language };
   const words = insightsWords(data.view, t, language);
   const noData = t["nodata.mark"];
@@ -143,12 +171,7 @@ export default async function InsightsPage({
   // At true scale (issue 928, the `kvk-map-a2` flag) the map uses the page's whole content width, under the
   // spread; off, it stays in the main column.
   const { trueScale } = data;
-  const map =
-    data.map.kind === "now" ? (
-      <NowMapCard now={data.map.now} zone={getEnv().SERVER_TZ} {...{ slug, t, language }} />
-    ) : (
-      <KvkMapCard view={data.map.view} levels={levels} {...{ slug, t, language }} />
-    );
+  const map = <DeskMap map={data.map} {...{ levels, slug, t, language }} />;
   const main = !data.view.newest ? (
     <p className="mt-2">{t["insights.early"]}</p>
   ) : (

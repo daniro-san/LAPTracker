@@ -71,7 +71,10 @@ function itemOf(s: NowStop, ctx: Ctx): PlaceItem {
 function lineOf(m: NowMember, ctx: Ctx): string {
   const { t, language } = ctx;
   const s = newestOf(m);
-  if (!s) return fill(t["insights.now.why.noPlace"], { days: Math.max(...TRAIL_DAYS) });
+  if (!s) {
+    const why = fill(t["insights.now.why.noPlace"], { days: Math.max(...TRAIL_DAYS) });
+    return m.undated ? `${why} · ${fill(t["insights.now.undated"], m.undated)}` : why;
+  }
   return [
     fill(t["insights.map.lastPlace"], { x: s.x, y: s.y }),
     fill(t["insights.now.seen"], { time: stamp(s.at, ctx) }),

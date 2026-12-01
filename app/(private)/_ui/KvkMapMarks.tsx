@@ -7,6 +7,7 @@
 // KvkMapEngraved.tsx's; where things go is kvk-map-true-scale.ts's and kvk-map-view.ts's.
 
 import { ENGRAVED } from "./kvk-map-art-size";
+import { measured, TAG_PAD, textScale } from "./kvk-map-measure";
 import { labelRoom } from "./kvk-map-sheet";
 import {
   castleAway,
@@ -46,38 +47,11 @@ import {
   Plate,
   Rings,
 } from "./KvkMapEngraved";
-import { FollowLayer, TrailTags, type Follow } from "./KvkMapFollow";
+import { FollowLayer, followTagsOf, type Follow } from "./KvkMapFollow";
+import { FollowTags, markBox } from "./KvkMapFollowTags";
 import { Label, targetOf } from "./KvkMapScene";
 import type { View } from "./useMapView";
 
-/** A name tag's padding and ring, in pixels: px-1 each side and the 1 px line. */
-const TAG_PAD = 10;
-const widths = new Map<string, number>();
-let pen: CanvasRenderingContext2D | null | undefined;
-
-/** The page's text size against the normal 16 px: tags, at text-xs, grow with it (200 % text is 2). */
-const textScale = () =>
-  typeof document === "undefined"
-    ? 1
-    : parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1;
-
-/** A line's width in its tag, measured once per line and text size with the tag's own font (canvas
- * `measureText`), so a tag is as wide as its text and never shows "…" where there is room. Without a canvas
- * (a test, the server), null: the room's letter estimate stands. */
-function measured(line: string, text: number): number | null {
-  const key = `${text} ${line}`;
-  const known = widths.get(key);
-  if (known !== undefined) return known;
-  if (pen === undefined)
-    pen =
-      typeof document === "undefined" ? null : document.createElement("canvas").getContext("2d");
-  if (!pen) return null;
-  pen.font = `600 ${12 * text}px ${getComputedStyle(document.body).fontFamily}`;
-  const w = Math.ceil(pen.measureText(line).width) + TAG_PAD * text;
-  // Kept only once the page's fonts are in: a fallback font's width would stay wrong.
-  if (document.fonts.status === "loaded") widths.set(key, w);
-  return w;
-}
 const SVG = "pointer-events-none absolute inset-0 size-full";
 
 /** A box in pixels as the share of the plot the labels' CSS places it by. */
@@ -397,7 +371,11 @@ export function Field(props: {
         const share = box && { ...box, ...shareOf(box, view.size) };
         return share && <Label key={n} box={share} lines={lines[n] ?? []} tag {...on} />;
       })}
-      <TrailTags follow={follow} at={data.readingIndex} to={projectIn(view.cam, view.size)} />
+      <FollowTags
+        wanted={followTagsOf(follow, data.readingIndex, projectIn(view.cam, view.size))}
+        blocked={[...marks.map(markBox), ...boxes.flatMap((b) => b ?? [])]}
+        size={view.size}
+      />
       {away && <CastleMark away={away} size={view.size} word={words.castle} />}
       <Turrets view={view} named={named} words={words} />
       <Targets marks={marks} />

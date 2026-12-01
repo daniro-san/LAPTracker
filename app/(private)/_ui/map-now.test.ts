@@ -1,6 +1,7 @@
 // The desk map's Now view in words (issue 1088): a place is never live, a repeat is "the same place as the
 // last read", members with no place are listed, the trail is cut to the chosen days with the newest place
-// kept; and a name tapped in a debrief list chooses that member on the map (MapPick.tsx).
+// kept; a name tapped in a debrief list chooses that member on the map (MapPick.tsx); and the chosen
+// member's place tags never cover a mark or each other.
 import { createElement, isValidElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -8,6 +9,7 @@ import { describe, expect, it } from "vitest";
 import { WORKSPACE_DICTIONARIES } from "@/lib/private/dictionary";
 import type { MapNow, NowStop } from "@/lib/private/map-now";
 
+import { placeFollowTags } from "./KvkMapFollowTags";
 import { nowModel } from "./map-now-data";
 import { MapPickName, onMapPick } from "./MapPick";
 import { trailsIn } from "./NowMapBody";
@@ -28,11 +30,12 @@ const view: MapNow = {
     {
       uid: 1,
       name: "Alder",
+      undated: null,
       trail: [stop(10, 100), stop(5, 200), stop(1, 300, 2)],
       might: 1,
       lastSeen: null,
     },
-    { uid: 2, name: "Birch", trail: [], might: null, lastSeen: null },
+    { uid: 2, name: "Birch", undated: { x: 640, y: 380 }, trail: [], might: null, lastSeen: null },
   ],
   clusters: [],
   clustersAt: null,
@@ -53,7 +56,11 @@ describe("the Now view's words", () => {
 
   it("lists a member with no place instead of dropping them", () => {
     expect(model.scene.absent.map((m) => m.uid)).toEqual([2]);
-    expect(model.absent[0]?.title).toBe("No place in the last 14 days (1)");
+    expect(model.absent[0]?.title).toBe("No place with a tracker time in the last 14 days (1)");
+    expect(model.items[1]?.line).toBe(
+      "no place with a tracker time in the last 14 days · alliance roster place X 640, Y 380, with no time",
+    );
+    expect(model.scene.dots.map((d) => d.uid)).toEqual([1]);
     expect(model.items.map((i) => i.id)).toEqual([1, 2]);
   });
 
@@ -80,5 +87,41 @@ describe("a name in a debrief list (MapPick.tsx)", () => {
     stop();
     button.props.onClick();
     expect(picked).toEqual([7]);
+  });
+});
+
+describe("the chosen member's place tags (KvkMapFollowTags.tsx)", () => {
+  const size = { w: 300, h: 300 };
+  const widthOf = () => 80;
+  const tag = (key: string, cx: number, cy: number, kind: "ghost" | "newest" | "older") => ({
+    key,
+    cx,
+    cy,
+    lines: ["Nov 28, 14:07 ST", "In the mud"],
+    kind,
+  });
+
+  it("go on the first free side inside the plot: never over a mark, a name tag or another tag", () => {
+    // A ring just right of the newest place, and the plot's right edge near an older place.
+    const ring = { x: 115, y: 85, w: 45, h: 45 };
+    const [newest, older] = placeFollowTags(
+      [tag("n", 100, 100, "newest"), tag("o", 260, 200, "older")],
+      [ring],
+      size,
+      widthOf,
+    );
+    expect(newest).toMatchObject({ key: "n", x: 100 - 9 - 80 });
+    expect(older).toMatchObject({ key: "o", x: 260 - 9 - 80 });
+  });
+
+  it("leave out an older place with no free side, and always show the newest and the older place shown", () => {
+    const everywhere = [{ x: 0, y: 0, w: 300, h: 300 }];
+    const placed = placeFollowTags(
+      [tag("g", 150, 150, "ghost"), tag("n", 100, 100, "newest"), tag("o", 200, 200, "older")],
+      everywhere,
+      size,
+      widthOf,
+    );
+    expect(placed.map((p) => p.key)).toEqual(["g", "n"]);
   });
 });

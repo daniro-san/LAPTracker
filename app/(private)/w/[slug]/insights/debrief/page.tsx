@@ -44,8 +44,10 @@ interface Props {
   slug: string;
   t: WorkspaceDictionary;
   language: WorkspaceLanguage;
-  /** The KvK map is on the page: a name chooses its member on it. */
+  /** The KvK map is on the page; `pick` when it shows this debrief's KvK: a name then chooses its member on
+   * it. */
   map?: ReactNode;
+  pick?: boolean;
 }
 
 /** A member's name: with the map on the page, a tap chooses them on it. */
@@ -78,7 +80,7 @@ function Names(props: { names: { uid: number; name: string }[]; empty: string; p
   );
 }
 
-function Thanks({ d, t, language, map }: Props) {
+function Thanks({ d, t, language, pick = false }: Props) {
   return (
     <Card id="debrief-thanks" title={t["debrief.thanks.head"]} based={[]}>
       <Line>{thanksLine(d, { t, language })}</Line>
@@ -99,7 +101,7 @@ function Thanks({ d, t, language, map }: Props) {
         <ul className="ph-no-capture mt-1 text-body-sm">
           {d.thanks.map((p) => (
             <li key={p.uid} className={`${ROW} flex-wrap`}>
-              <Name uid={p.uid} name={p.name} pick={Boolean(map)} />
+              <Name uid={p.uid} name={p.name} pick={pick} />
               <span className="flex flex-col items-end whitespace-nowrap tabular-nums">
                 <span>{signed(p.gain, language)}</span>
                 {p.might !== null && (
@@ -167,7 +169,7 @@ function Mud({ d, t }: Props) {
   );
 }
 
-function RollCall({ d, t, map }: Props) {
+function RollCall({ d, t, pick = false }: Props) {
   const kind = t["roll.kind.shield"];
   const r = d.rollCall;
   return (
@@ -176,9 +178,9 @@ function RollCall({ d, t, map }: Props) {
         <>
           <Line>{fill(t["debrief.roll.lead"], { kind })}</Line>
           <Sub>{`${t["roll.yes.shield"]} (${r.shield.length})`}</Sub>
-          <Names names={r.shield} empty={t["debrief.roll.empty"]} pick={Boolean(map)} />
+          <Names names={r.shield} empty={t["debrief.roll.empty"]} pick={pick} />
           <Sub>{`${t["roll.prep.wall"]} (${r.wall.length})`}</Sub>
-          <Names names={r.wall} empty={t["debrief.roll.empty"]} pick={Boolean(map)} />
+          <Names names={r.wall} empty={t["debrief.roll.empty"]} pick={pick} />
         </>
       ) : (
         <Line>{fill(t["debrief.roll.none"], { kind })}</Line>
@@ -328,7 +330,14 @@ export default async function DebriefPage({
       </a>
       <PageHead title={t["debrief.head"]} />
       {data ? (
-        <Sections d={data} slug={slug} t={t} language={language} map={map} />
+        <Sections
+          d={data}
+          slug={slug}
+          t={t}
+          language={language}
+          map={map}
+          pick={Boolean(m) && m?.view.map?.event.id === data.eventId}
+        />
       ) : (
         <>
           <p className="mt-2">{t["debrief.none"]}</p>

@@ -30,7 +30,7 @@ const NO_CHECK = { check: () => undefined, checking: false, version: "" };
 function Range({ model, days, set }: { model: NowModel; days: number; set: (n: number) => void }) {
   return (
     <div role="group" aria-label={model.days.label} className="mt-1 flex items-center gap-1">
-      <span className="me-1 text-body-sm font-semibold">{model.days.label}</span>
+      <span className="me-1 text-body-sm text-ink/70">{model.days.label}</span>
       {model.days.options.map((o) => (
         <button
           key={o.days}

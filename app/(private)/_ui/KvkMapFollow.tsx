@@ -30,7 +30,6 @@ import {
 } from "./kvk-map-true-scale";
 import { mapUsed } from "./kvk-map-used";
 import { everyone, type SceneAbsent, type SceneData, type SceneDot } from "./kvk-map-view";
-import { CLUSTER_LABEL } from "./KvkMapArt";
 import type { SceneWords } from "./KvkMapControls";
 import { SharedTimeline, useTimeline, type TimelineState } from "./KvkMapTimeline";
 
@@ -57,25 +56,8 @@ function useChosen(data: SceneData) {
   return { chosen, placed: placedOf(chosen) };
 }
 
-type Projected = TrailAt & { cx: number; cy: number };
-
-/** One tag per run of the same place, at its newest time, newest first. A tag that would touch one already
- * placed is left out: the member's sheet lists every place. */
-function stopTags(shown: Projected[]): { p: Projected; newest: boolean }[] {
-  const runs = shown.filter((p, n) => {
-    const next = shown[n + 1];
-    return !next || next.x !== p.x || next.y !== p.y;
-  });
-  const placed: Projected[] = [];
-  return runs.reverse().flatMap((p, n) => {
-    if (placed.some((q) => Math.abs(q.cx - p.cx) < 96 && Math.abs(q.cy - p.cy) < 30)) return [];
-    placed.push(p);
-    return [{ p, newest: n === 0 }];
-  });
-}
-
 /** The trail up to the reading shown, in pixels: a faint line, a square at the first place, a see-through
- * dot per later one and a ring at this reading's. Its places' tags are `TrailTags`, over the marks. */
+ * dot per later one and a ring at this reading's. Its places' tags are `followTagsOf`'s, over the marks. */
 function Trail({ points, at, to }: { points: TrailAt[]; at: number; to: To }) {
   const shown = points.filter((p) => p.i <= at).map((p) => ({ ...p, ...to(p.x, p.y) }));
   const now = shown.find((p) => p.i === at);
@@ -109,8 +91,8 @@ function Trail({ points, at, to }: { points: TrailAt[]; at: number; to: To }) {
               data-trail-dot=""
               cx={p.cx}
               cy={p.cy}
-              r={2.5}
-              className="fill-plum/50"
+              r={3}
+              className="fill-plum/60"
             />
           ),
         )}
@@ -129,57 +111,48 @@ function Trail({ points, at, to }: { points: TrailAt[]; at: number; to: To }) {
   );
 }
 
-/** Over the marks: beside each distinct place of the trail its tracker time and distance from the mud, the
- * newest solid and older ones see-through, on the sheet's paper so a mark under it never hides it; none at
- * the older place shown, which has its own tag. */
-export function TrailTags(props: { follow?: Follow | undefined; at: number; to: To }) {
-  const { follow, at, to } = props;
-  if (!follow) return null;
-  const shown = follow.trail.filter((p) => p.i <= at).map((p) => ({ ...p, ...to(p.x, p.y) }));
-  // The older place shown has its own tag under it.
-  const { ghost } = follow;
-  const tags = stopTags(shown).filter(({ p }) => !ghost || ghost.x !== p.x || ghost.y !== p.y);
-  return (
-    <>
-      {tags.map(({ p, newest }) => (
-        <span
-          key={p.i}
-          data-trail-tag={newest ? "newest" : "older"}
-          className={`pointer-events-none absolute -translate-y-1/2 bg-(--map-sheet)/85 px-0.5 whitespace-nowrap ${CLUSTER_LABEL} ${newest ? "" : "opacity-70"}`}
-          style={{ left: p.cx + 10, top: p.cy }}
-        >
-          {ghostTag(p, follow.words).map((line) => (
-            <bdi key={line} translate="no" className="block">
-              {line}
-            </bdi>
-          ))}
-        </span>
-      ))}
-    </>
-  );
+/** A tag the chosen member's places want on the plot, at a point in pixels: the older place shown
+ * (`ghost`), the trail's newest place, and its older ones. `KvkMapMarks`' `FollowTags` places them. */
+export interface WantedTag {
+  key: string;
+  cx: number;
+  cy: number;
+  lines: string[];
+  kind: "ghost" | "newest" | "older";
 }
 
-/** The older place on the plot: see-through with a dashed outline, its footprint or a house's size, and its
- * tag (time and distance from the mud) under it. */
-function Older({ ghost, words, to, s }: { ghost: PlaceAt; words: GhostWords; to: To; s: number }) {
+/** The tags the chosen member's places want, in the order they are placed: the older place shown, then one
+ * per run of the same place on the trail (at its newest time), newest first. None twice at one place. */
+export function followTagsOf(follow: Follow | undefined, at: number, to: To): WantedTag[] {
+  if (!follow) return [];
+  const { ghost, words } = follow;
+  const shown = follow.trail.filter((p) => p.i <= at);
+  const runs = shown.filter((p, n) => {
+    const next = shown[n + 1];
+    return !next || next.x !== p.x || next.y !== p.y;
+  });
+  const tag = (p: PlaceAt, key: string, kind: WantedTag["kind"]) => ({
+    key,
+    ...to(p.x, p.y),
+    lines: ghostTag(p, words),
+    kind,
+  });
+  const stops = runs
+    .reverse()
+    .filter((p) => !ghost || ghost.x !== p.x || ghost.y !== p.y)
+    .map((p, n) => tag(p, `t${p.i}`, n === 0 && p === shown.at(-1) ? "newest" : "older"));
+  return ghost ? [tag(ghost, "ghost", "ghost"), ...stops] : stops;
+}
+
+/** The older place on the plot: the member's building, see-through, on its dashed ground (its footprint or
+ * a house's size). Its tag is placed with the trail's (`followTagsOf`). */
+function Older({ ghost, to, s }: { ghost: PlaceAt; to: To; s: number }) {
   const { cx, cy } = to(ghost.x, ghost.y);
   const side = Math.max(2 * HALF * s, HOUSE * PX);
   return (
-    <>
-      <svg className="pointer-events-none absolute inset-0 size-full">
-        <GhostMark cx={cx} cy={cy} side={side} unit={PX} />
-      </svg>
-      <span
-        className={`pointer-events-none absolute -translate-x-1/2 text-center whitespace-nowrap ${CLUSTER_LABEL}`}
-        style={{ left: cx, top: cy + side / 2 + 2 }}
-      >
-        {ghostTag(ghost, words).map((line) => (
-          <bdi key={line} translate="no" className="block">
-            {line}
-          </bdi>
-        ))}
-      </span>
-    </>
+    <svg className="pointer-events-none absolute inset-0 size-full">
+      <GhostMark cx={cx} cy={cy} side={side} unit={PX} />
+    </svg>
   );
 }
 
@@ -190,7 +163,7 @@ export function FollowLayer(props: { follow?: Follow | undefined; at: number; to
   return (
     <>
       <Trail points={follow.trail} at={at} to={to} />
-      {follow.ghost && <Older ghost={follow.ghost} words={follow.words} to={to} s={s} />}
+      {follow.ghost && <Older ghost={follow.ghost} to={to} s={s} />}
     </>
   );
 }

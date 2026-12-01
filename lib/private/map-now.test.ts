@@ -31,9 +31,9 @@ const member = (uid: number, name: string, place: { x: number; y: number } | nul
   x: place?.x ?? null,
   y: place?.y ?? null,
 });
-const roster = (at: Date | null, members: ReturnType<typeof member>[]): RosterRead => ({
+const rosterOf = (at: Date, members: ReturnType<typeof member>[]): RosterRead => ({
   day: "2026-11-29",
-  at: at as Date,
+  at,
   members,
 });
 const seen = (uid: number, hoursAgo: number, x: number, y: number): ServerPlaceRow => ({
@@ -46,45 +46,50 @@ const seen = (uid: number, hoursAgo: number, x: number, y: number): ServerPlaceR
 });
 
 describe("mapNowOf", () => {
-  it("picks each member's newest place by the tracker's time, whichever source it comes from", () => {
-    const rosters = [
-      roster(ago(10), [
-        member(1, "Alder", { x: 100, y: 100 }),
-        member(2, "Birch", { x: 200, y: 200 }),
-      ]),
-    ];
-    // Alder's history row is newer than the roster; Birch's is older, so the roster's place wins.
-    const history = [seen(1, 2, 111, 111), seen(2, 30, 222, 222)];
-    const [alder, birch] = mapNowOf(rosters, history, FROM);
-    expect(alder?.trail.at(-1)).toMatchObject({ x: 111, y: 111, at: ago(2), sid: 325 });
-    expect(birch?.trail.at(-1)).toMatchObject({ x: 200, y: 200, at: ago(10) });
-    expect(birch?.trail.map((s) => [s.x, s.y])).toEqual([
-      [222, 222],
-      [200, 200],
+  it("picks each member's newest place by the tracker's observed_at, never by the roster's time (D163 28g)", () => {
+    // The roster's place has no time of its own: a newer roster never beats an older history row.
+    const roster = rosterOf(ago(1), [member(1, "Alder", { x: 100, y: 100 })]);
+    const history = [seen(1, 30, 222, 222), seen(1, 2, 111, 111), seen(1, 10, 333, 333)];
+    const [alder] = mapNowOf(roster, history, FROM);
+    expect(alder?.trail.map((s) => [s.x, s.at])).toEqual([
+      [222, ago(30)],
+      [333, ago(10)],
+      [111, ago(2)],
+    ]);
+    expect(alder?.undated).toEqual({ x: 100, y: 100 });
+  });
+
+  it("never draws a member with no history row, and lists them last with the roster's undated place", () => {
+    const roster = rosterOf(ago(1), [
+      member(1, "Alder", { x: 100, y: 100 }),
+      member(2, "Birch", null),
+    ]);
+    const members = mapNowOf(roster, [seen(2, 5, 300, 300)], FROM);
+    expect(members.map((m) => [m.name, m.trail.length, m.undated])).toEqual([
+      ["Birch", 1, null],
+      ["Alder", 0, { x: 100, y: 100 }],
     ]);
   });
 
-  it("gives no place from a roster with no tracker time, and keeps a member with no place, last", () => {
-    const rosters = [
-      roster(null, [member(1, "Alder", { x: 100, y: 100 }), member(2, "Birch", null)]),
+  it("joins rows at the same place and server into one stop, starts a new one on another server, and keeps to the range", () => {
+    const roster = rosterOf(ago(20), [member(1, "Alder", null)]);
+    const elsewhere = { ...seen(1, 1, 100, 100), sid: 328 };
+    const history = [
+      seen(1, 15 * 24, 50, 50),
+      seen(1, 6, 100, 100),
+      seen(1, 3, 100, 100),
+      elsewhere,
     ];
-    const members = mapNowOf(rosters, [seen(2, 5, 300, 300)], FROM);
-    expect(members.map((m) => [m.name, m.trail.length])).toEqual([
-      ["Birch", 1],
-      ["Alder", 0],
+    const [alder] = mapNowOf(roster, history, FROM);
+    expect(alder?.trail).toEqual([
+      { x: 100, y: 100, at: ago(3), sid: 325, reads: 2 },
+      { x: 100, y: 100, at: ago(1), sid: 328, reads: 1 },
     ]);
-  });
-
-  it("joins reads at the same place into one stop (the same place as the last read), never older than the range", () => {
-    const rosters = [roster(ago(20), [member(1, "Alder", { x: 100, y: 100 })])];
-    const history = [seen(1, 15 * 24, 50, 50), seen(1, 6, 100, 100), seen(1, 3, 100, 100)];
-    const [alder] = mapNowOf(rosters, history, FROM);
-    expect(alder?.trail).toEqual([{ x: 100, y: 100, at: ago(3), sid: 325, reads: 3 }]);
   });
 
   it("leaves out rows of a uid that is not in the newest roster", () => {
-    const rosters = [roster(ago(10), [member(1, "Alder", null)])];
-    const members = mapNowOf(rosters, [seen(9, 1, 900, 900)], FROM);
+    const roster = rosterOf(ago(10), [member(1, "Alder", null)]);
+    const members = mapNowOf(roster, [seen(9, 1, 900, 900)], FROM);
     expect(members.map((m) => m.uid)).toEqual([1]);
     expect(JSON.stringify(members)).not.toContain("900");
   });
@@ -135,10 +140,8 @@ describe("mapNowView", () => {
     ]);
     const now = await mapNowView(db, access, NOW, "Etc/GMT+2");
     expect(now.members.map((m) => m.uid)).toEqual([1]);
-    expect(now.members[0]?.trail.map((s) => [s.x, s.at])).toEqual([
-      [410, ago(10)],
-      [420, ago(2)],
-    ]);
+    expect(now.members[0]?.trail.map((s) => [s.x, s.at])).toEqual([[420, ago(2)]]);
+    expect(now.members[0]?.undated).toEqual({ x: 410, y: 410 });
     const text = JSON.stringify(now.members);
     for (const leak of ["777", "888", "999", "Invented 7"]) expect(text).not.toContain(leak);
   });
