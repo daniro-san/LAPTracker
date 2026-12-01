@@ -10,7 +10,7 @@ import { copy } from "../copy";
 import { drawable, loadFonts, ROW, u } from "../event-image-parts";
 import { fill } from "../words";
 import { calendarDates } from "./calendar-words";
-import { compact, whole, type Formats } from "./insights-format";
+import { compact, signed, whole, type Formats } from "./insights-format";
 import { kvkWords } from "./insights-more-words";
 import type { KvkDebrief } from "./kvk-debrief";
 
@@ -20,16 +20,13 @@ export interface DebriefCard {
   sections: { head: string; lines: string[]; rows: { label: string; value: string }[] }[];
 }
 
-export const signed = (n: number, language: string) =>
-  `${n > 0 ? "+" : n < 0 ? "−" : ""}${compact(Math.abs(n), language)}`;
-
 type CardSection = DebriefCard["sections"][number];
 
-/** "Members with kills gained: n of m. Kills gained together: …", or none known. */
+/** "Members with kills gained: n of m. Kills gained together: …" (D173's own figures), or none known. */
 export function thanksLine(d: KvkDebrief, { t, language }: Formats): string {
-  return d.thanks.length > 0
+  return d.gained !== null && d.gainers !== null && d.counted !== null
     ? fill(t["debrief.thanks.lead"], {
-        n: d.thanks.length,
+        n: d.gainers,
         m: d.counted,
         kills: compact(d.gained, language),
       })
@@ -125,7 +122,10 @@ export function debriefCard(d: KvkDebrief, f: Formats): DebriefCard {
       {
         head: t["debrief.thanks.head"],
         lines: [thanksLine(d, f), t["debrief.thanks.support"]],
-        rows: d.thanks.map((p) => ({ label: drawnName(p), value: signed(p.gain, language) })),
+        rows: d.thanks.map((p) => ({
+          label: p.switched ? `${drawnName(p)} (${t["debrief.thanks.switched"]})` : drawnName(p),
+          value: signed(p.gain, language),
+        })),
       },
       rollSection(d, f),
       {

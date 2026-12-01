@@ -4,25 +4,38 @@
 // roster gets nothing past that check. Never read here: rankings, other members, officers' notes, facts,
 // statuses or follow-ups, and x, y, online, last_online_at, joined_at and avatar_url. The member's own
 // daily_tech, daily_honor and active (owner, 2026-11-21, D142) are returned to this page only: nothing
-// here is logged, cached or sent anywhere. The thanks for their own kills gained in the last KvK (issue
-// 793) reads only their own uid's power and kills in that event's Start, End and reads between windows.
+// here is logged, cached or sent anywhere. Their own last KvK (issues 793, 1035): their kills gained from
+// D173's result for that event, of which only their own uid's figure is kept, and their own might at its
+// Start and End, with the tracker times of those rows; no other member's figure is returned.
 import type { Db } from "../db";
+import { playerEventKills } from "../queries/kills";
 import { heroNames } from "../repo/hero-catalog";
-import { mightBeforeEvents, ownDays, ownEventReads, ownMarks, ownSeats, ownTeam } from "../repo/me";
+import {
+  mightBeforeEvents,
+  ownDays,
+  ownEventReads,
+  ownMarks,
+  ownSeats,
+  ownTeam,
+  type OwnEventRead,
+} from "../repo/me";
 import { squadPairs } from "../repo/squads";
 import { isKvkDay } from "../schedule";
 import type { MeAccess } from "./access";
 import { addDays, dayIn, mondayOf, zonedInstant } from "./calendar-time";
 import { endOf } from "./calendar-words";
 import type { WorkspaceDictionary, WorkspaceLanguage } from "./dictionary";
+import { signed } from "./insights-format";
+import { trackerLine, trackerOf } from "./last-kvks";
 import {
-  killsThanks,
+  lastKvkLine,
   neededLines,
   recoveryLine,
   seriesOf,
   weekCard,
   PROGRESS_DAYS,
   type NeededLine,
+  type OwnKvk,
   type Series,
 } from "./me-parts";
 import { cardFormats } from "./member-card";
@@ -41,13 +54,43 @@ export type MeView =
         might: Series | null;
         kills: Series | null;
         kvk: string | null;
-        /** Thanks for the member's own kills gained in the last KvK (issue 793); null with none. */
-        thanks: string | null;
+        /** Their own last KvK (issues 793, 1035): a thanks for kills gained, their figures and the tracker
+         * times; null with no KvK. */
+        last: { thanks: string | null; line: string; tracker: string } | null;
       };
       week: DaysCard | null;
       squads: SquadsCard;
       needed: NeededLine[];
     };
+
+/** The member's own last KvK: D173's kills gained for their uid alone, from the Start to the End itself
+ * (none for an event of several windows, D173 point 6, or while paused), and their might change. */
+async function ownKvk(
+  db: Db,
+  uid: number,
+  event: { eventId: number; at: Date; reads: readonly OwnEventRead[] },
+  { zone, paused }: { zone: string; paused: boolean },
+): Promise<{ kvk: OwnKvk; tracker: ReturnType<typeof trackerOf> }> {
+  const edge = (phase: OwnEventRead["phase"]) =>
+    event.reads.find((r) => r.phase === phase && !r.between && r.isFresh);
+  const [start, end] = [edge("before"), edge("after")];
+  const range = { from: "start", to: "end" };
+  const read = paused ? null : await playerEventKills(db, event.eventId, uid, range);
+  return {
+    kvk: {
+      day: dayIn(zone, event.at.getTime()),
+      kills: read?.to === "end" ? (read.member?.gain ?? null) : null,
+      might: mightOf(start, end),
+    },
+    tracker: trackerOf(start?.trackerAt ?? null, end?.trackerAt ?? null),
+  };
+}
+
+/** End − Start might; null when either is unknown (D15). */
+function mightOf(start: OwnEventRead | undefined, end: OwnEventRead | undefined): number | null {
+  const [was, now] = [start?.totalPower, end?.totalPower];
+  return was == null || now == null ? null : now - was;
+}
 
 /** The member's own page in `language`; `today` is the server day. */
 export async function meView(
@@ -60,6 +103,8 @@ export async function meView(
     endRead: string;
     language: WorkspaceLanguage;
     t: WorkspaceDictionary;
+    /** D173's kills gains are paused (point 8): their kills gained is not known. */
+    paused: boolean;
   },
 ): Promise<MeView> {
   const { now, zone, t } = at;
@@ -87,6 +132,15 @@ export async function meView(
   // "Before KvK": the newest KvK's Start.
   const start = starts.find((s) => isKvk(s.at));
   const kvk = start ? { day: dayIn(zone, start.at.getTime()), power: start.power } : null;
+  const own = event && (await ownKvk(db, me.uid, event, { zone, paused: at.paused }));
+  const last = own && {
+    ...lastKvkLine(own.kvk, t, {
+      date: d.date,
+      compact: f.compact,
+      signed: (n) => signed(n, at.language),
+    }),
+    tracker: trackerLine(own.tracker, t, zone),
+  };
   return {
     left: false,
     name,
@@ -94,11 +148,7 @@ export async function meView(
       might: seriesOf(days, "power", t, d),
       kills: seriesOf(days, "kills", t, d),
       kvk: recoveryLine(days, kvk, t, d.date),
-      thanks: killsThanks(
-        event && { day: dayIn(zone, event.at.getTime()), reads: event.reads },
-        t,
-        { date: d.date, compact: f.compact },
-      ),
+      last,
     },
     week: weekCard(days, today, t, d),
     squads: { ...squadsCardOf(pairs, heroes, t, f), none: t["me.squads.none"] },

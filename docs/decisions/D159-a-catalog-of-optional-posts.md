@@ -212,3 +212,11 @@ A save of the same values sends nothing, and the title never goes. The posts sen
 - **Amendment 2026-11-28 (owner, confirmed from in-game battle reports): the closing line.** Defenders and support players do gain kills: a player's troops killing enemy troops count whether the player attacks, defends or reinforces (see the D83 amendment of the same date). The closing line of the KvK recap (and of the debrief's Thanks section) now reads "Kills come from defending and reinforcing too, so everyone counts. Well done, all of you!" in place of "Defenders and support players gain no kills, and they count just as much. Well done, all of you!". The earlier text above stays as written.
 
 **Amendment 2026-12-01 (orchestrator, issue #929):** D173 is on from the release that set `D173_FIGURES_ON` (lib/kills-switch.ts). Wherever this decision counts kills gained in an event (a kills change, a fall counted as none, an unknown counted as 0, a total across windows), D173 now decides; see its amendment of 2026-12-01.
+
+**Amendment 2026-12-01 (orchestrator, issues #1031 and #929): the debrief's Thanks, its card and "When the kills came" count with D173.** The KvK recap's counting (`recapKills` and `killsTurnout`) no longer decides any kills figure on the debrief. Thanks, the downloadable card and "When the kills came" now read D173's result from the Start to the End itself. That is the same result, read once per request (`killsReader`), as the Last KvKs strip on the same page, so the two show one total.
+
+- **Lead.** "Members with kills gained: n of m. Kills gained together: …" uses the alliance's own D173 figures: `gainers` of `counted`, and `gain`.
+- **List.** Members with a known gain above 0, in name order (D75: never a ranking).
+- **Switched members.** A member who changed alliance is thanked and marked "(changed alliance)", as the public pages mark them. They stay out of the totals and out of "When the kills came", so its parts still add up to the total.
+- **Unknown and paused.** An unknown total, or any while `kills-gained-paused` is on, shows "No kills gained are known for this KvK.", never 0. An event with several windows has none (D173 point 6).
+- **"When the kills came"** still splits each member's gain by the stored readings, as before; the gain it splits is now D173's.
