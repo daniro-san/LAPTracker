@@ -103,25 +103,35 @@ describe("the chosen member's place tags (KvkMapFollowTags.tsx)", () => {
 
   it("go on the first free side inside the plot: never over a mark, a name tag or another tag", () => {
     // A ring just right of the newest place, and the plot's right edge near an older place.
-    const ring = { x: 115, y: 85, w: 45, h: 45 };
+    const ring = { x: 165, y: 85, w: 45, h: 45 };
     const [newest, older] = placeFollowTags(
-      [tag("n", 100, 100, "newest"), tag("o", 260, 200, "older")],
+      [tag("n", 150, 100, "newest"), tag("o", 260, 200, "older")],
       [ring],
       size,
       widthOf,
     );
-    expect(newest).toMatchObject({ key: "n", x: 100 - 9 - 80 });
-    expect(older).toMatchObject({ key: "o", x: 260 - 9 - 80 });
+    expect(newest).toMatchObject({ key: "n", x: 150 - 31 - 80 });
+    expect(older).toMatchObject({ key: "o", x: 260 - 31 - 80 });
   });
 
-  it("leave out an older place with no free side, and always show the newest and the older place shown", () => {
+  it("go further out when every near side is taken, and are left out rather than drawn over a mark", () => {
+    // A mark's room over all four near sides of a place, but not over the far side above it.
+    const near = [{ x: 30, y: 90, w: 240, h: 130 }];
+    const [far] = placeFollowTags([tag("n", 150, 150, "newest")], near, size, widthOf);
+    expect(far).toMatchObject({ key: "n", x: 110, y: 150 - 34 * 2 - 32 });
     const everywhere = [{ x: 0, y: 0, w: 300, h: 300 }];
-    const placed = placeFollowTags(
-      [tag("g", 150, 150, "ghost"), tag("n", 100, 100, "newest"), tag("o", 200, 200, "older")],
-      everywhere,
+    const none = [tag("g", 150, 150, "ghost"), tag("n", 100, 100, "newest")];
+    expect(placeFollowTags(none, everywhere, size, widthOf)).toEqual([]);
+  });
+
+  it("never cover a tagged place's own building", () => {
+    // The older place stands just right of the newest: the newest tag may not go over its drawing.
+    const [, newest] = placeFollowTags(
+      [tag("g", 250, 150, "ghost"), tag("n", 200, 150, "newest")],
+      [],
       size,
       widthOf,
     );
-    expect(placed.map((p) => p.key)).toEqual(["g", "n"]);
+    expect(newest?.x).toBe(200 - 31 - 80);
   });
 });

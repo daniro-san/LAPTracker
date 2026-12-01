@@ -65,7 +65,7 @@ export const ghostTag = (g: PlaceAt, words: GhostWords) => [
 
 /** The older place, drawn round its point: its ground `side` across with a dashed outline, and the member's
  * engraved building at `unit` per drawing unit (the plot's PX), see-through (owner, 2026-11-30), while
- * their newest place stays solid. The ground is a patch of the sheet's paper, so it reads at every zoom. */
+ * their newest place stays solid. The ground is the bases' ground tone, larger than the building, so it reads at every zoom. */
 export const GhostMark = (props: { cx: number; cy: number; side: number; unit: number }) => {
   const { cx, cy, side, unit } = props;
   return (
@@ -76,7 +76,7 @@ export const GhostMark = (props: { cx: number; cy: number; side: number; unit: n
         y={cy - side / 2}
         width={side}
         height={side}
-        className="fill-(--map-sheet) stroke-ink/80"
+        className="fill-[color-mix(in_srgb,var(--map-desk)_45%,var(--map-sheet))] stroke-ink/80"
         strokeWidth={1.5}
         strokeDasharray="4 3"
         vectorEffect="non-scaling-stroke"

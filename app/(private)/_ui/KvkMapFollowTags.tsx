@@ -23,14 +23,25 @@ export const markBox = (m: Marker): Rect => ({
 const meets = (a: Rect, b: Rect) =>
   a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
-/** Between a tag and its place, in pixels. */
-const TAG_GAP = 9;
+/** Round each tagged place, in pixels, the room its own drawing takes (a building stands above its point;
+ * the chosen member's ring reaches about CLEAR_PX / 2 round it): no tag covers it. */
+const OWN = { left: 31, right: 31, up: 34, down: 31 };
+
+/** The four sides of a place for a box `w` × `h`, `k` times further out when the nearer ones are taken. */
+const sidesOf = (t: WantedTag, w: number, h: number, k: number): Rect[] => [
+  { x: t.cx + OWN.right * k, y: t.cy - h / 2, w, h },
+  { x: t.cx - OWN.left * k - w, y: t.cy - h / 2, w, h },
+  { x: t.cx - w / 2, y: t.cy - OWN.up * k - h, w, h },
+  { x: t.cx - w / 2, y: t.cy + OWN.down * k + 4, w, h },
+];
 
 /**
  * Where the chosen member's tags go (issue 1088): each, in order, on the first side of its place (right,
- * left, above, below) inside the plot that covers no mark, name tag or tag already placed. Another place of
- * the trail with no such side is left out (the sheet lists every place); the older place shown and the
- * newest place always show, on the side that covers least. `widthOf` is a line's width in pixels.
+ * left, above, below), then the same sides further out, inside the plot, that covers no mark, name tag,
+ * tagged place's drawing or tag already placed. A place of the trail with no such spot is left out (the
+ * sheet lists every place), and so is the newest place's or the older place's, whose time and distance from
+ * the mud stay in the readout and the older place's line: a tag is never drawn over a mark. `widthOf` is a
+ * line's width in pixels.
  */
 export function placeFollowTags(
   wanted: WantedTag[],
@@ -39,20 +50,19 @@ export function placeFollowTags(
   widthOf: (line: string) => number,
   lineH = 15,
 ): (WantedTag & Rect)[] {
+  const own = wanted.map((t) => ({
+    x: t.cx - OWN.left,
+    y: t.cy - OWN.up,
+    w: OWN.left + OWN.right,
+    h: OWN.up + OWN.down,
+  }));
   const placed: (WantedTag & Rect)[] = [];
   for (const t of wanted) {
     const w = Math.max(...t.lines.map(widthOf));
     const h = t.lines.length * lineH + 2;
-    const spots: Rect[] = [
-      { x: t.cx + TAG_GAP, y: t.cy - h / 2, w, h },
-      { x: t.cx - TAG_GAP - w, y: t.cy - h / 2, w, h },
-      { x: t.cx - w / 2, y: t.cy - TAG_GAP - h, w, h },
-      { x: t.cx - w / 2, y: t.cy + TAG_GAP, w, h },
-    ].filter((b) => b.x >= 0 && b.y >= 0 && b.x + b.w <= size.w && b.y + b.h <= size.h);
-    const covers = (b: Rect) => [...blocked, ...placed].filter((o) => meets(o, b)).length;
-    const free = spots.find((b) => covers(b) === 0);
-    const least = [...spots].sort((a, b) => covers(a) - covers(b))[0];
-    const spot = free ?? (t.kind === "older" ? undefined : least);
+    const inside = (b: Rect) => b.x >= 0 && b.y >= 0 && b.x + b.w <= size.w && b.y + b.h <= size.h;
+    const free = (b: Rect) => [...blocked, ...own, ...placed].every((o) => !meets(o, b));
+    const spot = [1, 2].flatMap((k) => sidesOf(t, w, h, k)).find((b) => inside(b) && free(b));
     if (spot) placed.push({ ...t, ...spot });
   }
   return placed;

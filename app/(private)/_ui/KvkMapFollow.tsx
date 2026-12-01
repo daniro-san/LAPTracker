@@ -148,7 +148,8 @@ export function followTagsOf(follow: Follow | undefined, at: number, to: To): Wa
  * a house's size). Its tag is placed with the trail's (`followTagsOf`). */
 function Older({ ghost, to, s }: { ghost: PlaceAt; to: To; s: number }) {
   const { cx, cy } = to(ghost.x, ghost.y);
-  const side = Math.max(2 * HALF * s, HOUSE * PX);
+  // At least half again a house's size, so its ground shows round the building at every zoom.
+  const side = Math.max(2 * HALF * s, 1.5 * HOUSE * PX);
   return (
     <svg className="pointer-events-none absolute inset-0 size-full">
       <GhostMark cx={cx} cy={cy} side={side} unit={PX} />
