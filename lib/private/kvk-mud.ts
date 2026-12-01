@@ -243,12 +243,25 @@ export async function memberHistory(
   return w ? onceEach(await historyRows(db, unionId, [uid], w)) : [];
 }
 
+/** The own alliance's history rows of `uids` observed in [from, to), each once, oldest first, from its player
+ * reads made in that range: the desk map's Now view and its trails (issue 1088). */
+export async function historyBetween(
+  db: Db,
+  unionId: number,
+  uids: readonly number[],
+  from: Date,
+  to: Date,
+): Promise<ServerPlaceRow[]> {
+  return onceEach(await historyRows(db, unionId, uids, { from, to, readsTo: to }));
+}
+
 /** One point of a member's trail on the desk map (issue 1044): reading `i` of the event's list, and the place
- * of the history row that decides that reading. */
+ * and observed_at of the history row that decides that reading. */
 export interface TrailPoint {
   i: number;
   x: number;
   y: number;
+  at: Date;
 }
 
 /** One member's trail through the event's readings: at each sample, their newest history row in its 15
@@ -261,7 +274,7 @@ export function trailOf(
   const bySlot = [...newestBySlot(rows).values()][0];
   return readings.flatMap(({ kind, dueAt }, i) => {
     const r = kind === "sample" ? bySlot?.get(dueAt.getTime()) : undefined;
-    return r ? [{ i, x: r.x, y: r.y }] : [];
+    return r ? [{ i, x: r.x, y: r.y, at: r.at }] : [];
   });
 }
 

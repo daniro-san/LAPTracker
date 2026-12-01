@@ -152,7 +152,7 @@ export const insightsMapEn = {
   "insights.map.legend.trail":
     "Faint line and dots: the chosen member’s places from player history at this KvK’s readings up to this one. Square: the first. Ring: this reading.",
   "insights.map.legend.ghost":
-    "Dashed outline: an older place tapped in a member’s list, not where they are now",
+    "See-through building on a dashed ground: an older place tapped in a member’s list, not where they are now",
   "insights.map.inMap": "Last known; may be hours old or on another server",
   "insights.map.scale.one": "Scale: {n} coordinate",
   "insights.map.scale.other": "Scale: {n} coordinates",
@@ -348,7 +348,7 @@ export const insightsMapPt: MapWords = {
   "insights.map.legend.trail":
     "Linha e pontos suaves: os lugares do membro escolhido no histórico do jogador, nas leituras desta KvK até esta. Quadrado: o primeiro. Anel: esta leitura.",
   "insights.map.legend.ghost":
-    "Contorno tracejado: um lugar anterior tocado na lista de um membro, não onde ele está agora",
+    "Construção transparente sobre um chão tracejado: um lugar anterior tocado na lista de um membro, não onde ele está agora",
   "insights.map.inMap": "Último lugar conhecido; pode ter horas ou ser em outro servidor",
   "insights.map.scale.one": "Escala: {n} coordenada",
   "insights.map.scale.other": "Escala: {n} coordenadas",
@@ -544,7 +544,7 @@ export const insightsMapFr: MapWords = {
   "insights.map.legend.trail":
     "Trait fin et points : les lieux du membre choisi, issus de l’historique du tracker aux relevés de cette KvK jusqu’à celui-ci. Carré : le premier. Anneau : ce relevé.",
   "insights.map.legend.ghost":
-    "Contour en tirets : un ancien lieu touché dans la liste d’un membre, pas son lieu actuel",
+    "Bâtiment transparent sur un sol en tirets : un ancien lieu touché dans la liste d’un membre, pas son lieu actuel",
   "insights.map.inMap":
     "Dernier lieu connu ; peut dater de plusieurs heures ou être sur un autre serveur",
   "insights.map.scale.one": "Échelle : {n} coordonnée",

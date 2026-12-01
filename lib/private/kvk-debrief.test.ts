@@ -186,7 +186,10 @@ describe("kvkDebriefView", () => {
     expect([d?.counted, d?.gained, d?.top]).toEqual([3, 40, null]);
     // No sample at the KvK's own time: no split (issue 924), never an estimate.
     expect(d?.when).toEqual({ missing: AT });
-    expect(d?.rollCall).toEqual({ shield: ["Invented 1"], wall: ["Invented 3"] });
+    expect(d?.rollCall).toEqual({
+      shield: [{ uid: 1, name: "Invented 1" }],
+      wall: [{ uid: 3, name: "Invented 3" }],
+    });
     expect(d?.recovery).toMatchObject({
       day: "2026-11-21",
       before: 3000,
@@ -394,8 +397,8 @@ describe("kvkDebriefView", () => {
     const d = await kvkDebriefView(db, access(), NOW, { cfg: CFG, matchup: true });
     expect(JSON.stringify(d)).not.toContain("Theirs");
     // Bravo's ✓ marks for uid 2 are not ours; ours has a ✗ for it and no wall mark.
-    expect(d?.rollCall?.wall).toEqual(["Invented 3"]);
-    expect(d?.rollCall?.shield).toEqual(["Invented 1"]);
+    expect(d?.rollCall?.wall.map((m) => m.name)).toEqual(["Invented 3"]);
+    expect(d?.rollCall?.shield.map((m) => m.name)).toEqual(["Invented 1"]);
   });
 });
 

@@ -1,6 +1,7 @@
 // /w/[slug]/insights (issue 489): the officers' analysis of their own alliance, a view of Members. The
 // week's pulse, effort at every might level with "Quiet contributors", the membership flow, KvK cost and
-// recovery, the KvK map of last known places (issue 791), squads seen, the Raid Shield history and the
+// recovery, the map of last known places (issue 791: a KvK's readings; with the `kvk-map-a2` flag, the Now
+// view of members' newest places, issue 1088, and the KvK map moves to the debrief), squads seen, the Raid Shield history and the
 // members' time zones, all from data already stored (0 upstream calls). The access check runs before anything is read (D71); a page turned
 // off for the alliance goes to Home (D126).
 // Nobody is ranked: names show in a thanks list, a help list, and behind a tap on a count, the members it
@@ -30,11 +31,13 @@ import {
 } from "@/lib/private/insights-more-words";
 import { insightsWords } from "@/lib/private/insights-words";
 import { askedOf, kvkMapView } from "@/lib/private/kvk-map";
+import { mapNowView } from "@/lib/private/map-now";
 
 import { SignedInFrame } from "../../../_ui/Frame";
 import { EffortCard } from "../../../_ui/InsightsEffort";
 import { KvkMapCard } from "../../../_ui/InsightsKvkMap";
 import { KvkCard, ShieldCard, SquadsCard } from "../../../_ui/InsightsMore";
+import { NowMapCard } from "../../../_ui/InsightsNowMap";
 import { FlowCard, PulseCard } from "../../../_ui/InsightsSections";
 import { InsightsSetMemory } from "../../../_ui/InsightsSetMemory";
 import { TimeCards } from "../../../_ui/InsightsUsual";
@@ -93,21 +96,27 @@ const openInsights = (params: Promise<{ slug: string }>, levels: InsightsLevels)
     async (db, access, _today, _language, zone) => {
       const now = new Date();
       const env = getEnv();
-      const [view, channels, map, trueScale, planner] = await Promise.all([
+      const trueScale = await isOn("kvk-map-a2");
+      // At true scale the desk map is the Now view; the KvK map is on the debrief (issue 1088).
+      const map = trueScale
+        ? { kind: "now" as const, now: await mapNowView(db, access, now, zone) }
+        : {
+            kind: "kvk" as const,
+            view: await kvkMapView(
+              db,
+              access,
+              now,
+              { zone, windowMin: env.SNAPSHOT_WINDOW_MIN, everyMin: env.SAMPLE_EVERY_MIN },
+              askedOf(levels),
+            ),
+          };
+      const [view, channels, planner] = await Promise.all([
         insightsView(db, access, now, zone, {
           pulseWeek: levels.pulse,
           pulseDay: levels.pulseDay,
           flowDay: levels.flowDay,
         }),
         channelNames(db, access, env),
-        kvkMapView(
-          db,
-          access,
-          now,
-          { zone, windowMin: env.SNAPSHOT_WINDOW_MIN, everyMin: env.SAMPLE_EVERY_MIN },
-          askedOf(levels),
-        ),
-        isOn("kvk-map-a2"),
         isOn("map-planner"),
       ]);
       return { view, channel: channels.members, now, map, trueScale, planner };
@@ -134,9 +143,12 @@ export default async function InsightsPage({
   // At true scale (issue 928, the `kvk-map-a2` flag) the map uses the page's whole content width, under the
   // spread; off, it stays in the main column.
   const { trueScale } = data;
-  const map = (
-    <KvkMapCard view={data.map} levels={levels} trueScale={trueScale} {...{ slug, t, language }} />
-  );
+  const map =
+    data.map.kind === "now" ? (
+      <NowMapCard now={data.map.now} zone={getEnv().SERVER_TZ} {...{ slug, t, language }} />
+    ) : (
+      <KvkMapCard view={data.map.view} levels={levels} {...{ slug, t, language }} />
+    );
   const main = !data.view.newest ? (
     <p className="mt-2">{t["insights.early"]}</p>
   ) : (

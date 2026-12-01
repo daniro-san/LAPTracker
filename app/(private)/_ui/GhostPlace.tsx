@@ -2,7 +2,8 @@
 
 // An older place on a map (issue 1044; D163 amendment 2026-11-30d): wherever the desk writes a member's place
 // with its time, a tap shows that place on the map round it, see-through with a dashed outline, labelled
-// "Place at {time} ST, not where they are now", while the member's newest last known place stays solid. A
+// "Place at {time} ST, not where they are now", drawn as the member's building, see-through, on a dashed
+// ground, while the member's newest last known place stays solid. A
 // caller passes only the place and its time (`GhostPlace`); the map round it (the host) provides
 // `GhostContext` with what a tap does and the words, and draws the place with `GhostMark` and `GhostLine`.
 // Without a host the caller writes the place as text. Own alliance only, on the desk; nothing goes to the
@@ -12,6 +13,8 @@ import { createContext, use } from "react";
 import { mudWords, type MudWords } from "@/lib/kvk-mud";
 import type { PlaceAt } from "@/lib/private/kvk-map-words";
 import { fill } from "@/lib/words";
+
+import { Building } from "./KvkMapEngraved";
 
 export type { PlaceAt };
 
@@ -60,19 +63,30 @@ export const ghostTag = (g: PlaceAt, words: GhostWords) => [
   mudWords(g, words.mud),
 ];
 
-/** The older place, drawn round its point in pixels: see-through, with a dashed outline. */
-export const GhostMark = ({ cx, cy, side }: { cx: number; cy: number; side: number }) => (
-  <rect
-    data-ghost=""
-    x={cx - side / 2}
-    y={cy - side / 2}
-    width={side}
-    height={side}
-    className="fill-ink/10 stroke-ink/70"
-    strokeWidth={1.5}
-    strokeDasharray="4 3"
-  />
-);
+/** The older place, drawn round its point: its ground `side` across with a dashed outline, and the member's
+ * engraved building at `unit` per drawing unit (the plot's PX), see-through (owner, 2026-11-30), while
+ * their newest place stays solid. */
+export const GhostMark = (props: { cx: number; cy: number; side: number; unit: number }) => {
+  const { cx, cy, side, unit } = props;
+  return (
+    <g data-ghost-place-mark="">
+      <rect
+        data-ghost=""
+        x={cx - side / 2}
+        y={cy - side / 2}
+        width={side}
+        height={side}
+        className="fill-ink/5 stroke-ink/70"
+        strokeWidth={1.5}
+        strokeDasharray="4 3"
+        vectorEffect="non-scaling-stroke"
+      />
+      <g opacity={0.4} transform={`translate(${cx} ${cy}) scale(${unit})`}>
+        <Building />
+      </g>
+    </g>
+  );
+};
 
 /** The older place's line beside the map, with the 44 px button that hides it. */
 export const GhostLine = ({

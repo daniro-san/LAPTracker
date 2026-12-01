@@ -23,7 +23,7 @@ import {
   type RefObject,
 } from "react";
 
-import { useReadoutAt } from "@/app/_ui/charts/Readout";
+import { useReadoutAt, useReadoutGo } from "@/app/_ui/charts/Readout";
 import { fill, plural } from "@/lib/words";
 
 import { Caret } from "./InsightsSets";
@@ -54,6 +54,7 @@ import { MapFrame } from "./KvkMapFrame";
 import { FitMost, InView } from "./KvkMapInView";
 import { Field, PastEdge, tagsOf, type Ctx, type Tags } from "./KvkMapMarks";
 import { NoMatch, tapOn } from "./KvkMapScene";
+import { useMapPick } from "./MapPick";
 import { useView, type View } from "./useMapView";
 
 /** A tap on the plot: a turret names itself; the castle's dial goes to it; an arrow at the edge frames
@@ -285,6 +286,15 @@ export function KvkMapTrueScale(props: {
     const next = stepOf(a, Boolean(to));
     if (next) step(next);
   };
+  // A name tapped in a list on the page (MapPick.tsx) is chosen as Find chooses it, and the map comes into view.
+  const choose = useReadoutGo();
+  useMapPick((uid) => {
+    const i = everyone(data).findIndex((m) => m.uid === uid);
+    if (i < 0) return;
+    plot.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+    dispatch({ type: "find", i });
+    choose(i);
+  });
   const marks = view ? marksOf(data, view.cam, view.size, state.filters) : [];
   // A group that no longer holds is forgotten, so its list never opens again by itself.
   if (view && state.group && !groupOf(data, state, marks)) step({ type: "close" });

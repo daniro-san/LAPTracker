@@ -46,7 +46,7 @@ import {
   Plate,
   Rings,
 } from "./KvkMapEngraved";
-import { FollowLayer, type Follow } from "./KvkMapFollow";
+import { FollowLayer, TrailTags, type Follow } from "./KvkMapFollow";
 import { Label, targetOf } from "./KvkMapScene";
 import type { View } from "./useMapView";
 
@@ -397,6 +397,7 @@ export function Field(props: {
         const share = box && { ...box, ...shareOf(box, view.size) };
         return share && <Label key={n} box={share} lines={lines[n] ?? []} tag {...on} />;
       })}
+      <TrailTags follow={follow} at={data.readingIndex} to={projectIn(view.cam, view.size)} />
       {away && <CastleMark away={away} size={view.size} word={words.castle} />}
       <Turrets view={view} named={named} words={words} />
       <Targets marks={marks} />

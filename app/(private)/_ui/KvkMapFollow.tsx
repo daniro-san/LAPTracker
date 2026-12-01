@@ -8,7 +8,7 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 
 import { useReadoutAt } from "@/app/_ui/charts/Readout";
-import type { TrailPoint } from "@/lib/private/kvk-mud";
+import type { TrailAt } from "@/lib/private/kvk-map-words";
 
 import {
   GhostContext,
@@ -32,11 +32,11 @@ import { mapUsed } from "./kvk-map-used";
 import { everyone, type SceneAbsent, type SceneData, type SceneDot } from "./kvk-map-view";
 import { CLUSTER_LABEL } from "./KvkMapArt";
 import type { SceneWords } from "./KvkMapControls";
-import { SharedTimeline, useTimeline } from "./KvkMapTimeline";
+import { SharedTimeline, useTimeline, type TimelineState } from "./KvkMapTimeline";
 
 /** What the plot draws for the chosen member: their trail, an older place of theirs, and how to hide it. */
 export interface Follow {
-  trail: TrailPoint[];
+  trail: TrailAt[];
   ghost: PlaceAt | null;
   words: GhostWords;
   hide: () => void;
@@ -57,55 +57,105 @@ function useChosen(data: SceneData) {
   return { chosen, placed: placedOf(chosen) };
 }
 
-/** The trail up to the reading shown, in pixels: a faint line, a dot per reading, a square at the first
- * and a ring at this reading's. */
-function Trail({ points, at, to }: { points: TrailPoint[]; at: number; to: To }) {
-  const shown = points.filter((p) => p.i <= at).map((p) => ({ ...to(p.x, p.y), i: p.i }));
+type Projected = TrailAt & { cx: number; cy: number };
+
+/** One tag per run of the same place, at its newest time, newest first. A tag that would touch one already
+ * placed is left out: the member's sheet lists every place. */
+function stopTags(shown: Projected[]): { p: Projected; newest: boolean }[] {
+  const runs = shown.filter((p, n) => {
+    const next = shown[n + 1];
+    return !next || next.x !== p.x || next.y !== p.y;
+  });
+  const placed: Projected[] = [];
+  return runs.reverse().flatMap((p, n) => {
+    if (placed.some((q) => Math.abs(q.cx - p.cx) < 96 && Math.abs(q.cy - p.cy) < 30)) return [];
+    placed.push(p);
+    return [{ p, newest: n === 0 }];
+  });
+}
+
+/** The trail up to the reading shown, in pixels: a faint line, a square at the first place, a see-through
+ * dot per later one and a ring at this reading's. Its places' tags are `TrailTags`, over the marks. */
+function Trail({ points, at, to }: { points: TrailAt[]; at: number; to: To }) {
+  const shown = points.filter((p) => p.i <= at).map((p) => ({ ...p, ...to(p.x, p.y) }));
   const now = shown.find((p) => p.i === at);
   if (shown.length === 0) return null;
   return (
-    <svg data-trail="" className="pointer-events-none absolute inset-0 size-full">
-      {/* It draws on from the first place when another reading is shown (`trail-draw`, app/globals.css). */}
-      <polyline
-        key={at}
-        points={shown.map((p) => `${p.cx},${p.cy}`).join(" ")}
-        pathLength={1}
-        className="trail-draw fill-none stroke-plum/50"
-        strokeWidth={1.5}
-      />
-      {shown.map((p, n) =>
-        n === 0 ? (
-          <rect
-            key={p.i}
-            data-trail-start=""
-            x={p.cx - 3.5}
-            y={p.cy - 3.5}
-            width={7}
-            height={7}
-            className="fill-plum/70"
-          />
-        ) : (
-          <circle
-            key={p.i}
-            data-trail-dot=""
-            cx={p.cx}
-            cy={p.cy}
-            r={2.5}
-            className="fill-plum/60"
-          />
-        ),
-      )}
-      {now && (
-        <circle
-          data-trail-now=""
-          cx={now.cx}
-          cy={now.cy}
-          r={7}
-          className="fill-none stroke-plum"
+    <>
+      <svg data-trail="" className="pointer-events-none absolute inset-0 size-full">
+        {/* It draws on from the first place when another reading or range is shown (`trail-draw`,
+            app/globals.css). */}
+        <polyline
+          key={`${at} ${shown.length}`}
+          points={shown.map((p) => `${p.cx},${p.cy}`).join(" ")}
+          pathLength={1}
+          className="trail-draw fill-none stroke-plum/50"
           strokeWidth={1.5}
         />
-      )}
-    </svg>
+        {shown.map((p, n) =>
+          n === 0 ? (
+            <rect
+              key={p.i}
+              data-trail-start=""
+              x={p.cx - 3.5}
+              y={p.cy - 3.5}
+              width={7}
+              height={7}
+              className="fill-plum/50"
+            />
+          ) : (
+            <circle
+              key={p.i}
+              data-trail-dot=""
+              cx={p.cx}
+              cy={p.cy}
+              r={2.5}
+              className="fill-plum/50"
+            />
+          ),
+        )}
+        {now && (
+          <circle
+            data-trail-now=""
+            cx={now.cx}
+            cy={now.cy}
+            r={7}
+            className="fill-none stroke-plum"
+            strokeWidth={1.5}
+          />
+        )}
+      </svg>
+    </>
+  );
+}
+
+/** Over the marks: beside each distinct place of the trail its tracker time and distance from the mud, the
+ * newest solid and older ones see-through, on the sheet's paper so a mark under it never hides it; none at
+ * the older place shown, which has its own tag. */
+export function TrailTags(props: { follow?: Follow | undefined; at: number; to: To }) {
+  const { follow, at, to } = props;
+  if (!follow) return null;
+  const shown = follow.trail.filter((p) => p.i <= at).map((p) => ({ ...p, ...to(p.x, p.y) }));
+  // The older place shown has its own tag under it.
+  const { ghost } = follow;
+  const tags = stopTags(shown).filter(({ p }) => !ghost || ghost.x !== p.x || ghost.y !== p.y);
+  return (
+    <>
+      {tags.map(({ p, newest }) => (
+        <span
+          key={p.i}
+          data-trail-tag={newest ? "newest" : "older"}
+          className={`pointer-events-none absolute -translate-y-1/2 bg-(--map-sheet)/85 px-0.5 whitespace-nowrap ${CLUSTER_LABEL} ${newest ? "" : "opacity-70"}`}
+          style={{ left: p.cx + 10, top: p.cy }}
+        >
+          {ghostTag(p, follow.words).map((line) => (
+            <bdi key={line} translate="no" className="block">
+              {line}
+            </bdi>
+          ))}
+        </span>
+      ))}
+    </>
   );
 }
 
@@ -117,7 +167,7 @@ function Older({ ghost, words, to, s }: { ghost: PlaceAt; words: GhostWords; to:
   return (
     <>
       <svg className="pointer-events-none absolute inset-0 size-full">
-        <GhostMark cx={cx} cy={cy} side={side} />
+        <GhostMark cx={cx} cy={cy} side={side} unit={PX} />
       </svg>
       <span
         className={`pointer-events-none absolute -translate-x-1/2 text-center whitespace-nowrap ${CLUSTER_LABEL}`}
@@ -149,6 +199,19 @@ export function FollowLayer(props: { follow?: Follow | undefined; at: number; to
 export function FollowLine({ follow }: { follow?: Follow | undefined }) {
   if (!follow?.ghost) return null;
   return <GhostLine ghost={follow.ghost} words={follow.words} onHide={follow.hide} />;
+}
+
+/** A trail the scene carries, as a timeline that has come. */
+function carried(trails: NonNullable<SceneData["trails"]>, uid: number | undefined): TimelineState {
+  const data = uid === undefined ? null : (trails[uid] ?? null);
+  return { data, shown: data !== null, loading: false, failed: false, retry: () => undefined };
+}
+
+/** The chosen member's timeline: the Now view carries every member's trail; the KvK map asks for it once the
+ * choice rests. */
+function useTrail(data: SceneData, uid: number | null): TimelineState {
+  const asked = useTimeline(data.trails ? null : uid, 300);
+  return data.trails ? carried(data.trails, uid ?? undefined) : asked;
 }
 
 /** The view and how to move it, from `useView`, and how to close the member's sheet. */
@@ -185,7 +248,7 @@ export function useFollow(
     const kept = keptInView(view.cam, view.size, [placed]);
     if (kept) go(kept);
   });
-  const timeline = useTimeline(chosen?.uid ?? null, 300);
+  const timeline = useTrail(data, chosen?.uid ?? null);
   const [tapped, setTapped] = useState<(PlaceAt & { uid: number }) | null>(null);
   const words: GhostWords = { ...sceneWords.ghost, mud: sceneWords.mud };
   const show = (place: PlaceAt) => {

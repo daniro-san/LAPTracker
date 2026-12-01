@@ -125,9 +125,10 @@ export type PublicDrilldownKind = "joined" | "left" | "kills" | "alliances";
 /**
  * What an officer did on Insights → KvK's map (issue 1064): the map came on screen (`open`), at true scale
  * (`true_scale`, the `kvk-map-a2` flag), a member followed (`follow_member`) or a member's timeline opened in
- * their sheet (`timeline_step`). Once per action per page view: never who, which reading or where.
+ * their sheet (`timeline_step`), or the desk map's Now view came on screen (`now_open`, issue 1088). Once per
+ * action per page view: never who, which reading or where.
  */
-export type KvkMapAction = "open" | "follow_member" | "timeline_step" | "true_scale";
+export type KvkMapAction = "open" | "follow_member" | "timeline_step" | "true_scale" | "now_open";
 
 /** The KvK debrief's newer cards (issue 1064): the might lines under the thanks, When the kills came, the mud. */
 export type DebriefCard = "might_lost" | "kill_times" | "mud";

@@ -43,6 +43,8 @@ const SINCE_MS = KVK_EVENTS * 7 * 86_400_000;
 /** Daily updates read: from the day before that KvK to today, at most the month and a day or two. */
 const READS = KVK_EVENTS * 7 + 2;
 
+type Named = { uid: number; name: string };
+
 export interface KvkDebrief {
   /** The KvK's server day. */
   day: string;
@@ -61,7 +63,9 @@ export interface KvkDebrief {
   /** When the kills came; null without the event's usable Start and End rows. */
   when: KvkWhenResult | null;
   /** That KvK's Raid prep ✓ marks by name, in name order; null with no Raid prep that week. */
-  rollCall: { shield: string[]; wall: string[] } | null;
+  rollCall: { shield: Named[]; wall: Named[] } | null;
+  /** The KvK's scheduled event, for the KvK map beside the debrief (issue 1088); null when not found. */
+  eventId: number | null;
   /** Insights' cost and recovery of that KvK, without its per-member lists; null before a daily update. */
   recovery: KvkEvent | null;
   /** The matchup's Start to End, each side's sums; null with no opponent, before the End, or flag off. */
@@ -128,14 +132,15 @@ function namesOf(reads: readonly RosterRead[], recap: Recap): Map<number, string
   return names;
 }
 
-/** The ✓ marks by public name, in name order; a member with no known name is left out. */
+/** The ✓ marks by public name with their uid (for the debrief's map, issue 1088), in name order; a member
+ * with no known name is left out. */
 const ticked = (marks: readonly MarkRow[], names: ReadonlyMap<number, string>) =>
   marks
     .flatMap((m) => {
       const name = names.get(m.uid);
-      return m.mark === "yes" && name !== undefined ? [name] : [];
+      return m.mark === "yes" && name !== undefined ? [{ uid: m.uid, name }] : [];
     })
-    .sort(byName);
+    .sort((a, b) => byName(a.name, b.name));
 
 /** Each side's Start to End, once the End has run and both sides count an alliance. */
 function opponentOf(m: EventMatchup | null): KvkLine | null {
@@ -185,6 +190,8 @@ async function newestKvk(db: Db, access: WorkspaceAccess, now: Date, zone: strin
   const day = dayIn(zone, at.getTime());
   return isKvkDay(day) ? { at, day } : null;
 }
+
+const idOf = (event: { id: number } | undefined) => event?.id ?? null;
 
 /** A member's might change from Start to End of `event`; null when either might is unknown (D15). */
 function mightChange(event: EventMight | undefined, uid: number): number | null {
@@ -262,6 +269,7 @@ export async function kvkDebriefView(
     })),
     when: when ?? null,
     rollCall: prep && { shield: ticked(prep.shield, names), wall: ticked(prep.wall, names) },
+    eventId: idOf(event),
     recovery: recovery ? { ...recovery, people: [], help: [] } : null,
     opponent,
     raid,
