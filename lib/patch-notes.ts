@@ -255,6 +255,16 @@ export const ownerTodo: OwnerTodo[] = [
 
 export const patchNotes: PatchNote[] = [
   {
+    version: "v5.82.0",
+    date: "2026-12-01",
+    title: "Engraved turrets, and a map planner that follows the game's placement rules",
+    changes: [
+      "Desk KvK map: the castle's four turrets are now drawn by the same engraver as the castle, so they belong to the same world.",
+      "Map planner (switching on now): spots follow the game's rules. No spot on another spot, on the castle and its turrets, on any of the server's 86 cities, or off the map; side by side and in the mud are fine. Pick a spot, then a tile, like a tactics game: green where it can go, red with the reason where it can't. Cities are drawn engraved, and an old plan with a blocked spot can't be saved or exported until it's moved.",
+    ],
+    prs: [1089, 1090],
+  },
+  {
     version: "v5.81.0",
     date: "2026-12-01",
     title: "The KvK map in its approved war-table design, and the mud as the game measures it",
