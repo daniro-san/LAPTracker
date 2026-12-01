@@ -62,6 +62,8 @@ export interface EventImageInput {
   kvk?: KvkLine | null;
   /** D173's kills gained from Start to End (`D173_FIGURES_ON`); undefined keeps today's kills gains. */
   gains?: KillsResult | null | undefined;
+  /** A Start read after the event or its window began (issue 1123): one short line each under the kills. */
+  late?: string[] | undefined;
 }
 
 // Layout in CSS px at 1×; every box has a fixed height, so the picture's height is their sum.
@@ -215,6 +217,13 @@ export function killsHeading(e: Pick<EventImageInput, "gains" | "clock">): strin
   return times ? fill(t.killsUpAt, { times }) : t.killsUp;
 }
 
+/** The one-line notes under the kills heading: what kills count with several windows (D15), then each late
+ * Start (issue 1123). */
+const killsNotes = (e: EventImageInput, c: Colors) => [
+  ...(e.several ? [<KnownKills key="known" c={c} />] : []),
+  ...(e.late ?? []).map((line) => <KnownKills key={line} c={c} text={line} />),
+];
+
 /** The sections under the header and the height they take. */
 function body(e: EventImageInput, c: Colors) {
   const t = copy.discord.image;
@@ -245,9 +254,10 @@ function body(e: EventImageInput, c: Colors) {
       if (gains.length === 0) continue;
       const heading = metric === "kills" ? killsHeading(e) : text;
       parts.push(<Section key={metric} c={c} icon={icon} color={c.yarn} text={heading} />);
-      if (e.several && metric === "kills") {
-        parts.push(<KnownKills key="known" c={c} />);
-        height += KNOWN;
+      if (metric === "kills") {
+        const notes = killsNotes(e, c);
+        parts.push(...notes);
+        height += notes.length * KNOWN;
       }
       for (const g of gains) {
         const cells = [{ text: signedCompact(g.delta), width: 80, bold: true, color: c.yarn }];

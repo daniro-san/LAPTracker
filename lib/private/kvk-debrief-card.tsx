@@ -8,7 +8,9 @@ import { MarkLine } from "../brand/components/Logo";
 import { tokenColor } from "../brand/palette";
 import { copy } from "../copy";
 import { drawable, loadFonts, ROW, u } from "../event-image-parts";
+import { foughtWords } from "../fought";
 import { fill } from "../words";
+import { deskLateStart } from "./as-of";
 import { calendarDates } from "./calendar-words";
 import { compact, signed, whole, type Formats } from "./insights-format";
 import { kvkWords } from "./insights-more-words";
@@ -33,13 +35,19 @@ export function thanksLine(d: KvkDebrief, { t, language }: Formats): string {
     : t["debrief.thanks.none"];
 }
 
-/** Where we fought (D174): "Attack on server 324" or "Defence at home"; null while the side is not set, or for
- * an attack with no server. */
-export function foughtLine({ fought: f }: Pick<KvkDebrief, "fought">, { t }: Pick<Formats, "t">) {
-  if (f.side === "attack" && f.server !== null)
-    return fill(t["debrief.fought.attack"], { server: f.server });
-  return f.side === "defence" ? t["debrief.fought.defence"] : null;
-}
+/** Where we fought (D174), in the shared words (`lib/fought.ts`): "Attack on server 324", "Defence at home",
+ * or "Side not set" (with the server when one is set). */
+export const foughtRow = ({ fought }: Pick<KvkDebrief, "fought">, { t }: Pick<Formats, "t">) =>
+  foughtWords(fought, {
+    attack: t["debrief.fought.attack"],
+    defence: t["debrief.fought.defence"],
+    notSet: t["debrief.last.noSide"],
+    notSetOn: t["debrief.last.noSideOn"],
+  });
+
+/** The line under the debrief's lead: `foughtRow`, or null while the side is not set (D174). */
+export const foughtLine = (d: Pick<KvkDebrief, "fought">, f: Pick<Formats, "t">) =>
+  d.fought.side === null ? null : foughtRow(d, f);
 
 type Sums = { kills: number | null; might: number };
 
@@ -108,9 +116,11 @@ function opponentSection(d: KvkDebrief, f: Formats): CardSection {
 /** A name the card's fonts can draw; with nothing drawable, the member's uid (as `label` does for an alliance). */
 const drawnName = (p: { uid: number; name: string }) => drawable(p.name) || `#${p.uid}`;
 
-/** The card's words: each section's heading, its lines, and its label–value rows. */
-export function debriefCard(d: KvkDebrief, f: Formats): DebriefCard {
+/** The card's words: each section's heading, its lines, and its label–value rows. `zone`: the server's, for a
+ * Start read after the KvK began (issue 1123), under Thanks' lead as on the page. */
+export function debriefCard(d: KvkDebrief, f: Formats, zone: string): DebriefCard {
   const { t, language } = f;
+  const late = deskLateStart(d.startAt, d.at, t, language, zone);
   const recovery =
     d.recovery &&
     kvkWords({ events: [d.recovery], waiting: null, readsFrom: null }, d.recovery.nowDay, f, "")
@@ -121,7 +131,7 @@ export function debriefCard(d: KvkDebrief, f: Formats): DebriefCard {
     sections: [
       {
         head: t["debrief.thanks.head"],
-        lines: [thanksLine(d, f), t["debrief.thanks.support"]],
+        lines: [thanksLine(d, f), ...(late ? [late] : []), t["debrief.thanks.support"]],
         rows: d.thanks.map((p) => ({
           label: p.switched ? `${drawnName(p)} (${t["debrief.thanks.switched"]})` : drawnName(p),
           value: signed(p.gain, language),

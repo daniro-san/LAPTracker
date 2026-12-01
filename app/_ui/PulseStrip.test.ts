@@ -8,7 +8,14 @@ import { textOf } from "@/lib/html.test-helpers";
 import { fill } from "@/lib/words";
 
 import { makeClock } from "./format";
-import { clockHeadline, peakKills, PulseDetails, PulseStrip, stripsReadout } from "./PulseStrip";
+import {
+  clockHeadline,
+  hourAxis,
+  peakKills,
+  PulseDetails,
+  PulseStrip,
+  stripsReadout,
+} from "./PulseStrip";
 
 const zone = makeClock("en-GB", "UTC");
 const at = (hhmm: string) => new Date(`2026-11-28T${hhmm}:00Z`);
@@ -104,5 +111,60 @@ describe("clockHeadline (issue 903)", () => {
     expect(clockHeadline(clock, 15, zone, en, "en-GB")).toBe(
       fill(en.ledger.fightClockNoBusiest, { span: 30 }),
     );
+  });
+});
+
+describe("hourAxis (issue 964)", () => {
+  /** 15-minute columns from `hhmm` for `hours` hours; past midnight the server minute keeps counting. */
+  const columnsOf = (hhmm: string, hours: number) =>
+    Array.from({ length: hours * 4 }, (_, i) => {
+      const when = new Date(at(hhmm).getTime() + i * 15 * 60_000);
+      const [h, m] = hhmm.split(":").map(Number) as [number, number];
+      return { minute: h * 60 + m + i * 15, at: when };
+    });
+  const shown = (columns: ReturnType<typeof columnsOf>, tier: "narrow" | "wide") =>
+    hourAxis(columns, 15, zone)
+      .filter((m) => m[tier])
+      .map((m) => m.text);
+
+  it("thins a 13-hour event's hours on a phone so they stand a label apart, and shows each hour from 640 px", () => {
+    const columns = columnsOf("06:00", 13);
+    expect(shown(columns, "narrow")).toEqual([
+      "06:00",
+      "08:00",
+      "10:00",
+      "12:00",
+      "14:00",
+      "19:00",
+    ]);
+    expect(shown(columns, "wide")).toEqual([
+      ...["06:00", "07:00", "08:00", "09:00", "10:00", "11:00", "12:00", "13:00", "14:00"],
+      ...["15:00", "16:00", "17:00", "19:00"],
+    ]);
+  });
+
+  it("labels the Start and the End off the hour, across midnight", () => {
+    const columns = columnsOf("20:30", 7);
+    for (const tier of ["narrow", "wide"] as const) {
+      const labels = shown(columns, tier);
+      expect([labels[0], labels.at(-1)]).toEqual(["20:30", "03:30"]);
+    }
+  });
+
+  it("puts each label at its own column, the End on the last column's right edge", () => {
+    const columns = columnsOf("14:00", 1);
+    const html = renderToStaticMarkup(
+      createElement(PulseStrip, {
+        columns,
+        clock: { slots: [], kills: 0, busiest: null },
+        peak: 0,
+        everyMin: 15,
+        zone,
+        copy: en,
+        locale: "en-GB",
+      }),
+    );
+    expect(html).toMatch(/grid-column:1;grid-row:1"[^>]*>14:00</);
+    expect(html).toMatch(/grid-column:4;grid-row:1" class="[^"]*justify-self-end[^"]*">15:00</);
   });
 });

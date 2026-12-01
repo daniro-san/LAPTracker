@@ -39,6 +39,11 @@ export const th = {
     originOfChaos: "Origin of the Curse",
     upcoming: "กำลังจะมา",
   },
+  fought: {
+    attack: "บุกเซิร์ฟเวอร์ {server}",
+    defence: "ตั้งรับที่บ้าน",
+    server: "เซิร์ฟเวอร์ {server}",
+  },
   ledger: {
     rank: "อันดับ",
     alliance: "พันธมิตร",
@@ -539,6 +544,9 @@ export const th = {
     might: "Might {change}",
     kvkFrom: "{gain} ตั้งแต่ {time} ตอนที่ KvK เปิด",
     kvkNoReading: "ไม่มีการอ่านเมื่อ {time} ตอนที่ KvK เปิด: มีเฉพาะยอดรวม",
+    lateStart: "กิจกรรมเริ่มเมื่อ {start} ข้อมูลตอนเริ่มมาจาก {time} ช้ากว่า {minutes} นาที Kills ก่อนหน้านั้นไม่นับ",
+    lateStartWindow:
+      "ช่วงที่ {n} เริ่มเมื่อ {start} ข้อมูลตอนเริ่มมาจาก {time} ช้ากว่า {minutes} นาที Kills ก่อนหน้านั้นไม่นับ",
   },
   weekKills: {
     title: "ที่มาของ Kills ของสัปดาห์นี้",

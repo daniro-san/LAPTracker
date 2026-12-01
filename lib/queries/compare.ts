@@ -46,6 +46,8 @@ export interface AllianceEventFigures {
   reference: { power: number | null; kills: number | null; members: number | null } | null;
   before: SideState | null;
   after: SideState | null;
+  /** The Start row's tracker time, for the late-Start line (issue 1123, lib/late-start.ts); null when unknown. */
+  startAt: Date | null;
 }
 
 export interface AllianceComparison {
@@ -171,6 +173,7 @@ function allianceFigures(
     reference: refRow && !refRow.failed ? referenceOf(refRow) : null,
     before: stateOf(b),
     after: stateOf(a),
+    startAt: b?.sourceUpdatedAt ?? null,
   };
 }
 

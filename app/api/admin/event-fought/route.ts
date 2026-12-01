@@ -41,6 +41,8 @@ export function POST(request: Request): Promise<Response> {
     const refused = refusal(parsed.data, isKvkDay(serverDay(event.eventAtUtc, ctx.env)));
     if (refused) return errorResponse(409, refused);
     await setFought(db, id, { side, server });
+    // INVARIANT cache.write-invalidates-reads (D143): /events and the event page show where a KvK was fought.
+    ctx.publicCache.invalidate();
     return Response.json({ event_id: id, side, server });
   });
 }

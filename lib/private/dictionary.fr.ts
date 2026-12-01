@@ -157,6 +157,8 @@ export const fr: WorkspaceDictionary = {
   "time.server": "{time} ST",
   "asOf.at": "Données de {time}",
   "asOf.span": "Données du suivi : de {from} à {to}",
+  "lateStart.line":
+    "La KvK a commencé à {start} ; les données du début datent de {time}, {minutes} min plus tard. Les Kills d’avant ne sont pas comptés.",
   "tab.review": "À suivre",
   "members.lead": "Mis à jour une fois par jour, juste avant le changement de jour du serveur.",
   "members.week": "Semaine : {from} – {to}",

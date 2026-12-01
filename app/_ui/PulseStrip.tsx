@@ -3,7 +3,8 @@
 // kills against `peak`, the kills its dashed top line stands for, written above it in HTML (D158 rule 2: a
 // taller column always holds more kills); a hollow stub where the game sent no update; a hairline where
 // nothing could be read; the busiest 30 minutes in the darker colour, the chosen column underlined (one
-// style each, issue 903); the top line's kills and the hours in HTML; every figure in `PulseDetails`, which
+// style each, issue 903); the top line's kills and the hours in HTML, the hours thinned to fit a
+// phone with the Start and End always named (`hourAxis`, issue 964); every figure in `PulseDetails`, which
 // the pages show while the `chart-details` flag is on (D91).
 // A chart under D68 (hand-built, no library, HTML boxes by its amendment of PR 319, labels in HTML, numbers
 // beside it). Nothing is hover-only and nothing scrolls sideways: the columns share the width.
@@ -75,6 +76,61 @@ export function busiestText(
 /** How many alliances an event's slots and shares leave out (`EventPulse.noTotal`); null with none. */
 export const noTotalText = (noTotal: readonly number[] | undefined, copy: Dictionary) =>
   noTotal ? fill(copy.ledger.noTotal, { list: noTotal.length }) : null;
+
+/** The room one axis label takes with its gap, in px: "00:00" in text-xs is about 31 px wide. */
+const LABEL_PX = 40;
+/** The strip's width on a 360 px phone (16 px gutters) and from 640 px, the `sm` breakpoint (24 px). */
+const STRIP_PX = { narrow: 328, wide: 592 };
+const HOUR_STEPS = [1, 2, 3, 4, 6, 12, 24];
+/** Each label's classes by where it shows (`${narrow}${wide}`). */
+const SHOWN: Record<string, string> = {
+  truetrue: "",
+  truefalse: "sm:hidden",
+  falsetrue: "hidden sm:block",
+};
+
+/** The column edges labelled on a strip `width` px wide: the first column's start and the last one's end
+ * (`columns.length`), and between them every k-th full hour, k the smallest step whose hours stand a
+ * label's room apart, leaving out an hour too close to the Start, the End or the hour before it. */
+function axisEdges(columns: readonly Column[], width: number): number[] {
+  const n = columns.length;
+  const room = (LABEL_PX * n) / width;
+  const hours = columns.flatMap((c, i) => (i > 0 && c.minute % 60 === 0 ? [i] : []));
+  const every = (k: number) =>
+    hours.filter((i) => Math.floor((columns[i] as Column).minute / 60) % k === 0);
+  const step =
+    HOUR_STEPS.map(every).find((h) =>
+      h.every((i, j) => j === 0 || i - (h[j - 1] as number) >= room),
+    ) ?? every(24);
+  const kept = [0];
+  for (const i of step)
+    if (i - (kept.at(-1) as number) >= room && n - room - i >= room) kept.push(i);
+  return [...kept, n];
+}
+
+/**
+ * The hour axis under a strip (issue 964): each label at its own column's left edge, the End at the last
+ * column's right edge, thinned so none overlaps another on a 360 px phone (`narrow`) or from 640 px (`wide`).
+ * Every bar keeps its time in the readout and Details; only the axis thins.
+ */
+export function hourAxis(columns: readonly Column[], everyMin: number, zone: Clock) {
+  const narrow = new Set(axisEdges(columns, STRIP_PX.narrow));
+  const wide = new Set(axisEdges(columns, STRIP_PX.wide));
+  const last = columns.at(-1);
+  if (!last) return [];
+  return [...new Set([...narrow, ...wide])]
+    .sort((a, b) => a - b)
+    .map((at) => ({
+      at,
+      text: zone.hhmm(
+        at === columns.length
+          ? new Date(last.at.getTime() + everyMin * 60_000)
+          : (columns[at] as Column).at,
+      ),
+      narrow: narrow.has(at),
+      wide: wide.has(at),
+    }));
+}
 
 /** The kills the strip's top line stands for, in HTML above it. */
 function TopLine({ peak, copy, locale }: { peak: number; copy: Dictionary; locale: string }) {
@@ -151,18 +207,17 @@ export function PulseStrip({
         })}
       </ul>
       <div className="mt-1 grid text-xs tabular-nums text-ink/70" style={grid(columns.length)}>
-        {columns.map((c, i) =>
-          c.minute % 60 === 0 ? (
-            <span
-              key={c.minute}
-              style={{ gridColumn: i + 1 }}
-              // The last hours sit at the strip's end: their label grows to the left, never past the page.
-              className={`whitespace-nowrap ${i >= columns.length - 2 ? "justify-self-end" : ""}`}
-            >
-              {zone.hhmm(c.at)}
-            </span>
-          ) : null,
-        )}
+        {hourAxis(columns, everyMin, zone).map((m) => (
+          <span
+            key={m.at}
+            // Row 1 for each: a label placed after a later column must not drop to a second row.
+            style={{ gridColumn: Math.min(m.at, columns.length - 1) + 1, gridRow: 1 }}
+            // The End sits on the strip's right edge and grows to the left, never past the page.
+            className={`whitespace-nowrap ${m.at === columns.length ? "justify-self-end" : ""} ${SHOWN[`${m.narrow}${m.wide}`]}`}
+          >
+            {m.text}
+          </span>
+        ))}
       </div>
     </div>
   );

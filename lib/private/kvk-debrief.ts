@@ -9,7 +9,9 @@
 // sums only, while the `kvk-matchup` flag is on. Nobody is ranked, and nobody who gained nothing is named as
 // a gainer (D75). Fighting in the mud (issue 1005, D163 amendment 2026-11-29): counts beside each thanked
 // member's kills and per reading for the alliance, each reading with its members by name in name order (in the
-// mud, fighting outside, fighting with no place: issue 1114), never a place; never on the card.
+// mud, fighting outside, fighting with no place: issue 1114), never a place; never on the card. Under each
+// thanked member's mud line, where their city stood at the fight readings, by named area in a fixed order
+// (near a turret, by the castle's wall, in the mud, outside it: `placeLine`, issue 1005, 2026-12-01).
 // Context (issues 920, 924): each thanked member's might change beside their kills, the share the 5 biggest
 // gains made, and when the kills came (`kvkWhen`), all from the same Start and End as the Thanks list.
 // Where we fought (issue 941, D174): the side and server the owner set on /admin, never inferred.
@@ -63,6 +65,10 @@ export type DebriefMudReading = Omit<MudReading, "who"> & { who: Record<keyof Mu
 export interface KvkDebrief {
   /** The KvK's server day. */
   day: string;
+  /** The KvK's own time (`event_at_utc`), and the own alliance's Start tracker time in D173's result, epoch
+   * ms (null: unknown): a Start read after the KvK began says so (issue 960, lib/late-start.ts). */
+  at: Date;
+  startAt: number | null;
   /** Where we fought, as the owner set it on /admin (D174); each part null until set. */
   fought: Fought;
   /** Members with a known D173 gain above 0, in name order (never a zero, a fall or an unknown), with their
@@ -134,11 +140,12 @@ const byName = (a: string, b: string) => a.localeCompare(b);
 
 type Recap = { before: RecapMember[]; after: RecapMember[] } | null | undefined;
 
-/** D173's Thanks: the own alliance's totals and its members with a known gain above 0, in name order (D75:
- * never a ranking), those who changed alliance marked. Nothing known without a result or an own figure. */
+/** D173's Thanks: the own alliance's totals, its Start's tracker time and its members with a known gain above 0,
+ * in name order (D75: never a ranking), those who changed alliance marked. Nothing known without a result or an own figure. */
 export function thanksOf(result: KillsResult | null, unionId: number) {
   const own = ownRow(result, unionId);
-  if (!result || !own) return { thanks: [], counted: null, gainers: null, gained: null, top: null };
+  if (!result || !own)
+    return { thanks: [], counted: null, gainers: null, gained: null, top: null, startAt: null };
   const thanks = ownMembers(result, unionId)
     .members.filter((m) => (m.status === "counted" || m.status === "switched") && (m.gain ?? 0) > 0)
     .map((m) => ({
@@ -154,6 +161,7 @@ export function thanksOf(result: KillsResult | null, unionId: number) {
     gainers: own.gainers,
     gained: own.gain,
     top: own.gainers >= TURNOUT_MIN_GAINERS ? own.top5 : null,
+    startAt: own.fromAt,
   };
 }
 
@@ -314,6 +322,7 @@ export async function kvkDebriefView(
   const recovery = kvkOf(events, reads, zone, new Set(), now).events.find((e) => e.day === day);
   return {
     day,
+    at,
     fought: foughtOf(where),
     ...thanks,
     thanks: thanks.thanks.map((p) => ({

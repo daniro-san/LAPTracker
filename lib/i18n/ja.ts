@@ -39,6 +39,11 @@ export const ja = {
     originOfChaos: "Origin of the Curse",
     upcoming: "開催予定",
   },
+  fought: {
+    attack: "サーバー{server}へ攻撃",
+    defence: "本拠地で防衛",
+    server: "サーバー{server}",
+  },
   ledger: {
     rank: "順位",
     alliance: "同盟",
@@ -552,6 +557,10 @@ export const ja = {
     might: "Might {change}",
     kvkFrom: "{gain}（KvK 開始の {time} から）",
     kvkNoReading: "{time}（KvK 開始時）に読み取りなし：合計のみ",
+    lateStart:
+      "イベントは{start}に始まりました。開始時のデータは{time}のもので、{minutes}分遅れています。それより前の Kills は数えていません。",
+    lateStartWindow:
+      "区間{n}は{start}に始まりました。その開始時のデータは{time}のもので、{minutes}分遅れています。それより前の Kills は数えていません。",
   },
   weekKills: {
     title: "この週の Kills の内訳",

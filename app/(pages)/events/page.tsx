@@ -1,11 +1,12 @@
 // `/events[?page=n]` (issue 899): every public event, newest first, EVENTS_PER_PAGE a page. A row is the
-// event's title (or its date while it keeps its generated name, D49), its type and date, and the home
-// event's "latest" or an upcoming event's "upcoming"; the whole row links to the event's page.
+// event's title (or its date while it keeps its generated name, D49), its type (a KvK with where it was
+// fought, D174) and date, and the home event's "latest" or an upcoming event's "upcoming"; the whole row
+// links to the event's page.
 import type { Metadata } from "next";
 import Link from "next/link";
 
 import { EmptyEvents } from "@/app/_ui/EmptyEvents";
-import { eventIndexPage } from "@/app/_ui/event-index";
+import { eventIndexPage, kvkFought } from "@/app/_ui/event-index";
 import { eventTitle, ManualMark } from "@/app/_ui/EventLabel";
 import { requestClock, requestCopy } from "@/app/_ui/locale";
 import { Pager } from "@/app/_ui/Pager";
@@ -62,7 +63,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Searc
                     {title ?? clock.long(e.eventAtUtc)}
                   </span>
                   <span className="mt-0.5 flex flex-wrap gap-x-1.5 text-sm text-ink/70">
-                    <span>{kinds[e.kind]}</span>
+                    <span>{kvkFought(e, env, copy) ?? kinds[e.kind]}</span>
                     {title && (
                       <>
                         <span aria-hidden="true">·</span>

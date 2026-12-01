@@ -12,10 +12,19 @@ import { fill, plural } from "./words";
 export const MUD_SLOT_MIN = 15;
 export const MUD_SLOT_MS = MUD_SLOT_MIN * 60_000;
 
-/** How many tiles a city stands outside the mud: the larger of its X and Y distances to the mud's square
- * (MUD); 0 on it or inside. */
-export const tilesFromMud = (p: { x: number; y: number }) =>
-  Math.max(0, MUD.lo - p.x, p.x - MUD.hi, MUD.lo - p.y, p.y - MUD.hi);
+/** Tiles lo to hi on one axis, edges included. */
+export interface Span {
+  lo: number;
+  hi: number;
+}
+
+/** How many tiles a place stands outside a square of tiles `x` on X and `y` on Y: the larger of its X and Y
+ * distances to it; 0 on it or inside. */
+export const tilesFrom = (p: { x: number; y: number }, x: Span, y: Span = x) =>
+  Math.max(0, x.lo - p.x, p.x - x.hi, y.lo - p.y, p.y - y.hi);
+
+/** How many tiles a city stands outside the mud's square (MUD); 0 on it or inside. */
+export const tilesFromMud = (p: { x: number; y: number }) => tilesFrom(p, MUD);
 
 /** Whether a city stands inside the mud's square, edges included. */
 export const inTheMud = (p: { x: number; y: number }) => tilesFromMud(p) === 0;

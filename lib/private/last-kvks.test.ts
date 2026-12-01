@@ -1,11 +1,14 @@
 // The KvK debrief's Last KvKs strip (issue 1031): one row per KvK, never an Origin of the Curse, the side as
 // the owner set it (blank stays blank), D173's kills gained (unknown is never 0, none while paused), the
 // might change and the rows' tracker times; alliance figures only, no member. PGlite, invented values only.
+import { eq } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import type { Db } from "../db";
 import { openTestDb, truncateAll } from "../db.test-helpers";
 import { allianceSnapshots, events, memberSnapshots, snapshots } from "../schema";
+import { WORKSPACE_DICTIONARIES } from "./dictionary";
+import { foughtRow } from "./kvk-debrief-card";
 import { killsReader, lastKvks } from "./last-kvks";
 
 const OURS = 900_011;
@@ -112,6 +115,26 @@ describe("lastKvks", () => {
     expect(defence).toMatchObject({ day: "2026-11-21", fought: { side: "defence" }, kills: 50 });
   });
 
+  it("says each row's side in the officer's language, a blank one as not set, and the server when only the server is set", async () => {
+    const blank = (await rows())[1];
+    expect(blank && foughtRow(blank, { t: WORKSPACE_DICTIONARIES.en })).toBe("Side not set");
+    await db
+      .update(events)
+      .set({ foughtOnServer: 326 })
+      .where(eq(events.eventAtUtc, new Date("2026-11-28T14:00:00Z")));
+    const said = await rows();
+    expect(
+      (["en", "pt-BR", "fr", "ru"] as const).map((l) =>
+        said.map((k) => foughtRow(k, { t: WORKSPACE_DICTIONARIES[l] })),
+      ),
+    ).toEqual([
+      ["Attack on server 324", "Side not set, server 326", "Defence at home"],
+      ["Ataque no servidor 324", "Lado não definido, servidor 326", "Defesa em casa"],
+      ["Attaque sur le serveur 324", "Camp non défini, serveur 326", "Défense à domicile"],
+      ["Атака на сервере 324", "Сторона не задана, сервер 326", "Оборона дома"],
+    ]);
+  });
+
   it("keeps an unknown kills gain unknown, never 0, and its might change", async () => {
     const blank = (await rows())[1];
     expect(blank).toMatchObject({ day: "2026-11-28", kills: null, gainers: null, members: null });
@@ -127,7 +150,17 @@ describe("lastKvks", () => {
   it("holds alliance figures only: no member's uid, name or figure (D75)", async () => {
     for (const row of await rows())
       expect(Object.keys(row).sort()).toEqual(
-        ["day", "eventId", "fought", "gainers", "kills", "members", "might", "tracker"].sort(),
+        [
+          "at",
+          "day",
+          "eventId",
+          "fought",
+          "gainers",
+          "kills",
+          "members",
+          "might",
+          "tracker",
+        ].sort(),
       );
   });
 });

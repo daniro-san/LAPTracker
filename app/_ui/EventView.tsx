@@ -25,7 +25,7 @@ import { Breadcrumbs } from "./Breadcrumbs";
 import { BalanceLink, CompareLink } from "./ComparePicker";
 import { endShown } from "./end-time";
 import { loadEventGains } from "./event-gains";
-import { isUpcoming } from "./event-index";
+import { isUpcoming, kvkFought } from "./event-index";
 import { loadProgress } from "./event-page";
 import {
   comparisonRows,
@@ -40,7 +40,7 @@ import { eventCrumbs, eventTitle, ManualMark } from "./EventLabel";
 import { ExactToggle } from "./ExactToggle";
 import { type Clock } from "./format";
 import { KeepPlace, LivePlaces } from "./KeepPlace";
-import { killsContextOf, loadKvkGains } from "./kills-context";
+import { killsContextOf, lateStartOf, loadKvkGains, loadLaterStarts } from "./kills-context";
 import { KILLS_BY_TIME_ID } from "./KillsByTime";
 import { KvkMud } from "./KvkMud";
 import { fresh, sinceLast, toStatRow } from "./LedgerRow";
@@ -159,7 +159,7 @@ function NewestEventLink({
   );
 }
 
-/** The event's date (and name) with the compare and exact-numbers controls. */
+/** The event's date (and name), where a KvK was fought (D174), with the compare and exact-numbers controls. */
 function EventHead({
   detail,
   events,
@@ -171,6 +171,8 @@ function EventHead({
   clock: Clock;
   copy: Dictionary;
 }) {
+  const listed = events.find((e) => e.id === detail.id);
+  const fought = listed && kvkFought(listed, getEnv(), copy);
   return (
     <div className="mb-2 flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
       <div className="min-w-0">
@@ -183,6 +185,7 @@ function EventHead({
             {clock.long(detail.eventAtUtc)}
           </p>
         )}
+        {fought && <p className="text-sm">{fought}</p>}
       </div>
       <TitleActions events={events} eventId={detail.id} copy={copy} />
     </div>
@@ -210,7 +213,7 @@ const tagsOf = (rows: ComparisonRow[], names: Page["names"]) =>
   ]);
 
 /** The ledger's rows: so far, at each alliance's latest reading, the line since the previous event, and the
- * lines under each kills gain (issue 924). */
+ * lines under each kills gain (issue 924), with a Start read after the event or its window began (issues 960, 1123). */
 async function rowsOf(
   { detail, changes, names, ranks, previous }: Page,
   soFar: SoFarView,
@@ -218,7 +221,7 @@ async function rowsOf(
   copy: Dictionary,
   gains: Awaited<ReturnType<typeof loadEventGains>>,
 ) {
-  const kvk = await loadKvkGains(detail.id);
+  const [kvk, later] = await Promise.all([loadKvkGains(detail.id), loadLaterStarts(detail.id)]);
   return comparisonRows(detail.snapshots, changes, names, ranks, copy, detail.between, gains)
     .map((r) => (soFar ? withSoFar(r, soFar.standings.get(r.unionId)) : r))
     .map((r) => sinceLast(r, previous, clock, copy))
@@ -227,7 +230,14 @@ async function rowsOf(
       metrics: withKillsContext(
         r.metrics,
         copy.ledger.kills,
-        killsContextOf(gains, kvk, r.unionId, clock, copy),
+        killsContextOf(
+          gains,
+          kvk,
+          r.unionId,
+          clock,
+          copy,
+          lateStartOf(r.before?.sourceUpdatedAt, detail, later, r.unionId, clock, copy),
+        ),
       ),
     }));
 }
@@ -388,7 +398,7 @@ export async function EventView({ events, homeId, drill, belowMovers, ...page }:
             clock={clock}
             copy={copy}
           />
-          {matchup && <Matchup data={matchup} endAt={detail.afterAt} />}
+          {matchup && <Matchup data={matchup} endAt={detail.afterAt} event={detail} />}
           <KvkMud detail={detail} order={rows.map((r) => r.unionId)} />
           <Movers scopes={moverScopes} several={detail.several} note={<Basis {...basis} />} />
           {belowMovers}

@@ -8,22 +8,32 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { AppContext } from "@/lib/app-context";
 import { TEST_ENV, testContext } from "@/lib/app-context.test-helpers";
+import { en } from "@/lib/copy";
 import type { Db } from "@/lib/db";
 import { openTestDb, truncateAll } from "@/lib/db.test-helpers";
 import type { KillsReading } from "@/lib/kills";
 import { eventPulses } from "@/lib/queries/fight-clock";
 import { killsTotals } from "@/lib/queries/kills";
-import { storeEvent } from "@/lib/queries/kills.test-helpers";
+import { storeEvent, storeRow } from "@/lib/queries/kills.test-helpers";
 import { pulsePairs } from "@/lib/queries/live";
+import { snapshots } from "@/lib/schema";
 
-import { at, DAY, READINGS, row, slot } from "./event-gains.test-helpers";
+import { at, DAY, READINGS, row, slot, T0 } from "./event-gains.test-helpers";
+import { makeClock } from "./format";
+import { busiestText } from "./PulseStrip";
 
-const holder: { ctx: AppContext | null; on: boolean } = { ctx: null, on: true };
+const holder: { ctx: AppContext | null; on: boolean; paused: boolean } = {
+  ctx: null,
+  on: true,
+  paused: false,
+};
 vi.mock("@/lib/kills-switch", () => ({
   get D173_FIGURES_ON() {
     return holder.on;
   },
-  KILLS_GAINS_PAUSED: false,
+  get KILLS_GAINS_PAUSED() {
+    return holder.paused;
+  },
 }));
 vi.mock("@/lib/app-context", async (original) => ({
   ...(await original<typeof import("@/lib/app-context")>()),
@@ -54,6 +64,7 @@ beforeEach(async () => {
   await truncateAll(db);
   holder.ctx = testContext(db, { ...TEST_ENV, SAMPLE_EVERY_MIN: 15 }).ctx;
   holder.on = true;
+  holder.paused = false;
 });
 
 const store = (readings: readonly KillsReading[]) =>
@@ -187,5 +198,89 @@ describe("the pulse and fight clock on D173's kills gained", () => {
       ["moved", 75],
       ["moved", 70],
     ]);
+  });
+});
+
+/** Issue 963's one-window case on D173's figures: 11 gains 1,525 in each of the first two intervals and leaves
+ * at 12:45; 12 gains 85 in each of six. The bars hold 11's kills (3,220 in the busiest time), the total doesn't
+ * (510). */
+const LEFT_WITH_KILLS: KillsReading[] = [0, 15, 30, 45, 60, 75, 90].map((m, i) => ({
+  key: i === 0 ? "start" : slot(m),
+  window: 1,
+  rows: [
+    row(1, Math.max(0, m - 1), [
+      ...(i < 3 ? [[11, 1000 + 1525 * i] as [number, number]] : []),
+      [12, 200 + 85 * i],
+    ]),
+  ],
+}));
+
+/** The busiest time on the event page and the fight clock (compare reads the same `eventPulses`), and the
+ * fight clock's sentence. */
+async function busiestViews(eventId: number, done: boolean, now: number) {
+  const progress = await loadProgress(
+    { id: eventId, snapshots: done ? [{ phase: "after" }] : [] },
+    new Date(now),
+  );
+  const [pulse] = await eventPulses(db, [{ id: eventId, done }], pulseOptions());
+  const clock = pulse?.clock;
+  if (!progress || !clock) throw new Error("no views");
+  return {
+    ended: progress.ended,
+    bars: progress.pulse.map((s) => s.kills),
+    total: progress.killsTotal,
+    page: progress.busiest && { kills: progress.busiest.kills, share: progress.busiest.share },
+    clock: clock.busiest && { kills: clock.busiest.kills, share: clock.busiest.share },
+    slotShares: clock.slots.map((s) => s.share),
+    text: busiestText(clock, 15, makeClock("en", "UTC"), en, "en"),
+  };
+}
+
+describe("the busiest time's share on D173's kills gained (issue 963)", () => {
+  it("is — live and after the End when someone gained kills and left, with the bars, the busiest time and its kills kept", async () => {
+    const { eventId } = await storeEvent(db, {
+      day: DAY,
+      expected: [1],
+      readings: LEFT_WITH_KILLS,
+    });
+    const live = await busiestViews(eventId, false, at(95));
+    // The End: 12 alone, 85 more after the last sample.
+    const [end] = await db
+      .insert(snapshots)
+      .values({
+        eventId,
+        phase: "after",
+        windowN: 1,
+        startedAt: new Date(T0),
+        finishedAt: new Date(T0),
+        status: "complete",
+      })
+      .returning({ id: snapshots.id });
+    await storeRow(db, (end as { id: number }).id, false, row(1, 119, [[12, 795]]));
+    holder.ctx = testContext(db, { ...TEST_ENV, SAMPLE_EVERY_MIN: 15 }).ctx;
+    const final = await busiestViews(eventId, true, at(150));
+    expect([live.ended, final.ended]).toEqual([false, true]);
+    for (const v of [live, final]) {
+      expect(v.bars).toEqual([1610, 1610, 85, 85, 85, 85]);
+      expect(v.total).toBe(510);
+      expect(v.page).toEqual({ kills: 3220, share: null });
+      expect(v.clock).toEqual({ kills: 3220, share: null });
+      expect(v.slotShares.every((s) => s === null)).toBe(true);
+      expect(v.text).toContain("· — of the kills");
+    }
+  });
+
+  it("is — with every gain unknown while the gains are paused", async () => {
+    holder.paused = true;
+    const { eventId } = await storeEvent(db, {
+      day: DAY,
+      expected: [1],
+      readings: LEFT_WITH_KILLS,
+    });
+    const v = await busiestViews(eventId, false, at(95));
+    expect(v.bars.every((k) => k === null)).toBe(true);
+    expect(v.total).toBeNull();
+    expect([v.page, v.clock]).toEqual([null, null]);
+    expect(v.slotShares.every((s) => s === null)).toBe(true);
   });
 });

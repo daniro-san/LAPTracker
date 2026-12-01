@@ -8,12 +8,13 @@ import type { CSSProperties, ReactNode } from "react";
 import { changeDifference } from "@/lib/compute";
 import { type Dictionary } from "@/lib/copy";
 import type { AllianceComparison, AllianceEventFigures, EventComparison } from "@/lib/queries";
+import type { LaterStart } from "@/lib/queries/window-starts";
 import { fill } from "@/lib/words";
 
 import { compareHref } from "./ComparePicker";
 import { DetailTable } from "./DetailLines";
 import { joinedText, leftText, allianceLabel, type Clock } from "./format";
-import { kvkPart, type KvkGains } from "./kills-context";
+import { kvkPart, lateStartOf, type KvkGains } from "./kills-context";
 import { KvkPartLine } from "./KillsContext";
 import { Delta, Num, Rank, Ratio } from "./Num";
 import { AllianceBadge } from "./Pictures";
@@ -259,32 +260,42 @@ const rankHead = (head: string, f: AllianceEventFigures | null) => (
   </span>
 );
 
-/** Issue 924: under the card, each KvK's part of its kills gain from the KvK's own time, when that gain is known. */
+/** Under the card, per event: a Start read after the event or its window began (issues 960, 1123), and each
+ * KvK's part of its kills gain from the KvK's own time when that gain is known (issue 924). */
 function KvkParts({
   r,
   data,
   kvk,
+  later,
   clock,
   copy,
 }: {
   r: AllianceComparison;
   data: EventComparison;
   kvk: Record<"a" | "b", KvkGains | undefined> | undefined;
+  later: Record<"a" | "b", readonly LaterStart[]> | undefined;
   clock: Clock;
   copy: Dictionary;
 }) {
-  if (!kvk) return null;
   const parts = (["a", "b"] as const).flatMap((k) => {
-    const part = r[k]?.change?.kills == null ? null : kvkPart(kvk[k], r.unionId, clock, copy);
-    return part ? [{ k, part }] : [];
+    const part =
+      !kvk || r[k]?.change?.kills == null ? null : kvkPart(kvk[k], r.unionId, clock, copy);
+    const late = later
+      ? lateStartOf(r[k]?.startAt, data[k], later[k], r.unionId, clock, copy)
+      : null;
+    return part || late ? [{ k, part, late }] : [];
   });
   if (parts.length === 0) return null;
   return (
     <ul className={`col-span-full mt-1 text-xs ${MUTED}`}>
-      {parts.map(({ k, part }) => (
+      {parts.map(({ k, part, late }) => (
         <li key={k}>
-          {eventHead(data[k], data[k === "a" ? "b" : "a"], clock)}:{" "}
-          <KvkPartLine kvk={part} copy={copy} />
+          {eventHead(data[k], data[k === "a" ? "b" : "a"], clock)}: {late}
+          {part && (
+            <span className={late ? "block" : ""}>
+              <KvkPartLine kvk={part} copy={copy} />
+            </span>
+          )}
         </li>
       ))}
     </ul>
@@ -295,6 +306,7 @@ export function AllianceCompareCard({
   r,
   data,
   kvk,
+  later,
   linked,
   clock,
   copy,
@@ -303,6 +315,8 @@ export function AllianceCompareCard({
   data: EventComparison;
   /** Each event's KvK part of the kills gain (issue 924, `loadKvkGains`); absent: none. */
   kvk?: Record<"a" | "b", KvkGains | undefined>;
+  /** Each event's later-window Starts (issue 1123, `loadLaterStarts`); absent: no late-Start line. */
+  later?: Record<"a" | "b", readonly LaterStart[]> | undefined;
   /** The list links each alliance to its members view; that view itself does not. */
   linked: boolean;
   clock: Clock;
@@ -346,7 +360,7 @@ export function AllianceCompareCard({
       ]}
       more={
         <>
-          <KvkParts {...{ r, data, kvk, clock, copy }} />
+          <KvkParts {...{ r, data, kvk, later, clock, copy }} />
           <MoreBar
             row={{
               key: String(r.unionId),

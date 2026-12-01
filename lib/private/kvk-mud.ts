@@ -3,7 +3,9 @@
 // opponent's castle is an attack, our own a defence). The source is the history[] rows of our own members'
 // player reads (D132), each with its own observed_at: no new upstream call. Officers only, behind
 // requireWorkspace, for the workspace's own alliance. x and y are read here and never leave this module: the
-// debrief's view carries counts and, per reading, the uids behind them (issue 1114), never a place; the map's places at one fight reading (`mudPlacesAt`) carry x and y to
+// debrief's view carries counts and, per reading, the uids behind them (issue 1114), never a place; per member it
+// also counts where the city stood at the fight readings, by named area only (`cityPlace`: near a turret, by the
+// castle's wall, in the mud or outside, NEAR_TILES; issue 1005, 2026-12-01); the map's places at one fight reading (`mudPlacesAt`) carry x and y to
 // the desk map only, as its other places (D163 amendment 2026-11-29b), and so do one member's rows through the
 // event (`memberHistory`, issue 972), each with its server and observed_at, and their trail (`trailOf`, issue
 // 1044). Per reading it also counts the members
@@ -14,13 +16,14 @@
 // anyone, and a member with no row at all is "no data", never 0 (D75).
 import { sql } from "drizzle-orm";
 
-import { KVK_EVENT_MIN } from "../../config/kvk-map";
+import { CASTLE_ZONE, KVK_EVENT_MIN, NEAR_TILES } from "../../config/kvk-map";
 import type { Db } from "../db";
-import { inTheMud, MUD_SLOT_MIN, MUD_SLOT_MS } from "../kvk-mud";
+import { inTheMud, MUD_SLOT_MIN, MUD_SLOT_MS, tilesFrom } from "../kvk-mud";
 import { shownStepGainers } from "../queries/kills-steps";
 import { slotOf } from "../schedule";
 import { fill } from "../words";
 import type { WorkspaceDictionary } from "./dictionary";
+import { CASTLE_SQUARE, SPOT } from "./map-plan-rules";
 
 export { inTheMud, MUD_SLOT_MIN };
 /** Player reads made from the war's start until this long after its end may hold its history rows. */
@@ -34,10 +37,33 @@ export interface PlaceRow {
   y: number;
 }
 
-/** A member's line: in the mud at `n` of the fight readings, and not seen at `notSeen` of them. */
+/** Where a city stood at a reading (issue 1005, 2026-12-01), in the order the debrief lists them: by the
+ * castle's wall, near one of its turrets (the game's names), elsewhere in the mud, or outside it. */
+export const CITY_PLACES = ["wall", "north", "east", "south", "west", "mud", "outside"] as const;
+export type CityPlace = (typeof CITY_PLACES)[number];
+
+/** The turrets by their game name, with their 3 × 3 footprints. */
+const TURRETS = CASTLE_ZONE.slice(1).map((t) => ({
+  place: t.name.split(" ")[0] as CityPlace,
+  x: { lo: t.x - SPOT, hi: t.x + SPOT },
+  y: { lo: t.y - SPOT, hi: t.y + SPOT },
+}));
+
+/** Where a city stood: near a turret when within NEAR_TILES of its footprint (never two, they are 15 tiles
+ * apart), else by the castle's wall within NEAR_TILES of its square, else in the mud or outside it. */
+export function cityPlace(p: { x: number; y: number }): CityPlace {
+  const turret = TURRETS.find((t) => tilesFrom(p, t.x, t.y) <= NEAR_TILES);
+  if (turret) return turret.place;
+  if (tilesFrom(p, CASTLE_SQUARE) <= NEAR_TILES) return "wall";
+  return inTheMud(p) ? "mud" : "outside";
+}
+
+/** A member's line: in the mud at `n` of the fight readings, not seen at `notSeen` of them, and where the
+ * city stood at the others (`places`, by place; a place never seen is left out). */
 export interface MudLine {
   n: number;
   notSeen: number;
+  places: Partial<Record<CityPlace, number>>;
 }
 
 /** The own members behind a reading's counts, by uid (issue 1114): in the mud, fighting outside and
@@ -81,6 +107,16 @@ export function mudLine(line: MudLine | null, fights: number, t: WorkspaceDictio
   if (!line) return t["debrief.mud.nodata"];
   if (fights === 0) return t["debrief.mud.nofight.member"];
   return fill(t["debrief.mud.member"], { n: line.n, m: fights, k: line.notSeen });
+}
+
+/** Where a member's city stood at the fight readings it was seen, in CITY_PLACES' order (never by count);
+ * null with no place seen. */
+export function placeLine(line: MudLine | null, t: WorkspaceDictionary): string | null {
+  const parts = CITY_PLACES.flatMap((p) => {
+    const n = line?.places[p];
+    return n ? [fill(t[`debrief.place.${p}`], { n })] : [];
+  });
+  return parts.length > 0 ? fill(t["debrief.place.member"], { places: parts.join(" · ") }) : null;
 }
 
 /** The start of each reading of the event [from, to), on the 15-minute grid. */
@@ -140,7 +176,13 @@ export function kvkMudOf(
   const members = new Map<number, MudLine>();
   for (const [uid, bySlot] of newest) {
     const rows = fights.flatMap((slot) => bySlot.get(slot) ?? []);
-    members.set(uid, { n: rows.filter(inTheMud).length, notSeen: fights.length - rows.length });
+    const places: MudLine["places"] = {};
+    for (const r of rows) places[cityPlace(r)] = (places[cityPlace(r)] ?? 0) + 1;
+    members.set(uid, {
+      n: rows.filter(inTheMud).length,
+      notSeen: fights.length - rows.length,
+      places,
+    });
   }
   return { from, to, fights: fights.length, readings, members };
 }

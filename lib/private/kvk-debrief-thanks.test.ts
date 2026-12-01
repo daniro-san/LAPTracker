@@ -81,10 +81,29 @@ describe("thanksOf", () => {
         day: "2026-11-21",
       },
       { t: WORKSPACE_DICTIONARIES.en, language: "en" },
+      "UTC",
     );
     expect(card.sections[0]?.rows.map((r) => r.label)).toEqual([
       "Invented 1",
       "Invented 9 (changed alliance)",
     ]);
+  });
+
+  it("the download card says under Thanks' lead when the Start was read after the KvK began (issue 1123)", () => {
+    const at = new Date("2026-11-21T14:00:00Z");
+    const card = (startAt: number) =>
+      debriefCard(
+        {
+          ...({} as KvkDebrief),
+          ...{ at, startAt, gained: 30, gainers: 1, counted: 2, thanks: [], day: "2026-11-21" },
+          ...{ rollCall: null, recovery: null, opponent: null, raid: null },
+        },
+        { t: WORKSPACE_DICTIONARIES.en, language: "en" },
+        "Etc/GMT+2",
+      ).sections[0]?.lines;
+    expect(card(at.getTime() + 21 * 60_000)?.[1]).toBe(
+      "The KvK began at 12:00; its Start data is from 12:21 ST, 21 min later. Kills from before then are not counted.",
+    );
+    expect(card(at.getTime() - 60_000)).toHaveLength(2);
   });
 });

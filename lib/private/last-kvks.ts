@@ -22,8 +22,9 @@ export const LAST_KVKS = 4;
 
 export interface LastKvk {
   eventId: number;
-  /** The KvK's server day. */
+  /** The KvK's server day and its own time (`event_at_utc`), for a Start read after it began (issue 960). */
   day: string;
+  at: Date;
   fought: Fought;
   /** D173: the alliance's kills gained, and its members with kills gained of those in it at both readings;
    * null when unknown, never 0 in its place. */
@@ -93,7 +94,7 @@ export function ownRow(result: KillsResult | null, unionId: number) {
   return own?.gain == null ? null : { ...own, gain: own.gain };
 }
 
-type Kvk = { id: number; day: string; side: Fought["side"]; server: Fought["server"] };
+type Kvk = { id: number; day: string; at: Date; side: Fought["side"]; server: Fought["server"] };
 
 /** One row: D173's figures when known, the might change, and the rows' tracker times. */
 function rowOf(e: Kvk, event: EventMight | undefined, own: ReturnType<typeof ownRow>): LastKvk {
@@ -103,6 +104,7 @@ function rowOf(e: Kvk, event: EventMight | undefined, own: ReturnType<typeof own
   return {
     eventId: e.id,
     day: e.day,
+    at: e.at,
     fought: { side: e.side, server: e.server },
     ...(kills ?? { kills: null, gainers: null, members: null }),
     might: allianceMight(event),

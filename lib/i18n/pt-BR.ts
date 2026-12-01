@@ -39,6 +39,11 @@ export const ptBR = {
     originOfChaos: "Origin of the Curse",
     upcoming: "próximo",
   },
+  fought: {
+    attack: "Ataque no servidor {server}",
+    defence: "Defesa em casa",
+    server: "Servidor {server}",
+  },
   ledger: {
     rank: "Posição",
     alliance: "Aliança",
@@ -561,6 +566,10 @@ export const ptBR = {
     might: "Might {change}",
     kvkFrom: "{gain} desde {time}, quando o KvK abriu",
     kvkNoReading: "Sem leitura às {time}, quando o KvK abriu: só o total",
+    lateStart:
+      "O evento começou às {start}; os dados do Início são de {time}, {minutes} min depois. Kills de antes disso não são contados.",
+    lateStartWindow:
+      "A janela {n} começou às {start}; os dados do Início dela são de {time}, {minutes} min depois. Kills de antes disso não são contados.",
   },
   weekKills: {
     title: "De onde vieram os kills da semana",

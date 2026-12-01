@@ -39,6 +39,11 @@ export const de = {
     originOfChaos: "Origin of the Curse",
     upcoming: "kommend",
   },
+  fought: {
+    attack: "Angriff auf Server {server}",
+    defence: "Verteidigung zu Hause",
+    server: "Server {server}",
+  },
   ledger: {
     rank: "Rang",
     alliance: "Allianz",
@@ -568,6 +573,10 @@ export const de = {
     might: "Might {change}",
     kvkFrom: "{gain} seit {time}, als das KvK begann",
     kvkNoReading: "Keine Messung um {time}, als das KvK begann: nur Gesamt",
+    lateStart:
+      "Das Event begann um {start}; seine Messung zum Beginn ist von {time}, {minutes} Min. später. Kills davor werden nicht gezählt.",
+    lateStartWindow:
+      "Event-Fenster {n} begann um {start}; seine Messung zum Beginn ist von {time}, {minutes} Min. später. Kills davor werden nicht gezählt.",
   },
   weekKills: {
     title: "Woher die Kills der Woche kamen",

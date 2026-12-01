@@ -39,6 +39,11 @@ export const zhCN = {
     originOfChaos: "Origin of the Curse",
     upcoming: "即将开始",
   },
+  fought: {
+    attack: "进攻 {server} 服",
+    defence: "本服防守",
+    server: "{server} 服",
+  },
   ledger: {
     rank: "排名",
     alliance: "联盟",
@@ -521,6 +526,10 @@ export const zhCN = {
     might: "Might {change}",
     kvkFrom: "{gain}，自 {time} 起（KvK 开始时）",
     kvkNoReading: "{time}（KvK 开始时）没有读取：只有合计",
+    lateStart:
+      "活动于 {start} 开始；其开始数据取自 {time}，晚了 {minutes} 分钟。在那之前的 Kills 不计入。",
+    lateStartWindow:
+      "时段 {n} 于 {start} 开始；其开始数据取自 {time}，晚了 {minutes} 分钟。在那之前的 Kills 不计入。",
   },
   weekKills: {
     title: "本周 Kills 从何而来",

@@ -39,6 +39,11 @@ export const ru = {
     originOfChaos: "Origin of the Curse",
     upcoming: "скоро",
   },
+  fought: {
+    attack: "Атака на сервере {server}",
+    defence: "Оборона дома",
+    server: "Сервер {server}",
+  },
   ledger: {
     rank: "Место",
     alliance: "Альянс",
@@ -558,6 +563,10 @@ export const ru = {
     might: "Мощь {change}",
     kvkFrom: "{gain} с {time}, когда открылся KvK",
     kvkNoReading: "Нет чтения на {time}, когда открылся KvK: только общее",
+    lateStart:
+      "Событие началось в {start}; данные «Начала» — от {time}, на {minutes} мин. позже. Убийства до этого момента не учитываются.",
+    lateStartWindow:
+      "Окно события {n} началось в {start}; его данные «Начала» — от {time}, на {minutes} мин. позже. Убийства до этого момента не учитываются.",
   },
   weekKills: {
     title: "Откуда взялись убийства за неделю",

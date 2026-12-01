@@ -40,6 +40,11 @@ export const tr = {
     originOfChaos: "Origin of the Curse",
     upcoming: "yaklaşan",
   },
+  fought: {
+    attack: "{server} sunucusuna saldırı",
+    defence: "Evde savunma",
+    server: "Sunucu {server}",
+  },
   ledger: {
     rank: "Sıra",
     alliance: "İttifak",
@@ -235,6 +240,10 @@ export const tr = {
     might: "Might {change}",
     kvkFrom: "{time} sonrası {gain}, KvK açıldığında",
     kvkNoReading: "KvK açıldığında ({time}) okuma yok: yalnızca toplam",
+    lateStart:
+      "Etkinlik {start} başladı; Başlangıç verisi {time} anından, {minutes} dakika sonra. Bundan önceki Kills sayılmaz.",
+    lateStartWindow:
+      "Pencere {n} {start} başladı; Başlangıç verisi {time} anından, {minutes} dakika sonra. Bundan önceki Kills sayılmaz.",
   },
   weekKills: {
     title: "Haftanın Kills’i nereden geldi",

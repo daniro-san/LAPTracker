@@ -39,6 +39,11 @@ export const uk = {
     originOfChaos: "Origin of the Curse",
     upcoming: "майбутня",
   },
+  fought: {
+    attack: "Атака на сервері {server}",
+    defence: "Оборона вдома",
+    server: "Сервер {server}",
+  },
   ledger: {
     rank: "Місце",
     alliance: "Альянс",
@@ -579,6 +584,10 @@ export const uk = {
     might: "Might {change}",
     kvkFrom: "{gain} з {time}, коли відкрився KvK",
     kvkNoReading: "Немає знімка о {time}, коли відкрився KvK: лише підсумок",
+    lateStart:
+      "Подія почалася о {start}; дані «Початку» з {time}, на {minutes} хв пізніше. Kills до того не враховуються.",
+    lateStartWindow:
+      "Вікно події {n} почалося о {start}; його дані «Початку» з {time}, на {minutes} хв пізніше. Kills до того не враховуються.",
   },
   weekKills: {
     title: "Звідки взялися Kills за тиждень",
