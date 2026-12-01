@@ -27,17 +27,24 @@ const meets = (a: Rect, b: Rect) =>
  * the chosen member's ring reaches about CLEAR_PX / 2 round it): no tag covers it. */
 const OWN = { left: 31, right: 31, up: 34, down: 31 };
 
-/** The four sides of a place for a box `w` × `h`, `k` times further out when the nearer ones are taken. */
-const sidesOf = (t: WantedTag, w: number, h: number, k: number): Rect[] => [
-  { x: t.cx + OWN.right * k, y: t.cy - h / 2, w, h },
-  { x: t.cx - OWN.left * k - w, y: t.cy - h / 2, w, h },
-  { x: t.cx - w / 2, y: t.cy - OWN.up * k - h, w, h },
-  { x: t.cx - w / 2, y: t.cy + OWN.down * k + 4, w, h },
-];
+/** Where a box `w` × `h` may stand round a place: its four sides, then left and right one ring's width
+ * further out, never further, so a tag always reads as its own place's. */
+const spotsOf = (t: WantedTag, w: number, h: number): Rect[] => {
+  const side = (k: number) => [
+    { x: t.cx + OWN.right * k, y: t.cy - h / 2, w, h },
+    { x: t.cx - OWN.left * k - w, y: t.cy - h / 2, w, h },
+  ];
+  return [
+    ...side(1),
+    { x: t.cx - w / 2, y: t.cy - OWN.up - h, w, h },
+    { x: t.cx - w / 2, y: t.cy + OWN.down + 4, w, h },
+    ...side(2),
+  ];
+};
 
 /**
  * Where the chosen member's tags go (issue 1088): each, in order, on the first side of its place (right,
- * left, above, below), then the same sides further out, inside the plot, that covers no mark, name tag,
+ * left, above, below), then right or left one ring's width further out, inside the plot, that covers no mark, name tag,
  * tagged place's drawing or tag already placed. A place of the trail with no such spot is left out (the
  * sheet lists every place), and so is the newest place's or the older place's, whose time and distance from
  * the mud stay in the readout and the older place's line: a tag is never drawn over a mark. `widthOf` is a
@@ -62,7 +69,7 @@ export function placeFollowTags(
     const h = t.lines.length * lineH + 2;
     const inside = (b: Rect) => b.x >= 0 && b.y >= 0 && b.x + b.w <= size.w && b.y + b.h <= size.h;
     const free = (b: Rect) => [...blocked, ...own, ...placed].every((o) => !meets(o, b));
-    const spot = [1, 2].flatMap((k) => sidesOf(t, w, h, k)).find((b) => inside(b) && free(b));
+    const spot = spotsOf(t, w, h).find((b) => inside(b) && free(b));
     if (spot) placed.push({ ...t, ...spot });
   }
   return placed;

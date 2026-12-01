@@ -114,14 +114,14 @@ describe("the chosen member's place tags (KvkMapFollowTags.tsx)", () => {
     expect(older).toMatchObject({ key: "o", x: 260 - 31 - 80 });
   });
 
-  it("go further out when every near side is taken, and are left out rather than drawn over a mark", () => {
-    // A mark's room over all four near sides of a place, but not over the far side above it.
-    const near = [{ x: 30, y: 90, w: 240, h: 130 }];
+  it("go at most one ring's width further out, and are left out rather than drawn over a mark or far off", () => {
+    // A mark's room over the four near sides of a place, but not over the far right.
+    const near = [{ x: 30, y: 40, w: 180, h: 220 }];
     const [far] = placeFollowTags([tag("n", 150, 150, "newest")], near, size, widthOf);
-    expect(far).toMatchObject({ key: "n", x: 110, y: 150 - 34 * 2 - 32 });
-    const everywhere = [{ x: 0, y: 0, w: 300, h: 300 }];
-    const none = [tag("g", 150, 150, "ghost"), tag("n", 100, 100, "newest")];
-    expect(placeFollowTags(none, everywhere, size, widthOf)).toEqual([]);
+    expect(far).toMatchObject({ key: "n", x: 150 + 31 * 2 });
+    // Only the space above is free, far from the place: no tag.
+    const above = [{ x: 0, y: 70, w: 300, h: 230 }];
+    expect(placeFollowTags([tag("n", 150, 150, "newest")], above, size, widthOf)).toEqual([]);
   });
 
   it("never cover a tagged place's own building", () => {
