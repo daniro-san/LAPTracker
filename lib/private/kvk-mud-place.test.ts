@@ -57,7 +57,7 @@ describe("where a city stood (issue 1005, 2026-12-01)", () => {
     const t = WORKSPACE_DICTIONARIES.en;
     const line = { n: 4, notSeen: 3, places: { outside: 5, mud: 1, north: 3 } };
     expect(placeLine(line, t)).toBe(
-      "Where the city stood, by fight reading: near the north turret 3 · in the mud, away from the castle 1 · outside the mud 5",
+      "City stood, by fight reading: near the north turret 3 · in the mud, away from the castle 1 · outside the mud 5",
     );
     // Not seen stays on the mud line, never here.
     expect(placeLine(line, t)).not.toMatch(/seen/iu);

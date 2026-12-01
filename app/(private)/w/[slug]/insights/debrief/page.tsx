@@ -128,7 +128,9 @@ function Thanks({ d, t, language, pick = false }: Props) {
         </ul>
       )}
       {d.mud && d.thanks.some((p) => placeLine(p.mud, t)) && (
-        <Line>{fill(t["debrief.place.note"], { near: NEAR_TILES })}</Line>
+        <p className="mt-2 border-t border-rule pt-2 text-body-sm text-ink/80">
+          {fill(t["debrief.place.note"], { near: NEAR_TILES })}
+        </p>
       )}
       <p className="mt-2 border-t border-rule pt-2 text-body-sm">{t["debrief.thanks.support"]}</p>
     </Card>
