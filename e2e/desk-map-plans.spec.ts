@@ -123,6 +123,46 @@ test("Map plans: a plan started from last known places lists who has none until 
   await expect(left).not.toContainText(member);
 });
 
+test("Map plans: a second finger during a drag cancels it, and the piece stays where it was", async ({
+  page,
+  guards,
+}, info) => {
+  // Two fingers at once need the browser's touch input (CDP): the phone window only.
+  test.skip(info.project.name !== "phone", "multi-touch is driven through Chromium's CDP");
+  await makePlan(page, guards, `Two fingers ${info.project.name} ${info.repeatEachIndex}`);
+  const plot = page.locator("[data-plan-plot]");
+  await hydrated(page.getByRole("button", { name: "Fit" }));
+  const box = (await plot.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
+  await plot.click({ position: { x: box.width * 0.3, y: box.height * 0.3 } });
+  const head = page.getByRole("heading", { name: /^1\. Spot at X \d+, Y \d+$/ });
+  const was = await head.textContent();
+  const piece = (await page.locator("[data-piece-at]").first().boundingBox()) ?? box;
+  const at = { x: piece.x + piece.width / 2, y: piece.y + piece.height / 2 };
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (
+    type: "touchStart" | "touchMove" | "touchEnd",
+    points: { x: number; y: number }[],
+  ) =>
+    cdp.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: points.map((p, id) => ({ ...p, id })),
+    });
+  const held = { x: at.x, y: at.y + 50 };
+  await touch("touchStart", [at]);
+  for (const dy of [10, 30, 50]) await touch("touchMove", [{ x: at.x, y: at.y + dy }]);
+  await expect(page.locator("[data-plan-origin]")).toHaveCount(1);
+  // The second finger lands on the map: the drag ends where it began, with no footprint left.
+  await touch("touchStart", [held, { x: box.x + box.width * 0.7, y: box.y + box.height * 0.7 }]);
+  await expect(page.locator("[data-plan-origin]")).toHaveCount(0);
+  await expect(page.locator("[data-aim]")).toHaveCount(0);
+  await touch("touchMove", [
+    { x: at.x, y: at.y + 80 },
+    { x: box.x + box.width * 0.7, y: box.y + box.height * 0.6 },
+  ]);
+  await touch("touchEnd", []);
+  await expect(head).toHaveText(was ?? "");
+});
+
 test("Map plans: Expand gives the map the whole window and Close or Escape gives it back as it was", async ({
   page,
   guards,

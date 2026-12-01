@@ -6,7 +6,9 @@
 // SLOP drags the piece, its footprint following the tile under it as the piece was grabbed (`dragTo`), green
 // where the game allows it and red with the reason where it doesn't; letting go on green moves it (the same
 // step as a tap or a nudge), on red leaves it where it was; a press with no move is a tap. Held near the
-// plot's edge, the piece pans the map along (issue 1118, `edgePan`), faster nearer the edge. A mouse drags any piece; a finger drags the selected one
+// plot's edge, the piece pans the map along (issue 1118, `edgePan`), faster nearer the edge. A second finger
+// (or any other pointer) pressed on the plot during a press ends it where it began: no move, no tap (issue
+// 1118), and the map's own two-finger gesture is left to d3-zoom. A mouse drags any piece; a finger drags the selected one
 // (`touch-none`), so a finger on any other piece still scrolls the page (or, expanded, moves the map). d3-zoom
 // leaves a press on a handle that drags alone (`data-drag`, useMapView.ts). Handles are aria-hidden with the
 // plot; the card under the map moves the selected spot by keys and arrows.
@@ -114,7 +116,8 @@ export function usePieceDrag(
   const handlers = (i: number) => ({
     onPointerDown: (e: PointerEvent<HTMLElement>) => {
       const s = spots[i];
-      if (e.button !== 0 || !view || !s) return;
+      // A second finger never takes a piece: it is the map's (and cancels a drag, `otherPointer`).
+      if (e.button !== 0 || !e.isPrimary || !view || !s) return;
       e.stopPropagation();
       e.currentTarget.setPointerCapture?.(e.pointerId);
       const [px = 0, py = 0] = pointOn(plot, e);
@@ -147,7 +150,11 @@ export function usePieceDrag(
     // The tap was taken on the pointer's release: the plot's click must not take it again.
     onClick: (e: MouseEvent<HTMLElement>) => e.stopPropagation(),
   });
-  return { drag, handlers };
+  /** The plot's capture-phase press: another pointer than the piece's cancels the drag. */
+  const otherPointer = (e: PointerEvent) => {
+    if (press.current && press.current.id !== e.pointerId) end();
+  };
+  return { drag, handlers, otherPointer };
 }
 
 const HANDLE = "pointer-events-auto absolute -translate-1/2 cursor-grab rounded-full";

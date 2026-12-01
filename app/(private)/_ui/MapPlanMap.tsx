@@ -161,7 +161,7 @@ export function MapPlanMap(props: MapProps) {
   // A plan's Fit holds every spot: no spot is left out of it.
   const { plot, view, jump, by, panBy } = useView(framed, fitAllOf);
   useFollow(spots, selected, view, jump);
-  const { drag, handlers } = usePieceDrag(
+  const { drag, handlers, otherPointer } = usePieceDrag(
     plot,
     view,
     spots,
@@ -199,6 +199,7 @@ export function MapPlanMap(props: MapProps) {
         attrs={{
           ...plotAttrs(props.adding, !!(ghost !== props.ghost && ghost?.why), tap),
           onPointerMove: hover.point,
+          onPointerDownCapture: otherPointer,
           onPointerLeave: hover.clear,
         }}
       >
