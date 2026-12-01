@@ -85,7 +85,7 @@ describe("the late-Start line on more surfaces (issue 1123)", () => {
         kind,
         window: 2,
         tracker: [+at("2026-12-05", "14:40"), +at("2026-12-05", "14:47")],
-      }) as RangeRead;
+      }) as unknown as RangeRead;
     expect(await lateStartNotes(ORIGIN.id, from("before"), clock, copy)).toEqual([
       {
         text: "Window 2 began at 12:30; its Start data is from 12:47 server time, 17 min later. Kills from before then are not counted.",

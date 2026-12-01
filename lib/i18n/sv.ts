@@ -503,6 +503,8 @@ export const sv = {
     kvkNoReading: "Ingen avläsning vid {time}, när KvK öppnade: bara totalen",
     lateStart:
       "Eventet började {start}. Avläsningen vid Början är från {time}, {minutes} min senare. Kills från före den tiden räknas inte.",
+    lateStartWindow:
+      "Fönster {n} började {start}. Avläsningen vid dess Början är från {time}, {minutes} min senare. Kills från före den tiden räknas inte.",
   },
   split: {
     open: "Inkluderar medlemsbyten: visa fördelningen",

@@ -242,6 +242,8 @@ export const tr = {
     kvkNoReading: "KvK açıldığında ({time}) okuma yok: yalnızca toplam",
     lateStart:
       "Etkinlik {start} başladı; Başlangıç verisi {time} anından, {minutes} dakika sonra. Bundan önceki Kills sayılmaz.",
+    lateStartWindow:
+      "Pencere {n} {start} başladı; Başlangıç verisi {time} anından, {minutes} dakika sonra. Bundan önceki Kills sayılmaz.",
   },
   weekKills: {
     title: "Haftanın Kills’i nereden geldi",

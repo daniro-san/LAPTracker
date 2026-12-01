@@ -559,6 +559,8 @@ export const ja = {
     kvkNoReading: "{time}（KvK 開始時）に読み取りなし：合計のみ",
     lateStart:
       "イベントは{start}に始まりました。開始時のデータは{time}のもので、{minutes}分遅れています。それより前の Kills は数えていません。",
+    lateStartWindow:
+      "区間{n}は{start}に始まりました。その開始時のデータは{time}のもので、{minutes}分遅れています。それより前の Kills は数えていません。",
   },
   weekKills: {
     title: "この週の Kills の内訳",
