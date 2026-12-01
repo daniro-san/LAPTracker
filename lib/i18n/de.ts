@@ -564,6 +564,11 @@ export const de = {
     killsGained: "Gewonnen von Mitgliedern in beiden Messungen",
     killsOther: "Mitglieder mit unbekanntem Gewinn",
   },
+  killsContext: {
+    might: "Might {change}",
+    kvkFrom: "{gain} seit {time}, als das KvK begann",
+    kvkNoReading: "Keine Messung um {time}, als das KvK begann: nur Gesamt",
+  },
   kvk: {
     title: "KvK-Duell",
     versus: "Server {us} vs Server {them} · jeweils die Top {n} Allianzen",

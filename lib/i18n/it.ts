@@ -586,6 +586,11 @@ export const itIT = {
     changeHelp:
       "Le Kills contano ogni uccisione, chiunque sia il bersaglio. Contano solo i Members presenti nell’alleanza a Inizio e a Fine.",
   },
+  killsContext: {
+    might: "Might {change}",
+    kvkFrom: "{gain} dalle {time}, all’apertura del KvK",
+    kvkNoReading: "Nessuna lettura alle {time}, all’apertura del KvK: solo il totale",
+  },
   kvkMud: {
     title: "Fighting in the mud",
     lead: "Ad ogni lettura del KvK di 15 minuti in cui un’alleanza era in the mud, per alleanza: i Members la cui città stava nel quadrato della Città Reale intorno al castello, X e Y {lo}–{hi} (in the mud), e i Members con una posizione fuori che hanno guadagnato Kills entro la lettura successiva (combattimenti fuori). Letture di combattimento: letture con almeno un Member in the mud. Dalle letture delle alleanze del registro, lo stesso per ogni alleanza. Una posizione può essere vecchia o ripetersi, e non indica dove è avvenuta un’uccisione. Non è mai un punteggio.",

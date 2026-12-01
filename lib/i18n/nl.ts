@@ -561,6 +561,11 @@ export const nl = {
     killsGained: "Gewonnen door leden bij beide metingen",
     killsOther: "Leden met onbekende winst",
   },
+  killsContext: {
+    might: "Might {change}",
+    kvkFrom: "{gain} vanaf {time}, toen de KvK begon",
+    kvkNoReading: "Geen meting om {time}, toen de KvK begon: alleen het totaal",
+  },
   kvk: {
     title: "KvK-matchup",
     versus: "Server {us} tegen server {them} · top {n} allianties elk",

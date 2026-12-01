@@ -140,6 +140,34 @@ describe("Biggest changes' Members tabs on D173's kills gained", () => {
     expect(text).not.toContain("Places include only");
   });
 
+  it("show each Kills row's might change from the same Start and End, none when unknown (issue 920)", async () => {
+    // 11 was hit (−5.2M); 21's might is unknown at the Start.
+    const mights: Record<string, Record<number, number | null>> = {
+      start: { 11: 9_000_000, 21: null },
+      end: { 11: 3_800_000 },
+    };
+    const readings = READINGS.map((r) => ({
+      ...r,
+      rows: r.rows.map((x) => ({
+        ...x,
+        members: x.members.map((m) => {
+          const might = mights[r.key]?.[m.uid];
+          return might === undefined ? m : { ...m, might };
+        }),
+      })),
+    }));
+    const { eventId } = await store(readings);
+    const end = await loadAlliance(eventId, 1);
+    const rows = ownMemberScope(end?.movers ?? null, end?.killsCovers, copy).lists.killsGains;
+    expect(rows?.map((m) => [Number(m.key), m.might])).toEqual([
+      [11, -5_200_000],
+      [21, null],
+    ]);
+    const text = end ? drawnKills(end) : "";
+    expect(text).toContain("Might − 5.20M 5,200,000");
+    expect(text.match(/Might/g)).toHaveLength(1);
+  });
+
   it("say who an alliance's places are among when the readings can't be compared", async () => {
     // While the event runs, alliance 3 missed the newest reading: alliance 1's places are only among its
     // members at both readings, so the switcher 21 has none, and the page says so.

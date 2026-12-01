@@ -11,6 +11,8 @@ import type { Dictionary } from "@/lib/copy";
 import { DrilldownLink } from "./DrilldownLink";
 import { EmptyState } from "./EmptyState";
 import { joinedText, leftText } from "./format";
+import type { KillsContext } from "./kills-context";
+import { KillsContextLines } from "./KillsContext";
 import { drillHref } from "./member-views";
 import { Delta, Num, Rank } from "./Num";
 import { SplitMark, type MetricSplit } from "./SplitMark";
@@ -43,6 +45,8 @@ export interface StatMetric {
   at?: string;
   /** A second change shown under the first, e.g. the change since the previous event. */
   vs?: { label: string; delta: number | null; base: number | null; memberMark?: boolean };
+  /** Under a kills gain: its KvK part and how many members gained kills (issue 924). */
+  context?: KillsContext;
 }
 
 export interface StatRow {
@@ -162,6 +166,9 @@ function MetricCell({ shared, ...cell }: CellProps & { shared: boolean }) {
             {m.vs.label}{" "}
             <Delta delta={m.vs.delta} base={m.vs.base} memberMark={m.vs.memberMark === true} />
           </span>
+        )}
+        {m.context && (
+          <KillsContextLines context={m.context} copy={cell.copy} className="basis-full" />
         )}
       </div>
     </div>

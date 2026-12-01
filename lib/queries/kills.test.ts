@@ -32,7 +32,7 @@ import {
   killsTotals,
   playerEventKills,
 } from "./kills";
-import { storeEvent, watched, type StoredRow } from "./kills.test-helpers";
+import { asStored, storeEvent, watched, type StoredRow } from "./kills.test-helpers";
 
 let db: Db;
 beforeAll(async () => {
@@ -106,7 +106,7 @@ describe("the reader and the pure module", () => {
           completeOf(readings, expected),
         );
         for (const [i, { from, to }] of pairs.entries()) {
-          const pure = between(readings, expected, from, to);
+          const pure = between(asStored(readings), expected, from, to);
           const result = found(await eventKills(db, eventId, from, to));
           expect(result).toEqual({ ...pure, alliances: result.alliances });
           // A label comes from the event's newest row there; the pure input gives each alliance the same one.
@@ -133,7 +133,7 @@ describe("the reader and the pure module", () => {
             const shown = keys.slice(keys.indexOf(from), keys.indexOf(to) + 1);
             const player = found(await playerEventKills(db, eventId, uid, { from, to }));
             expect(player.steps).toEqual(playerSteps({ uid, expected, readings, shown }));
-            const pure = between(readings, expected, from, to);
+            const pure = between(asStored(readings), expected, from, to);
             expect(player.member).toEqual(pure.members.find((m) => m.uid === uid) ?? null);
           }
       }
@@ -162,7 +162,7 @@ describe("the reader and the pure module", () => {
     const totals = found(await killsTotals(db, eventId, pairs));
     for (const [i, { from, to }] of pairs.entries()) {
       const result = found(await eventKills(db, eventId, from, to));
-      expect(result).toEqual(between(readings, [RED], from, to));
+      expect(result).toEqual(between(asStored(readings), [RED], from, to));
       expect(totals[i]?.alliances[0]?.gain).toBe(result.server.gain);
     }
     const toNine = found(await eventKills(db, eventId, "start", slot(1)));
@@ -308,7 +308,7 @@ describe("cost, cache and privacy", () => {
     const spent = seen.selects;
     expect(await ask("start", "end")).toEqual(cold);
     expect(seen.selects).toBe(spent);
-    expect(cold).toEqual(between(readings, BOTH, "start", "end"));
+    expect(cold).toEqual(between(asStored(readings), BOTH, "start", "end"));
     // Bad keys ask nothing more and leave no entry.
     for (const [from, to] of [
       ["end", "start"],

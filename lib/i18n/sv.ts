@@ -492,6 +492,11 @@ export const sv = {
     members: "Inkluderar medlemsbyten",
     membersTap: "Inkluderar medlemsbyten: tryck på * för fördelningen",
   },
+  killsContext: {
+    might: "Might {change}",
+    kvkFrom: "{gain} från {time}, när KvK öppnade",
+    kvkNoReading: "Ingen avläsning vid {time}, när KvK öppnade: bara totalen",
+  },
   split: {
     open: "Inkluderar medlemsbyten: visa fördelningen",
     total: "Totalt",

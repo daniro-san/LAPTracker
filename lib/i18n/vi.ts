@@ -557,6 +557,11 @@ export const vi = {
     killsGained: "Thành viên có ở cả hai lần đọc đạt được",
     killsOther: "Thành viên chưa rõ mức tăng",
   },
+  killsContext: {
+    might: "Lực Chiến {change}",
+    kvkFrom: "{gain} từ {time}, khi KvK mở",
+    kvkNoReading: "Không có lần đọc lúc {time}, khi KvK mở: chỉ có tổng",
+  },
   kvk: {
     title: "Đối đầu KvK",
     versus: "Máy chủ {us} vs máy chủ {them} · top {n} liên minh mỗi bên",

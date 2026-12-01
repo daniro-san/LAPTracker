@@ -24,6 +24,7 @@ function rowOf(
     place: place?.[0] ?? 0,
     places: place,
     ...(m.status === "switched" && { switched: true as const }),
+    ...(m.might !== undefined && { might: m.might }),
   };
 }
 

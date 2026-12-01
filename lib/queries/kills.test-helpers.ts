@@ -26,6 +26,21 @@ export interface StoredRow extends KillsRow {
 const phaseOf = (key: string) =>
   key.endsWith("start") ? "before" : key.endsWith("end") ? "after" : "sample";
 
+/** A member's might when the reading gives none (`undefined`; a null stays unknown): other pages need one. */
+const STORED_MIGHT = 1;
+const storedMight = (might: number | null | undefined) =>
+  might === undefined ? STORED_MIGHT : might;
+
+/** The readings as stored: each member's might as `storeEvent` keeps it, to compare with the pure module. */
+export const asStored = (readings: readonly KillsReading[]): KillsReading[] =>
+  readings.map((r) => ({
+    ...r,
+    rows: r.rows.map((row) => ({
+      ...row,
+      members: row.members.map((m) => ({ ...m, might: storedMight(m.might) })),
+    })),
+  }));
+
 /** A bigint array as SQL: Drizzle would store a null element as 0. */
 const bigints = (values: (number | null)[]): SQL<number[]> =>
   sql`${`{${values.map((v) => v ?? "NULL").join(",")}}`}::bigint[]`;
@@ -49,7 +64,7 @@ export async function storeRow(db: Db, snapshotId: number, sample: boolean, r: S
         memberUids: bigints(r.members.map((m) => m.uid)) as unknown as number[],
         memberNames: r.members.map((m) => m.name),
         memberKills: bigints(r.members.map((m) => m.kills)) as unknown as number[],
-        memberPower: r.members.map(() => 1),
+        memberPower: bigints(r.members.map((m) => storedMight(m.might))) as unknown as number[],
         memberX: r.members.map(() => 77_777),
         memberY: r.members.map(() => 88_888),
       }),
@@ -58,12 +73,12 @@ export async function storeRow(db: Db, snapshotId: number, sample: boolean, r: S
   const allianceSnapshotId = (stored as { id: number }).id;
   if (!sample && r.members.length > 0)
     await db.insert(memberSnapshots).values(
-      r.members.map(({ uid, name, kills }) => ({
+      r.members.map(({ uid, name, kills, might }) => ({
         allianceSnapshotId,
         uid,
         name,
         kills,
-        power: 1,
+        power: storedMight(might),
         avatarUrl: "https://photos.test/secret",
       })),
     );

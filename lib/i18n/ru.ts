@@ -554,6 +554,11 @@ export const ru = {
     killsGained: "Набрали участники в обоих чтениях",
     killsOther: "Участники с неизвестным приростом",
   },
+  killsContext: {
+    might: "Мощь {change}",
+    kvkFrom: "{gain} с {time}, когда открылся KvK",
+    kvkNoReading: "Нет чтения на {time}, когда открылся KvK: только общее",
+  },
   kvk: {
     title: "Противостояние KvK",
     versus: "Сервер {us} против сервера {them} · топ-{n} альянсов с каждой стороны",
