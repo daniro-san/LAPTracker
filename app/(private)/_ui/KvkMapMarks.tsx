@@ -289,6 +289,10 @@ function Grounds({ view, marks }: Pick<Ctx, "view" | "marks">) {
   );
 }
 
+/** A "+" of 7 px round a point, as path data. */
+const plusAt = ({ cx, cy }: { cx: number; cy: number }) =>
+  ["M", cx - 3.5, cy, "h7M", cx, cy - 3.5, "v7"].join(" ");
+
 /** A callout from a ring to its place: a hairline and a "+" of 7 px. */
 function Callout({
   from,
@@ -300,7 +304,7 @@ function Callout({
   return (
     <g data-leader="" className="stroke-ink" strokeWidth={1}>
       <line x1={from.cx} y1={from.cy} x2={to.cx} y2={to.cy} />
-      <path d={`M${to.cx - 3.5} ${to.cy}h7M${to.cx} ${to.cy - 3.5}v7`} strokeWidth={1.5} />
+      <path d={plusAt(to)} strokeWidth={1.5} />
     </g>
   );
 }
