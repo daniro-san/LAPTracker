@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { WORKSPACE_DICTIONARIES } from "@/lib/private/dictionary";
 
+import { ABBEY_ART } from "./kvk-map-engraving";
 import { clusterAt } from "./kvk-map-true-scale.test-helpers";
 import { planMarks, planTags } from "./map-plan-marks";
 import { drawPlan, type PngPlan } from "./map-plan-png";
@@ -120,13 +121,26 @@ describe("the plan's PNG with other alliances (issue 1093)", () => {
       {
         fillText: (text: string) => void texts.push(text),
         moveTo: () => void texts.push("◇"),
-        measureText: () => ({ width: 60 }),
+        measureText: (text: string) => ({ width: 6 * text.length }),
+        // A Path2D's fill: which engraving's path it paints.
+        fill: (p: { d: string }) => void texts.push(`path:${p.d.slice(0, 12)}`),
       },
       { get: (o, k) => (k in o ? o[k as keyof typeof o] : () => undefined), set: () => true },
     );
-    const el = { getContext: () => ctx, style: {}, remove: () => undefined };
+    const el = {
+      getContext: () => ctx,
+      style: {},
+      remove: () => undefined,
+      append: () => undefined,
+    };
     vi.stubGlobal("document", { createElement: () => el, body: { append: () => undefined } });
     vi.stubGlobal("getComputedStyle", () => ({ color: "rgb(0, 0, 0)", fontFamily: "serif" }));
+    vi.stubGlobal(
+      "Path2D",
+      class {
+        constructor(readonly d: string) {}
+      },
+    );
     drawPlan(plan);
     return texts;
   }
@@ -137,6 +151,7 @@ describe("the plan's PNG with other alliances (issue 1093)", () => {
       spots: [free(470, 470)],
       castle: CASTLE,
       lineOf: () => "X 470, Y 470 · Free",
+      nameOf: () => undefined,
     };
     const clusters = [clusterAt("NSE", 88, 505, 470), clusterAt("TRI", 91, 900, 100)];
     const line = "Other alliances, centres as of Nov 30, 12:00 ST: NSE · 88, TRI · 91";
@@ -148,5 +163,26 @@ describe("the plan's PNG with other alliances (issue 1093)", () => {
       "1",
       "1. X 470, Y 470 · Free",
     ]);
+  });
+
+  it("draws a kept spot as the map's engraved building with its number and name (issue 1118)", () => {
+    const spots = [
+      { x: 470, y: 470, uid: 7, n: 3 },
+      { x: 476, y: 470, uid: null, n: 5 },
+    ];
+    const drawn = textsOf({
+      title: "War · KvK",
+      spots,
+      castle: CASTLE,
+      lineOf: () => "",
+      nameOf: (s) => (s.uid === 7 ? "Ashgrove" : undefined),
+      others: null,
+    });
+    const layer = (d: string) => `path:${d.slice(0, 12)}`;
+    // In the light theme: the building's paper, roof, shade and ink lines; never its dark lines.
+    const art = [ABBEY_ART.back, ABBEY_ART.roof, ABBEY_ART.shade, ABBEY_ART.ink].map(layer);
+    expect(drawn.filter((t) => t.startsWith("path:"))).toEqual(art);
+    expect(drawn.slice(1, 7)).toEqual([...art, "3", "Ashgrove"]);
+    expect(drawn).toContain("5");
   });
 });

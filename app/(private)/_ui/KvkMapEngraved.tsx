@@ -30,6 +30,33 @@ const POINT_OFF = "M5 9.2L21 0H5Z";
 const DIAL_TICKS = "M0-11V-9M0 11V9M-11 0H-9M11 0H9";
 const LINE = "fill-(--map-line)";
 
+/** An engraving's layers, bottom first: the path in the engraving, its fill as the map's class and as the
+ * colour token it reads, and the theme its lines show in (`ink` in light, `scratch` in dark). One recipe for
+ * the map's SVG (`Layers`) and the planner's PNG (map-plan-png.ts, issue 1118). */
+export const layersOf = (tiny: boolean) =>
+  [
+    { key: "back", className: SHEET, token: "--map-sheet", theme: null },
+    { key: "roof", className: "fill-(--map-roof)", token: "--map-roof", theme: null },
+    { key: "shade", className: "fill-(--map-shade)", token: "--map-shade", theme: null },
+    {
+      key: "ink",
+      className: `e-ink ${tiny ? "fill-ink" : LINE}`,
+      token: tiny ? "--color-ink" : "--map-line",
+      theme: "light",
+    },
+    {
+      key: "scratch",
+      className: `e-scratch ${tiny ? "fill-ink" : LINE}`,
+      token: tiny ? "--color-ink" : "--map-line",
+      theme: "dark",
+    },
+  ] as const satisfies readonly {
+    key: Exclude<keyof Engraving, "box">;
+    className: string;
+    token: string;
+    theme: "light" | "dark" | null;
+  }[];
+
 /** The layers of an engraving, in its own 1000 × 1000 picture. `halo` lays its paper wider first, so it
  * stays clear over whatever is under it. */
 export function Layers({
@@ -51,28 +78,25 @@ export function Layers({
           strokeLinejoin="round"
         />
       )}
-      <path d={art.back} className={SHEET} fillRule="evenodd" />
-      <path d={art.roof} className="fill-(--map-roof)" fillRule="evenodd" />
-      <path d={art.shade} className="fill-(--map-shade)" fillRule="evenodd" />
-      <path d={art.ink} className={`e-ink ${tiny ? "fill-ink" : LINE}`} fillRule="evenodd" />
-      <path
-        d={art.scratch}
-        className={`e-scratch ${tiny ? "fill-ink" : LINE}`}
-        fillRule="evenodd"
-      />
+      {layersOf(tiny).map((l) => (
+        <path key={l.key} d={art[l.key]} className={l.className} fillRule="evenodd" />
+      ))}
     </>
   );
 }
 
 const [L, T, R, B] = ABBEY_ART.box;
 const HOUSE_K = ENGRAVED.house / (B - T);
+/** A member's building in the square plot's units: its picture's offset and scale round its point. */
+export const BUILDING = {
+  x: -((L + R) / 2) * HOUSE_K,
+  y: ENGRAVED.foot - B * HOUSE_K,
+  k: HOUSE_K,
+} as const;
 
 /** A member's building, standing ENGRAVED.foot above its point, so its kills plate fits under it. */
 export const Building = () => (
-  <g
-    data-glyph="house"
-    transform={`translate(${-((L + R) / 2) * HOUSE_K} ${ENGRAVED.foot - B * HOUSE_K}) scale(${HOUSE_K})`}
-  >
+  <g data-glyph="house" transform={`translate(${BUILDING.x} ${BUILDING.y}) scale(${BUILDING.k})`}>
     <Layers art={ABBEY_ART} halo />
   </g>
 );

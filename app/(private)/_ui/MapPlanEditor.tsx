@@ -307,6 +307,7 @@ function ExportPng(props: {
   refused: number;
   others: Others;
   lineOf: (s: Spot) => string;
+  nameOf: (s: Spot) => string | undefined;
   words: PlanWords;
 }) {
   const { plan, state, refused, others, words: w } = props;
@@ -319,6 +320,7 @@ function ExportPng(props: {
       spots: state.spots,
       castle: plan.castle,
       lineOf: props.lineOf,
+      nameOf: props.nameOf,
       others: shown,
     };
     exportPng(png, `map-plan-${plan.id}`);
@@ -406,6 +408,7 @@ export function MapPlanEditor(props: {
       <SaveRow state={state} refused={refused} words={w} locale={w.map.frame.locale} save={save} />
       <ExportPng
         {...{ plan, state, refused, lineOf }}
+        nameOf={(s) => (s.uid === null ? undefined : names.get(s.uid))}
         others={showOthers ? props.others : null}
         words={w}
       />
