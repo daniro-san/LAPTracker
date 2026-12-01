@@ -28,6 +28,7 @@ The switch-on release conditions of docs/handoff/feat-929-kills-calculation.md Â
 - **One-off code stays.** PR C's handoff and the code (lib/kills-check.ts `REMOVE (PR G)`, lib/kills-check-sql.ts) say PR G removes the check after the first live event, and the report's `figure` rows are how released pages are checked against the SQL (D173 point 8: "Released pages are checked too"). So this PR only turns the check off.
 - **No percent on the ledger's kills gain.** `withKillsGain` sets `base: null`, as D2 decided for Biggest changes: the gain counts members, the old base was the stored total. It also drops the stored total's fall mark and its Details note, which the split replaces.
 - **The split shows only when Total kills' change differs from the gain** (joiners, leavers or unknown gains moved it). Its lines: gained by members in both readings, joiners, leavers, members whose gain is unknown, then "Change in Total kills" as their sum. The total is computed from the same rows as the gain (`KillsSplit`), so the lines always add up.
+- **"At the last reading" after the End now ends its gains at the last sample** (`loadProgress`, app/_ui/event-page.ts). Before this, with the switch on, a finished event's standings showed the End's gains beside the last sample's figures (the full e2e run showed +990K beside a 12:00 reading). It reads `loadRangeGains(start, slotKey(latestAt))`; a two-window event's After key doesn't match, so its standings stay unknown.
 - **The raid opponent follows D173 too**, because it shares `memberChange` with the matchup and PR C's condition 4 names its lists.
 - **Translations written directly, not by 17 translator agents**, to stay within the agent budget: three short strings per language, using each file's existing words for Kills and the split. A native read is still welcome.
 - **The listGain proof is a tsx script, not SQL only:** it has to run the TypeScript `listGain`. It reads `DATABASE_URL`, uses one read-only repeatable-read transaction and prints counts.
@@ -37,6 +38,7 @@ The switch-on release conditions of docs/handoff/feat-929-kills-calculation.md Â
 - Tests that assumed the switch was off. The new values are D173's intended ones; how each was fixed:
   - **Pinned to the off state** (they test the old rule, which stays behind the switch; their fixtures have no event list or newer tracker times, so with it on every gain is unknown, or they cover the sum across two windows that D173 point 6 removes): app/_ui/killed-windows, window-gap, window-notes, window-pages, window-rules, window-views; lib/queries/alliances, carried, compare, end-run, so-far; lib/run-notify-turnout, lib/windows, lib/kvk (`*.test.ts`). The switched-on figures for these surfaces are in app/_ui/event-gains*.test.ts.
   - **Updated to the new behaviour:** lib/raid-opponent.test.ts (a fall is now unknown, not 0); lib/queries/kvk.test.ts (its event gets an alliance list, so our side has gains).
+  - **e2e (e2e/public.spec.ts, e2e/fixtures/seed.ts `stayersGain`):** the ledger's kills change is the stayers' gain with no percent; a live alliance that missed the newest reading shows "â€”"; the pulse and fight clock splits count only the two sides, because the fillers' seeded rows have no member list; the ledger split test also opens the kills `*`.
   - **Mocks:** `KILLS_GAINS_PAUSED` added to every `kills-switch` mock, and `killsGainsPaused`/`pausedBy` to two `flags` mocks.
 
 ## Verified
@@ -44,14 +46,19 @@ The switch-on release conditions of docs/handoff/feat-929-kills-calculation.md Â
 - Full unit run with the switch flipped and nothing else: 49 failures in 13 files, all of the kinds above.
 - New tests: the split adds up to the stored totals' change with no percent, and the pause leaves every kills change unknown while might stays (app/_ui/event-gains.test.ts); `pausedBy` on the flag and on a failed read (lib/flags.test.ts); the matchup takes the ledger's gains, a fall is unknown, the opponent's total is hidden when its End times are 8 minutes apart, and nothing shows while paused; `listProof` agrees with its SQL on a rise, a fall, a null and a repeated uid, and is not proven with no pair (lib/queries/kvk.test.ts).
 - Deliberate breaks, one per new rule, each file restored and its hash checked: 10 of 10 caught by an assertion (pause in the loader, the split, the percent, the opponent's time rule, our side from the ledger, the matchup pause, the proof's SQL, `pausedBy`, the raid's fall).
-- `pnpm vitest related`, `pnpm check` and e2e: in the report to the orchestrator.
+- A test that a finished event's standings take the last sample's gains failed before the fix (it showed the End's +100), and passes after.
+- `pnpm vitest related --run`: in chunks of 16 files (a single call with all 81 files said "No affected test files", which I couldn't explain): 500 files, 4,379 tests passed and 46 skipped; then 153 passed for the second commit.
+- `pnpm check` through `heavy.sh` on the final commit: passed. 532 test files passed and 5 skipped, 3,662 tests passed and 27 skipped, i18n up to date.
+- Full e2e (`pnpm test:e2e`, phone and wide, production build, own Postgres 18 with password auth) through `heavy.sh`: first run 10 failed (5 tests on both widths, all D173's intended figures on the seed), then after the updates 154 passed, 11 skipped, 0 failed.
 
 ## Open issues
 
 - **Not run:** `scripts/kills-list-proof.ts` on production (agents can't), and the 5th End's check.
 - The pause on the desk raid view and debrief has no test of its own; it uses the same `memberChange` and `eventMatchup` argument the tested paths use.
 - lib/private/caravan-suggest.ts says kills gained join its blend once the switch is on. Not done: it's a feature, not a release condition.
-- Not checked by eye: the split panel at 360 px.
+- Not checked by eye: the split panel at 360 px (the e2e opens it at 360 px and 1280 px).
+- The pulse split's "No update at both times for: â€¦" names alliances that were read but have no member list, so no gain is known. The words are wrong for that case.
+- "At the last reading" still shows a percent beside the kills gain (`metric` in app/_ui/LiveProgress.tsx uses the Start total as the base). The ledger no longer does.
 
 ## Next
 
