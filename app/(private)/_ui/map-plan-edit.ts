@@ -125,6 +125,21 @@ export function dragTo(
   return { ...at, why: canPlace(at, spots, i) };
 }
 
+/** Within this many pixels of the plot's edge, a dragged piece pans the map along (issue 1118). */
+const EDGE_PX = 40;
+/** The pan at the edge itself, in pixels a frame; it grows from nothing at EDGE_PX in. */
+const PAN_PX = 12;
+
+/** How far to pan the map this frame, in pixels, for a piece dragged with the pointer at (px, py) on a plot
+ * of `size`: towards the edge it is near, faster the nearer; nothing away from the edges. */
+export function edgePan(px: number, py: number, { w, h }: Size) {
+  const along = (n: number, max: number) => {
+    const into = n < EDGE_PX ? n - EDGE_PX : n > max - EDGE_PX ? n - (max - EDGE_PX) : 0;
+    return (Math.max(-EDGE_PX, Math.min(EDGE_PX, into)) / EDGE_PX) * PAN_PX;
+  };
+  return { dx: along(px, w), dy: along(py, h) };
+}
+
 /** The roster's members kept in no spot yet, in the roster's order: "Add member" lists them. */
 export const absentMembers = <M extends { uid: number }>(members: M[], spots: Spot[]) => {
   const on = new Set(spots.map((s) => s.uid));

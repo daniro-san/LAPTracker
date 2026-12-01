@@ -9,8 +9,9 @@ import { describe, expect, it } from "vitest";
 import {
   absentMembers,
   dragTo,
-  hitAt,
+  edgePan,
   gapsOf,
+  hitAt,
   planStep,
   tileAt,
   type PlanState,
@@ -145,6 +146,14 @@ describe("map plan editing (issue 1029)", () => {
     expect(bad).toEqual({ x: 308, y: 300, why: "spot" });
     const left = planStep(state, { type: "move", i: 0, x: bad.x, y: bad.y });
     expect([left.spots, left.notice, left.ghost?.why]).toEqual([state.spots, "spot", "spot"]);
+  });
+
+  it("pans the map along while a dragged piece is held near the plot's edge (issue 1118)", () => {
+    expect(edgePan(200, 200, SIZE)).toEqual({ dx: 0, dy: 0 });
+    // At the right edge, full speed rightwards; 20 px from the top, half speed upwards.
+    expect(edgePan(400, 200, SIZE)).toEqual({ dx: 12, dy: 0 });
+    expect(edgePan(100, 20, SIZE)).toEqual({ dx: 0, dy: -6 });
+    expect(edgePan(0, 400, SIZE)).toEqual({ dx: -12, dy: 12 });
   });
 
   it("Add member lists only members on no spot, and places one near the view's centre", () => {
