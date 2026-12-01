@@ -42,7 +42,7 @@ export async function GET(
       request.headers.get("accept-language"),
     );
     const png = await renderDebriefCard(
-      debriefCard(debrief, { t: WORKSPACE_DICTIONARIES[language], language }),
+      debriefCard(debrief, { t: WORKSPACE_DICTIONARIES[language], language }, ctx.env.SERVER_TZ),
     );
     const card = new Response(png, {
       headers: {

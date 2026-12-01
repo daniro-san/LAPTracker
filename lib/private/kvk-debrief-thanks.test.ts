@@ -81,6 +81,7 @@ describe("thanksOf", () => {
         day: "2026-11-21",
       },
       { t: WORKSPACE_DICTIONARIES.en, language: "en" },
+      "UTC",
     );
     expect(card.sections[0]?.rows.map((r) => r.label)).toEqual([
       "Invented 1",
