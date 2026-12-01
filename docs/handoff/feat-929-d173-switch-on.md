@@ -52,10 +52,11 @@ The switch-on release conditions of docs/handoff/feat-929-kills-calculation.md Â
 - `pnpm check` through `heavy.sh` on the final commit: passed. 532 test files passed and 5 skipped, 3,662 tests passed and 27 skipped, i18n up to date.
 - Full e2e (`pnpm test:e2e`, phone and wide, production build, own Postgres 18 with password auth) through `heavy.sh`: first run 10 failed (5 tests on both widths, all D173's intended figures on the seed), then after the updates 154 passed, 11 skipped, 0 failed.
 - After the rebase onto `dev` (`1dbc24ea`) and the proof's JSON mode: `pnpm check` passed (534 test files passed and 5 skipped, 3,675 tests passed and 27 skipped), and the full e2e passed (154 passed, 11 skipped, 0 failed), both through `heavy.sh` with exit 0. `--json` on a hand-made file with one wrong row reported 1 mismatch; turning the SQL's `count(u.kills)` into `count(*)` fails `lib/queries/kvk.test.ts`.
+- **Production proofs (run by the orchestrator, 2026-12-01):** the `kills.check` v2 rows: 5 of 5 public Ends passed with 0 mismatches, 28,858 members and 299,917 steps in all (the 28 Nov KvK: 10,733 members, 9.7 s). `kills-proof.sql`'s conditions: `ends` 5 = `proven` 5, `no_end` 0, `events_on` 0, `off_list` 0, `stopped` 0 (of 24 never-sent members), `overlap_only` 0. `listGain` proof: 0 pairs, because production has no opponent reads with member lists (#930). All recorded in the D173 amendment.
 
 ## Open issues
 
-- **Not run:** `scripts/kills-list-proof.ts` on production (agents can't), and the 5th End's check.
+- **`listGain` has no production proof yet:** 0 pairs to compare (#930). Run `scripts/kills-list-proof.ts` again once KvK or raid opponent reads store member lists.
 - The pause on the desk raid view and debrief has no test of its own; it uses the same `memberChange` and `eventMatchup` argument the tested paths use.
 - lib/private/caravan-suggest.ts says kills gained join its blend once the switch is on. Not done: it's a feature, not a release condition.
 - Not checked by eye: the split panel at 360 px (the e2e opens it at 360 px and 1280 px).
@@ -64,8 +65,7 @@ The switch-on release conditions of docs/handoff/feat-929-kills-calculation.md Â
 
 ## Next
 
-- Before merging: confirm the 28 Nov End's `kills.check` row, run `scripts/kills-proof.sql` and `tsx scripts/kills-list-proof.ts`, fill their counts into the D173 amendment, and check no `overlap_only` count needs the reviewers.
-- Create `kills-gained-paused` in PostHog project 741657, **off**.
+- The `listGain` proof once opponent reads have member lists (#930).
 - After the first live event: PR G removes the check, then a follow-up removes the switch and the old paths it keeps.
 - Caravan suggestions on kills gained (above).
 
