@@ -1,7 +1,8 @@
 "use client";
 
-// The map plans page's two writes (issue 1029, D176): "New plan" (a name and a type, one request id per open
-// form, so a double tap makes one plan, D100), which opens the new plan; and after a delete, "Plan deleted."
+// The map plans page's two writes (issue 1029, D176): "New plan" (a name, a type and how it starts: empty, or
+// from members' current places, issue 1092; one request id per open form, so a double tap makes one plan,
+// D100), which opens the new plan; and after a delete, "Plan deleted."
 // with Undo (D123), which opens the plan again.
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -9,7 +10,7 @@ import { useState } from "react";
 import { buttonClass } from "@/lib/brand/components/Button";
 import { chip } from "@/lib/brand/components/controls";
 import type { MapPlanWords } from "@/lib/private/dictionary.map-plan";
-import { MAP_PLAN_KINDS, PLAN_NAME_MAX } from "@/lib/private/map-plan-rules";
+import { MAP_PLAN_KINDS, MAP_PLAN_STARTS, PLAN_NAME_MAX } from "@/lib/private/map-plan-rules";
 
 import { Labeled, TextInput } from "./CalendarFields";
 import { UndoLine } from "./DeleteRecord";
@@ -17,15 +18,43 @@ import { postPlan } from "./map-plan-client";
 import { newRequestId } from "./request-id";
 import { RefusalLine, SIGNED_OUT } from "./SignedOut";
 
+/** One choice of the form as pressed chips: the plan's type, or how it starts. */
+function Choice<K extends string>(props: {
+  legend: string;
+  options: readonly (readonly [K, string])[];
+  value: K;
+  onChange: (k: K) => void;
+}) {
+  return (
+    <fieldset className="mt-4">
+      <legend className="text-body-sm font-semibold">{props.legend}</legend>
+      <div className="mt-1 flex flex-wrap gap-2">
+        {props.options.map(([k, label]) => (
+          <button
+            key={k}
+            type="button"
+            aria-pressed={props.value === k}
+            className={chip(props.value === k)}
+            onClick={() => props.onChange(k)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
 export function MapPlanNew({ slug, words: w }: { slug: string; words: MapPlanWords }) {
   const router = useRouter();
   const [requestId] = useState(newRequestId);
   const [name, setName] = useState("");
   const [kind, setKind] = useState<(typeof MAP_PLAN_KINDS)[number]>("day");
+  const [from, setFrom] = useState<(typeof MAP_PLAN_STARTS)[number]>("empty");
   const [state, setState] = useState<"idle" | "busy" | "failed" | typeof SIGNED_OUT>("idle");
   const create = async () => {
     setState("busy");
-    const answer = await postPlan(slug, { action: "create", requestId, kind, name: name.trim() });
+    const answer = await postPlan(slug, { action: "create", requestId, kind, name: name.trim(), from });
     if (answer.code === "ok" && "id" in answer) router.push(`/w/${slug}/plans/${answer.id}`);
     else setState(answer.code === SIGNED_OUT ? SIGNED_OUT : "failed");
   };
@@ -42,22 +71,19 @@ export function MapPlanNew({ slug, words: w }: { slug: string; words: MapPlanWor
           onChange={(e) => setName(e.target.value)}
         />
       </Labeled>
-      <fieldset className="mt-4">
-        <legend className="text-body-sm font-semibold">{w["mapPlan.kind"]}</legend>
-        <div className="mt-1 flex flex-wrap gap-2">
-          {MAP_PLAN_KINDS.map((k) => (
-            <button
-              key={k}
-              type="button"
-              aria-pressed={kind === k}
-              className={chip(kind === k)}
-              onClick={() => setKind(k)}
-            >
-              {w[`mapPlan.kind.${k}`]}
-            </button>
-          ))}
-        </div>
-      </fieldset>
+      <Choice
+        legend={w["mapPlan.kind"]}
+        options={MAP_PLAN_KINDS.map((k) => [k, w[`mapPlan.kind.${k}`]] as const)}
+        value={kind}
+        onChange={setKind}
+      />
+      <Choice
+        legend={w["mapPlan.start"]}
+        options={MAP_PLAN_STARTS.map((k) => [k, w[`mapPlan.start.${k}`]] as const)}
+        value={from}
+        onChange={setFrom}
+      />
+      {from === "places" && <p className="mt-2 text-body-sm">{w["mapPlan.start.placesHint"]}</p>}
       <button
         type="button"
         className={buttonClass("primary", "mt-4")}

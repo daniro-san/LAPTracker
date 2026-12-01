@@ -743,6 +743,13 @@
       "when": 1796072762676,
       "tag": "0105_kvk_plan_teams",
       "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "7",
+      "when": 1796095863339,
+      "tag": "0106_map_plan_start",
+      "breakpoints": true
     }
   ]
 }

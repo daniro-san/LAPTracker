@@ -2,8 +2,12 @@
 // is in D176). Drawn in the officer's browser at their tap, to post in the game; nothing is sent anywhere. The
 // picture holds the plan's name and type, the castle with its turrets, each spot at true scale with its number,
 // and under the map the numbered list: the coordinate and who the spot is kept for. Never a member's current
-// place. The frame is the spots and the castle, with a margin; the colours are the page's theme.
+// place. With "Other alliances" on (issue 1093), each alliance's centre inside the frame is a small diamond
+// with its "TAG · n" where that tag covers no spot and not the castle, and one line under the list names them
+// all with their time: tags and counts only, never one of their members (D163). The frame is the spots and the
+// castle, with a margin; the colours are the page's theme.
 import { CASTLE_HALF, HALF, TURRETS } from "./kvk-map-true-scale";
+import type { SceneData } from "./kvk-map-view";
 import { readingOrder, type Spot } from "./map-plan-edit";
 
 /** The picture's width, and its map's greatest height, in pixels. */
@@ -25,6 +29,39 @@ export interface PngPlan {
   castle: { x: number; y: number };
   /** Each spot's line under the map: "X 120, Y 340 · Name" or "… · Free". */
   lineOf: (spot: Spot) => string;
+  /** The other alliances while they are shown: their centres with "TAG · n", and the line naming them all. */
+  others: { clusters: SceneData["clusters"]; line: string } | null;
+}
+
+type Rect = readonly [number, number, number, number];
+const meets = (a: Rect, b: Rect) =>
+  a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
+
+/** Draws each centre inside the map as a diamond, and its tag to its right where it covers no spot. */
+function drawOthers(
+  ctx: CanvasRenderingContext2D,
+  others: SceneData["clusters"],
+  at: (x: number, y: number) => { px: number; py: number },
+  keepOff: Rect[],
+  map: Rect,
+) {
+  ctx.textAlign = "left";
+  for (const c of others) {
+    const { px, py } = at(c.x, c.y);
+    if (!meets([px, py, 0.1, 0.1], map)) continue;
+    ctx.beginPath();
+    ctx.moveTo(px, py - 7);
+    ctx.lineTo(px + 7, py);
+    ctx.lineTo(px, py + 7);
+    ctx.lineTo(px - 7, py);
+    ctx.closePath();
+    ctx.setLineDash([2, 2]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillRect(px - 1.5, py - 1.5, 3, 3);
+    const box = [px + 10, py - 11, ctx.measureText(c.label).width, 22] as const;
+    if (meets(box, map) && !keepOff.some((r) => meets(box, r))) ctx.fillText(c.label, box[0], py);
+  }
 }
 
 /** The tiles the picture frames (the spots and the castle with its turrets, plus the margin), the size of a
@@ -74,7 +111,8 @@ export function drawPlan(plan: PngPlan): HTMLCanvasElement {
   const f = frameOf(plan.spots, plan.castle);
   const order = readingOrder(plan.spots);
   const perColumn = Math.ceil(order.length / Math.floor(WIDTH / COLUMN)) || 0;
-  const listHeight = perColumn * LINE + (perColumn ? 2 * GAP : 0);
+  const othersHeight = plan.others ? LINE + GAP : 0;
+  const listHeight = perColumn * LINE + (perColumn ? 2 * GAP : 0) + othersHeight;
   const canvas = document.createElement("canvas");
   canvas.width = WIDTH;
   canvas.height = HEAD + f.height + listHeight;
@@ -103,6 +141,17 @@ export function drawPlan(plan: PngPlan): HTMLCanvasElement {
     ctx.fillRect(...square(plan.castle.x + t.dx, plan.castle.y + t.dy, HALF));
   ctx.globalAlpha = 1;
   ctx.strokeRect(...square(plan.castle.x, plan.castle.y, CASTLE_HALF));
+  // The other alliances, under the spots so none is hidden.
+  if (plan.others) {
+    ctx.strokeStyle = look.ink;
+    ctx.fillStyle = look.ink;
+    ctx.font = `600 16px ${look.font}`;
+    const keepOff = [
+      ...plan.spots.map((s) => square(s.x, s.y, HALF)),
+      square(plan.castle.x, plan.castle.y, CASTLE_HALF),
+    ];
+    drawOthers(ctx, plan.others.clusters, at, keepOff, [0, HEAD, WIDTH, f.height]);
+  }
   // The spots, numbered; a kept spot is filled.
   ctx.textAlign = "center";
   const side = 2 * HALF * f.tile;
@@ -133,6 +182,8 @@ export function drawPlan(plan: PngPlan): HTMLCanvasElement {
       COLUMN - GAP,
     );
   });
+  if (plan.others)
+    ctx.fillText(plan.others.line, GAP, canvas.height - GAP - LINE / 2, WIDTH - 2 * GAP);
   return canvas;
 }
 

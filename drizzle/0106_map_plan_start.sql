@@ -1,0 +1,1 @@
+ALTER TABLE "map_plans" ADD COLUMN "start" jsonb;

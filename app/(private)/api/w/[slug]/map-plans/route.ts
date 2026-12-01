@@ -1,7 +1,8 @@
 // POST /api/w/[slug]/map-plans — the desk's map plans (issue 1029, D176). Officers only (401 signed_out, D99;
 // a member's session too, D105); then the `map-planner` flag (off: 404) and the Insights switch (D126); same
 // origin and JSON (D71). Another workspace's plan is 404, as one that does not exist.
-//   {action: "create", requestId, kind, name}: an empty plan; answers its id, the same for a retry (D100).
+//   {action: "create", requestId, kind, name, from}: a plan, empty or (from "places", issue 1092) with a spot
+//     kept for each member at their newest last known place; answers its id, the same for a retry (D100).
 //   {action: "save", id, rev, name, items}: the name and the spots over version `rev`; 409 stale when another
 //     officer saved first, 400 invalid when a spot is kept for someone not on the newest roster.
 //   {action: "delete" | "undo", id, requestId}: the soft delete (D123), or the officer's own Undo of it.

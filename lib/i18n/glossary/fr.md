@@ -130,4 +130,5 @@ The Officers' Desk and the members' board (`lib/private/dictionary*.ts`, the tra
 | Alliance link    | Lien de l’alliance      | `alink.head`, `howto.link` — the read-only link for members without Discord                                                                                       |
 | Team             | Équipe                  | `kvkPlan.teams.*`, `kvkPlan.message.team`, `meKvk.team*` — a few members who reinforce one lead and move with them; `chef` is the lead                            |
 | Trail            | Trajet                  | `insights.now.trail.*`, `insights.now.timeline.head`, `insights.now.legend.trail` — one member's last known places over a span of days, oldest first; not a route |
+| other alliances’ centres | centres des autres alliances | `mapPlan.others*`, `mapPlan.png.others` — the centre of another alliance's last known places, shown as context on the plan; never blocks a spot |
 | Last known place | dernier lieu connu      | `insights.now.*`, `insights.map.*` — the newest place the tracker returned; never "position en direct" or "lieu actuel" for it                                    |
