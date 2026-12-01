@@ -255,6 +255,38 @@ export const ownerTodo: OwnerTodo[] = [
 
 export const patchNotes: PatchNote[] = [
   {
+    version: "v5.88.0",
+    date: "2026-12-01",
+    title:
+      "Each KvK's side and server, a warning when a Start came late, and where each city stood in the KvK",
+    changes: [
+      'Event pages: each KvK shows the side and the server it was fought on, for example "KvK · Attack on server 324" or "KvK · Defence at home". The owner sets this on /admin and it is never guessed; when it is not set, public pages show only "KvK".',
+      "When an alliance's Start data is from after the event began, the event pages, the KvK debrief and the matchup say so, with the minutes, and that kills from before then are not counted. Origin of the Curse window 2 (12:30) is covered too, as are event vs event, Kills by time, the Discord message and the event pictures.",
+      "KvK debrief (desk): under each member, where their city stood at each fight reading: by the castle wall, near one of the four turrets, in the mud, or outside it. It says where a city stood, never what anyone attacked.",
+      "Fight clock and compare: hour labels no longer run together on phones for long events. The Start and End are always labelled.",
+      "The busiest time never shows a share of the kills on the new kills rule, so it cannot read 100% when it isn't.",
+    ],
+    prs: [1122, 1125, 1126, 1127, 1128, 1129],
+    officer: [
+      {
+        title: {
+          en: "Where each city stood in the KvK",
+          "pt-BR": "Onde ficava a cidade de cada membro na KvK",
+          fr: "Où se trouvait chaque ville pendant la KvK",
+          ru: "Где стоял каждый город во время KvK",
+        },
+        text: {
+          en: "In the KvK debrief, each member now shows where their city stood at each fight reading: by the castle wall, near a turret, in the mud or outside it. Each KvK also shows its side and server; the owner sets them.",
+          "pt-BR":
+            "No debrief da KvK, cada membro agora mostra onde a cidade estava em cada leitura de luta: no muro do castelo, perto de uma torre, no mud ou fora dele. Cada KvK também mostra o lado e o servidor; quem define é o dono.",
+          fr: "Dans le bilan de la KvK, chaque membre montre maintenant où se trouvait sa ville à chaque lecture de combat : au mur du château, près d'une tourelle, dans la boue ou en dehors. Chaque KvK montre aussi son camp et son serveur ; le propriétaire les définit.",
+          ru: "В разборе KvK у каждого участника теперь видно, где стоял его город в каждом боевом чтении: у стены замка, рядом с башней, в грязи или вне её. У каждой KvK также указаны сторона и сервер; их задаёт владелец.",
+        },
+        needs: ["insights"],
+      },
+    ],
+  },
+  {
     version: "v5.87.0",
     date: "2026-12-01",
     title:
