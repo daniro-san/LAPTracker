@@ -84,3 +84,16 @@ describe("memberChange (D152)", () => {
     expect(heavyCount([59_999_999, 60_000_000, null, 90_000_000])).toBe(2);
   });
 });
+
+describe("a side's Start tracker times (issue 1034)", () => {
+  it("spans its alliances' earliest and latest tracker time, and is null when one has none", () => {
+    const [a, b] = [AT.getTime(), AT.getTime() + 3 * 60_000];
+    const m = matchupOf(
+      [alliance(1, 2e8, { at: b }), alliance(2, 1e8, { at: a })],
+      [alliance(3, 2e8, { at: a }), alliance(4, 1e8, { at: null })],
+      false,
+    );
+    expect(m?.us.at).toEqual([a, b]);
+    expect(m?.them.at).toBeNull();
+  });
+});

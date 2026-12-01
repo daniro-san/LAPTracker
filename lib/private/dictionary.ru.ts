@@ -2185,6 +2185,7 @@ export const ru: WorkspaceDictionary = {
   "insights.map.sheet.read": "Данные трекера от",
   "insights.map.sheet.readAt": "{date}, {time} ST (не время места)",
   "insights.map.sheet.seen": "Последний раз виден в игре",
+  "insights.map.sheet.seenAt": "{date}, {time} ST",
   "insights.map.sheet.card": "Открыть карточку участника",
   "insights.map.pick.label": "Чтение (ST)",
   "insights.map.pick.start": "Начало {time}",

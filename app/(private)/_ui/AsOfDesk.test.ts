@@ -13,6 +13,8 @@ import { trackerLine } from "@/lib/private/last-kvks";
 import { trackerTime } from "@/lib/tracker-time";
 
 import { KvkOpponent } from "./KvkOpponent";
+import { MembersSource } from "./MembersSource";
+import { RecruitEvents } from "./RecruitEvents";
 
 const t = WORKSPACE_DICTIONARIES.en;
 const AT = new Date("2026-11-28T14:01:00Z");
@@ -49,5 +51,43 @@ describe("the shared as-of line on the desk (issue 1034)", () => {
     expect(trackerTime(AT, deskTimeWords("pt-BR", "UTC"))?.replaceAll(NBSP, " ")).toBe(
       "28 de nov., 14:01 ST",
     );
+  });
+
+  it("gives the Members tab its newest read's tracker time, and no line without one", () => {
+    const source = (asOf: string | null) =>
+      textOf(
+        renderToStaticMarkup(
+          createElement(MembersSource, {
+            t,
+            early: false,
+            readAt: "Mon 16 Nov 14:07",
+            asOf,
+            readHour: "23:30",
+          }),
+        ),
+      );
+    expect(source("As of Nov 28, 14:01 ST")).toContain("As of Nov 28, 14:01 ST");
+    expect(source(null)).not.toMatch(/As of|Last update|14:07/);
+  });
+
+  it("gives a recruit check's event card its tracker times, and none when they are unknown", () => {
+    const [from, to] = [Date.parse("2026-11-28T11:59:00Z"), Date.parse("2026-11-28T16:05:00Z")];
+    const event = (tracker: { from: number; to: number } | null) => ({
+      ...{ id: 1, name: "KvK", at: AT, seen: true, alliance: null, startAlliance: null },
+      ...{ kills: 5, why: null, might: 1, tracker, turnout: null },
+    });
+    const card = (tracker: { from: number; to: number } | null) =>
+      textOf(
+        renderToStaticMarkup(
+          createElement(RecruitEvents, {
+            recent: { events: [event(tracker)], seen: 1, known: 1, gained: 1, paused: false },
+            uid: 9,
+            playerPage: false,
+            f: { t, language: "en", zone: "UTC" },
+          }),
+        ),
+      );
+    expect(card({ from, to })).toContain("Tracker data: 11:59 to 16:05 ST");
+    expect(card(null)).not.toContain("Tracker data");
   });
 });

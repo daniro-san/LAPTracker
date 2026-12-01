@@ -11,8 +11,10 @@ import type { AlliancePage } from "@/lib/queries";
 
 import { AllianceMembers, headAsOf } from "./AllianceDossier";
 import { AsOf } from "./AsOf";
+import type { ComparisonRow } from "./event-rows";
 import { EventLead } from "./EventLead";
 import { makeClock } from "./format";
+import { toStatRow } from "./LedgerRow";
 
 const clock = makeClock("en", "UTC");
 const text = (node: Parameters<typeof renderToStaticMarkup>[0]) =>
@@ -44,5 +46,38 @@ describe("the shared as-of line on each surface (issue 1034)", () => {
     expect(text(createElement(AllianceMembers, { page: page(AT, 1), clock, copy: en }))).toContain(
       "As of Nov 28, 14:01 server time",
     );
+  });
+
+  it("gives an event row with older figures their own time, and its Before figures theirs", () => {
+    const rank = { before: null, after: null, move: null };
+    const row = (o: Partial<ComparisonRow>): ComparisonRow => ({
+      ...{ unionId: 7, tag: "AAA", name: "Alpha", before: undefined, after: undefined },
+      ...{
+        metrics: [],
+        formerly: null,
+        ranks: { might: rank, kills: rank, server: rank },
+        rank: 1,
+      },
+      ...o,
+    });
+    const newest = new Date("2026-11-28T15:00:00Z");
+    expect(toStatRow(1, row({ soFarAt: AT }), newest, [], clock, en).sub).toBe(
+      "As of 14:01 server time",
+    );
+    expect(toStatRow(1, row({ soFarAt: newest }), newest, [], clock, en).sub).toBeNull();
+    const cells = {
+      before: { sourceUpdatedAt: new Date("2026-11-27T23:58:00Z") },
+      after: { failed: true },
+      metrics: [{ key: "might", label: "Might", value: 1 }],
+    };
+    const before = toStatRow(
+      1,
+      row(cells as unknown as Partial<ComparisonRow>),
+      newest,
+      [],
+      clock,
+      en,
+    );
+    expect(before.metrics[0]).toMatchObject({ at: "Nov 27, 23:58 server time" });
   });
 });

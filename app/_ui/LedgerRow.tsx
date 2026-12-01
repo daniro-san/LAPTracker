@@ -3,7 +3,7 @@
 import type { NameHistoryEntry } from "@/lib/compute";
 import { type Dictionary } from "@/lib/copy";
 import type { getEventPage } from "@/lib/queries/event-page";
-import { asOfText } from "@/lib/tracker-time";
+import { asOfText, trackerTime } from "@/lib/tracker-time";
 import { fill } from "@/lib/words";
 
 import { publicAsOf } from "./AsOf";
@@ -98,7 +98,7 @@ export function toStatRow(
   // Before figures and names their time instead of a bare `—`.
   const onlyBefore = r.after?.failed || (newest !== null && !r.soFarAt);
   const beforeTime = onlyBefore ? r.before?.sourceUpdatedAt : null;
-  const at = beforeTime ? clock.time(beforeTime) : null;
+  const at = trackerTime(beforeTime, clock, newest ?? beforeTime);
   return {
     key: String(r.unionId),
     anchor: rowAnchor(r.unionId),

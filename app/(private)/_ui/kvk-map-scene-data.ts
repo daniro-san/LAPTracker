@@ -4,13 +4,11 @@
 // other alliances' "TAG · n" labels, and the scene's own words. Other alliances carry their tag, member count
 // and centre only. A member's timeline is not here: the sheet asks for it.
 import { CASTLE } from "@/config/kvk-map";
-import { deskTimeWords } from "@/lib/private/as-of";
 import type { WorkspaceDictionary, WorkspaceLanguage } from "@/lib/private/dictionary";
 import { compact, whole } from "@/lib/private/insights-format";
 import type { KvkMap, KvkMapAbsent, KvkMapDot } from "@/lib/private/kvk-map";
 import type { KvkThrough } from "@/lib/private/kvk-map-through";
 import { mudWordsOf, placeWords, whenIn } from "@/lib/private/kvk-map-words";
-import { trackerTime } from "@/lib/tracker-time";
 import { fill } from "@/lib/words";
 
 import type { Mark, SceneData, SceneMember, Shield } from "./kvk-map-view";
@@ -84,7 +82,7 @@ export const sincePrevOf = (m: Member): number | null =>
 function factsOf(m: Member, ctx: Ctx): [string, string][] {
   const { map, t, language, zone } = ctx;
   const none = t["members.don.none"];
-  const when = (at: Date) => trackerTime(at, deskTimeWords(language, zone)) ?? none;
+  const when = (at: Date) => fill(t["insights.map.sheet.seenAt"], whenIn(zone, language, at));
   const known = (n: number | null) =>
     n === null ? t["insights.map.sheet.notKnown"] : whole(n, language);
   const shield = shieldLine(m, ctx);
