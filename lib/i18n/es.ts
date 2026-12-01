@@ -577,7 +577,7 @@ export const es = {
     kvkSpan: "Del Inicio del KvK a su Fin",
     after: "Después del KvK",
     afterSpan: "Del Fin del KvK a la actualización diaria del sábado",
-    notKnown: "Desconocido: no hay una lectura utilizable en uno de sus extremos",
+    notKnown: "Desconocido: no hay un valor utilizable en uno de sus extremos",
     total: "Las cuatro partes suman {gain}",
     noTotal: "No se suma: una parte es desconocida",
   },

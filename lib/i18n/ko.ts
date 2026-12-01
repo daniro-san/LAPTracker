@@ -586,7 +586,7 @@ export const ko = {
     kvkSpan: "KvK 시작~종료",
     after: "KvK 이후",
     afterSpan: "KvK 종료~토요일 일일 업데이트",
-    notKnown: "미상: 한쪽 끝에 쓸 수 있는 읽기가 없어요",
+    notKnown: "미상: 한쪽 끝에 쓸 수 있는 값이 없어요",
     total: "네 부분을 더하면 {gain}",
     noTotal: "더하지 않음: 한 부분이 미상이에요",
   },

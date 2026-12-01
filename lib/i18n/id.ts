@@ -580,7 +580,7 @@ export const idID = {
     kvkSpan: "Dari Awal KvK ke Akhir KvK",
     after: "Setelah KvK",
     afterSpan: "Dari Akhir KvK ke pembacaan harian Sabtu",
-    notKnown: "Tidak diketahui: tidak ada pembacaan yang bisa dipakai di salah satu tepinya",
+    notKnown: "Tidak diketahui: tidak ada nilai yang bisa dipakai di salah satu tepinya",
     total: "Keempat bagian berjumlah {gain}",
     noTotal: "Tidak dijumlahkan: satu bagian tidak diketahui",
   },

@@ -573,7 +573,7 @@ export const ptBR = {
     kvkSpan: "Do Início do KvK ao Fim",
     after: "Pós-KvK",
     afterSpan: "Do Fim do KvK à atualização diária de sábado",
-    notKnown: "Desconhecido: sem leitura utilizável em uma das pontas",
+    notKnown: "Desconhecido: sem valor utilizável em uma das pontas",
     total: "As quatro partes somam {gain}",
     noTotal: "Não somado: uma parte é desconhecida",
   },

@@ -533,7 +533,7 @@ export const zhCN = {
     kvkSpan: "KvK 开始至结束",
     after: "KvK 之后",
     afterSpan: "KvK 结束至周六的每日读取",
-    notKnown: "未知：某一端没有可用的读取",
+    notKnown: "未知：某一端没有可用的数值",
     total: "四段合计为 {gain}",
     noTotal: "未合计：有一段未知",
   },

@@ -247,7 +247,7 @@ export const tr = {
     kvkSpan: "Başlangıç’tan Bitiş’e",
     after: "KvK sonrası",
     afterSpan: "Bitiş’ten Cumartesi günlük okumasına",
-    notKnown: "Bilinmiyor: uçlarından birinde kullanılabilir okuma yok",
+    notKnown: "Bilinmiyor: uçlarından birinde kullanılabilir değer yok",
     total: "Dört parçanın toplamı {gain}",
     noTotal: "Toplanmadı: bir parça bilinmiyor",
   },

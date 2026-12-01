@@ -580,7 +580,7 @@ export const de = {
     kvkSpan: "Vom Beginn bis zum Ende des KvK",
     after: "Nach KvK",
     afterSpan: "Vom Ende des KvK bis zum Tagesabruf am Samstag",
-    notKnown: "Unbekannt: an einem ihrer Zeitpunkte keine brauchbare Messung",
+    notKnown: "Unbekannt: an einem ihrer Endpunkte kein brauchbarer Wert",
     total: "Die vier Teile ergeben zusammen {gain}",
     noTotal: "Nicht addiert: ein Teil ist unbekannt",
   },

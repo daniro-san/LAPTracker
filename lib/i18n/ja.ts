@@ -564,7 +564,7 @@ export const ja = {
     kvkSpan: "KvK の開始から終了まで",
     after: "KvK のあと",
     afterSpan: "KvK の終了から土曜の毎日の更新まで",
-    notKnown: "不明：どちらかの端に使える読み取りがありません",
+    notKnown: "不明：どちらかの端に使える値がありません",
     total: "4つの区間の合計：{gain}",
     noTotal: "合計できません：区間のどれかが不明です",
   },

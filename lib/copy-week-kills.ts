@@ -13,8 +13,8 @@ export const weekKillsCopy = {
   kvkSpan: "The KvK's Start to its End",
   after: "After KvK",
   afterSpan: "The KvK's End to Saturday's daily read",
-  /** A part without a usable reading at one of its edges: never 0. */
-  notKnown: "Not known: no usable reading at one of its edges",
+  /** A part without a usable reading, or with a value D173 cannot use, at one of its edges: never 0. */
+  notKnown: "Not known: no usable value at one of its edges",
   /** {gain} is the signed sum of the four parts. */
   total: "The four parts add up to {gain}",
   noTotal: "Not added up: one part is not known",

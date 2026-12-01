@@ -577,7 +577,7 @@ export const nl = {
     kvkSpan: "Van het Begin van het KvK tot het Einde",
     after: "Na KvK",
     afterSpan: "Van het Einde van het KvK tot de dagelijkse meting van zaterdag",
-    notKnown: "Onbekend: geen bruikbare meting aan een van de randen",
+    notKnown: "Onbekend: geen bruikbare waarde aan een van de randen",
     total: "De vier delen samen: {gain}",
     noTotal: "Niet opgeteld: een deel is onbekend",
   },

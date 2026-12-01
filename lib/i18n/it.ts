@@ -602,7 +602,7 @@ export const itIT = {
     kvkSpan: "Dall’Inizio del KvK alla sua Fine",
     after: "Dopo il KvK",
     afterSpan: "Dalla Fine del KvK alla lettura giornaliera del sabato",
-    notKnown: "Sconosciuto: nessuna lettura utilizzabile a uno dei due estremi",
+    notKnown: "Sconosciuto: nessun valore utilizzabile a uno dei due estremi",
     total: "Le quattro parti sommano {gain}",
     noTotal: "Non sommato: una parte è sconosciuta",
   },

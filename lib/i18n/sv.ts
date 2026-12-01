@@ -518,7 +518,7 @@ export const sv = {
     kvkSpan: "KvK:s Början till dess Slut",
     after: "Efter KvK",
     afterSpan: "KvK:s Slut till lördagens dagliga uppdatering",
-    notKnown: "Okänd: ingen användbar avläsning vid någon av dess gränser",
+    notKnown: "Okänd: inget användbart värde vid en av dess gränser",
     total: "De fyra delarna blir ihop {gain}",
     noTotal: "Inte summerat: en del är okänd",
   },

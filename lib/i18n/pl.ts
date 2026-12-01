@@ -600,7 +600,7 @@ export const pl = {
     kvkSpan: "Od Początku KvK do Końca",
     after: "Po KvK",
     afterSpan: "Od Końca KvK do sobotniej aktualizacji dziennej",
-    notKnown: "Nieznane: brak użytecznego odczytu na jednym z końców",
+    notKnown: "Nieznane: brak użytecznej wartości na jednym z końców",
     total: "Cztery części dają razem {gain}",
     noTotal: "Nie zsumowano: jedna część jest nieznana",
   },

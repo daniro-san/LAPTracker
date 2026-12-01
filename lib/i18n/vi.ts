@@ -573,7 +573,7 @@ export const vi = {
     kvkSpan: "Từ Bắt đầu đến Kết thúc KvK",
     after: "Sau KvK",
     afterSpan: "Từ Kết thúc KvK đến lần đọc hằng ngày thứ Bảy",
-    notKnown: "Chưa rõ: không có lần đọc dùng được ở một đầu mốc",
+    notKnown: "Chưa rõ: không có giá trị dùng được ở một đầu mốc",
     total: "Bốn phần cộng lại: {gain}",
     noTotal: "Chưa cộng được: một phần chưa rõ",
   },
