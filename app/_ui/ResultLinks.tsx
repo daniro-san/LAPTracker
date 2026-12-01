@@ -1,16 +1,14 @@
 // The way to an event's results from the top of its pages (issue 939, D171): they sit under the ledger or an
 // alliance's cards, several phone screens down. One link per section, by the section's subject, under one
-// title. A link within this page ends in ↓, one to another page in ›. Only sections the page has.
+// title. Every link goes down this page (↓). Only sections the page has.
 import Link from "next/link";
 
 import { JumpLink } from "./JumpLink";
 
 export interface ResultLink {
-  /** `#id` on this page; this page with another filter (`here`); or another page's address. */
+  /** `#id` on this page, or this page with another filter. */
   href: string;
   label: string;
-  /** The address is this page's, so the arrow points down. */
-  here?: boolean;
 }
 
 // Two lines for a long label (another language, larger text), every cell of a row the same height.
@@ -25,7 +23,7 @@ export function ResultLinks({ title, links }: { title: string; links: readonly R
         {title}
       </p>
       <ul className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-        {links.map(({ href, label, here }) => (
+        {links.map(({ href, label }) => (
           <li key={href}>
             {href.startsWith("#") ? (
               <JumpLink id={href.slice(1)} className={CHIP}>
@@ -35,7 +33,7 @@ export function ResultLinks({ title, links }: { title: string; links: readonly R
             ) : (
               <Link href={href} prefetch={false} className={CHIP}>
                 <span className="min-w-0">{label}</span>
-                <span aria-hidden="true">{here ? "↓" : "›"}</span>
+                <span aria-hidden="true">↓</span>
               </Link>
             )}
           </li>

@@ -87,7 +87,7 @@ export async function AllianceResults({
     <ResultLinks
       title={title}
       links={shownOf([
-        [ranged, { href: kills, label: l.resultsKills, here: true }],
+        [ranged, { href: kills, label: l.resultsKills }],
         [
           Object.values(movers ?? {}).some((list) => list.length > 0),
           { href: `#${MOVERS_ID}`, label: l.resultsChanges },

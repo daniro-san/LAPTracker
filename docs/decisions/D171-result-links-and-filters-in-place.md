@@ -42,3 +42,10 @@ The choice also rests on the measured position above. B costs about 70 px more t
 - **Screen readers.** A new range, search, page or player event is said once, in its short text, or "No member matches this name." (`Announce`). A page that updates itself says nothing.
 - **Biggest changes** opens on the first tab that has rows.
 - **The first card.** On a finished KvK the first alliance card starts at 561 px, not at 480 px or less (DESIGN.md, UX review S1). The UX review's panel accepts this. The links answer the owner's complaint that the results were too far down: "Server kills by time" started 1,987 px down, and nothing on the first screen linked to it. The first card stays on the first phone screen.
+
+**Amendment 2026-12-01 (port onto dev after #931, issue 939).**
+
+- `/` now has the server-wide Kills by time as well (`/` and `/events/[id]` are one assembly, `app/_ui/event-route.tsx`). Its result link points to the section on the same page (↓), like every other result link on the event page. The rule above that `/` opens the event's own page (›) no longer applies. No result link opens another page now, so none ends in ›.
+- `InPlaceLink` keeps `data-view-control`, so a quick range still counts as `public_view_changed` (issue 1064).
+- Statements per view, on the e2e seed with `log_statement=all`, dev at `f6300c84` against this branch: a warm full load of `/` 115 and 115, a warm alliance page 37 and 37, a name search 45 and 1. The result links read only the shared cache entries that Kills by time already reads (`sharedRangeReads`, `sharedEvents`).
+- The UX review of 2026-12-01 (a new visitor on a phone, a war lead, an adversarial designer; 360 and 1280 px, light and dark) approved with no must-fix item. The new visitor would tap "Kills by time" to see who got the most kills between 12:00 and 14:00 (sure: 4 of 5).
