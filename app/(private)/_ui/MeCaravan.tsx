@@ -34,6 +34,8 @@ function useAsk(slug: string, w: SelfReportWords) {
       headers: { "content-type": "application/json" },
       body: JSON.stringify(body),
     }).catch(() => null);
+    // The answer is read before the page is read again, as MeAway does.
+    await res?.json().catch(() => null);
     setBusy(false);
     if (res?.ok) {
       const asked = body.action === "ask";
