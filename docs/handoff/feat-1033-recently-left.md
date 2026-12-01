@@ -114,6 +114,32 @@ round: both APPROVE.
 - Owner: a neutral count line ("{n} players"), if the list proves long.
 - Orchestrator: run the counts query above on production, read-only.
 
+## Note, 2026-12-01: orchestrator panel changes
+
+The orchestrator ran the counts query in Deviations on production (counts only, 14-day window): 318 departures, 123
+seen since, so about 195 rows on the list. The panel decided:
+
+1. **Count and first 20.** A neutral count line ("{n} players"; RU "Игроков: {n}" for every number) above the
+   list, the first 20 cards, then a native `<details>` with "Show {k} more" (44 px summary, no script). Still
+   newest first.
+2. **Our own alliance's leavers stay, marked.** `recentlyLeftRows` takes `ownUnionId` (the workspace's
+   alliance) and sets `ours` on each row; the leave line reads "Left {tag} (left us) · …". PT "(saiu da nossa
+   aliança)", FR "(nous a quittés)", RU "(ушёл(а) от нас)". One test: `keeps our own alliance's leavers, marked
+   as ours`.
+3. **Recent kills** stay the newest KvK only.
+
+Copy: 4 new desk keys (`recruit.left.count.one`, `.count.other`, `recruit.left.more`, `recruit.left.us`), stamped.
+This closes Open issues 1 and 2 above.
+
+Verified:
+- `pnpm vitest related --run` on the changed files: exit 0, 145 files, 1,031 tests passed.
+- Deliberate break: `ours` always false, 1 failed (the new test); restored, hash checked.
+- `pnpm check` (heavy.sh) on 7da94479: exit 0, 543 files, 3,725 tests passed, i18n up to date.
+- 360 px light shot refreshed (`wt/_shots/1033/recruit-left-360-light.png`): a fresh build on the e2e seed with
+  `recruit_check` on, plus 25 invented leavers of an invented alliance from the throwaway spec, so the shot shows
+  "26 players", "(left us)" on the seed's own leaver, 20 cards and "Show 6 more". The dark shot is from before
+  this change.
+
 What was missing from the task prompt? Which "recent kills" to show (one KvK, several, or every event), and that
 the production sanity check conflicts with COMMON.md's no-production rule.
 
