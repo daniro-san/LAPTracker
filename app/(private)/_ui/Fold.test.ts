@@ -22,7 +22,7 @@ const html = (n: number) =>
 describe("FirstThenFold (#975)", () => {
   it("shows the first rows, then the rest in order behind Show all (n), closed; a short list whole", () => {
     const long = html(5);
-    const [shown, fold] = long.split("<details");
+    const [shown = "", fold = ""] = long.split("<details");
     expect(textOf(shown)).toBe("Row 1 Row 2 Row 3");
     expect(fold).not.toMatch(/^[^>]* open/);
     const summary = fold.slice(fold.indexOf("<summary"), fold.indexOf("</summary>"));

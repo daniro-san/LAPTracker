@@ -39,7 +39,7 @@ describe("DebriefThanks (#975)", () => {
     const html = renderToStaticMarkup(
       createElement(DebriefThanks, { d, t, language: "en", pick: false }),
     );
-    const [shown, fold] = html.split("<details");
+    const [shown = "", fold = ""] = html.split("<details");
     const named = (s: string) => [...s.matchAll(/<bdi[^>]*>([^<]*)<\/bdi>/g)].map((m) => m[1]);
     expect(named(shown)).toEqual(names.slice(0, THANKS_FIRST));
     expect(named(fold)).toEqual(names.slice(THANKS_FIRST));
