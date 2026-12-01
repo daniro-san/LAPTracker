@@ -114,6 +114,8 @@ None sourced yet: Might, Kills, Members and Level stay English.
 | Pre-KvK (from Start)        | Pré-KvK (depuis le Début) | `killsRange.preKvk` — the quick range from Start to End, the leaders' fights before the KvK opens included; KvK stays English                                                 |
 | latest reading (no End yet) | dernier relevé            | `members.joinedSoFar`, `members.leftSoFar`, `ledger.soFar*` — the newest read of an event still running, standing in for the End; `Relevé inconnu` is `members.latestUnknown` |
 | usable reading              | relevé utilisable         | `ledger.coverage`, `ledger.coverageUnknown` — a reading an alliance's ranking can use; `Aucun relevé utilisable` lists the alliances without one                              |
+| Reset night                 | Nuit reset                | `weekKills.reset`, `weekKills.resetSpan` — the night between the Friday daily update and the KvK's Start; `reset` stays as the game's word, two words for a label             |
+| After KvK                   | Après KvK                 | `weekKills.after`, `weekKills.afterSpan` — the part from the KvK's End to Saturday's daily update; KvK stays English                                                          |
 
 ## Desk words
 

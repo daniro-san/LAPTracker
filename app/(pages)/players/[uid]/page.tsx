@@ -34,6 +34,8 @@ import { notInNewest, soFarText } from "@/app/_ui/SoFar";
 import { SoFarLine } from "@/app/_ui/SoFarLine";
 import { LABEL } from "@/app/_ui/StatTable";
 import { Legend } from "@/app/_ui/Status";
+import { loadWeekKills } from "@/app/_ui/week-kills";
+import { WeekKillsCard } from "@/app/_ui/WeekKills";
 import { TextLink } from "@/lib/brand/components/TextLink";
 import { type Dictionary } from "@/lib/copy";
 import { getEnv } from "@/lib/env";
@@ -328,7 +330,7 @@ export default async function PlayerPage({
   const growth = playerGrowth(progress.readings, locale, copy);
   const bands = bandsOf(progress.readings);
   const range = rangeOf(sp.range);
-  const through = await throughOf(data, sp, clock);
+  const [through, week] = await Promise.all([throughOf(data, sp, clock), loadWeekKills({ uid })]);
   return (
     <>
       <SiteHeader
@@ -369,6 +371,7 @@ export default async function PlayerPage({
             note={(drawn) => <EventNote bands={drawn} clock={clock} copy={copy} />}
           />
         )}
+        <WeekKillsCard week={week} clock={clock} copy={copy} />
         <History
           data={data}
           before={before}
