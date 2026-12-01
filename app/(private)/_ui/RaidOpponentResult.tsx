@@ -40,7 +40,12 @@ function Numbers(props: { sides: Named[]; w: Words }) {
           <tbody>
             {(
               [
-                ["roll.prep.raid.kills", (s: RaidSide) => signed(s.change?.kills ?? 0, language)],
+                [
+                  "roll.prep.raid.kills",
+                  // D173: an unknown gain is "—", never 0.
+                  (s: RaidSide) =>
+                    s.change?.kills == null ? "—" : signed(s.change.kills, language),
+                ],
                 ["roll.prep.raid.might", (s: RaidSide) => signed(s.change?.might ?? 0, language)],
                 ["roll.prep.raid.members", members],
               ] as const

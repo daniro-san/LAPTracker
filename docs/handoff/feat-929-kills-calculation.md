@@ -329,3 +329,5 @@ Old figures that changed don't need an explanation, and V3 no longer compares th
 What was missing from the task prompt? Digests could be guessed. The spec didn't cover people whose two rows come from different alliances, how much time alliances must share, or data for the split. It also didn't say how to count hidden matchup totals, or whether an End with no data to compare can be proven.
 
 PR: (added by the orchestrator)
+
+**Note 2026-12-01 (feat/929-d173-switch-on):** the release conditions above are built in docs/handoff/feat-929-d173-switch-on.md. `KILLS_CHECK_WINDOW` is null again; PR G is still after the first live event.

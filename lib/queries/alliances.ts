@@ -300,14 +300,20 @@ const chainRows = (db: Db, unionId: number) =>
     )
     .orderBy(asc(events.eventAtUtc));
 
-/** The alliance's reference row per event, oldest first, with deltas vs the previous event. */
-export async function allianceHistory(db: Db, unionId: number): Promise<HistoryRow[]> {
+/** The alliance's reference row per event, oldest first, with deltas vs the previous event. `paused`: D173's
+ * kills gains are paused (point 8). */
+export async function allianceHistory(
+  db: Db,
+  unionId: number,
+  paused = false,
+): Promise<HistoryRow[]> {
   const rows = await historyRows(db, unionId);
   // D173: the kills change inside each event is the alliance's known gain (lib/queries/history-gains.ts).
   const gains = await allianceEventGains(
     db,
     rows.flatMap((r) => (r.inEvent ? [r.eventId] : [])),
     unionId,
+    paused,
   );
   if (!gains) return rows;
   return rows.map((r) => ({

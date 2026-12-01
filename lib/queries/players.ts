@@ -343,9 +343,9 @@ async function betweenSightings(db: Db, uid: number) {
 }
 
 /** D173: each event's kills change inside it is the player's own gain (lib/queries/history-gains.ts). */
-async function withGains(db: Db, uid: number, rows: PlayerEventRow[]) {
+async function withGains(db: Db, uid: number, rows: PlayerEventRow[], paused: boolean) {
   const ids = rows.flatMap((r) => (r.inEvent ? [r.eventId] : []));
-  const gains = await playerEventGains(db, ids, uid);
+  const gains = await playerEventGains(db, ids, uid, paused);
   if (!gains) return rows;
   return rows.map((r) => {
     const g = gains.get(r.eventId);
@@ -354,8 +354,13 @@ async function withGains(db: Db, uid: number, rows: PlayerEventRow[]) {
   });
 }
 
-/** One player across events, by uid (§3.8). Null when no real event has a roster row for the uid. */
-export async function playerHistory(db: Db, uid: number): Promise<PlayerHistory | null> {
+/** One player across events, by uid (§3.8). Null when no real event has a roster row for the uid. `paused`:
+ * D173's kills gains are paused (point 8). */
+export async function playerHistory(
+  db: Db,
+  uid: number,
+  paused = false,
+): Promise<PlayerHistory | null> {
   const [sightings, { between, several }] = await Promise.all([
     sightingsOf(db, [uid]),
     betweenSightings(db, uid),
@@ -385,7 +390,7 @@ export async function playerHistory(db: Db, uid: number): Promise<PlayerHistory 
       isFresh: latest.isFresh,
       role: roles.get(latest.allianceSnapshotId)?.get(uid) ?? null,
     },
-    rows: await withGains(db, uid, eventRows(sightings, between, several)),
+    rows: await withGains(db, uid, eventRows(sightings, between, several), paused),
     names: nameHistory(sightedNames),
     alliances: allianceStays(sightings),
   };

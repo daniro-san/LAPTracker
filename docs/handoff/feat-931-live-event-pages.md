@@ -236,3 +236,5 @@ What was missing from the task prompt? Whether "finish PR D" meant every surface
 **Note 2026-11-30 (feat/941-side-and-kvk-preset):** the KvK quick range is now 12:00 → 16:00 ST, from `event_at_utc` and `KVK_EVENT_MIN` (D69 amendment 2026-11-30); `KVK_WINDOW` is gone.
 
 PR: (added by the orchestrator)
+
+**Note 2026-12-01 (feat/929-d173-switch-on, docs/handoff/feat-929-d173-switch-on.md):** `D173_FIGURES_ON` is now true, with the `kills-gained-paused` pause, the `*` split of Total kills' change and the KvK matchup on D173. The "Not switched yet" list above is out of date: every item on it is switched.

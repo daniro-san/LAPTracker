@@ -30,3 +30,5 @@ Why: the KvK opponent (D152) is a whole server, set by the owner on /admin and r
 **Not built**: a "winner" line; reads on other days or at other times than 00:00–02:00 ST; more than one opponent per raid.
 
 - **Amendment 2026-11-28 ([D170](D170-store-the-full-upstream-answer.md)), storage only:** accepted upstream answers are stored complete, as D170 says. It replaces the limits here on what is stored. Limits on requests, use, display and logs stay.
+
+**Amendment 2026-12-01 (orchestrator, issue #929):** D173 is on from the release that set `D173_FIGURES_ON` (lib/kills-switch.ts). Wherever this decision counts kills gained in an event (a kills change, a fall counted as none, an unknown counted as 0, a total across windows), D173 now decides; see its amendment of 2026-12-01.

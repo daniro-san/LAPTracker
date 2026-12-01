@@ -13,3 +13,17 @@ Why: an alliance's total changes when someone joins or leaves, and different pag
 9. **People (reviewers, D75).** Unknown and missing figures never count against anyone. Pages don't claim why kills happened, how active someone was or that someone made kills up. Defending and reinforcing can add kills, even while someone is offline.
 
 **What would change this:** a real value that conflicts with a stated rule, a better game or tracker guarantee, or a checked reason to show a complete total across windows. Limits for missing readings can be considered only after new real tests keep every official alliance figure, place and leader right, even when someone leaves for one reading. People must also understand the assumption when they see the first screen, a cropped image or Discord.
+
+**Amendment 2026-12-01 (orchestrator, issue #929, branch feat/929-d173-switch-on): the switch is on.** The production check (V2, `kills.check` rows in run_logs, version 2) ran from 2026-11-30 with `ends: 5`, one End per tick. Results, counts only:
+
+| End          | Members                 | Result                  | Mismatches              |
+| ------------ | ----------------------- | ----------------------- | ----------------------- |
+| 6 Nov        | 1,817                   | pass                    | 0                       |
+| 7 Nov        | 1,802                   | pass                    | 0                       |
+| 14 Nov       | 1,721                   | pass                    | 0                       |
+| 21 Nov       | 12,785                  | pass                    | 0                       |
+| 28 Nov (KvK) | _orchestrator fills in_ | _orchestrator fills in_ | _orchestrator fills in_ |
+
+`scripts/kills-proof.sql` (V3): _orchestrator fills in `ends`, `proven`, `no_end`, `events_on`, `off_list`, `stopped` and any `overlap_only` count_. `listGain` (point 7's opponent lists): `scripts/kills-list-proof.ts` compares it in memory with independent SQL on every stored KvK opponent and raid pair, and prints counts only: _orchestrator fills in_.
+
+The release that carries this amendment sets `D173_FIGURES_ON` to true and `KILLS_CHECK_WINDOW` to null. It also adds what point 8 asks for: the `kills-gained-paused` flag (lib/flags.ts) and the code setting `KILLS_GAINS_PAUSED` (lib/kills-switch.ts). Paused, every event gain and what is built on it (turnout, kill share and its range, the pulse, Biggest changes, member lists, Kills by time, Through the event, compare, the histories, the KvK matchup and the raid opponent's kills, Fighting in the mud's counts, the End picture's and Discord's kills lines) shows as unknown; Total kills and might stay. It adds point 1's `*` split beside a kills gain: Total kills' change as the members' gain, joiners, leavers and members whose gain is unknown. The KvK matchup takes our side's gains from the event's own result and hides our total under `times_apart` or `overlap`; the opponent's side uses `listGain` and the same time rules on its own tracker times, and hides its total when a time is missing. The check code stays until after the first live event (PR G), so released pages can be compared with the report's `figure` rows.

@@ -1,7 +1,7 @@
 // What the public pages read while an event's End is not there yet (its first run is going, failed or was
 // killed), while it is run again, and for a player who moves while the event runs (PR 945 review).
 import { and, eq, isNotNull } from "drizzle-orm";
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { RUN_STALE_AFTER_MS } from "../compute";
 import type { Db } from "../db";
@@ -14,6 +14,11 @@ import { killsRange, pickRange, rangeReads } from "./kills-range";
 import { eventProgress } from "./live";
 import { playerEventReadings } from "./player-event";
 import { playerHistory } from "./players";
+
+// This file covers the rule kept behind D173's switch while it is off (lib/kills-switch.ts). Its fixtures carry
+// no event list or newer tracker times, so with the switch on their kills gains are unknown, as D173 intends;
+// the figures with it on are tested in app/_ui/event-gains*.test.ts and lib/queries/kvk.test.ts.
+vi.mock("@/lib/kills-switch", () => ({ D173_FIGURES_ON: false, KILLS_GAINS_PAUSED: false }));
 
 let db: Db;
 beforeAll(async () => {

@@ -1,4 +1,4 @@
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Db } from "../db";
 import { openTestDb, truncateAll } from "../db.test-helpers";
@@ -7,6 +7,11 @@ import { findBlockedKeys } from "./blocked-keys";
 import { whoCarried } from "./carried";
 import { getEventPage } from "./event-page";
 import { getEventDetail } from "./events";
+
+// This file covers the rule kept behind D173's switch while it is off (lib/kills-switch.ts). Its fixtures carry
+// no event list or newer tracker times, so with the switch on their kills gains are unknown, as D173 intends;
+// the figures with it on are tested in app/_ui/event-gains*.test.ts and lib/queries/kvk.test.ts.
+vi.mock("@/lib/kills-switch", () => ({ D173_FIGURES_ON: false, KILLS_GAINS_PAUSED: false }));
 
 interface Side {
   unionId: number;

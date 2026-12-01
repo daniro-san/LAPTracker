@@ -4,7 +4,7 @@
 import { delta as computeDelta, rankDelta, windowedStart } from "@/lib/compute";
 import type { NameHistoryEntry } from "@/lib/compute";
 import type { Dictionary } from "@/lib/copy";
-import type { KillsResult } from "@/lib/kills";
+import type { KillsResult, KillsSplit } from "@/lib/kills";
 import { gainOf, withKillsGain } from "@/lib/kills-shown";
 import type { Standing } from "@/lib/live";
 import type { getEventDetail, Ranks, RosterChange } from "@/lib/queries";
@@ -211,14 +211,34 @@ export function nextUpdateAt(
   return [scheduled.beforeAt, scheduled.afterAt].find((at) => at > now) ?? null;
 }
 
-/** D173 (`D173_FIGURES_ON`): the kills change is the alliance's gain; `gains` undefined keeps today's. */
-const killsOf = (
+/** The `*` beside D173's kills gain: Total kills' change, split into the members' gain, the joiners, the
+ * leavers and the members whose gain is unknown (`KillsSplit`); none when only the gain moved it. */
+function killsSplit(s: KillsSplit): MetricSplit | undefined {
+  if (!s || (s.joinedKills === 0 && s.leftKills === 0 && s.other === 0)) return undefined;
+  return {
+    joined: { n: s.joined, value: s.joinedKills },
+    left: { n: s.left, value: s.leftKills },
+    kills: {
+      total: s.gained + s.joinedKills - s.leftKills + s.other,
+      gained: s.gained,
+      other: s.other,
+    },
+  };
+}
+
+/** D173 (`D173_FIGURES_ON`): the kills change is the alliance's gain, and its `*` splits Total kills' change;
+ * `gains` undefined keeps today's. The ledger and the alliance page's summary both take it from here. */
+export function killsOf(
   metrics: StatMetric[],
   copy: Dictionary,
   gains: KillsResult | null | undefined,
   unionId: number,
-) =>
-  gains === undefined ? metrics : withKillsGain(metrics, copy.ledger.kills, gainOf(gains, unionId));
+): StatMetric[] {
+  if (gains === undefined) return metrics;
+  const alliance = gains?.alliances.find((a) => a.unionId === unionId);
+  const split = alliance?.split ? killsSplit(alliance.split) : undefined;
+  return withKillsGain(metrics, copy.ledger.kills, gainOf(gains, unionId), split);
+}
 
 /** One row per alliance seen in either snapshot, by ledger rank by might (#1 first, unranked last).
  * `between`: the event detail's rows between windows (D160); none for a one-window event.

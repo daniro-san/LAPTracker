@@ -8,7 +8,7 @@ import { getAppContext } from "@/lib/app-context";
 import { copy, type Dictionary } from "@/lib/copy";
 import { discordClock } from "@/lib/discord-format";
 import { DONE_MAX_AGE_S, LIVE_MAX_AGE_S } from "@/lib/event-cache";
-import { isOn } from "@/lib/flags";
+import { isOn, killsGainsPaused } from "@/lib/flags";
 import { progressWithGains } from "@/lib/kills-shown";
 import { withOwnDb, withPageDb } from "@/lib/page";
 import { isDone } from "@/lib/queries";
@@ -39,7 +39,7 @@ import { sharedEvents, sharedRead } from "./public-reads";
 // in the background after the request's connection is closed, and a viewer of another request can be the
 // one waiting for it.
 // War turnout and kill share vs might share are read only while their flags are on (D91); the flags are
-// read per request, while the event list is, and are part of the shared entry's key.
+// read per request, while the event list is, and are part of the shared entry's key, as is D173's pause.
 // The event's reads (detail, names, ranks, roster changes, movers, turnout, kill share) are one entry of the
 // public cache (D143, issue 538), shared until the next write: every run that claimed a row invalidates it.
 export const loadEventPage = cache(async (id: number | null) => {
@@ -47,7 +47,8 @@ export const loadEventPage = cache(async (id: number | null) => {
     isOn("war-turnout"),
     isOn("kill-vs-might"),
     isOn("kvk-matchup"),
-  ]).then(([turnout, carried, matchup]) => ({ turnout, carried, matchup }));
+    killsGainsPaused(),
+  ]).then(([turnout, carried, matchup, paused]) => ({ turnout, carried, matchup, paused }));
   return withPageDb((db) =>
     getEventPage(
       db,

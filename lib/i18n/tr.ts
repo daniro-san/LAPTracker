@@ -555,6 +555,9 @@ export const tr = {
     joined: "Katılan {n} üyeyle gelen",
     left: "Ayrılan {n} üyeyle giden",
     without: "Onlar olmadan",
+    killsTotal: "Toplam Kills değişimi",
+    killsGained: "İki okumada da olan üyelerin kazancı",
+    killsOther: "Kazancı bilinmeyen üyeler",
   },
   kvk: {
     title: "KvK karşılaşması",

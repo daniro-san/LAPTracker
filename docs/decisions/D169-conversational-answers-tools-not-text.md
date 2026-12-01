@@ -15,3 +15,5 @@ Why: players ask lookup questions in Discord that the owner answers by querying 
 **Plans.** Phase 0 is free for everyone. `/ask` has a low limit on the free plan and a higher one on the paid plan. `/ask` inside the desk, about the alliance's own data, is a paid feature. Prices stay out of the repo.
 
 **Not now.** A public "Ask" box on pages waits for phase 1 data. Phrase mode on desk results is not done (see Privacy).
+
+**Amendment 2026-12-01 (orchestrator, issue #929):** D173 is on from the release that set `D173_FIGURES_ON` (lib/kills-switch.ts). Wherever this decision counts kills gained in an event (a kills change, a fall counted as none, an unknown counted as 0, a total across windows), D173 now decides; see its amendment of 2026-12-01.

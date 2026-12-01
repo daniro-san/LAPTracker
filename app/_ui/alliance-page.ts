@@ -3,6 +3,7 @@
 import { cache } from "react";
 
 import { getAppContext } from "@/lib/app-context";
+import { killsGainsPaused } from "@/lib/flags";
 import { ownMembers, type KillsResult, type OwnList } from "@/lib/kills";
 import { withPageDb } from "@/lib/page";
 import {
@@ -83,7 +84,7 @@ export const loadAlliance = cache((eventId: number, unionId: number) =>
     const live = await liveOf(event);
     const between = await eventBetweenIds(db, eventId);
     const [history, names, ranks, statement, change] = await Promise.all([
-      allianceHistory(db, unionId),
+      allianceHistory(db, unionId, await killsGainsPaused()),
       allianceNames(db, [unionId]),
       eventRanks(db, eventId),
       allianceStatement(db, unionId),

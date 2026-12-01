@@ -4,6 +4,7 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 
 import type { Db } from "../db";
+import { D173_FIGURES_ON } from "../kills-switch";
 import {
   heavyCount,
   matchupOf,
@@ -14,6 +15,8 @@ import {
 } from "../kvk";
 import { opponentFor, opponentReads, type OpponentRead } from "../repo/kvk";
 import { snapshots } from "../schema";
+import { addable } from "./compare-gains";
+import { eventKills } from "./kills";
 import { storedPhase } from "./visibility";
 
 export interface EventMatchup {
@@ -78,8 +81,8 @@ async function ourChanges(db: Db, beforeId: number, afterId: number) {
   );
 }
 
-/** The opponent's usable Start rows as alliances, each with its usable End's change. */
-function theirSide(reads: readonly OpponentRead[], warAt: Date): SideAlliance[] {
+/** The opponent's usable Start rows as alliances, each with its usable End's change and both tracker times. */
+function theirSide(reads: readonly OpponentRead[], warAt: Date, paused: boolean): SideAlliance[] {
   const ends = new Map(
     reads
       .filter((r) => r.phase === "after" && r.error === null && r.isFresh)
@@ -103,17 +106,35 @@ function theirSide(reads: readonly OpponentRead[], warAt: Date): SideAlliance[] 
         members: r.memberCount ?? 0,
         heavy: heavyCount(r.memberPower ?? []),
         readAt: r.readAt,
-        change: end ? memberChange(arrays(r), arrays(end)) : null,
+        change: end ? memberChange(arrays(r), arrays(end), paused) : null,
+        tracker: {
+          start: r.sourceUpdatedAt?.getTime() ?? null,
+          end: end?.sourceUpdatedAt?.getTime() ?? null,
+        },
       };
     });
+}
+
+/** D173: our alliances' kills gained from Start to the End itself, the ledger's, and whether their times allow
+ * adding them; none while the gains are paused or `end` isn't the End. Undefined while the switch is off. */
+async function ourGains(db: Db, eventId: number, paused: boolean) {
+  if (!D173_FIGURES_ON) return undefined;
+  const result = paused ? null : await eventKills(db, eventId, "start", "end");
+  const end = result?.to === "end" ? result : null;
+  const gain = (id: number) => end?.alliances.find((a) => a.unionId === id)?.gain ?? null;
+  return { gain, addable: addable(end) };
 }
 
 /**
  * The matchup of a scheduled event with an opponent; null without one, or while either side has no usable
  * Start reading. `ended`: the End's row has finished, so Start to End is shown (its alliances with no usable
- * End show no change).
+ * End show no change). `paused`: D173's kills gains are paused (point 8).
  */
-export async function eventMatchup(db: Db, eventId: number): Promise<EventMatchup | null> {
+export async function eventMatchup(
+  db: Db,
+  eventId: number,
+  paused = false,
+): Promise<EventMatchup | null> {
   const o = await opponentFor(db, eventId);
   if (!o) return null;
   const phases = await db
@@ -129,11 +150,16 @@ export async function eventMatchup(db: Db, eventId: number): Promise<EventMatchu
   const before = phases.find((p) => p.phase === "before");
   const after = phases.find((p) => p.phase === "after");
   if (!before) return null;
-  const [reads, starts, changes] = await Promise.all([
+  const [reads, starts, changes, gains] = await Promise.all([
     opponentReads(db, [o.id]),
     ourStarts(db, before.id, o.eventAtUtc),
     after ? ourChanges(db, before.id, after.id) : Promise.resolve(new Map<number, never>()),
+    after ? ourGains(db, eventId, paused) : undefined,
   ]);
+  const changeOf = (id: number) => {
+    const change = changes.get(id) ?? null;
+    return change && gains ? { ...change, kills: gains.gain(id) } : change;
+  };
   const ours: SideAlliance[] = starts.map((r) => ({
     unionId: Number(r.union_id),
     tag: r.tag,
@@ -143,10 +169,10 @@ export async function eventMatchup(db: Db, eventId: number): Promise<EventMatchu
     members: Number(r.members),
     heavy: Number(r.heavy),
     readAt: new Date(r.source_updated_at),
-    change: changes.get(Number(r.union_id)) ?? null,
+    change: changeOf(Number(r.union_id)),
   }));
-  const theirs = theirSide(reads, o.eventAtUtc);
-  const matchup = matchupOf(ours, theirs, after !== undefined);
+  const theirs = theirSide(reads, o.eventAtUtc, paused);
+  const matchup = matchupOf(ours, theirs, after !== undefined, gains?.addable ?? true);
   if (!matchup) return null;
   return { server: o.server, tags: o.tags.length, read: theirs.length, ended: !!after, matchup };
 }

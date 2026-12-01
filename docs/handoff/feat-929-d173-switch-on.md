@@ -1,0 +1,65 @@
+# feat/929-d173-switch-on: turn D173's kills gained on (#929)
+
+Closes #929.
+
+## Built
+
+The switch-on release conditions of docs/handoff/feat-929-kills-calculation.md § "D can be released only when all of this is true", and the items the D2–D6 handoffs left for this release.
+
+| Condition | Done | Where |
+| --- | --- | --- |
+| `D173_FIGURES_ON = true` | yes | lib/kills-switch.ts |
+| Pause (D173 point 8): the `kills-gained-paused` flag and a code setting for an outage | yes | `FLAGS`, `pausedBy`, `killsGainsPaused` (lib/flags.ts); `KILLS_GAINS_PAUSED` (lib/kills-switch.ts) |
+| The `*` split, labelled as explaining Total kills' change | yes | `killsOf`, `killsSplit` (app/_ui/event-rows.ts), `SplitMark` (`kills`), `split.killsTotal`, `killsGained`, `killsOther` (lib/copy-split.ts, 17 languages) |
+| Our side's matchup total by the event's Start → End reasons; the opponent's side by the same time rules on its own tracker times, hidden when a time is missing | yes | `ourGains`, `theirSide` (lib/queries/kvk.ts); `memberChange`, `timesAllow`, `matchupOf` (lib/kvk.ts); `timesWhy` (lib/kills-rules.ts) |
+| `listGain` proven with separate SQL on the stored KvK and raid opponent lists, counts only | built, **not run** | scripts/kills-list-proof.ts (`listProof`) |
+| Patch notes, with officer notes in EN, PT-BR, FR and RU | yes | v5.83.0 in lib/patch-notes.ts |
+| D173 amendment with the check results | yes, 5th End and the reports left for the orchestrator | docs/decisions/D173-kills-gained-one-rule.md |
+| Older decisions, glossary | yes | a dated amendment on each of the 20 decisions D173 amends; `kills gained` and `Total kills` in docs/GLOSSARY.md |
+| Production check off | yes | `KILLS_CHECK_WINDOW = null` (lib/kills-check.ts) |
+| One-off code removed | no, on purpose | see Decisions |
+
+**What the pause hides.** Paused, each reader gives what "no gain known" gives, so every kills gain and what is built on it shows as unknown: the ledger, cards, alliance page, standings, pulse and fight clock (`loadEventGains`, `loadPulseGains`, `loadRangeGains`, `loadPlayerSteps`), Biggest changes, War turnout and kill share (and its earlier range), the merge simulator's turnout, compare, the alliance and player histories, the KvK matchup (public, End picture and desk debrief), the raid opponent's kills, Fighting in the mud's counts (public and desk), and the End picture's and Discord's kills lines. Total kills and might stay. Shared cache keys carry the pause, so a cached entry never outlives it. While the switch is off the pause does nothing.
+
+**Matchup and raid kills.** With the switch on, `memberChange`'s kills are `listGain`'s: a fall, a null or a repeated uid is unknown, never 0, and a side with none known shows "—". Our side takes each alliance's gain from `eventKills(start, end)`, the ledger's own figure, only when `to` is the End.
+
+## Decisions
+
+- **One-off code stays.** PR C's handoff and the code (lib/kills-check.ts `REMOVE (PR G)`, lib/kills-check-sql.ts) say PR G removes the check after the first live event, and the report's `figure` rows are how released pages are checked against the SQL (D173 point 8: "Released pages are checked too"). So this PR only turns the check off.
+- **No percent on the ledger's kills gain.** `withKillsGain` sets `base: null`, as D2 decided for Biggest changes: the gain counts members, the old base was the stored total. It also drops the stored total's fall mark and its Details note, which the split replaces.
+- **The split shows only when Total kills' change differs from the gain** (joiners, leavers or unknown gains moved it). Its lines: gained by members in both readings, joiners, leavers, members whose gain is unknown, then "Change in Total kills" as their sum. The total is computed from the same rows as the gain (`KillsSplit`), so the lines always add up.
+- **The raid opponent follows D173 too**, because it shares `memberChange` with the matchup and PR C's condition 4 names its lists.
+- **Translations written directly, not by 17 translator agents**, to stay within the agent budget: three short strings per language, using each file's existing words for Kills and the split. A native read is still welcome.
+- **The listGain proof is a tsx script, not SQL only:** it has to run the TypeScript `listGain`. It reads `DATABASE_URL`, uses one read-only repeatable-read transaction and prints counts.
+
+## Deviations
+
+- Tests that assumed the switch was off. The new values are D173's intended ones; how each was fixed:
+  - **Pinned to the off state** (they test the old rule, which stays behind the switch; their fixtures have no event list or newer tracker times, so with it on every gain is unknown, or they cover the sum across two windows that D173 point 6 removes): app/_ui/killed-windows, window-gap, window-notes, window-pages, window-rules, window-views; lib/queries/alliances, carried, compare, end-run, so-far; lib/run-notify-turnout, lib/windows, lib/kvk (`*.test.ts`). The switched-on figures for these surfaces are in app/_ui/event-gains*.test.ts.
+  - **Updated to the new behaviour:** lib/raid-opponent.test.ts (a fall is now unknown, not 0); lib/queries/kvk.test.ts (its event gets an alliance list, so our side has gains).
+  - **Mocks:** `KILLS_GAINS_PAUSED` added to every `kills-switch` mock, and `killsGainsPaused`/`pausedBy` to two `flags` mocks.
+
+## Verified
+
+- Full unit run with the switch flipped and nothing else: 49 failures in 13 files, all of the kinds above.
+- New tests: the split adds up to the stored totals' change with no percent, and the pause leaves every kills change unknown while might stays (app/_ui/event-gains.test.ts); `pausedBy` on the flag and on a failed read (lib/flags.test.ts); the matchup takes the ledger's gains, a fall is unknown, the opponent's total is hidden when its End times are 8 minutes apart, and nothing shows while paused; `listProof` agrees with its SQL on a rise, a fall, a null and a repeated uid, and is not proven with no pair (lib/queries/kvk.test.ts).
+- Deliberate breaks, one per new rule, each file restored and its hash checked: 10 of 10 caught by an assertion (pause in the loader, the split, the percent, the opponent's time rule, our side from the ledger, the matchup pause, the proof's SQL, `pausedBy`, the raid's fall).
+- `pnpm vitest related`, `pnpm check` and e2e: in the report to the orchestrator.
+
+## Open issues
+
+- **Not run:** `scripts/kills-list-proof.ts` on production (agents can't), and the 5th End's check.
+- The pause on the desk raid view and debrief has no test of its own; it uses the same `memberChange` and `eventMatchup` argument the tested paths use.
+- lib/private/caravan-suggest.ts says kills gained join its blend once the switch is on. Not done: it's a feature, not a release condition.
+- Not checked by eye: the split panel at 360 px.
+
+## Next
+
+- Before merging: confirm the 28 Nov End's `kills.check` row, run `scripts/kills-proof.sql` and `tsx scripts/kills-list-proof.ts`, fill their counts into the D173 amendment, and check no `overlap_only` count needs the reviewers.
+- Create `kills-gained-paused` in PostHog project 741657, **off**.
+- After the first live event: PR G removes the check, then a follow-up removes the switch and the old paths it keeps.
+- Caravan suggestions on kills gained (above).
+
+What was missing from the task prompt? That the KvK matchup and the raid opponent were still on D83's rule: no D PR switched them, though PR C's "D must" list names the matchup.
+
+PR: (added by the orchestrator)

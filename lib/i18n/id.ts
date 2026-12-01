@@ -560,6 +560,9 @@ export const idID = {
     joined: "Dibawa {n} yang masuk",
     left: "Pergi bersama {n} yang keluar",
     without: "Tanpa mereka",
+    killsTotal: "Perubahan total Kills",
+    killsGained: "Didapat anggota di kedua pembacaan",
+    killsOther: "Anggota dengan perolehan tak diketahui",
   },
   kvk: {
     title: "Pertandingan KvK",

@@ -20,6 +20,11 @@ import { findOrCreateEvent } from "./repo/events";
 import { allianceSnapshots, snapshots } from "./schema";
 import { runTick, type TickOutcome } from "./tick";
 
+// This file covers the rule kept behind D173's switch while it is off (lib/kills-switch.ts). Its fixtures carry
+// no event list or newer tracker times, so with the switch on their kills gains are unknown, as D173 intends;
+// the figures with it on are tested in app/_ui/event-gains*.test.ts and lib/queries/kvk.test.ts.
+vi.mock("@/lib/kills-switch", () => ({ D173_FIGURES_ON: false, KILLS_GAINS_PAUSED: false }));
+
 // The picture (D58) is drawn by a real renderer that can take seconds under load: its input is kept instead.
 const drawn = vi.hoisted(() => [] as EventImageInput[]);
 vi.mock("./event-image", () => ({

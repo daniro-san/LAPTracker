@@ -10,6 +10,11 @@ import { eventImage } from "./event-image";
 import { notifyFinished } from "./run-notify";
 import { allianceSnapshots, events, eventWindows, memberSnapshots, snapshots } from "./schema";
 
+// This file covers the rule kept behind D173's switch while it is off (lib/kills-switch.ts). Its fixtures carry
+// no event list or newer tracker times, so with the switch on their kills gains are unknown, as D173 intends;
+// the figures with it on are tested in app/_ui/event-gains*.test.ts and lib/queries/kvk.test.ts.
+vi.mock("@/lib/kills-switch", () => ({ D173_FIGURES_ON: false, KILLS_GAINS_PAUSED: false }));
+
 const utc = (hhmm: string) => new Date(`2026-11-07T${hhmm}:00Z`);
 // The war turnout is sent only while its flag is on (D91); without a PostHog key, LOCAL_FLAGS turns it on.
 const FLAG_ON = { ...TEST_ENV, LOCAL_FLAGS: "war-turnout" };

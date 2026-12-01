@@ -553,6 +553,9 @@ export const ptBR = {
     joined: "Trazido por {n} que entraram",
     left: "Levado por {n} que saíram",
     without: "Sem eles",
+    killsTotal: "Mudança nos Kills totais",
+    killsGained: "Ganho por membros nas duas leituras",
+    killsOther: "Membros com ganho desconhecido",
   },
   kvk: {
     title: "Confronto KvK",

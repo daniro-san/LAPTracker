@@ -10,6 +10,7 @@ import { notFound } from "next/navigation";
 import { addDays } from "@/lib/calendar-time";
 import type { Db } from "@/lib/db";
 import { getEnv } from "@/lib/env";
+import { killsGainsPaused } from "@/lib/flags";
 import type { WorkspaceAccess } from "@/lib/private/access";
 import { webhookViews } from "@/lib/private/discord-webhooks";
 import { raidOpponentView } from "@/lib/private/raid-opponent";
@@ -62,7 +63,15 @@ async function readMark(
   const clock = { zone, now: new Date(), shieldChannel };
   const prep = await prepView(db, access, view.opened, clock, loaded);
   // Issue 861: this raid's opponent, behind the Raid Shield check's switch (null while it is off).
-  const raid = await raidOpponentView(db, access, addDays(prep.friday, 1), getEnv(), clock.now);
+  const day = addDays(prep.friday, 1);
+  const raid = await raidOpponentView(
+    db,
+    access,
+    day,
+    getEnv(),
+    clock.now,
+    await killsGainsPaused(),
+  );
   return { ...view, prep, raid };
 }
 

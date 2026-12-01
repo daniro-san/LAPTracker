@@ -84,7 +84,7 @@ describe("the raid opponent's rules (issue 861)", () => {
     expect(raidSide([start, end], "them", 2).change).toEqual({ might: 50, kills: 20, members: 1 });
   });
 
-  it("counts Start→End over the members in both reads: one who left or joined is out, a fall in kills is none", () => {
+  it("counts Start→End over the members in both reads: one who left or joined is out, a fall or a null in kills is unknown (D173)", () => {
     const reads = [
       read("start", "us", [
         [1, 1000, 50],
@@ -92,7 +92,7 @@ describe("the raid opponent's rules (issue 861)", () => {
         [3, 500, null],
       ]),
       read("end", "us", [
-        [1, 900, 40], // lost might, and kills went down: counted as none
+        [1, 900, 40], // lost might, and kills went down: unknown (D173), never 0
         [3, 700, 20], // no kills at the Start: left out of kills, counted in might
         [4, 3000, 90], // joined after the Start
       ]),
@@ -100,7 +100,7 @@ describe("the raid opponent's rules (issue 861)", () => {
     expect(raidSide(reads, "us", 1)).toEqual({
       start: { members: 3, at: at("2026-12-12T02:01:00Z").getTime() },
       end: { members: 3, at: at("2026-12-13T02:01:00Z").getTime() },
-      change: { might: 100, kills: 0, members: 2 },
+      change: { might: 100, kills: null, members: 2 },
     });
   });
 });
