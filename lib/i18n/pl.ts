@@ -118,6 +118,13 @@ export const pl = {
     coverageUnknown:
       "Liczba sojuszy w tym wydarzeniu nie jest znana, więc ten ranking może być niepełny.",
     coverageLatest: "Użyj {from} → {to}, najnowszego zakresu ze wszystkimi sojuszami",
+    resultsKvk: "Wyniki KvK",
+    resultsEvent: "Wyniki wydarzenia",
+    resultsKvkSoFar: "KvK dotąd",
+    resultsEventSoFar: "Wydarzenie dotąd",
+    resultsKills: "Kills w czasie",
+    resultsChanges: "Największe zmiany",
+    resultsCarried: "Udział w Kills",
     liveLast: "Ostatnie {min} min: {last} (szczyt {peak})",
     liveDone: "Zmiana od Początku przy odczycie {time}. Tabela powyżej korzysta z Końca o {end}.",
     fought: "Frekwencja wojny",

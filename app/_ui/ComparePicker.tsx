@@ -10,6 +10,7 @@ import { type AllianceComparison, comparable, type EventSummary } from "@/lib/qu
 
 import { eventTitle, unnamedEvent, type LabeledEvent } from "./EventLabel";
 import type { Clock } from "./format";
+import { InPlaceLink, QueryForm, SubmitDot } from "./InPlace";
 import { LABEL } from "./StatTable";
 
 export const COMPARE_PATH = "/events/compare";
@@ -95,9 +96,9 @@ export function ComparePicker({
 }) {
   const c = copy.compare;
   return (
-    <form
-      method="get"
+    <QueryForm
       action={COMPARE_PATH}
+      values={{ a: String(a ?? ""), b: String(b ?? "") }}
       className="mb-3 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto]"
     >
       <EventSelect
@@ -109,13 +110,13 @@ export function ComparePicker({
         clock={clock}
         copy={copy}
       />
-      <Link
+      <InPlaceLink
         href={compareHref(b, a, unionId, uid)}
-        aria-label={c.swap}
+        label={c.swap}
         className="tint-button inline-flex min-h-11 min-w-11 items-center justify-center font-medium text-plum"
       >
         <span aria-hidden="true">⇄</span>
-      </Link>
+      </InPlaceLink>
       {/* Below 640 px B sits under A, each select as wide as the page allows, so an event's title reads
           (issue 473); ⇄ stays beside A. */}
       <EventSelect
@@ -132,8 +133,9 @@ export function ComparePicker({
       {uid !== null && <input type="hidden" name="player" value={uid} />}
       <button type="submit" className={buttonClass("primary", "col-span-full sm:col-span-1")}>
         {c.action}
+        <SubmitDot />
       </button>
-    </form>
+    </QueryForm>
   );
 }
 

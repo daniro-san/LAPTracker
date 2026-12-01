@@ -181,6 +181,7 @@ Words already used in `lib/i18n/pl.ts`. Reuse them so the pages stay consistent;
 | fight readings                | odczyty walki                      | `kvkMud.row`, `kvkMud.lead` — readings in which at least one member was in the mud                                                                                             |
 | Latest reading                | ostatni odczyt                     | `members.joinedSoFar`, `members.leftSoFar`, `members.latestUnknown` — the reading that stands in for End while the event runs                                                  |
 | changed alliance              | zmiana sojuszu                     | `ledger.killsSwitched` — a member's mark in a Kills list when the two readings list them in different alliances                                                                |
+| Results                       | Wyniki                             | `ledger.resultsKvk`, `ledger.resultsEvent`, `ledger.resultsKvkSoFar`, `ledger.resultsEventSoFar` — the links to an event's results; `Wyniki dotąd` is `ledger.liveStandings`   |
 
 - Might, Kills, Members and Level: the word in "Game terms (from the game)" below, also inside labels (`± Might`); English where that section has none. Never coin one (D52).
 - Counts read `Label: {n}` so no plural forms are needed.

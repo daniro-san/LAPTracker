@@ -17,7 +17,7 @@ import { loadSoFar } from "./event-page";
 import type { Clock } from "./format";
 import { lateStartNotes } from "./kills-context";
 import { choiceOf, kvkOf, missingNotes } from "./kills-range-choice";
-import { rangeHref, windowsNote, type Search } from "./KillsByTime";
+import { windowsNote, type Search } from "./KillsByTime";
 import { MEMBERS_ID } from "./member-views";
 import { sharedKillsRange, sharedRangeReads } from "./public-reads";
 import type { RangeChoice } from "./RangeForm";
@@ -71,9 +71,7 @@ export async function memberRange(
   const [kvk, progress] = await Promise.all([kvkOf(eventId), loadSoFar(eventId)]);
   const { choice, labelOf } = choiceOf(reads, range, kvk, progress, clock, copy);
   const { isDefault } = choice;
-  const href = (from: string, to: string) =>
-    rangeHref(page, { from, to }, { sort: "killsDelta" }, MEMBERS_ID);
-  choice.notes = missingNotes(reads, range, href, labelOf, copy);
+  choice.notes = missingNotes(reads, range, labelOf, copy);
   const action = `${page}#${MEMBERS_ID}`;
   if (isDefault || choice.notes.length > 0) return { choice, action, isDefault, data: null };
   const data = await sharedKillsRange(eventId, range.from, range.to, unionId);

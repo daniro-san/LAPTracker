@@ -48,7 +48,11 @@ vi.mock("next/headers", () => ({
   cookies: async () => ({ get: () => undefined }),
   headers: async () => new Headers({ "accept-language": "en-GB" }),
 }));
-vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams() }));
+vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(),
+  // The filters change the page in place (issue 939); nothing is tapped here.
+  useRouter: () => ({}),
+}));
 vi.mock("./public-reads", () => ({
   sharedEvents: async () => [],
   sharedEventAllianceLabels: async () => [{ id: 3, tag: "T3", name: "Third" }],

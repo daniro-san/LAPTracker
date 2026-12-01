@@ -119,6 +119,13 @@ export const tr = {
     soFarNotIn: "{time} okumasında yok.",
     liveStale: "Bağlantı yok. Bu sayfa güncel olmayabilir.",
     soFarRanks: "Sıralar, Bitiş’e kadar Başlangıç’takiyle aynı kalır.",
+    resultsKvk: "KvK sonuçları",
+    resultsEvent: "Etkinlik sonuçları",
+    resultsKvkSoFar: "KvK şimdiye kadar",
+    resultsEventSoFar: "Etkinlik şimdiye kadar",
+    resultsKills: "Zamana göre Kills",
+    resultsChanges: "En büyük değişimler",
+    resultsCarried: "Kills payı",
     liveLast: "Son {min} dk: {last} (zirve {peak})",
     liveDone:
       "{time} okumasına göre Başlangıç’tan beri değişim. Yukarıdaki tablo {end} itibarıyla Bitiş’i kullanır.",

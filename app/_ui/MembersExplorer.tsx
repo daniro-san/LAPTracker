@@ -243,7 +243,13 @@ function SortAndRange({
       </div>
       {range && sort && (
         <div className="min-w-0 sm:order-last sm:col-span-2">
-          <RangeForm choice={range.choice} action={range.action} keep={{ sort }} copy={copy} />
+          <RangeForm
+            choice={range.choice}
+            action={range.action}
+            // The address keeps Joined / Left too: the list follows it (`useFilterFromUrl`).
+            keep={{ sort, ...(f.show && { show: f.show }) }}
+            copy={copy}
+          />
         </div>
       )}
     </>
