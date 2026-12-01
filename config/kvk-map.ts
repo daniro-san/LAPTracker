@@ -36,6 +36,15 @@ export const PLACE_TILES = 3;
 export const MUD = { lo: 450, hi: 550 } as const;
 
 /**
+ * "Near" a turret or the castle's wall on the KvK debrief (issue 1005, 2026-12-01): a city within this many
+ * tiles (the larger of its X and Y distances) of the turret's 3 × 3 footprint or of the castle's 21 × 21
+ * square. Chosen by the review panel (war lead, game designer, adversarial): the turrets' footprints are 15
+ * free tiles apart along each side, so with 5 a city is never near two turrets, and a band along the middle of
+ * each side is left for the castle's wall. It says where a city stood, never what anyone attacked.
+ */
+export const NEAR_TILES = 5;
+
+/**
  * How long a KvK event runs from its war time: 12:00 to 16:00 ST (game fact, owner, 2026-11-29). The fight
  * is usually decided in 30 minutes to an hour, but the event clock runs on to 16:00; once one server takes
  * the castle, the others' members slowly leave the mud. Not the End read's time, which can be later.

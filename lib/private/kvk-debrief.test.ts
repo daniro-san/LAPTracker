@@ -251,7 +251,7 @@ describe("kvkDebriefView", () => {
       { unionId: THEIRS, uid: 7, readAt: NOW, rawJson: { uid: 7, history: rows(7, THEIRS) } },
     ]);
     const d = await shown();
-    expect(d.thanks.map((p) => p.mud)).toEqual([{ n: 2, notSeen: 0 }, null]);
+    expect(d.thanks.map((p) => p.mud)).toEqual([{ n: 2, notSeen: 0, places: { mud: 2 } }, null]);
     expect(d.mud?.fights).toBe(2);
     expect(d.mud?.readings.map((r) => [r.inMud, r.seen, r.fight])).toEqual([
       [1, 1, true],
@@ -264,7 +264,7 @@ describe("kvkDebriefView", () => {
     expect(findBlockedKeys(d)).toEqual([]);
     expect(JSON.stringify(d)).not.toMatch(/\b(?:523|477|777|333)\b/);
     const card = JSON.stringify(debriefCard(d, { t: WORKSPACE_DICTIONARIES.en, language: "en" }));
-    expect(card).not.toMatch(/mud|Not seen/i);
+    expect(card).not.toMatch(/mud|Not seen|stood/i);
   });
 
   it("draws a thanked member whose name the fonts cannot draw as their uid", async () => {
