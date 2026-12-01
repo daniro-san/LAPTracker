@@ -79,7 +79,6 @@ export default async function CaravansPage({
         language={language}
         offset={page.offset}
       />
-      <CaravanAsks asks={askWords(page.data.asks, ctx)} t={t} />
       <CaravanBoard
         items={caravans}
         roster={roster}
@@ -87,6 +86,7 @@ export default async function CaravansPage({
         words={calendarWords(t)}
         slug={slug}
       />
+      <CaravanAsks asks={askWords(page.data.asks, ctx)} t={t} />
       {caravans.length === 0 && (
         <p className="mt-2">
           <a

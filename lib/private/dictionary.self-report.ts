@@ -73,7 +73,8 @@ export const selfReportEn = {
   "self.caravan.ask": "Ask my officers",
   "self.caravan.sending": "Sending…",
   "self.caravan.state": "You asked on {day}: {role}.",
-  "self.caravan.ends": "Your ask ends when an officer gives you a seat, or when you withdraw it.",
+  "self.caravan.ends":
+    "Your ask ends when an officer gives you a seat, or when you withdraw it. To change the role, withdraw and ask again: that starts a new ask.",
   "self.caravan.withdraw": "Withdraw my ask",
   "self.caravan.sent": "Sent. Your officers see your ask on their Caravans page.",
   "self.caravan.withdrawn": "Withdrawn.",
@@ -159,7 +160,7 @@ export const selfReportPt: SelfReportWords = {
   "self.caravan.sending": "Enviando…",
   "self.caravan.state": "Você pediu em {day}: {role}.",
   "self.caravan.ends":
-    "Seu pedido termina quando um oficial te der um assento, ou quando você o retirar.",
+    "Seu pedido termina quando um oficial te der um assento, ou quando você o retirar. Para mudar o papel, retire e peça de novo: isso começa um novo pedido.",
   "self.caravan.withdraw": "Retirar meu pedido",
   "self.caravan.sent": "Enviado. Seus oficiais veem seu pedido na página Caravanas.",
   "self.caravan.withdrawn": "Retirado.",
@@ -246,7 +247,7 @@ export const selfReportFr: SelfReportWords = {
   "self.caravan.sending": "Envoi…",
   "self.caravan.state": "Vous avez demandé le {day} : {role}.",
   "self.caravan.ends":
-    "Votre demande prend fin quand un officier vous donne une place, ou quand vous la retirez.",
+    "Votre demande prend fin quand un officier vous donne une place, ou quand vous la retirez. Pour changer de rôle, retirez-la et demandez à nouveau : cela crée une nouvelle demande.",
   "self.caravan.withdraw": "Retirer ma demande",
   "self.caravan.sent": "Envoyé. Vos officiers voient votre demande sur leur page Caravanes.",
   "self.caravan.withdrawn": "Retirée.",
