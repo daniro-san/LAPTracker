@@ -1,5 +1,6 @@
 // Kills gained per 15-minute step for Fighting in the mud (issue 1005): D173's reader (lib/queries/kills.ts)
-// and rules (lib/kills.ts) on each pair of consecutive samples. Uids stay on the server: callers return counts.
+// and rules (lib/kills.ts) on each pair of consecutive samples. Uids stay on the server: public callers return
+// counts; the desk debrief names its own members (issue 1114).
 import type { Db } from "../db";
 import { killsBetween, type KillsResult } from "../kills";
 import { D173_FIGURES_ON } from "../kills-switch";
@@ -25,7 +26,7 @@ function gainersOf(result: KillsResult): Map<number, Set<number>> {
  * Who gained kills in each step from one sample to the next, `stepMs` later in the same window (Fighting in
  * the mud, issue 1005): by the From sample's slot (epoch ms), each alliance read at both samples, with its members whose
  * gain is known and above 0 under D173's rules, so never a fall and never an unknown. A sample whose next one is missing has no step.
- * Null when the event is not public. Three selects. Uids stay on the server: callers return counts only.
+ * Null when the event is not public. Three selects. Uids stay on the server: public callers return counts only.
  */
 export const stepGainers = (
   db: Db,

@@ -3,7 +3,7 @@
 // opponent's castle is an attack, our own a defence). The source is the history[] rows of our own members'
 // player reads (D132), each with its own observed_at: no new upstream call. Officers only, behind
 // requireWorkspace, for the workspace's own alliance. x and y are read here and never leave this module: the
-// debrief's view carries counts only; the map's places at one fight reading (`mudPlacesAt`) carry x and y to
+// debrief's view carries counts and, per reading, the uids behind them (issue 1114), never a place; the map's places at one fight reading (`mudPlacesAt`) carry x and y to
 // the desk map only, as its other places (D163 amendment 2026-11-29b), and so do one member's rows through the
 // event (`memberHistory`, issue 972), each with its server and observed_at, and their trail (`trailOf`, issue
 // 1044). Per reading it also counts the members
@@ -40,6 +40,14 @@ export interface MudLine {
   notSeen: number;
 }
 
+/** The own members behind a reading's counts, by uid (issue 1114): in the mud, fighting outside and
+ * fighting with no place; the last two are empty when the step's kills are not known. */
+export interface MudWho {
+  inMud: number[];
+  outside: number[];
+  unknownPlace: number[];
+}
+
 export interface MudReading {
   at: Date;
   inMud: number;
@@ -47,6 +55,7 @@ export interface MudReading {
   fight: boolean;
   outside: number | null;
   unknownPlace: number | null;
+  who: MudWho;
 }
 
 /** By a reading's slot (epoch ms): the own alliance's members who gained kills in the step from it. */
@@ -113,15 +122,18 @@ export function kvkMudOf(
   const newest = newestBySlot(rows.filter((r) => uids.has(r.uid) && r.at >= from && r.at < to));
   const readings = slots.map((slot): MudReading => {
     const seen = [...newest.values()].flatMap((bySlot) => bySlot.get(slot) ?? []);
-    const inMud = seen.filter(inTheMud).length;
+    const inMud = seen.filter(inTheMud).map((r) => r.uid);
     const gained = gainers.get(slot);
+    const outside = seen.filter((r) => !inTheMud(r) && gained?.has(r.uid)).map((r) => r.uid);
+    const unknownPlace = [...(gained ?? [])].filter((uid) => !newest.get(uid)?.has(slot));
     return {
       at: new Date(slot),
-      inMud,
+      inMud: inMud.length,
       seen: seen.length,
-      fight: inMud > 0,
-      outside: gained ? seen.filter((r) => !inTheMud(r) && gained.has(r.uid)).length : null,
-      unknownPlace: gained ? [...gained].filter((uid) => !newest.get(uid)?.has(slot)).length : null,
+      fight: inMud.length > 0,
+      outside: gained ? outside.length : null,
+      unknownPlace: gained ? unknownPlace.length : null,
+      who: { inMud, outside, unknownPlace },
     };
   });
   const fights = readings.filter((r) => r.fight).map((r) => r.at.getTime());
