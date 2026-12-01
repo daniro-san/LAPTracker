@@ -26,6 +26,7 @@ import { fill } from "@/lib/words";
 import { CoverageNote } from "./CoverageNote";
 import { loadSoFar } from "./event-page";
 import type { Clock } from "./format";
+import { lateStartNotes } from "./kills-context";
 import { choiceOf, kvkOf } from "./kills-range-choice";
 import { MEMBERS_ID } from "./member-views";
 import { MightChange, Num } from "./Num";
@@ -374,7 +375,10 @@ export async function ServerKillsByTime({
   const data = await sharedKillsRange(eventId, range.from, range.to, null);
   const [kvk, progress] = await Promise.all([kvkOf(eventId), loadSoFar(eventId)]);
   const { choice, labelOf } = choiceOf(reads, range, kvk, progress, clock, copy);
-  choice.notes = windowsNote(range.from, copy);
+  choice.notes = [
+    ...(await lateStartNotes(eventId, range.from, clock, copy)),
+    ...windowsNote(range.from, copy),
+  ];
   const several = range.from.several === true;
   // With several windows an alliance that was read can have no member with known kills (D15).
   const ranked = new Set(data.ranked.map((m) => m.unionId));

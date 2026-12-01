@@ -15,7 +15,7 @@ import type { KillsResult } from "@/lib/kills";
 import { D173_FIGURES_ON } from "@/lib/kills-switch";
 import { lateStartsText, type WindowStarts } from "@/lib/late-start";
 import { withOwnDb } from "@/lib/page";
-import { slotKey } from "@/lib/queries";
+import { slotKey, type RangeRead } from "@/lib/queries";
 import { cachedEventKills, cachedKillsReadings } from "@/lib/queries/kills";
 import { laterWindowStarts, type LaterStart } from "@/lib/queries/window-starts";
 import { asOfText } from "@/lib/tracker-time";
@@ -23,6 +23,7 @@ import { asOfText } from "@/lib/tracker-time";
 import { publicAsOf } from "./AsOf";
 import type { Clock } from "./format";
 import { kvkOf } from "./kills-range-choice";
+import { sharedEvents } from "./public-reads";
 
 /** A KvK's kills gained from its own time to `end` (the End, or the newest sample while there is none). */
 export interface KvkGains {
@@ -92,6 +93,20 @@ export const lateStartOf = (
     clock,
     copy,
   );
+
+/** A Kills by time range from a Start read after its window began (issue 1123): its note, from that Start's
+ * latest tracker time (the alliance's, or the server's latest); none for a range from a sample. */
+export async function lateStartNotes(
+  eventId: number,
+  from: RangeRead,
+  clock: Clock,
+  copy: Dictionary,
+): Promise<{ text: string }[]> {
+  if (from.kind !== "before") return [];
+  const event = (await sharedEvents()).find((e) => e.id === eventId);
+  const text = lateStartLine([{ n: from.window, at: from.tracker?.[1] }], event, clock, copy);
+  return text ? [{ text }] : [];
+}
 
 /** The KvK's part for one alliance; null when there is none to show (an unknown gain for another reason). */
 export function kvkPart(
