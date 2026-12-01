@@ -21,7 +21,8 @@ const user = (name: string) =>
   integer(name).references(() => workspaceUsers.id, { onDelete: "set null" });
 
 /** One spot of a plan: a place on the 1–1000 grid, free (`uid` null) or kept for a member, and its number,
- * which it keeps for the life of the plan (issue 1118; migration 0107 numbered older plans in reading order). */
+ * which it keeps for the life of the plan (issue 1118). A spot stored before then has none: the view
+ * (lib/private/map-plan.ts) numbers such a plan in reading order, as it showed then. */
 export interface MapPlanSpot {
   x: number;
   y: number;

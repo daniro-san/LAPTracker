@@ -1,7 +1,8 @@
 // The desk's map plans (issue 1029, D176): the list, one plan's editor view, and the officers' writes. Only
 // the workspace's own plans, and only the own alliance's members (D71, D163): a spot is kept for a member of
 // the newest roster, by uid, and the view names them by their public name. A member who left the roster
-// leaves the spot free in the view. A plan may start from the members' current places (issue 1092,
+// leaves the spot free in the view. A plan saved before spots kept their numbers (issue 1118), or by an older
+// page, has spots with no number: the view numbers them in reading order, as they showed then. A plan may start from the members' current places (issue 1092,
 // map-plan-start.ts), a copy taken then. The view also carries the other tracked alliances' centres and sizes
 // (issue 1093: `mapClusters`, the desk map's read, averaged in the database), never one of their members.
 // Every officer of the workspace sees and edits every plan. No history: a
@@ -14,7 +15,7 @@ import { findMapPlan, insertMapPlan, listMapPlans, writeMapPlan } from "../repo/
 import { softDelete, undoDelete } from "../repo/trash";
 import { mapPlans, type MapPlanKind, type MapPlanSpot, type PlanLeftWhy } from "../schema";
 import type { WorkspaceAccess } from "./access";
-import type { MapPlanInput } from "./map-plan-rules";
+import { numbered, type MapPlanInput } from "./map-plan-rules";
 import { planFromPlaces } from "./map-plan-start";
 import { rosterOf } from "./roll-call";
 
@@ -57,6 +58,10 @@ export async function mapPlanList(db: Db, access: WorkspaceAccess): Promise<MapP
 const byName = (a: { uid: number; name: string }, b: { uid: number; name: string }) =>
   a.name.localeCompare(b.name, "en") || a.uid - b.uid;
 
+/** The spots as stored, numbered in reading order when any has no number (a plan from before issue 1118). */
+const numberedOnce = (spots: MapPlanSpot[]): MapPlanSpot[] =>
+  spots.some((s) => typeof s.n !== "number") ? numbered(spots) : spots;
+
 const dateOf = (iso: string | null) => (iso === null ? null : new Date(iso));
 
 /** One plan's editor view on server day `today`, or null when the workspace has no live plan by that id. */
@@ -82,7 +87,7 @@ export async function mapPlanView(
     rev: plan.rev,
     updatedAt: plan.updatedAt,
     updatedBy: found.updatedBy,
-    spots: plan.items.map((s) => ({
+    spots: numberedOnce(plan.items).map((s) => ({
       ...s,
       uid: s.uid !== null && onRoster.has(s.uid) ? s.uid : null,
     })),

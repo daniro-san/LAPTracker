@@ -203,6 +203,8 @@ export function useView(data: Framed, fit: (data: Framed, size: Size) => Camera 
       remember();
       ease(cam);
     },
+    /** The view shown now, even before React shows it (a pan during a drag). */
+    viewNow: () => live.current.view,
     /** Moves the map by (dx, dy) pixels at once, inside the limits; answers the view it shows then. */
     panBy: (dx: number, dy: number): View | null => {
       const was = live.current.view;

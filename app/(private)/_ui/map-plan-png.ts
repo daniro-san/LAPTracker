@@ -8,10 +8,17 @@
 // all with their time: tags and counts only, never one of their members (D163). The frame is the spots and the
 // castle, with a margin; the colours are the page's theme.
 import { ENGRAVED } from "./kvk-map-art-size";
-import { ABBEY_ART, type Engraving } from "./kvk-map-engraving";
+import {
+  ABBEY_ART,
+  CASTLE_ART,
+  CASTLE_TINY_ART,
+  TURRET_ART,
+  TURRET_TINY_ART,
+  type Engraving,
+} from "./kvk-map-engraving";
 import { CASTLE_HALF, HALF, TURRETS } from "./kvk-map-true-scale";
 import type { SceneData } from "./kvk-map-view";
-import { BUILDING, layersOf } from "./KvkMapEngraved";
+import { BUILDING, layersOf, tinyAt } from "./KvkMapEngraved";
 import { byNumber, type Spot } from "./map-plan-edit";
 
 /** The picture's width, and its map's greatest height, in pixels. */
@@ -139,11 +146,17 @@ function lookOf() {
 type Look = ReturnType<typeof lookOf>;
 
 /** Paints an engraving's layers with the map's recipe, its picture's units `k` pixels each from (x, y). */
-function engrave(ctx: CanvasRenderingContext2D, look: Look, art: Engraving, at: Transform) {
+function engrave(
+  ctx: CanvasRenderingContext2D,
+  look: Look,
+  art: Engraving,
+  at: Transform,
+  tiny = false,
+) {
   ctx.save();
   ctx.translate(at.x, at.y);
   ctx.scale(at.k, at.k);
-  for (const l of layersOf(false)) {
+  for (const l of layersOf(tiny)) {
     if (l.theme === (look.dark ? "light" : "dark")) continue;
     ctx.fillStyle = look.map[l.token] ?? look.ink;
     ctx.fill(new Path2D(art[l.key]), "evenodd");
@@ -182,11 +195,9 @@ function drawBuilding(
   [x, y, side]: Box,
   named: boolean,
 ) {
-  const u = (side * 0.6) / ENGRAVED.house;
+  const u = (side * 0.55) / ENGRAVED.house;
   const { house, foot } = ENGRAVED;
-  const point = named
-    ? y + side * 0.08 + (house - foot) * u
-    : y + side / 2 + (house / 2 - foot) * u;
+  const point = named ? y + side * 0.1 + (house - foot) * u : y + side / 2 + (house / 2 - foot) * u;
   engrave(ctx, look, ABBEY_ART, {
     x: x + side / 2 + BUILDING.x * u,
     y: point + BUILDING.y * u,
@@ -211,6 +222,56 @@ function drawName(ctx: CanvasRenderingContext2D, look: Look, [x, y, side]: Box, 
   ctx.fillText(text, x + side / 2, ty + h / 2);
 }
 
+/** A kept spot's number in its ground's top left corner, boxed on the sheet, as large as its name or larger,
+ * so "go to spot 16" reads in a phone's copy of the picture. */
+function drawCornerNumber(ctx: CanvasRenderingContext2D, look: Look, [x, y, side]: Box, n: number) {
+  const size = Math.round(Math.max(11, Math.min(20, side / 3.6)));
+  ctx.font = `700 ${size}px ${look.font}`;
+  const w = ctx.measureText(String(n)).width + 6;
+  ctx.fillStyle = look.map["--map-sheet"] ?? look.paper;
+  ctx.fillRect(x + 2, y + 2, w, size + 4);
+  ctx.strokeStyle = look.ink;
+  ctx.strokeRect(x + 2, y + 2, w, size + 4);
+  ctx.fillStyle = look.ink;
+  ctx.textAlign = "left";
+  ctx.fillText(String(n), x + 5, y + 4 + size / 2);
+}
+
+/** The castle and its turrets, engraved as the map draws them (CastlePicture and Turret, KvkMapEngraved.tsx)
+ * with its 21 × 21 tiles `side` pixels wide round its point (px, py), `tile` pixels a tile. */
+function drawCastle(
+  ctx: CanvasRenderingContext2D,
+  look: Look,
+  at: (x: number, y: number) => { px: number; py: number },
+  castle: { x: number; y: number },
+  tile: number,
+) {
+  const pic = (2 * CASTLE_HALF * tile) / ENGRAVED.castleSpan;
+  const tiny = tinyAt(pic);
+  const c = at(castle.x, castle.y);
+  const { castlePoint: cp, turretFoot, turretPoint: tp } = ENGRAVED;
+  const k = pic / 1000;
+  engrave(
+    ctx,
+    look,
+    tiny ? CASTLE_TINY_ART : CASTLE_ART,
+    { x: c.px - pic * cp.x, y: c.py - pic * cp.y, k },
+    tiny,
+  );
+  const turret = (2 * HALF * tile) / turretFoot;
+  for (const t of TURRETS) {
+    const p = at(castle.x + t.dx, castle.y + t.dy);
+    const art = tiny ? TURRET_TINY_ART : TURRET_ART;
+    engrave(
+      ctx,
+      look,
+      art,
+      { x: p.px - turret * tp.x, y: p.py - turret * tp.y, k: turret / 1000 },
+      tiny,
+    );
+  }
+}
+
 /** A tag's letters on a ground `side` pixels wide. */
 const tagPx = (side: number) => Math.round(Math.max(9, Math.min(14, side / 5)));
 
@@ -233,11 +294,13 @@ function drawSpot(
   const building = kept && side >= BUILDING_PX;
   if (building) drawBuilding(ctx, look, box, named);
   if (side < NUMBER_PX) return;
-  ctx.fillStyle = look.ink;
-  ctx.textAlign = building ? "left" : "center";
-  ctx.font = `600 ${building ? tagPx(side) : Math.max(10, Math.min(18, side / 2.4))}px ${look.font}`;
-  if (building) ctx.fillText(String(spot.n), x + 3, y + 3 + tagPx(side) / 2);
-  else ctx.fillText(String(spot.n), x + side / 2, y + side / 2);
+  if (building) drawCornerNumber(ctx, look, box, spot.n);
+  else {
+    ctx.fillStyle = look.ink;
+    ctx.textAlign = "center";
+    ctx.font = `600 ${Math.max(10, Math.min(18, side / 2.4))}px ${look.font}`;
+    ctx.fillText(String(spot.n), x + side / 2, y + side / 2);
+  }
   if (named) drawName(ctx, look, box, name);
 }
 
@@ -267,15 +330,10 @@ export function drawPlan(plan: PngPlan): HTMLCanvasElement {
   ctx.textBaseline = "middle";
   ctx.font = `600 28px ${look.font}`;
   ctx.fillText(plan.title, GAP, HEAD / 2, WIDTH - 2 * GAP);
-  // The castle with its turrets.
-  ctx.strokeStyle = look.ink;
-  ctx.globalAlpha = 0.15;
-  ctx.fillRect(...square(plan.castle.x, plan.castle.y, CASTLE_HALF));
-  ctx.globalAlpha = 0.6;
-  for (const t of TURRETS)
-    ctx.fillRect(...square(plan.castle.x + t.dx, plan.castle.y + t.dy, HALF));
-  ctx.globalAlpha = 1;
-  ctx.strokeRect(...square(plan.castle.x, plan.castle.y, CASTLE_HALF));
+  // The map's sheet, then the castle with its turrets.
+  ctx.fillStyle = look.map["--map-sheet"] ?? look.paper;
+  ctx.fillRect(0, HEAD, WIDTH, f.height);
+  drawCastle(ctx, look, at, plan.castle, f.tile);
   // The other alliances, under the spots so none is hidden.
   if (plan.others) {
     ctx.strokeStyle = look.ink;

@@ -149,11 +149,13 @@ describe("map plan editing (issue 1029)", () => {
   });
 
   it("pans the map along while a dragged piece is held near the plot's edge (issue 1118)", () => {
-    expect(edgePan(200, 200, SIZE)).toEqual({ dx: 0, dy: 0 });
-    // At the right edge, full speed rightwards; 20 px from the top, half speed upwards.
-    expect(edgePan(400, 200, SIZE)).toEqual({ dx: 12, dy: 0 });
-    expect(edgePan(100, 20, SIZE)).toEqual({ dx: 0, dy: -6 });
-    expect(edgePan(0, 400, SIZE)).toEqual({ dx: -12, dy: 12 });
+    expect(edgePan(200, 200, SIZE, 99)).toEqual({ dx: 0, dy: 0 });
+    // Held a while: at the right edge, full speed rightwards; 20 px from the top, half speed upwards.
+    expect(edgePan(400, 200, SIZE, 99)).toEqual({ dx: 8, dy: 0 });
+    expect(edgePan(100, 20, SIZE, 99)).toEqual({ dx: 0, dy: -4 });
+    expect(edgePan(0, 400, SIZE, 99)).toEqual({ dx: -8, dy: 8 });
+    // Just arrived at the edge: a fifth of that, so a short hold moves the map a little.
+    expect(edgePan(400, 200, SIZE, 0).dx).toBeCloseTo(1.6);
   });
 
   it("Add member lists only members on no spot, and places one near the view's centre", () => {

@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { WORKSPACE_DICTIONARIES } from "@/lib/private/dictionary";
 
-import { ABBEY_ART } from "./kvk-map-engraving";
+import { ABBEY_ART, CASTLE_ART } from "./kvk-map-engraving";
 import { clusterAt } from "./kvk-map-true-scale.test-helpers";
 import { planMarks, planTags } from "./map-plan-marks";
 import { drawPlan, type PngPlan } from "./map-plan-png";
@@ -144,6 +144,10 @@ describe("the plan's PNG with other alliances (issue 1093)", () => {
     drawPlan(plan);
     return texts;
   }
+  /** The words the PNG draws, without its engravings' paths. */
+  function wordsOf(plan: PngPlan) {
+    return textsOf(plan).filter((t) => !t.startsWith("path:"));
+  }
 
   it("draws the centres' tags and counts and their line only while the layer is on", () => {
     const plan = {
@@ -155,10 +159,10 @@ describe("the plan's PNG with other alliances (issue 1093)", () => {
     };
     const clusters = [clusterAt("NSE", 88, 505, 470), clusterAt("TRI", 91, 900, 100)];
     const line = "Other alliances, centres as of Nov 30, 12:00 ST: NSE · 88, TRI · 91";
-    const on = textsOf({ ...plan, others: { clusters, line } });
+    const on = wordsOf({ ...plan, others: { clusters, line } });
     // One diamond: TRI's centre is outside the picture's map, so only the line names it.
     expect(on).toEqual(["War · KvK", "◇", "NSE · 88", "1", "1. X 470, Y 470 · Free", line]);
-    expect(textsOf({ ...plan, others: null })).toEqual([
+    expect(wordsOf({ ...plan, others: null })).toEqual([
       "War · KvK",
       "1",
       "1. X 470, Y 470 · Free",
@@ -179,10 +183,13 @@ describe("the plan's PNG with other alliances (issue 1093)", () => {
       others: null,
     });
     const layer = (d: string) => `path:${d.slice(0, 12)}`;
-    // In the light theme: the building's paper, roof, shade and ink lines; never its dark lines.
+    // In the light theme: the building's paper, roof, shade and ink lines, never its dark lines, then its
+    // number and its name; the free spot's number; and the castle engraved as on the map.
     const art = [ABBEY_ART.back, ABBEY_ART.roof, ABBEY_ART.shade, ABBEY_ART.ink].map(layer);
-    expect(drawn.filter((t) => t.startsWith("path:"))).toEqual(art);
-    expect(drawn.slice(1, 7)).toEqual([...art, "3", "Ashgrove"]);
+    const building = drawn.indexOf(art[0] as string);
+    expect(drawn.slice(building, building + 6)).toEqual([...art, "3", "Ashgrove"]);
+    expect(drawn).not.toContain(layer(ABBEY_ART.scratch));
     expect(drawn).toContain("5");
+    expect(drawn).toContain(layer(CASTLE_ART.back));
   });
 });

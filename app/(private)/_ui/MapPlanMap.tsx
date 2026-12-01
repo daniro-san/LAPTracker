@@ -159,7 +159,7 @@ function tapsOf(
 export function MapPlanMap(props: MapProps) {
   const { framed, spots, selected, words } = props;
   // A plan's Fit holds every spot: no spot is left out of it.
-  const { plot, view, jump, by, panBy } = useView(framed, fitAllOf);
+  const { plot, view, jump, by, panBy, viewNow } = useView(framed, fitAllOf);
   useFollow(spots, selected, view, jump);
   const { drag, handlers, otherPointer } = usePieceDrag(
     plot,
@@ -170,7 +170,7 @@ export function MapPlanMap(props: MapProps) {
       tap: (i) => props.onTap(spots[i] as Spot, i),
       drop: (d) => props.onMove(d.i, d),
     },
-    panBy,
+    { panBy, viewNow },
   );
   const placing = props.adding || selected !== null;
   const hover = useHover(view, spots, hoverExcept(props, drag));

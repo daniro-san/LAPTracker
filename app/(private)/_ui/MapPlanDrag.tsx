@@ -48,6 +48,9 @@ type Press = {
   /** The pointer on the plot now, in pixels. */
   px: number;
   py: number;
+  /** The view when the piece was pressed, and how many frames it has been held at the edge. */
+  view: View;
+  held: number;
 };
 
 /** The pointer on the plot, held inside it: a piece dragged past the edge stops there, in sight. */
@@ -69,8 +72,11 @@ function useEdgeRoll(
   const roll = (v: View) => {
     frame.current = 0;
     const p = press.current;
-    const { dx, dy } = p ? edgePan(p.px, p.py, v.size) : { dx: 0, dy: 0 };
-    if (!p || (dx === 0 && dy === 0)) return;
+    const { dx, dy } = p ? edgePan(p.px, p.py, v.size, p.held++) : { dx: 0, dy: 0 };
+    if (!p || (dx === 0 && dy === 0)) {
+      if (p) p.held = 0;
+      return;
+    }
     const now = panBy(dx, dy);
     if (!now || (now.cam.cx === v.cam.cx && now.cam.cy === v.cam.cy)) return;
     show(p, now);
@@ -96,8 +102,9 @@ export function usePieceDrag(
   spots: Spot[],
   selected: number | null,
   on: { tap: (i: number) => void; drop: (d: Drag) => void },
-  panBy: (dx: number, dy: number) => View | null,
+  map: { panBy: (dx: number, dy: number) => View | null; viewNow: () => View | null },
 ) {
+  const { panBy } = map;
   const [drag, setDrag] = useState<Drag | null>(null);
   const press = useRef<Press | null>(null);
   /** The tile under the dragged piece at view `v`, shown when it changed. */
@@ -124,7 +131,7 @@ export function usePieceDrag(
       const p = projectIn(view.cam, view.size)(s.x, s.y);
       const free = e.pointerType === "mouse" || selected === i;
       const grab = { dx: px - p.cx, dy: py - p.cy };
-      const start = { x0: px, y0: py, px, py };
+      const start = { x0: px, y0: py, px, py, view, held: 0 };
       press.current = { i, id: e.pointerId, grab, free, moved: false, last: null, ...start };
     },
     onPointerMove: (e: PointerEvent<HTMLElement>) => {
@@ -135,8 +142,10 @@ export function usePieceDrag(
       p.moved = true;
       if (!p.free) return;
       [p.px, p.py] = [px, py];
-      show(p, view);
-      edge.follow(view);
+      // The view shown now: an edge pan may have moved it since this render.
+      const now = map.viewNow() ?? view;
+      show(p, now);
+      edge.follow(now);
     },
     onPointerUp: (e: PointerEvent<HTMLElement>) => {
       const p = press.current;
@@ -152,7 +161,13 @@ export function usePieceDrag(
   });
   /** The plot's capture-phase press: another pointer than the piece's cancels the drag. */
   const otherPointer = (e: PointerEvent) => {
-    if (press.current && press.current.id !== e.pointerId) end();
+    const p = press.current;
+    if (!p || p.id === e.pointerId) return;
+    end();
+    // The map goes back to where the drag began, with the piece in sight (an edge pan may have moved it).
+    const now = map.viewNow();
+    const s = p.view.cam.s;
+    if (now) panBy((p.view.cam.cx - now.cam.cx) * s, (now.cam.cy - p.view.cam.cy) * s);
   };
   return { drag, handlers, otherPointer };
 }

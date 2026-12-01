@@ -750,13 +750,6 @@
       "when": 1796095863339,
       "tag": "0106_map_plan_start",
       "breakpoints": true
-    },
-    {
-      "idx": 107,
-      "version": "7",
-      "when": 1796160722335,
-      "tag": "0107_map_plan_spot_numbers",
-      "breakpoints": true
     }
   ]
 }

@@ -59,6 +59,26 @@ describe("map plan reads (issue 1029)", () => {
     for (const marker of PRIVATE_MARKERS) expect(sent).not.toContain(marker);
   });
 
+  it("numbers a plan stored without numbers in reading order, as it showed before (issue 1118)", async () => {
+    const ana = await officerOf("nse", 67109944);
+    const input = {
+      action: "create",
+      requestId: randomUUID(),
+      kind: "day",
+      name: "Old",
+      from: "empty",
+    } as const;
+    const id = await createMapPlan(db, ana, input, NOW);
+    const items = [
+      { x: 506, y: 497, uid: null },
+      { x: 300, y: 520, uid: null },
+      { x: 503, y: 500, uid: null },
+    ];
+    await db.update(mapPlans).set({ items: items as never });
+    const view = await mapPlanView(db, ana, id, DAY);
+    expect(view?.spots.map((s) => s.n)).toEqual([3, 1, 2]);
+  });
+
   it("gives another workspace's officer neither the plan nor a line in their list", async () => {
     const ana = await officerOf("nse", 67109944);
     const zed = await officerOf("zed", 67100001, false);

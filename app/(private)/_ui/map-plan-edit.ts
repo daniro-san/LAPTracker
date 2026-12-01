@@ -127,15 +127,19 @@ export function dragTo(
 
 /** Within this many pixels of the plot's edge, a dragged piece pans the map along (issue 1118). */
 const EDGE_PX = 40;
-/** The pan at the edge itself, in pixels a frame; it grows from nothing at EDGE_PX in. */
-const PAN_PX = 12;
+/** The pan at the edge itself, in pixels a frame, once held RAMP_FRAMES; it grows from nothing at EDGE_PX
+ * in, and starts at a fifth of that speed, so a short hold moves the map a little. */
+const PAN_PX = 8;
+const RAMP_FRAMES = 48;
 
 /** How far to pan the map this frame, in pixels, for a piece dragged with the pointer at (px, py) on a plot
- * of `size`: towards the edge it is near, faster the nearer; nothing away from the edges. */
-export function edgePan(px: number, py: number, { w, h }: Size) {
+ * of `size`, held near the edge `held` frames so far: towards the edge it is near, faster the nearer and the
+ * longer held; nothing away from the edges. */
+export function edgePan(px: number, py: number, { w, h }: Size, held: number) {
+  const speed = PAN_PX * Math.min(1, 0.2 + (0.8 * held) / RAMP_FRAMES);
   const along = (n: number, max: number) => {
     const into = n < EDGE_PX ? n - EDGE_PX : n > max - EDGE_PX ? n - (max - EDGE_PX) : 0;
-    return (Math.max(-EDGE_PX, Math.min(EDGE_PX, into)) / EDGE_PX) * PAN_PX;
+    return (Math.max(-EDGE_PX, Math.min(EDGE_PX, into)) / EDGE_PX) * speed;
   };
   return { dx: along(px, w), dy: along(py, h) };
 }
