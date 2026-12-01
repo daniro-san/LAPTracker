@@ -27,12 +27,26 @@ const LINK =
 
 type Ctx = { t: WorkspaceDictionary; language: WorkspaceLanguage; zone: string };
 
-/** How the plan started from members' places: the places' range of tracker times, and who got no spot. */
+/** How the plan started from members' places: the places' range of tracker times, the one server copied and
+ * the rule that picked it (issue 1099; a plan from before then names none), and who got no spot. */
 function startOf(start: MapPlanView["start"], { t, language, zone }: Ctx) {
   if (!start) return null;
   const days = Math.max(...TRAIL_DAYS);
+  const { server, by } = start;
   const span = trackerSpan(start.oldest, start.newest, deskTimeWords(language, zone));
-  const line = span ? fill(t["mapPlan.start.line"], span) : fill(t["mapPlan.start.none"], { days });
+  const none = server === null ? t["mapPlan.start.none"] : t["mapPlan.start.noneOn"];
+  const copied =
+    by === null
+      ? null
+      : server === null
+        ? t["mapPlan.start.server.unnamed"]
+        : t[`mapPlan.start.server.${by}`];
+  const line = [
+    span ? fill(t["mapPlan.start.line"], span) : fill(none, { days, server: server ?? "" }),
+    copied && fill(copied, { server: server ?? "" }),
+  ]
+    .filter(Boolean)
+    .join(" ");
   const why = (w: PlanLeftWhy) =>
     w === "none" ? fill(t["mapPlan.left.none"], { days }) : t[`mapPlan.left.${w}`];
   return { line, left: start.left.map((l) => ({ uid: l.uid, name: l.name, why: why(l.why) })) };

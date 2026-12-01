@@ -7,6 +7,7 @@ import { notFound } from "next/navigation";
 import { PageHead } from "@/lib/brand/components/layout/PageHead";
 import { dateWords } from "@/lib/date-words";
 import { isOn } from "@/lib/flags";
+import { TRAIL_DAYS } from "@/lib/private/map-now";
 import { mapPlanList } from "@/lib/private/map-plan";
 import { fill, plural } from "@/lib/words";
 
@@ -75,7 +76,15 @@ export default async function MapPlansPage({
           ))}
         </ul>
       )}
-      <MapPlanNew slug={slug} words={w} />
+      <MapPlanNew
+        slug={slug}
+        words={{
+          ...w,
+          "mapPlan.server.unnamed": fill(w["mapPlan.server.unnamed"], {
+            days: Math.max(...TRAIL_DAYS),
+          }),
+        }}
+      />
     </SignedInFrame>
   );
 }

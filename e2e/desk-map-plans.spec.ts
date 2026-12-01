@@ -3,7 +3,8 @@
 // mud, is refused a typed X off the map (the field shows the real X again), adds the next one beside it, keeps
 // the first for a member, saves, sees it again after a reload, exports the PNG, deletes the plan and takes the
 // delete back; a plan started from last known places lists who has none until they are kept in a spot
-// (issue 1092; the seed has no tracker history); and Expand (issue 1071) gives the map the whole window and gives it back as it was. Each window
+// (issue 1092; the seed has no tracker history, so no place names a server and the form asks before it starts,
+// issue 1099); and Expand (issue 1071) gives the map the whole window and gives it back as it was. Each window
 // makes its own plans, so the two projects never share one.
 import type { Page } from "@playwright/test";
 
@@ -28,8 +29,15 @@ test.beforeEach(async ({ context }) => {
   await signIn(context, "a", "officer");
 });
 
-/** Makes a KvK plan from the list (empty, or from last known places) and opens it. */
-async function makePlan(page: Page, guards: Guards, name: string, start = "Start empty") {
+/** Makes a KvK plan from the list (empty, or from last known places, answering the server choice with
+ * `choose`) and opens it. */
+async function makePlan(
+  page: Page,
+  guards: Guards,
+  name: string,
+  start = "Start empty",
+  choose: string | null = null,
+) {
   await page.goto(`${desk}/plans`);
   await expect(page.getByRole("heading", { level: 1, name: "Map plans" })).toBeVisible();
   await deskFrame(page, A);
@@ -39,6 +47,11 @@ async function makePlan(page: Page, guards: Guards, name: string, start = "Start
   const create = page.getByRole("button", { name: "Create plan" });
   await hydrated(create);
   await answered(page, guards, api, () => create.click());
+  if (choose) {
+    await expect(page.locator("[data-plan-server]")).toContainText(/names a server/);
+    const pick = page.getByRole("button", { name: choose, exact: true });
+    await answered(page, guards, api, () => pick.click());
+  }
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
 }
 
@@ -110,8 +123,10 @@ test("Map plans: a plan started from last known places lists who has none until 
   guards,
 }, info) => {
   const name = `From places ${info.project.name} ${info.repeatEachIndex}`;
-  await makePlan(page, guards, name, "Start from last known places");
-  await expect(page.getByText(/^Started from members’ last known places: nobody/)).toBeVisible();
+  await makePlan(page, guards, name, "Start from last known places", "Start and list everyone");
+  await expect(page.getByText(/^Started from members’ last known places: nobody/)).toContainText(
+    "No member’s newest place named a server",
+  );
   const left = page.locator("[data-plan-left]");
   await expect(left).toContainText(member);
   await expect(left).toContainText("(no known place in the last 14 days)");

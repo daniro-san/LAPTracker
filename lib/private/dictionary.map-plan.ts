@@ -24,11 +24,25 @@ export const mapPlanEn = {
   "mapPlan.start.empty": "Start empty",
   "mapPlan.start.places": "Start from last known places",
   "mapPlan.start.placesHint":
-    "Each member gets a spot at their newest last known place from the tracker, kept for them. Places can be hours or days old. Anyone with no place, on another server, or on a place the game refuses is listed for you to place by hand.",
+    "Each member gets a spot at their newest last known place from the tracker, kept for them. Places can be hours or days old. One server is copied, never a mix: on a KvK plan, the server set for the next KvK; otherwise, or when none is set, the server where most members’ newest places are. Anyone with no place, on another server, or on a place the game refuses is listed for you to place by hand.",
   "mapPlan.start.line":
     "Started from members’ last known places, seen {from} to {to}. Later reads never change this plan.",
   "mapPlan.start.none":
     "Started from members’ last known places: nobody had one in the last {days} days.",
+  "mapPlan.start.noneOn":
+    "Started from members’ last known places on server {server}: nobody had one there in the last {days} days.",
+  "mapPlan.start.server.set": "Copied server {server} only: the server set for the next KvK.",
+  "mapPlan.start.server.most":
+    "Copied server {server} only: the server where most members’ newest places were.",
+  "mapPlan.start.server.chosen":
+    "Copied server {server} only, as the officer chose: members’ newest places were split evenly between servers.",
+  "mapPlan.start.server.unnamed": "No member’s newest place named a server, so none was checked.",
+  "mapPlan.server.tie":
+    "Members’ newest places are split evenly between servers, so the planner won’t guess. Choose the server to copy:",
+  "mapPlan.server.option": "Server {server} · members: {n}",
+  "mapPlan.server.unnamed":
+    "No member’s newest place in the last {days} days names a server, so there is none to copy. Start anyway to list everyone for you to place by hand, or choose Start empty.",
+  "mapPlan.server.startAnyway": "Start and list everyone",
   "mapPlan.left": "Not placed: {names} ({why})",
   "mapPlan.left.none": "no known place in the last {days} days",
   "mapPlan.left.away": "on another server",
@@ -135,11 +149,27 @@ export const mapPlanPt: MapPlanWords = {
   "mapPlan.start.empty": "Começar vazio",
   "mapPlan.start.places": "Começar das últimas posições conhecidas",
   "mapPlan.start.placesHint":
-    "Cada membro ganha um lugar na sua última posição conhecida no rastreador, reservado para ele. As posições podem ter horas ou dias. Quem não tiver posição, estiver em outro servidor ou em uma posição que o jogo recusa fica na lista para você posicionar à mão.",
+    "Cada membro ganha um lugar na sua última posição conhecida no rastreador, reservado para ele. As posições podem ter horas ou dias. Copia-se um servidor só, nunca uma mistura: num plano de KvK, o servidor definido para a próxima KvK; nos outros casos, ou quando nenhum foi definido, o servidor onde está a maioria das posições mais novas dos membros. Quem não tiver posição, estiver em outro servidor ou em uma posição que o jogo recusa fica na lista para você posicionar à mão.",
   "mapPlan.start.line":
     "Começou a partir das últimas posições conhecidas dos membros, vistas de {from} a {to}. Leituras posteriores nunca mudam este plano.",
   "mapPlan.start.none":
     "Começou a partir das últimas posições conhecidas dos membros: ninguém tinha uma nos últimos {days} dias.",
+  "mapPlan.start.noneOn":
+    "Começou a partir das últimas posições conhecidas dos membros no servidor {server}: ninguém tinha uma lá nos últimos {days} dias.",
+  "mapPlan.start.server.set":
+    "Copiou só o servidor {server}: o servidor definido para a próxima KvK.",
+  "mapPlan.start.server.most":
+    "Copiou só o servidor {server}: o servidor onde estava a maioria das posições mais novas dos membros.",
+  "mapPlan.start.server.chosen":
+    "Copiou só o servidor {server}, como o oficial escolheu: as posições mais novas dos membros estavam divididas igualmente entre servidores.",
+  "mapPlan.start.server.unnamed":
+    "Nenhuma posição mais nova de membro indicava um servidor, então nenhum foi conferido.",
+  "mapPlan.server.tie":
+    "As posições mais novas dos membros estão divididas igualmente entre servidores, então o planejador não vai adivinhar. Escolha o servidor a copiar:",
+  "mapPlan.server.option": "Servidor {server} · membros: {n}",
+  "mapPlan.server.unnamed":
+    "Nenhuma posição mais nova de membro nos últimos {days} dias indica um servidor, então não há nenhum para copiar. Comece mesmo assim para listar todos para você posicionar à mão, ou escolha Começar vazio.",
+  "mapPlan.server.startAnyway": "Começar e listar todos",
   "mapPlan.left": "Não posicionados: {names} ({why})",
   "mapPlan.left.none": "nenhuma posição conhecida nos últimos {days} dias",
   "mapPlan.left.away": "em outro servidor",
@@ -243,11 +273,27 @@ export const mapPlanFr: MapPlanWords = {
   "mapPlan.start.empty": "Démarrer vide",
   "mapPlan.start.places": "Démarrer depuis les derniers lieux connus",
   "mapPlan.start.placesHint":
-    "Chaque membre reçoit une place à son dernier lieu connu le plus récent du suivi, réservée pour lui. Ces lieux peuvent dater de quelques heures ou de quelques jours. Quiconque n’a pas de lieu, se trouve sur un autre serveur ou sur un lieu que le jeu refuse est listé pour que vous le placiez à la main.",
+    "Chaque membre reçoit une place à son dernier lieu connu le plus récent du suivi, réservée pour lui. Ces lieux peuvent dater de quelques heures ou de quelques jours. Un seul serveur est copié, jamais un mélange : sur un plan de KvK, le serveur indiqué pour la prochaine KvK ; sinon, ou quand aucun n’est indiqué, le serveur où se trouvent la plupart des lieux les plus récents des membres. Quiconque n’a pas de lieu, se trouve sur un autre serveur ou sur un lieu que le jeu refuse est listé pour que vous le placiez à la main.",
   "mapPlan.start.line":
     "Démarré depuis les derniers lieux connus des membres, vus entre {from} et {to}. Les relevés suivants ne modifient jamais ce plan.",
   "mapPlan.start.none":
     "Démarré depuis les derniers lieux connus des membres : personne n’en avait dans les {days} derniers jours.",
+  "mapPlan.start.noneOn":
+    "Démarré depuis les derniers lieux connus des membres sur le serveur {server} : personne n’en avait là dans les {days} derniers jours.",
+  "mapPlan.start.server.set":
+    "Seul le serveur {server} a été copié : le serveur indiqué pour la prochaine KvK.",
+  "mapPlan.start.server.most":
+    "Seul le serveur {server} a été copié : le serveur où se trouvaient la plupart des lieux les plus récents des membres.",
+  "mapPlan.start.server.chosen":
+    "Seul le serveur {server} a été copié, selon le choix de l’officier : les lieux les plus récents des membres étaient répartis à égalité entre serveurs.",
+  "mapPlan.start.server.unnamed":
+    "Aucun lieu le plus récent d’un membre n’indiquait de serveur, donc aucun n’a été vérifié.",
+  "mapPlan.server.tie":
+    "Les lieux les plus récents des membres sont répartis à égalité entre serveurs, donc le planificateur ne devine pas. Choisissez le serveur à copier :",
+  "mapPlan.server.option": "Serveur {server} · membres : {n}",
+  "mapPlan.server.unnamed":
+    "Aucun lieu le plus récent d’un membre dans les {days} derniers jours n’indique de serveur, donc il n’y en a aucun à copier. Démarrez quand même pour lister tout le monde à placer à la main, ou choisissez Démarrer vide.",
+  "mapPlan.server.startAnyway": "Démarrer et lister tout le monde",
   "mapPlan.left": "Non placés : {names} ({why})",
   "mapPlan.left.none": "aucun lieu connu ces {days} derniers jours",
   "mapPlan.left.away": "sur un autre serveur",
