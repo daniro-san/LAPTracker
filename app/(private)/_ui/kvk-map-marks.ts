@@ -298,6 +298,42 @@ export function marksOf(data: SceneData, cam: Camera, size: Size, filters: Filte
     .filter((k) => k.cx >= -m && k.cx <= size.w + m && k.cy >= -m && k.cy <= size.h + m);
 }
 
+/**
+ * The other alliances at a view, each centre's mark a tap target from every member's mark and from the
+ * alliances placed before it (issue 1081): kept at its centre when that is free, else moved to the nearest
+ * free spot within two tap targets of it (on the plot when its centre is), else left at its centre, drawn
+ * over the marks and named in its tag or in the line under the map. Members' marks never move. Returned in
+ * tiles, so the marks and their tags are drawn where they stand.
+ */
+export function othersAt(
+  clusters: SceneData["clusters"],
+  marks: Point[],
+  cam: Camera,
+  size: Size,
+): SceneData["clusters"] {
+  const to = projectIn(cam, size);
+  const onPlot = (q: Point) => q.cx >= 0 && q.cx <= size.w && q.cy >= 0 && q.cy <= size.h;
+  const kept: Point[] = [];
+  return clusters.map((c) => {
+    const p = to(c.x, c.y);
+    const spots = [1, 2, 3, 4, 5, 6, 7, 8].flatMap((k) =>
+      Array.from({ length: 24 }, (_, n) => {
+        const [r, a] = [(k * HIT_PX) / 4, (n * Math.PI) / 12];
+        return { cx: p.cx + r * Math.cos(a), cy: p.cy + r * Math.sin(a) };
+      }),
+    );
+    const free = (q: Point) =>
+      (!onPlot(p) || onPlot(q)) && [...marks, ...kept].every((o) => far(o, q) >= HIT_PX);
+    const at = [p, ...spots].find(free) ?? p;
+    kept.push(at);
+    return {
+      ...c,
+      x: cam.cx + (at.cx - size.w / 2) / cam.s,
+      y: cam.cy - (at.cy - size.h / 2) / cam.s,
+    };
+  });
+}
+
 /** How much of the plot an opened group's members fill, on the side that fills first. */
 const FILL = 0.66;
 
