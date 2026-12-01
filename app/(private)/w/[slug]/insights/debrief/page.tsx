@@ -76,7 +76,7 @@ function Names(props: { names: { uid: number; name: string }[]; empty: string; p
 
 /** Last KvKs shown before "Show all (n)": this KvK and the one before it. */
 const LAST_FIRST = 2;
-/** Mud readings shown before "Show all (n)": the first two hours of the event. */
+/** Mud readings shown before "Show all (n)", in time order from the event's start. */
 const MUD_FIRST = 8;
 
 function LastKvks({ d, t, language }: Props) {

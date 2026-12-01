@@ -168,7 +168,7 @@ export const pt: WorkspaceDictionary = {
   "members.nodataHelp": "Ainda sem dados. Dados que faltam nunca contam contra ninguém.",
   "nodata.mark": "Sem dados",
   // A long list's fold (#975): every row's count, then its open state.
-  "fold.showAll": "Mostrar todos ({n})",
+  "fold.showAll": "Mostrar tudo ({n})",
   "fold.showLess": "Mostrar menos",
   "members.checkinCount.one": "{n} pessoa para ver como está ou ajudar",
   "members.checkinCount.other": "{n} pessoas para ver como estão ou ajudar",

@@ -26,11 +26,11 @@ export function Fold(props: {
     <details
       id={props.id}
       aria-labelledby={props.labelledBy}
-      className={`group border-t border-rule ${props.className ?? ""}`}
+      className={`group/fold border-t border-rule ${props.className ?? ""}`}
     >
       <summary className={SUMMARY}>
         <span className={props.wide ? "min-w-0 flex-1" : "min-w-0"}>{props.summary}</span>
-        <span aria-hidden="true" className="ml-1 transition-transform group-open:rotate-180">
+        <span aria-hidden="true" className="ml-1 transition-transform group-open/fold:rotate-180">
           ▾
         </span>
       </summary>
@@ -57,10 +57,10 @@ export function FirstThenFold(props: {
         <Fold
           summary={
             <>
-              <span className="group-open:hidden">
+              <span className="group-open/fold:hidden">
                 {fill(t["fold.showAll"], { n: rows.length })}
               </span>
-              <span className="hidden group-open:inline">{t["fold.showLess"]}</span>
+              <span className="hidden group-open/fold:inline">{t["fold.showLess"]}</span>
             </>
           }
         >
