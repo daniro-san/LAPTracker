@@ -255,6 +255,34 @@ export const ownerTodo: OwnerTodo[] = [
 
 export const patchNotes: PatchNote[] = [
   {
+    version: "v5.86.0",
+    date: "2026-12-01",
+    title: "Where the week's kills came from, and a recruit's recent events",
+    changes: [
+      "Player and alliance pages: the last KvK week's kills gained are split into four parts (the rest of the week, reset night, the KvK itself and after the KvK), each with its tracker times, so a big week reads as what it was.",
+      "Recruit check (desk): besides when a player was last seen, it shows what they did in recent events we read: kills gained and might change, by the same kills rule as everywhere else.",
+    ],
+    prs: [1109, 1110],
+    officer: [
+      {
+        title: {
+          en: "A recruit's recent events",
+          "pt-BR": "Os eventos recentes de um recruta",
+          fr: "Les événements récents d'une recrue",
+          ru: "Недавние события новобранца",
+        },
+        text: {
+          en: "The recruit check now shows what a player did in recent events we read (kills gained and might change), not only when they were last seen.",
+          "pt-BR":
+            "A checagem de recruta agora mostra o que o jogador fez nos eventos recentes que lemos (kills ganhas e mudança de Might), não só quando foi visto pela última vez.",
+          fr: "La vérification de recrue montre maintenant ce qu'un joueur a fait lors des événements récents que nous lisons (kills gagnés et variation de Might), pas seulement quand il a été vu pour la dernière fois.",
+          ru: "Проверка новобранца теперь показывает, что игрок сделал в недавних событиях, которые мы читаем (набранные убийства и изменение мощи), а не только когда его видели в последний раз.",
+        },
+        needs: ["recruit_check"],
+      },
+    ],
+  },
+  {
     version: "v5.85.0",
     date: "2026-12-01",
     title: "Last KvKs side by side, your own last KvK, and might lost next to kills gained",
