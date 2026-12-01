@@ -255,6 +255,16 @@ export const ownerTodo: OwnerTodo[] = [
 
 export const patchNotes: PatchNote[] = [
   {
+    version: "v5.81.0",
+    date: "2026-12-01",
+    title: "The KvK map in its approved war-table design, and the mud as the game measures it",
+    changes: [
+      "Desk KvK map (switching on now): the engraved war-table design approved after many tries. The framed sheet with rulers and scale, engraved buildings with kills plates, the castle and its four turrets at their real size, the mud zone drawn, numbered groups you tap to zoom into, other alliances marked without covering ours, and Fit that keeps most members in view instead of shrinking everyone for one far member.",
+      "The mud is now the game's Royal City square, 450 to 550 on both axes, as measured in the game. Mud counts can rise a little for places just inside its edge.",
+    ],
+    prs: [1083],
+  },
+  {
     version: "v5.80.0",
     date: "2026-12-01",
     title: "Invites: every Discord server shows up again",
