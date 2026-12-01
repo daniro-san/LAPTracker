@@ -37,7 +37,20 @@ Issue #941. D174 and #1027 had already shipped the storage, the /admin control a
 
 ## Verified
 
-(filled below)
+All runs went through `orchestrator-tools/heavy.sh`. The exit codes are the real ones.
+
+- `pnpm vitest related --run` on the 11 changed source files: exit 0. 312 files and 2277 tests passed, 23 skipped.
+- The changed test files on the final code (event-index, last-kvks, public-cache, the event-fought route): exit 0, 18 tests.
+- Deliberate breaks, one per rule. Each file was restored afterwards with the same hash.
+  - `foughtWords` with the blank-side server branch removed: the event-index and last-kvks tests fail.
+  - `kvkFought` without the KvK check: the event-index test fails.
+  - The route without `publicCache.invalidate()`: `lib/public-cache.test.ts` fails.
+- `pnpm check`: exit 1. Prettier, eslint and tsc passed. In vitest, 3731 tests passed and 4 timed out in unrelated files while other agents' vitest ran on the machine without the lock: `kills-check-proves`, `window-rules`, `queries/kills` and `admin/gate`. Rerun alone, those 4 files passed (66 tests). `check-drift` exit 0 and `i18n-check` exit 0, run on their own after that.
+- `pnpm test:e2e e2e/public.spec.ts` (phone and wide) on a private cluster and ports: 24 passed.
+- A throwaway screenshot spec, not committed, set the side through `POST /api/admin/event-fought` with the e2e PIN and captured `/events`, the event page (attack and defence) and the desk debrief at 360 and 1280 px.
+  - Its assertions passed: "KvK · Attack on server 324" on `/events` and on the event page, and "Attack on server 324" on the debrief.
+  - The fixture's teardown guard then flagged "unreadable answer" on RSC prefetches that the quick navigations cut off. These were aborted requests, not private fields. `public.spec.ts` wraps such navigations in `leave()`.
+  - Screenshots: `wt/_shots/941/`.
 
 ## Open issues
 
