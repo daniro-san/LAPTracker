@@ -30,7 +30,7 @@ export const onPlot = (m: { cx: number; cy: number }, size: Size) =>
   m.cx >= 0 && m.cx <= size.w && m.cy >= 0 && m.cy <= size.h;
 
 /** The engraved plot's room for tags at a view, in pixels, at the reader's text size. */
-function tagRoomOf(cam: Camera, size: Size): Room {
+function tagRoomOf(cam: Camera, size: Size, nameMax = Infinity): Room {
   const { box, avoid } = labelRoom(cam, size);
   const wide = roomIn(box, PX, castleSide(cam) * ENGRAVED.castleSpan + 2 * PX, avoid, true);
   const text = textScale();
@@ -38,20 +38,22 @@ function tagRoomOf(cam: Camera, size: Size): Room {
     ...wide,
     line: wide.line * text,
     // A name's tag holds about 8.6 of its 12 px letters' height before "…", as the prototype's.
-    nameMax: (12 * 8.6 + TAG_PAD) * text,
+    nameMax: Math.min((12 * 8.6 + TAG_PAD) * text, nameMax),
     measure: (line: string) => measured(line, text) ?? (line.length * wide.letter + TAG_PAD) * text,
   };
 }
 
 /**
  * The marks' tags (`lines`, `places`, `first`: the chosen mark's index or -1) with the other alliances' at
- * the view. A mark with no lines gets no tag but keeps every tag off it.
+ * the view. A mark with no lines gets no tag but keeps every tag off it. `nameMax` narrows a name's tag, in
+ * pixels, so names side by side each keep theirs, cut with "…" (the map planner's rows, issue 1113).
  */
 export function withOthers(
   clusters: SceneData["clusters"],
   marks: { lines: string[][]; places: Place[]; first: number },
   view: { cam: Camera; size: Size },
   castle: { x: number; y: number },
+  nameMax?: number,
 ): Tags {
   const { cam, size } = view;
   const to = projectIn(cam, size);
@@ -63,7 +65,7 @@ export function withOthers(
   const places = [...points.map((p) => placeOf(p, "cluster", false, PX, sizes)), ...marks.places];
   const n = clusters.length;
   const first = marks.first < 0 ? -1 : n + marks.first;
-  const room = tagRoomOf(cam, size);
+  const room = tagRoomOf(cam, size, nameMax);
   const at = to(castle.x, castle.y);
   // An alliance's label never covers a member's mark (labelsOf keeps every label off the other marks); one
   // with no room for "TAG · n" tries its tag alone, and one with no room for that is named under the map.

@@ -18,7 +18,15 @@ import { ENGRAVED } from "./kvk-map-art-size";
 import { CITY_ART, CITY_TINY_ART } from "./kvk-map-city-engraving";
 import type { Engraving } from "./kvk-map-engraving";
 import type { Tags } from "./kvk-map-others";
-import { HALF, projectIn, PX, toTransform, type Camera, type Size } from "./kvk-map-true-scale";
+import {
+  groundSide,
+  HALF,
+  projectIn,
+  PX,
+  toTransform,
+  type Camera,
+  type Size,
+} from "./kvk-map-true-scale";
 import { Chosen } from "./KvkMapArt";
 import { Building, ChosenRing, Layers, Rings } from "./KvkMapEngraved";
 import { scaled, shareOf } from "./KvkMapMarks";
@@ -337,22 +345,27 @@ export function PlanPieces(props: {
   const t = toTransform(view.cam, view.size);
   const from = ghost && selected !== null && !ghost.why ? (spots[selected] ?? null) : null;
   const lone = props.marks.flatMap((m) => (m.spots.length === 1 ? m.spots : []));
+  // A ring's spots show their ground once it is a tap target wide, as the desk map's bases do.
+  const ground = groundSide(view.cam) !== null;
   return (
     <>
       <svg className="pointer-events-none absolute inset-0 size-full">
         <Hatches id={id} u={1 / t.k} />
         <g transform={`translate(${t.x} ${t.y}) scale(${t.k})`}>
           <Cities id={id} k={t.k} placing={props.placing} />
-          {spots.map((s, i) => (
-            <Footprint
-              key={props.keys[i]}
-              id={id}
-              spot={s}
-              k={t.k}
-              selected={selected === i}
-              why={props.blocked[i] ?? null}
-            />
-          ))}
+          {spots.map(
+            (s, i) =>
+              (ground || lone.includes(i)) && (
+                <Footprint
+                  key={props.keys[i]}
+                  id={id}
+                  spot={s}
+                  k={t.k}
+                  selected={selected === i}
+                  why={props.blocked[i] ?? null}
+                />
+              ),
+          )}
           {lone.map((i) => (
             <Standing
               key={props.keys[i]}
