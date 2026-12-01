@@ -2,7 +2,8 @@
 // and Bravo's (Cy); Ana with an approved link to her player, Bobby with a pending one, Nobody with none,
 // Rook an Alpha officer, Vale an officer of Bravo. A member's send, an officer's answer, the officer's
 // card and an officer's own fact. `kvk`: a member's "I'm in" for a KvK role (`me/kvk`), or with the path
-// `kvk-plan` an officer's answer (issue 831). Each test file mocks getAppContext itself. Invented names only.
+// `kvk-plan` an officer's answer (issue 831). `caravan`: a member's caravan ask (`me/caravan`, issue 1130).
+// Each test file mocks getAppContext itself. Invented names only.
 import { T0 } from "@/lib/collector.test-helpers";
 import type { Db } from "@/lib/db";
 import { truncateAll } from "@/lib/db.test-helpers";
@@ -16,6 +17,7 @@ import * as planRoute from "../../kvk-plan/route";
 import * as linksRoute from "../../member-links/route";
 import * as officerRoute from "../../members/[uid]/self-report/route";
 import * as awayRoute from "../away/route";
+import * as caravanRoute from "../caravan/route";
 import * as kvkRoute from "../kvk/route";
 import * as memberRoute from "./route";
 
@@ -103,6 +105,7 @@ async function setUp(w: State, db: Db) {
 const ROUTES = [
   ["/me/away", awayRoute],
   ["/me/kvk", kvkRoute],
+  ["/me/caravan", caravanRoute],
   ["/me/", memberRoute],
   ["/member-links", linksRoute],
   ["/kvk-plan", planRoute],
@@ -136,6 +139,9 @@ export function selfReportWorld() {
   /** A member's own days away (issue 829). */
   const away = (who: string, body: object) =>
     call("/api/w/alpha/me/away", who, body, { slug: "alpha" });
+  /** A member's caravan ask or withdraw (issue 1130). */
+  const caravan = (who: string, body: object) =>
+    call("/api/w/alpha/me/caravan", who, body, { slug: "alpha" });
   const kvk = (who: string, body: object, path = "me/kvk") =>
     call(`/api/w/alpha/${path}`, who, body, { slug: "alpha" });
   /** An officer's answer on a member's card. */
@@ -181,6 +187,7 @@ export function selfReportWorld() {
     users,
     send,
     away,
+    caravan,
     kvk,
     answer,
     removeLink,

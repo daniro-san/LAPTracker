@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { suggest, type Candidate, type Role } from "./caravan-suggest";
+import { askers, suggest, type Ask, type Candidate, type Role } from "./caravan-suggest";
 
 /** The caravan being filled: Monday 2026-11-23, week key "1:2026-11-23", no KvK in reach. */
 const caravan = {
@@ -84,5 +84,47 @@ describe("caravan suggestions (issues 354, 1059)", () => {
     expect(uids(got)).toEqual([1, 2]);
     expect(got[0]?.reasons[0]).toEqual({ kind: "usual" });
     expect(got[1]?.reasons[0]).toEqual({ kind: "quests" });
+  });
+});
+
+describe("members who asked for a caravan role (issue 1130, D179)", () => {
+  const ask = (uid: number, role: Ask["role"], day: string): Ask => ({
+    uid,
+    name: `P${uid}`,
+    role,
+    day,
+  });
+
+  it("adds the reason to a suggested asker, and ranks everyone exactly as without asks", () => {
+    const members = [member(1, 90), member(2, 80), member(3, 70), member(4, 10)];
+    const asks = new Map([[3, "vip" as const]]);
+    const without = suggest(members, [], caravan, "second");
+    const got = suggest(members, [], caravan, "second", asks);
+    expect(uids(got)).toEqual(uids(without));
+    expect(got.find((s) => s.uid === 3)?.reasons[0]).toEqual({ kind: "asked" });
+    expect(got.find((s) => s.uid === 1)?.reasons).toEqual(
+      without.find((s) => s.uid === 1)?.reasons,
+    );
+    // A Coachman ask is no reason for the VIP seat; standby takes any ask.
+    const coach = suggest(members, [], caravan, "second", new Map([[3, "coach" as const]]));
+    expect(coach.find((s) => s.uid === 3)?.reasons[0]).not.toEqual({ kind: "asked" });
+    const standby = suggest(members, [], caravan, "standby", new Map([[1, "coach" as const]]));
+    expect(standby.find((s) => s.uid === 1)?.reasons[0]).toEqual({ kind: "askedAny" });
+  });
+
+  it("lists the askers who qualify, oldest ask first, under the 7-day and away rules", () => {
+    const members = [1, 2, 3, 4, 5, 6].map((uid) => member(uid, 10, { away: uid === 5 }));
+    const asks = [
+      ask(6, "either", "2026-11-10"),
+      ask(4, "vip", "2026-11-12"),
+      ask(5, "vip", "2026-11-13"), // away on the caravan's day
+      ask(3, "vip", "2026-11-14"), // a role 7 days before
+      ask(2, "coach", "2026-11-15"), // asked for the other seat
+    ];
+    const roles = [role(3, "2026-11-16")];
+    expect(uids(askers(members, roles, caravan, "second", asks, []))).toEqual([6, 4]);
+    // One already suggested is not listed twice.
+    const suggested = [{ uid: 6, name: "P6", reasons: [] }];
+    expect(uids(askers(members, roles, caravan, "second", asks, suggested))).toEqual([4]);
   });
 });
