@@ -240,12 +240,12 @@ const ENGRAVED_SWATCH: Partial<Record<NonNullable<LegendRow["mark"]>, [string, R
       <circle cx={4} cy={2} r={3} className="fill-none stroke-plum" strokeWidth={0.8} />
     </g>,
   ],
-  ghost: ["-6 -6 12 12", <GhostMark key="gh" cx={0} cy={0} side={10} />],
+  ghost: ["-8 -9 16 16", <GhostMark key="gh" cx={0} cy={0} side={11} unit={1} />],
 };
 
 /** The engraved map's legend: the reading's shield and kills rows with their counts, then what each of its
  * own marks is, as the approved prototype lists them. */
-function engravedRows(model: CardModel): { marks: LegendRow[]; sheet: LegendRow[] } {
+function engravedRows(model: MapModel): { marks: LegendRow[]; sheet: LegendRow[] } {
   const { legend } = model.words;
   const row = (mark: LegendRow["mark"], label: string): LegendRow => ({ mark, label, count: null });
   return {
@@ -272,7 +272,7 @@ function engravedRows(model: CardModel): { marks: LegendRow[]; sheet: LegendRow[
 }
 
 /** The engraved map's legend: what each mark is, then how to read the sheet behind a disclosure. */
-function EngravedLegend({ model }: { model: CardModel }) {
+function EngravedLegend({ model }: { model: MapModel }) {
   const { marks, sheet } = engravedRows(model);
   return (
     <>
@@ -321,19 +321,30 @@ const Legend = ({ rows, engraved }: { rows: LegendRow[]; engraved: boolean }) =>
   </ul>
 );
 
-/** The map and everything that is made from the same reading. */
-function Shown({
+/** What the map shows, whichever caller draws it (the KvK map, the Now view): the lines round it, the
+ * readout's items, the scene and its words, the members with no marker and the legend. */
+export type MapModel = Pick<
+  CardModel,
+  "event" | "above" | "below" | "items" | "scene" | "words" | "absent" | "legend"
+> & { labels: Pick<CardModel["labels"], "prompt" | "promptA2" | "stepPrev" | "stepNext"> };
+
+/** The map and everything that is made from the same data. `live` is where a member's timeline comes
+ * from: the KvK map's readings, with their check; the Now view carries its trails in the scene. */
+export function MapShown({
   model,
   live,
   notice,
   trueScale,
+  above,
 }: {
-  model: CardModel;
-  live: Pick<TimelineSource, "check" | "checking">;
+  model: MapModel;
+  live: Pick<TimelineSource, "check" | "checking" | "version">;
   notice: Notice | null;
   trueScale: boolean;
+  /** The caller's own controls between the lines and the map (the Now view's trail range). */
+  above?: ReactNode;
 }) {
-  const { labels, list } = model;
+  const { labels } = model;
   const Scene = trueScale ? KvkMapTrueScale : KvkMapScene;
   // At true scale the place's distance from the mud stands beside it (issue 1044).
   const items = model.items.map(({ mudLine, ...item }) =>
@@ -350,7 +361,7 @@ function Shown({
       prompt={trueScale ? labels.promptA2 : labels.prompt}
       words={{ earlier: labels.stepPrev, later: labels.stepNext }}
     >
-      <TimelineContext value={{ url, event, version: list.version, ...live }}>
+      <TimelineContext value={{ url, event, ...live }}>
         <Scene
           data={model.scene}
           words={model.words}
@@ -362,6 +373,7 @@ function Shown({
   return (
     <>
       <Lines lines={model.above} />
+      {above}
       <figure className="ph-no-capture mt-1">
         {trueScale ? <MapExpand words={model.words.expand}>{readout}</MapExpand> : readout}
       </figure>
@@ -398,7 +410,12 @@ export function KvkMapBody({
       )}
       <Readings model={model} />
       {model.kind === "map" ? (
-        <Shown model={model} live={live} notice={notice} trueScale={trueScale} />
+        <MapShown
+          model={model}
+          live={{ ...live, version: list.version }}
+          notice={notice}
+          trueScale={trueScale}
+        />
       ) : (
         <p role="status" className="mt-1 text-body-sm">
           {labels.missing}

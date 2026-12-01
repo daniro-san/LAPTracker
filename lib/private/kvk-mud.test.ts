@@ -177,8 +177,8 @@ describe("a member on the desk map (issue 1044)", () => {
       row(1, "12:20:00", { x: 600, y: 600 }),
     ];
     expect(trailOf(rows, readings)).toEqual([
-      { i: 1, x: 520, y: 520 },
-      { i: 2, x: 600, y: 600 },
+      { i: 1, x: 520, y: 520, at: at("12:10:00") },
+      { i: 2, x: 600, y: 600, at: at("12:20:00") },
     ]);
   });
 });
@@ -291,7 +291,7 @@ describe("kvkMudView", () => {
     ]);
     const samples = eventSlots(FROM, TO).map((t) => ({ kind: "sample", dueAt: new Date(t) }));
     const trail = trailOf(await memberHistory(db, OURS, eventId, 1), samples);
-    expect(trail).toEqual([{ i: 0, x: 510, y: 510 }]);
+    expect(trail).toEqual([{ i: 0, x: 510, y: 510, at: at("12:05:00") }]);
   });
 
   it("gives the map the reading's places on the server each history row names, home from the read", async () => {

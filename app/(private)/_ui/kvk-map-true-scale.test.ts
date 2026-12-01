@@ -14,12 +14,14 @@ import { GhostContext, type GhostHost } from "./GhostPlace";
 import { RING } from "./kvk-map-art-size";
 import { marksOf } from "./kvk-map-marks";
 import { sceneOf, sceneWordsOf } from "./kvk-map-scene-data";
+import { scaleBar } from "./kvk-map-sheet";
 import {
   CASTLE_HALF,
   castleAway,
   castleTicks,
   clampCam,
   fitOf,
+  foundAt,
   fromTransform,
   gestureOf,
   HALF,
@@ -75,6 +77,14 @@ describe("true scale", () => {
     expect(limitsOf(WIDE)).toEqual({ min: (600 - 24 * PX) / 1000, max: (100 * PX) / 10 });
     expect(clampCam({ cx: 500, cy: 500, s: 100 }, WIDE).s).toBeCloseTo(29.3);
     expect(limitsOf({ w: 240, h: 240 }).max).toBe(24);
+  });
+
+  it("Find goes to the closest zoom, Scale 2 coordinates, centred on the member (owner, 2026-11-30)", () => {
+    for (const size of [{ w: 272, h: 272 }, WIDE]) {
+      const cam = foundAt({ x: 312, y: 688 }, size);
+      expect(cam).toEqual({ cx: 312, cy: 688, s: limitsOf(size).max });
+      expect(scaleBar(cam).n).toBe(2);
+    }
   });
 
   it("centres the grid on an axis where it is narrower than the plot, and never shows past its edge else", () => {
@@ -300,9 +310,9 @@ describe("a member through the readings (issue 1044)", () => {
 
   it("draws the trail up to the reading shown: a square at the first, a dot per reading, a ring at this one", () => {
     const trail = [
-      { i: 0, x: 400, y: 400 },
-      { i: 1, x: 450, y: 450 },
-      { i: 2, x: 480, y: 480 },
+      { i: 0, x: 400, y: 400, time: "14:00" },
+      { i: 1, x: 450, y: 450, time: "14:15" },
+      { i: 2, x: 480, y: 480, time: "14:30" },
     ];
     const html = render({ data: { ...scene, readingIndex: 1 }, follow: { ...follow, trail } });
     expect(html).toContain('points="500,400 550,350"');

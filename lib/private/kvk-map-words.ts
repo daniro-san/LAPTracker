@@ -21,6 +21,10 @@ export interface PlaceAt {
   time: string;
 }
 
+/** One point of a member's trail as the desk map draws it: its place in the list (a reading's, or a stop's
+ * in the Now view), where, and its tracker time in words (issues 1044, 1088). */
+export type TrailAt = PlaceAt & { i: number };
+
 /** A last known place (or "Not seen"), its source with the data's time, its server, and the place with its
  * time when it has both. */
 export type PlaceItem = [string, string, string, PlaceAt | null];
