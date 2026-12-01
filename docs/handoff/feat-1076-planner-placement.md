@@ -56,7 +56,14 @@ Closes #1076. Built on 2026-11-30 from `origin/dev` at 8d08ea15, after the A2 ap
   - a nudge passing a blocked edge;
   - next-to taking the first ring tile, not the nearest;
   - a move made on the first tap.
-- CHECKS_PLACEHOLDER
+- `heavy.sh pnpm check` at a82a6e8c: exit 0. 532 test files and 3,656 tests passed (27 skipped); prettier, eslint, tsc, drift and i18n passed (17 public and 3 desk languages up to date).
+- `heavy.sh pnpm test:e2e e2e/desk-map-plans.spec.ts e2e/isolation.spec.ts`, on a build of the app code of a82a6e8c with a local Postgres of my own (port 54391): 41 passed, exit 0.
+- **Shots,** 20 files in `orchestrator-tools/design/planner-1076/`, at 360 and 1280 px, light and dark. They come from a temporary Playwright spec, never committed, on the e2e seed:
+  - `01-castle-blocked`: a tap on the castle;
+  - `02-allowed-row`: three spots beside Sky Fortress, the first kept and selected, with the no-go squares lit;
+  - `03-move-allowed`: the green aim, its path and "Tap again to move it here";
+  - `04-city-blocked`: an aim on Sky Fortress, red, "On a city";
+  - `05-nudge-blocked`: "Move right" into the next spot, refused.
 
 ## Open issues
 - The PNG export draws neither the cities nor the blocked marks. It still exports a plan with blocked spots, which can't be saved.
