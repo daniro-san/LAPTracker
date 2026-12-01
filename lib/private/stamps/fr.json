@@ -722,6 +722,8 @@
   "members.checkinHelp": "5c7165d4",
   "members.nodataHelp": "772cde52",
   "nodata.mark": "3b41ba9c",
+  "fold.showAll": "2285422d",
+  "fold.showLess": "94ea9b1d",
   "members.checkinCount.one": "dbd1506a",
   "members.checkinCount.other": "8c99e004",
   "members.checkinNone": "e7d1f7e6",

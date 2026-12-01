@@ -168,6 +168,9 @@ export const fr: WorkspaceDictionary = {
   "members.nodataHelp":
     "Pas encore de données. Les données manquantes ne comptent jamais contre personne.",
   "nodata.mark": "Pas de données",
+  // A long list's fold (#975): every row's count, then its open state.
+  "fold.showAll": "Tout afficher ({n})",
+  "fold.showLess": "Réduire",
   "members.checkinCount.one": "{n} membre à contacter ou à aider",
   "members.checkinCount.other": "{n} membres à contacter ou à aider",
   "members.checkinNone": "Tout le monde a l’air bien cette semaine.",

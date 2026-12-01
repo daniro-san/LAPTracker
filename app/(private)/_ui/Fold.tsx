@@ -1,8 +1,11 @@
 // The desk's one fold (issue 489, #975): a native <details>, closed at first and never opened by React, so it
 // works with JavaScript off, find in page and a link to something inside it open it, and what it holds stays
 // mounted while closed. Its summary is at least 44 px and says what is inside; the ▾ turns when open and is
-// hidden from screen readers.
+// hidden from screen readers. `FirstThenFold` (#975) is the same fold under a long list's first rows.
 import type { ReactNode } from "react";
+
+import type { WorkspaceDictionary } from "@/lib/private/dictionary";
+import { fill } from "@/lib/words";
 
 const SUMMARY =
   "text-button flex min-h-11 cursor-pointer list-none items-center font-semibold text-plum [&::-webkit-details-marker]:hidden";
@@ -33,5 +36,37 @@ export function Fold(props: {
       </summary>
       {props.children}
     </details>
+  );
+}
+
+/** A long list's first `first` rows, then the rest, in the same order, in a fold whose summary says "Show all
+ * (n)" with n every row, and "Show less" while open. A list of `first` rows or fewer shows whole. */
+export function FirstThenFold(props: {
+  rows: ReactNode[];
+  first: number;
+  /** The list's own classes, on both parts. */
+  className?: string;
+  t: WorkspaceDictionary;
+}) {
+  const { rows, first, className, t } = props;
+  const rest = rows.slice(first);
+  return (
+    <>
+      <ul className={className}>{rows.slice(0, first)}</ul>
+      {rest.length > 0 && (
+        <Fold
+          summary={
+            <>
+              <span className="group-open:hidden">
+                {fill(t["fold.showAll"], { n: rows.length })}
+              </span>
+              <span className="hidden group-open:inline">{t["fold.showLess"]}</span>
+            </>
+          }
+        >
+          <ul className={className}>{rest}</ul>
+        </Fold>
+      )}
+    </>
   );
 }

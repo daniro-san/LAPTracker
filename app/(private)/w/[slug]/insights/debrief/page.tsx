@@ -15,11 +15,13 @@
 // on it (MapPick.tsx, issue 1088; D163 amendment 2026-11-30g). Last KvKs (issue 1031) opens the page: one row
 // per KvK, alliance-level only, its side as the owner set it ("Side not set" when blank, never inferred), each
 // figure with its tracker times; an unknown figure says so, never 0. Rows are in time order, never by a figure.
-// A Start read after the KvK began says so under Thanks' lead and each Last KvKs row (issue 960).
+// A Start read after the KvK began says so under Thanks' lead and each Last KvKs row (issue 960). Thanks
+// (`DebriefThanks.tsx`), Last KvKs and the mud readings show their first rows and the rest, in the same order,
+// under "Show all (n)" (#975, `FirstThenFold`).
 import type { ReactNode } from "react";
 
 import { AsOf } from "@/app/_ui/AsOf";
-import { MUD, NEAR_TILES } from "@/config/kvk-map";
+import { MUD } from "@/config/kvk-map";
 import { PageHead } from "@/lib/brand/components/layout/PageHead";
 import { getEnv } from "@/lib/env";
 import { isOn, killsGainsPaused } from "@/lib/flags";
@@ -27,18 +29,19 @@ import { deskLateStart } from "@/lib/private/as-of";
 import { calendarDates } from "@/lib/private/calendar-words";
 import type { WorkspaceDictionary, WorkspaceLanguage } from "@/lib/private/dictionary";
 import { levelsOf, type InsightsLevels } from "@/lib/private/insights-days-words";
-import { compact, percent, signed } from "@/lib/private/insights-format";
+import { compact, signed } from "@/lib/private/insights-format";
 import { kvkWords } from "@/lib/private/insights-more-words";
 import { kvkDebriefView, type KvkDebrief } from "@/lib/private/kvk-debrief";
-import { foughtLine, foughtRow, opponentWords, thanksLine } from "@/lib/private/kvk-debrief-card";
+import { foughtLine, foughtRow, opponentWords } from "@/lib/private/kvk-debrief-card";
 import { kvkWhenWords } from "@/lib/private/kvk-debrief-when";
 import { askedOf, kvkMapView } from "@/lib/private/kvk-map";
-import { mudLine, placeLine, type MudLine } from "@/lib/private/kvk-mud";
 import { trackerLine } from "@/lib/private/last-kvks";
 import { serverClock } from "@/lib/private/read-status";
 import { fill } from "@/lib/words";
 
-import { MudReadingRow, Name, namesAnyone } from "../../../../_ui/DebriefMud";
+import { MudReadingRow, namesAnyone } from "../../../../_ui/DebriefMud";
+import { DebriefThanks, Line, ROW } from "../../../../_ui/DebriefThanks";
+import { FirstThenFold } from "../../../../_ui/Fold";
 import { SignedInFrame } from "../../../../_ui/Frame";
 import { Bars, Card, Sub } from "../../../../_ui/InsightsBars";
 import { KvkMapCard } from "../../../../_ui/InsightsKvkMap";
@@ -58,12 +61,6 @@ interface Props {
   pick?: boolean;
 }
 
-const ROW = "flex items-baseline justify-between gap-x-3 border-t border-rule py-1.5";
-
-function Line({ children }: { children: ReactNode }) {
-  return <p className="text-body-sm text-ink/80">{children}</p>;
-}
-
 /** Names in name order, wrapped, with nothing beside them. */
 function Names(props: { names: { uid: number; name: string }[]; empty: string; pick: boolean }) {
   const { names, empty, pick } = props;
@@ -77,65 +74,10 @@ function Names(props: { names: { uid: number; name: string }[]; empty: string; p
   );
 }
 
-/** Where a thanked member's city stood at the fight readings (issue 1005); nothing with no place seen. */
-function PlaceLine({ line, t }: { line: MudLine | null; t: WorkspaceDictionary }) {
-  const text = placeLine(line, t);
-  return text && <span className="basis-full text-ink/70">{text}</span>;
-}
-
-function Thanks({ d, t, language, pick = false }: Props) {
-  return (
-    <Card id="debrief-thanks" title={t["debrief.thanks.head"]} based={[]}>
-      <Line>{thanksLine(d, { t, language })}</Line>
-      <AsOf text={deskLateStart(d.startAt, d.at, t, language, getEnv().SERVER_TZ)} />
-      {d.top !== null && d.gained !== null && d.gained > 0 && (
-        <Line>{fill(t["debrief.thanks.top"], { share: percent(d.top / d.gained, language) })}</Line>
-      )}
-      {d.thanks.some((p) => p.might !== null) && (
-        <>
-          <Line>{t["debrief.thanks.mightNote"]}</Line>
-          <Seen
-            target="debrief-thanks"
-            event="ws_debrief_viewed"
-            properties={{ card: "might_lost" }}
-          />
-        </>
-      )}
-      {d.thanks.length > 0 && (
-        <ul className="ph-no-capture mt-1 text-body-sm">
-          {d.thanks.map((p) => (
-            <li key={p.uid} className={`${ROW} flex-wrap`}>
-              <span className="min-w-0">
-                <Name uid={p.uid} name={p.name} pick={pick} />
-                {p.switched && (
-                  <span className="ml-1 text-ink/70">({t["debrief.thanks.switched"]})</span>
-                )}
-              </span>
-              <span className="flex flex-col items-end whitespace-nowrap tabular-nums">
-                <span>{signed(p.gain, language)}</span>
-                {p.might !== null && (
-                  <span className="text-ink/70">
-                    {fill(t["debrief.thanks.might"], { change: signed(p.might, language) })}
-                  </span>
-                )}
-              </span>
-              {d.mud && (
-                <span className="basis-full text-ink/70">{mudLine(p.mud, d.mud.fights, t)}</span>
-              )}
-              {d.mud && <PlaceLine line={p.mud} t={t} />}
-            </li>
-          ))}
-        </ul>
-      )}
-      {d.mud && d.thanks.some((p) => placeLine(p.mud, t)) && (
-        <p className="mt-2 border-t border-rule pt-2 text-body-sm text-ink/80">
-          {fill(t["debrief.place.note"], { near: NEAR_TILES })}
-        </p>
-      )}
-      <p className="mt-2 border-t border-rule pt-2 text-body-sm">{t["debrief.thanks.support"]}</p>
-    </Card>
-  );
-}
+/** Last KvKs shown before "Show all (n)": this KvK and the one before it. */
+const LAST_FIRST = 2;
+/** Mud readings shown before "Show all (n)": the first two hours of the event. */
+const MUD_FIRST = 8;
 
 function LastKvks({ d, t, language }: Props) {
   if (d.last.length === 0) return null;
@@ -144,8 +86,11 @@ function LastKvks({ d, t, language }: Props) {
     n === null ? t["lastKvk.unknown"] : as(n);
   return (
     <Card id="debrief-last" title={t["debrief.last.head"]} based={[t["debrief.last.lead"]]}>
-      <ul className="mt-1 text-body-sm">
-        {d.last.map((k) => (
+      <FirstThenFold
+        className="mt-1 text-body-sm"
+        first={LAST_FIRST}
+        t={t}
+        rows={d.last.map((k) => (
           <li key={k.eventId} className="border-t border-rule py-2">
             <p className="flex flex-wrap items-baseline justify-between gap-x-3">
               <span className="font-semibold">
@@ -173,7 +118,7 @@ function LastKvks({ d, t, language }: Props) {
             <AsOf text={deskLateStart(k.tracker?.from, k.at, t, language, getEnv().SERVER_TZ)} />
           </li>
         ))}
-      </ul>
+      />
     </Card>
   );
 }
@@ -202,8 +147,11 @@ function Mud({ d, t, pick = false }: Props) {
       {m.readings.some((r) => namesAnyone(r.who)) && <Line>{t["debrief.mud.open"]}</Line>}
       {any && m.fights === 0 && <Line>{t["debrief.mud.nofight"]}</Line>}
       {any ? (
-        <ul className="mt-1 text-body-sm">
-          {m.readings.map((r) => (
+        <FirstThenFold
+          className="mt-1 text-body-sm"
+          first={MUD_FIRST}
+          t={t}
+          rows={m.readings.map((r) => (
             <li key={r.at.getTime()} className="border-t border-rule">
               <MudReadingRow who={r.who} t={t} pick={pick}>
                 <span className="tabular-nums">
@@ -222,7 +170,7 @@ function Mud({ d, t, pick = false }: Props) {
               </MudReadingRow>
             </li>
           ))}
-        </ul>
+        />
       ) : (
         <Line>{t["debrief.mud.none"]}</Line>
       )}
@@ -312,7 +260,7 @@ function Sections(props: Props) {
       </p>
       {fought && <p className="mt-1 text-body-sm font-semibold">{fought}</p>}
       <LastKvks {...props} />
-      <Thanks {...props} />
+      <DebriefThanks d={d} t={t} language={language} pick={props.pick ?? false} />
       <When {...props} />
       <Mud {...props} />
       {props.map}
