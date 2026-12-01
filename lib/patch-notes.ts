@@ -255,6 +255,34 @@ export const ownerTodo: OwnerTodo[] = [
 
 export const patchNotes: PatchNote[] = [
   {
+    version: "v5.85.0",
+    date: "2026-12-01",
+    title: "Last KvKs side by side, your own last KvK, and might lost next to kills gained",
+    changes: [
+      "KvK debrief: a Last KvKs strip compares this KvK with the ones before it (side, kills gained together, members who gained kills, might change). The thanks, the shareable card and When the kills came now use the same kills rule as the strip, so the page never shows two totals.",
+      "Members' own page: your last KvK's kills gained and might change, with a thank-you when you gained kills.",
+      "Public pages: might lost now shows next to kills gained, so being hit reads differently from fighting. On a KvK, each alliance also shows the kills gained from 12:00, when the KvK opened, and how many members gained kills.",
+    ],
+    prs: [1105, 1106],
+    officer: [
+      {
+        title: {
+          en: "Compare KvKs at a glance",
+          "pt-BR": "Compare KvKs de relance",
+          fr: "Comparer les KvK d'un coup d'œil",
+          ru: "Сравнение KvK одним взглядом",
+        },
+        text: {
+          en: "The KvK debrief opens with your last KvKs side by side: side, kills gained together, members who gained kills and might change. Members also see their own last KvK on their page.",
+          "pt-BR":
+            "O debrief da KvK abre com as suas últimas KvKs lado a lado: lado, kills ganhas juntas, membros que ganharam kills e mudança de Might. Os membros também veem a própria última KvK na página deles.",
+          fr: "Le bilan de la KvK s'ouvre sur vos dernières KvK côte à côte : camp, kills gagnés ensemble, membres ayant gagné des kills et variation de Might. Les membres voient aussi leur dernière KvK sur leur page.",
+          ru: "Разбор KvK открывается вашими последними KvK рядом: сторона, общие набранные убийства, участники с убийствами и изменение мощи. Участники также видят свою последнюю KvK на своей странице.",
+        },
+      },
+    ],
+  },
+  {
     version: "v5.84.0",
     date: "2026-12-01",
     title: "Kills gained now count only members in both rosters",
