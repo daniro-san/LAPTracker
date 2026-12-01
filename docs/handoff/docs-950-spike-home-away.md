@@ -77,7 +77,7 @@ Revisit if the follow-up SQL shows the interleaving is not A→B→A, or if the 
 
 ## Verified
 - The production SQL above returned 7 rows (counts only; no names, uids or places left the database).
-- `pnpm check` on the final commit (see the report).
+- `pnpm check` passed (exit 0) through `heavy.sh`. This change is docs only.
 
 ## Open issues
 - Whether `sid` alternates A→B→A during an attack (follow-up SQL below).
