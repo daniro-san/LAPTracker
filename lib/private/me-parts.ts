@@ -2,11 +2,9 @@
 // and kills over 30 days, their recovery since KvK, and the lines of where they are needed. People first
 // (D75): only their own numbers, never another member's, a rank, an average of others or a "below" word;
 // a day with no read is "No reading" and never counts (D127); "none" is a read that lists them with nothing
-// that day. A day's quest points come from the week's running total (`questDay`, #739). The thanks for
-// their own kills gained in the last KvK (issue 793) sums the event's windows (D160).
-import { killsGain, knownKills, windowedStart, type Measured } from "../compute";
-import { betweenSlots } from "../queries/windows";
-import type { OwnDay, OwnEventRead } from "../repo/me";
+// that day. A day's quest points come from the week's running total (`questDay`, #739). Their own last KvK
+// (issues 793, 1035): D173's kills gained and their might change, with a thanks for kills gained.
+import type { OwnDay } from "../repo/me";
 import { KVK_MINUTE, raidOf } from "../shield-check";
 import { fill } from "../words";
 import { addDays, DAY_MS, hhmm, weekDays, weekdayIndex, mondayOf } from "./calendar-time";
@@ -145,30 +143,38 @@ export function recoveryLine(
   return fill(t[pct >= 100 ? "me.kvk.full" : "me.kvk.back"], { pct, date: date(before.day) });
 }
 
+/** The member's own last KvK (issue 1035): D173's kills gained and their might change from Start to End,
+ * each null when unknown (never 0 in its place). */
+export interface OwnKvk {
+  day: string;
+  kills: number | null;
+  might: number | null;
+}
+
 /**
- * "Thanks for the 1.2M kills you gained in KvK (Sat, Nov 21)." from the member's own reads of the last KvK
- * (`ownEventReads`): End − Start as the sum of the event's windows (D160, `windowedStart`), with the kills
- * gain rule (D15: `killsGain`, or `knownKills` with several windows). Null with no KvK, when the member is not in a fresh Start, End or read
- * between windows (INVARIANT freshness.no-stale-delta), or when they gained none: never a zero or a fall.
+ * "Thanks for the kills you gained. Your last KvK (Sat, Nov 21): kills gained 1.2M, might change −300K.":
+ * the thanks only for a known gain above 0, an unknown figure as "not known". Their own figures only, never
+ * beside anyone else's (D75, D142).
  */
-export function killsThanks(
-  event: { day: string; reads: readonly OwnEventRead[] } | null,
+export function lastKvkLine(
+  kvk: OwnKvk,
   t: WorkspaceDictionary,
-  f: { date: (day: string) => string; compact: (n: number) => string },
-): string | null {
-  const edge = (phase: OwnEventRead["phase"]) =>
-    event?.reads.find((r) => r.phase === phase && !r.between);
-  const [start, end] = [edge("before"), edge("after")];
-  if (!event || !start?.isFresh || !end?.isFresh) return null;
-  const between = event.reads.filter((r) => r.between).map((r) => ({ ...r, value: r }));
-  const from = windowedStart<Measured>(start, betweenSlots(between, end.window));
-  if (!from.isFresh) return null;
-  const gain = from.windowKills
-    ? (knownKills([...from.windowKills, end.totalKills]) ?? 0)
-    : killsGain(from.totalKills, end.totalKills);
-  return gain > 0
-    ? fill(t["me.kvk.thanks"], { kills: f.compact(gain), date: f.date(event.day) })
-    : null;
+  f: {
+    date: (day: string) => string;
+    compact: (n: number) => string;
+    signed: (n: number) => string;
+  },
+): { thanks: string | null; line: string } {
+  const or = (n: number | null, as: (n: number) => string) =>
+    n === null ? t["lastKvk.unknown"] : as(n);
+  return {
+    thanks: (kvk.kills ?? 0) > 0 ? t["me.kvk.thanks"] : null,
+    line: fill(t["me.kvk.last"], {
+      date: f.date(kvk.day),
+      kills: or(kvk.kills, f.compact),
+      might: or(kvk.might, f.signed),
+    }),
+  };
 }
 
 export interface Needed {

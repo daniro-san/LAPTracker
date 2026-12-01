@@ -306,6 +306,8 @@ export interface EventMight {
   afterAt: Date;
   before: Map<number, number | null>;
   after: Map<number, number | null>;
+  /** The alliance's Start and End rows' tracker time (`source_updated_at`), epoch ms; null when not given. */
+  tracker: { before: number | null; after: number | null };
 }
 
 /**
@@ -326,6 +328,7 @@ export async function scheduledEventMight(
       startedAt: snapshots.startedAt,
       uid: memberSnapshots.uid,
       power: memberSnapshots.power,
+      trackerAt: allianceSnapshots.sourceUpdatedAt,
     })
     .from(memberSnapshots)
     .innerJoin(allianceSnapshots, eq(allianceSnapshots.id, memberSnapshots.allianceSnapshotId))
@@ -352,9 +355,12 @@ export async function scheduledEventMight(
       afterAt: r.startedAt,
       before: new Map(),
       after: new Map(),
+      tracker: { before: null, after: null },
     };
     if (r.phase === "after") e.afterAt = r.startedAt;
-    e[r.phase === "before" ? "before" : "after"].set(r.uid, r.power);
+    const side = r.phase === "before" ? "before" : "after";
+    e[side].set(r.uid, r.power);
+    e.tracker[side] = r.trackerAt?.getTime() ?? null;
     byEvent.set(r.eventId, e);
   }
   return [...byEvent.values()]

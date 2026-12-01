@@ -1605,7 +1605,8 @@ export const ru: WorkspaceDictionary = {
   "me.progress.early": "Ваш график начнётся после двух ежедневных обновлений.",
   "me.kvk.back": "Вернулись к {pct}% мощи до KvK ({date}).",
   "me.kvk.full": "Полностью вернулись: {pct}% мощи до KvK ({date}).",
-  "me.kvk.thanks": "Спасибо за {kills} убийств, набранных в KvK ({date}).",
+  "me.kvk.thanks": "Спасибо за набранные убийства.",
+  "me.kvk.last": "Ваш последний KvK ({date}): набрано убийств {kills}, изменение мощи {might}.",
   "me.week.head": "Эта неделя",
   "me.week.lead":
     "С понедельника по воскресенье, серверные дни, а под каждой строкой ваша прошлая неделя.",
@@ -2301,6 +2302,18 @@ export const ru: WorkspaceDictionary = {
   "debrief.back": "Назад в Insights",
   "debrief.fought.attack": "Атака на сервере {server}",
   "debrief.fought.defence": "Оборона дома",
+  "debrief.last.head": "Последние KvK",
+  "debrief.last.lead":
+    "Этот KvK и предыдущие, для всего альянса. Атака и оборона не одинаковы, поэтому в каждой строке указано, какой это был.",
+  "debrief.last.this": "Этот KvK",
+  "debrief.last.noSide": "Сторона не задана",
+  "debrief.last.kills": "Убийств набрано вместе: {kills}",
+  "debrief.last.gainers": "Участников с набранными убийствами: {n}",
+  "debrief.last.of": "{n} из {m}",
+  "debrief.last.might": "Изменение мощи: {change}",
+  "lastKvk.unknown": "неизвестно",
+  "lastKvk.tracker": "Данные трекера: {from} ST – {to} ST",
+  "lastKvk.tracker.none": "Данные трекера: неизвестно",
   "debrief.thanks.head": "Спасибо",
   "debrief.thanks.lead":
     "Участников с новыми убийствами: {n} из {m}. Новых убийств вместе: {kills}.",

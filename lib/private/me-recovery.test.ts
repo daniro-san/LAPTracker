@@ -1,5 +1,6 @@
-// A member's own page (D142): "Back to …% of your might before KvK" and "Thanks for the … kills you gained
-// in KvK" count from the newest KvK, never from an Origin of the Curse (#806). PGlite, invented values only.
+// A member's own page (D142): "Back to …% of your might before KvK" and "Your last KvK" count from the newest
+// KvK, never from an Origin of the Curse (#806); "Your last KvK" is D173's gain for their own uid only, with
+// its tracker times, and not known while the gains are paused (issue 1035). PGlite, invented values only.
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import type { Db } from "../db";
@@ -18,6 +19,7 @@ import { meView } from "./me";
 
 const OURS = 67111177;
 const WREN = 101;
+const FINCH = 102;
 // Sunday 2026-12-06, 12:00 ST: the day after Origin of the Curse.
 const NOW = new Date("2026-12-06T14:00:00Z");
 const t = WORKSPACE_DICTIONARIES.en;
@@ -28,7 +30,8 @@ beforeAll(async () => {
 });
 beforeEach(async () => truncateAll(db));
 
-/** A scheduled event at `at` whose Start read Wren with `power` and 1M kills, and its End `kills`. */
+/** A scheduled event at `at` whose Start read Wren with `power` and 1M kills, and its End `kills`; Finch, in
+ * the same alliance, gained 5,555,000 and lost 444,000 might. Tracker times: a minute before and after `at`. */
 async function event(name: string, at: string, power: number, kills: number) {
   const [row] = await db
     .insert(events)
@@ -40,9 +43,9 @@ async function event(name: string, at: string, power: number, kills: number) {
       afterAt: new Date(at),
     })
     .returning({ id: events.id });
-  for (const [phase, wren] of [
-    ["before", { power, kills: 1_000_000 }],
-    ["after", { power, kills }],
+  for (const [phase, wren, finch, tracked] of [
+    ["before", { power, kills: 1_000_000 }, { power: 3_000_000, kills: 1_000_000 }, -60_000],
+    ["after", { power, kills }, { power: 2_556_000, kills: 6_555_000 }, 60_000],
   ] as const) {
     const [snap] = await db
       .insert(snapshots)
@@ -50,27 +53,34 @@ async function event(name: string, at: string, power: number, kills: number) {
       .returning({ id: snapshots.id });
     const [alliance] = await db
       .insert(allianceSnapshots)
-      .values({ snapshotId: snap?.id ?? 0, unionId: OURS, source: "v1", isFresh: true })
+      .values({
+        snapshotId: snap?.id ?? 0,
+        unionId: OURS,
+        source: "v1",
+        isFresh: true,
+        sourceUpdatedAt: new Date(Date.parse(at) + tracked),
+      })
       .returning({ id: allianceSnapshots.id });
-    await db
-      .insert(memberSnapshots)
-      .values({ allianceSnapshotId: alliance?.id ?? 0, uid: WREN, name: "Wren", ...wren });
+    await db.insert(memberSnapshots).values([
+      { allianceSnapshotId: alliance?.id ?? 0, uid: WREN, name: "Wren", ...wren },
+      { allianceSnapshotId: alliance?.id ?? 0, uid: FINCH, name: "Finch", ...finch },
+    ]);
   }
 }
 
 /** Wren's "Your progress" at NOW, with one daily read on Sunday (might 900K). */
-async function progress() {
+async function progress(paused = false) {
   await db.insert(dailyReads).values({ day: "2026-12-06", startedAt: NOW, status: "complete" });
   await db.insert(dailyRosters).values({
     readDay: "2026-12-06",
     unionId: OURS,
-    memberCount: 1,
+    memberCount: 2,
     isFresh: true,
-    memberUids: [WREN],
-    memberNames: ["Wren"],
-    memberPower: [900_000],
-    memberKills: [0],
-    rawJson: { members: [{ uid: WREN }] },
+    memberUids: [WREN, FINCH],
+    memberNames: ["Wren", "Finch"],
+    memberPower: [900_000, 2_556_000],
+    memberKills: [0, 0],
+    rawJson: { members: [{ uid: WREN }, { uid: FINCH }] },
   });
   const me = { workspaceId: 1, unionId: OURS, uid: WREN } as unknown as MeAccess;
   const view = await meView(db, me, {
@@ -79,6 +89,7 @@ async function progress() {
     endRead: "14:00",
     language: "en",
     t,
+    paused,
   });
   return view.left ? null : view.progress;
 }
@@ -95,8 +106,26 @@ describe("a member's KvK lines skip Origin of the Curse (#806)", () => {
     await event("Saturday Event 2026-11-28", "2026-11-28T14:00:00Z", 1_000_000, 1_700_000);
     await event("Origin of the Curse 2026-12-05", "2026-12-05T02:10:00Z", 1_000_000, 1_300_000);
 
-    expect((await progress())?.thanks).toMatch(
-      /^Thanks for the 700K kills you gained in KvK \(.*28.*\)\.$/,
-    );
+    const last = (await progress())?.last;
+    expect(last?.thanks).toBe("Thanks for the kills you gained.");
+    expect(last?.line).toMatch(/^Your last KvK \(.*28.*\): kills gained 700K, might change 0\.$/);
+    // The rows' own tracker times, in server time (UTC−2 here).
+    expect(last?.tracker).toBe("Tracker data: 11:59 to 12:01 ST");
+  });
+
+  it("shows only the member's own figures, never another member's (D142, D75)", async () => {
+    await event("Saturday Event 2026-11-28", "2026-11-28T14:00:00Z", 1_000_000, 1_700_000);
+
+    const text = JSON.stringify((await progress())?.last);
+    // Finch's gain (5.6M) and might change (−444K), and their name, never reach Wren's page.
+    expect(text).not.toMatch(/5\.6M|5,555|444|Finch/);
+  });
+
+  it("says the kills are not known while D173's gains are paused, and keeps the might", async () => {
+    await event("Saturday Event 2026-11-28", "2026-11-28T14:00:00Z", 1_000_000, 1_700_000);
+
+    const last = (await progress(true))?.last;
+    expect(last?.thanks).toBeNull();
+    expect(last?.line).toMatch(/: kills gained not known, might change 0\.$/);
   });
 });

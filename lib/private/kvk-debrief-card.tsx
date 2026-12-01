@@ -10,7 +10,7 @@ import { copy } from "../copy";
 import { drawable, loadFonts, ROW, u } from "../event-image-parts";
 import { fill } from "../words";
 import { calendarDates } from "./calendar-words";
-import { compact, whole, type Formats } from "./insights-format";
+import { compact, signed, whole, type Formats } from "./insights-format";
 import { kvkWords } from "./insights-more-words";
 import type { KvkDebrief } from "./kvk-debrief";
 
@@ -19,9 +19,6 @@ export interface DebriefCard {
   subtitle: string;
   sections: { head: string; lines: string[]; rows: { label: string; value: string }[] }[];
 }
-
-export const signed = (n: number, language: string) =>
-  `${n > 0 ? "+" : n < 0 ? "−" : ""}${compact(Math.abs(n), language)}`;
 
 type CardSection = DebriefCard["sections"][number];
 

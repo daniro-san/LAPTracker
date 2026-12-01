@@ -10,6 +10,7 @@
 // Context (issues 920, 924): each thanked member's might change beside their kills, the share the 5 biggest
 // gains made, and when the kills came (`kvkWhen`), all from the same Start and End as the Thanks list.
 // Where we fought (issue 941, D174): the side and server the owner set on /admin, never inferred.
+// Last KvKs (issue 1031): this KvK and the ones before it, alliance-level only (`lastKvks`).
 import { KVK_EVENT_MIN } from "../../config/kvk-map";
 import { killsTurnout, TURNOUT_MIN_GAINERS } from "../compute";
 import type { Db } from "../db";
@@ -25,7 +26,6 @@ import {
   newestEndedEvent,
   recapKills,
   scheduledEventMight,
-  type EventMight,
   type RecapMember,
   type RosterRead,
 } from "../repo/workspace-rosters";
@@ -36,6 +36,7 @@ import { dayIn, mondayOf } from "./calendar-time";
 import { KVK_EVENTS, kvkOf, type KvkEvent } from "./insights-kvk";
 import { kvkWhen, type KvkWhenResult } from "./kvk-debrief-when";
 import { kvkMudView, type MudLine, type MudReading } from "./kvk-mud";
+import { lastKvks, mightChange, type LastKvk } from "./last-kvks";
 import { raidOpponentView, type RaidOpponentView } from "./raid-opponent";
 
 /** The debrief is for a KvK of about the KvK card's month. */
@@ -75,6 +76,8 @@ export interface KvkDebrief {
    * with none set, with Raid prep's check off, or while either side lacks a usable read.
    */
   raid: { tag: string; server: number; us: MemberChange; them: MemberChange } | null;
+  /** This KvK and the ones before it, the newest first (issue 1031). */
+  last: LastKvk[];
   /** Fighting in the mud per reading of the event (counts only); null when the event is not found. */
   mud: {
     from: Date;
@@ -193,12 +196,6 @@ async function newestKvk(db: Db, access: WorkspaceAccess, now: Date, zone: strin
 
 const idOf = (event: { id: number } | undefined) => event?.id ?? null;
 
-/** A member's might change from Start to End of `event`; null when either might is unknown (D15). */
-function mightChange(event: EventMight | undefined, uid: number): number | null {
-  const [was, now] = [event?.before.get(uid), event?.after.get(uid)];
-  return was == null || now == null ? null : now - was;
-}
-
 /**
  * The newest KvK's might lost per member, the debrief's might change turned around (a gain is below zero),
  * for the caravan suggestions (issue 1059); only members with both mights. Null with no KvK, as the debrief.
@@ -237,12 +234,13 @@ export async function kvkDebriefView(
   const kvk = await newestKvk(db, access, now, zone);
   if (!kvk) return null;
   const { at, day } = kvk;
-  const [recap, events, reads, prep, [where]] = await Promise.all([
+  const [recap, events, reads, prep, [where], last] = await Promise.all([
     recapKills(db, access.unionId, at, new Date(at.getTime() + 1)),
     scheduledEventMight(db, access.unionId, at),
     endOfDayReads(db, access.unionId, READS),
     prepOf(db, access, day, zone),
     foughtEvents(db, at, 1),
+    lastKvks(db, access.unionId, at, { zone, paused }),
   ]);
   const event = events.find((e) => e.at.getTime() === at.getTime());
   const opponent = opponentOf(matchup && event ? await eventMatchup(db, event.id, paused) : null);
@@ -275,6 +273,7 @@ export async function kvkDebriefView(
     recovery: recovery ? { ...recovery, people: [], help: [] } : null,
     opponent,
     raid,
+    last,
     mud: mud && { from: mud.from, to: mud.to, fights: mud.fights, readings: mud.readings },
   };
 }

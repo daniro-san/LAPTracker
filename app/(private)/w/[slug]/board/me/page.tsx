@@ -12,6 +12,7 @@ import { PageHead } from "@/lib/brand/components/layout/PageHead";
 import { Spread } from "@/lib/brand/components/layout/Spread";
 import { dayIn } from "@/lib/calendar-time";
 import { getEnv } from "@/lib/env";
+import { killsGainsPaused } from "@/lib/flags";
 import { withPageDb } from "@/lib/page";
 import { meAccess, requireBoard, type CookieReader } from "@/lib/private/access";
 import { calendarDates, stOf } from "@/lib/private/calendar-words";
@@ -70,6 +71,7 @@ function readMe(
     endRead: string;
     language: WorkspaceLanguage;
     t: WorkspaceDictionary;
+    paused: boolean;
   },
 ) {
   return withPageDb(async (db) => {
@@ -224,7 +226,8 @@ export default async function MePage({ params }: { params: Promise<{ slug: strin
   const now = new Date();
   const { language, t } = await workspaceWords(slug);
   const env = getEnv();
-  const at = { now, zone: env.SERVER_TZ, endRead: env.SNAPSHOT_AFTER, language, t };
+  const paused = await killsGainsPaused();
+  const at = { now, zone: env.SERVER_TZ, endRead: env.SNAPSHOT_AFTER, language, t, paused };
   const { board, shown } = await readMe(slug, jar, at);
   if (!board.ok) {
     refuse(slug, board.reason, `/w/${slug}/board/me`);
