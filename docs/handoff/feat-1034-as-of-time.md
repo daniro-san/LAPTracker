@@ -37,7 +37,8 @@ Issue #1034. Started by an earlier agent (commit 1511c690, cut off by a Mac rest
 - `pnpm vitest --run --changed origin/dev`: 1 failure (the map sheet's last-seen row, see Decisions), fixed by reverting that one move. Note: `pnpm vitest related --run <files>` returns "No affected test files" for this file list, even with absolute paths, so `--changed origin/dev` was used to select the same related tests.
 - Deliberate breaks, one per rule, each file restored and its hash checked: AsOf renders for null (caught), matchup range ignores a missing time (caught), formatter never shows the day (caught), event row Before figures back to `clock.time` (caught), Members falls back to our read text (caught after the test was tightened).
 - `pnpm check`: exit 0.
-- e2e and screenshots: see the orchestrator report.
+- e2e at 360 px (`--project=phone`): `public.spec.ts`, `desk.spec.ts`, `desk-kvk.spec.ts`, `desk-insights.spec.ts`, `desk-map-plans.spec.ts`, `desk-account.spec.ts` and `self-report.spec.ts`: 42 passed, exit 0. The wide project was not run.
+- Screenshots at 360 px (public player head, public alliance head, event KvK matchup, desk Members): `wt/_shots/1034/`, outside the repo.
 
 ## Open issues
 - `pnpm vitest related` ignores a long list of paths here (see Verified). The cause was not isolated.
