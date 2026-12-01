@@ -6,6 +6,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 
+import { AsOf, publicAsOf } from "@/app/_ui/AsOf";
 import { Breadcrumbs } from "@/app/_ui/Breadcrumbs";
 import { PlayerCompareLink } from "@/app/_ui/ComparePicker";
 import { DossierHead } from "@/app/_ui/DossierHead";
@@ -42,7 +43,7 @@ import { getEnv } from "@/lib/env";
 import { soFarOf } from "@/lib/live";
 import { homeEvent, isDone, progressSteps, throughEvent, type PlayerHistory } from "@/lib/queries";
 import { isGeneratedName } from "@/lib/schedule";
-import { fill } from "@/lib/words";
+import { asOfText } from "@/lib/tracker-time";
 
 function Timelines({
   history,
@@ -280,7 +281,6 @@ function Head({ data, clock, copy }: { data: Loaded; clock: Clock; copy: Diction
   const { history, read } = data;
   const { current, uid } = history;
   const newest = playerNewest(data);
-  const asOf = newest.at;
   return (
     <>
       <DossierHead
@@ -298,11 +298,7 @@ function Head({ data, clock, copy }: { data: Loaded; clock: Clock; copy: Diction
         }
         facts={playerFacts({ read, newest, history, copy })}
       />
-      {asOf && (
-        <p className="mt-1 text-body-sm text-ink/70">
-          {fill(copy.ledger.asOf, { time: clock.at(asOf) })}
-        </p>
-      )}
+      <AsOf className="mt-1" text={asOfText({ at: newest.at }, clock, publicAsOf(copy))} />
     </>
   );
 }

@@ -355,7 +355,7 @@ export default async function AlliancePage({ params, searchParams }: Props) {
   ]);
   if (!data) notFound();
   const { events, homeId, history, names, ledger, statement, movers } = data;
-  const context = killsContextOf(data.gains, kvk, unionId, clock);
+  const context = killsContextOf(data.gains, kvk, unionId, clock, copy);
   const { detail, canDelta, metrics } = shownOf(data, unionId, context, copy);
   const line = soFarLine(data, clock, copy);
   const now = detail.after ?? detail.before;

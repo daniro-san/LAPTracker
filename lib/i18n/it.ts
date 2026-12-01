@@ -566,7 +566,6 @@ export const itIT = {
     title: "Scontro KvK",
     versus: "Server {us} vs server {them} · prime {n} alleanze per server",
     side: "Server {server}",
-    readAt: "Letto alle {time} (Inizio)",
     tagsRead: "{read} di {k} alleanze lette",
     might: "Might",
     kills: "Kills",

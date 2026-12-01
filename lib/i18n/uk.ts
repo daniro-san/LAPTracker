@@ -556,7 +556,6 @@ export const uk = {
     title: "Двобій KvK",
     versus: "Сервер {us} проти сервера {them} · по топ-{n} альянсів",
     side: "Сервер {server}",
-    readAt: "Знімок о {time} (Початок)",
     tagsRead: "Знімки є у {read} з {k} альянсів",
     might: "Might",
     kills: "Kills",

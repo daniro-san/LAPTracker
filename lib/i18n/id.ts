@@ -588,7 +588,6 @@ export const idID = {
     title: "Pertandingan KvK",
     versus: "Server {us} vs server {them} · masing-masing {n} aliansi teratas",
     side: "Server {server}",
-    readAt: "Dibaca pada {time} (Awal)",
     tagsRead: "{read} dari {k} aliansi dibaca",
     might: "Might",
     kills: "Kills",

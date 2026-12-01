@@ -6,6 +6,7 @@ import { Fragment, type ReactNode } from "react";
 import type { Dictionary } from "@/lib/copy";
 import { fill } from "@/lib/words";
 
+import { AsOf } from "./AsOf";
 import { signOf } from "./format";
 import type { KillsContext } from "./kills-context";
 import { Num } from "./Num";
@@ -29,23 +30,19 @@ function KvkText({ kvk, copy }: { kvk: Kvk; copy: Dictionary }) {
   );
 }
 
-const trackerText = (kvk: Kvk, copy: Dictionary) =>
-  kvk.tracker && fill(copy.killsRange.trackerSpan, kvk.tracker);
-
-/** The KvK line, then `Tracker data: 12:01 to 15:17` on its own line (Event vs event). */
+/** The KvK line, then `Tracker data: 12:01 to 15:17 server time` on its own line (Event vs event). */
 export function KvkPartLine({ kvk, copy }: { kvk: Kvk; copy: Dictionary }) {
-  const tracker = trackerText(kvk, copy);
   return (
     <>
       <KvkText kvk={kvk} copy={copy} />
-      {tracker && <span className="block">{tracker}</span>}
+      <AsOf text={kvk.tracker} />
     </>
   );
 }
 
 /**
  * The lines in small muted text. Stacked by default (a phone's card); `inline`: one line joined by ` · `,
- * `+572K from 12:00, when the KvK opened · 11 of 11 members gained kills · Tracker data: 12:00 to 14:00`
+ * `+572K from 12:00, when the KvK opened · 11 of 11 members gained kills · Tracker data: 12:00 to 14:00 server time`
  * (a wide row). `className` sets the display of the inline form.
  */
 export function KillsContextLines({
@@ -62,7 +59,7 @@ export function KillsContextLines({
   const { kvk, turnout } = context;
   const turnoutText =
     turnout && fill(copy.merge.turnout, { gainers: turnout.gainers, n: turnout.counted });
-  const tracker = kvk && trackerText(kvk, copy);
+  const tracker = kvk?.tracker;
   const kvkNode = kvk && <KvkText kvk={kvk} copy={copy} />;
   const parts: ReactNode[] = (
     inline ? [kvkNode, turnoutText, tracker] : [kvkNode, tracker, turnoutText]

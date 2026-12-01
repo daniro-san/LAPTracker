@@ -8,9 +8,11 @@ import { SERVER } from "@/config/alliances";
 import { type Dictionary } from "@/lib/copy";
 import type { Side, SideAlliance } from "@/lib/kvk";
 import type { EventMatchup } from "@/lib/queries/kvk";
+import { asOfText } from "@/lib/tracker-time";
 import { fill } from "@/lib/words";
 
-import { allianceLabel, compact, signOf, type Clock } from "./format";
+import { AsOf, publicAsOf } from "./AsOf";
+import { allianceLabel, compact, signOf } from "./format";
 import { requestClock, requestCopy, requestLocale } from "./locale";
 
 type Words = Dictionary["kvk"];
@@ -67,7 +69,7 @@ function PairTable(props: { caption: string; heads: [ReactNode, ReactNode]; rows
   );
 }
 
-/** A side's name over its column, with its note (when it was read, how many were read or counted) under it. */
+/** A side's name over its column, with its note (its tracker time, how many were read or counted) under it. */
 const head = (k: Words, server: number, note: string) => (
   <>
     {fill(k.side, { server })}
@@ -79,8 +81,8 @@ const head = (k: Words, server: number, note: string) => (
 function StartCard(props: {
   server: number;
   side: Side;
+  asOf: string | null;
   note: string | null;
-  clock: Clock;
   locale: string;
   k: Words;
 }) {
@@ -92,10 +94,8 @@ function StartCard(props: {
       aria-label={fill(k.side, { server: props.server })}
     >
       <h3 className="font-semibold">{fill(k.side, { server: props.server })}</h3>
-      <p className="text-body-sm text-ink/70">
-        {fill(k.readAt, { time: props.clock.time(side.readAt) })}
-        {props.note && ` · ${props.note}`}
-      </p>
+      <AsOf text={props.asOf} />
+      {props.note && <p className="text-body-sm text-ink/70">{props.note}</p>}
       <dl className="mt-1 text-body-sm">
         <Figure label={k.might} value={compact(side.might, locale)} />
         <Figure label={k.kills} value={compact(side.kills, locale)} />
@@ -177,15 +177,17 @@ function AllianceList(props: {
   );
 }
 
-type Sides = [Pick<Shown, "server" | "side" | "note">, Pick<Shown, "server" | "side" | "note">];
+type Sides = [Shown, Shown];
 interface Shown {
   server: number;
   side: Side;
+  /** The shared "as of" line: the side's Start tracker times (issue 1034). */
+  asOf: string | null;
   note: string | null;
 }
 
 /** Both sides at the Start in one table, below 640 px. */
-function StartTable(props: { sides: Sides; clock: Clock; locale: string; k: Words }) {
+function StartTable(props: { sides: Sides; locale: string; k: Words }) {
   const { sides, k, locale } = props;
   const both = (f: (side: Side) => string): [string, string] => [
     f(sides[0].side),
@@ -197,8 +199,7 @@ function StartTable(props: { sides: Sides; clock: Clock; locale: string; k: Word
       heads={
         [0, 1].map((i) => {
           const s = sides[i as 0 | 1];
-          const read = fill(k.readAt, { time: props.clock.time(s.side.readAt) });
-          return head(k, s.server, s.note ? `${read} · ${s.note}` : read);
+          return head(k, s.server, [s.asOf, s.note].filter(Boolean).join(" · "));
         }) as [ReactNode, ReactNode]
       }
       rows={[
@@ -258,9 +259,10 @@ export async function Matchup(props: {
   const { n, us, them } = data.matchup;
   const failed = data.tags - data.read;
   const coverage = fill(k.tagsRead, { read: data.read, k: data.tags });
+  const asOf = (side: Side) => asOfText({ at: side.at }, clock, publicAsOf(copy), props.endAt);
   const sides: Sides = [
-    { server: SERVER, side: us, note: null },
-    { server: data.server, side: them, note: coverage },
+    { server: SERVER, side: us, asOf: asOf(us), note: null },
+    { server: data.server, side: them, asOf: asOf(them), note: coverage },
   ];
   return (
     <section aria-labelledby="matchup-h" className="mt-8">
@@ -271,10 +273,10 @@ export async function Matchup(props: {
         {fill(k.versus, { us: SERVER, them: data.server, n })}
         {failed > 0 && ` · ${coverage}`}
       </p>
-      <StartTable sides={sides} clock={clock} locale={locale} k={k} />
+      <StartTable sides={sides} locale={locale} k={k} />
       <div className="mt-2 hidden max-w-3xl gap-3 sm:grid sm:grid-cols-2">
         {sides.map((s) => (
-          <StartCard key={s.server} {...s} clock={clock} locale={locale} k={k} />
+          <StartCard key={s.server} {...s} locale={locale} k={k} />
         ))}
       </div>
       <p className="mt-2 text-body-sm text-ink/70">{k.help}</p>

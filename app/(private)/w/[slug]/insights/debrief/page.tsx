@@ -16,6 +16,7 @@
 // figure with its tracker times; an unknown figure says so, never 0. Rows are in time order, never by a figure.
 import type { ReactNode } from "react";
 
+import { AsOf } from "@/app/_ui/AsOf";
 import { MUD } from "@/config/kvk-map";
 import { PageHead } from "@/lib/brand/components/layout/PageHead";
 import { getEnv } from "@/lib/env";
@@ -162,9 +163,7 @@ function LastKvks({ d, t, language }: Props) {
             <p className="tabular-nums">
               {fill(t["debrief.last.might"], { change: or(k.might, (n) => signed(n, language)) })}
             </p>
-            <p className="text-ink/70 tabular-nums">
-              {trackerLine(k.tracker, t, getEnv().SERVER_TZ)}
-            </p>
+            <AsOf text={trackerLine(k.tracker, t, language, getEnv().SERVER_TZ)} />
           </li>
         ))}
       </ul>

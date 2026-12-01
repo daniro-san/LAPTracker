@@ -56,7 +56,7 @@ export type MeView =
         kvk: string | null;
         /** Their own last KvK (issues 793, 1035): a thanks for kills gained, their figures and the tracker
          * times; null with no KvK. */
-        last: { thanks: string | null; line: string; tracker: string } | null;
+        last: { thanks: string | null; line: string; tracker: string | null } | null;
       };
       week: DaysCard | null;
       squads: SquadsCard;
@@ -139,7 +139,7 @@ export async function meView(
       compact: f.compact,
       signed: (n) => signed(n, at.language),
     }),
-    tracker: trackerLine(own.tracker, t, zone),
+    tracker: trackerLine(own.tracker, t, at.language, zone),
   };
   return {
     left: false,

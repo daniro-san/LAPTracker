@@ -550,7 +550,6 @@ export const ko = {
     title: "KvK 대진",
     versus: "서버 {us} 대 서버 {them} · 각 서버 상위 {n}개 연맹",
     side: "서버 {server}",
-    readAt: "{time}에 읽음 (시작)",
     tagsRead: "연맹 {k}개 중 {read}개 읽음",
     might: "전투력",
     kills: "처치",

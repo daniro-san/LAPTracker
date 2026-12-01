@@ -12,10 +12,10 @@ import { eventKills } from "../queries/kills";
 import { foughtEvents, type Fought } from "../repo/events";
 import { scheduledEventMight, type EventMight } from "../repo/workspace-rosters";
 import { isKvkDay } from "../schedule";
-import { fill } from "../words";
+import { asOfText } from "../tracker-time";
+import { deskAsOf, deskTimeWords } from "./as-of";
 import { dayIn } from "./calendar-time";
 import type { WorkspaceDictionary } from "./dictionary";
-import { serverClock } from "./read-status";
 
 /** The strip shows at most this many KvKs, the debrief's own first. */
 export const LAST_KVKS = 4;
@@ -38,12 +38,17 @@ export interface LastKvk {
 
 type Tracker = { from: number; to: number } | null;
 
-/** "Tracker data: 14:02 to 16:05 ST", or that they are not known (D173 point 5), for the strip and the
- * member's own line. */
-export function trackerLine(tracker: Tracker, t: WorkspaceDictionary, zone: string): string {
-  if (!tracker) return t["lastKvk.tracker.none"];
-  const clock = (ms: number) => serverClock(zone, new Date(ms));
-  return fill(t["lastKvk.tracker"], { from: clock(tracker.from), to: clock(tracker.to) });
+/** "Tracker data: 14:02 to 16:05 ST" (D173 point 5) for the strip and the member's own line, through the
+ * shared "as of" words (issue 1034); null when either time is unknown. */
+export function trackerLine(
+  tracker: Tracker,
+  t: WorkspaceDictionary,
+  language: string,
+  zone: string,
+): string | null {
+  if (!tracker) return null;
+  const { from, to } = tracker;
+  return asOfText({ from, to }, deskTimeWords(language, zone), deskAsOf(t), new Date(from));
 }
 
 /** The tracker times when both are known. */

@@ -11,6 +11,7 @@ import { rankDelta } from "@/lib/compute";
 import { type Dictionary } from "@/lib/copy";
 import type { PlayerEventRow } from "@/lib/queries";
 import { isGeneratedName } from "@/lib/schedule";
+import { trackerTime } from "@/lib/tracker-time";
 import { fill } from "@/lib/words";
 
 import { DetailTable, rankCell, type RankPair } from "./DetailLines";
@@ -201,9 +202,8 @@ function rowDetail(
  * as does a time on another day than the event's (issue 473). */
 function timesOf(clock: Clock, eventAt: Date, dataAt: Date | null, beforeAt: Date | null) {
   const split = onTwoDays(clock, beforeAt, dataAt);
-  const dataDay = split || onTwoDays(clock, dataAt, eventAt);
   return {
-    data: dataAt && (dataDay ? clock.at(dataAt) : clock.time(dataAt)),
+    data: trackerTime(dataAt, clock, split ? null : eventAt),
     since: beforeAt ? hhmmOn(clock, beforeAt, split) : "",
   };
 }

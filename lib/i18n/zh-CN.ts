@@ -541,7 +541,6 @@ export const zhCN = {
     title: "KvK 对阵",
     versus: "{us} 服 对 {them} 服 · 各取前 {n} 个联盟",
     side: "{server} 服",
-    readAt: "{time} 读取（开始）",
     tagsRead: "已读取 {read}/{k} 个联盟",
     might: "Might",
     kills: "Kills",

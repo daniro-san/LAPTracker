@@ -5,6 +5,7 @@
 // may be hours or days old, and a place the read before also had is "same place as the last read".
 import { CASTLE } from "@/config/kvk-map";
 import { mudWords } from "@/lib/kvk-mud";
+import { deskTimeWords } from "@/lib/private/as-of";
 import type { WorkspaceDictionary, WorkspaceLanguage } from "@/lib/private/dictionary";
 import { compact, whole } from "@/lib/private/insights-format";
 import { mudWordsOf, placeWords, whenIn, type PlaceItem } from "@/lib/private/kvk-map-words";
@@ -15,6 +16,7 @@ import {
   type NowMember,
   type NowStop,
 } from "@/lib/private/map-now";
+import { trackerTime, trackerTimes } from "@/lib/tracker-time";
 import { fill, plural } from "@/lib/words";
 
 import { clustersOf, sceneWordsOf } from "./kvk-map-scene-data";
@@ -42,15 +44,13 @@ export interface NowModel extends MapModel {
   kvk: { href: string; label: string };
 }
 
-/** "Nov 28, 14:07 ST": a place's tracker time. */
-const stamp = (at: Date, { t, language, zone }: Ctx) =>
-  fill(t["insights.map.sheet.seenAt"], whenIn(zone, language, at));
+/** "Nov 28, 14:07 ST": a place's tracker time, in the shared words (issue 1034). */
+const stamp = (at: Date, { language, zone }: Ctx) =>
+  trackerTime(at, deskTimeWords(language, zone)) ?? "";
 
 /** "Nov 28, 14:07": a place's time on the plot and in its older place's line, which add "ST". */
-const short = (at: Date, { language, zone }: Ctx) => {
-  const w = whenIn(zone, language, at);
-  return `${w.date}, ${w.time}`;
-};
+const short = (at: Date, { language, zone }: Ctx) =>
+  trackerTimes(at, deskTimeWords(language, zone), true) ?? "";
 
 const newestOf = (m: NowMember): NowStop | undefined => m.trail.at(-1);
 

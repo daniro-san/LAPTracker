@@ -4,9 +4,11 @@
 // numbers" switch applies; a player's part also shows their might change (`MightChange`, issue 920).
 import type { Dictionary } from "@/lib/copy";
 import type { WeekKills, WeekPart } from "@/lib/queries/week-kills";
+import { asOfText } from "@/lib/tracker-time";
 import { fill } from "@/lib/words";
 
-import { dayDate, hhmmOn, signOf, type Clock } from "./format";
+import { AsOf, publicAsOf } from "./AsOf";
+import { dayDate, signOf, type Clock } from "./format";
 import { MightChange, Num } from "./Num";
 
 function Signed({ n }: { n: number }) {
@@ -20,17 +22,13 @@ function Signed({ n }: { n: number }) {
 
 function Part({ part, clock, copy }: { part: WeekPart; clock: Clock; copy: Dictionary }) {
   const c = copy.weekKills;
-  const at = (ms: number) => hhmmOn(clock, new Date(ms), true);
-  const tracker =
-    part.fromAt !== null &&
-    part.toAt !== null &&
-    fill(copy.killsRange.trackerSpan, { from: at(part.fromAt), to: at(part.toAt) });
+  const tracker = asOfText({ from: part.fromAt, to: part.toAt }, clock, publicAsOf(copy));
   return (
     <li className="flex items-start justify-between gap-3 border-t border-rule py-2 first:border-t-0">
       <div className="min-w-0">
         <p className="font-medium">{c[part.part]}</p>
         <p className="text-xs text-ink/70">{c[`${part.part}Span`]}</p>
-        {tracker && <p className="text-xs text-ink/70">{tracker}</p>}
+        <AsOf text={tracker} />
       </div>
       <div className="shrink-0 text-right">
         {part.gain === null ? (

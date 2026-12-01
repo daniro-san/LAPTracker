@@ -559,7 +559,6 @@ export const th = {
     title: "การเทียบ KvK",
     versus: "เซิร์ฟเวอร์ {us} เทียบ เซิร์ฟเวอร์ {them} · Top {n} พันธมิตรแต่ละฝั่ง",
     side: "เซิร์ฟเวอร์ {server}",
-    readAt: "อ่านเมื่อ {time} (เริ่ม)",
     tagsRead: "อ่านได้ {read} จาก {k} พันธมิตร",
     might: "Might",
     kills: "Kills",

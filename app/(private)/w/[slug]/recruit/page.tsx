@@ -6,12 +6,14 @@
 // off for the alliance, the page goes to Home (D126). Nothing is posted.
 import type { ReactNode } from "react";
 
+import { AsOf } from "@/app/_ui/AsOf";
 import { Button } from "@/lib/brand/components/Button";
 import { FIELD } from "@/lib/brand/components/controls";
 import { PageHead } from "@/lib/brand/components/layout/PageHead";
 import { dateWords } from "@/lib/date-words";
 import { getEnv } from "@/lib/env";
 import { killsGainsPaused } from "@/lib/flags";
+import { deskAsOf, deskTimeWords } from "@/lib/private/as-of";
 import type { WorkspaceDictionary } from "@/lib/private/dictionary";
 import { compact } from "@/lib/private/insights-format";
 import {
@@ -22,6 +24,7 @@ import {
   type RecruitFacts,
 } from "@/lib/private/recruit-check";
 import { recentEvents, type RecentEvents } from "@/lib/private/recruit-events";
+import { asOfText } from "@/lib/tracker-time";
 import { fill } from "@/lib/words";
 import { RECRUIT_READS_A_DAY } from "@/lib/workspace-features";
 
@@ -96,9 +99,10 @@ function Facts({
           {fill(t["recruit.alliance"], { tag: allianceText(facts.alliance, t) })}
         </p>
       )}
-      <p className="mt-1 text-body-sm text-ink/70">
-        {fill(t["recruit.asOf"], { time: d.at(facts.asOf) })}
-      </p>
+      <AsOf
+        className="mt-1"
+        text={asOfText({ at: facts.asOf }, deskTimeWords(f.language, f.zone), deskAsOf(t))}
+      />
       {recent && (
         <RecruitEvents recent={recent} uid={facts.uid} playerPage={facts.playerPage} f={f} />
       )}

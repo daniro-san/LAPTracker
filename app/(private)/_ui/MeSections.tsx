@@ -1,6 +1,7 @@
 // A member's own page (issue 487, D142): their progress over 30 days (D68: the line in SVG, every label and
 // number in HTML beside it), this week against their own last week (the member card's day bars), their
 // squads (the member card's lineup, D136) and where they are needed this week. Their own data only.
+import { AsOf } from "@/app/_ui/AsOf";
 import { en, withEnglish, type Dictionary } from "@/lib/copy";
 import { TRANSLATIONS } from "@/lib/i18n";
 import type { WorkspaceDictionary, WorkspaceLanguage } from "@/lib/private/dictionary";
@@ -71,7 +72,7 @@ export function MeProgress(props: {
             {last.thanks && <span className="font-semibold">{last.thanks} </span>}
             <span className="tabular-nums">{last.line}</span>
           </p>
-          <p className="text-body-sm text-ink/70 tabular-nums">{last.tracker}</p>
+          <AsOf text={last.tracker} />
         </div>
       )}
       <p className="mt-1 text-body-sm text-ink/75">{t["me.progress.lead"]}</p>
