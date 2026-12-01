@@ -113,6 +113,20 @@ Not done (should-fix): the trail as an inked dashed route with arrowheads. Its d
   - Other alliances' marks are not spaced from members' marks; at 200 % a dotted mark can touch a ring.
 - **Shots:** `a2-compare/review-fixes/round3/`: `saturday-360.png`, `many-360.png`, `many-360-200.png`, `faralliance-360.png`, `saturday-360-dark.png` and `many-360-dark.png`.
 
+## Review fixes, round 4 (panel of 2026-11-30)
+- **The join is limited.** A ring set off the castle joins another ring only when that ring stands within the cap (one tap target beyond the castle's box) and within a tap target of the ring's own place. The panel's rule alone (within the cap) still let the castle's 180 join "77", which stands 31 px from the box, for "257": every member landed within 90 px, so the panel's own 2× test passed. The second condition is what removes it.
+- **The far last resort is gone.** With no spot, no ring and no dock, the ring stays at the castle where the settling left it: its place, or within a tap target of it. Putting it exactly back on its place could stack it 36 px from a mark the settling moved it away from (seen at 2× Fit), which round 1 forbids.
+- **Spots, joins and docks keep every member within two tap targets** of the ring.
+- **A callout whose place is outside the castle's box** never has its ring on the opposite side.
+- **Tests** (`kvk-map-a2-panel.test.ts`; the phone plot is now the measured 272 px):
+  - in many at 360 and 200 %, every ring is within two tap targets of each of its members' places;
+  - no callout's ring is across the castle (saturday and many; 272, 208 and 1130 × 660 px plots; 1×, 2× and 4× Fit).
+- **Breaks:**
+  - Caught: the far join put back.
+  - Not caught alone, but caught together: the side rule and the members' 2× limit. Each keeps callouts on their place's side by itself.
+  - The new "within a tap target of its place" condition has no test of its own that fails without it; the shots show its effect.
+- **Shots:** `a2-compare/review-fixes/round4/`: `many-360.png`, `many-360-200.png`, `many-1280.png` and `saturday-360.png`.
+
 ## Verified
 - `pnpm vitest related --run` on the changed files: 66 files and 334 tests passed in `app/(private)/_ui` plus the mud tests. The copy test passed after stamping.
 - **Deliberate breaks (9), each caught, each file restored to the same hash:**
@@ -149,7 +163,7 @@ Not done (should-fix): the trail as an inked dashed route with arrowheads. Its d
 8. App additions: Expand (#1074), now a 44 px button at the foot's right end and no longer on the plot; the turrets; the mud; the grain; the eased moves; the Fit arrows; the strip; and the callouts for rings set off their place.
 9. Corrected (round 2): the prototype's marks are solid and its "43" ring sits on the castle. My earlier pictures were wrong. The harness took full-page screenshots, which resize the viewport during the capture. Both maps then laid themselves out again at the taller size, the prototype's "43" split, and its marks replayed their fade-in. The harness now captures within the viewport (the castle line scrolled to the top, a 3.5 s wait), and whole-page pictures open tall from the start, so nothing is resized during a capture.
 10. The app keeps the castle clear of rings, as in Deviations; the prototype does not. A building is never moved, so one can touch the castle's symbol, as in the prototype.
-11. At a crowded phone Fit, a ring set off the castle can stand up to about two steps (45 px each) away, with its callout, because it must keep a tap target from every other mark (R1).
+11. A ring set off the castle stands at most one tap target beyond the castle's box, on its place's side, and never more than two tap targets from any of its members. With no such spot, it joins a ring only when that ring is within the cap and within a tap target of its place, else it docks on the box's edge, else it stays at the castle; it never joins a ring further away.
 
 Not tested on a real phone. WebKit was not run.
 

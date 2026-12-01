@@ -1,7 +1,7 @@
 // The A2 review panel's last rules (rounds 2 and 3, 2026-11-30), on the prototype's invented cases: no two
 // marks nearer than a tap target; a ring set off the castle stands at most a tap target beyond its box, with a
 // callout that crosses no mark; other alliances' labels never cover a member's mark and are drawn over the
-// buildings. At 360 px (a 276 px plot) and at 200 % text (a 208 px one). Invented names and places only.
+// buildings. At 360 px (a 272 px plot, as measured) and at 200 % text (a 208 px one). Invented names and places only.
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -15,13 +15,13 @@ import { many, saturday } from "./kvk-map-a2-cases.test-helpers";
 import { ENGRAVED } from "./kvk-map-art-size";
 import { castleBox, MARK_BODY, marksOf, shortOf, toBox, toSegment } from "./kvk-map-marks";
 import { sceneWordsOf } from "./kvk-map-scene-data";
-import { fitOf, HIT_PX, PX, type Size } from "./kvk-map-true-scale";
+import { fitOf, HIT_PX, projectIn, PX, type Size } from "./kvk-map-true-scale";
 import { clusterAt, data, dot } from "./kvk-map-true-scale.test-helpers";
 import { START, type Marker, type SceneData } from "./kvk-map-view";
 import { tagsOf } from "./KvkMapMarks";
 import { TrueSceneView } from "./KvkMapTrueScale";
 
-const PHONE: Size = { w: 276, h: 276 };
+const PHONE: Size = { w: 272, h: 272 };
 const LARGE_TEXT: Size = { w: 208, h: 208 };
 const none = START.filters;
 const far = (a: { cx: number; cy: number }, b: { cx: number; cy: number }) =>
@@ -78,6 +78,49 @@ describe("the marks at Fit (panel, rounds 2 and 3)", () => {
               ).toBeGreaterThanOrEqual(MARK_BODY);
         }
       });
+});
+
+describe("a ring near the castle (panel, round 4)", () => {
+  const DESKTOP: Size = { w: 1130, h: 660 };
+  for (const [text, size] of [
+    ["normal text", PHONE],
+    ["200 % text", LARGE_TEXT],
+  ] as const)
+    it(`many, ${text}: every ring stands within two tap targets of each of its members' places`, () => {
+      const d = many();
+      const { cam, marks } = atFit(d, size);
+      const to = projectIn(cam, size);
+      for (const m of marks)
+        for (const i of m.members) {
+          const dot = d.dots[i] as SceneData["dots"][number];
+          expect(
+            far(m, to(dot.x, dot.y)),
+            `${m.members.length} ring, member ${i}`,
+          ).toBeLessThanOrEqual(2 * HIT_PX);
+        }
+    });
+
+  /** Every callout's ring whose place is outside the castle's box, with that box's middle. */
+  const callouts = (d: SceneData, size: Size, zoom: number) => {
+    const { cam, marks } = atFit(d, size, zoom);
+    const box = castleBox(cam, size, d.castle);
+    const c = { cx: box.x + box.w / 2, cy: box.y + box.h / 2 };
+    return marks.flatMap((m) =>
+      m.place && toBox(m.place, box) > 0 ? [{ m, place: m.place, c }] : [],
+    );
+  };
+
+  it("never sets a callout's ring across the castle from a place outside its box", () => {
+    const cases = [saturday, many].flatMap((make) =>
+      [PHONE, LARGE_TEXT, DESKTOP].flatMap((size) =>
+        [1, 2, 4].flatMap((zoom) => callouts(make(), size, zoom)),
+      ),
+    );
+    for (const { m, place, c } of cases)
+      expect((m.cx - c.cx) * (place.cx - c.cx) + (m.cy - c.cy) * (place.cy - c.cy)).toBeGreaterThan(
+        0,
+      );
+  });
 });
 
 describe("a ring set off the castle (panel, round 3)", () => {

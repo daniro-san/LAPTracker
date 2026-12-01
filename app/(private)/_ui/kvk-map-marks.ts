@@ -150,13 +150,15 @@ export function toSegment(p: Point, a: Point, b: Point): number {
 }
 
 /**
- * A ring whose tap circle would reach the castle's drawing (panel, rounds 2 and 3), in this order:
+ * A ring whose tap circle would reach the castle's drawing (panel, rounds 2 to 4), in this order:
  * 1. it stands round the castle, at most a tap target beyond its box, on the sheet, a tap target from every
- *    other mark, its callout crossing no mark;
- * 2. else it joins the nearest ring on its side of the mud's edge within two tap targets (a ring already
- *    means "near each other at this zoom");
- * 3. else it docks against the castle's box, covering at most half its edge's width, a tap target from every
- *    other mark.
+ *    other mark, its callout crossing no mark; on its place's side of the castle when its place is outside
+ *    the box, and the nearest such spot to its place;
+ * 2. else it joins the nearest ring on its side of the mud's edge that itself stands within that cap and
+ *    within a tap target of its place (a ring already means "near each other at this zoom");
+ * 3. else it docks against the castle's box (its centre on the edge), a tap target from every other mark;
+ * 4. else it stays at the castle, where the settling left it (its place, or within a tap target of it, so it
+ *    never stacks on a mark): the castle's tabs still mark the castle.
  * A building never moves, nor does a ring holding a place inside the castle's own square (D163). Returns the
  * marks, rings joined into others left out.
  */
@@ -165,6 +167,7 @@ function offCastle(
   box: Box,
   sheet: Box,
   inside: (m: Placed) => boolean,
+  placeOf: (i: number) => Point,
 ): Placed[] {
   const r = HIT_PX / 2;
   const onSheet = (q: Point) =>
@@ -184,11 +187,17 @@ function offCastle(
     const p = m.home;
     if (m.members.length < 2 || inside(m) || !onCastle(p, box)) continue;
     const others = left.filter((o) => o !== m);
-    const apart = (q: Point) => others.every((o) => far(o, q) >= HIT_PX);
+    // Never more than two tap targets from any of its members' places (panel, round 4).
+    const near = (q: Point, list: number[]) => list.every((i) => far(placeOf(i), q) <= 2 * HIT_PX);
+    const apart = (q: Point) => near(q, m.members) && others.every((o) => far(o, q) >= HIT_PX);
     // The line, short of its "+" (a mark across the mud's edge may stand right by the place itself).
     const clearLine = (q: Point) =>
       others.every((o) => toSegment(o, q, shortOf(p, q)) >= MARK_BODY);
-    const byNear = (list: Point[]) => [...list].sort((a, b) => far(a, p) - far(b, p));
+    // On the place's side of the castle when the place is outside its box: never across the castle.
+    const c = { cx: box.x + box.w / 2, cy: box.y + box.h / 2 };
+    const side = (q: Point) =>
+      toBox(p, box) === 0 || (q.cx - c.cx) * (p.cx - c.cx) + (q.cy - c.cy) * (p.cy - c.cy) > 0;
+    const byNear = (list: Point[]) => list.filter(side).sort((a, b) => far(a, p) - far(b, p));
     const spot = byNear(round).find((q) => apart(q) && clearLine(q));
     if (spot) {
       moveTo(m, spot);
@@ -196,7 +205,14 @@ function offCastle(
       continue;
     }
     const join = others
-      .filter((o) => o.members.length > 1 && o.side === m.side && far(o, p) <= 2 * HIT_PX)
+      .filter(
+        (o) =>
+          o.members.length > 1 &&
+          o.side === m.side &&
+          toBox(o, box) <= HIT_PX &&
+          far(o, p) <= HIT_PX &&
+          near(o, m.members),
+      )
       .sort((a, b) => far(a, p) - far(b, p))[0];
     if (join) {
       join.members = [...join.members, ...m.members].sort((x, y) => x - y);
@@ -209,14 +225,8 @@ function offCastle(
       m.called = true;
       continue;
     }
-    // Nowhere free at all: it joins the nearest ring on its side, so no two marks ever stack.
-    const last = others
-      .filter((o) => o.members.length > 1 && o.side === m.side)
-      .sort((a, b) => far(a, p) - far(b, p))[0];
-    if (last) {
-      last.members = [...last.members, ...m.members].sort((x, y) => x - y);
-      left = left.filter((o) => o !== m);
-    }
+    // Nowhere free: it stays at the castle, where the settling left it (its place, or at most a tap target
+    // from it, so it never stacks on a mark), and is never joined to a ring far away (panel, round 4).
   }
   return left;
 }
@@ -275,7 +285,7 @@ export function marksOf(data: SceneData, cam: Camera, size: Size, filters: Filte
     w: Math.min(size.w, g.x + g.w) - Math.max(0, g.x),
     h: Math.min(size.h, g.y + g.h) - Math.max(0, g.y),
   };
-  const kept = offCastle(placed, castleBox(cam, size, data.castle), sheet, inCastle);
+  const kept = offCastle(placed, castleBox(cam, size, data.castle), sheet, inCastle, pos);
   const m = (RING / 2) * PX;
   // Only a ring set off the castle has a callout: a nudge at the mud's edge is at most a tap target.
   return kept
