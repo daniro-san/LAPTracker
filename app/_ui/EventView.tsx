@@ -9,6 +9,7 @@ import { TextLink } from "@/lib/brand/components/TextLink";
 import { type Dictionary } from "@/lib/copy";
 import { getEnv } from "@/lib/env";
 import { isOn } from "@/lib/flags";
+import { eventStartOf } from "@/lib/late-start";
 import { soFarOf } from "@/lib/live";
 import {
   allianceMoversSoFar,
@@ -40,7 +41,7 @@ import { eventCrumbs, eventTitle, ManualMark } from "./EventLabel";
 import { ExactToggle } from "./ExactToggle";
 import { type Clock } from "./format";
 import { KeepPlace, LivePlaces } from "./KeepPlace";
-import { killsContextOf, loadKvkGains } from "./kills-context";
+import { killsContextOf, lateStartOf, loadKvkGains } from "./kills-context";
 import { KILLS_BY_TIME_ID } from "./KillsByTime";
 import { KvkMud } from "./KvkMud";
 import { fresh, sinceLast, toStatRow } from "./LedgerRow";
@@ -210,7 +211,7 @@ const tagsOf = (rows: ComparisonRow[], names: Page["names"]) =>
   ]);
 
 /** The ledger's rows: so far, at each alliance's latest reading, the line since the previous event, and the
- * lines under each kills gain (issue 924). */
+ * lines under each kills gain (issue 924), with a Start read after the event began (issue 960). */
 async function rowsOf(
   { detail, changes, names, ranks, previous }: Page,
   soFar: SoFarView,
@@ -219,6 +220,7 @@ async function rowsOf(
   gains: Awaited<ReturnType<typeof loadEventGains>>,
 ) {
   const kvk = await loadKvkGains(detail.id);
+  const eventAt = eventStartOf(detail);
   return comparisonRows(detail.snapshots, changes, names, ranks, copy, detail.between, gains)
     .map((r) => (soFar ? withSoFar(r, soFar.standings.get(r.unionId)) : r))
     .map((r) => sinceLast(r, previous, clock, copy))
@@ -227,7 +229,14 @@ async function rowsOf(
       metrics: withKillsContext(
         r.metrics,
         copy.ledger.kills,
-        killsContextOf(gains, kvk, r.unionId, clock, copy),
+        killsContextOf(
+          gains,
+          kvk,
+          r.unionId,
+          clock,
+          copy,
+          lateStartOf(r.before?.sourceUpdatedAt, eventAt, clock, copy),
+        ),
       ),
     }));
 }

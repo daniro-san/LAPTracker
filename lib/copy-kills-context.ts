@@ -9,4 +9,9 @@ export const killsContextCopy = {
   kvkFrom: "{gain} from {time}, when the KvK opened",
   /** The same line when the alliance has no reading at the KvK's own time: the figure above is the only one. */
   kvkNoReading: "No reading at {time}, when the KvK opened: total only",
+  /** Above an alliance's kills gain when its Start was read after the event began (issue 960,
+   * lib/late-start.ts): {start} the event's time, {time} the Start's tracker time with the zone word, {minutes}
+   * the whole minutes between them. Kills in that gap are in the Start, so no figure counts them. */
+  lateStart:
+    "The event began at {start}; its Start data is from {time}, {minutes} min later. Kills from before then are not counted.",
 };

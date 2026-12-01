@@ -769,6 +769,8 @@ export const ru: WorkspaceDictionary = {
   "time.server": "{time} ST",
   "asOf.at": "По состоянию на {time}",
   "asOf.span": "Данные трекера: {from} – {to}",
+  "lateStart.line":
+    "KvK началась в {start}; данные Начала — от {time}, на {minutes} мин позже. Убийства до этого времени не учтены.",
   "tab.review": "Проверить позже",
   "members.lead": "Обновляется раз в день, незадолго до сброса сервера.",
   "members.week": "Неделя: {from} – {to}",

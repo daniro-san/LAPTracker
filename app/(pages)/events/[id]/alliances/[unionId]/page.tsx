@@ -19,7 +19,12 @@ import { EventMembers } from "@/app/_ui/EventMembers";
 import { ExactToggle } from "@/app/_ui/ExactToggle";
 import { allianceLabel, type Clock } from "@/app/_ui/format";
 import { KeepPlace } from "@/app/_ui/KeepPlace";
-import { killsContextOf, loadKvkGains, type KillsContext } from "@/app/_ui/kills-context";
+import {
+  killsContextOf,
+  lateStartOf,
+  loadKvkGains,
+  type KillsContext,
+} from "@/app/_ui/kills-context";
 import { killsRangeIn } from "@/app/_ui/KillsByTime";
 import { KillsContextLines } from "@/app/_ui/KillsContext";
 import { Leadership } from "@/app/_ui/Leadership";
@@ -45,6 +50,7 @@ import { CaptureWindow, FreshDots, Legend, SideHead, type FreshState } from "@/a
 import { WindowsNote } from "@/app/_ui/WindowsNote";
 import { rankDelta } from "@/lib/compute";
 import type { Dictionary } from "@/lib/copy";
+import { eventStartOf } from "@/lib/late-start";
 import type { AllianceRow, getAllianceDetail, Ranks } from "@/lib/queries";
 
 const fresh = (a: AllianceRow | null): FreshState | null =>
@@ -230,7 +236,7 @@ function crumbsFor(data: Loaded, eventId: number, label: string, clock: Clock, c
 }
 
 /** The figures the page shows: the stored ones, or with no End those so far. `context`: the lines under the
- * kills gain (issue 924), as the ledger row shows them. */
+ * kills gain (issue 924), as the ledger row shows them; so far, only its late-Start line (issue 960). */
 function shownOf(
   { detail, soFar, change, gains }: Loaded,
   unionId: number,
@@ -249,7 +255,12 @@ function shownOf(
   }
   const canDelta = soFar.change !== null;
   const metrics = totalsMetrics(soFar.detail, canDelta, undefined, copy, soFar.change);
-  return { detail: soFar.detail, canDelta, metrics };
+  const late = context?.late ? { kvk: null, turnout: null, late: context.late } : null;
+  return {
+    detail: soFar.detail,
+    canDelta,
+    metrics: withKillsContext(metrics, copy.ledger.kills, late),
+  };
 }
 
 /** The page's "So far" line while there is no End; null otherwise. */
@@ -355,7 +366,14 @@ export default async function AlliancePage({ params, searchParams }: Props) {
   ]);
   if (!data) notFound();
   const { events, homeId, history, names, ledger, statement, movers } = data;
-  const context = killsContextOf(data.gains, kvk, unionId, clock, copy);
+  const event = events.find((e) => e.id === eventId);
+  const late = lateStartOf(
+    data.detail.before?.sourceUpdatedAt,
+    event && eventStartOf(event),
+    clock,
+    copy,
+  );
+  const context = killsContextOf(data.gains, kvk, unionId, clock, copy, late);
   const { detail, canDelta, metrics } = shownOf(data, unionId, context, copy);
   const line = soFarLine(data, clock, copy);
   const now = detail.after ?? detail.before;

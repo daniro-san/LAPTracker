@@ -1,5 +1,6 @@
 // The lines under an alliance's kills gain (issue 924, app/_ui/kills-context.ts): the KvK's part from its own
-// time with its tracker times, then how many members gained kills. Real text, numbers through `Num` so the
+// time with its tracker times, then how many members gained kills; first, a Start read after the event began
+// (issue 960, lib/late-start.ts). Real text, numbers through `Num` so the
 // "Exact numbers" switch applies. No percent (D173: a gain counts members, not the stored total).
 import { Fragment, type ReactNode } from "react";
 
@@ -56,13 +57,13 @@ export function KillsContextLines({
   className?: string;
   inline?: boolean;
 }) {
-  const { kvk, turnout } = context;
+  const { kvk, turnout, late } = context;
   const turnoutText =
     turnout && fill(copy.merge.turnout, { gainers: turnout.gainers, n: turnout.counted });
   const tracker = kvk?.tracker;
   const kvkNode = kvk && <KvkText kvk={kvk} copy={copy} />;
   const parts: ReactNode[] = (
-    inline ? [kvkNode, turnoutText, tracker] : [kvkNode, tracker, turnoutText]
+    inline ? [late, kvkNode, turnoutText, tracker] : [late, kvkNode, tracker, turnoutText]
   ).filter((p) => p !== null && p !== undefined && p !== "");
   if (parts.length === 0) return null;
   const base = "text-xs font-normal text-ink/70";
