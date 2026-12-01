@@ -69,6 +69,10 @@ export const recruitEn = {
   "recruit.left.kvkUnknown": "Kills gained in the KvK of {date}: not known, {why}",
   "recruit.left.kvkNotSeen":
     "Kills gained in the KvK of {date}: not in that KvK’s readings. We may not have read their alliance then.",
+  "recruit.left.count.one": "{n} player",
+  "recruit.left.count.other": "{n} players",
+  "recruit.left.more": "Show {k} more",
+  "recruit.left.us": "(left us)",
 };
 
 export const recruitPt: typeof recruitEn = {
@@ -140,6 +144,10 @@ export const recruitPt: typeof recruitEn = {
   "recruit.left.kvkUnknown": "Kills ganhos no KvK de {date}: não conhecidos, {why}",
   "recruit.left.kvkNotSeen":
     "Kills ganhos no KvK de {date}: não aparece nas leituras desse KvK. Talvez não tenhamos lido a aliança deste jogador.",
+  "recruit.left.count.one": "{n} jogador",
+  "recruit.left.count.other": "{n} jogadores",
+  "recruit.left.more": "Mostrar mais {k}",
+  "recruit.left.us": "(saiu da nossa aliança)",
 };
 
 export const recruitFr: typeof recruitEn = {
@@ -213,4 +221,8 @@ export const recruitFr: typeof recruitEn = {
   "recruit.left.kvkUnknown": "Kills gagnés au KvK du {date} : non connus, {why}",
   "recruit.left.kvkNotSeen":
     "Kills gagnés au KvK du {date} : absent des relevés de ce KvK. Nous ne lisions peut-être pas son alliance.",
+  "recruit.left.count.one": "{n} joueur",
+  "recruit.left.count.other": "{n} joueurs",
+  "recruit.left.more": "Afficher {k} de plus",
+  "recruit.left.us": "(nous a quittés)",
 };

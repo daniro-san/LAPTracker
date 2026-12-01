@@ -18,6 +18,13 @@ import { recentlyLeftRows } from "./recruit-left";
 const TODAY = "2026-11-28";
 const ZONE = "UTC";
 const [OGS, CROW] = [7, 8];
+/** The workspace's own alliance: CROW, so OGS's leavers are not ours unless a test says so. */
+const opts = (paused: boolean, ownUnionId = CROW) => ({
+  today: TODAY,
+  zone: ZONE,
+  paused,
+  ownUnionId,
+});
 
 let db: Db;
 beforeAll(async () => {
@@ -75,7 +82,7 @@ describe("recently left an alliance we read (issue 1033)", () => {
     ]);
     await daily("2026-11-25", OGS, [[3, 1]]);
     const { eventId } = await kvk(0, { 1: 100, 2: 10 }, { 1: 160, 2: 10 });
-    const list = await recentlyLeftRows(db, TODAY, ZONE, false);
+    const list = await recentlyLeftRows(db, opts(false));
     expect(list.rows.map((r) => r.uid)).toEqual([2, 1]);
     const truth = await eventKills(db, eventId, "start", "end");
     expect(list.rows[1]).toMatchObject({
@@ -118,7 +125,7 @@ describe("recently left an alliance we read (issue 1033)", () => {
       [3, 1],
       [4, 1],
     ]);
-    const list = await recentlyLeftRows(db, TODAY, ZONE, false);
+    const list = await recentlyLeftRows(db, opts(false));
     expect(list.rows).toEqual([]);
   });
 
@@ -131,7 +138,7 @@ describe("recently left an alliance we read (issue 1033)", () => {
     await daily("2026-11-22", OGS, [[3, 1]]);
     // P1 is listed at Start only; P2 is in no reading of the KvK.
     await kvk(0, { 1: 10, 3: 1 }, { 3: 1 });
-    const list = await recentlyLeftRows(db, TODAY, ZONE, false);
+    const list = await recentlyLeftRows(db, opts(false));
     const by = new Map(list.rows.map((r) => [r.uid, r]));
     expect(by.get(1)).toMatchObject({ might: null, kills: null, why: "lists" });
     expect(by.get(2)).toMatchObject({ kills: null, why: "not_seen" });
@@ -150,7 +157,7 @@ describe("recently left an alliance we read (issue 1033)", () => {
       ],
       values: { name: "Origin of the Curse 2026-01-08" },
     });
-    const list = await recentlyLeftRows(db, TODAY, ZONE, false);
+    const list = await recentlyLeftRows(db, opts(false));
     expect(list.kvk?.id).toBe(older.eventId);
     expect(list.rows[0]?.kills).toBe(20);
   });
@@ -160,9 +167,21 @@ describe("recently left an alliance we read (issue 1033)", () => {
     await daily("2026-11-22", OGS, [[9, 1]]);
     await kvk(0, { 1: 10 }, { 1: 30 });
     const { db: counted, seen } = watched(db);
-    const list = await recentlyLeftRows(counted, TODAY, ZONE, true);
+    const list = await recentlyLeftRows(counted, opts(true));
     expect(seen.selects).toBe(0);
     expect(list.rows[0]).toMatchObject({ uid: 1, kills: null, why: "paused" });
+  });
+
+  it("keeps our own alliance's leavers, marked as ours", async () => {
+    await daily("2026-11-20", OGS, [[1, 1]]);
+    await daily("2026-11-20", CROW, [[2, 1]]);
+    await daily("2026-11-22", OGS, [[9, 1]]);
+    await daily("2026-11-22", CROW, [[8, 1]]);
+    const list = await recentlyLeftRows(db, opts(false, OGS));
+    expect(list.rows.map((r) => [r.uid, r.ours])).toEqual([
+      [1, true],
+      [2, false],
+    ]);
   });
 
   it("never calls them free or available", () => {
@@ -179,7 +198,7 @@ describe("recently left an alliance we read (issue 1033)", () => {
     ]);
     await daily("2026-11-22", OGS, [[2, 1]]);
     await kvk(0, { 1: 10 }, { 1: 30 });
-    const list = await recentlyLeftRows(db, TODAY, ZONE, false);
+    const list = await recentlyLeftRows(db, opts(false));
     expect(list.rows).toHaveLength(1);
     expect(findBlockedKeys(list)).toEqual([]);
     const text = JSON.stringify(list);

@@ -244,8 +244,16 @@ export default async function RecruitPage({
       const now = new Date();
       const none = { facts: null, recent: null, budget: null, matches: null, left: null };
       // Issue 1033: with nothing looked up, who recently left an alliance we read.
-      if (!q)
-        return { ...none, left: await recentlyLeftRows(db, today, zone, await killsGainsPaused()) };
+      if (!q) {
+        const paused = await killsGainsPaused();
+        const left = await recentlyLeftRows(db, {
+          today,
+          zone,
+          paused,
+          ownUnionId: access.unionId,
+        });
+        return { ...none, left };
+      }
       if (uid === null) return { ...none, matches: await recruitMatches(db, access, q, now) };
       const facts = await recruitFacts(db, access, uid, now);
       const recent = facts && (await recentEvents(db, uid, facts.listed, await killsGainsPaused()));

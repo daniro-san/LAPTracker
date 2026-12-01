@@ -3875,6 +3875,10 @@ export const ru: WorkspaceDictionary = {
   "recruit.left.kvkUnknown": "Получено убийств в KvK от {date}: не известно, {why}",
   "recruit.left.kvkNotSeen":
     "Получено убийств в KvK от {date}: нет в чтениях этого KvK. Возможно, мы тогда не читали их альянс.",
+  "recruit.left.count.one": "Игроков: {n}",
+  "recruit.left.count.other": "Игроков: {n}",
+  "recruit.left.more": "Показать ещё {k}",
+  "recruit.left.us": "(ушёл(а) от нас)",
   // D177: the alliance link and the how-to's Discord and link sections.
   "alink.head": "Ссылка альянса",
   "alink.lead":

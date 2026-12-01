@@ -1,13 +1,14 @@
 // Members → Recruit check, recently left (issue 1033): who left an alliance we read and is not seen in one since,
 // newest leave first, one card each. Words state what the data proves: "not seen in any alliance we read",
 // never "free" or "available"; a value not known says so, never 0; a 0 says it is not absence. Each name opens
-// the recruit check for that player. No colour, order or word ranks or judges anyone (D75).
+// the recruit check for that player; our own alliance's leavers say so. A count, then the first SHOWN cards and
+// the rest behind a native <details>. No colour, order or word ranks or judges anyone (D75).
 import { dateWords } from "@/lib/date-words";
 import type { WorkspaceDictionary } from "@/lib/private/dictionary";
 import { compact, signed } from "@/lib/private/insights-format";
 import type { LeftList, LeftRow } from "@/lib/private/recruit-left";
 import { LEFT_DAYS } from "@/lib/queries/recently-left";
-import { fill } from "@/lib/words";
+import { fill, plural } from "@/lib/words";
 
 import { allianceText } from "./RecruitEvents";
 
@@ -54,7 +55,9 @@ function LeftCard({
       </a>
       <p>
         {fill(t["recruit.left.from"], {
-          tag: allianceText(row.left, t),
+          tag: row.ours
+            ? `${allianceText(row.left, t)} ${t["recruit.left.us"]}`
+            : allianceText(row.left, t),
           now: row.notListedAt ? d.at(row.notListedAt) : t["lastKvk.unknown"],
         })}
       </p>
@@ -68,9 +71,15 @@ function LeftCard({
   );
 }
 
+/** Cards shown before "Show {k} more": the list can hold some 200 players. */
+const SHOWN = 20;
+
 export function RecruitLeft({ list, slug, f }: { list: LeftList; slug: string; f: Format }) {
-  const { t } = f;
-  const d = dateWords(f.language, f.zone);
+  const { t, language } = f;
+  const d = dateWords(language, f.zone);
+  const n = list.rows.length;
+  const card = (row: LeftRow) => <LeftCard key={row.uid} row={row} slug={slug} list={list} f={f} />;
+  const counted = { one: t["recruit.left.count.one"], other: t["recruit.left.count.other"] };
   return (
     <section className="mt-6" aria-labelledby="recruit-left">
       <h2 id="recruit-left" className="font-semibold">
@@ -80,14 +89,23 @@ export function RecruitLeft({ list, slug, f }: { list: LeftList; slug: string; f
       {list.checkedTo && (
         <p className={MUTED}>{fill(t["recruit.left.checked"], { time: d.at(list.checkedTo) })}</p>
       )}
-      {list.rows.length === 0 ? (
+      {n === 0 ? (
         <p className="mt-2">{fill(t["recruit.left.none"], { days: LEFT_DAYS })}</p>
       ) : (
-        <ul className="mt-2">
-          {list.rows.map((row) => (
-            <LeftCard key={row.uid} row={row} slug={slug} list={list} f={f} />
-          ))}
-        </ul>
+        <>
+          <p className="mt-2 font-medium tabular-nums">
+            {fill(plural(n, counted, language), { n })}
+          </p>
+          <ul className="mt-2">{list.rows.slice(0, SHOWN).map(card)}</ul>
+          {n > SHOWN && (
+            <details className="group">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center underline underline-offset-4 group-open:hidden [&::-webkit-details-marker]:hidden">
+                {fill(t["recruit.left.more"], { k: n - SHOWN })}
+              </summary>
+              <ul>{list.rows.slice(SHOWN).map(card)}</ul>
+            </details>
+          )}
+        </>
       )}
     </section>
   );
