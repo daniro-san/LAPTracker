@@ -56,3 +56,12 @@ The mud is allowed. Members' last known places do not block a spot, as none are 
 
 - **Edge pan and a second finger.** While a dragged piece is held within 40 px of the plot's edge, the map pans that way. The pan starts at a fifth of its speed and reaches 8 px a frame after about 0.8 s. A second pointer pressed on the plot during a drag cancels it, with no move and no tap, and brings the map back to where the drag began. A second finger never starts a drag.
 - **One castle size.** `CASTLE_SQUARE` and `CASTLE_HALF` in `map-plan-rules.ts` are the one source for the rules, the planner's no-go wash, the true-scale map and the PNG (#1005's follow-up).
+
+**Amendment 2026-12-01d (panel decision, issue 1099): Start from last known places copies one server.** This replaces the 2026-12-01 amendment's "whose newest place is on another server than their own": on an away week most members' newest places are on the other server, so that rule left nearly everyone out.
+
+- **One server per plan, never mixed.** The start picks one server, in this order:
+  1. On a KvK plan, the server the owner set for the next KvK (D174's `events.fought_on_server`, through `foughtEvents`), when that KvK's row exists and has one. The field is only read; nothing is inferred or written back to it, so D174's "never inferred" holds. A day-to-day plan never reads it.
+  2. Otherwise, the server named by most of the newest roster's members' newest last known places (the newest stop of `nowMembers`). Each member counts once, so one row's server is never trusted alone (spike 950: a row's server can flip within minutes).
+  3. When two or more servers tie at the top, or no newest place names a server, nothing is guessed: the form lists the tied servers with their members, or offers "Start and list everyone", and the officer's pick is sent as `server` (a number among those offered, or `"none"` only when none is named). The route answers `{ok, choose}` and makes no plan until then.
+- **Who is placed.** A member whose newest place names another server is listed "on another server". A place with no server named is still placed, as before.
+- **Said on the page.** The form's hint states the rule. `map_plans.start` gains `server` and `by` (`set`, `most` or `chosen`; jsonb, no migration), and the plan says "Copied server {server} only:" with the reason. A plan started before this has neither and reads as before.
