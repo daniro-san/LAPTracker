@@ -255,6 +255,34 @@ export const ownerTodo: OwnerTodo[] = [
 
 export const patchNotes: PatchNote[] = [
   {
+    version: "v5.83.0",
+    date: "2026-12-01",
+    title: "The desk's current map, member trails over days, and the KvK map in the debrief",
+    changes: [
+      "Desk map: Insights now shows the current map, with each member at their newest last known place. Tap a member to see where they have been over the last 3, 7 or 14 days, older places drawn see-through, each with how far it was from the mud. Find now zooms right in on the member.",
+      "KvK debrief: the KvK map moved into the debrief, at that KvK's own readings. Tap a name in the debrief's lists to see that member on the map, reading by reading.",
+      "The event the tracker called Origin of Chaos now uses the game's name, Origin of the Curse.",
+    ],
+    prs: [1095, 1096],
+    officer: [
+      {
+        title: {
+          en: "The map now, and the KvK map in the debrief",
+          "pt-BR": "O mapa atual, e o mapa da KvK no debrief",
+          fr: "La carte actuelle, et la carte de la KvK dans le bilan",
+          ru: "Текущая карта и карта KvK в разборе",
+        },
+        text: {
+          en: "Insights shows where everyone is now. Tap a member to see their places over the last days. The KvK map is now in the KvK debrief: tap a name there to follow that member through the readings.",
+          "pt-BR":
+            "Insights mostra onde cada um está agora. Toque num membro para ver por onde ele passou nos últimos dias. O mapa da KvK agora fica no debrief da KvK: toque num nome lá para acompanhar o membro em cada leitura.",
+          fr: "Insights montre où chacun se trouve maintenant. Touchez un membre pour voir ses positions des derniers jours. La carte de la KvK est maintenant dans le bilan de la KvK : touchez un nom pour suivre ce membre à chaque relevé.",
+          ru: "Insights показывает, где сейчас каждый. Нажмите на участника, чтобы увидеть его места за последние дни. Карта KvK теперь в разборе KvK: нажмите на имя, чтобы проследить участника по каждому замеру.",
+        },
+      },
+    ],
+  },
+  {
     version: "v5.82.0",
     date: "2026-12-01",
     title: "Engraved turrets, and a map planner that follows the game's placement rules",
