@@ -1,6 +1,6 @@
 // /w/[slug]/recruit[?q=] (issue 833): the recruit check, a view of Members. An officer enters a player's name
-// or ID and sees public facts from what is stored: alliance moves, name changes, might and kills over 30 days,
-// and the events the player was seen in. A name lists the stored players it finds; an ID not stored yet
+// or ID and sees public facts from what is stored: what the player did in the last scheduled events (issue 974,
+// RecruitEvents), might and kills over 30 days, alliance moves and name changes. A name lists the stored players it finds; an ID not stored yet
 // offers one read from the tracker on the alliance's own key (RecruitRead). No score, no ranking, no judging
 // words, and a value not known is left out (D75). The access check runs before anything is read (D71); turned
 // off for the alliance, the page goes to Home (D126). Nothing is posted.
@@ -11,6 +11,7 @@ import { FIELD } from "@/lib/brand/components/controls";
 import { PageHead } from "@/lib/brand/components/layout/PageHead";
 import { dateWords } from "@/lib/date-words";
 import { getEnv } from "@/lib/env";
+import { killsGainsPaused } from "@/lib/flags";
 import type { WorkspaceDictionary } from "@/lib/private/dictionary";
 import { compact } from "@/lib/private/insights-format";
 import {
@@ -18,14 +19,15 @@ import {
   recruitFacts,
   recruitMatches,
   UID_TEXT,
-  type RecruitAlliance,
   type RecruitFacts,
 } from "@/lib/private/recruit-check";
+import { recentEvents, type RecentEvents } from "@/lib/private/recruit-events";
 import { fill } from "@/lib/words";
 import { RECRUIT_READS_A_DAY } from "@/lib/workspace-features";
 
 import { SignedInFrame } from "../../../_ui/Frame";
 import { ViewSwitch } from "../../../_ui/MembersHead";
+import { allianceText, RecruitEvents } from "../../../_ui/RecruitEvents";
 import { RecruitRead } from "../../../_ui/RecruitRead";
 import { openRollCall } from "../../../_ui/roll-call-page";
 
@@ -37,9 +39,6 @@ const Q_MAX = 40;
 type Format = { t: WorkspaceDictionary; language: string; zone: string };
 type Matches = Awaited<ReturnType<typeof recruitMatches>>;
 type Budget = Awaited<ReturnType<typeof recruitBudget>>;
-
-const allianceText = (a: RecruitAlliance, t: WorkspaceDictionary) =>
-  a.tag ?? fill(t["recruit.allianceId"], { id: a.unionId });
 
 /** "Might: 12.3M → 13.1M", or "Might: 12.3M" when the 30 days hold one value. */
 function spanLine(
@@ -70,7 +69,15 @@ function FactList({ title, items }: { title: string; items: { key: string; text:
   );
 }
 
-function Facts({ facts, f }: { facts: RecruitFacts; f: Format }) {
+function Facts({
+  facts,
+  recent,
+  f,
+}: {
+  facts: RecruitFacts;
+  recent: RecentEvents | null;
+  f: Format;
+}) {
   const { t } = f;
   const d = dateWords(f.language, f.zone);
   const { might, kills } = facts;
@@ -92,6 +99,9 @@ function Facts({ facts, f }: { facts: RecruitFacts; f: Format }) {
       <p className="mt-1 text-body-sm text-ink/70">
         {fill(t["recruit.asOf"], { time: d.at(facts.asOf) })}
       </p>
+      {recent && (
+        <RecruitEvents recent={recent} uid={facts.uid} playerPage={facts.playerPage} f={f} />
+      )}
       {range && (
         <div className="mt-4">
           <h3 className="font-semibold">{t["recruit.month"]}</h3>
@@ -117,13 +127,6 @@ function Facts({ facts, f }: { facts: RecruitFacts; f: Format }) {
       <FactList
         title={t["recruit.renames"]}
         items={facts.renames.map((r) => change(r.at, r.from, r.to))}
-      />
-      <FactList
-        title={fill(t["recruit.events"], { n: facts.events.length })}
-        items={facts.events.map((e) => ({
-          key: `${e.id}`,
-          text: [e.name, d.day(e.at), e.tag].filter(Boolean).join(" · "),
-        }))}
       />
     </section>
   );
@@ -234,12 +237,13 @@ export default async function RecruitPage({
       const now = new Date();
       if (uid === null) {
         const matches = q ? await recruitMatches(db, access, q, now) : null;
-        return { facts: null, budget: null, matches };
+        return { facts: null, recent: null, budget: null, matches };
       }
       const facts = await recruitFacts(db, access, uid, now);
+      const recent = facts && (await recentEvents(db, uid, facts.listed, await killsGainsPaused()));
       const secret = getEnv().WORKSPACE_KEYS_SECRET;
       const budget = facts ? null : await recruitBudget(db, access, secret, now);
-      return { facts, budget, matches: null };
+      return { facts, recent, budget, matches: null };
     },
     "recruit_check",
   );
@@ -251,7 +255,9 @@ export default async function RecruitPage({
       <p className="mt-2 text-body-sm text-ink/80">{t["recruit.lead"]}</p>
       <SearchForm slug={slug} q={q} t={t} />
       {data.matches && <MatchList slug={slug} matches={data.matches} t={t} />}
-      {data.facts && <Facts facts={data.facts} f={{ t, language, zone: page.zone }} />}
+      {data.facts && (
+        <Facts facts={data.facts} recent={data.recent} f={{ t, language, zone: page.zone }} />
+      )}
       {uid !== null && data.budget && (
         <NotStored slug={slug} uid={uid} budget={data.budget} t={t} />
       )}

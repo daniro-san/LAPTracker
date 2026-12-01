@@ -1,7 +1,7 @@
 // Read models for GET /api/events and /api/events/[id]. Columns are listed one by one: raw_json and
 // member rows are never selected, so no blocked roster key (plan §12.1) can reach a response.
 // Test events (rehearsals) are not public (plan Phase 6): /admin reads them elsewhere.
-import { and, asc, desc, eq, inArray, isNull, lt, ne, not, sql } from "drizzle-orm";
+import { and, asc, desc, eq, exists, inArray, isNull, lt, ne, not, sql } from "drizzle-orm";
 
 import { runAbandoned } from "../compute";
 import type { Db } from "../db";
@@ -70,6 +70,40 @@ const snapshotColumns = {
   startedAt: snapshots.startedAt,
   finishedAt: snapshots.finishedAt,
 };
+
+/** The newest `n` public scheduled events (never a manual round, D28) whose End has been taken, newest first: an
+ * End still running or with no usable row is not a result yet. The desk's recruit check (issue 974). One select. */
+export const endedScheduledEvents = (db: Db, n: number) =>
+  db
+    .select({
+      id: events.id,
+      name: events.name,
+      eventAtUtc: events.eventAtUtc,
+      several: severalWindows(events.id),
+    })
+    .from(events)
+    .where(
+      and(
+        publicEvent,
+        eq(events.manual, false),
+        exists(
+          db
+            .select({ id: snapshots.id })
+            .from(snapshots)
+            .where(
+              and(
+                eq(snapshots.eventId, events.id),
+                eq(snapshots.phase, "after"),
+                eq(snapshots.betweenWindows, false),
+                ne(snapshots.status, "running"),
+                not(unfinishedEnd),
+              ),
+            ),
+        ),
+      ),
+    )
+    .orderBy(desc(events.eventAtUtc))
+    .limit(n);
 
 /** The public events, newest first. `windowReads` (several windows only) is never shown or served: a page or
  * response takes `withGaps` of it, so this list can be cached. */

@@ -290,18 +290,19 @@ export function killsBetween(given: KillsInput): KillsResult {
   return { ...result, alliances };
 }
 
-/** The tracker times of a member's known gain: their own alliance's at each reading, which can differ. */
-export function gainTimes(
+/** The tracker times of the rows that list a member: their own alliance's at each reading, which can differ.
+ * The times of their gain and of their might change (issue 974). */
+export function listedTimes(
   result: KillsResult,
   m: KillsMember,
 ): { fromAt: number | null; toAt: number | null } {
   const at = (id: number | undefined) => result.alliances.find((a) => a.unionId === id);
-  const known = m.gain !== null;
-  return {
-    fromAt: known ? (at(m.from[0])?.fromAt ?? null) : null,
-    toAt: known ? (at(m.to[0])?.toAt ?? null) : null,
-  };
+  return { fromAt: at(m.from[0])?.fromAt ?? null, toAt: at(m.to[0])?.toAt ?? null };
 }
+
+/** The tracker times of a member's known gain; null without one. */
+export const gainTimes = (result: KillsResult, m: KillsMember) =>
+  m.gain !== null ? listedTimes(result, m) : { fromAt: null, toAt: null };
 
 /** One alliance's members at either reading, with places among the people `covers` names: those first, then
  * the rest of its To list, then those who are only in its From list. */
