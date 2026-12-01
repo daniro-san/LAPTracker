@@ -137,7 +137,8 @@ export const mapPlanPt: MapPlanWords = {
   "mapPlan.left.castle": "no castelo",
   "mapPlan.left.city": "em uma cidade",
   "mapPlan.left.off": "fora do mapa",
-  "mapPlan.left.hint": "Posicione-os à mão: adicione um lugar e depois escolha para quem ele fica reservado.",
+  "mapPlan.left.hint":
+    "Posicione-os à mão: adicione um lugar e depois escolha para quem ele fica reservado.",
   "mapPlan.others": "Outras alianças",
   "mapPlan.others.asOf":
     "Outras alianças: o centro das últimas posições conhecidas dos seus membros, com a atualização mais recente do rastreador em {date}, {time} ST; algumas podem ser mais antigas. Elas nunca bloqueiam um lugar.",
@@ -235,7 +236,8 @@ export const mapPlanFr: MapPlanWords = {
   "mapPlan.left.castle": "sur le château",
   "mapPlan.left.city": "sur une ville",
   "mapPlan.left.off": "hors de la carte",
-  "mapPlan.left.hint": "Placez-les à la main : ajoutez une place, puis choisissez pour qui elle est réservée.",
+  "mapPlan.left.hint":
+    "Placez-les à la main : ajoutez une place, puis choisissez pour qui elle est réservée.",
   "mapPlan.others": "Autres alliances",
   "mapPlan.others.asOf":
     "Autres alliances : le centre des derniers lieux connus de leurs membres, dernière mise à jour du suivi {date}, {time} ST ; certaines peuvent être plus anciennes. Elles ne bloquent jamais une place.",

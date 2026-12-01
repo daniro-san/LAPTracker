@@ -54,7 +54,13 @@ export function MapPlanNew({ slug, words: w }: { slug: string; words: MapPlanWor
   const [state, setState] = useState<"idle" | "busy" | "failed" | typeof SIGNED_OUT>("idle");
   const create = async () => {
     setState("busy");
-    const answer = await postPlan(slug, { action: "create", requestId, kind, name: name.trim(), from });
+    const answer = await postPlan(slug, {
+      action: "create",
+      requestId,
+      kind,
+      name: name.trim(),
+      from,
+    });
     if (answer.code === "ok" && "id" in answer) router.push(`/w/${slug}/plans/${answer.id}`);
     else setState(answer.code === SIGNED_OUT ? SIGNED_OUT : "failed");
   };

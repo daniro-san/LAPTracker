@@ -2872,7 +2872,8 @@ export const ru: WorkspaceDictionary = {
   "mapPlan.left.castle": "на замке",
   "mapPlan.left.city": "на городе",
   "mapPlan.left.off": "за краем карты",
-  "mapPlan.left.hint": "Расставьте их вручную: добавьте точку, затем выберите, за кем она закреплена.",
+  "mapPlan.left.hint":
+    "Расставьте их вручную: добавьте точку, затем выберите, за кем она закреплена.",
   "mapPlan.full": "В этом плане больше точек быть не может ({n}).",
   "mapPlan.spot.head": "Точка X {x}, Y {y}",
   "mapPlan.spot.x": "X",

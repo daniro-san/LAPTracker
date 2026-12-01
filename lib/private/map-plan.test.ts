@@ -39,7 +39,13 @@ async function officerOf(slug: string, unionId: number, roster = true) {
 describe("map plan reads (issue 1029)", () => {
   it("names a kept spot's member, frees the spot of one who left, and holds no private field", async () => {
     const ana = await officerOf("nse", 67109944);
-    const input = { action: "create", requestId: randomUUID(), kind: "kvk", name: "War", from: "empty" } as const;
+    const input = {
+      action: "create",
+      requestId: randomUUID(),
+      kind: "kvk",
+      name: "War",
+      from: "empty",
+    } as const;
     const id = await createMapPlan(db, ana, input, NOW);
     const items = [
       { x: 500, y: 470, uid: 101 },
@@ -56,7 +62,13 @@ describe("map plan reads (issue 1029)", () => {
   it("gives another workspace's officer neither the plan nor a line in their list", async () => {
     const ana = await officerOf("nse", 67109944);
     const zed = await officerOf("zed", 67100001, false);
-    const input = { action: "create", requestId: randomUUID(), kind: "day", name: "Home", from: "empty" } as const;
+    const input = {
+      action: "create",
+      requestId: randomUUID(),
+      kind: "day",
+      name: "Home",
+      from: "empty",
+    } as const;
     const id = await createMapPlan(db, ana, input, NOW);
     expect(await mapPlanView(db, zed, id, DAY)).toBeNull();
     expect(await mapPlanList(db, zed)).toEqual([]);
@@ -91,6 +103,7 @@ describe("map plan reads (issue 1029)", () => {
     expect(view?.clusters).toEqual([{ tag: "TRI", members: 3, x: 633, y: 244 }]);
     expect(view?.clustersAt).toEqual(NOW);
     const sent = JSON.stringify(view);
-    for (const leak of ["611", "655", "222", "266", "Rival", "301"]) expect(sent).not.toContain(leak);
+    for (const leak of ["611", "655", "222", "266", "Rival", "301"])
+      expect(sent).not.toContain(leak);
   });
 });

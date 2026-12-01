@@ -32,12 +32,13 @@ describe("the planner's other alliances (issue 1093)", () => {
   it("keeps every tag off the spots, and names an alliance hemmed in by spots in the line instead", () => {
     const beside = [free(300, 297)];
     const ring = [-4, 0, 4].flatMap((dx) =>
-      [-4, 0, 4].flatMap((dy) => (dx || dy ? [free(320 + dx, 280 + dy)] : [])),
+      [-4, 0, 4].flatMap((dy) => (dx || dy ? [free(310 + dx, 290 + dy)] : [])),
     );
     const spots = [...beside, ...ring];
-    const clusters = [clusterAt("NSE", 88, 300, 300), clusterAt("TRI", 91, 320, 280)];
+    const clusters = [clusterAt("NSE", 88, 300, 300), clusterAt("TRI", 91, 310, 290)];
     const shown = othersAt({ clusters }, spots, VIEW, CASTLE);
     const boxes = shown?.tags.boxes.slice(spots.length) ?? [];
+    expect(boxes).toHaveLength(2);
     expect(boxes[0]).not.toBeNull();
     for (const box of boxes.flatMap((b) => b ?? []))
       for (const s of spots) expect(meets(box, footprint(s))).toBe(false);
@@ -48,7 +49,9 @@ describe("the planner's other alliances (issue 1093)", () => {
   it("is never a tap target: a tap on a centre reaches the plot and places a spot", () => {
     const clusters = [clusterAt("NSE", 88, 300, 300)];
     const shown = othersAt({ clusters }, [], VIEW, CASTLE);
-    const html = renderToStaticMarkup(createElement(PlanOthers, shown as NonNullable<typeof shown>));
+    const html = renderToStaticMarkup(
+      createElement(PlanOthers, shown as NonNullable<typeof shown>),
+    );
     expect(html).toContain("NSE · 88");
     const tags = html.match(/<(svg|span)\b[^>]*>/g) ?? [];
     expect(tags.length).toBeGreaterThan(0);
@@ -87,7 +90,11 @@ describe("the plan's PNG with other alliances (issue 1093)", () => {
   function textsOf(plan: PngPlan): string[] {
     const texts: string[] = [];
     const ctx = new Proxy(
-      { fillText: (text: string) => void texts.push(text), measureText: () => ({ width: 60 }) },
+      {
+        fillText: (text: string) => void texts.push(text),
+        moveTo: () => void texts.push("◇"),
+        measureText: () => ({ width: 60 }),
+      },
       { get: (o, k) => (k in o ? o[k as keyof typeof o] : () => undefined), set: () => true },
     );
     const el = { getContext: () => ctx, style: {}, remove: () => undefined };
@@ -107,7 +114,8 @@ describe("the plan's PNG with other alliances (issue 1093)", () => {
     const clusters = [clusterAt("NSE", 88, 514, 470), clusterAt("TRI", 91, 900, 100)];
     const line = "Other alliances, centres as of Nov 30, 12:00 ST: NSE · 88, TRI · 91";
     const on = textsOf({ ...plan, others: { clusters, line } });
-    expect(on).toEqual(["War · KvK", "NSE · 88", "1", "1. X 470, Y 470 · Free", line]);
+    // One diamond: TRI's centre is outside the picture's map, so only the line names it.
+    expect(on).toEqual(["War · KvK", "◇", "NSE · 88", "1", "1. X 470, Y 470 · Free", line]);
     expect(textsOf({ ...plan, others: null })).toEqual([
       "War · KvK",
       "1",

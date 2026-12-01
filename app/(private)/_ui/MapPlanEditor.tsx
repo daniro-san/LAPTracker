@@ -288,7 +288,13 @@ function ExportPng(props: {
     const title = `${state.name.trim()} · ${w.kind}`;
     const list = others?.clusters.map((c) => c.label).join(", ") ?? "";
     const shown = others && { clusters: others.clusters, line: fill(others.png, { list }) };
-    const png = { title, spots: state.spots, castle: plan.castle, lineOf: props.lineOf, others: shown };
+    const png = {
+      title,
+      spots: state.spots,
+      castle: plan.castle,
+      lineOf: props.lineOf,
+      others: shown,
+    };
     exportPng(png, `map-plan-${plan.id}`);
   };
   return (
