@@ -5,7 +5,8 @@ import { isolate } from "@/lib/copy";
 import { DUEL_DAYS, type Field, type Kind, type Placed } from "@/lib/private/calendar-model";
 import { addDays, hhmm, mondayOf, weekdayIndex, zonedInstant } from "@/lib/private/calendar-time";
 import { calendarDates, endOf, standbyText, stOf, titleOf } from "@/lib/private/calendar-words";
-import type { CaravanPick, Reason, Suggestion } from "@/lib/private/caravan-suggest";
+import type { Ask, CaravanPick, Reason, Suggestion } from "@/lib/private/caravan-suggest";
+import type { CaravanSuggestions } from "@/lib/private/caravans";
 import type { WorkspaceDictionary, WorkspaceLanguage } from "@/lib/private/dictionary";
 import type { CalendarKey, CalendarWords } from "@/lib/private/dictionary.calendar";
 import { fill, plural } from "@/lib/words";
@@ -316,6 +317,8 @@ const REASON_KEYS = {
   tech: "calendar.suggest.tech",
   coins: "calendar.suggest.coins",
   lost: "calendar.suggest.lost",
+  asked: "calendar.suggest.asked",
+  askedAny: "calendar.suggest.askedAny",
 } as const;
 
 /** "Did daily quests this week · last role 12 days ago": the top one or two reasons, all good news (D75). */
@@ -333,12 +336,34 @@ export function suggestionWords(
   });
 }
 
-/** Each pick's suggestions in words, for the Caravans board. */
+/** "Coachman · asked Mon, Nov 30": each member's caravan ask in words (issue 1130), oldest first. */
+export function askWords(
+  asks: readonly Ask[],
+  { t, language }: Pick<CalendarCtx, "t" | "language">,
+): SuggestedMember[] {
+  const date = calendarDates(language).short;
+  return asks.map((a) => {
+    const role = a.role === "either" ? t["calendar.asks.either"] : t[`calendar.role.${a.role}`];
+    const on = fill(t["calendar.asks.on"], { day: date(a.day) });
+    return { uid: a.uid, name: a.name, why: `${role} · ${on}` };
+  });
+}
+
+/** Each pick's suggestions in words, and the members who asked for it, for the Caravans board. */
+export type CaravanPickWords = Record<CaravanPick, SuggestedMember[]> & {
+  asked: Record<CaravanPick, SuggestedMember[]>;
+};
+
 export const caravanSuggestionWords = (
-  picks: Record<CaravanPick, readonly Suggestion[]>,
+  picks: CaravanSuggestions,
   ctx: Pick<CalendarCtx, "t" | "language">,
-): Record<CaravanPick, SuggestedMember[]> => ({
+): CaravanPickWords => ({
   coach: suggestionWords(picks.coach, ctx),
   second: suggestionWords(picks.second, ctx),
   standby: suggestionWords(picks.standby, ctx),
+  asked: {
+    coach: askWords(picks.asked.coach, ctx),
+    second: askWords(picks.asked.second, ctx),
+    standby: askWords(picks.asked.standby, ctx),
+  },
 });

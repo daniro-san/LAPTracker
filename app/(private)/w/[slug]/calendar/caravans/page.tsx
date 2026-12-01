@@ -1,15 +1,22 @@
 // /w/[slug]/calendar/caravans (issues 300, 1059): the week's Alliance Caravans and their picks, one Coachman
 // plus a VIP or a Guardian, and up to two standby, from the alliance's own newest roster (D71: only its own
-// members). `?week=` as on Week.
+// members). `?week=` as on Week. Issue 1130 (D179): the members who asked for a role, oldest ask first.
 import { getEnv } from "@/lib/env";
 import { calendarDays, pickableMembers } from "@/lib/private/calendar";
 import { addDays } from "@/lib/private/calendar-time";
+import { caravanAskList } from "@/lib/private/caravan-asks";
 import { caravanSuggestions } from "@/lib/private/caravans";
 
-import { agendaItem, calendarWords, caravanSuggestionWords } from "../../../../_ui/calendar-data";
+import {
+  agendaItem,
+  askWords,
+  calendarWords,
+  caravanSuggestionWords,
+} from "../../../../_ui/calendar-data";
 import { openCalendar } from "../../../../_ui/calendar-page";
 import { CalendarNav } from "../../../../_ui/CalendarNav";
 import { CalendarWeekBar } from "../../../../_ui/CalendarWeekBar";
+import { CaravanAsks } from "../../../../_ui/CaravanAsks";
 import { CaravanBoard } from "../../../../_ui/CaravanBoard";
 import { SignedInFrame } from "../../../../_ui/Frame";
 
@@ -24,15 +31,18 @@ export default async function CaravansPage({
     params,
     searchParams,
     async (db, access, monday) => {
-      const [days, roster] = await Promise.all([
+      const zone = getEnv().SERVER_TZ;
+      const [days, roster, asks] = await Promise.all([
         calendarDays(db, access, monday, addDays(monday, 6)),
         pickableMembers(db, access),
+        caravanAskList(db, access, zone),
       ]);
       const caravans = days.filter((p) => p.entry.kind === "caravan");
       return {
         caravans,
         roster,
-        suggested: await caravanSuggestions(db, access, caravans, getEnv().SERVER_TZ, new Date()),
+        asks,
+        suggested: await caravanSuggestions(db, access, caravans, zone, new Date(), asks),
       };
     },
     "calendar/caravans",
@@ -69,6 +79,7 @@ export default async function CaravansPage({
         language={language}
         offset={page.offset}
       />
+      <CaravanAsks asks={askWords(page.data.asks, ctx)} t={t} />
       <CaravanBoard
         items={caravans}
         roster={roster}

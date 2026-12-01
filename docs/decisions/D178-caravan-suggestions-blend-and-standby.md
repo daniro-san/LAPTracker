@@ -27,3 +27,5 @@ Each signal is a percentile within the alliance: the share of the members with t
 - The member's own week on the board: "you are on standby".
 
 Tech, coins, might lost and usual hours stay on the server, as D71, D76 and D163 allow for the own alliance's desk. They never go to logs, Discord, AI, analytics or the roles line.
+
+**Amendment (2026-12-01, issue #1130, D179).** Members may ask for a caravan role from their own page. A suggested member who asked for that pick gets the good-news reason "Asked for this role" ("Asked for a caravan role" for standby); the ranking and who qualifies do not change. Each picker also lists, below the suggestions, the members who asked and qualify under the rules above, oldest ask first. Seating a member clears their ask; standby does not. See D179.
