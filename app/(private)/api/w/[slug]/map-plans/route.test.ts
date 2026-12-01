@@ -69,8 +69,8 @@ async function created(requestId = randomUUID()) {
 }
 
 const spots = [
-  { x: 120, y: 340, uid: 101 },
-  { x: 123, y: 340, uid: null },
+  { x: 120, y: 340, uid: 101, n: 1 },
+  { x: 123, y: 340, uid: null, n: 2 },
 ];
 const stored = async () =>
   (await db.select().from(mapPlans)).map((p) => ({ name: p.name, items: p.items, rev: p.rev }));
@@ -94,10 +94,10 @@ describe("POST /api/w/[slug]/map-plans (issue 1029)", () => {
 
   it("refuses a spot kept for someone not on the roster, and spots the game refuses", async () => {
     const id = await created();
-    const gone = [{ x: 120, y: 340, uid: 999 }];
+    const gone = [{ x: 120, y: 340, uid: 999, n: 1 }];
     const overlap = [
-      { x: 120, y: 340, uid: null },
-      { x: 122, y: 341, uid: null },
+      { x: 120, y: 340, uid: null, n: 1 },
+      { x: 122, y: 341, uid: null, n: 2 },
     ];
     expect(
       await answer(await post({ action: "save", id, rev: 1, name: "A", items: gone })),
@@ -108,10 +108,18 @@ describe("POST /api/w/[slug]/map-plans (issue 1029)", () => {
       { x: 500, y: 489 },
       { x: 421, y: 478 },
     ]) {
-      const items = [{ ...at, uid: null }];
+      const items = [{ ...at, uid: null, n: 1 }];
       const refused = await post({ action: "save", id, rev: 1, name: "A", items });
       expect(await answer(refused)).toEqual([400, { code: "bad_request" }]);
     }
+    expect((await stored())[0]?.items).toEqual([]);
+  });
+
+  it("refuses two spots with one number (issue 1118)", async () => {
+    const id = await created();
+    const twice = spots.map((s) => ({ ...s, n: 1 }));
+    const res = await post({ action: "save", id, rev: 1, name: "A", items: twice });
+    expect(await answer(res)).toEqual([400, { code: "bad_request" }]);
     expect((await stored())[0]?.items).toEqual([]);
   });
 

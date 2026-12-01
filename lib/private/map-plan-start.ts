@@ -3,13 +3,13 @@
 // rows of the own alliance, by tracker time), each kept for that member. A member with no place in the read's
 // 14 days, with a newest place on another server, or with a place the game's rules refuse (`canPlace`, issue
 // 1076) gets no spot and is listed with why; when two places share tiles, the newer one is placed. The plan
-// is a copy taken at that moment: later reads never change it. The roster's undated place is never used
+// is a copy taken at that moment: later reads never change it. Its spots are numbered in reading order. The roster's undated place is never used
 // (D163 amendment 2026-11-30g).
 import type { Db } from "../db";
 import type { MapPlanSpot, MapPlanStart } from "../schema-map-plans";
 import type { WorkspaceAccess } from "./access";
 import { nowMembers, type NowMember } from "./map-now";
-import { canPlace } from "./map-plan-rules";
+import { canPlace, numbered } from "./map-plan-rules";
 import { rosterOf } from "./roll-call";
 
 /** The spots and the start's record for the plan's roster (`uids`, in its order) from the members' read. */
@@ -19,7 +19,7 @@ export function startFromPlaces(
 ): { spots: MapPlanSpot[]; start: MapPlanStart } {
   const byUid = new Map(members.map((m) => [m.uid, m.trail.at(-1)]));
   const why = new Map<number, MapPlanStart["left"][number]["why"]>();
-  const placed: (MapPlanSpot & { at: number })[] = [];
+  const placed: (Omit<MapPlanSpot, "n"> & { at: number })[] = [];
   const newestFirst = uids
     .map((uid) => ({ uid, place: byUid.get(uid) }))
     .sort((a, b) => (b.place?.at.getTime() ?? 0) - (a.place?.at.getTime() ?? 0));
@@ -36,7 +36,7 @@ export function startFromPlaces(
   const times = placed.map((s) => s.at);
   const iso = (n: number) => new Date(n).toISOString();
   return {
-    spots: placed.map(({ x, y, uid }) => ({ x, y, uid })),
+    spots: numbered(placed.map(({ x, y, uid }) => ({ x, y, uid }))),
     start: {
       oldest: times.length > 0 ? iso(Math.min(...times)) : null,
       newest: times.length > 0 ? iso(Math.max(...times)) : null,

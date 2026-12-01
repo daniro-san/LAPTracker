@@ -216,6 +216,8 @@ export interface AnalyticsEvents {
   ws_board_section_viewed: { board_section: BoardSection };
   /** D154: a member sent their own info to their officers from their own page (no value, no field). */
   ws_self_report_sent: { change: "save" | "remove" };
+  /** D179: a member asked for a caravan role from their own page (which role), or withdrew it; never who. */
+  ws_caravan_ask_sent: { change: "ask"; role: "coach" | "vip" | "either" } | { change: "withdraw" };
   /**
    * D157: "Send feedback" went through, from the desk or the board, and its kind; never the text. Not `area`,
    * which before_send sets to the page's area on every event.
@@ -299,6 +301,7 @@ export const ANALYTICS_EVENTS = [
   "ws_drilldown_opened",
   "ws_board_section_viewed",
   "ws_self_report_sent",
+  "ws_caravan_ask_sent",
   "feedback_sent",
   "ws_bot_installed",
   "ws_webhook_set",

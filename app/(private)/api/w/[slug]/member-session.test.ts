@@ -35,7 +35,8 @@ type Fixture = { body?: unknown; query?: string; picture?: true; officer?: false
  * (requireBoard), tested in me/route.test.ts; me/facts: a member tells their officers their own facts
  * (D154), behind the same door and an approved link, tested in me/facts/route.test.ts; me/away: the same member's own days away (issue 829),
  * tested in me/away/route.test.ts; me/kvk: the same member's "I'm in" for a KvK role (issue 831), tested in
- * me/kvk/route.test.ts; feedback: "Send
+ * me/kvk/route.test.ts; me/caravan: the same member's ask for a caravan role (issue 1130), tested in
+ * me/caravan/route.test.ts; feedback: "Send
  * feedback" (D157), which members send from the board behind its door (requireBoard) and officers from the
  * desk behind requireWorkspace, tested in feedback/route.test.ts. The board and how-to
  * are pages, not API routes: the board
@@ -48,6 +49,7 @@ const EXCLUDED = new Set([
   "me/facts/route.ts",
   "me/away/route.ts",
   "me/kvk/route.ts",
+  "me/caravan/route.ts",
   "feedback/route.ts",
 ]);
 

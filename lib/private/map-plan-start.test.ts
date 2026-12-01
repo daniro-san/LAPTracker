@@ -41,8 +41,8 @@ describe("startFromPlaces (issue 1092)", () => {
     ];
     const { spots, start } = startFromPlaces([1, 2], members);
     expect(spots).toEqual([
-      { x: 200, y: 200, uid: 2 },
-      { x: 120, y: 120, uid: 1 },
+      { x: 200, y: 200, uid: 2, n: 1 },
+      { x: 120, y: 120, uid: 1, n: 2 },
     ]);
     expect(start).toEqual({
       oldest: ago(5).toISOString(),
@@ -70,7 +70,7 @@ describe("startFromPlaces (issue 1092)", () => {
       member(3, [stop(500, 500, 1)]),
     ];
     const { spots, start } = startFromPlaces([1, 2, 3], members);
-    expect(spots).toEqual([{ x: 401, y: 401, uid: 2 }]);
+    expect(spots).toEqual([{ x: 401, y: 401, uid: 2, n: 1 }]);
     expect(start.left).toEqual([
       { uid: 1, why: "spot" },
       { uid: 3, why: "castle" },
@@ -117,7 +117,7 @@ describe("createMapPlan from current places (issue 1092)", () => {
     const id = await createMapPlan(db, access, { ...input, from: "places" }, NOW);
     await db.insert(playerReads).values(read(OURS, OURS, 430, 0.75));
     const view = await mapPlanView(db, access, id, "2026-11-30");
-    expect(view?.spots).toEqual([{ x: 420, y: 420, uid: 101 }]);
+    expect(view?.spots).toEqual([{ x: 420, y: 420, uid: 101, n: 1 }]);
     expect(view?.start).toEqual({ oldest: ago(3), newest: ago(3), left: [] });
     const sent = JSON.stringify(view);
     for (const leak of ["888", "999", "430", ...PRIVATE_MARKERS]) expect(sent).not.toContain(leak);

@@ -251,7 +251,8 @@ async function quotaRefusal(
   return start.remaining - run.calls < start.reserve ? "quota_low" : null;
 }
 
-/** One read, sent once with no retry; null when stored, else its error code. */
+/** One read, sent once with no retry; null when stored, else its error code. Only the call's failure is
+ * the read's: once its answer is saved, a failure to mark the key leaves the read as it is (issue 943). */
 async function callOne(
   deps: RaidDeps,
   db: Db,
@@ -260,23 +261,13 @@ async function callOne(
   signal: AbortSignal,
 ): Promise<string | null> {
   const { key } = t.target;
+  let a: AllianceSnapshotInput;
   try {
     // INVARIANT keys.own-quota-only: `key` null is LAP_API_KEY, for the own alliance only (squadTargets).
-    const a = await deps.v1.fetchAlliance(s.unionId, undefined, signal, {
+    a = await deps.v1.fetchAlliance(s.unionId, undefined, signal, {
       ...(key && { apiKey: key.apiKey }),
       maxRetries: 0,
     });
-    await saveRead(db, keyOf(t, s.side), dataOf(a, deps.now()));
-    if (key && a.quota) {
-      await markKey(
-        db,
-        key.workspaceId,
-        key.nonce,
-        { quotaRemaining: a.quota.remaining },
-        deps.now(),
-      );
-    }
-    return null;
   } catch (e) {
     const status = key ? keyStatusOf(e) : null;
     if (key && status) {
@@ -292,4 +283,15 @@ async function callOne(
     await saveRead(db, keyOf(t, s.side), { error: code });
     return code;
   }
+  await saveRead(db, keyOf(t, s.side), dataOf(a, deps.now()));
+  if (key && a.quota) {
+    await markKey(
+      db,
+      key.workspaceId,
+      key.nonce,
+      { quotaRemaining: a.quota.remaining },
+      deps.now(),
+    );
+  }
+  return null;
 }

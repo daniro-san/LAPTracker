@@ -26,11 +26,14 @@ describe("codeOnly", () => {
     const nested: typeof codeOnly = (table, work) => codeOnly("outer", () => codeOnly(table, work));
     for (const [error, message] of [
       [await thrown(cause), `rosters.write_failed Error ${label}`],
-      [await thrown(cause, nested), "outer.write_failed Error connection"],
+      [await thrown(cause, nested), `outer.write_failed Error ${label}`],
     ] as const) {
       expect(databaseDown(error)).toBe(true);
       expect(error?.message).toBe(message);
-      expect(Object.entries(error ?? {})).toEqual([["databaseDown", true]]);
+      expect(Object.entries(error ?? {})).toEqual([
+        ["databaseDown", true],
+        ["writeCode", label],
+      ]);
       expect(error?.cause).toBeUndefined();
       expect(error?.stack).not.toMatch(/98765|Wren/);
     }
@@ -48,7 +51,10 @@ describe("codeOnly", () => {
       const error = await thrown(cause);
       expect(databaseDown(error)).toBe(false);
       expect(error?.message).toBe(`rosters.write_failed Error ${label}`);
-      expect(Object.entries(error ?? {})).toEqual([["databaseDown", false]]);
+      expect(Object.entries(error ?? {})).toEqual([
+        ["databaseDown", false],
+        ["writeCode", label],
+      ]);
     }
   });
 });

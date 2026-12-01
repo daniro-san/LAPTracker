@@ -2,6 +2,7 @@
 // alliance are read once each on the tick of Saturday 00:00 ST and Sunday 00:00 ST, on the alliance's own
 // key; a moved time reads on its own tick only and a missed tick is not caught up; a workspace with no key
 // of its own is never read on LAP_API_KEY; the tick's gate opens only on a tick where a read is due.
+import { sql } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { OWN_ALLIANCE_ID } from "../config/alliances";
@@ -199,6 +200,26 @@ describe("the raid opponent's reads (issue 861)", () => {
     expect(await run(new Date("2026-12-13T02:15:00Z"))).toEqual([]);
     const reads = await readsOf(db, ogs, [SATURDAY]);
     expect(raidSide(reads, "them", ENEMY)).toMatchObject({ end: null, change: null });
+  });
+
+  it("keeps a saved read when marking the key's quota fails after it (issue 943)", async () => {
+    await saveTheirKey();
+    await opponent(other);
+    // The key's quota from the read's answer (871) cannot be written; the /quota call's 900 can.
+    await db.execute(sql`create function fail_mark() returns trigger language plpgsql as
+      $$ begin raise exception 'mark failed'; end $$`);
+    await db.execute(sql`create trigger fail_mark before update on workspace_keys for each row
+      when (new.quota_remaining = 871) execute function fail_mark()`);
+    const ran = await run(SAT).then(
+      () => "done",
+      (e: unknown) => String(e),
+    );
+    await db.execute(sql`drop function fail_mark cascade`);
+    const reads = await readsOf(db, other, [SATURDAY]);
+    expect(reads.filter((r) => r.side === "them").map((r) => r.error)).toEqual([null]);
+    expect(raidSide(reads, "them", ENEMY).start).toMatchObject({ members: 3 });
+    // The failure itself reaches the tick's error record, not the read's row.
+    expect(ran).toMatch(/workspace_keys \(P0001\)/);
   });
 
   it("never reads a workspace with no key of its own on LAP_API_KEY", async () => {

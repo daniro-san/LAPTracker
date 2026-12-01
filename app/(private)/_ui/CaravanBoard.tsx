@@ -3,7 +3,8 @@
 // The week's Alliance Caravans and their picks (issue 300): one Coachman, plus a VIP or a Guardian, never
 // both (owner, 2026-11-16), and up to two standby ready to step in for a seat (issue 1059). Members come
 // from the alliance's newest roster, found by typing part of a name. The picker suggests members first
-// (issues 354, 1059); the full list is in name order. Removing a pick asks first.
+// (issues 354, 1059), then the members who asked for that pick (issue 1130); the full list is in name order.
+// Removing a pick asks first.
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -13,7 +14,7 @@ import type { CaravanPick } from "@/lib/private/caravan-suggest";
 import { STANDBY } from "@/lib/private/caravan-suggest";
 import { fill } from "@/lib/words";
 
-import type { AgendaItem, CalendarSheetWords, Member, SuggestedMember } from "./calendar-data";
+import type { AgendaItem, CalendarSheetWords, CaravanPickWords, Member } from "./calendar-data";
 import { refusalText, sendCalendar, type Stale } from "./calendar-send";
 import { useFreshOnReturn } from "./CalendarAgenda";
 import { Choice, ConflictBox } from "./CalendarFields";
@@ -277,8 +278,8 @@ function pickValue(p: Picking, m: Member): unknown {
 export function CaravanBoard(props: {
   items: AgendaItem[];
   roster: Member[];
-  /** Per caravan week (`entry:week`), each pick's suggested members with their reasons. */
-  suggested: Record<string, Record<CaravanPick, SuggestedMember[]>>;
+  /** Per caravan week (`entry:week`), each pick's suggested members with their reasons, and who asked. */
+  suggested: Record<string, CaravanPickWords>;
   words: CalendarSheetWords;
   slug: string;
 }) {
@@ -311,6 +312,12 @@ export function CaravanBoard(props: {
           }
           roster={props.roster}
           suggested={props.suggested[picking.item.key]?.[picking.field] ?? []}
+          asked={props.suggested[picking.item.key]?.asked[picking.field] ?? []}
+          askedHead={
+            words[
+              picking.field === "standby" ? "calendar.suggest.askedAny" : "calendar.suggest.asked"
+            ]
+          }
           how={
             words[
               picking.field === "standby" ? "calendar.suggest.how.standby" : "calendar.suggest.how"

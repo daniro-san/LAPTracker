@@ -255,6 +255,51 @@ export const ownerTodo: OwnerTodo[] = [
 
 export const patchNotes: PatchNote[] = [
   {
+    version: "v5.89.0",
+    date: "2026-12-01",
+    title: "Members can ask for a caravan role, a steadier planner, and two read fixes",
+    changes: [
+      'Caravans: members can ask on their own page to be Coachman, VIP or either, and withdraw the ask. Officers see who asked, oldest first, and an asker shows "Asked for this role" in the seat picker. Asking never promises a seat, seating someone clears their ask, and members who don\'t ask are never ranked lower.',
+      "Map planner: each spot keeps its number when pieces move (Renumber closes gaps), the map pans when a dragged piece reaches its edge, a second finger cancels a drag, and the exported picture draws the engraved buildings, numbers, names and the castle.",
+      "Daily read: a Retry that is refused after midnight no longer saves the new day's tracked alliances.",
+      "Raid prep: a raid read that was saved is no longer replaced by an error when marking the key fails.",
+    ],
+    prs: [1133, 1134, 1136, 1137],
+    officer: [
+      {
+        title: {
+          en: "Members can ask for a caravan role",
+          "pt-BR": "Membros podem pedir uma função na caravana",
+          fr: "Les membres peuvent demander un rôle de caravane",
+          ru: "Участники могут попросить роль в караване",
+        },
+        text: {
+          en: "Members can ask on their own page to be Coachman or VIP. You see who asked on the Caravans page, oldest first, and you still choose. Seating someone clears their ask.",
+          "pt-BR":
+            "Os membros podem pedir na própria página para ser Coachman ou VIP. Vocês veem quem pediu na página Caravans, do pedido mais antigo ao mais novo, e continuam escolhendo. Colocar alguém num assento apaga o pedido.",
+          fr: "Les membres peuvent demander sur leur page à être Coachman ou VIP. Vous voyez qui a demandé sur la page Caravanes, la plus ancienne demande d'abord, et vous choisissez toujours. Donner un siège efface la demande.",
+          ru: "Участники могут на своей странице попросить роль Coachman или VIP. Вы видите, кто попросил, на странице караванов, начиная с самой старой просьбы, и по-прежнему выбираете сами. Место в караване снимает просьбу.",
+        },
+        needs: ["caravans"],
+      },
+      {
+        title: {
+          en: "Spot numbers that stay put",
+          "pt-BR": "Números de spot que não mudam",
+          fr: "Des numéros de place qui ne bougent plus",
+          ru: "Номера мест больше не меняются",
+        },
+        text: {
+          en: 'In the map planner, each spot keeps its number when you move pieces, so "go to spot 16" stays right. The exported picture now draws the buildings with their numbers and names.',
+          "pt-BR":
+            'No planner do mapa, cada spot mantém o número quando você move as peças, então "vai pro spot 16" continua certo. A imagem exportada agora desenha os prédios com número e nome.',
+          fr: "Dans le planificateur, chaque place garde son numéro quand vous déplacez des pièces, donc « va à la place 16 » reste juste. L'image exportée dessine maintenant les bâtiments avec leurs numéros et noms.",
+          ru: "В планировщике карты каждое место сохраняет номер при перемещении фигур, так что «иди на место 16» остаётся верным. Экспортируемая картинка теперь рисует здания с номерами и именами.",
+        },
+      },
+    ],
+  },
+  {
     version: "v5.88.0",
     date: "2026-12-01",
     title:

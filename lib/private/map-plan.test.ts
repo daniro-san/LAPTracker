@@ -48,8 +48,8 @@ describe("map plan reads (issue 1029)", () => {
     } as const;
     const id = await createMapPlan(db, ana, input, NOW);
     const items = [
-      { x: 500, y: 470, uid: 101 },
-      { x: 503, y: 470, uid: 777 },
+      { x: 500, y: 470, uid: 101, n: 1 },
+      { x: 503, y: 470, uid: 777, n: 2 },
     ];
     await db.update(mapPlans).set({ items });
     const view = await mapPlanView(db, ana, id, DAY);
@@ -57,6 +57,26 @@ describe("map plan reads (issue 1029)", () => {
     expect(view?.members).toEqual([{ uid: 101, name: "Ana Example" }]);
     const sent = JSON.stringify(view);
     for (const marker of PRIVATE_MARKERS) expect(sent).not.toContain(marker);
+  });
+
+  it("numbers a plan stored without numbers in reading order, as it showed before (issue 1118)", async () => {
+    const ana = await officerOf("nse", 67109944);
+    const input = {
+      action: "create",
+      requestId: randomUUID(),
+      kind: "day",
+      name: "Old",
+      from: "empty",
+    } as const;
+    const id = await createMapPlan(db, ana, input, NOW);
+    const items = [
+      { x: 506, y: 497, uid: null },
+      { x: 300, y: 520, uid: null },
+      { x: 503, y: 500, uid: null },
+    ];
+    await db.update(mapPlans).set({ items: items as never });
+    const view = await mapPlanView(db, ana, id, DAY);
+    expect(view?.spots.map((s) => s.n)).toEqual([3, 1, 2]);
   });
 
   it("gives another workspace's officer neither the plan nor a line in their list", async () => {

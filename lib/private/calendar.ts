@@ -15,6 +15,7 @@ import {
   updateEntry,
   updateWeekRow,
 } from "../repo/calendar";
+import { removeAsks } from "../repo/caravan-asks";
 import { noticeInWorkspace } from "../repo/notices";
 import { latestRoster } from "../repo/workspace-rosters";
 import type { FieldEdits, StandbyPick } from "../schema";
@@ -300,6 +301,9 @@ async function write(tx: Parameters<Parameters<Db["transaction"]>[0]>[0], w: Wri
       rev,
       edits: stamp(w.row.edits, rev, w, row.fields),
     });
+    // INVARIANT caravan.seat-clears-ask (D179): a member seated in either seat has no open ask after.
+    const seated = [row.patch.coachUid, row.patch.secondUid].filter((u) => typeof u === "number");
+    await removeAsks(tx, w.entry.workspaceId, seated);
   }
   return { ok: true };
 }

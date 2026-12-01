@@ -83,6 +83,9 @@ export const mapPlanEn = {
   "mapPlan.spots.none": "No spots yet. Turn on Add spots, then tap the map.",
   "mapPlan.spots.item": "X {x}, Y {y}",
   "mapPlan.spots.free": "Free",
+  "mapPlan.renumber": "Renumber spots",
+  "mapPlan.renumber.gaps":
+    "Spots keep their numbers when moved or removed. Not in use: {list}. Renumber closes the gaps in the same order, so numbers already given in orders change.",
   "mapPlan.save": "Save plan",
   "mapPlan.saving": "Saving…",
   "mapPlan.saved": "Saved.",
@@ -191,6 +194,9 @@ export const mapPlanPt: MapPlanWords = {
   "mapPlan.spots.none": "Nenhum lugar ainda. Ative Adicionar lugares e toque no mapa.",
   "mapPlan.spots.item": "X {x}, Y {y}",
   "mapPlan.spots.free": "Livre",
+  "mapPlan.renumber": "Renumerar lugares",
+  "mapPlan.renumber.gaps":
+    "Os lugares mantêm o número ao serem movidos ou removidos. Sem uso: {list}. Renumerar fecha as lacunas na mesma ordem, então os números já dados nas ordens mudam.",
   "mapPlan.save": "Salvar plano",
   "mapPlan.saving": "Salvando…",
   "mapPlan.saved": "Salvo.",
@@ -298,6 +304,9 @@ export const mapPlanFr: MapPlanWords = {
     "Aucune place pour l’instant. Activez Ajouter des places, puis touchez la carte.",
   "mapPlan.spots.item": "X {x}, Y {y}",
   "mapPlan.spots.free": "Libre",
+  "mapPlan.renumber": "Renuméroter",
+  "mapPlan.renumber.gaps":
+    "Les places gardent leur numéro quand on les déplace ou les retire. Numéros non utilisés : {list}. Renuméroter comble les trous dans le même ordre, donc les numéros déjà donnés dans les ordres changent.",
   "mapPlan.save": "Enregistrer le plan",
   "mapPlan.saving": "Enregistrement…",
   "mapPlan.saved": "Enregistré.",
