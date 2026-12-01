@@ -136,6 +136,9 @@ test("Map plans: a second finger during a drag cancels it, and the piece stays w
   await plot.click({ position: { x: box.width * 0.3, y: box.height * 0.3 } });
   const head = page.getByRole("heading", { name: /^1\. Spot at X \d+, Y \d+$/ });
   const was = await head.textContent();
+  // The whole plot in the window, clear of the bottom bar, so both fingers land on it.
+  await plot.evaluate((el) => el.scrollIntoView({ block: "start" }));
+  const on = (await plot.boundingBox()) ?? box;
   const piece = (await page.locator("[data-piece-at]").first().boundingBox()) ?? box;
   const at = { x: piece.x + piece.width / 2, y: piece.y + piece.height / 2 };
   const cdp = await page.context().newCDPSession(page);
@@ -152,12 +155,12 @@ test("Map plans: a second finger during a drag cancels it, and the piece stays w
   for (const dy of [10, 30, 50]) await touch("touchMove", [{ x: at.x, y: at.y + dy }]);
   await expect(page.locator("[data-plan-origin]")).toHaveCount(1);
   // The second finger lands on the map: the drag ends where it began, with no footprint left.
-  await touch("touchStart", [held, { x: box.x + box.width * 0.7, y: box.y + box.height * 0.7 }]);
+  await touch("touchStart", [held, { x: on.x + on.width * 0.7, y: on.y + on.height * 0.7 }]);
   await expect(page.locator("[data-plan-origin]")).toHaveCount(0);
   await expect(page.locator("[data-aim]")).toHaveCount(0);
   await touch("touchMove", [
     { x: at.x, y: at.y + 80 },
-    { x: box.x + box.width * 0.7, y: box.y + box.height * 0.6 },
+    { x: on.x + on.width * 0.7, y: on.y + on.height * 0.6 },
   ]);
   await touch("touchEnd", []);
   await expect(head).toHaveText(was ?? "");
