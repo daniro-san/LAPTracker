@@ -137,10 +137,12 @@ function allowedAt(
   return null;
 }
 
-/** Whose desk's KvK map the answer holds: Insights itself, or its API's card; null for any other answer. */
+/** Whose desk's KvK map the answer holds: Insights itself, its API's card, or a map plan with the other
+ * alliances' centres (issue 1093); null for any other answer. */
 function mapAt(path: string, search: URLSearchParams): Side | null {
   const holds = (side: Side) =>
     path === `/w/${slugOf(side)}/insights` ||
+    new RegExp(`^/w/${slugOf(side)}/plans/\\d+$`).test(path) ||
     (path === `/api/w/${slugOf(side)}/insights/kvk-map` && search.get("part") === "card");
   return SIDES.find(holds) ?? null;
 }
@@ -152,7 +154,9 @@ function mapAt(path: string, search: URLSearchParams): Side | null {
  */
 function withoutMapParts(side: Side, body: string): { squares: string; days: string } {
   const other: Side = side === "a" ? "b" : "a";
-  const lists = kvksOf(seededAt()).flatMap(({ day }) => {
+  // The KvKs' days, and the newest roster's (a map plan's centres, issue 1093).
+  const days = [...kvksOf(seededAt()).map(({ day }) => day), "9999-12-31"];
+  const lists = days.flatMap((day) => {
     const list = `"clusters":${JSON.stringify([centreOn(other, day)])}`;
     return [list, list.replaceAll('"', '\\"')];
   });

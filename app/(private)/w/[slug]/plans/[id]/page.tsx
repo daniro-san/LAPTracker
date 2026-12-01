@@ -90,7 +90,13 @@ export default async function MapPlanPage({
       </p>
       <MapPlanEditor
         slug={slug}
-        plan={plan}
+        plan={{
+          id: plan.id,
+          name: plan.name,
+          rev: plan.rev,
+          spots: plan.spots,
+          castle: plan.castle,
+        }}
         members={plan.members}
         start={startOf(plan.start, { t, language, zone })}
         others={othersOf(plan, { t, language, zone })}
