@@ -54,7 +54,10 @@ Closes #1113. Built on 2026-12-01 from `origin/dev` (98fd2533). Behind `map-plan
   - the drag ignores the grab offset;
   - Add member lists everyone;
   - pieces carry no names.
-- `pnpm check`, then the planner and isolation e2e: see the orchestrator's report for their exit codes.
+- `heavy.sh pnpm check` on af7bc705: exit 0. 543 test files and 3,720 tests passed (27 skipped); prettier, eslint, tsc and drift passed; i18n up to date (17 public, 3 desk).
+- `heavy.sh pnpm test:e2e e2e/desk-map-plans.spec.ts e2e/isolation.spec.ts --project=phone --project=wide`, on my own Postgres 18 (port 54694; stopped after): 43 passed, exit 0.
+  - The first two runs failed before any test reached the app: the local cluster used `trust`, then `scram-sha-256`, and the Neon driver over the bridge needs `password` auth. That was setup, not code.
+  - The e2e now opens the closed spots list, and places the unplaced member with Add member.
 - **Screenshots:** `orchestrator-tools/design/planner-1113/` (`shoot.mjs`, `strip.mjs`), from a temporary preview page with invented data. The page was never committed.
   - Shots are at 360 and 1280, light and dark.
   - The touch drag was recorded frame by frame through CDP touch events.
