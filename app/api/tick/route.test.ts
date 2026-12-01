@@ -23,6 +23,7 @@ import {
   tickLog,
   workspaces,
 } from "@/lib/schema";
+import { ranksBoardReads, trackedSets } from "@/lib/schema-alliances";
 import { squadReads } from "@/lib/schema-squads";
 import { playerAnswer } from "@/lib/squads.test-helpers";
 
@@ -314,6 +315,23 @@ describe("POST /api/tick", () => {
 
     expect([late.status, await late.json()]).toEqual([409, { code: "daily_read_too_late" }]);
     expect(await days()).toEqual([{ day: "2026-11-07", status: "partial" }]);
+  });
+
+  it("refuses a Retry pressed after the server midnight and writes nothing for the new day (issue 956)", async () => {
+    const { at, clock } = dailyTicks();
+    await at("2026-11-08T01:37", true);
+    const before = await db.select().from(trackedSets);
+    later.length = 0;
+    clock.now = new Date("2026-11-08T02:10:00Z"); // Sun 00:10 ST: the Sunday has no read yet
+
+    const res = await retry(
+      request("/api/daily-read/retry", { headers: { "x-edit-pin": TEST_PIN } }),
+    );
+    await Promise.all(later.map((task) => task()));
+
+    expect([res.status, await res.json()]).toEqual([409, { code: "daily_read_not_retryable" }]);
+    expect(await db.select().from(trackedSets)).toEqual(before);
+    expect(await db.select().from(ranksBoardReads)).toHaveLength(0);
   });
 
   it("reads nothing at 23:52 when the 23:37 read was complete", async () => {

@@ -37,21 +37,37 @@ describe("the ranks board's write (D170)", () => {
     await vi.advanceTimersByTimeAsync(BOARD_WRITE_MS - 1);
     expect(warn).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1);
-    expect(warn.mock.calls).toEqual([["board.write_failed", { code: "TimeoutError" }]]);
+    expect(warn.mock.calls).toEqual([
+      ["board.write_failed", { code: "TimeoutError", db_code: "unknown" }],
+    ]);
     expect(NOTIFY_CAP_MS + BOARD_WRITE_MS).toBeLessThan(120_000);
     // The driver's own limits end first, so a stalled query's Pool can close.
     const { connectionTimeoutMillis = Infinity, query_timeout = Infinity } = sizes[0] ?? {};
     expect(connectionTimeoutMillis + query_timeout).toBeLessThan(BOARD_WRITE_MS);
   });
 
-  it("closes its connection and logs a code only when the insert rejects", async () => {
-    const { keep, closing, warn } = keeper(
-      () => Promise.reject(new Error("params: Wren")),
-      async () => {},
-    );
-    expect(() => keep(ANSWER)).not.toThrow();
-    await vi.waitFor(() => expect(warn).toHaveBeenCalled());
-    expect(closing).toHaveBeenCalledOnce();
-    expect(warn.mock.calls).toEqual([["board.write_failed", { code: "Error" }]]);
-  });
+  it.each([
+    ["a missing table", Object.assign(new Error("no relation"), { code: "42P01" }), null, "42P01"],
+    ["a lost connection", new Error("Connection terminated unexpectedly"), null, "connection"],
+    ["the pool", null, new Error("Connection terminated: Wren"), "connection"],
+  ])(
+    "closes its connection and logs the class and the database's code only, after %s (issue 943)",
+    async (_name, cause, closeError, dbCode) => {
+      // Drizzle's error quotes the row; the pool's own error never goes through codeOnly.
+      const { keep, closing, warn } = keeper(
+        () =>
+          cause
+            ? Promise.reject(
+                new Error(`Failed query\nparams: ${JSON.stringify(ANSWER)}`, { cause }),
+              )
+            : Promise.resolve(),
+        () => (closeError ? Promise.reject(closeError) : Promise.resolve()),
+      );
+      expect(() => keep(ANSWER)).not.toThrow();
+      await vi.waitFor(() => expect(warn).toHaveBeenCalled());
+      expect(closing).toHaveBeenCalledOnce();
+      expect(warn.mock.calls).toEqual([["board.write_failed", { code: "Error", db_code: dbCode }]]);
+      expect(JSON.stringify(warn.mock.calls)).not.toMatch(/Wren|nick/);
+    },
+  );
 });

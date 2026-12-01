@@ -13,7 +13,6 @@ import { databaseDown } from "@/lib/data-unavailable";
 import { opponentReserve } from "@/lib/kvk-reserve";
 import { eventReadsDueToday } from "@/lib/repo/events";
 import { errorResponse, parseQuery, withContext } from "@/lib/route";
-import { serverDay } from "@/lib/schedule";
 import { dayTargets } from "@/lib/tracked";
 
 export const maxDuration = 120;
@@ -31,7 +30,8 @@ export function POST(request: Request): Promise<Response> {
     const eventReads = await eventReadsDueToday(db, ctx.now());
     const secrets = secretsOf(ctx.env);
     const deps = { v1: ctx.v1, now: ctx.now, secrets, opponentCalls, eventReads };
-    // D133: today's tracked set (read from the board if the tick has not yet) and the workspaces' alliances.
+    // D133: today's tracked set (read from the board if the tick has not yet) and the workspaces' alliances,
+    // asked for only once the retry is allowed (issue 956).
     const keys = {
       internal: ctx.internal,
       now: ctx.now,
@@ -43,8 +43,8 @@ export function POST(request: Request): Promise<Response> {
     // down, when the kept pages are all the public site has.
     let summary: Awaited<ReturnType<typeof retryDailyRead>>;
     try {
-      const { targets } = await dayTargets(keys, db, serverDay(ctx.now(), ctx.env));
-      summary = await retryDailyRead(deps, db, ctx.env, targets);
+      const targetsOf = async (day: string) => (await dayTargets(keys, db, day)).targets;
+      summary = await retryDailyRead(deps, db, ctx.env, targetsOf);
     } catch (error) {
       if (!databaseDown(error)) ctx.publicCache.invalidate();
       throw error;

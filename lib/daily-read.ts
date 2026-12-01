@@ -19,6 +19,7 @@ import { allianceLabels } from "./repo/alliances";
 import {
   claimAutoRetry,
   claimDailyRead,
+  dailyReadRetryable,
   dailyRosterStates,
   finishDailyRead,
   getDailyRead,
@@ -234,12 +235,13 @@ export const dailyReadEndsInDay = (now: Date, cfg: Pick<ScheduleConfig, "SERVER_
 /** /admin's retry (D67): the same read again, every roster, of today's server day when it fell short
  * (`failed` or `partial`) or was left `running` past RUN_STALE_AFTER_MS (the function was killed).
  * "too-late" when a read started now could run past the server day's end (D72); null for any other day
- * (no read, running, complete) or when another press took it first. */
+ * (no read, running, complete) or when another press took it first. `targetsOf` gives the day's
+ * alliances; it is asked only once the retry is allowed, as it can write the day's tracked set. */
 export async function retryDailyRead(
   deps: Deps,
   db: Db,
   cfg: Pick<ScheduleConfig, "SERVER_TZ">,
-  targets: readonly DailyTarget[],
+  targetsOf: (day: string) => Promise<readonly DailyTarget[]>,
 ): Promise<DailyReadSummary | "too-late" | null> {
   const now = deps.now();
   // INVARIANT daily-read.ends-before-midnight: a Retry that could run past 00:00 would store rosters
@@ -248,6 +250,9 @@ export async function retryDailyRead(
   const day = serverDay(now, cfg);
   // INVARIANT run.stale-after-150s: the snapshots' rule for a killed run.
   const staleBefore = new Date(now.getTime() - RUN_STALE_AFTER_MS);
+  // Issue 956: the day's targets can write its tracked set, so a refused retry never asks for them.
+  if (!(await dailyReadRetryable(db, day, staleBefore))) return null;
+  const targets = await targetsOf(day);
   const ids = targets.map((t) => t.unionId);
   if (!(await reclaimDailyRead(db, day, now, staleBefore, ids))) return null;
   return readDay(deps, db, day, targets, now, { toRead: ids, code: "daily.start" });
