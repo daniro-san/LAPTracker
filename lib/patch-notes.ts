@@ -255,6 +255,15 @@ export const ownerTodo: OwnerTodo[] = [
 
 export const patchNotes: PatchNote[] = [
   {
+    version: "v5.79.0",
+    date: "2026-11-30",
+    title: "Invites: a sturdier Discord step, and clear diagnostics when it fails",
+    changes: [
+      "Invites and sign-in: one unusual server in a person's Discord list no longer stops the whole sign-in, a busy or rate-limited answer from Discord is retried once, and the message says to tap Sign in with Discord again. When a Discord step fails, the logs and PostHog now say which step and how Discord answered, never a token or a name.",
+    ],
+    prs: [],
+  },
+  {
     version: "v5.78.0",
     date: "2026-11-30",
     title: "KvK reinforcement teams, a bigger map, and analytics that show what is used",
