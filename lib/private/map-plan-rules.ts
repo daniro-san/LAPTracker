@@ -1,9 +1,12 @@
 // A map plan's rules (issue 1029, D176), with no database: what the editor and the route both check. A spot is
-// a 3 × 3 footprint centred on a tile of the 1–1000 grid; two spots never overlap, and a member is kept in one
-// spot at most. The route's input is parsed here too, so the editor and the server follow one rule.
+// a 3 × 3 footprint centred on a tile of the 1–1000 grid, placed by the game's rules (issue 1076): its whole
+// footprint on the grid, off the castle's square with its turrets, off every 13 × 13 city and off every other
+// spot; touching is allowed, and so is the mud. A member is kept in one spot at most. The route's input is
+// parsed here too, so the editor and the server follow one rule.
 import { z } from "zod";
 
-import { GRID, PLACE_TILES } from "@/config/kvk-map";
+import { CITIES, CITY_TILES } from "@/config/kvk-cities";
+import { CASTLE_ZONE, GRID, PLACE_TILES } from "@/config/kvk-map";
 
 import type { MapPlanKind, MapPlanSpot } from "../schema-map-plans";
 
@@ -14,20 +17,48 @@ export const PLAN_NAME_MAX = 60;
 /** Spots in one plan: room for a full alliance and its free spots. */
 export const PLAN_SPOTS_MAX = 200;
 
-/** Whether two spots' footprints share a tile. */
-export const overlaps = (a: Pick<MapPlanSpot, "x" | "y">, b: Pick<MapPlanSpot, "x" | "y">) =>
-  Math.abs(a.x - b.x) < PLACE_TILES && Math.abs(a.y - b.y) < PLACE_TILES;
+type Tile = Pick<MapPlanSpot, "x" | "y">;
 
-/** The spots that overlap another, by index. */
-export function overlapping(spots: Pick<MapPlanSpot, "x" | "y">[]): Set<number> {
-  const out = new Set<number>();
-  spots.forEach((a, i) =>
-    spots.forEach((b, j) => {
-      if (i < j && overlaps(a, b)) out.add(i).add(j);
-    }),
-  );
-  return out;
+/** Why the game refuses a spot there: its footprint is on another spot, on the castle's square, on a city, or
+ * off the map. */
+export type Blocked = "spot" | "castle" | "city" | "off";
+
+/** From a footprint's centre tile to its edge tile. */
+const SPOT = (PLACE_TILES - 1) / 2;
+const CITY = (CITY_TILES - 1) / 2;
+/** The castle's square with its turrets, tiles 490–510 on both axes: the turrets' outer edges. */
+const CASTLE = {
+  lo: Math.min(...CASTLE_ZONE.map((p) => p.x)) - SPOT,
+  hi: Math.max(...CASTLE_ZONE.map((p) => p.x)) + SPOT,
+};
+
+/** Whether a spot at `a` shares a tile with a square `half` tiles from its centre `b` to its edge. */
+const meets = (a: Tile, b: Tile, half: number) =>
+  Math.abs(a.x - b.x) <= SPOT + half && Math.abs(a.y - b.y) <= SPOT + half;
+
+/** Whether two spots' footprints share a tile; side by side, they only touch. */
+export const overlaps = (a: Tile, b: Tile) => meets(a, b, SPOT);
+
+/** Why a spot at `at` breaks the game's placement rules beside `spots` (the one at index `except` left out,
+ * when it is the spot being moved), or null when the game allows it. */
+export function canPlace(
+  at: Tile,
+  spots: readonly Tile[],
+  except: number | null = null,
+): Blocked | null {
+  const onGrid = (n: number) => n - SPOT >= GRID.first && n + SPOT <= GRID.last;
+  if (!onGrid(at.x) || !onGrid(at.y)) return "off";
+  const inCastle = (n: number) => n + SPOT >= CASTLE.lo && n - SPOT <= CASTLE.hi;
+  if (inCastle(at.x) && inCastle(at.y)) return "castle";
+  if (CITIES.some((c) => meets(at, c, CITY))) return "city";
+  if (spots.some((s, i) => i !== except && overlaps(s, at))) return "spot";
+  return null;
 }
+
+/** Each spot's reason, by index, or null where the game allows it: a saved plan from before these rules
+ * opens with its blocked spots marked, and none can be saved. */
+export const blockedSpots = (spots: readonly Tile[]): (Blocked | null)[] =>
+  spots.map((s, i) => canPlace(s, spots, i));
 
 const id = z.number().int().positive();
 const tile = z.number().int().min(GRID.first).max(GRID.last);
@@ -54,7 +85,7 @@ export const mapPlanInput = z.discriminatedUnion("action", [
       items: z
         .array(spot)
         .max(PLAN_SPOTS_MAX)
-        .refine((s) => overlapping(s).size === 0, "overlap")
+        .refine((s) => blockedSpots(s).every((b) => b === null), "blocked")
         .refine((s) => new Set(kept(s)).size === kept(s).length, "kept_twice"),
     })
     .strict(),

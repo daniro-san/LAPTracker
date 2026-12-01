@@ -71,6 +71,13 @@ export default async function MapPlanPage({
             add: w["mapPlan.add"],
             axes: t["insights.map.axes"],
             frame: frameWordsOf(t, language),
+            why: {
+              spot: w["mapPlan.why.spot"],
+              castle: w["mapPlan.why.castle"],
+              city: w["mapPlan.why.city"],
+              off: w["mapPlan.why.off"],
+            },
+            moveHere: w["mapPlan.moveHere"],
           },
         }}
       />

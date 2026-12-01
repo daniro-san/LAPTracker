@@ -157,6 +157,55 @@ html:has([data-map-expanded]) {
   }
 }
 
+/* The map planner's pieces (MapPlanPieces.tsx, issue 1076): a moved spot glides to its tile, a new one is set
+   down on the table, and a footprint the game refuses shakes once; the no-go squares fade in while a spot is
+   placed. All at once where motion is reduced. */
+.plan-piece {
+  transition: transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.plan-stamp {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: plan-stamp 260ms cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+}
+@keyframes plan-stamp {
+  from {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+.plan-refuse {
+  animation: plan-refuse 320ms ease-in-out;
+}
+@keyframes plan-refuse {
+  20%,
+  60% {
+    transform: translateX(-3px);
+  }
+  40%,
+  80% {
+    transform: translateX(3px);
+  }
+}
+.plan-no-go {
+  animation: plan-no-go 200ms ease-out both;
+}
+@keyframes plan-no-go {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .plan-piece {
+    transition: none;
+  }
+  .plan-stamp,
+  .plan-refuse,
+  .plan-no-go {
+    animation: none;
+  }
+}
+
 /* A roll call's sticky "the rest" bar (RollCallRest.tsx) is on the page: a control that gets the focus
    scrolls clear of it and of the bottom tabs, never under them (WCAG 2.4.11, issue 585). Below 768 the bar
    sits on the tabs; from 768 the tabs are a rail and the bar is at the window's foot. */

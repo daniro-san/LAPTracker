@@ -1,8 +1,8 @@
 // POST /api/w/[slug]/map-plans (issue 1029, D176) against a real Postgres (PGlite): an officer makes a plan
 // once per request id, saves its spots over a version (409 when stale), is refused a spot kept for someone not
-// on the roster or two spots that overlap, deletes it and takes the delete back. Another workspace's officer
-// cannot touch it, a member's session saves nothing, and with the flag off the route is not there. Invented
-// names only.
+// on the roster or a spot the game refuses (two that overlap, one on the castle or a city: issue 1076), deletes
+// it and takes the delete back. Another workspace's officer cannot touch it, a member's session saves nothing,
+// and with the flag off the route is not there. Invented names only.
 import { randomUUID } from "node:crypto";
 
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -92,7 +92,7 @@ describe("POST /api/w/[slug]/map-plans (issue 1029)", () => {
     expect(await stored()).toEqual([{ name: "Rows", items: spots, rev: 2 }]);
   });
 
-  it("refuses a spot kept for someone not on the roster, and spots that overlap", async () => {
+  it("refuses a spot kept for someone not on the roster, and spots the game refuses", async () => {
     const id = await created();
     const gone = [{ x: 120, y: 340, uid: 999 }];
     const overlap = [
@@ -104,6 +104,14 @@ describe("POST /api/w/[slug]/map-plans (issue 1029)", () => {
     ).toEqual([400, { code: "invalid" }]);
     const res = await post({ action: "save", id, rev: 1, name: "A", items: overlap });
     expect(await answer(res)).toEqual([400, { code: "bad_request" }]);
+    for (const at of [
+      { x: 500, y: 489 },
+      { x: 421, y: 478 },
+    ]) {
+      const items = [{ ...at, uid: null }];
+      const refused = await post({ action: "save", id, rev: 1, name: "A", items });
+      expect(await answer(refused)).toEqual([400, { code: "bad_request" }]);
+    }
     expect((await stored())[0]?.items).toEqual([]);
   });
 
