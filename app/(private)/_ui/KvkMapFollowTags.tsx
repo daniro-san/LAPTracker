@@ -27,24 +27,18 @@ const meets = (a: Rect, b: Rect) =>
  * the chosen member's ring reaches about CLEAR_PX / 2 round it): no tag covers it. */
 const OWN = { left: 31, right: 31, up: 34, down: 31 };
 
-/** Where a box `w` × `h` may stand round a place: its four sides, then left and right one ring's width
- * further out, never further, so a tag always reads as its own place's. */
-const spotsOf = (t: WantedTag, w: number, h: number): Rect[] => {
-  const side = (k: number) => [
-    { x: t.cx + OWN.right * k, y: t.cy - h / 2, w, h },
-    { x: t.cx - OWN.left * k - w, y: t.cy - h / 2, w, h },
-  ];
-  return [
-    ...side(1),
-    { x: t.cx - w / 2, y: t.cy - OWN.up - h, w, h },
-    { x: t.cx - w / 2, y: t.cy + OWN.down + 4, w, h },
-    ...side(2),
-  ];
-};
+/** Where a box `w` × `h` may stand round a place: its four near sides, never further, so a tag always
+ * reads as its own place's (review of 2026-12-01). */
+const spotsOf = (t: WantedTag, w: number, h: number): Rect[] => [
+  { x: t.cx + OWN.right, y: t.cy - h / 2, w, h },
+  { x: t.cx - OWN.left - w, y: t.cy - h / 2, w, h },
+  { x: t.cx - w / 2, y: t.cy - OWN.up - h, w, h },
+  { x: t.cx - w / 2, y: t.cy + OWN.down + 4, w, h },
+];
 
 /**
- * Where the chosen member's tags go (issue 1088): each, in order, on the first side of its place (right,
- * left, above, below), then right or left one ring's width further out, inside the plot, that covers no mark, name tag,
+ * Where the chosen member's tags go (issue 1088): each, in order, on the first near side of its place
+ * (right, left, above, below) inside the plot that covers no mark, name tag,
  * tagged place's drawing or tag already placed. A place of the trail with no such spot is left out (the
  * sheet lists every place), and so is the newest place's or the older place's, whose time and distance from
  * the mud stay in the readout and the older place's line: a tag is never drawn over a mark. `widthOf` is a
