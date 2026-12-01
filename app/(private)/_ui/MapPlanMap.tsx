@@ -325,8 +325,7 @@ function AddMemberControl(props: {
 }
 
 /** The toolbar, as the desk's true-scale map's (issue 1118): Fit, + and − as its icon buttons (Fit gliding),
- * then the chips: the "Add spots" toggle, "Add member" with its list, and the "Other alliances" layer at the
- * row's end, where the desk map has its Names layer. */
+ * then the chips: the "Add spots" toggle, "Add member" with its list, and the "Other alliances" layer. */
 function Controls(props: {
   words: PlanMapWords;
   adding: boolean;
@@ -373,7 +372,7 @@ function Controls(props: {
       {others && (
         <button
           type="button"
-          className={`${chip(others.clusters !== null)} ms-auto`}
+          className={chip(others.clusters !== null)}
           aria-pressed={others.clusters !== null}
           onClick={() => others.onToggle(others.clusters === null)}
         >
