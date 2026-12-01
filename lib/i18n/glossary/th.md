@@ -354,6 +354,7 @@ Words already used in `lib/i18n/th.ts`. Reuse them so the pages stay consistent;
 | Covers (alliances with a reading)                  | ครอบคลุม                       | `ledger.coverage`, `ledger.coverageUnknown` — a ranking missing alliances; `ledger.coverageLatest` uses `ช่วงล่าสุดที่มีครบทุกพันธมิตร`                                                     |
 | Fight readings (readings with a member in the mud) | การอ่านการรบ                   | `kvkMud.row`, `kvkMud.rowUnknown`, `kvkMud.lead` — a reading where a member was in the mud; "Fighting in the mud" stays English                                                    |
 | changed alliance (a member's mark in a Kills list) | เปลี่ยนพันธมิตร                   | `ledger.killsSwitched` — a member who moved between the two readings; `flow.totals` uses the same word                                                                             |
+| Reset night (Friday to KvK Start)                  | คืนรีเซ็ต                        | `weekKills.reset`, `weekKills.resetSpan` — the part of the KvK week between Friday's daily read and the KvK's Start                                                                |
 
 - Might, Kills, Members and Level: the word in "Game terms (from the game)" below, also inside labels (`± Might`); English where that section has none. Never coin one (D52).
 - Counts read `Label: {n}` so no plural forms are needed.

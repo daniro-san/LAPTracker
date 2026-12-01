@@ -38,6 +38,8 @@ import { cardPreview } from "@/app/_ui/preview";
 import { sharedAlliancePage, sharedEvents, sharedRead } from "@/app/_ui/public-reads";
 import { SiteFooter } from "@/app/_ui/SiteFooter";
 import { SiteHeader } from "@/app/_ui/SiteHeader";
+import { loadWeekKills } from "@/app/_ui/week-kills";
+import { WeekKillsCard } from "@/app/_ui/WeekKills";
 import type { Dictionary } from "@/lib/copy";
 import { DataUnavailableError } from "@/lib/data-unavailable";
 import { getEnv } from "@/lib/env";
@@ -72,7 +74,7 @@ const load = cache(async (unionId: number) => {
   // Joins and leaves are keyed by the server day too: a new day drops the window that went stale. Null (no
   // usable roster in the window, an unknown id among them) is never cached.
   const today = serverDay(now, env);
-  const [rows, events, statement, moves, eventId] = await Promise.all([
+  const [rows, events, statement, moves, eventId, week] = await Promise.all([
     sharedAlliancePage(unionId, lookup),
     sharedEvents(),
     sharedRead("statement", [unionId, lookup], (db) => allianceStatement(db, unionId)).catch(
@@ -82,11 +84,22 @@ const load = cache(async (unionId: number) => {
       allianceMoves(db, unionId, today),
     ),
     sharedRead("alliance-event", [unionId], (db) => newestEventOf(db, unionId)),
+    loadWeekKills({ unionId }),
   ]);
   if (!rows) return null;
   const homeId = homeEvent(events, now, env.SNAPSHOT_WINDOW_MIN)?.id ?? null;
   const newest = events.find((e) => e.id === eventId);
-  return { ...rows, events, homeId, newest, details, lookup, statement, moves: moves ?? NO_MOVES };
+  return {
+    ...rows,
+    events,
+    homeId,
+    newest,
+    details,
+    lookup,
+    statement,
+    week,
+    moves: moves ?? NO_MOVES,
+  };
 });
 
 const unionIdOf = async (params: Params) => {
@@ -231,6 +244,7 @@ export default async function AlliancePublicPage({
             copy={copy}
           />
         )}
+        <WeekKillsCard week={data.week} clock={clock} copy={copy} />
         <AllianceTabs
           unionId={unionId}
           members={page?.roster.length ?? 0}

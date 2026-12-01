@@ -291,7 +291,7 @@ export function killsBetween(given: KillsInput): KillsResult {
 }
 
 /** The tracker times of a member's known gain: their own alliance's at each reading, which can differ. */
-function gainTimes(
+export function gainTimes(
   result: KillsResult,
   m: KillsMember,
 ): { fromAt: number | null; toAt: number | null } {

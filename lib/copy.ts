@@ -23,6 +23,7 @@ import { standingCopy } from "./copy-standing";
 import { alliancesCopy, statementCopy } from "./copy-statement";
 import { tapCopy } from "./copy-tap";
 import { warCopy } from "./copy-war";
+import { weekKillsCopy } from "./copy-week-kills";
 
 /** The public pages' strings in English: the source every other language's dictionary follows. */
 export const en = {
@@ -386,6 +387,8 @@ export const en = {
   split: splitCopy,
   /** The lines under a kills gain: a member's might change, a KvK's part from its own time (issues 920, 924). */
   killsContext: killsContextCopy,
+  /** Where the week's kills came from, on the player and alliance pages (issue 919). */
+  weekKills: weekKillsCopy,
   /** The event page's KvK matchup (D152). */
   kvk: kvkCopy,
   /** Fighting in the mud per alliance on a finished KvK's page (issue 1005, D163 amendment 2026-11-29c). The
