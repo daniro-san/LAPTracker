@@ -250,22 +250,16 @@ function ChangeTable(props: { sides: Sides; n: number; locale: string; k: Words 
 
 /** Under the change, each side whose latest Start tracker time is after the event began (issue 1123,
  * lib/late-start.ts): its kills gained leave out the kills from before then. */
-function LateStarts(props: {
-  sides: Sides;
-  event: { eventAtUtc: Date; manual: boolean };
-  clock: Clock;
-  copy: Dictionary;
-}) {
-  const lines = props.sides.flatMap((s) => {
-    const late = lateStartLine(
-      [{ n: 1, at: s.side.at?.[1] }],
-      props.event,
-      props.clock,
-      props.copy,
-    );
-    return late ? [`${fill(props.copy.kvk.side, { server: s.server })}: ${late}`] : [];
+export function matchupLateLines(
+  sides: readonly { server: number; side: Pick<Side, "at"> }[],
+  event: { eventAtUtc: Date; manual: boolean },
+  clock: Clock,
+  copy: Dictionary,
+): string[] {
+  return sides.flatMap((s) => {
+    const late = lateStartLine([{ n: 1, at: s.side.at?.[1] }], event, clock, copy);
+    return late ? [`${fill(copy.kvk.side, { server: s.server })}: ${late}`] : [];
   });
-  return lines.map((line) => <AsOf key={line} text={line} />);
 }
 
 /** The section, in the request's language and on its clock. */
@@ -312,7 +306,9 @@ export async function Matchup(props: {
               <ChangeCard key={s.server} {...s} n={n} locale={locale} k={k} />
             ))}
           </div>
-          <LateStarts sides={sides} event={props.event} clock={clock} copy={copy} />
+          {matchupLateLines(sides, props.event, clock, copy).map((line) => (
+            <AsOf key={line} text={line} />
+          ))}
           <p className="mt-2 text-body-sm text-ink/70">{k.changeHelp}</p>
         </>
       ) : (

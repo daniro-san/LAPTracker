@@ -167,7 +167,7 @@ function eventStarts(detail: Detail): WindowStarts {
 }
 
 /** The late-Start lines in the message's words and, short, the picture's (lib/late-start.ts). */
-function lateLines(detail: Detail, event: EventInfo, clock: DiscordClock, zone: string) {
+export function lateLines(detail: Detail, event: EventInfo, clock: DiscordClock, zone: string) {
   const starts = eventStarts(detail);
   const words = { day: clock.day, hhmm: clock.time, word: copy.time.serverTime };
   const lines = (labels: { event: string; window: string }) =>
