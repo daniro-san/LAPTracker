@@ -51,6 +51,7 @@ The switch-on release conditions of docs/handoff/feat-929-kills-calculation.md Â
 - `pnpm vitest related --run`: in chunks of 16 files (a single call with all 81 files said "No affected test files", which I couldn't explain): 500 files, 4,379 tests passed and 46 skipped; then 153 passed for the second commit.
 - `pnpm check` through `heavy.sh` on the final commit: passed. 532 test files passed and 5 skipped, 3,662 tests passed and 27 skipped, i18n up to date.
 - Full e2e (`pnpm test:e2e`, phone and wide, production build, own Postgres 18 with password auth) through `heavy.sh`: first run 10 failed (5 tests on both widths, all D173's intended figures on the seed), then after the updates 154 passed, 11 skipped, 0 failed.
+- After the rebase onto `dev` (`1dbc24ea`) and the proof's JSON mode: `pnpm check` passed (534 test files passed and 5 skipped, 3,675 tests passed and 27 skipped), and the full e2e passed (154 passed, 11 skipped, 0 failed), both through `heavy.sh` with exit 0. `--json` on a hand-made file with one wrong row reported 1 mismatch; turning the SQL's `count(u.kills)` into `count(*)` fails `lib/queries/kvk.test.ts`.
 
 ## Open issues
 
