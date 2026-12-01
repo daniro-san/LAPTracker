@@ -3,8 +3,10 @@
 import type { NameHistoryEntry } from "@/lib/compute";
 import { type Dictionary } from "@/lib/copy";
 import type { getEventPage } from "@/lib/queries/event-page";
+import { asOfText } from "@/lib/tracker-time";
 import { fill } from "@/lib/words";
 
+import { publicAsOf } from "./AsOf";
 import { DetailTable, figureRows } from "./DetailLines";
 import { withSinceLast, type AllianceCell, type ComparisonRow } from "./event-rows";
 import { allianceLabel, rowAnchor, type Clock } from "./format";
@@ -79,7 +81,7 @@ function subOf(r: ComparisonRow, newest: Date | null, clock: Clock, copy: Dictio
     r.formerly && fill(copy.ledger.was, { name: allianceLabel(r.formerly.tag, r.formerly.name) });
   const older =
     r.soFarAt && newest && r.soFarAt < newest
-      ? fill(copy.ledger.asOf, { time: clock.time(r.soFarAt) })
+      ? asOfText({ at: r.soFarAt }, clock, publicAsOf(copy), newest)
       : null;
   return [was, older].filter(Boolean).join(" · ") || null;
 }

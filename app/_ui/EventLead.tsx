@@ -1,7 +1,9 @@
 // The lead of a history row: the event's day, then the time its figures are from in muted text
 // (`Sat, Oct 31 · 14:00 server time`). A before-fallback row reads `10:00` without needing a word (07c S1).
 // A time on another day than the event's, or an End on another day than its Start (`withDay`), carries its
-// day (`Nov 6, 10:39 server time`, issue 473).
+// day (`Nov 6, 10:39 server time`, issue 473), in the shared tracker-time words (issue 1034).
+import { trackerTime } from "@/lib/tracker-time";
+
 import type { Clock } from "./format";
 
 export function EventLead({
@@ -20,9 +22,7 @@ export function EventLead({
       {clock.weekday(eventAt)}
       {dataAt && (
         <span className="ml-2 font-body text-sm font-normal text-ink/70">
-          {withDay || clock.day(dataAt) !== clock.day(eventAt)
-            ? clock.at(dataAt)
-            : clock.time(dataAt)}
+          {trackerTime(dataAt, clock, withDay ? null : eventAt)}
         </span>
       )}
     </>

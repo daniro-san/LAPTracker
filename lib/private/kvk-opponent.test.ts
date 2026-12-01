@@ -1,6 +1,6 @@
 // The desk's Opponent line (issue 1030) against a real Postgres (PGlite): the saved opponent's server, its
-// board read's top alliances with that read's time, our own alliance's newest might, and earlier battle
-// results against that server; nothing when no opponent is saved; a read of another server is never theirs.
+// board read's top alliances, our own alliance's newest might with its tracker time (none from a board row,
+// issue 1034), and earlier battle results against that server; nothing when no opponent is saved; a read of another server is never theirs.
 // Tags and numbers are invented.
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
@@ -66,7 +66,7 @@ const roster = (unionId: number, readDay: string, totalPower: number, at: Date) 
   });
 
 describe("the Opponent line (issue 1030)", () => {
-  it("shows the saved server, its top alliances by might with the read's time, our might and earlier battle results", async () => {
+  it("shows the saved server, its top alliances by might, our might with no time from a board row, and earlier battle results", async () => {
     await opponent(WAR, 324);
     await opponent(new Date("2026-11-14T14:00:00Z"), 324, "won");
     await opponent(new Date("2026-11-21T14:00:00Z"), 555, "lost");
@@ -79,14 +79,14 @@ describe("the Opponent line (issue 1030)", () => {
     expect(await kvkOpponent(db, access(OGS), KVK_DAY, ZONE)).toEqual({
       server: 324,
       board: {
-        readAt,
         top: [
           { tag: "ZED", power: 12_000_000_000 },
           { tag: "KAT", power: 9_000_000_000 },
           { tag: "OWL", power: 7_000_000_000 },
         ],
       },
-      ours: { power: 8_000_000_000, at: new Date("2026-11-27T20:00:00Z") },
+      // The board row is newer than the daily roster, and states no tracker time.
+      ours: { power: 8_000_000_000, at: null },
       results: [
         { eventAt: new Date("2026-11-14T14:00:00Z"), result: "won" },
         { eventAt: new Date("2026-11-07T14:00:00Z"), result: "lost" },
@@ -128,7 +128,7 @@ describe("the Opponent line (issue 1030)", () => {
     await board(OGS, "2026-11-26", 8_000_000_000, new Date("2026-11-26T20:00:00Z"));
     expect((await kvkOpponent(db, access(OGS), KVK_DAY, ZONE))?.ours).toEqual({
       power: 8_000_000_000,
-      at: new Date("2026-11-26T20:00:00Z"),
+      at: null,
     });
   });
 });

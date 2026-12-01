@@ -59,7 +59,7 @@ describe("WeekKillsCard", () => {
     const text = drawn(createElement(WeekKillsCard, { week, clock, copy }));
     expect(text).toContain("Reset night");
     expect(text.replace(/\s/g, "")).toContain("+696K");
-    expect(text).toContain("Tracker data: Nov 28, 01:31 to Nov 28, 12:01");
+    expect(text).toContain("Tracker data: Nov 28, 01:31 to Nov 28, 12:01 server time");
     expect(text.split(copy.weekKills.notKnown)).toHaveLength(3);
     expect(text).toContain(copy.weekKills.noTotal);
     expect(text).not.toContain("add up to");

@@ -156,6 +156,8 @@ export const pt: WorkspaceDictionary = {
     "Vários sites da comunidade cobrem dados do jogo que o tracker escolheu não construir: bancos de dados de heróis, construções e pesquisas, calculadoras, montadores de equipe e códigos de presente. Eles não são afiliados ao LAPTracker, e esta lista não é um ranking nem uma recomendação. Adicionado em 2026-11-28.",
   "howto.open": "Abrir a Mesa dos oficiais",
   "time.server": "{time} ST",
+  "asOf.at": "Dados de {time}",
+  "asOf.span": "Dados do rastreador: de {from} a {to}",
   "tab.review": "Acompanhar",
   "members.lead": "Atualizado uma vez por dia, pouco antes de o servidor virar o dia.",
   "members.lastRead": "Última atualização: {when}",

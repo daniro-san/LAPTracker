@@ -294,7 +294,7 @@ describe("Kills by time's quick ranges on D173's figures", () => {
     expect(off.presets[0]).toEqual(["Last hour", slot(75), "end"]);
     expect(on.presets[0]).toEqual(["Last hour", slot(60), "end"]);
     expect(on.choice.span).toBe("Start · 12:00 to End · 14:01 (Server time)");
-    expect(on.choice.tracker).toBe("Tracker data: 12:00 to 14:01");
+    expect(on.choice.tracker).toBe("Tracker data: 12:00 to 14:01 server time");
     expect(off.choice.span).toBe("Start · 12:00 to End · 14:15 (Server time)");
     expect(off.choice.tracker).toBeUndefined();
   });

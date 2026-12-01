@@ -20,10 +20,8 @@ export const insightsDebriefEn = {
   "debrief.last.gainers": "Members with kills gained: {n}",
   "debrief.last.of": "{n} of {m}",
   "debrief.last.might": "Might change: {change}",
-  // Shared with the member's own page (issue 1035): an unknown figure, and the tracker times (D173 point 5).
+  // Shared with the member’s own page (issue 1035): an unknown figure (D173 point 5).
   "lastKvk.unknown": "not known",
-  "lastKvk.tracker": "Tracker data: {from} to {to} ST",
-  "lastKvk.tracker.none": "Tracker data: not known",
   "debrief.thanks.head": "Thanks",
   "debrief.thanks.lead": "Members with kills gained: {n} of {m}. Kills gained together: {kills}.",
   "debrief.thanks.none": "No kills gained are known for this KvK.",
@@ -103,8 +101,6 @@ export const insightsDebriefPt: DebriefWords = {
   "debrief.last.of": "{n} de {m}",
   "debrief.last.might": "Mudança de Might: {change}",
   "lastKvk.unknown": "não conhecido",
-  "lastKvk.tracker": "Dados do rastreador: de {from} a {to} ST",
-  "lastKvk.tracker.none": "Dados do rastreador: não conhecidos",
   "debrief.thanks.head": "Obrigado",
   "debrief.thanks.lead": "Membros com kills ganhos: {n} de {m}. Kills ganhos juntos: {kills}.",
   "debrief.thanks.none": "Nenhum kill ganho é conhecido nesta KvK.",
@@ -184,8 +180,6 @@ export const insightsDebriefFr: DebriefWords = {
   "debrief.last.of": "{n} sur {m}",
   "debrief.last.might": "Variation de Might : {change}",
   "lastKvk.unknown": "inconnu",
-  "lastKvk.tracker": "Données du suivi : de {from} à {to} ST",
-  "lastKvk.tracker.none": "Données du suivi : inconnues",
   "debrief.thanks.head": "Merci",
   "debrief.thanks.lead":
     "Membres ayant gagné des Kills : {n} sur {m}. Kills gagnés ensemble : {kills}.",

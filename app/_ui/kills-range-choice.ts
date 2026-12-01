@@ -7,7 +7,6 @@
 import { KVK_EVENT_MIN } from "@/config/kvk-map";
 import type { Dictionary } from "@/lib/copy";
 import { getEnv } from "@/lib/env";
-import { trackerTimes } from "@/lib/kills-shown";
 import {
   isRunning,
   latestRead,
@@ -18,8 +17,10 @@ import {
   type RangeRead,
 } from "@/lib/queries";
 import { isKvkDay, serverDay } from "@/lib/schedule";
+import { asOfText, trackerTimes } from "@/lib/tracker-time";
 import { fill } from "@/lib/words";
 
+import { publicAsOf } from "./AsOf";
 import { hhmmOn, onTwoDays, type Clock } from "./format";
 import { sharedEvents } from "./public-reads";
 import type { RangeChoice } from "./RangeForm";
@@ -30,9 +31,9 @@ type Range = Pick<PickedRange, "from" | "to">;
 /** A reading's time as the picker shows it: on D173's figures an End's is its tracker times (D173 point 5:
  * never when its run read it), any other reading's its planned time. */
 function timeOf(clock: Clock, r: RangeRead, withDay: boolean) {
-  const tracker = r.kind === "after" ? trackerTimes(r.tracker ?? null, clock.hhmm) : null;
-  if (tracker === null) return hhmmOn(clock, r.at, withDay);
-  return withDay ? `${clock.day(r.at)}, ${tracker}` : tracker;
+  return (
+    (r.kind === "after" && trackerTimes(r.tracker, clock, withDay)) || hhmmOn(clock, r.at, withDay)
+  );
 }
 
 /** The time a quick range's length is measured by: on D173's figures the reading's earliest tracker time. */
@@ -254,14 +255,12 @@ function optionLabeler(reads: readonly RangeRead[], clock: Clock, copy: Dictiona
   };
 }
 
-/** On D173's figures, the chosen range's tracker times, so a late row's time shows (PR C's shortcut rule). */
+/** On D173's figures, the chosen range's tracker times, so a late row's time shows (PR C's shortcut rule), in
+ * the shared "as of" words (issue 1034). */
 function trackerLine({ from, to }: PickedRange, clock: Clock, copy: Dictionary) {
   if (from.tracker === undefined) return {};
-  const [a, b] = [
-    trackerTimes(from.tracker, clock.hhmm),
-    trackerTimes(to.tracker ?? null, clock.hhmm),
-  ];
-  return a && b ? { tracker: fill(copy.killsRange.trackerSpan, { from: a, to: b }) } : {};
+  const text = asOfText({ from: from.tracker, to: to.tracker }, clock, publicAsOf(copy), from.at);
+  return text ? { tracker: text } : {};
 }
 
 /** The picker's options, the chosen range and its span line. `progress`: the event's, while it has no End. */

@@ -7,13 +7,16 @@
 import { cache } from "react";
 
 import { getAppContext } from "@/lib/app-context";
+import type { Dictionary } from "@/lib/copy";
 import { killsGainsPaused } from "@/lib/flags";
 import type { KillsResult } from "@/lib/kills";
 import { D173_FIGURES_ON } from "@/lib/kills-switch";
 import { withOwnDb } from "@/lib/page";
 import { slotKey } from "@/lib/queries";
 import { cachedEventKills, cachedKillsReadings } from "@/lib/queries/kills";
+import { asOfText } from "@/lib/tracker-time";
 
+import { publicAsOf } from "./AsOf";
 import type { Clock } from "./format";
 import { kvkOf } from "./kills-range-choice";
 
@@ -40,9 +43,9 @@ export const loadKvkGains = cache(async (eventId: number): Promise<KvkGains | un
 });
 
 export interface KillsContext {
-  /** The KvK's part (null: not a KvK): its gain and tracker times, or `gain: null` when the alliance has no
-   * reading at the KvK's own time. */
-  kvk: { time: string; gain: number | null; tracker: { from: string; to: string } | null } | null;
+  /** The KvK's part (null: not a KvK): its gain and its "Tracker data: … to …" line (`asOfText`, issue 1034),
+   * or `gain: null` when the alliance has no reading at the KvK's own time. */
+  kvk: { time: string; gain: number | null; tracker: string | null } | null;
   /** Members who gained kills, of the members counted (in the alliance at both readings). */
   turnout: { gainers: number; counted: number } | null;
 }
@@ -52,14 +55,15 @@ export function kvkPart(
   kvk: KvkGains | undefined,
   unionId: number,
   clock: Clock,
+  copy: Dictionary,
 ): KillsContext["kvk"] {
   if (!kvk) return null;
   const time = clock.hhmm(kvk.open);
   const a = kvk.result?.alliances.find((x) => x.unionId === unionId);
   if (!a || a.fromAt === null) return { time, gain: null, tracker: null };
   if (a.gain === null || a.toAt === null) return null;
-  const at = (ms: number) => clock.hhmm(new Date(ms));
-  return { time, gain: a.gain, tracker: { from: at(a.fromAt), to: at(a.toAt) } };
+  const tracker = asOfText({ from: a.fromAt, to: a.toAt }, clock, publicAsOf(copy), kvk.open);
+  return { time, gain: a.gain, tracker };
 }
 
 /** The lines under an alliance's kills gain `gains` (`loadEventGains`); null while that gain is unknown. */
@@ -68,11 +72,12 @@ export function killsContextOf(
   kvk: KvkGains | undefined,
   unionId: number,
   clock: Clock,
+  copy: Dictionary,
 ): KillsContext | null {
   const a = gains?.alliances.find((x) => x.unionId === unionId);
   if (!a || a.gain === null) return null;
   return {
-    kvk: kvkPart(kvk, unionId, clock),
+    kvk: kvkPart(kvk, unionId, clock, copy),
     turnout: a.counted > 0 ? { gainers: a.gainers, counted: a.counted } : null,
   };
 }

@@ -74,15 +74,15 @@ beforeEach(() => {
 
 describe("the lines under a kills gain (issue 924)", () => {
   it("give the KvK's part from its own time with its tracker times, and how many members gained kills", () => {
-    const context = killsContextOf(whole, { open: OPEN, result: fromOpen }, RED, clock);
+    const context = killsContextOf(whole, { open: OPEN, result: fromOpen }, RED, clock, copy);
     expect(context).toEqual({
-      kvk: { time: "12:00", gain: 95, tracker: { from: "12:01", to: "15:17" } },
+      kvk: { time: "12:00", gain: 95, tracker: "Tracker data: 12:01 to 15:17 server time" },
       turnout: { gainers: 2, counted: 3 },
     });
     expect(drawn(createElement(KillsContextLines, { context: must(context), copy }))).toBe(
       bare(
         "+95 from 12:00, when the KvK opened" +
-          "Tracker data: 12:01 to 15:17" +
+          "Tracker data: 12:01 to 15:17 server time" +
           "2 of 3 members gained kills",
       ),
     );
@@ -91,28 +91,28 @@ describe("the lines under a kills gain (issue 924)", () => {
     expect(drawn(wide)).toBe(
       bare(
         "+95 from 12:00, when the KvK opened · 2 of 3 members gained kills · " +
-          "Tracker data: 12:01 to 15:17",
+          "Tracker data: 12:01 to 15:17 server time",
       ),
     );
   });
 
   it("say an alliance has no reading at the KvK's own time, and give no figure for it", () => {
-    expect(kvkPart({ open: OPEN, result: fromOpen }, BLUE, clock)).toEqual({
+    expect(kvkPart({ open: OPEN, result: fromOpen }, BLUE, clock, copy)).toEqual({
       time: "12:00",
       gain: null,
       tracker: null,
     });
     // No reading at the KvK's own time at all: every alliance gets the same line.
-    expect(kvkPart({ open: OPEN, result: null }, RED, clock)?.gain).toBeNull();
-    const context = killsContextOf(whole, { open: OPEN, result: null }, RED, clock);
+    expect(kvkPart({ open: OPEN, result: null }, RED, clock, copy)?.gain).toBeNull();
+    const context = killsContextOf(whole, { open: OPEN, result: null }, RED, clock, copy);
     expect(drawn(createElement(KillsContextLines, { context: must(context), copy }))).toContain(
       bare("No reading at 12:00, when the KvK opened: total only"),
     );
   });
 
   it("show nothing while the alliance's gain is unknown, so no line stands in for a 0", () => {
-    expect(killsContextOf(null, { open: OPEN, result: fromOpen }, RED, clock)).toBeNull();
-    expect(killsContextOf(undefined, undefined, RED, clock)).toBeNull();
+    expect(killsContextOf(null, { open: OPEN, result: fromOpen }, RED, clock, copy)).toBeNull();
+    expect(killsContextOf(undefined, undefined, RED, clock, copy)).toBeNull();
   });
 });
 

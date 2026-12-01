@@ -9,6 +9,7 @@ import type { Dictionary } from "@/lib/copy";
 import { RANGE_PARAMS } from "@/lib/queries/kills-range-params";
 import { fill } from "@/lib/words";
 
+import { AsOf } from "./AsOf";
 import { Num } from "./Num";
 import { SoFarLine } from "./SoFarLine";
 import { LABEL } from "./StatTable";
@@ -28,7 +29,8 @@ export interface RangeChoice {
   presets: { label: string; from: string; to: string }[];
   /** `Start · 12:00 to 14:00 (server time)`. */
   span: string;
-  /** D173 (`D173_FIGURES_ON`): `Tracker data: 11:58–12:01 to 13:59`, the range's own data times. */
+  /** D173 (`D173_FIGURES_ON`): `Tracker data: 11:58–12:01 to 13:59 server time`, the range's own data times
+   * (`asOfText`, issue 1034). */
   tracker?: string;
   /** Lines under the picker: a reading the alliance lacks (with the nearest one as a link), windows. */
   notes: { text: string; link?: { href: string; label: string } }[];
@@ -124,7 +126,7 @@ export function RangeForm({
       </form>
       {choice.soFar && <SoFarLine text={choice.soFar} />}
       <p className="mt-2 text-sm tabular-nums">{choice.span}</p>
-      {choice.tracker && <p className="text-sm tabular-nums text-ink/70">{choice.tracker}</p>}
+      <AsOf text={choice.tracker ?? null} />
       {choice.notes.map((n) => (
         <p key={n.text} className="mt-2 border-l-2 border-seal pl-3 text-sm">
           {n.text}{" "}

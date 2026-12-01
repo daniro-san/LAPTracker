@@ -118,14 +118,6 @@ export interface KillsTop<R> {
   base: null;
 }
 
-/** The earliest and latest tracker time of a reading, as `13:58–14:01`, or one time when they are the same
- * minute (D173 point 5: kills show tracker times, never when a run started or finished). */
-export function trackerTimes(at: Place | null, time: (d: Date) => string): string | null {
-  if (!at) return null;
-  const [from, to] = at.map((ms) => time(new Date(ms)));
-  return from === to ? (from ?? null) : `${from}–${to}`;
-}
-
 /** A place as the lists show it: one number, or the range every unknown gain allows (`2–3`). */
 export const placeText = ([best, worst]: Place) =>
   best === worst ? `${best}` : `${best}–${worst}`;

@@ -207,22 +207,23 @@ export async function isKnownAlliance(db: Db, unionId: number): Promise<boolean>
 }
 
 /**
- * The alliance's might from its newest ranks-board row or usable daily roster (D60), whichever was read
- * later, with that read's time; null with neither. The desk's Opponent line (issue 1030).
+ * The alliance's might from its newest ranks-board row or usable daily roster (D60), whichever is newer,
+ * with the roster's tracker time (`source_updated_at`); a board row has none of its own, only when we read
+ * it, so its `at` is null (issue 1034). Null with neither. The desk's Opponent line (issue 1030).
  */
 export async function newestMight(
   db: Db,
   unionId: number,
-): Promise<{ power: number; at: Date } | null> {
-  const result = await db.execute<{ power: string; at: string | Date }>(sql`
-    select power::text, at from (
-      select power, pulled_at as at from alliance_board
+): Promise<{ power: number; at: Date | null } | null> {
+  const result = await db.execute<{ power: string; at: string | Date | null }>(sql`
+    select power::text, tracker_at as at from (
+      select power, pulled_at as newest, null::timestamptz as tracker_at from alliance_board
       where union_id = ${unionId} and power is not null
       union all
-      select total_power, source_updated_at from daily_rosters
+      select total_power, source_updated_at, source_updated_at from daily_rosters
       where union_id = ${unionId} and is_fresh and error is null and member_count > 0
         and total_power is not null and source_updated_at is not null
-    ) s order by at desc limit 1`);
+    ) s order by newest desc limit 1`);
   const row = result.rows[0];
-  return row ? { power: Number(row.power), at: new Date(row.at) } : null;
+  return row ? { power: Number(row.power), at: row.at === null ? null : new Date(row.at) } : null;
 }

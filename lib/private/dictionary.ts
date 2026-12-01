@@ -162,6 +162,9 @@ const en = {
     "Several community sites cover game data that the tracker deliberately does not build: hero, building and research databases, calculators, team builders and gift codes. They are not affiliated with LAPTracker, and this list is not a ranking or a recommendation. Added 2026-11-28.",
   "howto.open": "Open the Officers’ Desk",
   "time.server": "{time} ST",
+  // The shared "as of" line beside a figure (issue 1034, lib/private/as-of.ts); "ST" comes after the last time.
+  "asOf.at": "As of {time}",
+  "asOf.span": "Tracker data: {from} to {to}",
   "tab.review": "Follow-up",
   "members.lead": "Updated once a day, just before the server resets.",
   "members.lastRead": "Last update: {when}",
