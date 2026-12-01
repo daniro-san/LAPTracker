@@ -7,6 +7,7 @@ import type { WorkspaceDictionary } from "@/lib/private/dictionary";
 import { signed } from "@/lib/private/insights-format";
 import { trackerLine } from "@/lib/private/last-kvks";
 import type { RecentEvent, RecentEvents, RecruitAlliance } from "@/lib/private/recruit-events";
+import { isGeneratedName } from "@/lib/schedule";
 import { fill } from "@/lib/words";
 
 type Format = { t: WorkspaceDictionary; language: string; zone: string };
@@ -51,7 +52,8 @@ function EventCard({ e, f }: { e: RecentEvent; f: Format }) {
         href={`/events/${e.id}`}
         className="inline-flex min-h-11 items-center break-words font-semibold underline underline-offset-4"
       >
-        {e.name} · {d.day(e.at)}
+        {/* The event by its title (D49); by its date alone while it keeps its generated name. */}
+        {isGeneratedName(e.name) ? d.day(e.at) : `${e.name} · ${d.day(e.at)}`}
       </a>
       {e.seen ? (
         <>
