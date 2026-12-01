@@ -36,7 +36,7 @@ export const ja = {
   eventIndex: {
     lead: "台帳にあるすべてのイベントを、新しい順に示します。",
     kvk: "KvK",
-    originOfChaos: "Origin of Chaos",
+    originOfChaos: "Origin of the Curse",
     upcoming: "開催予定",
   },
   ledger: {

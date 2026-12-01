@@ -37,7 +37,7 @@ export const tr = {
   eventIndex: {
     lead: "Defterdeki her etkinlik, en yenisi önce.",
     kvk: "KvK",
-    originOfChaos: "Origin of Chaos",
+    originOfChaos: "Origin of the Curse",
     upcoming: "yaklaşan",
   },
   ledger: {

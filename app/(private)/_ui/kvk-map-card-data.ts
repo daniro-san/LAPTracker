@@ -25,9 +25,15 @@ import type { SceneWords } from "./KvkMapControls";
 
 export const MAP_CARD = "insights-kvk-map";
 
-/** What every word and link of the card needs. */
+/** The page the KvK map is on: the debrief once the map is at true scale (the `kvk-map-a2` flag, issue 1088),
+ * else Insights. Its pickers' addresses and the timeline's checks keep to it. */
+export const mapPage = (slug: string, trueScale: boolean) =>
+  `/w/${slug}/insights${trueScale ? "/debrief" : ""}`;
+
+/** What every word and link of the card needs. `page` is `mapPage`'s. */
 export interface CardContext {
   slug: string;
+  page: string;
   levels: InsightsLevels;
   t: WorkspaceDictionary;
   language: WorkspaceLanguage;
@@ -120,16 +126,11 @@ export type OpenModel = CardModel | MissingModel;
 
 /** The address of one KvK at one reading; null is its newest. */
 export const hrefOf = (
-  { slug, levels }: Pick<CardContext, "slug" | "levels">,
+  { page, levels }: Pick<CardContext, "page" | "levels">,
   event: number | null,
   reading: string | null,
 ) =>
-  levelHref(
-    `/w/${slug}/insights`,
-    levels,
-    { mapEvent: event === null ? null : String(event), reading },
-    MAP_CARD,
-  );
+  levelHref(page, levels, { mapEvent: event === null ? null : String(event), reading }, MAP_CARD);
 
 /** The pickers of the KvK and reading shown, and when to look for a new one. */
 export function listModel(list: KvkMapList, ctx: CardContext): ListModel {

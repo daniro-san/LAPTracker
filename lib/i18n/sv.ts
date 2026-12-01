@@ -36,7 +36,7 @@ export const sv = {
   eventIndex: {
     lead: "Alla event i loggen, nyast först.",
     kvk: "KvK",
-    originOfChaos: "Origin of Chaos",
+    originOfChaos: "Origin of the Curse",
     upcoming: "kommande",
   },
   ledger: {

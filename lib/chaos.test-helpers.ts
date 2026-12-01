@@ -1,4 +1,4 @@
-// Test-only: Origin of Chaos 2026-12-05 from the real schedule, its ticks and /admin's presses (issue 951).
+// Test-only: Origin of the Curse 2026-12-05 from the real schedule, its ticks and /admin's presses (issue 951).
 // Server time is UTC−2: its windows are 00:00–00:45 and 12:15–13:15 ST.
 import { expect } from "vitest";
 
@@ -25,7 +25,7 @@ export async function chaos(db: Db, hhmm: string, lateMin = 45) {
   const t = testContext(db, { ...CFG, SNAPSHOT_WINDOW_MIN: lateMin });
   t.clock.now = utc(hhmm);
   const planned = eventsAround(t.clock.now, CFG).find((e) => e.windows.length === 2);
-  if (!planned) throw new Error("no Origin of Chaos in the schedule");
+  if (!planned) throw new Error("no Origin of the Curse in the schedule");
   expect(planned.windows).toEqual([
     { beforeAt: utc("02:00"), afterAt: W1_END },
     { beforeAt: W2_START, afterAt: utc("15:15") },

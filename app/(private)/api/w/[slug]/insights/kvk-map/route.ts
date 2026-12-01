@@ -2,16 +2,18 @@
 // officer's desk language, so a check never reloads Insights.
 // GET ?part=list: the KvK's readings with no member; ?part=card: the whole card, or the same readings and no
 // map when the one asked for is not there. The rest of the query is the page's own (`mapEvent`, `reading`,
-// the other levels), read as the page reads it. 404 with nothing to show.
+// the other levels), read as the page reads it; its links go to the page the map is on (`mapPage`: the
+// debrief with the `kvk-map-a2` flag, issue 1088). 404 with nothing to show.
 // POST: one own member's timeline through one KvK, with their last known places (issue 972) and their trail on
 // the true-scale map (issue 1044); a POST, so the uid is never in an address. Same origin,
 // JSON; 404 when the KvK is not one the map can open or no reading of it has the member; 409 changed when
 // the stored readings are not the open map's (`version`); 429 rate_limited.
 // Both: officers only (401 signed_out; a member's session too, D105), own alliance, 403 turned_off with
 // Insights off (D126). Never cached or logged; 0 upstream calls.
-import { listModel, openModel } from "@/app/(private)/_ui/kvk-map-card-data";
+import { listModel, mapPage, openModel } from "@/app/(private)/_ui/kvk-map-card-data";
 import type { AppContext } from "@/lib/app-context";
 import type { Db } from "@/lib/db";
+import { flagsOf } from "@/lib/flags";
 import { requireWorkspace, type WorkspaceAccess } from "@/lib/private/access";
 import { WORKSPACE_LANG_COOKIE } from "@/lib/private/cookies";
 import { pickWorkspaceLanguage, WORKSPACE_DICTIONARIES } from "@/lib/private/dictionary";
@@ -32,7 +34,7 @@ import {
   timelineAllowed,
   timelineInput,
 } from "@/lib/private/kvk-map";
-import { placeItems, timelineRows } from "@/lib/private/kvk-map-words";
+import { placeItems, timelineRows, whenIn } from "@/lib/private/kvk-map-words";
 import { trailOf } from "@/lib/private/kvk-mud";
 import { SLUG } from "@/lib/private/sign-in";
 import { withContext } from "@/lib/route";
@@ -78,7 +80,8 @@ export async function GET(request: Request, { params }: Params): Promise<Respons
     const levels = levelsOf(query);
     const cfg = configOf(env);
     const t = WORKSPACE_DICTIONARIES[language];
-    const context = { slug, levels, t, language, zone: cfg.zone };
+    const trueScale = (await flagsOf(env)).has("kvk-map-a2");
+    const context = { slug, page: mapPage(slug, trueScale), levels, t, language, zone: cfg.zone };
     const body = await privately("kvk_map.check", async () => {
       if (query.part === "list") {
         const list = await kvkMapList(db, access, now, cfg, askedOf(levels));
@@ -107,7 +110,10 @@ export async function POST(request: Request, { params }: Params): Promise<Respon
     const words = { t: WORKSPACE_DICTIONARIES[language], language, zone: cfg.zone };
     const rows = timelineRows(timeline.steps, words);
     const places = placeItems(timeline.steps, timeline.history, words);
-    const trail = trailOf(timeline.history, timeline.steps);
+    const trail = trailOf(timeline.history, timeline.steps).map(({ at, ...p }) => ({
+      ...p,
+      time: whenIn(cfg.zone, language, at).time,
+    }));
     return Response.json({ rows, places, trail }, { headers: NO_STORE });
   });
 }

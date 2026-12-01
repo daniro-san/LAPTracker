@@ -34,7 +34,7 @@ test("After KvK, offer help: Follow-up offers help to the member who took a heav
   await deskFrame(page, A);
   const jump = page.getByRole("link", { name: "1 to offer help after the KvK ↓" });
   const group = page.getByRole("region", { name: GROUP });
-  // On the next event day (a Saturday, server days) the week is over, and after an Origin of Chaos there is
+  // On the next event day (a Saturday, server days) the week is over, and after an Origin of the Curse there is
   // no such week (`kvkWeek`): no group, no jump, no link.
   if (!kvkWeek(seededAt())) {
     await expect(jump).toHaveCount(0);

@@ -130,7 +130,7 @@ describe("GET /api/events/[id]", () => {
     const w1 = { beforeAt: at("02:00"), afterAt: at("02:45") };
     const w2 = { beforeAt: at("14:15"), afterAt: at("15:15") };
     const { id } = await findOrCreateEvent(db, {
-      name: "Origin of Chaos 2026-12-05",
+      name: "Origin of the Curse 2026-12-05",
       eventAtUtc: at("02:10"),
       beforeAt: w1.beforeAt,
       afterAt: w2.afterAt,

@@ -102,6 +102,20 @@ function factsOf(m: Member, ctx: Ctx): [string, string][] {
   return rows.flatMap(([label, value]) => (value === null ? [] : [[label, value]]));
 }
 
+/** The other alliances' centres with their "TAG · n" labels, on every true-scale map (the KvK map, Now). */
+export const clustersOf = (
+  clusters: KvkMap["clusters"],
+  t: WorkspaceDictionary,
+  language: WorkspaceLanguage,
+): SceneData["clusters"] =>
+  clusters.map((c) => ({
+    label: fill(t["insights.map.cluster"], { tag: c.tag, n: whole(c.members, language) }),
+    tag: c.tag,
+    count: whole(c.members, language),
+    x: c.x,
+    y: c.y,
+  }));
+
 /** The scene's data: every own member, placed or not, and the other alliances' centres. */
 export function sceneOf(ctx: Ctx, slug: string): SceneData {
   const { map, t, language } = ctx;
@@ -123,13 +137,7 @@ export function sceneOf(ctx: Ctx, slug: string): SceneData {
     })),
     absent: map.absent.map((m) => ({ ...memberOf(m), why: t[`insights.map.why.${m.why}`] })),
     castle: CASTLE,
-    clusters: map.clusters.map((c) => ({
-      label: fill(t["insights.map.cluster"], { tag: c.tag, n: whole(c.members, language) }),
-      tag: c.tag,
-      count: whole(c.members, language),
-      x: c.x,
-      y: c.y,
-    })),
+    clusters: clustersOf(map.clusters, t, language),
     hasGains: map.hasGains,
     shields: map.shields,
     reading: `${map.event.id} ${shownOf(map).key}`,
@@ -198,7 +206,7 @@ const a2WordsOf = (t: WorkspaceDictionary, language: WorkspaceLanguage): A2Words
 
 /** The scene's own words: the note, controls, layers, filters and the sheet's frame. */
 export function sceneWordsOf(
-  map: KvkMap,
+  map: Pick<KvkMap, "median">,
   t: WorkspaceDictionary,
   language: WorkspaceLanguage,
 ): SceneWords {

@@ -30,7 +30,7 @@ describe("retries and forced runs of window 1's End (the owner's limit, 2026-11-
   const ALL = [{}, { force: true }, { stale: true }];
   const down = () => Promise.reject(new UpstreamError(503));
 
-  /** An Origin of Chaos whose window 1 has its Start, and an End in the given state. */
+  /** An Origin of the Curse whose window 1 has its Start, and an End in the given state. */
   async function ended(
     state: "complete" | "partial" | "failed" | "abandoned",
     lateMin = NO_LATE_LIMIT,

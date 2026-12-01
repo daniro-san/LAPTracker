@@ -53,7 +53,7 @@ export const postsEn = {
   "posts.kvk.day": "On KvK day ({day}), after the End is read.",
   "posts.kvk_soon.name": "KvK reminder",
   "posts.kvk_soon.what":
-    "60 and 15 minutes before the KvK in your calendar starts: its time in server time (ST) and the roles of its KvK plan with the people you confirmed. Members who asked but are not confirmed are not named. Nothing is posted on an Origin of Chaos day, or on a day with no KvK in the calendar.",
+    "60 and 15 minutes before the KvK in your calendar starts: its time in server time (ST) and the roles of its KvK plan with the people you confirmed. Members who asked but are not confirmed are not named. Nothing is posted on an Origin of the Curse day, or on a day with no KvK in the calendar.",
   "posts.kvk_soon.defaultTitle": "KvK soon",
   "posts.kvk_soon.starts": "KvK starts in {n} minutes, at {time}.",
   "posts.kvk_soon.roles": "Roles:",
@@ -155,7 +155,7 @@ export const postsPt: typeof postsEn = {
   "posts.kvk.day": "No dia da KvK ({day}), depois da leitura de Fim.",
   "posts.kvk_soon.name": "Lembrete da KvK",
   "posts.kvk_soon.what":
-    "60 e 15 minutos antes de a KvK da agenda começar: o horário no servidor (ST) e as funções do plano da KvK com quem vocês confirmaram. Quem pediu e ainda não foi confirmado não é citado. Nada sai num dia de Origin of Chaos, nem num dia sem KvK na agenda.",
+    "60 e 15 minutos antes de a KvK da agenda começar: o horário no servidor (ST) e as funções do plano da KvK com quem vocês confirmaram. Quem pediu e ainda não foi confirmado não é citado. Nada sai num dia de Origin of the Curse, nem num dia sem KvK na agenda.",
   "posts.kvk_soon.defaultTitle": "KvK daqui a pouco",
   "posts.kvk_soon.starts": "A KvK começa em {n} minutos, às {time}.",
   "posts.kvk_soon.roles": "Funções:",
@@ -257,7 +257,7 @@ export const postsFr: typeof postsEn = {
   "posts.kvk.day": "Le jour de la KvK ({day}), après le relevé de Fin.",
   "posts.kvk_soon.name": "Rappel de la KvK",
   "posts.kvk_soon.what":
-    "60 et 15 minutes avant le début de la KvK du calendrier : son heure du serveur (ST) et les rôles de son plan de KvK avec les personnes que vous avez confirmées. Les membres qui ont demandé sans être confirmés ne sont pas cités. Rien n’est publié un jour d’Origin of Chaos, ni un jour sans KvK au calendrier.",
+    "60 et 15 minutes avant le début de la KvK du calendrier : son heure du serveur (ST) et les rôles de son plan de KvK avec les personnes que vous avez confirmées. Les membres qui ont demandé sans être confirmés ne sont pas cités. Rien n’est publié un jour d’Origin of the Curse, ni un jour sans KvK au calendrier.",
   "posts.kvk_soon.defaultTitle": "La KvK approche",
   "posts.kvk_soon.starts": "La KvK commence dans {n} minutes, à {time}.",
   "posts.kvk_soon.roles": "Rôles :",

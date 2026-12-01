@@ -37,7 +37,7 @@ export const ko = {
   eventIndex: {
     lead: "장부의 모든 이벤트를 최신순으로 보여 줘요.",
     kvk: "KvK",
-    originOfChaos: "Origin of Chaos",
+    originOfChaos: "Origin of the Curse",
     upcoming: "예정",
   },
   ledger: {

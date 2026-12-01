@@ -509,7 +509,7 @@ test("Insights: a day of the pulse opens who did each, in name order, and only t
 test("Insights: a KvK recovery day opens its numbers, the share its column shows, and Back gives that KvK's days (D158 rule 7 (b))", async ({
   page,
 }) => {
-  // KvKs only (`kvksOf`, by `isKvkDay`: an Origin of Chaos is not shown, #806), newest first. The one tested
+  // KvKs only (`kvksOf`, by `isKvkDay`: an Origin of the Curse is not shown, #806), newest first. The one tested
   // is the oldest with a recovery day read: the first event, two Saturdays back, unless it was an Origin of
   // Chaos. The newest KvK is open in the details; an older one folds to one line.
   const recoveries = kvksOf(seededAt()).map((k, n) => recoveryOf(k, n === 0));

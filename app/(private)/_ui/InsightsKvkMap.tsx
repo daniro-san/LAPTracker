@@ -1,4 +1,5 @@
-// Insights → KvK's map (issues 791, 817; D163 amendment 2026-11-28f): the own alliance's members at their
+// The KvK map (issues 791, 817; D163 amendment 2026-11-28f): on Insights, or with the `kvk-map-a2` flag on the
+// KvK debrief, next to its mud cards (issue 1088; Insights then shows the Now view). The own alliance's members at their
 // last known places, at any stored reading of a running or past KvK. Every word and number is made on the
 // server (kvk-map-card-data.ts); KvkMapBody draws them round a small client scene (KvkMapScene, D68) and
 // checks for new readings without reloading Insights. The note that says what a place is and is not stays
@@ -17,7 +18,7 @@ import type { InsightsLevels } from "@/lib/private/insights-days-words";
 import type { KvkMapView } from "@/lib/private/kvk-map";
 
 import { Card } from "./InsightsBars";
-import { hrefOf, MAP_CARD, openModel } from "./kvk-map-card-data";
+import { hrefOf, MAP_CARD, mapPage, openModel } from "./kvk-map-card-data";
 import { KvkMapBody } from "./KvkMapBody";
 import { KvkMudPlaces } from "./KvkMudPlaces";
 import { Seen } from "./Seen";
@@ -34,14 +35,15 @@ export function KvkMapCard(props: {
   const { view, levels, slug, t, language, trueScale = false } = props;
   const title = t["insights.map.head"];
   const { events, found } = view;
-  const model = openModel(view, { slug, levels, t, language, zone: getEnv().SERVER_TZ });
+  const page = mapPage(slug, trueScale);
+  const model = openModel(view, { slug, page, levels, t, language, zone: getEnv().SERVER_TZ });
   if (!model) {
     const why = !found ? "event.missing" : events.length > 0 ? "event.empty" : "none";
     return (
       <Card id={MAP_CARD} title={title} based={[t[`insights.map.${why}`]]}>
         {events.length > 0 && (
           <Link
-            href={hrefOf({ slug, levels }, null, null)}
+            href={hrefOf({ page, levels }, null, null)}
             scroll={false}
             prefetch={false}
             className="tint-button inline-flex min-h-11 items-center px-2 text-body-sm font-semibold underline"

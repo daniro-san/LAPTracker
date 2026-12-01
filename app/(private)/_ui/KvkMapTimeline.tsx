@@ -28,36 +28,40 @@ export function TimelineTable({
   const ghost = use(GhostContext);
   return (
     <>
-      <table className="mt-1 w-full text-body-sm tabular-nums">
-        <thead>
-          <tr className="text-left align-bottom">
-            <th scope="col" className="py-1 pe-2 font-medium">
-              {words.reading}
-            </th>
-            {[words.kills, words.might].map((head) => (
-              <th
-                key={head}
-                scope="col"
-                className="py-1 ps-1 text-right font-medium whitespace-nowrap"
-              >
-                {head}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {data.rows.map(([reading, kills, might], i) => (
-            <tr key={i} className="border-t border-rule align-top">
-              <th scope="row" className="py-1 pe-2 text-left font-normal whitespace-nowrap">
-                {reading}
-              </th>
-              <td className="py-1 ps-1 text-right whitespace-nowrap">{kills}</td>
-              <td className="py-1 ps-1 text-right whitespace-nowrap">{might}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <p className="mt-1 text-body-sm text-ink/80">{words.note}</p>
+      {data.rows.length > 0 && (
+        <>
+          <table className="mt-1 w-full text-body-sm tabular-nums">
+            <thead>
+              <tr className="text-left align-bottom">
+                <th scope="col" className="py-1 pe-2 font-medium">
+                  {words.reading}
+                </th>
+                {[words.kills, words.might].map((head) => (
+                  <th
+                    key={head}
+                    scope="col"
+                    className="py-1 ps-1 text-right font-medium whitespace-nowrap"
+                  >
+                    {head}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {data.rows.map(([reading, kills, might], i) => (
+                <tr key={i} className="border-t border-rule align-top">
+                  <th scope="row" className="py-1 pe-2 text-left font-normal whitespace-nowrap">
+                    {reading}
+                  </th>
+                  <td className="py-1 ps-1 text-right whitespace-nowrap">{kills}</td>
+                  <td className="py-1 ps-1 text-right whitespace-nowrap">{might}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="mt-1 text-body-sm text-ink/80">{words.note}</p>
+        </>
+      )}
       <h4 className="mt-3 text-body-sm font-semibold">{words.places}</h4>
       <p className="text-body-sm text-ink/80">{words.placesNote}</p>
       {ghost && <p className="text-body-sm text-ink/80">{ghost.words.tap}</p>}

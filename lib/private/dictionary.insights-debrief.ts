@@ -7,7 +7,7 @@ export const insightsDebriefEn = {
   "debrief.lead":
     "The KvK of {date} on one screen, for the meeting after it. Nobody is ranked: names are in name order.",
   "debrief.none":
-    "No KvK debrief yet. It shows after a KvK’s End reading of the last 4 weeks. Origin of Chaos weeks have none.",
+    "No KvK debrief yet. It shows after a KvK’s End reading of the last 4 weeks. Origin of the Curse weeks have none.",
   "debrief.back": "Back to Insights",
   "debrief.fought.attack": "Attack on server {server}",
   "debrief.fought.defence": "Defence at home",
@@ -75,7 +75,7 @@ export const insightsDebriefPt: DebriefWords = {
   "debrief.lead":
     "A KvK de {date} numa tela só, para a reunião depois dela. Ninguém é classificado: os nomes estão em ordem alfabética.",
   "debrief.none":
-    "Ainda não há resumo da KvK. Ele aparece depois da leitura do Fim de uma KvK das últimas 4 semanas. Semanas de Origin of Chaos não têm resumo.",
+    "Ainda não há resumo da KvK. Ele aparece depois da leitura do Fim de uma KvK das últimas 4 semanas. Semanas de Origin of the Curse não têm resumo.",
   "debrief.back": "Voltar para Análises",
   "debrief.fought.attack": "Ataque no servidor {server}",
   "debrief.fought.defence": "Defesa em casa",
@@ -143,7 +143,7 @@ export const insightsDebriefFr: DebriefWords = {
   "debrief.lead":
     "La KvK du {date} sur un seul écran, pour la réunion qui la suit. Personne n’est classé : les noms sont dans l’ordre alphabétique.",
   "debrief.none":
-    "Pas encore de bilan de la KvK. Il s’affiche après le relevé de fin d’une KvK des 4 dernières semaines. Les semaines d’Origin of Chaos n’en ont pas.",
+    "Pas encore de bilan de la KvK. Il s’affiche après le relevé de fin d’une KvK des 4 dernières semaines. Les semaines d’Origin of the Curse n’en ont pas.",
   "debrief.back": "Retour aux Analyses",
   "debrief.fought.attack": "Attaque sur le serveur {server}",
   "debrief.fought.defence": "Défense à domicile",

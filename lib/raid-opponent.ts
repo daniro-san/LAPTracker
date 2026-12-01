@@ -4,7 +4,7 @@
 // and the End read on the tick right after the next (Sunday 00:00 ST): each read takes a minute or two, so
 // at most those minutes of Sunday are in it. Officers move either read in 15-minute ticks up to 02:00 ST;
 // neither may meet a Raid Shield read's window (D137), and a read whose tick meets an event's window (D160)
-// runs on the first tick after it that week (Origin of Chaos: the Start at 01:30 ST). A tick that never came
+// runs on the first tick after it that week (Origin of the Curse: the Start at 01:30 ST). A tick that never came
 // leaves its read missing: no catch-up, and no Start→End for that side (INVARIANT freshness.no-stale-delta).
 import { addDays, hhmm } from "./calendar-time";
 import { memberChange, type MemberChange } from "./kvk";
@@ -66,7 +66,7 @@ function eventWindows(saturday: string, cfg: ScheduleConfig): Span[] {
 
 /**
  * The minute a read runs in the raid of `saturday`: its time, or, in a week where that tick meets an event's
- * window, the first tick after the window (Origin of Chaos, 00:00–01:30 ST on its Saturday: the Start at
+ * window, the first tick after the window (Origin of the Curse, 00:00–01:30 ST on its Saturday: the Start at
  * 01:30 ST). Null when no tick is clear by 02:00 ST: that week's read is not made. `events`: that week's
  * windows, when the caller already has them (`raidTimeChoices` reads each week's once).
  */
@@ -120,7 +120,7 @@ export function raidSpans(day: string, cfg: ScheduleConfig, times: RaidTimes): S
   return [at.start, at.end].flatMap((t) => (t ? [tickOf(t)] : []));
 }
 
-/** Weeks the checks look ahead: the game's 4-week cycle, one Origin of Chaos in it (D160). */
+/** Weeks the checks look ahead: the game's 4-week cycle, one Origin of the Curse in it (D160). */
 const CYCLE_WEEKS = 4;
 const weeksFrom = (now: Date, cfg: ScheduleConfig) => {
   const first = fridayOf(quotaDayRead(now, cfg));

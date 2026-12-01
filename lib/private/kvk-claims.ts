@@ -1,7 +1,7 @@
 // Members say "I'm in" for a KvK plan's roles, officers confirm or decline (issue 831, D161 amended). The
 // member's side takes a MeAccess (an approved link, D142): the uid is the link's, never the request's. The
 // open KvK is the next one members can see: a KvK calendar entry marked "Members can see this" (D105), with
-// a saved plan, on a KvK day (not Origin of Chaos, #806), before its start. Confirm puts the uid into the
+// a saved plan, on a KvK day (not Origin of the Curse, #806), before its start. Confirm puts the uid into the
 // plan's role (a new `rev`, so an officer's open editor is told to reload) and deletes the ask; Decline and
 // Withdraw delete it. Roles are jobs, never a ranking (D75): people in a role are in name order. Issue 1053:
 // the member's own team only, by public name, never a figure (D142 shows a member only their own numbers).

@@ -84,7 +84,7 @@ describe("adminKvk canSuggest (D155)", () => {
 });
 
 describe("kvkTimes (#806)", () => {
-  it("offers the next KvK and the KvKs before it, never an Origin of Chaos", async () => {
+  it("offers the next KvK and the KvKs before it, never an Origin of the Curse", async () => {
     const at = (iso: string) => new Date(iso);
     await db.insert(events).values(
       ["2026-11-21T14:00:00Z", "2026-11-28T14:00:00Z", "2026-12-05T02:10:00Z"].map((iso) => ({

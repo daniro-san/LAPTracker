@@ -1,5 +1,5 @@
 // /admin's "Where we fought" (issue 941, D174): PIN only; a KvK's side and server, blank by default; an Origin
-// of Chaos has the server only. Invented servers 324 and 326 beside ours (config/alliances SERVER).
+// of the Curse has the server only. Invented servers 324 and 326 beside ours (config/alliances SERVER).
 import { eq } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -47,7 +47,7 @@ beforeEach(async () => {
     .insert(events)
     .values([
       row("2026-11-28T14:00:00Z"), // a KvK
-      row("2026-12-05T14:00:00Z"), // an Origin of Chaos
+      row("2026-12-05T14:00:00Z"), // an Origin of the Curse
       row("2026-11-30T14:00:00Z", true),
     ])
     .returning({ id: events.id });
@@ -74,7 +74,7 @@ describe("POST /api/admin/event-fought (D174)", () => {
     expect(await stored(ids.kvk)).toEqual({ side: null, server: null });
   });
 
-  it("gives an Origin of Chaos the server only", async () => {
+  it("gives an Origin of the Curse the server only", async () => {
     expect(await code(await save({ event_id: ids.ooc, side: "attack", server: 326 }))).toEqual([
       409,
       "no_side",

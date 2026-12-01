@@ -4,8 +4,7 @@
 // open: an older one's kills bands and members use the later readings too. So the pickers, the map and the
 // timeline never come from different data: if the map does not load, the old list stays with it. When the
 // open reading is gone there is no map. An answer that was replaced by a newer question is dropped.
-import type { PlaceItem, TimelineRow } from "@/lib/private/kvk-map-words";
-import type { TrailPoint } from "@/lib/private/kvk-mud";
+import type { PlaceItem, TimelineRow, TrailAt } from "@/lib/private/kvk-map-words";
 
 import type { CardModel, ListModel, MissingModel, OpenModel } from "./kvk-map-card-data";
 
@@ -114,7 +113,7 @@ export interface TimelineOf {
 export interface TimelineData {
   rows: TimelineRow[];
   places: PlaceItem[];
-  trail: TrailPoint[];
+  trail: TrailAt[];
 }
 
 /** A timeline; "changed" when the stored readings are not the card's any more, null when it failed. */

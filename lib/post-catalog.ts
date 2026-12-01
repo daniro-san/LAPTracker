@@ -170,7 +170,7 @@ const weekdayAt = (now: Date, cfg: Pick<ScheduleConfig, "SERVER_TZ">) =>
 
 /**
  * The period a post is due in at `now`: its server day ("2026-11-23") when `now` falls on it at or after the
- * post's `from`, else null. A post on the `event` weekday is due on a KvK's day only: an Origin of Chaos
+ * post's `from`, else null. A post on the `event` weekday is due on a KvK's day only: an Origin of the Curse
  * Saturday is not one (#806).
  */
 export function postPeriod(post: CatalogPost, now: Date, cfg: PostClock): string | null {

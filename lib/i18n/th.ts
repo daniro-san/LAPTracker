@@ -36,7 +36,7 @@ export const th = {
   eventIndex: {
     lead: "กิจกรรมทั้งหมดในสมุด เรียงจากล่าสุด",
     kvk: "KvK",
-    originOfChaos: "Origin of Chaos",
+    originOfChaos: "Origin of the Curse",
     upcoming: "กำลังจะมา",
   },
   ledger: {

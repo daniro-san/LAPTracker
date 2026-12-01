@@ -199,7 +199,7 @@ async function seedTwoWindows(
   const [ev] = await db
     .insert(events)
     .values({
-      name: "Origin of Chaos 2026-11-28",
+      name: "Origin of the Curse 2026-11-28",
       eventAtUtc: at("00:10"),
       allianceIds: [1, 2],
       beforeAt: at("00:00"),

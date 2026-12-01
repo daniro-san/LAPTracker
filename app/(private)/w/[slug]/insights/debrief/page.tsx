@@ -5,10 +5,13 @@
 // we fought (D174), only once the owner set the side on /admin.
 // People first (D75): names only in the thanks list (members who gained kills) and the roll call's ✓ lists,
 // both in name order with no ranking word. Bars follow D68/D158 (labels and numbers in
-// HTML). Names are ph-no-capture. An Origin of Chaos week has no debrief (#806). Fighting in the mud (issue
+// HTML). Names are ph-no-capture. An Origin of the Curse week has no debrief (#806). Fighting in the mud (issue
 // 1005, D163 amendment 2026-11-29): one line under each thanked member's kills and a count per reading, never
 // sorted, coloured or scored by; the view carries counts only, never a place. The might lines, When the kills
-// came and the mud each count as `ws_debrief_viewed` when they come on screen (issue 1064).
+// came and the mud each count as `ws_debrief_viewed` when they come on screen (issue 1064). With the
+// `kvk-map-a2` flag, the KvK map (its KvK picker, readings, trail and older places) is here, after the mud,
+// opened at this debrief's KvK (`?mapEvent=&reading=`), and a tap on a member's name in any list chooses them
+// on it (MapPick.tsx, issue 1088; D163 amendment 2026-11-30g).
 import type { ReactNode } from "react";
 
 import { MUD } from "@/config/kvk-map";
@@ -17,18 +20,22 @@ import { getEnv } from "@/lib/env";
 import { isOn } from "@/lib/flags";
 import { calendarDates } from "@/lib/private/calendar-words";
 import type { WorkspaceDictionary, WorkspaceLanguage } from "@/lib/private/dictionary";
+import { levelsOf, type InsightsLevels } from "@/lib/private/insights-days-words";
 import { percent } from "@/lib/private/insights-format";
 import { kvkWords } from "@/lib/private/insights-more-words";
 import { kvkDebriefView, type KvkDebrief } from "@/lib/private/kvk-debrief";
 import { foughtLine, opponentWords, signed, thanksLine } from "@/lib/private/kvk-debrief-card";
 import { kvkWhenWords } from "@/lib/private/kvk-debrief-when";
+import { askedOf, kvkMapView } from "@/lib/private/kvk-map";
 import { mudLine } from "@/lib/private/kvk-mud";
 import { serverClock } from "@/lib/private/read-status";
 import { fill } from "@/lib/words";
 
 import { SignedInFrame } from "../../../../_ui/Frame";
 import { Bars, Card, Sub } from "../../../../_ui/InsightsBars";
+import { KvkMapCard } from "../../../../_ui/InsightsKvkMap";
 import { RecoveryDays } from "../../../../_ui/InsightsMore";
+import { MapPickName } from "../../../../_ui/MapPick";
 import { openRollCall } from "../../../../_ui/roll-call-page";
 import { Seen } from "../../../../_ui/Seen";
 
@@ -37,6 +44,21 @@ interface Props {
   slug: string;
   t: WorkspaceDictionary;
   language: WorkspaceLanguage;
+  /** The KvK map is on the page; `pick` when it shows this debrief's KvK: a name then chooses its member on
+   * it. */
+  map?: ReactNode;
+  pick?: boolean;
+}
+
+/** A member's name: with the map on the page, a tap chooses them on it. */
+function Name({ uid, name, pick }: { uid: number; name: string; pick: boolean }) {
+  return pick ? (
+    <MapPickName uid={uid} name={name} className="font-semibold" />
+  ) : (
+    <bdi translate="no" className="min-w-0 truncate font-semibold">
+      {name}
+    </bdi>
+  );
 }
 
 const ROW = "flex items-baseline justify-between gap-x-3 border-t border-rule py-1.5";
@@ -46,20 +68,19 @@ function Line({ children }: { children: ReactNode }) {
 }
 
 /** Names in name order, wrapped, with nothing beside them. */
-function Names({ names, empty }: { names: string[]; empty: string }) {
+function Names(props: { names: { uid: number; name: string }[]; empty: string; pick: boolean }) {
+  const { names, empty, pick } = props;
   if (names.length === 0) return <p className="text-body-sm text-ink/70">{empty}</p>;
   return (
     <ul className="ph-no-capture flex flex-wrap gap-x-3 gap-y-1 text-body-sm">
-      {names.map((n, i) => (
-        <li key={i}>
-          <bdi translate="no">{n}</bdi>
-        </li>
+      {names.map((n) => (
+        <li key={n.uid}>{pick ? <MapPickName {...n} /> : <bdi translate="no">{n.name}</bdi>}</li>
       ))}
     </ul>
   );
 }
 
-function Thanks({ d, t, language }: Props) {
+function Thanks({ d, t, language, pick = false }: Props) {
   return (
     <Card id="debrief-thanks" title={t["debrief.thanks.head"]} based={[]}>
       <Line>{thanksLine(d, { t, language })}</Line>
@@ -80,9 +101,7 @@ function Thanks({ d, t, language }: Props) {
         <ul className="ph-no-capture mt-1 text-body-sm">
           {d.thanks.map((p) => (
             <li key={p.uid} className={`${ROW} flex-wrap`}>
-              <bdi translate="no" className="min-w-0 truncate font-semibold">
-                {p.name}
-              </bdi>
+              <Name uid={p.uid} name={p.name} pick={pick} />
               <span className="flex flex-col items-end whitespace-nowrap tabular-nums">
                 <span>{signed(p.gain, language)}</span>
                 {p.might !== null && (
@@ -150,7 +169,7 @@ function Mud({ d, t }: Props) {
   );
 }
 
-function RollCall({ d, t }: Props) {
+function RollCall({ d, t, pick = false }: Props) {
   const kind = t["roll.kind.shield"];
   const r = d.rollCall;
   return (
@@ -159,9 +178,9 @@ function RollCall({ d, t }: Props) {
         <>
           <Line>{fill(t["debrief.roll.lead"], { kind })}</Line>
           <Sub>{`${t["roll.yes.shield"]} (${r.shield.length})`}</Sub>
-          <Names names={r.shield} empty={t["debrief.roll.empty"]} />
+          <Names names={r.shield} empty={t["debrief.roll.empty"]} pick={pick} />
           <Sub>{`${t["roll.prep.wall"]} (${r.wall.length})`}</Sub>
-          <Names names={r.wall} empty={t["debrief.roll.empty"]} />
+          <Names names={r.wall} empty={t["debrief.roll.empty"]} pick={pick} />
         </>
       ) : (
         <Line>{fill(t["debrief.roll.none"], { kind })}</Line>
@@ -234,6 +253,7 @@ function Sections(props: Props) {
       <Thanks {...props} />
       <When {...props} />
       <Mud {...props} />
+      {props.map}
       <RollCall {...props} />
       <Recovery {...props} />
       <Opponent {...props} />
@@ -250,19 +270,55 @@ function Sections(props: Props) {
   );
 }
 
-export default async function DebriefPage({ params }: { params: Promise<{ slug: string }> }) {
-  const { access, slug, t, language, data, waiting } = await openRollCall(
+/** The debrief and, at true scale, the KvK map at the KvK the address names, else the debrief's own. */
+async function openDebrief(params: Promise<{ slug: string }>, asked: InsightsLevels) {
+  return openRollCall(
     params,
     "insights/debrief",
-    async (db, access) =>
-      kvkDebriefView(db, access, new Date(), {
-        cfg: getEnv(),
-        matchup: await isOn("kvk-matchup"),
-      }),
+    async (db, access, _today, _language, zone) => {
+      const now = new Date();
+      const env = getEnv();
+      const [debrief, trueScale] = await Promise.all([
+        kvkDebriefView(db, access, now, { cfg: env, matchup: await isOn("kvk-matchup") }),
+        isOn("kvk-map-a2"),
+      ]);
+      if (!trueScale) return { debrief, map: null };
+      const own = debrief?.eventId;
+      const levels = { ...asked, mapEvent: asked.mapEvent ?? (own ? String(own) : null) };
+      const cfg = { zone, windowMin: env.SNAPSHOT_WINDOW_MIN, everyMin: env.SAMPLE_EVERY_MIN };
+      return {
+        debrief,
+        map: { levels, view: await kvkMapView(db, access, now, cfg, askedOf(levels)) },
+      };
+    },
     "insights",
   );
+}
+
+export default async function DebriefPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>;
+  /** The KvK map's KvK and reading (`mapEvent`, `reading`). */
+  searchParams: Promise<Partial<Record<keyof InsightsLevels, string | string[]>>>;
+}) {
+  const asked = levelsOf(await searchParams);
+  const opened = await openDebrief(params, asked);
+  const { access, slug, t, language, waiting } = opened;
+  const { debrief: data, map: m } = opened.data;
+  const map = m && (
+    <KvkMapCard view={m.view} levels={m.levels} trueScale {...{ slug, t, language }} />
+  );
   return (
-    <SignedInFrame access={access} language={language} t={t} current="insights" waiting={waiting}>
+    <SignedInFrame
+      access={access}
+      language={language}
+      t={t}
+      current="insights"
+      waiting={waiting}
+      wide={Boolean(map)}
+    >
       <a
         href={`/w/${slug}/insights#insights-kvk`}
         className="text-link inline-flex min-h-11 items-center font-semibold"
@@ -274,9 +330,19 @@ export default async function DebriefPage({ params }: { params: Promise<{ slug: 
       </a>
       <PageHead title={t["debrief.head"]} />
       {data ? (
-        <Sections d={data} slug={slug} t={t} language={language} />
+        <Sections
+          d={data}
+          slug={slug}
+          t={t}
+          language={language}
+          map={map}
+          pick={Boolean(m) && m?.view.map?.event.id === data.eventId}
+        />
       ) : (
-        <p className="mt-2">{t["debrief.none"]}</p>
+        <>
+          <p className="mt-2">{t["debrief.none"]}</p>
+          {map}
+        </>
       )}
     </SignedInFrame>
   );

@@ -50,9 +50,9 @@ const saturday = (iso: string) => nextEvent(new Date(`${iso}T12:00:00Z`), cfg);
 const iso = (d: Date) => d.toISOString();
 
 describe("the 4-week cycle", () => {
-  it("makes Origin of Chaos with two windows on 2026-12-05 and keeps the env event on 2026-11-28 and 2026-12-12", () => {
+  it("makes Origin of the Curse with two windows on 2026-12-05 and keeps the env event on 2026-11-28 and 2026-12-12", () => {
     const ooc = saturday("2026-12-04");
-    expect(ooc.name).toBe("Origin of Chaos 2026-12-05");
+    expect(ooc.name).toBe("Origin of the Curse 2026-12-05");
     expect(iso(ooc.eventAtUtc)).toBe("2026-12-05T02:10:00.000Z");
     expect(ooc.windows.map((w) => [iso(w.beforeAt), iso(w.afterAt)])).toEqual([
       ["2026-12-05T02:00:00.000Z", "2026-12-05T02:45:00.000Z"],
@@ -74,9 +74,9 @@ describe("the 4-week cycle", () => {
     expect(names).toEqual([
       "Saturday Event 2026-11-07",
       "Saturday Event 2026-12-26",
-      "Origin of Chaos 2027-01-02",
-      "Origin of Chaos 2027-01-30",
-      "Origin of Chaos 2027-12-04",
+      "Origin of the Curse 2027-01-02",
+      "Origin of the Curse 2027-01-30",
+      "Origin of the Curse 2027-12-04",
     ]);
   });
 
@@ -98,9 +98,9 @@ describe("the 4-week cycle", () => {
     expect(paused).toEqual([true, false, false, true, false]);
   });
 
-  it("tells a KvK day from an Origin of Chaos day, and the next KvK passes over Origin of Chaos (#806)", () => {
+  it("tells a KvK day from an Origin of the Curse day, and the next KvK passes over Origin of the Curse (#806)", () => {
     expect(["2026-11-28", "2026-12-05", "2026-12-12"].map(isKvkDay)).toEqual([true, false, true]);
-    // Friday before Origin of Chaos, and Sunday after the KvK before it.
+    // Friday before Origin of the Curse, and Sunday after the KvK before it.
     expect(nextKvk(new Date("2026-12-04T12:00:00Z"), cfg).name).toBe("Saturday Event 2026-12-12");
     expect(nextKvk(new Date("2026-11-29T12:00:00Z"), cfg).name).toBe("Saturday Event 2026-12-12");
     expect(nextKvk(new Date("2026-11-27T12:00:00Z"), cfg).name).toBe("Saturday Event 2026-11-28");

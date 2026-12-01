@@ -17,8 +17,6 @@ export const HIT_PX = HIT * PX;
 /** The closest zoom shows this many tiles across a 360 px phone's plot (the approved prototype's): about 29
  * pixels a tile, on every plot, so bases 3 tiles apart stand apart there. */
 const CLOSEST_TILES = 10;
-/** Find frames its member in this many tiles across the shorter side. */
-const FIND_TILES = 40;
 /** Fit's margin round what it frames, in pixels: room for a label beside an edge mark. */
 const PAD = 12 * PX;
 /** The castle's arrow stays this far inside the plot's edge, in pixels. */
@@ -154,9 +152,10 @@ export function offPlot(data: Framed, cam: Camera, size: Size): number[] {
   });
 }
 
-/** Find: the member in the middle, FIND_TILES across the shorter side. */
+/** Find, and a name tapped in a list: the member in the middle at the closest zoom, where each base is its
+ * own building on its 3 × 3 ground with its name (owner, 2026-11-30, issue 1088). */
 export const foundAt = (p: { x: number; y: number }, size: Size): Camera =>
-  clampCam({ cx: p.x, cy: p.y, s: Math.min(size.w, size.h) / FIND_TILES }, size);
+  clampCam({ cx: p.x, cy: p.y, s: limitsOf(size).max }, size);
 
 /** The view that keeps places on the plot (issue 1044): null when they are all inside Fit's margin, else
  * centred on them at the same scale, or zoomed out as far as they need. A chosen member's new place at

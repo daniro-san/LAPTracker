@@ -9,6 +9,7 @@ import type { KillBand } from "@/lib/private/kvk-map";
 import type { ShieldSuggestion } from "@/lib/shield-check";
 
 import { CASTLE, EXTENT, RING, SELECTED, type Extent } from "./kvk-map-art-size";
+import type { TimelineData } from "./kvk-map-live";
 
 /** The plot's inner margin at the fit view, in plot units: room for a label beside an edge house. */
 const PAD = 12;
@@ -74,6 +75,9 @@ export interface SceneData {
   readingIndex: number;
   /** The route and the KvK a member's timeline is read from. */
   timeline: { url: string; event: number };
+  /** The Now view (issue 1088): every member's places and trail over the chosen days, by uid, so none is
+   * asked for. */
+  trails?: Record<number, TimelineData>;
 }
 
 /** The fit view frames everything round the castle; the other is a box of `span` squares round (cx, cy). */

@@ -119,13 +119,15 @@ None sourced yet: Might, Kills, Members and Level stay English.
 
 The Officers' Desk and the members' board (`lib/private/dictionary*.ts`, the translate-copy skill's `desk` set). Where a row here and a row above name the same English, the desk uses this one.
 
-| English        | fr                      | Key and use                                                                                                                            |
-| -------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Officers’ Desk | Bureau des officiers    | `app.name` — the desk's name                                                                                                           |
-| Members’ board | Tableau des membres     | `board.name` — the members' page                                                                                                       |
-| Roll call      | Appel                   | `tab.mark`                                                                                                                             |
-| Calendar       | Agenda                  | `tab.days`                                                                                                                             |
-| server time    | heure du serveur        | written out only in a line that also says ST; never "heure serveur" on the desk                                                        |
-| daily update   | mise à jour quotidienne | the end-of-day roster update (docs/GLOSSARY.md "daily read"); never "relevé"                                                           |
-| Alliance link  | Lien de l’alliance      | `alink.head`, `howto.link` — the read-only link for members without Discord                                                            |
-| Team           | Équipe                  | `kvkPlan.teams.*`, `kvkPlan.message.team`, `meKvk.team*` — a few members who reinforce one lead and move with them; `chef` is the lead |
+| English          | fr                      | Key and use                                                                                                                                                       |
+| ---------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Officers’ Desk   | Bureau des officiers    | `app.name` — the desk's name                                                                                                                                      |
+| Members’ board   | Tableau des membres     | `board.name` — the members' page                                                                                                                                  |
+| Roll call        | Appel                   | `tab.mark`                                                                                                                                                        |
+| Calendar         | Agenda                  | `tab.days`                                                                                                                                                        |
+| server time      | heure du serveur        | written out only in a line that also says ST; never "heure serveur" on the desk                                                                                   |
+| daily update     | mise à jour quotidienne | the end-of-day roster update (docs/GLOSSARY.md "daily read"); never "relevé"                                                                                      |
+| Alliance link    | Lien de l’alliance      | `alink.head`, `howto.link` — the read-only link for members without Discord                                                                                       |
+| Team             | Équipe                  | `kvkPlan.teams.*`, `kvkPlan.message.team`, `meKvk.team*` — a few members who reinforce one lead and move with them; `chef` is the lead                            |
+| Trail            | Trajet                  | `insights.now.trail.*`, `insights.now.timeline.head`, `insights.now.legend.trail` — one member's last known places over a span of days, oldest first; not a route |
+| Last known place | dernier lieu connu      | `insights.now.*`, `insights.map.*` — the newest place the tracker returned; never "position en direct" or "lieu actuel" for it                                    |

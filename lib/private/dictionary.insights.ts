@@ -12,6 +12,7 @@ import { insightsMapEn, insightsMapFr, insightsMapPt } from "./dictionary.insigh
 import { insightsMoreEn, insightsMoreFr, insightsMorePt } from "./dictionary.insights-more";
 import { insightsUsualEn, insightsUsualFr, insightsUsualPt } from "./dictionary.insights-usual";
 import { insightsZonesEn, insightsZonesFr, insightsZonesPt } from "./dictionary.insights-zones";
+import { mapNowEn, mapNowFr, mapNowPt } from "./dictionary.map-now";
 
 export const insightsEn = {
   ...drillEn,
@@ -19,6 +20,7 @@ export const insightsEn = {
   ...insightsZonesEn,
   ...insightsUsualEn,
   ...insightsMapEn,
+  ...mapNowEn,
   ...insightsDebriefEn,
   "members.view.insights": "Insights",
   "insights.lead":
@@ -118,6 +120,7 @@ export const insightsPt: InsightsWords = {
   ...insightsZonesPt,
   ...insightsUsualPt,
   ...insightsMapPt,
+  ...mapNowPt,
   ...insightsDebriefPt,
   "members.view.insights": "Análises",
   "insights.lead":
@@ -216,6 +219,7 @@ export const insightsFr: InsightsWords = {
   ...insightsZonesFr,
   ...insightsUsualFr,
   ...insightsMapFr,
+  ...mapNowFr,
   ...insightsDebriefFr,
   "members.view.insights": "Analyses",
   "insights.lead":
