@@ -129,13 +129,15 @@ export interface RaidOpponentView {
   history: { server: number; tag: string; name: string | null; raids: RaidRaid[] }[];
 }
 
-/** The raid of `saturday`'s card, or null while Raid prep's switch is off. */
+/** The raid of `saturday`'s card, or null while Raid prep's switch is off. `paused`: D173's kills gains are
+ * paused (point 8), so no kills change shows. */
 export async function raidOpponentView(
   db: Db,
   access: WorkspaceAccess,
   day: string,
   cfg: ScheduleConfig,
   now: Date,
+  paused = false,
 ): Promise<RaidOpponentView | null> {
   if (!featureOn(access, "shield_check")) return null;
   const [opponent, settings, past] = await Promise.all([
@@ -147,8 +149,8 @@ export async function raidOpponentView(
   const of = (saturday: string) => reads.filter((r) => r.saturday === saturday);
   const raidOf = (saturday: string, them: number): RaidRaid => ({
     saturday,
-    us: raidSide(of(saturday), "us", access.unionId),
-    them: raidSide(of(saturday), "them", them),
+    us: raidSide(of(saturday), "us", access.unionId, paused),
+    them: raidSide(of(saturday), "them", them, paused),
   });
   const history = new Map<number, RaidOpponentView["history"][number]>();
   for (const p of past) {

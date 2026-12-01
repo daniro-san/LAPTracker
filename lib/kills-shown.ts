@@ -19,13 +19,22 @@ import { busiestOf, type PulseSlot, type Standing } from "./live";
 export const gainOf = (result: KillsResult | null, unionId: number): number | null =>
   result?.alliances.find((a) => a.unionId === unionId)?.gain ?? null;
 
-/** Metrics whose kills change (the one labelled `killsLabel`) is `gain`; the rest as they are. */
-export function withKillsGain<M extends { label: string; delta: number | null }>(
+/**
+ * Metrics whose kills change (the one labelled `killsLabel`) is `gain`, with no percent (the gain counts
+ * members, not the stored total) and no mark of the stored total's fall; `split` replaces its `*` (the split
+ * of Total kills' change, or none). The rest as they are.
+ */
+export function withKillsGain<M extends { label: string; delta: number | null }, S>(
   metrics: readonly M[],
   killsLabel: string,
   gain: number | null,
+  split?: S,
 ): M[] {
-  return metrics.map((m) => (m.label === killsLabel ? { ...m, delta: gain } : m));
+  return metrics.map((m) =>
+    m.label === killsLabel
+      ? { ...m, delta: gain, base: null, memberMark: false, detailNote: undefined, split }
+      : m,
+  );
 }
 
 /** The standings with each kills change the alliance's gain, most known kills first, then by id. An alliance

@@ -19,7 +19,7 @@ import { SiteFooter } from "@/app/_ui/SiteFooter";
 import { SiteHeader } from "@/app/_ui/SiteHeader";
 import { TextLink } from "@/lib/brand/components/TextLink";
 import { getEnv } from "@/lib/env";
-import { isOn } from "@/lib/flags";
+import { isOn, killsGainsPaused } from "@/lib/flags";
 import { withPageDb } from "@/lib/page";
 import { homeEvent, mergePage } from "@/lib/queries";
 
@@ -34,9 +34,12 @@ const idOf = (raw: string | string[] | undefined) => {
 const load = cache((a: number | null, b: number | null) =>
   withPageDb(async (db) => {
     // One read of the event list, shared by the header and the turnout figures. The war turnout line is
-    // read and shown only under its own flag (D91), which is read while the rosters are.
+    // read and shown only under its own flag (D91), which is read while the rosters are. Its kills are D173's,
+    // so it is not shown while they are paused.
     const eventsRead = sharedEvents();
-    const turnout = isOn("war-turnout");
+    const turnout = Promise.all([isOn("war-turnout"), killsGainsPaused()]).then(
+      ([on, paused]) => on && !paused,
+    );
     const [page, events] = await Promise.all([
       mergePage(db, a !== null && b !== null ? [a, b] : null, undefined, eventsRead, turnout),
       eventsRead,

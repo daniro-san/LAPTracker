@@ -45,13 +45,9 @@ export const KILLS_CHECK_VERSION = 2;
  * When the check may run, as UTC instants (`2026-12-08T10:00:00Z`), and how many Ends this version may check
  * in all: 1 first, then the rest once that one was looked at. Null: it is off. Set by the release.
  */
-export const KILLS_CHECK_WINDOW: { from: string; to: string; ends: number } | null = {
-  // First run (orchestrator, owner's go-ahead 2026-11-30): one End, Monday to Friday before Origin of the Curse.
-  // The first End (6 Nov) passed on 2026-11-30 at 18:00 UTC with no mismatch, so every public End may be checked (5).
-  from: "2026-11-30T15:30:00Z",
-  to: "2026-12-04T20:00:00Z",
-  ends: 5,
-};
+// Off again (issue 929): the 2026-11-30 to 2026-12-04 window checked the 5 public Ends with `ends: 5`, and the
+// release that turned D173_FIGURES_ON on closed it (the D173 amendment of 2026-12-01 has the results).
+export const KILLS_CHECK_WINDOW: { from: string; to: string; ends: number } | null = null;
 
 /** No check starts this close to an event, or this soon after one that hasn't finished. */
 const QUIET_MS = 5 * 60_000;

@@ -10,3 +10,5 @@ Why: the channels now carry several kinds of events (Saturday, rehearsal, manual
 - **No locking.** A Before and an After of one event never run at once (one claim per event and phase), so the read of the stored id and its write cannot race. Two forced re-runs of the same phase pressed together could, as they could already double-send.
 - **One-shot messages are unchanged:** Friday quota check, PIN lock, app errors and skipped rehearsals post a new message each (they belong to no event).
 - **Not verified against Discord:** edits through `message_reference` replies were not used (unverified for webhooks); threads are not possible in a plain text channel.
+
+**Amendment 2026-12-01 (orchestrator, issue #929):** D173 is on from the release that set `D173_FIGURES_ON` (lib/kills-switch.ts). Wherever this decision counts kills gained in an event (a kills change, a fall counted as none, an unknown counted as 0, a total across windows), D173 now decides; see its amendment of 2026-12-01.

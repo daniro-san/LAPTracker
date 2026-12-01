@@ -14,6 +14,7 @@ import { Breadcrumbs } from "@/app/_ui/Breadcrumbs";
 import { DetailTable, figureRows, type RankPair } from "@/app/_ui/DetailLines";
 import { endOf } from "@/app/_ui/end-time";
 import { eventAllianceCard } from "@/app/_ui/event-page";
+import { killsOf } from "@/app/_ui/event-rows";
 import { EventMembers } from "@/app/_ui/EventMembers";
 import { ExactToggle } from "@/app/_ui/ExactToggle";
 import { allianceLabel, type Clock } from "@/app/_ui/format";
@@ -42,7 +43,6 @@ import { CaptureWindow, FreshDots, Legend, SideHead, type FreshState } from "@/a
 import { WindowsNote } from "@/app/_ui/WindowsNote";
 import { rankDelta } from "@/lib/compute";
 import type { Dictionary } from "@/lib/copy";
-import { gainOf, withKillsGain } from "@/lib/kills-shown";
 import type { AllianceRow, getAllianceDetail, Ranks } from "@/lib/queries";
 
 const fresh = (a: AllianceRow | null): FreshState | null =>
@@ -217,10 +217,7 @@ function shownOf({ detail, soFar, change, gains }: Loaded, unionId: number, copy
       detail,
       canDelta,
       // D173: the kills change is the gain the event page shows (`loadEventGains`).
-      metrics:
-        gains === undefined
-          ? metrics
-          : withKillsGain(metrics, copy.ledger.kills, gainOf(gains, unionId)),
+      metrics: killsOf(metrics, copy, gains, unionId),
     };
   }
   const canDelta = soFar.change !== null;

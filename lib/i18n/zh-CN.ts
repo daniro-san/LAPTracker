@@ -513,6 +513,9 @@ export const zhCN = {
     joined: "{n} 名加入者带来",
     left: "{n} 名离开者带走",
     without: "不含他们",
+    killsTotal: "Kills 总数的变化",
+    killsGained: "两次读取都在的成员获得",
+    killsOther: "获得量未知的成员",
   },
   kvk: {
     title: "KvK 对阵",

@@ -17,11 +17,16 @@ import { storeEvent } from "@/lib/queries/kills.test-helpers";
 
 import { at, DAY, finishEnd, READINGS, row, slot, T0 } from "./event-gains.test-helpers";
 
-const holder: { ctx: AppContext | null; on: boolean } = { ctx: null, on: true };
+const holder: { ctx: AppContext | null; on: boolean; paused: boolean } = {
+  ctx: null,
+  on: true,
+  paused: false,
+};
 vi.mock("@/lib/kills-switch", () => ({
   get D173_FIGURES_ON() {
     return holder.on;
   },
+  KILLS_GAINS_PAUSED: false,
 }));
 vi.mock("@/lib/app-context", async (original) => ({
   ...(await original<typeof import("@/lib/app-context")>()),
@@ -34,6 +39,7 @@ vi.mock("@/lib/env", async (original) => ({
 vi.mock("@/lib/flags", async (original) => ({
   ...(await original<typeof import("@/lib/flags")>()),
   isOn: async () => false,
+  killsGainsPaused: async () => holder.paused,
 }));
 // The End's picture is seen at its input, as in lib/run-notify-turnout.test.ts.
 vi.mock("@/lib/event-image", () => ({ eventImage: vi.fn(async () => new Uint8Array([137])) }));
@@ -61,6 +67,7 @@ beforeEach(async () => {
   await truncateAll(db);
   holder.ctx = testContext(db).ctx;
   holder.on = true;
+  holder.paused = false;
 });
 
 const store = (readings: readonly KillsReading[]) =>
@@ -93,6 +100,16 @@ describe("the event pages on D173's kills gained", () => {
     }
   });
 
+  it("give the standings after the End the last sample's gains, as their figures are, never the End's", async () => {
+    const { eventId } = await store(READINGS);
+    const progress = await loadProgress({ id: eventId, snapshots: [] }, new Date(at(40)));
+    expect(progress?.ended).toBe(true);
+    const last = await eventKills(db, eventId, "start", slot(30));
+    const shown = new Map(progress?.standings.map((s) => [s.unionId, s.change?.kills ?? null]));
+    expect(shown).toEqual(new Map(last?.alliances.map((a) => [a.unionId, a.gain])));
+    expect(shown.get(1)).not.toBe(100);
+  });
+
   it("show the newest reading while the event runs, with no gain for the alliance it missed", async () => {
     const { eventId } = await store(READINGS.slice(0, 3));
     const truth = await eventKills(db, eventId, "start", "end");
@@ -122,6 +139,33 @@ describe("the event pages on D173's kills gained", () => {
     expect(await eventKills(db, eventId, "start", "end")).toBeNull();
     const cards = await eventCardRows(eventId);
     expect([...byAlliance(cards?.rows ?? []).values()].every((d) => d === null)).toBe(true);
+  });
+
+  it("split Total kills' change beside each gain, adding up to the stored totals' change, with no percent", async () => {
+    const { eventId } = await store(READINGS);
+    const cards = await eventCardRows(eventId);
+    const row = cards?.rows.find((r) => r.unionId === 1);
+    const kills = row?.metrics.find((m) => m.label === "Kills");
+    if (!kills?.split?.kills) throw new Error("no split");
+    const { joined, left, kills: k } = kills.split;
+    expect([kills.delta, kills.base, k.gained]).toEqual([100, null, 100]);
+    expect(k.total).toBe(5_000_000 + 1100 + 3010 - 3500);
+    expect(k.gained + joined.value - left.value + k.other).toBe(k.total);
+  });
+
+  it("show every kills change as unknown while paused, and Total kills and might as they are", async () => {
+    holder.paused = true;
+    const { eventId } = await store(READINGS);
+    const cards = await eventCardRows(eventId);
+    expect([...byAlliance(cards?.rows ?? []).values()]).toEqual([null, null, null]);
+    const might = cards?.rows
+      .find((r) => r.unionId === 1)
+      ?.metrics.find((m) => m.label === "Might");
+    expect(might?.delta).not.toBeNull();
+    expect((await loadAlliance(eventId, 1))?.gains).toBeNull();
+    const progress = await loadProgress({ id: eventId, snapshots: [] }, new Date(at(40)));
+    expect(progress?.standings.map((s) => s.change?.kills ?? null)).toEqual([null, null, null]);
+    expect(progress?.killsTotal).toBeNull();
   });
 
   it("keep today's figures while the switch is off: the stored totals' change", async () => {

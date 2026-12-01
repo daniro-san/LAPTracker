@@ -17,7 +17,7 @@ import type { ReactNode } from "react";
 import { MUD } from "@/config/kvk-map";
 import { PageHead } from "@/lib/brand/components/layout/PageHead";
 import { getEnv } from "@/lib/env";
-import { isOn } from "@/lib/flags";
+import { isOn, killsGainsPaused } from "@/lib/flags";
 import { calendarDates } from "@/lib/private/calendar-words";
 import type { WorkspaceDictionary, WorkspaceLanguage } from "@/lib/private/dictionary";
 import { levelsOf, type InsightsLevels } from "@/lib/private/insights-days-words";
@@ -279,7 +279,11 @@ async function openDebrief(params: Promise<{ slug: string }>, asked: InsightsLev
       const now = new Date();
       const env = getEnv();
       const [debrief, trueScale] = await Promise.all([
-        kvkDebriefView(db, access, now, { cfg: env, matchup: await isOn("kvk-matchup") }),
+        kvkDebriefView(db, access, now, {
+          cfg: env,
+          matchup: await isOn("kvk-matchup"),
+          paused: await killsGainsPaused(),
+        }),
         isOn("kvk-map-a2"),
       ]);
       if (!trueScale) return { debrief, map: null };

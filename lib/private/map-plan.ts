@@ -1,16 +1,21 @@
 // The desk's map plans (issue 1029, D176): the list, one plan's editor view, and the officers' writes. Only
 // the workspace's own plans, and only the own alliance's members (D71, D163): a spot is kept for a member of
 // the newest roster, by uid, and the view names them by their public name. A member who left the roster
-// leaves the spot free in the view. Every officer of the workspace sees and edits every plan. No history: a
+// leaves the spot free in the view. A plan may start from the members' current places (issue 1092,
+// map-plan-start.ts), a copy taken then. The view also carries the other tracked alliances' centres and sizes
+// (issue 1093: `mapClusters`, the desk map's read, averaged in the database), never one of their members.
+// Every officer of the workspace sees and edits every plan. No history: a
 // save replaces the spots over `rev` (409 when another officer saved first); a delete is the one soft delete
 // with Undo (D123). Plans, names and spots never go to logs, analytics, Discord, AI or a shared cache.
 import { CASTLE } from "../../config/kvk-map";
 import type { Db } from "../db";
+import { mapClusters, type MapCluster } from "../repo/map-clusters";
 import { findMapPlan, insertMapPlan, listMapPlans, writeMapPlan } from "../repo/map-plans";
 import { softDelete, undoDelete } from "../repo/trash";
-import { mapPlans, type MapPlanKind, type MapPlanSpot } from "../schema";
+import { mapPlans, type MapPlanKind, type MapPlanSpot, type PlanLeftWhy } from "../schema";
 import type { WorkspaceAccess } from "./access";
 import type { MapPlanInput } from "./map-plan-rules";
+import { planFromPlaces } from "./map-plan-start";
 import { rosterOf } from "./roll-call";
 
 type Input<A extends MapPlanInput["action"]> = Extract<MapPlanInput, { action: A }>;
@@ -32,6 +37,16 @@ export interface MapPlanView extends Omit<MapPlanSummary, "spots"> {
   members: { uid: number; name: string }[];
   /** The castle's point, the same on every server (config/kvk-map.ts). */
   castle: { x: number; y: number };
+  /** A plan started from members' places: their tracker times' range, and who of the roster got no spot,
+   * with why, in name order. Null for a plan started empty. */
+  start: {
+    oldest: Date | null;
+    newest: Date | null;
+    left: { uid: number; name: string; why: PlanLeftWhy }[];
+  } | null;
+  /** The other tracked alliances' centres (tag, members, mean place), and their rosters' newest time. */
+  clusters: MapCluster[];
+  clustersAt: Date | null;
 }
 
 export async function mapPlanList(db: Db, access: WorkspaceAccess): Promise<MapPlanSummary[]> {
@@ -42,19 +57,24 @@ export async function mapPlanList(db: Db, access: WorkspaceAccess): Promise<MapP
 const byName = (a: { uid: number; name: string }, b: { uid: number; name: string }) =>
   a.name.localeCompare(b.name, "en") || a.uid - b.uid;
 
-/** One plan's editor view, or null when the workspace has no live plan by that id. */
+const dateOf = (iso: string | null) => (iso === null ? null : new Date(iso));
+
+/** One plan's editor view on server day `today`, or null when the workspace has no live plan by that id. */
 export async function mapPlanView(
   db: Db,
   access: WorkspaceAccess,
   id: number,
+  today: string,
 ): Promise<MapPlanView | null> {
-  const [found, roster] = await Promise.all([
+  const [found, roster, others] = await Promise.all([
     findMapPlan(db, access.workspaceId, id),
     rosterOf(db, access),
+    mapClusters(db, access.unionId, today),
   ]);
   if (!found) return null;
   const { plan } = found;
   const onRoster = new Set(roster.map((m) => m.uid));
+  const names = new Map(roster.map((m) => [m.uid, m.name]));
   return {
     id: plan.id,
     kind: plan.kind,
@@ -68,22 +88,36 @@ export async function mapPlanView(
     })),
     members: roster.map((m) => ({ uid: m.uid, name: m.name })).sort(byName),
     castle: CASTLE,
+    start: plan.start && {
+      oldest: dateOf(plan.start.oldest),
+      newest: dateOf(plan.start.newest),
+      left: plan.start.left
+        .flatMap((l) => (names.has(l.uid) ? [{ ...l, name: names.get(l.uid) as string }] : []))
+        .sort(byName),
+    },
+    clusters: others.clusters,
+    clustersAt: others.at,
   };
 }
 
-/** Makes an empty plan; answers its id (the same one again for a retry of the same request). */
-export const createMapPlan = (db: Db, access: WorkspaceAccess, input: Input<"create">, now: Date) =>
-  insertMapPlan(
-    db,
-    {
-      workspaceId: access.workspaceId,
-      kind: input.kind,
-      name: input.name,
-      requestId: input.requestId,
-    },
-    access.user.id,
-    now,
-  );
+/** Makes a plan, empty or from the members' current places at `now`; answers its id (the same one again for
+ * a retry of the same request). */
+export async function createMapPlan(
+  db: Db,
+  access: WorkspaceAccess,
+  input: Input<"create">,
+  now: Date,
+): Promise<number> {
+  const from = input.from === "places" ? await planFromPlaces(db, access, now) : null;
+  const plan = {
+    workspaceId: access.workspaceId,
+    kind: input.kind,
+    name: input.name,
+    requestId: input.requestId,
+    ...(from && { items: from.spots, start: from.start }),
+  };
+  return insertMapPlan(db, plan, access.user.id, now);
+}
 
 export type MapPlanSave =
   { ok: true; rev: number } | { ok: false; code: "not_found" | "invalid" | "stale" };

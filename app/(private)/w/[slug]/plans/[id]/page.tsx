@@ -1,4 +1,5 @@
-// /w/[slug]/plans/[id] (issue 1029, D176): one map plan's editor on A2's true-scale map. Behind the
+// /w/[slug]/plans/[id] (issue 1029, D176): one map plan's editor on A2's true-scale map, with how it started
+// (issue 1092) and the other tracked alliances' centres as context (issue 1093), worded here. Behind the
 // `map-planner` flag (off: 404) and the Insights switch (D126); officers only (requireWorkspace, D71). Another
 // workspace's plan, a deleted one or none is 404.
 import { notFound } from "next/navigation";
@@ -6,17 +7,48 @@ import { notFound } from "next/navigation";
 import { PageHead } from "@/lib/brand/components/layout/PageHead";
 import { dateWords } from "@/lib/date-words";
 import { isOn } from "@/lib/flags";
-import { mapPlanView } from "@/lib/private/map-plan";
+import type { WorkspaceDictionary, WorkspaceLanguage } from "@/lib/private/dictionary";
+import { whenIn } from "@/lib/private/kvk-map-words";
+import { TRAIL_DAYS } from "@/lib/private/map-now";
+import { mapPlanView, type MapPlanView } from "@/lib/private/map-plan";
+import type { PlanLeftWhy } from "@/lib/schema";
 import { fill } from "@/lib/words";
 
 import { SignedInFrame } from "../../../../_ui/Frame";
-import { expandWordsOf, frameWordsOf } from "../../../../_ui/kvk-map-scene-data";
+import { clustersOf, expandWordsOf, frameWordsOf } from "../../../../_ui/kvk-map-scene-data";
 import { planWordsOf } from "../../../../_ui/map-plan-words";
 import { MapPlanEditor } from "../../../../_ui/MapPlanEditor";
 import { openRollCall } from "../../../../_ui/roll-call-page";
 
 const LINK =
   "inline-flex min-h-11 items-center font-semibold text-plum underline underline-offset-4";
+
+type Ctx = { t: WorkspaceDictionary; language: WorkspaceLanguage; zone: string };
+
+/** How the plan started from members' places: the places' range of tracker times, and who got no spot. */
+function startOf(start: MapPlanView["start"], { t, language, zone }: Ctx) {
+  if (!start) return null;
+  const days = Math.max(...TRAIL_DAYS);
+  const seen = (at: Date) => fill(t["insights.map.sheet.seenAt"], whenIn(zone, language, at));
+  const line =
+    start.oldest && start.newest
+      ? fill(t["mapPlan.start.line"], { from: seen(start.oldest), to: seen(start.newest) })
+      : fill(t["mapPlan.start.none"], { days });
+  const why = (w: PlanLeftWhy) =>
+    w === "none" ? fill(t["mapPlan.left.none"], { days }) : t[`mapPlan.left.${w}`];
+  return { line, left: start.left.map((l) => ({ uid: l.uid, name: l.name, why: why(l.why) })) };
+}
+
+/** The other alliances' centres with their "TAG · n", when; null when the desk map has none. */
+function othersOf(plan: MapPlanView, { t, language, zone }: Ctx) {
+  if (plan.clusters.length === 0 || !plan.clustersAt) return null;
+  const when = whenIn(zone, language, plan.clustersAt);
+  return {
+    clusters: clustersOf(plan.clusters, t, language),
+    asOf: fill(t["mapPlan.others.asOf"], when),
+    png: fill(t["mapPlan.png.others"], { ...when, list: "{list}" }),
+  };
+}
 
 export default async function MapPlanPage({
   params,
@@ -29,7 +61,7 @@ export default async function MapPlanPage({
   const page = await openRollCall(
     params,
     `plans/${id}`,
-    (db, access) => mapPlanView(db, access, id),
+    (db, access, today) => mapPlanView(db, access, id, today),
     "insights",
   );
   if (!page.data) notFound();
@@ -58,8 +90,16 @@ export default async function MapPlanPage({
       </p>
       <MapPlanEditor
         slug={slug}
-        plan={plan}
+        plan={{
+          id: plan.id,
+          name: plan.name,
+          rev: plan.rev,
+          spots: plan.spots,
+          castle: plan.castle,
+        }}
         members={plan.members}
+        start={startOf(plan.start, { t, language, zone })}
+        others={othersOf(plan, { t, language, zone })}
         words={{
           ...w,
           kind: w[`mapPlan.kind.${plan.kind}`],
@@ -78,6 +118,8 @@ export default async function MapPlanPage({
               off: w["mapPlan.why.off"],
             },
             moveHere: w["mapPlan.moveHere"],
+            others: w["mapPlan.others"],
+            inView: t["insights.map.others"],
           },
         }}
       />

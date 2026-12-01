@@ -8,15 +8,16 @@ import { serverGain, type KillsResult } from "../kills";
 import { D173_FIGURES_ON } from "../kills-switch";
 import { eventKills } from "./kills";
 
-/** One event's D173 result from its Start to its End; null when there is no such range. Undefined while the
- * switch is off. `end` names a sample only while the End is running or has no usable row, and then no alliance,
+/** One event's D173 result from its Start to its End; null when there is no such range, or while the gains
+ * are paused (D173 point 8). Undefined while the switch is off. `end` names a sample only while the End is running or has no usable row, and then no alliance,
  * member or player of the event has a change for its gain to replace. */
 export async function compareGains(
   db: Db,
   eventId: number,
+  paused: boolean,
 ): Promise<KillsResult | null | undefined> {
   if (!D173_FIGURES_ON) return undefined;
-  return eventKills(db, eventId, "start", "end");
+  return paused ? null : eventKills(db, eventId, "start", "end");
 }
 
 /** A member's or player's known gain in that event, and whether the two readings list them in different

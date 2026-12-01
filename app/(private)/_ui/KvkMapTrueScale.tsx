@@ -89,13 +89,14 @@ function useTags(data: SceneData, state: SceneState, view: View | null, marks: M
   return { ctx, tags: ctx && tagsOf(ctx) };
 }
 
-/** "Other alliances in view: BRK 88, TIN 91": those on the plot with no room for even their tag. */
-function Others({ tags, words }: { tags: Tags | null; words: SceneWords }) {
+/** "Other alliances in view: BRK 88, TIN 91": those on the plot with no room for even their tag. The desk's
+ * maps and the planner's (issue 1093). */
+export function Others({ tags, text }: { tags: Tags | null; text: string }) {
   const list = tags?.unlabelled ?? [];
   if (list.length === 0) return null;
   return (
     <p data-others="" className="mt-1 text-body-sm tabular-nums">
-      {fill(words.a2.others, { list: list.map((c) => `${c.tag} ${c.count}`).join(", ") })}
+      {fill(text, { list: list.map((c) => `${c.tag} ${c.count}`).join(", ") })}
     </p>
   );
 }
@@ -166,7 +167,7 @@ export function TrueSceneView({
         {view && zoom.fit && <PastEdge data={data} view={view} />}
       </MapFrame>
       {view && <FitMost {...parts} view={view} />}
-      <Others tags={tags} words={words} />
+      <Others tags={tags} text={words.a2.others} />
       <p className="mt-1 text-body-sm text-ink/80 group-data-[map-expanded]/expand:hidden">
         {words.zoomHint}
       </p>

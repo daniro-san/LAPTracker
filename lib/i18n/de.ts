@@ -560,6 +560,9 @@ export const de = {
     joined: "Mitgebracht von {n} beigetretenen",
     left: "Weg mit {n} ausgetretenen",
     without: "Ohne sie",
+    killsTotal: "Änderung der Kills gesamt",
+    killsGained: "Gewonnen von Mitgliedern in beiden Messungen",
+    killsOther: "Mitglieder mit unbekanntem Gewinn",
   },
   kvk: {
     title: "KvK-Duell",

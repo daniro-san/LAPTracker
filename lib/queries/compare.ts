@@ -336,7 +336,13 @@ const rankOrder = (r: AllianceComparison) => r.b?.rank.n ?? r.a?.rank.n ?? Infin
 
 /** Two public events compared; `unionId` narrows to one alliance and adds its members. Null: an id is
  * not a public event, or the alliance is in neither. */
-export async function compareEvents(db: Db, aId: number, bId: number, unionId?: number) {
+export async function compareEvents(
+  db: Db,
+  aId: number,
+  bId: number,
+  unionId?: number,
+  paused = false,
+) {
   const [a, b] = await Promise.all([getEventDetail(db, aId), getEventDetail(db, bId)]);
   if (!a || !b) return null;
   const snapshotIds = [
@@ -347,8 +353,8 @@ export async function compareEvents(db: Db, aId: number, bId: number, unionId?: 
     eventRanks(db, aId),
     eventRanks(db, bId),
     rostersOf(db, snapshotIds, unionId),
-    compareGains(db, aId),
-    compareGains(db, bId),
+    compareGains(db, aId, paused),
+    compareGains(db, bId, paused),
   ]);
   const gains: Gains =
     gainsA === undefined || gainsB === undefined ? undefined : { a: gainsA, b: gainsB };
@@ -417,10 +423,11 @@ export async function getComparePage(
   db: Db,
   ids: { a: number | null; b: number | null; unionId: number | null },
   windowMin: number,
+  paused = false,
 ) {
   const base = await comparePicks(db, ids, windowMin);
   const { a, b } = base;
   if (a === null || b === null || a === b) return { ...base, found: true, comparison: null };
-  const comparison = await compareEvents(db, a, b, ids.unionId ?? undefined);
+  const comparison = await compareEvents(db, a, b, ids.unionId ?? undefined, paused);
   return { ...base, found: comparison !== null, comparison };
 }

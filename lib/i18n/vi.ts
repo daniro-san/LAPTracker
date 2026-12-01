@@ -553,6 +553,9 @@ export const vi = {
     joined: "Do {n} người vào mang đến",
     left: "Đi cùng {n} người rời",
     without: "Không tính họ",
+    killsTotal: "Thay đổi tổng tiêu diệt",
+    killsGained: "Thành viên có ở cả hai lần đọc đạt được",
+    killsOther: "Thành viên chưa rõ mức tăng",
   },
   kvk: {
     title: "Đối đầu KvK",

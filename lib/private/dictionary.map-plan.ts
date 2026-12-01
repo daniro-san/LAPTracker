@@ -20,6 +20,27 @@ export const mapPlanEn = {
   "mapPlan.new.create": "Create plan",
   "mapPlan.new.creating": "Creating…",
   "mapPlan.new.failed": "Couldn’t create the plan. Try again.",
+  "mapPlan.start": "Start",
+  "mapPlan.start.empty": "Start empty",
+  "mapPlan.start.places": "Start from last known places",
+  "mapPlan.start.placesHint":
+    "Each member gets a spot at their newest last known place from the tracker, kept for them. Places can be hours or days old. Anyone with no place, on another server, or on a place the game refuses is listed for you to place by hand.",
+  "mapPlan.start.line":
+    "Started from members’ last known places, seen {from} to {to}. Later reads never change this plan.",
+  "mapPlan.start.none":
+    "Started from members’ last known places: nobody had one in the last {days} days.",
+  "mapPlan.left": "Not placed: {names} ({why})",
+  "mapPlan.left.none": "no known place in the last {days} days",
+  "mapPlan.left.away": "on another server",
+  "mapPlan.left.spot": "on the same tiles as a newer place",
+  "mapPlan.left.castle": "on the castle",
+  "mapPlan.left.city": "on a city",
+  "mapPlan.left.off": "off the map",
+  "mapPlan.left.hint": "Place them by hand: add a spot, then choose who it’s kept for.",
+  "mapPlan.others": "Other alliances",
+  "mapPlan.others.asOf":
+    "Other alliances: the centre of their members’ last known places, newest tracker update {date}, {time} ST; some may be older. They never block a spot.",
+  "mapPlan.png.others": "Other alliances, centres as of {date}, {time} ST: {list}",
   "mapPlan.add": "Add spots",
   "mapPlan.addHint":
     "Tap the map to place a spot. To move one, tap it, then tap its new place: once to see it, again to move it there. Two fingers move and zoom the map; one finger scrolls the page.",
@@ -66,7 +87,7 @@ export const mapPlanEn = {
   "mapPlan.failed": "Couldn’t save. Try again.",
   "mapPlan.export": "Export PNG",
   "mapPlan.exportHint":
-    "A picture of the plan to post in the game: the spots, who each is kept for and the castle. Members’ current places are not in it.",
+    "A picture of the plan to post in the game: the spots, who each is kept for, the castle, and other alliances’ centres while they’re shown. A plan started from last known places shows where those members were then, next to their names.",
   "mapPlan.delete": "Delete plan",
   "mapPlan.delete.ask": "Delete this plan?",
   "mapPlan.delete.confirm": "Delete",
@@ -100,6 +121,28 @@ export const mapPlanPt: MapPlanWords = {
   "mapPlan.new.create": "Criar plano",
   "mapPlan.new.creating": "Criando…",
   "mapPlan.new.failed": "Não foi possível criar o plano. Tente de novo.",
+  "mapPlan.start": "Começar",
+  "mapPlan.start.empty": "Começar vazio",
+  "mapPlan.start.places": "Começar das últimas posições conhecidas",
+  "mapPlan.start.placesHint":
+    "Cada membro ganha um lugar na sua última posição conhecida no rastreador, reservado para ele. As posições podem ter horas ou dias. Quem não tiver posição, estiver em outro servidor ou em uma posição que o jogo recusa fica na lista para você posicionar à mão.",
+  "mapPlan.start.line":
+    "Começou a partir das últimas posições conhecidas dos membros, vistas de {from} a {to}. Leituras posteriores nunca mudam este plano.",
+  "mapPlan.start.none":
+    "Começou a partir das últimas posições conhecidas dos membros: ninguém tinha uma nos últimos {days} dias.",
+  "mapPlan.left": "Não posicionados: {names} ({why})",
+  "mapPlan.left.none": "nenhuma posição conhecida nos últimos {days} dias",
+  "mapPlan.left.away": "em outro servidor",
+  "mapPlan.left.spot": "nos mesmos quadrados de uma posição mais nova",
+  "mapPlan.left.castle": "no castelo",
+  "mapPlan.left.city": "em uma cidade",
+  "mapPlan.left.off": "fora do mapa",
+  "mapPlan.left.hint":
+    "Posicione-os à mão: adicione um lugar e depois escolha para quem ele fica reservado.",
+  "mapPlan.others": "Outras alianças",
+  "mapPlan.others.asOf":
+    "Outras alianças: o centro das últimas posições conhecidas dos seus membros, com a atualização mais recente do rastreador em {date}, {time} ST; algumas podem ser mais antigas. Elas nunca bloqueiam um lugar.",
+  "mapPlan.png.others": "Outras alianças, centros em {date}, {time} ST: {list}",
   "mapPlan.add": "Adicionar lugares",
   "mapPlan.addHint":
     "Toque no mapa para colocar um lugar. Para mover um, toque nele e depois no novo lugar: uma vez para ver, de novo para movê-lo ali. Dois dedos movem e aproximam o mapa; um dedo rola a página.",
@@ -146,7 +189,7 @@ export const mapPlanPt: MapPlanWords = {
   "mapPlan.failed": "Não foi possível salvar. Tente de novo.",
   "mapPlan.export": "Exportar PNG",
   "mapPlan.exportHint":
-    "Uma imagem do plano para postar no jogo: os lugares, para quem cada um está reservado e o castelo. As posições atuais dos membros não aparecem.",
+    "Uma imagem do plano para postar no jogo: os lugares, para quem cada um está reservado, o castelo e os centros das outras alianças enquanto estiverem visíveis. Um plano começado das últimas posições conhecidas mostra onde esses membros estavam, ao lado dos nomes.",
   "mapPlan.delete": "Excluir plano",
   "mapPlan.delete.ask": "Excluir este plano?",
   "mapPlan.delete.confirm": "Excluir",
@@ -177,6 +220,28 @@ export const mapPlanFr: MapPlanWords = {
   "mapPlan.new.create": "Créer le plan",
   "mapPlan.new.creating": "Création…",
   "mapPlan.new.failed": "Impossible de créer le plan. Réessayez.",
+  "mapPlan.start": "Démarrer",
+  "mapPlan.start.empty": "Démarrer vide",
+  "mapPlan.start.places": "Démarrer depuis les derniers lieux connus",
+  "mapPlan.start.placesHint":
+    "Chaque membre reçoit une place à son dernier lieu connu le plus récent du suivi, réservée pour lui. Ces lieux peuvent dater de quelques heures ou de quelques jours. Quiconque n’a pas de lieu, se trouve sur un autre serveur ou sur un lieu que le jeu refuse est listé pour que vous le placiez à la main.",
+  "mapPlan.start.line":
+    "Démarré depuis les derniers lieux connus des membres, vus entre {from} et {to}. Les relevés suivants ne modifient jamais ce plan.",
+  "mapPlan.start.none":
+    "Démarré depuis les derniers lieux connus des membres : personne n’en avait dans les {days} derniers jours.",
+  "mapPlan.left": "Non placés : {names} ({why})",
+  "mapPlan.left.none": "aucun lieu connu ces {days} derniers jours",
+  "mapPlan.left.away": "sur un autre serveur",
+  "mapPlan.left.spot": "sur les mêmes cases qu’une place plus récente",
+  "mapPlan.left.castle": "sur le château",
+  "mapPlan.left.city": "sur une ville",
+  "mapPlan.left.off": "hors de la carte",
+  "mapPlan.left.hint":
+    "Placez-les à la main : ajoutez une place, puis choisissez pour qui elle est réservée.",
+  "mapPlan.others": "Autres alliances",
+  "mapPlan.others.asOf":
+    "Autres alliances : le centre des derniers lieux connus de leurs membres, dernière mise à jour du suivi {date}, {time} ST ; certaines peuvent être plus anciennes. Elles ne bloquent jamais une place.",
+  "mapPlan.png.others": "Autres alliances, centres au {date}, {time} ST : {list}",
   "mapPlan.add": "Ajouter des places",
   "mapPlan.addHint":
     "Touchez la carte pour poser une place. Pour en déplacer une, touchez-la, puis touchez sa nouvelle place : une fois pour la voir, une seconde fois pour l’y mettre. Deux doigts déplacent et zooment la carte ; un doigt fait défiler la page.",
@@ -224,7 +289,7 @@ export const mapPlanFr: MapPlanWords = {
   "mapPlan.failed": "Impossible d’enregistrer. Réessayez.",
   "mapPlan.export": "Exporter en PNG",
   "mapPlan.exportHint":
-    "Une image du plan à publier dans le jeu : les places, pour qui chacune est réservée et le château. Les places actuelles des membres n’y sont pas.",
+    "Une image du plan à publier dans le jeu : les places, pour qui chacune est réservée, le château, et les centres des autres alliances tant qu’ils sont affichés. Un plan démarré depuis les derniers lieux connus montre où ces membres se trouvaient alors, à côté de leur nom.",
   "mapPlan.delete": "Supprimer le plan",
   "mapPlan.delete.ask": "Supprimer ce plan ?",
   "mapPlan.delete.confirm": "Supprimer",

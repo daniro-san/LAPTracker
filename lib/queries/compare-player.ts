@@ -120,7 +120,7 @@ function playerSide(detail: Detail, rows: PlayerRow[]): PlayerEventFigures | nul
 }
 
 /** One player in two public events. Null: an id is not a public event, or the uid is in neither. */
-export async function comparePlayer(db: Db, aId: number, bId: number, uid: number) {
+export async function comparePlayer(db: Db, aId: number, bId: number, uid: number, paused = false) {
   const [a, b] = await Promise.all([getEventDetail(db, aId), getEventDetail(db, bId)]);
   if (!a || !b) return null;
   const ids = [
@@ -130,8 +130,8 @@ export async function comparePlayer(db: Db, aId: number, bId: number, uid: numbe
   const [rows, hasPage, gainsA, gainsB] = await Promise.all([
     rowsOf(db, uid, ids),
     hasPlayerPage(db, uid),
-    compareGains(db, aId),
-    compareGains(db, bId),
+    compareGains(db, aId, paused),
+    compareGains(db, bId, paused),
   ]);
   // D173: the player's own gain in each event, while `D173_FIGURES_ON` is on.
   const onGains = (f: PlayerEventFigures | null, result: typeof gainsA) => {
@@ -164,10 +164,11 @@ export async function getComparePlayerPage(
   db: Db,
   ids: { a: number | null; b: number | null; uid: number },
   windowMin: number,
+  paused = false,
 ) {
   const base = await comparePicks(db, ids, windowMin);
   const { a, b } = base;
   if (a === null || b === null || a === b) return { ...base, found: true, comparison: null };
-  const comparison = await comparePlayer(db, a, b, ids.uid);
+  const comparison = await comparePlayer(db, a, b, ids.uid, paused);
   return { ...base, found: comparison !== null, comparison };
 }

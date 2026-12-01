@@ -1,7 +1,12 @@
-// The switch to D173's kills gained on the public pages (issue 929, PR D). Off: every page keeps today's figures,
-// and nothing reads lib/queries/kills.ts for a page. Turn it on only in the release that docs/handoff/
-// feat-929-kills-calculation.md § "D can be released only when all of this is true" allows: the production check
-// (V2, `KILLS_CHECK_WINDOW` in lib/kills-check.ts) has passed and the report (scripts/kills-proof.sql) proves every
-// End, and every page in docs/handoff/feat-931-live-event-pages.md § "PR D: what reads the new figures" is
-// switched. D173 names no switch of its own; its `kills-gained-paused` flag is the pause after release.
-export const D173_FIGURES_ON = false;
+// The switch to D173's kills gained on the public pages (issue 929). On since the release that met
+// docs/handoff/feat-929-kills-calculation.md § "D can be released only when all of this is true" (the D173
+// amendment of 2026-12-01 records the production check). Off, every page would keep the stored totals' change,
+// and nothing would read lib/queries/kills.ts for a page.
+export const D173_FIGURES_ON = true;
+
+/**
+ * D173 point 8's code setting: true pauses every kills gain whatever PostHog answers, for an outage. The
+ * `kills-gained-paused` flag (lib/flags.ts `killsGainsPaused`) pauses them with no deploy. Paused, every event
+ * gain and what is built on it shows as unknown; Total kills and might stay.
+ */
+export const KILLS_GAINS_PAUSED = false;

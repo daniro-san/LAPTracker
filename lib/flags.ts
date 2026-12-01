@@ -7,6 +7,7 @@ import { cache } from "react";
 
 import { POSTHOG_INGEST_HOST } from "./analytics/region";
 import { getEnv, type Env } from "./env";
+import { D173_FIGURES_ON, KILLS_GAINS_PAUSED } from "./kills-switch";
 
 /** Every flag, by its exact key in PostHog. */
 export const FLAGS = [
@@ -21,6 +22,7 @@ export const FLAGS = [
   "kvk-mud",
   "kvk-map-a2",
   "map-planner",
+  "kills-gained-paused",
 ] as const;
 export type Flag = (typeof FLAGS)[number];
 
@@ -91,3 +93,12 @@ const flagsOn = cache(() => flagsOf(getEnv()));
 
 /** Whether a feature is on for this request. */
 export const isOn = async (flag: Flag): Promise<boolean> => (await flagsOn()).has(flag);
+
+/** D173 point 8: every kills gain is paused by `kills-gained-paused`, or by the code setting during an outage. A
+ * missing flag, or PostHog not answering with no saved answer, leaves them shown. Only while D173's switch is on:
+ * off, there are no gains to pause. */
+export const pausedBy = (flags: ReadonlySet<Flag>): boolean =>
+  D173_FIGURES_ON && (KILLS_GAINS_PAUSED || flags.has("kills-gained-paused"));
+
+/** Whether this request's kills gains are paused (`pausedBy`). */
+export const killsGainsPaused = async (): Promise<boolean> => pausedBy(await flagsOn());

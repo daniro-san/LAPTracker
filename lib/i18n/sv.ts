@@ -498,6 +498,9 @@ export const sv = {
     joined: "Kom med {n} som gick med",
     left: "Försvann med {n} som lämnade",
     without: "Utan dem",
+    killsTotal: "Förändring i Kills totalt",
+    killsGained: "Vunnet av medlemmar i båda avläsningarna",
+    killsOther: "Medlemmar med okänd ökning",
   },
   kvk: {
     title: "KvK-matchup",

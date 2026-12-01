@@ -27,12 +27,24 @@ export interface MapPlanSpot {
   uid: number | null;
 }
 
+/** Why a member was not given a spot when the plan started from members' places (issue 1092): no known
+ * place, a place on another server, or one the game's placement rules refuse (`Blocked`). */
+export type PlanLeftWhy = "none" | "away" | "spot" | "castle" | "city" | "off";
+
+/** A plan started from members' places (issue 1092): the oldest and newest tracker time of the places copied
+ * (ISO; null when none was), and who was not placed, with why. Null for a plan started empty. */
+export interface MapPlanStart {
+  oldest: string | null;
+  newest: string | null;
+  left: { uid: number; why: PlanLeftWhy }[];
+}
+
 /** The plan types (owner, #1029): day-to-day placement and KvK placement. A new type is a value here, in the
  * check below and in `MAP_PLAN_KINDS` (lib/private/map-plan-rules.ts, which the editor reads). */
 export type MapPlanKind = "day" | "kvk";
 
 /**
- * A map plan (D176): `rev` for the 409 check, who made it and who saved it last and when, the create sheet's
+ * A map plan (D176): `start` when it began from members' places (issue 1092), `rev` for the 409 check, who made it and who saved it last and when, the create sheet's
  * request id (D100), and the one soft delete (D123) with the officer's Undo.
  */
 export const mapPlans = pgTable(
@@ -45,6 +57,7 @@ export const mapPlans = pgTable(
     kind: text("kind").$type<MapPlanKind>().notNull(),
     name: text("name").notNull(),
     items: jsonb("items").$type<MapPlanSpot[]>().notNull().default([]),
+    start: jsonb("start").$type<MapPlanStart>(),
     rev: integer("rev").notNull().default(1),
     createdBy: user("created_by"),
     createdAt: tstz("created_at").notNull().defaultNow(),

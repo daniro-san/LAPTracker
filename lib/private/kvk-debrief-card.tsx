@@ -44,7 +44,7 @@ export function foughtLine({ fought: f }: Pick<KvkDebrief, "fought">, { t }: Pic
   return f.side === "defence" ? t["debrief.fought.defence"] : null;
 }
 
-type Sums = { kills: number; might: number };
+type Sums = { kills: number | null; might: number };
 
 /** Two rows, kills gained and might change, each "us · them". */
 function opponentRows(o: { us: Sums; them: Sums }, { t, language }: Formats) {
@@ -54,8 +54,8 @@ function opponentRows(o: { us: Sums; them: Sums }, { t, language }: Formats) {
   ].map(([key, us, them]) => ({
     label: t[key],
     value: fill(t["debrief.opponent.sides"], {
-      us: signed(us, language),
-      them: signed(them, language),
+      us: us === null ? "—" : signed(us, language),
+      them: them === null ? "—" : signed(them, language),
     }),
   }));
 }

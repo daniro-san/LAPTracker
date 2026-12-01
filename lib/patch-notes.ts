@@ -255,6 +255,36 @@ export const ownerTodo: OwnerTodo[] = [
 
 export const patchNotes: PatchNote[] = [
   {
+    version: "v5.84.0",
+    date: "2026-12-01",
+    title: "Kills gained now count only members in both rosters",
+    changes: [
+      "Kills gained in an event now count only members who were in the alliance at both readings, on every page, picture and Discord message, and in the KvK matchup. A recruit's lifetime kills no longer look like kills gained in the event, and someone who left takes nothing away. Some past figures change. #929",
+      "A kills figure that can't be known, such as a missing value, a fall or a member listed twice, now shows as unknown, never as 0. Someone who changed alliance keeps a marked personal gain but counts in no alliance total. Places can be a range, such as 1–2, when an unknown gain could change them.",
+      "Total kills is still each alliance's stored total. The * beside a kills gain now explains how Total kills changed: what the members in both readings gained, what joiners brought, what leavers took, and members whose gain is unknown.",
+      "Events with two windows show kills for each window, never added across the time between them. When the alliances' data is from different times, places and totals are hidden and the page says why.",
+      "Before the switch, a check in production compared the new figures with an independent calculation on every public End: no difference. The kills-gained-paused flag can hide every kills gain at once if a figure ever looks wrong.",
+    ],
+    prs: [],
+    officer: [
+      {
+        title: {
+          en: "Kills gained count members in both rosters",
+          "pt-BR": "Kills ganhos contam quem estava nas duas listas",
+          fr: "Les Kills gagnés comptent les membres des deux listes",
+          ru: "Набранные kills считают только тех, кто был в обоих списках",
+        },
+        text: {
+          en: "Kills gained in an event, on the desk and on the public pages, now count only members who were in the alliance at the Start and at the End. A recruit's lifetime kills no longer count as kills gained, and an unknown figure shows as unknown, never 0. Some past figures change. Tap * beside a kills gain to see how Total kills changed: members, joiners, leavers.",
+          "pt-BR":
+            "Os kills ganhos num evento, no painel e nas páginas públicas, agora contam só quem estava na aliança no Início e no Fim. Os kills de toda a vida de um recruta não contam mais como ganhos, e um número desconhecido aparece como desconhecido, nunca 0. Alguns números antigos mudam. Toque no * ao lado de um ganho para ver como o total de kills mudou: membros, quem entrou, quem saiu.",
+          fr: "Les Kills gagnés pendant un événement, sur le bureau et sur les pages publiques, ne comptent plus que les membres présents dans l'alliance au Début et à la Fin. Les Kills de toute une carrière d'une recrue ne comptent plus comme gagnés, et un chiffre inconnu s'affiche comme inconnu, jamais 0. Certains anciens chiffres changent. Touchez le * à côté d'un gain pour voir comment le total de Kills a changé : membres, arrivées, départs.",
+          ru: "Набранные за событие kills, в штабе и на публичных страницах, теперь считают только участников, которые были в альянсе и на Старте, и на Финише. Kills новобранца за всю игру больше не считаются набранными, а неизвестное значение показано как неизвестное, а не 0. Некоторые прошлые цифры изменятся. Нажмите * рядом с приростом, чтобы увидеть, как изменился общий счёт kills: участники, пришедшие, ушедшие.",
+        },
+      },
+    ],
+  },
+  {
     version: "v5.83.0",
     date: "2026-12-01",
     title: "The desk's current map, member trails over days, and the KvK map in the debrief",

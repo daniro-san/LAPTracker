@@ -2,7 +2,7 @@
 // readers. Each member gains 1 + 2 + 4 = 7 kills in window 1, 1,000 between the windows and 10 + 20 + 40 = 70
 // in window 2, and loses 2 might per kill in the windows but gains 50,000 between them: a wrong sum says
 // which period it counted.
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { en } from "@/lib/copy";
 import type { Db } from "@/lib/db";
@@ -17,6 +17,11 @@ import { comparisonRows } from "./event-rows";
 import { toRow } from "./member-row";
 import { change, filterMembers, mightSteps, plainFilter, viewsOf } from "./member-views";
 import { killsOf, seedWindows, utc, type Options, type Rosters } from "./window-gap.test-helpers";
+
+// This file covers the rule kept behind D173's switch while it is off (lib/kills-switch.ts). Its fixtures carry
+// no event list or newer tracker times, so with the switch on their kills gains are unknown, as D173 intends;
+// the figures with it on are tested in app/_ui/event-gains*.test.ts and lib/queries/kvk.test.ts.
+vi.mock("@/lib/kills-switch", () => ({ D173_FIGURES_ON: false, KILLS_GAINS_PAUSED: false }));
 
 let db: Db;
 beforeAll(async () => {

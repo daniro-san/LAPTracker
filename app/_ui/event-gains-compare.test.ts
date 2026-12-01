@@ -28,6 +28,7 @@ vi.mock("@/lib/kills-switch", () => ({
   get D173_FIGURES_ON() {
     return holder.on;
   },
+  KILLS_GAINS_PAUSED: false,
 }));
 
 vi.setConfig({ testTimeout: 60_000 });

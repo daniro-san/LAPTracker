@@ -142,6 +142,15 @@ function reasonsOf(
   return reasons.flatMap(([applies, reason]) => (applies ? [reason] : []));
 }
 
+/** `times_apart` and `overlap` for one side's tracker times at two readings (D173 point 3), such as a KvK
+ * opponent's alliances, whose lists have no event of their own. */
+export const timesWhy = (from: readonly number[], to: readonly number[]): NotComparable[] =>
+  reasonsOf(1, {
+    missing: { from: [], to: [] },
+    fromAt: spanOf(from.map((at) => ({ at }))),
+    toAt: spanOf(to.map((at) => ({ at }))),
+  });
+
 /**
  * The alliances don't share at least 80% of the time from the earliest From to the latest To, so two of their
  * gains can be over very different times. In whole numbers, so the limit is exact.

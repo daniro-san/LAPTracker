@@ -13,6 +13,7 @@ import {
   serverGain,
   sidesOf,
   sum,
+  timesWhy,
   type Sides,
   UNRESOLVED,
 } from "./kills-rules";
@@ -32,7 +33,7 @@ import type {
 
 export * from "./kills-types";
 export { playerSteps, playerTimeline } from "./kills-timeline";
-export { serverGain };
+export { serverGain, timesWhy };
 
 // A fixed language, so the order never depends on the machine's own.
 const { compare: compareNames } = new Intl.Collator("en");

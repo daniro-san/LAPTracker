@@ -2,7 +2,10 @@
 
 // A map plan's editor (issue 1029, D176): its name, the map (MapPlanMap.tsx) with "Add spots" and Expand
 // (MapExpand.tsx, issue 1071: the map, its notice and the card over the whole window), the selected
-// spot's card and every spot as text (MapPlanSpots.tsx), then Save, Export PNG and Delete. Save names the
+// spot's card and every spot as text (MapPlanSpots.tsx), then Save, Export PNG and Delete. A plan started
+// from members' places (issue 1092) says when those places were seen, and lists who got no spot, with why,
+// until each is kept in a spot. "Other alliances" (issue 1093, on at first) shows their centres on the map
+// and in the PNG; they never block a spot. Save names the
 // version it started from (409: another officer saved first). Every control is 44 px or more and nothing is
 // hover-only. The editor is inside ph-no-capture: names and spots never reach analytics.
 import { useRouter } from "next/navigation";
@@ -21,6 +24,7 @@ import { fill, plural } from "@/lib/words";
 import { Labeled, TextInput } from "./CalendarFields";
 import { DeleteButton } from "./DeleteRecord";
 import type { Framed } from "./kvk-map-true-scale";
+import type { SceneData } from "./kvk-map-view";
 import { postPlan } from "./map-plan-client";
 import {
   planStep,
@@ -34,6 +38,11 @@ import { MapExpand } from "./MapExpand";
 import { MapPlanMap } from "./MapPlanMap";
 import { SpotCard, SpotList, type Member, type PlanWords } from "./MapPlanSpots";
 import { RefusalLine, SIGNED_OUT } from "./SignedOut";
+
+/** How the plan started from members' places, in words: the places' times, and who got no spot and why. */
+type Start = { line: string; left: { uid: number; name: string; why: string }[] } | null;
+/** The other alliances' centres, the line with their time, and the PNG's line with `{list}` to fill. */
+type Others = { clusters: SceneData["clusters"]; asOf: string; png: string } | null;
 
 type Plan = {
   id: number;
@@ -188,6 +197,27 @@ const MUD_CORNERS = [
   { x: MUD.hi, y: MUD.hi },
 ];
 
+/** "Started from members' last known places, seen … to …", then "Not placed: Ana, Bo (on another server)"
+ * for each reason, leaving out whoever is now kept in a spot. */
+function StartLines({ start, spots, words: w }: { start: Start; spots: Spot[]; words: PlanWords }) {
+  if (!start) return null;
+  const kept = new Set(spots.map((s) => s.uid));
+  const byWhy = new Map<string, string[]>();
+  for (const l of start.left)
+    if (!kept.has(l.uid)) byWhy.set(l.why, [...(byWhy.get(l.why) ?? []), l.name]);
+  return (
+    <div data-plan-start="" className="mt-3 text-body-sm">
+      <p>{start.line}</p>
+      {[...byWhy].map(([why, names]) => (
+        <p key={why} data-plan-left="" className="mt-1 font-semibold">
+          <bdi>{fill(w["mapPlan.left"], { names: names.join(", "), why })}</bdi>
+        </p>
+      ))}
+      {byWhy.size > 0 && <p className="mt-1">{w["mapPlan.left.hint"]}</p>}
+    </div>
+  );
+}
+
 /** The map, its notice and the selected spot's card: what Expand takes over the whole window (issue 1071). */
 function PlanMapArea(props: {
   state: PlanState;
@@ -196,6 +226,9 @@ function PlanMapArea(props: {
   numbers: number[];
   blocked: (Blocked | null)[];
   members: Member[];
+  others: Others;
+  showOthers: boolean;
+  onOthers: (on: boolean) => void;
   words: PlanWords;
 }) {
   const { state, step, numbers, blocked, words: w } = props;
@@ -212,6 +245,13 @@ function PlanMapArea(props: {
         adding={state.adding}
         ghost={state.ghost}
         words={w.map}
+        others={
+          props.others && {
+            clusters: props.showOthers ? props.others.clusters : null,
+            asOf: props.others.asOf,
+            onToggle: props.onOthers,
+          }
+        }
         onAdding={(on) => step({ type: "adding", on })}
         onTap={(at, hit) => step({ type: "tap", at, hit })}
       />
@@ -234,13 +274,55 @@ function PlanMapArea(props: {
   );
 }
 
+/** Export PNG, with the other alliances' centres while they are shown. */
+function ExportPng(props: {
+  plan: Plan;
+  state: PlanState;
+  refused: number;
+  others: Others;
+  lineOf: (s: Spot) => string;
+  words: PlanWords;
+}) {
+  const { plan, state, refused, others, words: w } = props;
+  const save = () => {
+    const title = `${state.name.trim()} · ${w.kind}`;
+    const list = others?.clusters.map((c) => c.label).join(", ") ?? "";
+    const shown = others && { clusters: others.clusters, line: fill(others.png, { list }) };
+    const png = {
+      title,
+      spots: state.spots,
+      castle: plan.castle,
+      lineOf: props.lineOf,
+      others: shown,
+    };
+    exportPng(png, `map-plan-${plan.id}`);
+  };
+  return (
+    <section className="mt-6">
+      <button
+        type="button"
+        className={buttonClass("secondary")}
+        disabled={state.spots.length === 0 || refused > 0}
+        onClick={save}
+      >
+        {w["mapPlan.export"]}
+      </button>
+      <RefusedLine refused={refused} words={w} locale={w.map.frame.locale} />
+      <p className="mt-1 text-body-sm">{w["mapPlan.exportHint"]}</p>
+    </section>
+  );
+}
+
 export function MapPlanEditor(props: {
   slug: string;
   plan: Plan;
   members: Member[];
+  start: Start;
+  others: Others;
   words: PlanWords;
 }) {
   const { slug, plan, words: w } = props;
+  const [showOthers, setShowOthers] = useState(true);
   const [state, step] = useReducer(planStep, plan, startOf);
   const save = useSave(slug, plan);
   // Fit frames the plan as it opened, with the mud: a spot added later never moves the map under the officer's
@@ -271,9 +353,12 @@ export function MapPlanEditor(props: {
       <p className="mt-2 text-body-sm">{`${w["mapPlan.kind"]}: ${w.kind}`}</p>
       <p className="mt-3 text-body-sm">{w["mapPlan.addHint"]}</p>
       <p className="mt-1 text-body-sm">{w["mapPlan.rules"]}</p>
+      <StartLines start={props.start} spots={state.spots} words={w} />
       <PlanMapArea
-        {...{ state, step, framed, numbers, blocked }}
+        {...{ state, step, framed, numbers, blocked, showOthers }}
         members={props.members}
+        others={props.others}
+        onOthers={setShowOthers}
         words={w}
       />
       <h2 className="mt-6 font-subhead">{`${w["mapPlan.spots.head"]} (${state.spots.length})`}</h2>
@@ -286,22 +371,11 @@ export function MapPlanEditor(props: {
         onSelect={(i) => step({ type: "select", i })}
       />
       <SaveRow state={state} refused={refused} words={w} locale={w.map.frame.locale} save={save} />
-      <section className="mt-6">
-        <button
-          type="button"
-          className={buttonClass("secondary")}
-          disabled={state.spots.length === 0 || refused > 0}
-          onClick={() => {
-            const title = `${state.name.trim()} · ${w.kind}`;
-            const png = { title, spots: state.spots, castle: plan.castle, lineOf };
-            exportPng(png, `map-plan-${plan.id}`);
-          }}
-        >
-          {w["mapPlan.export"]}
-        </button>
-        <RefusedLine refused={refused} words={w} locale={w.map.frame.locale} />
-        <p className="mt-1 text-body-sm">{w["mapPlan.exportHint"]}</p>
-      </section>
+      <ExportPng
+        {...{ plan, state, refused, lineOf }}
+        others={showOthers ? props.others : null}
+        words={w}
+      />
       <PlanDelete slug={slug} id={plan.id} name={save.saved.name} words={w} />
     </div>
   );

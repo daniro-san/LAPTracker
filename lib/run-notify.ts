@@ -8,7 +8,7 @@ import { windowedStartRows } from "./compute";
 import { copy } from "./copy";
 import type { Db } from "./db";
 import { eventImage } from "./event-image";
-import { flagsOf } from "./flags";
+import { flagsOf, pausedBy } from "./flags";
 import type { KillsResult } from "./kills";
 import { D173_FIGURES_ON } from "./kills-switch";
 import {
@@ -111,8 +111,9 @@ async function endKvk(
   phase: Phase,
   ctx: Pick<AppContext, "env" | "fetch">,
 ) {
-  if (phase !== "after" || !(await flagsOf(ctx.env, ctx.fetch)).has("kvk-matchup")) return null;
-  const m = await eventMatchup(db, eventId).catch((error: unknown) => {
+  const flags = await flagsOf(ctx.env, ctx.fetch);
+  if (phase !== "after" || !flags.has("kvk-matchup")) return null;
+  const m = await eventMatchup(db, eventId, pausedBy(flags)).catch((error: unknown) => {
     reportError(ctx, { route: "lib/run-notify.ts", kind: "notify.kvk_failed", error });
     return null;
   });
@@ -123,7 +124,7 @@ async function endKvk(
 
 /** D173's kills gained from Start to the End (`D173_FIGURES_ON`), read once for the picture and the text;
  * undefined while the switch is off and for the Start. Null, so no kills lines, when `end` does not name the End
- * (several windows: D173 point 6) or the read fails. */
+ * (several windows: D173 point 6), the read fails, or the gains are paused (D173 point 8). */
 async function endGains(
   db: Db,
   eventId: number,
@@ -131,6 +132,7 @@ async function endGains(
   ctx: Pick<AppContext, "env" | "fetch">,
 ) {
   if (!D173_FIGURES_ON || phase !== "after") return undefined;
+  if (pausedBy(await flagsOf(ctx.env, ctx.fetch))) return null;
   const result = await eventKills(db, eventId, "start", "end").catch((error: unknown) => {
     console.error("notify.kills_failed", { event_id: eventId });
     reportError(ctx, { route: "lib/run-notify.ts", kind: "notify.kills_failed", error });

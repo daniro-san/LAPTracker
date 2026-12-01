@@ -2,12 +2,14 @@
 // and of an invented server 326. The war is Saturday 12:00 ST (14:00 UTC).
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
+import { listProof } from "../../scripts/kills-list-proof";
 import { seedOpponentRead } from "../collector-opponent.test-helpers";
 import type { Db } from "../db";
 import { openTestDb, truncateAll } from "../db.test-helpers";
 import { opponentFor, saveOpponent, type OpponentRead } from "../repo/kvk";
 import { allianceSnapshots, events, memberSnapshots, snapshots } from "../schema";
 import { findBlockedKeys } from "./blocked-keys";
+import { eventKills } from "./kills";
 import { eventMatchup } from "./kvk";
 
 const WAR = new Date("2026-11-28T14:00:00Z"); // Sat 12:00 ST
@@ -59,7 +61,7 @@ async function seedEvent(
     .values({
       name: "Saturday Event 2026-11-28",
       eventAtUtc: WAR,
-      allianceIds: [],
+      allianceIds: [1, 2, 3],
       beforeAt: START,
       afterAt: END,
       ...extra,
@@ -247,6 +249,109 @@ describe("eventMatchup (D152)", () => {
       members: 2,
     });
     expect(m?.matchup.them.alliances.find((a) => a.tag === "B")?.change).toBeNull();
+  });
+
+  it("D173: takes our gains from the ledger's result, leaves a fall unknown, hides their total when their times are apart, and shows no kills while paused", async () => {
+    const eventId = await seedEvent({
+      before: OUR_START,
+      after: [
+        {
+          unionId: 1,
+          members: [
+            [60 * M, 6 * M],
+            [45 * M, 3 * M],
+          ],
+        },
+        {
+          unionId: 2,
+          members: [
+            [39 * M, 2 * M],
+            [30 * M, 1 * M],
+          ],
+        },
+      ],
+    });
+    const o = await opponentWith(eventId);
+    await seedOpponentRead(db, theirs(o.id, o.snapshotId, "before", "A", THEIR_A));
+    await seedOpponentRead(db, theirs(o.id, o.snapshotId, "before", "B", THEIR_B));
+    // A: one member +1M, one fell (unknown). B: +2M, its End's data 8 minutes after A's.
+    await seedOpponentRead(
+      db,
+      theirs(o.id, o.snapshotId, "after", "A", [
+        [65 * M, 10 * M],
+        [61 * M, 7 * M],
+      ]),
+    );
+    const late = new Date(END.getTime() + 8 * 60_000);
+    await seedOpponentRead(
+      db,
+      theirs(
+        o.id,
+        o.snapshotId,
+        "after",
+        "B",
+        [
+          [20 * M, 5 * M],
+          [20 * M, 1 * M],
+        ],
+        { sourceUpdatedAt: late },
+      ),
+    );
+
+    const m = await eventMatchup(db, eventId);
+    const ledger = await eventKills(db, eventId, "start", "end");
+    const gain = (id: number) => ledger?.alliances.find((a) => a.unionId === id)?.gain;
+
+    expect(m?.matchup.us.alliances.map((a) => a.change?.kills)).toEqual([gain(1), gain(2)]);
+    expect(m?.matchup.us.change?.kills).toBe(3 * M);
+    expect(m?.matchup.them.alliances.map((a) => [a.tag, a.change?.kills])).toEqual([
+      ["A", 1 * M],
+      ["B", 2 * M],
+    ]);
+    expect(m?.matchup.them.change?.kills).toBeNull();
+
+    const paused = await eventMatchup(db, eventId, true);
+    const kills = (side: "us" | "them") =>
+      paused?.matchup[side].alliances.map((a) => a.change?.kills);
+    expect([kills("us"), kills("them"), paused?.matchup.us.change?.kills]).toEqual([
+      [null, null],
+      [null, null],
+      null,
+    ]);
+  });
+
+  it("listGain's read-only proof agrees with its independent SQL on stored opponent lists (D173)", async () => {
+    const eventId = await seedEvent({ before: OUR_START });
+    const o = await opponentWith(eventId);
+    expect((await listProof(db)).proven).toBe(false);
+    await seedOpponentRead(db, theirs(o.id, o.snapshotId, "before", "A", THEIR_A));
+    await seedOpponentRead(db, theirs(o.id, o.snapshotId, "before", "B", THEIR_B));
+    // A: a rise and a fall. B: a null, and a uid listed twice at the End.
+    await seedOpponentRead(
+      db,
+      theirs(o.id, o.snapshotId, "after", "A", [
+        [65 * M, 10 * M],
+        [61 * M, 7 * M],
+      ]),
+    );
+    const b = theirs(o.id, o.snapshotId, "after", "B", [
+      [20 * M, 4 * M],
+      [20 * M, 2 * M],
+    ]);
+    const uids = b.memberUids ?? [];
+    await seedOpponentRead(db, {
+      ...b,
+      memberUids: [...uids, uids[0] ?? 0],
+      memberPower: [20 * M, 20 * M, 20 * M],
+      memberKills: [4 * M, null, 5 * M],
+    });
+
+    expect(await listProof(db)).toEqual({
+      pairs: { kvk: 2, raid: 0 },
+      compared: 2,
+      mismatches: 0,
+      proven: true,
+    });
   });
 
   it("returns alliance-level figures only: no member name, uid or blocked roster key", async () => {

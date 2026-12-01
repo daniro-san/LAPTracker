@@ -17,3 +17,5 @@ Why: issue 830 (roadmap v3, adopted by the persona panel and the adversarial rev
   - The alliance in an event: its og:description no longer computes the summary band's figures a second time (`totalsMetrics`). The text and the picture are both `eventAllianceCard` (`app/_ui/event-page.ts`): the ledger row on the event page's shared read, with the page's rank. The ledger row and the summary band are the same figures (D160; `app/_ui/window-rules.test.ts`). The text takes the page's language.
   - Point 3's routes gain `/img/card/alliance/[unionId]/history`. Point 3's "from the public shared cache only" has one exception: the alliance page's picture reads today's lookup time, as above.
   - Tests: `app/img/card/routes.test.ts`, with the daily read before the Start, between the Start and End, and after the End.
+
+**Amendment 2026-12-01 (orchestrator, issue #929):** D173 is on from the release that set `D173_FIGURES_ON` (lib/kills-switch.ts). Wherever this decision counts kills gained in an event (a kills change, a fall counted as none, an unknown counted as 0, a total across windows), D173 now decides; see its amendment of 2026-12-01.

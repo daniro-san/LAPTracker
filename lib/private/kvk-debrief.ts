@@ -164,9 +164,9 @@ function raidResultOf(view: RaidOpponentView | null): KvkDebrief["raid"] {
 }
 
 /** Fighting in the mud for the KvK's Start and End members (issue 1005). */
-function mudOf(db: Db, access: WorkspaceAccess, eventId: number, recap: Recap) {
+function mudOf(db: Db, access: WorkspaceAccess, eventId: number, recap: Recap, paused: boolean) {
   const uids = new Set([...(recap?.before ?? []), ...(recap?.after ?? [])].map((m) => m.uid));
-  return kvkMudView(db, access.unionId, eventId, [...uids]);
+  return kvkMudView(db, access.unionId, eventId, [...uids], paused);
 }
 
 /** That KvK's Raid prep: the week's Raid Shield roll call whose raid is that Saturday, and its marks. */
@@ -224,13 +224,14 @@ export async function kvkMightLost(
 /**
  * The debrief of the own alliance's newest KvK as of `now`; null with no KvK End read in the last 4 weeks, or
  * when that event is an Origin of the Curse. `matchup`: the `kvk-matchup` flag (D91), so the opponent shows only
- * where the event page shows it; `cfg`: the schedule, for the raid opponent's read times.
+ * where the event page shows it; `cfg`: the schedule, for the raid opponent's read times. `paused`: D173's
+ * kills gains are paused (point 8).
  */
 export async function kvkDebriefView(
   db: Db,
   access: WorkspaceAccess,
   now: Date,
-  { cfg, matchup }: { cfg: ScheduleConfig; matchup: boolean },
+  { cfg, matchup, paused = false }: { cfg: ScheduleConfig; matchup: boolean; paused?: boolean },
 ): Promise<KvkDebrief | null> {
   const zone = cfg.SERVER_TZ;
   const kvk = await newestKvk(db, access, now, zone);
@@ -244,10 +245,11 @@ export async function kvkDebriefView(
     foughtEvents(db, at, 1),
   ]);
   const event = events.find((e) => e.at.getTime() === at.getTime());
-  const opponent = opponentOf(matchup && event ? await eventMatchup(db, event.id) : null);
-  const raid = opponent ? null : raidResultOf(await raidOpponentView(db, access, day, cfg, now));
+  const opponent = opponentOf(matchup && event ? await eventMatchup(db, event.id, paused) : null);
+  const raidView = opponent ? null : await raidOpponentView(db, access, day, cfg, now, paused);
+  const raid = raidResultOf(raidView);
   const names = namesOf(reads, recap);
-  const mud = event ? await mudOf(db, access, event.id, recap) : null;
+  const mud = event ? await mudOf(db, access, event.id, recap, paused) : null;
   const thanks = thanksOf(recap);
   const when =
     event &&

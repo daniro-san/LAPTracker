@@ -6,7 +6,7 @@
 import { MUD } from "@/config/kvk-map";
 import { isKvkEvent } from "@/lib/calendar-time";
 import { getEnv } from "@/lib/env";
-import { isOn } from "@/lib/flags";
+import { isOn, killsGainsPaused } from "@/lib/flags";
 import { publicKvkMud, type MudAlliance } from "@/lib/queries/kvk-mud";
 import { fill } from "@/lib/words";
 
@@ -21,8 +21,9 @@ export async function KvkMud(props: {
   const { detail, order } = props;
   if (!isKvkEvent({ name: detail.name, at: detail.eventAtUtc }, getEnv().SERVER_TZ)) return null;
   if (!(await isOn("kvk-mud"))) return null;
+  const paused = await killsGainsPaused();
   const [data, clock, copy] = await Promise.all([
-    sharedRead("kvk-mud", [detail.id], (db) => publicKvkMud(db, detail.id)),
+    sharedRead("kvk-mud", [detail.id, paused], (db) => publicKvkMud(db, detail.id, paused)),
     requestClock(),
     requestCopy(),
   ]);

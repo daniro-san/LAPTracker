@@ -7,11 +7,9 @@
 // KvkMapEngraved.tsx's; where things go is kvk-map-true-scale.ts's and kvk-map-view.ts's.
 
 import { ENGRAVED } from "./kvk-map-art-size";
-import { measured, TAG_PAD, textScale } from "./kvk-map-measure";
-import { labelRoom } from "./kvk-map-sheet";
+import { onPlot, withOthers, type Tags } from "./kvk-map-others";
 import {
   castleAway,
-  castleSide,
   groundSide,
   HIT_PX,
   offPlot,
@@ -24,13 +22,9 @@ import {
   type TurretName,
 } from "./kvk-map-true-scale";
 import {
-  labelsOf,
   linesOf,
   placeOf,
-  roomIn,
-  type LabelBox,
   type Marker,
-  type Point,
   type SceneData,
   type SceneDot,
   type SceneState,
@@ -55,7 +49,7 @@ import type { View } from "./useMapView";
 const SVG = "pointer-events-none absolute inset-0 size-full";
 
 /** A box in pixels as the share of the plot the labels' CSS places it by. */
-const shareOf = (b: { x: number; y: number; w: number; h: number }, { w, h }: Size) => ({
+export const shareOf = (b: { x: number; y: number; w: number; h: number }, { w, h }: Size) => ({
   x: (b.x / w) * 100,
   w: (b.w / w) * 100,
   y: (b.y / h) * 100,
@@ -63,7 +57,7 @@ const shareOf = (b: { x: number; y: number; w: number; h: number }, { w, h }: Si
 });
 
 /** A drawing in the square plot's units at a point in pixels, at the phone's size. */
-const scaled = (p: { cx: number; cy: number }) => `translate(${p.cx} ${p.cy}) scale(${PX})`;
+export const scaled = (p: { cx: number; cy: number }) => `translate(${p.cx} ${p.cy}) scale(${PX})`;
 
 /** The castle's dial at the plot's edge, a 44 px tap that goes to it, and "Castle" beside it. */
 function CastleMark({ away, size, word }: { away: CastleAway; size: Size; word: string }) {
@@ -179,6 +173,8 @@ const plateFits = (m: Marker, size: Size, chosen: Marker | undefined) => {
   return whole && clear;
 };
 
+export type { Tags };
+
 export type Ctx = {
   data: SceneData;
   state: SceneState;
@@ -191,69 +187,21 @@ const firstOf = (data: SceneData, m: Marker) => data.dots[m.members[0] as number
 const shieldSeen = ({ data, state }: Ctx, d: SceneDot) =>
   state.layers.shields && data.shields && d.shield === "on";
 
-/** Each mark's lines and where its tag goes; the other alliances' labels after them. */
-export interface Tags {
-  lines: string[][];
-  boxes: (LabelBox | null)[];
-  /** Other alliances on the plot with no room for even their tag: named in a line under the map. */
-  unlabelled: SceneData["clusters"];
-}
-
-/** Each mark's lines and where its tag goes, the members' first, then the other alliances'. */
+/** Each mark's lines and where its tag goes, the members' first, then the other alliances' (withOthers). */
 export function tagsOf(ctx: Ctx): Tags {
   const { data, state, view, marks, isChosen } = ctx;
-  const { cam, size } = view;
-  const to = projectIn(cam, size);
-  const clusters = data.clusters.map((c) => ({ ...to(c.x, c.y), label: c.label, tag: c.tag }));
   const kindOf = (m: Marker) =>
     m.members.length > 1 ? "group" : shieldSeen(ctx, firstOf(data, m)) ? "shield" : "house";
   const sizes = { extent: ENGRAVED.extent, selected: ENGRAVED.selected };
-  // Other alliances' labels are placed before the members' (after the chosen member's), and never dropped
-  // (panel, round 2): an alliance's mark always says which it is.
-  const lines = [
-    ...clusters.map((c) => [c.label]),
-    ...marks.map((m) =>
+  const own = {
+    lines: marks.map((m) =>
       m.members.length > 1 ? [] : linesOf(firstOf(data, m), data, state.layers),
     ),
-  ];
-  const places = [
-    ...clusters.map((c) => placeOf(c, "cluster", false, PX, sizes)),
-    ...marks.map((m) => placeOf(m, kindOf(m), isChosen(m), PX, sizes)),
-  ];
-  const { box, avoid } = labelRoom(cam, size);
-  const wide = roomIn(box, PX, castleSide(cam) * ENGRAVED.castleSpan + 2 * PX, avoid, true);
-  const text = textScale();
-  const room = {
-    ...wide,
-    line: wide.line * text,
-    // A name's tag holds about 8.6 of its 12 px letters' height before "…", as the prototype's.
-    nameMax: (12 * 8.6 + TAG_PAD) * text,
-    measure: (line: string) => measured(line, text) ?? (line.length * wide.letter + TAG_PAD) * text,
+    places: marks.map((m) => placeOf(m, kindOf(m), isChosen(m), PX, sizes)),
+    first: marks.findIndex(isChosen),
   };
-  const chosen = marks.findIndex(isChosen);
-  const castle = to(data.castle.x, data.castle.y);
-  const first = chosen < 0 ? -1 : clusters.length + chosen;
-  const n = clusters.length;
-  // An alliance's label never covers a member's mark (labelsOf keeps every label off the other marks); one
-  // with no room for "TAG · n" tries its tag alone, and one with no room for that is named under the map.
-  let all = labelsOf(lines, places, castle, first, room);
-  if (all.slice(0, n).some((b) => b === null)) {
-    clusters.forEach((c, i) => void (all[i] === null && (lines[i] = [c.tag])));
-    all = labelsOf(lines, places, castle, first, room);
-  }
-  const unlabelled = data.clusters.filter(
-    (_, i) => all[i] === null && onPlot(clusters[i] as Point, size),
-  );
-  return {
-    lines: [...lines.slice(n), ...lines.slice(0, n)],
-    boxes: [...all.slice(n), ...all.slice(0, n)],
-    unlabelled,
-  };
+  return withOthers(data.clusters, own, view, data.castle);
 }
-
-/** Whether a mark's point is on the plot. */
-export const onPlot = (m: { cx: number; cy: number }, size: Size) =>
-  m.cx >= 0 && m.cx <= size.w && m.cy >= 0 && m.cy <= size.h;
 
 /** Each member's ground up close, under the trail and the marks. */
 function Grounds({ view, marks }: Pick<Ctx, "view" | "marks">) {

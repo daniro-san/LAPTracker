@@ -16,6 +16,8 @@ import { requestClock, requestCopy, requestLocale } from "./locale";
 type Words = Dictionary["kvk"];
 
 const signed = (n: number, locale: string) => `${signOf(n)}${compact(Math.abs(n), locale)}`;
+/** A kills gain; "—" when unknown (D173: never shown as 0). */
+const gained = (n: number | null, locale: string) => (n === null ? "—" : `+${compact(n, locale)}`);
 
 function Figure({ label, value }: { label: string; value: string }) {
   return (
@@ -129,7 +131,7 @@ function ChangeCard(props: { server: number; side: Side; n: number; locale: stri
       {change.counted > 0 && (
         <dl className="mt-1 text-body-sm">
           <Figure label={k.mightChange} value={signed(change.might, locale)} />
-          <Figure label={k.killsGained} value={`+${compact(change.kills, locale)}`} />
+          <Figure label={k.killsGained} value={gained(change.kills, locale)} />
         </dl>
       )}
     </div>
@@ -163,7 +165,7 @@ function AllianceList(props: {
                 {a.change
                   ? fill(k.changeLine, {
                       might: signed(a.change.might, locale),
-                      kills: `+${compact(a.change.kills, locale)}`,
+                      kills: gained(a.change.kills, locale),
                     })
                   : k.noChange}
               </span>
@@ -238,7 +240,7 @@ function ChangeTable(props: { sides: Sides; n: number; locale: string; k: Words 
       }
       rows={[
         { label: k.mightChange, values: both((c) => signed(c.might, locale)) },
-        { label: k.killsGained, values: both((c) => `+${compact(c.kills, locale)}`) },
+        { label: k.killsGained, values: both((c) => gained(c.kills, locale)) },
       ]}
     />
   );

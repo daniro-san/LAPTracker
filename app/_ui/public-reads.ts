@@ -4,6 +4,7 @@
 // rows go in; what depends on `now` (the home event, the banner's "down") is computed per request.
 import { getAppContext } from "@/lib/app-context";
 import type { Db } from "@/lib/db";
+import { killsGainsPaused } from "@/lib/flags";
 import { withOwnDb } from "@/lib/page";
 import {
   alliancePage,
@@ -106,9 +107,10 @@ export const sharedEventAllianceLabels = (eventId: number) =>
 /** A player page's reads: the history, the progress and the newest daily read's alliance, rank and quest
  * points (issue 824); null (never kept) for an unknown uid. Its link preview card reads the same entry (issue
  * 830). */
-export const sharedPlayer = (uid: number) =>
-  sharedRead("player", [uid], async (db) => {
-    const history = await playerHistory(db, uid);
+export const sharedPlayer = async (uid: number) => {
+  const paused = await killsGainsPaused();
+  return sharedRead("player", [uid, paused], async (db) => {
+    const history = await playerHistory(db, uid, paused);
     if (!history) return null;
     const [progress, read] = await Promise.all([
       playerProgress(db, uid),
@@ -116,6 +118,7 @@ export const sharedPlayer = (uid: number) =>
     ]);
     return { history, progress, read };
   });
+};
 
 /** A player's readings through one event ("Through the event"): only that player's might and kills; null
  * when the player was not read in it. Asked only for a known player and a listed event, so the null is kept

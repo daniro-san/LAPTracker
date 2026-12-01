@@ -8,7 +8,7 @@ import { getAppContext } from "@/lib/app-context";
 import { copy, type Dictionary } from "@/lib/copy";
 import { discordClock } from "@/lib/discord-format";
 import { DONE_MAX_AGE_S, LIVE_MAX_AGE_S } from "@/lib/event-cache";
-import { isOn } from "@/lib/flags";
+import { isOn, killsGainsPaused } from "@/lib/flags";
 import { progressWithGains } from "@/lib/kills-shown";
 import { withOwnDb, withPageDb } from "@/lib/page";
 import { isDone } from "@/lib/queries";
@@ -20,6 +20,7 @@ import {
   type PulseOptions,
   type RowsOf,
 } from "@/lib/queries/fight-clock";
+import { slotKey } from "@/lib/queries/kills-range";
 import {
   eventProgressOf,
   progressPlan,
@@ -29,7 +30,7 @@ import {
 } from "@/lib/queries/live";
 import { withGaps } from "@/lib/queries/window-gaps";
 
-import { loadEventGains, loadPulseGains } from "./event-gains";
+import { loadEventGains, loadPulseGains, loadRangeGains } from "./event-gains";
 import { comparisonRows } from "./event-rows";
 import { allianceCard } from "./link-card-facts";
 import { requestClock, requestCopy } from "./locale";
@@ -39,7 +40,7 @@ import { sharedEvents, sharedRead } from "./public-reads";
 // in the background after the request's connection is closed, and a viewer of another request can be the
 // one waiting for it.
 // War turnout and kill share vs might share are read only while their flags are on (D91); the flags are
-// read per request, while the event list is, and are part of the shared entry's key.
+// read per request, while the event list is, and are part of the shared entry's key, as is D173's pause.
 // The event's reads (detail, names, ranks, roster changes, movers, turnout, kill share) are one entry of the
 // public cache (D143, issue 538), shared until the next write: every run that claimed a row invalidates it.
 export const loadEventPage = cache(async (id: number | null) => {
@@ -47,7 +48,8 @@ export const loadEventPage = cache(async (id: number | null) => {
     isOn("war-turnout"),
     isOn("kill-vs-might"),
     isOn("kvk-matchup"),
-  ]).then(([turnout, carried, matchup]) => ({ turnout, carried, matchup }));
+    killsGainsPaused(),
+  ]).then(([turnout, carried, matchup, paused]) => ({ turnout, carried, matchup, paused }));
   return withPageDb((db) =>
     getEventPage(
       db,
@@ -118,8 +120,13 @@ export async function loadProgress(
   ]);
   const { SAMPLE_EVERY_MIN: everyMin, SNAPSHOT_WINDOW_MIN: windowMin } = getAppContext().env;
   const progress = eventProgressOf(rows, { now, everyMin, windowMin, ...plan });
-  const gains = progress && (await loadEventGains(detail.id));
-  if (!progress || gains === undefined) return progress;
+  if (!progress) return progress;
+  // After the End these figures are the last sample's (the ledger has the End), so their gains end there too.
+  const last = progress.ended ? progress.latestAt : null;
+  const gains = last
+    ? await loadRangeGains(detail.id, "start", slotKey(last))
+    : await loadEventGains(detail.id);
+  if (gains === undefined) return progress;
   // D173: the live strip, the standings, the pulse and the alliance page's figures so far take the same gains.
   const totals = await loadPulseGains(detail.id, pulsePairs(progress.pulse, progress.startAt));
   return progressWithGains(progress, gains, totals ?? []);

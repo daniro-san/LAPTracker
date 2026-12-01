@@ -19,6 +19,7 @@ vi.mock("../kills-switch", () => ({
   get D173_FIGURES_ON() {
     return switched.on;
   },
+  KILLS_GAINS_PAUSED: false,
 }));
 
 let db: Db;

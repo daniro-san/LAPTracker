@@ -190,13 +190,14 @@ export interface RaidSide {
 /**
  * One side of the raid from its stored reads: only a read of `unionId` with an answer that is fresh counts
  * (a read claimed and never answered, refused, or stale counts as missing). Start→End is D152's rule over
- * the members in both reads (`memberChange`): one who left or joined is not counted, a fall in kills
- * counts as none.
+ * the members in both reads (`memberChange`): one who left or joined is not counted, and kills follow D173's
+ * `listGain` (none while `paused`).
  */
 export function raidSide(
   reads: readonly RaidReadFacts[],
   side: RaidSideName,
   unionId: number,
+  paused = false,
 ): RaidSide {
   const usable = (phase: RaidPhase) =>
     reads.find(
@@ -220,6 +221,6 @@ export function raidSide(
   return {
     start: point(s),
     end: point(e),
-    change: s && e ? memberChange(members(s), members(e)) : null,
+    change: s && e ? memberChange(members(s), members(e), paused) : null,
   };
 }
