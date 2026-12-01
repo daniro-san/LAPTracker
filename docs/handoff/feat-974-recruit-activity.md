@@ -132,6 +132,20 @@ now use `Closes #974`: the panel round that Deviations and Next mention has been
 Verified: `pnpm vitest related --run` on the changed code: 204 files, 1,731 tests passed, exit 0. `pnpm check`
 (heavy.sh): exit 0, 3,710 tests passed, i18n up to date (17 public and 3 desk languages).
 
+## Note, 2026-12-01: rebased onto origin/dev after #1109
+
+#1109 exported `gainTimes` from lib/kills.ts for lib/queries/week-kills.ts. This branch had turned the same
+function into `listedTimes` plus a known-gain check. The resolution keeps both:
+- `listedTimes` stays exported, for recruit;
+- `gainTimes` is exported again and built on `listedTimes`, with the same answers week-kills expects.
+
+No copy conflict, and `i18n:todo` was empty, so nothing needed stamping.
+
+Checks after the rebase:
+- `pnpm vitest related --run lib/kills.ts`: exit 0, 2,156 passed.
+- `pnpm check` (heavy.sh): exit 0, 3,717 passed.
+- `e2e/isolation.spec.ts` on the phone project (heavy.sh, own cluster): exit 0, 37 passed.
+
 What was missing from the task prompt? Whether the issue's persona design round was still required before the
 build, and that no recruit e2e spec exists to run.
 
