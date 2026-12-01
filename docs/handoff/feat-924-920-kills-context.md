@@ -24,8 +24,11 @@ Issues #924 and #920, the public parts. The desk debrief parts shipped in #1019.
 - **Turnout (#924):** under the same gain, "47 of 99 members gained kills": gainers of the members counted
   (`KillsAlliance.gainers`, `counted`). The words reuse `copy.merge.turnout`.
 - **Pages:**
-  - the event ledger (each alliance row's Kills cell);
-  - the event's alliance page (a full-width line under the summary band);
+  - the event ledger: below 640 px, stacked under the Kills gain in the card; from 640 px, one sub-line under the
+    row, from the Might column to the Members column ("+572K from 12:00, when the KvK opened · 11 of 11 members
+    gained kills · Tracker data: 12:00 to 14:00"), which breaks only between its parts;
+  - the event's alliance page: a full-width line under the summary band, stacked below 640 px and one line from
+    640 px;
   - Event vs event (each event's KvK line under the alliance card, KvK split only).
 - **Copy:** lib/copy-kills-context.ts (`killsContext`), translated into the 17 public languages and stamped. Three
   glossary rows were added by the translators (de, uk, zh-CN).
@@ -71,14 +74,14 @@ Issues #924 and #920, the public parts. The desk debrief parts shipped in #1019.
 
   The pause test first passed with the break (its case also had no reading after 12:00), so it was fixed to
   isolate the pause.
+- Layout follow-up (coordinator, 2026-12-01): the wide sub-line above. Then `pnpm vitest related` (50 files,
+  384 tests passed) and `e2e/public.spec.ts` (heavy.sh, 24 passed at 360 and 1280 px, exit 0) again.
 - Screenshots at 360 and 1280 px of the seeded e2e data: ledger, Kills by time, the alliance page's Movers Kills
   rows ("Might −13.0M" on a hit member), the alliance summary, and Event vs event (one KvK with the 12:00
   sample, one without).
 
 ## Open issues
 
-- On the ledger from 640 px, the Kills column is narrow, so the lines wrap to 4–5 short lines. A designer may
-  prefer them across the row.
 - The e2e seed gives every member the same kills gain, so the event page's Members Kills list is empty (D173's tie
   rule, `topOf`). The Movers might line is shown on the alliance page's list instead.
 

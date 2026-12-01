@@ -1,6 +1,8 @@
 // The lines under an alliance's kills gain (issue 924, app/_ui/kills-context.ts): the KvK's part from its own
 // time with its tracker times, then how many members gained kills. Real text, numbers through `Num` so the
 // "Exact numbers" switch applies. No percent (D173: a gain counts members, not the stored total).
+import { Fragment, type ReactNode } from "react";
+
 import type { Dictionary } from "@/lib/copy";
 import { fill } from "@/lib/words";
 
@@ -8,15 +10,10 @@ import { signOf } from "./format";
 import type { KillsContext } from "./kills-context";
 import { Num } from "./Num";
 
-/** `+95K from 12:00, when the KvK opened`, then `Tracker data: 12:01 to 15:17` on its own line; or the
- * no-reading line. */
-export function KvkPartLine({
-  kvk,
-  copy,
-}: {
-  kvk: NonNullable<KillsContext["kvk"]>;
-  copy: Dictionary;
-}) {
+type Kvk = NonNullable<KillsContext["kvk"]>;
+
+/** `+95K from 12:00, when the KvK opened`, or the no-reading line. */
+function KvkText({ kvk, copy }: { kvk: Kvk; copy: Dictionary }) {
   const c = copy.killsContext;
   if (kvk.gain === null) return <>{fill(c.kvkNoReading, { time: kvk.time })}</>;
   const [before, after] = fill(c.kvkFrom, { time: kvk.time, gain: "{gain}" }).split("{gain}");
@@ -28,36 +25,69 @@ export function KvkPartLine({
         <Num n={Math.abs(kvk.gain)} />
       </span>
       {after}
-      {kvk.tracker && (
-        <span className="block">{fill(copy.killsRange.trackerSpan, kvk.tracker)}</span>
-      )}
     </>
   );
 }
 
+const trackerText = (kvk: Kvk, copy: Dictionary) =>
+  kvk.tracker && fill(copy.killsRange.trackerSpan, kvk.tracker);
+
+/** The KvK line, then `Tracker data: 12:01 to 15:17` on its own line (Event vs event). */
+export function KvkPartLine({ kvk, copy }: { kvk: Kvk; copy: Dictionary }) {
+  const tracker = trackerText(kvk, copy);
+  return (
+    <>
+      <KvkText kvk={kvk} copy={copy} />
+      {tracker && <span className="block">{tracker}</span>}
+    </>
+  );
+}
+
+/**
+ * The lines in small muted text. Stacked by default (a phone's card); `inline`: one line joined by ` · `,
+ * `+572K from 12:00, when the KvK opened · 11 of 11 members gained kills · Tracker data: 12:00 to 14:00`
+ * (a wide row). `className` sets the display of the inline form.
+ */
 export function KillsContextLines({
   context,
   copy,
   className = "",
+  inline = false,
 }: {
   context: KillsContext;
   copy: Dictionary;
   className?: string;
+  inline?: boolean;
 }) {
   const { kvk, turnout } = context;
-  if (!kvk && !turnout) return null;
+  const turnoutText =
+    turnout && fill(copy.merge.turnout, { gainers: turnout.gainers, n: turnout.counted });
+  const tracker = kvk && trackerText(kvk, copy);
+  const kvkNode = kvk && <KvkText kvk={kvk} copy={copy} />;
+  const parts: ReactNode[] = (
+    inline ? [kvkNode, turnoutText, tracker] : [kvkNode, tracker, turnoutText]
+  ).filter((p) => p !== null && p !== undefined && p !== "");
+  if (parts.length === 0) return null;
+  const base = "text-xs font-normal text-ink/70";
+  if (inline)
+    return (
+      <span className={`${base} ${className}`}>
+        {/* The KvK part may wrap; the short parts after it break only at a separator. */}
+        {parts.map((p, i) => (
+          <Fragment key={i}>
+            {i > 0 && " · "}
+            <span className={i > 0 ? "whitespace-nowrap" : ""}>{p}</span>
+          </Fragment>
+        ))}
+      </span>
+    );
   return (
-    <span className={`block text-xs font-normal text-ink/70 ${className}`}>
-      {kvk && (
-        <span className="block">
-          <KvkPartLine kvk={kvk} copy={copy} />
+    <span className={`block ${base} ${className}`}>
+      {parts.map((p, i) => (
+        <span key={i} className="block">
+          {p}
         </span>
-      )}
-      {turnout && (
-        <span className="block">
-          {fill(copy.merge.turnout, { gainers: turnout.gainers, n: turnout.counted })}
-        </span>
-      )}
+      ))}
     </span>
   );
 }

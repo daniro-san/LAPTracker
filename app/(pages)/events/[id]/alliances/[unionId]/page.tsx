@@ -75,7 +75,13 @@ function KillsLines({ metrics, copy }: { metrics: StatMetric[]; copy: Dictionary
   return (
     <p className="border-t border-rule px-2 py-2 sm:px-4">
       <span className={LABEL}>{m.label}</span>
-      <KillsContextLines context={m.context} copy={copy} className="text-sm" />
+      <KillsContextLines context={m.context} copy={copy} className="sm:hidden" />
+      <KillsContextLines
+        context={m.context}
+        copy={copy}
+        inline
+        className="hidden sm:ml-2 sm:inline"
+      />
     </p>
   );
 }

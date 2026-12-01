@@ -168,7 +168,11 @@ function MetricCell({ shared, ...cell }: CellProps & { shared: boolean }) {
           </span>
         )}
         {m.context && (
-          <KillsContextLines context={m.context} copy={cell.copy} className="basis-full" />
+          <KillsContextLines
+            context={m.context}
+            copy={cell.copy}
+            className="basis-full sm:hidden"
+          />
         )}
       </div>
     </div>
@@ -264,6 +268,29 @@ export function MoreBar({
   );
 }
 
+/** From 640 px, the kills gain's context lines (issue 924) as one sub-line under the row's figures, from the
+ * first figure column to the last; a card below 640 px keeps them stacked under the gain. */
+function ContextRow({
+  metrics,
+  more,
+  copy,
+}: {
+  metrics: StatMetric[];
+  more: boolean;
+  copy: Dictionary;
+}) {
+  const context = metrics.find((m) => m.context)?.context;
+  if (!context) return null;
+  return (
+    <KillsContextLines
+      context={context}
+      copy={copy}
+      inline
+      className={`hidden sm:row-start-2 sm:block ${more ? "sm:[grid-column:2/-2]" : "sm:[grid-column:2/-1]"}`}
+    />
+  );
+}
+
 export function StatTable({
   leadLabel,
   columns,
@@ -324,6 +351,7 @@ export function StatTable({
               />
             ))}
             <MoreBar row={row} copy={copy} inline />
+            <ContextRow metrics={row.metrics} more={more} copy={copy} />
           </li>
         ))}
       </ul>

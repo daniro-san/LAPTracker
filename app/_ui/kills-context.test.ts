@@ -86,6 +86,14 @@ describe("the lines under a kills gain (issue 924)", () => {
           "2 of 3 members gained kills",
       ),
     );
+    // From 640 px: one sub-line, the turnout before the tracker times.
+    const wide = createElement(KillsContextLines, { context: must(context), copy, inline: true });
+    expect(drawn(wide)).toBe(
+      bare(
+        "+95 from 12:00, when the KvK opened · 2 of 3 members gained kills · " +
+          "Tracker data: 12:01 to 15:17",
+      ),
+    );
   });
 
   it("say an alliance has no reading at the KvK's own time, and give no figure for it", () => {
