@@ -13,6 +13,7 @@ import type { MemberShare } from "@/lib/queries/rosters";
 
 import type { RankPair } from "./DetailLines";
 import { membersLostText } from "./format";
+import type { KillsContext } from "./kills-context";
 import type { MetricSplit } from "./SplitMark";
 import type { StatMetric } from "./StatTable";
 
@@ -239,6 +240,14 @@ export function killsOf(
   const split = alliance?.split ? killsSplit(alliance.split) : undefined;
   return withKillsGain(metrics, copy.ledger.kills, gainOf(gains, unionId), split);
 }
+
+/** Issue 924: the kills metric (`killsLabel`) with its context lines (`killsContextOf`); the rest as they are. */
+export const withKillsContext = (
+  metrics: StatMetric[],
+  killsLabel: string,
+  context: KillsContext | null,
+): StatMetric[] =>
+  context ? metrics.map((m) => (m.label === killsLabel ? { ...m, context } : m)) : metrics;
 
 /** One row per alliance seen in either snapshot, by ledger rank by might (#1 first, unranked last).
  * `between`: the event detail's rows between windows (D160); none for a one-window event.

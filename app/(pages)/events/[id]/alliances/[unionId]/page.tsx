@@ -14,12 +14,14 @@ import { Breadcrumbs } from "@/app/_ui/Breadcrumbs";
 import { DetailTable, figureRows, type RankPair } from "@/app/_ui/DetailLines";
 import { endOf } from "@/app/_ui/end-time";
 import { eventAllianceCard } from "@/app/_ui/event-page";
-import { killsOf } from "@/app/_ui/event-rows";
+import { killsOf, withKillsContext } from "@/app/_ui/event-rows";
 import { EventMembers } from "@/app/_ui/EventMembers";
 import { ExactToggle } from "@/app/_ui/ExactToggle";
 import { allianceLabel, type Clock } from "@/app/_ui/format";
 import { KeepPlace } from "@/app/_ui/KeepPlace";
+import { killsContextOf, loadKvkGains, type KillsContext } from "@/app/_ui/kills-context";
 import { killsRangeIn } from "@/app/_ui/KillsByTime";
+import { KillsContextLines } from "@/app/_ui/KillsContext";
 import { Leadership } from "@/app/_ui/Leadership";
 import { cardText } from "@/app/_ui/link-card-facts";
 import { LivePage } from "@/app/_ui/LivePage";
@@ -66,6 +68,24 @@ function rankPairs(detail: Detail, ledger: Ledger, canMove: boolean) {
 
 const severalOf = (detail: Detail) => (detail.windows ?? 1) > 1;
 
+/** The lines under the kills gain (issue 924), across the band: a third of a phone is too narrow for them. */
+function KillsLines({ metrics, copy }: { metrics: StatMetric[]; copy: Dictionary }) {
+  const m = metrics.find((x) => x.context);
+  if (!m?.context) return null;
+  return (
+    <p className="border-t border-rule px-2 py-2 sm:px-4">
+      <span className={LABEL}>{m.label}</span>
+      <KillsContextLines context={m.context} copy={copy} className="sm:hidden" />
+      <KillsContextLines
+        context={m.context}
+        copy={copy}
+        inline
+        className="hidden sm:ml-2 sm:inline"
+      />
+    </p>
+  );
+}
+
 /** The alliance's totals as one band (no second title): three figures, then rank, marks and Details. */
 function Summary({
   detail,
@@ -110,6 +130,7 @@ function Summary({
           </div>
         ))}
       </dl>
+      <KillsLines metrics={metrics} copy={copy} />
       <WindowsNote
         several={severalOf(detail)}
         copy={copy}
@@ -208,8 +229,14 @@ function crumbsFor(data: Loaded, eventId: number, label: string, clock: Clock, c
   ];
 }
 
-/** The figures the page shows: the stored ones, or with no End those so far. */
-function shownOf({ detail, soFar, change, gains }: Loaded, unionId: number, copy: Dictionary) {
+/** The figures the page shows: the stored ones, or with no End those so far. `context`: the lines under the
+ * kills gain (issue 924), as the ledger row shows them. */
+function shownOf(
+  { detail, soFar, change, gains }: Loaded,
+  unionId: number,
+  context: KillsContext | null,
+  copy: Dictionary,
+) {
   if (!soFar?.at) {
     const canDelta = canChange(detail);
     const metrics = totalsMetrics(detail, canDelta, change, copy);
@@ -217,7 +244,7 @@ function shownOf({ detail, soFar, change, gains }: Loaded, unionId: number, copy
       detail,
       canDelta,
       // D173: the kills change is the gain the event page shows (`loadEventGains`).
-      metrics: killsOf(metrics, copy, gains, unionId),
+      metrics: withKillsContext(killsOf(metrics, copy, gains, unionId), copy.ledger.kills, context),
     };
   }
   const canDelta = soFar.change !== null;
@@ -319,15 +346,17 @@ export default async function AlliancePage({ params, searchParams }: Props) {
   const ids = await idsOf(params);
   if (!ids) notFound();
   const { eventId, unionId } = ids;
-  const [data, clock, copy, locale] = await Promise.all([
+  const [data, clock, copy, locale, kvk] = await Promise.all([
     loadAlliance(eventId, unionId),
     requestClock(),
     requestCopy(),
     requestLocale(),
+    loadKvkGains(eventId),
   ]);
   if (!data) notFound();
   const { events, homeId, history, names, ledger, statement, movers } = data;
-  const { detail, canDelta, metrics } = shownOf(data, unionId, copy);
+  const context = killsContextOf(data.gains, kvk, unionId, clock);
+  const { detail, canDelta, metrics } = shownOf(data, unionId, context, copy);
   const line = soFarLine(data, clock, copy);
   const now = detail.after ?? detail.before;
   const label = allianceLabel(now?.tag ?? String(unionId), now?.name ?? null);

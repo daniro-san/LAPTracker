@@ -140,6 +140,39 @@ describe("Kills by time on D173's kills gained", () => {
     expect(text).toContain("Tracker data: 12:14 to 13:59");
   });
 
+  it("show each member's might change from the same two readings under their kills, none when unknown (issue 920)", async () => {
+    // 11 was hit at the End (−5.2M); 22's might is unknown at the End; the rest kept theirs.
+    const mights: Record<string, Record<number, number | null>> = {
+      [slot(15)]: { 11: 9_000_000, 22: 400 },
+      end: { 11: 3_800_000, 22: null },
+    };
+    const readings = READINGS.map((r) => ({
+      ...r,
+      rows: r.rows.map((x) => ({
+        ...x,
+        members: x.members.map((m) => {
+          const might = mights[r.key]?.[m.uid];
+          return might === undefined ? m : { ...m, might };
+        }),
+      })),
+    }));
+    const { eventId } = await store(readings);
+    const { from, to } = await readsOf(eventId, [slot(15), "end"]);
+    const data = await sharedKillsRange(eventId, from, to, null);
+    expect(data.ranked.map((m) => [m.uid, m.might])).toEqual([
+      [11, -5_200_000],
+      [22, null],
+      [31, 0],
+      [21, 0],
+    ]);
+    const text = await drawnServer(eventId, slot(15), "end");
+    // Each number in its compact and exact spellings, as the Exact numbers switch picks one.
+    expect(text).toContain("P11 [ T1 ] + 60 60 Might − 5.20M 5,200,000");
+    expect(text).toContain("P22 [ T2 ] + 50 50 3–4");
+    const { text: own } = await drawnAlliance(eventId, 1, slot(15), "end");
+    expect(own).toContain("+ 60 60 Might − 5.20M 5,200,000");
+  });
+
   it("show an alliance's own list with who its places are among while another alliance missed a reading", async () => {
     // Alliance 3 missed the 12:30 sample: alliance 1's places are among its members at both readings; the
     // switcher 21 keeps a marked +8 with no place, and its total is the alliance's own gain.

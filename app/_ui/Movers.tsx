@@ -21,7 +21,7 @@ import {
   type MoverScope,
   type MoverTab,
 } from "./mover-lists";
-import { Delta, Rank } from "./Num";
+import { Delta, MightChange, Rank } from "./Num";
 import { AllianceBadge } from "./Pictures";
 import { LABEL } from "./StatTable";
 import { WindowsNote } from "./WindowsNote";
@@ -51,8 +51,9 @@ function Row({ m }: { m: MoverItem }) {
               <span className="text-sm text-ink/70"> · {copy.ledger.killsSwitched}</span>
             )}
           </span>
-          <span className="ml-auto text-sm tabular-nums">
+          <span className="ml-auto text-right text-sm tabular-nums">
             <Delta delta={m.delta} base={m.base} memberMark={m.mark} />
+            <MightChange n={m.might} />
           </span>
         </span>
       </Link>

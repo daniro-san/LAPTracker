@@ -1,7 +1,7 @@
 // The selects behind lib/queries/kills.ts (D173, issue 929) and lib/queries/kills-steps.ts, the only modules that import this one.
 // Each takes the transaction it must run in. Every answer is JSON, so its numbers don't depend on the driver.
 // Columns read: ids, the alliance's tag, name and total kills, the tracker's time, and each member's uid, name
-// and kills. raw_json and the map-place arrays are never read.
+// and kills, and in `readMembers` their might (issue 920). raw_json and the map-place arrays are never read.
 import { and, eq, sql, type SQL } from "drizzle-orm";
 
 import type { Db } from "../db";
@@ -203,24 +203,26 @@ export async function readHistory(
   return out;
 }
 
-/** One select: the members of these alliance rows, by row id. */
+/** One select: the members of these alliance rows, by row id, with their might (issue 920). */
 export async function readMembers(
   tx: Tx,
   ids: readonly number[],
 ): Promise<Map<number, KillsRow["members"]>> {
   const { rows } = await tx.execute<{
     id: number;
-    members: [uid: number, name: string | null, kills: number | null][];
+    members: [uid: number, name: string | null, kills: number | null, might: number | null][];
   }>(sql`
-    select a.id, coalesce(json_agg(json_build_array(m.uid, m.name, m.kills)), '[]'::json) as members
+    select a.id,
+      coalesce(json_agg(json_build_array(m.uid, m.name, m.kills, m.might)), '[]'::json) as members
     from alliance_snapshots a
     join snapshots s on s.id = a.snapshot_id
     cross join lateral (
-      select u.uid, u.name, u.kills
-      from unnest(a.member_uids, a.member_names, a.member_kills) as u(uid, name, kills)
+      select u.uid, u.name, u.kills, u.might
+      from unnest(a.member_uids, a.member_names, a.member_kills, a.member_power)
+        as u(uid, name, kills, might)
       where s.phase = 'sample' and u.uid is not null
       union all
-      select ms.uid, ms.name, ms.kills from member_snapshots ms
+      select ms.uid, ms.name, ms.kills, ms.power from member_snapshots ms
       where s.phase <> 'sample' and ms.alliance_snapshot_id = a.id
     ) m
     where a.id = any(${list(ids)})
@@ -228,7 +230,7 @@ export async function readMembers(
   return new Map(
     rows.map((r) => [
       Number(r.id),
-      r.members.map(([uid, name, kills]) => ({ uid, name: name ?? "", kills })),
+      r.members.map(([uid, name, kills, might]) => ({ uid, name: name ?? "", kills, might })),
     ]),
   );
 }

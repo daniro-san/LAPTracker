@@ -231,6 +231,11 @@ export const tr = {
     previous: "Önceki",
     next: "Sonraki",
   },
+  killsContext: {
+    might: "Might {change}",
+    kvkFrom: "{time} sonrası {gain}, KvK açıldığında",
+    kvkNoReading: "KvK açıldığında ({time}) okuma yok: yalnızca toplam",
+  },
   compare: {
     title: "Etkinlik karşılaştırma",
     versus: "{a} vs {b}",

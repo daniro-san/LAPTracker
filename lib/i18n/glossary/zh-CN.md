@@ -249,6 +249,7 @@ Words already used in `lib/i18n/zh-CN.ts`. Reuse them so the pages stay consiste
 | in the mud                | in the mud              | `kvkMud.*` — kept English: the players' own term for a member's city near the castle or a turret (Fighting in the mud is also kept English)                        |
 | fighting outside          | 在外作战                | `kvkMud.row`, `kvkMud.rowUnknown` — a member with a place outside the mud who gained Kills by the next reading                                                     |
 | fight readings            | 战斗读取                | `kvkMud.row`, `kvkMud.lead` — readings with at least one member in the mud                                                                                         |
+| KvK opened                | KvK 开始时              | `killsContext.kvkFrom`, `killsContext.kvkNoReading` — the KvK's Start time, in a kills gain's line; "KvK" stays English                                            |
 
 - Might, Kills, Members and Level: the word in "Game terms (from the game)" below, also inside labels (`± Might`); English where that section has none. Never coin one (D52).
 - Counts read `Label: {n}` so no plural forms are needed.

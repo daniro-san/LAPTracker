@@ -13,7 +13,7 @@ import { rangePlace } from "@/lib/kills-shown";
 import { fill } from "@/lib/words";
 
 import type { MemberRange } from "./member-range";
-import { Num } from "./Num";
+import { MightChange, Num } from "./Num";
 import { Figures, RangeNotes } from "./RangeForm";
 import { LABEL } from "./StatTable";
 
@@ -118,6 +118,7 @@ export function RangeMembers({
                 <span className="sr-only">{c.total}: </span>
                 {m.kills > 0 && "+"}
                 <Num n={m.kills} />
+                <MightChange n={m.might} />
               </span>
               <span className="w-20 shrink-0 text-right text-sm text-ink/70">
                 <span className="sr-only">{fill(c.totalAt, { time: toLabel })}: </span>

@@ -584,6 +584,11 @@ export const pl = {
     changeHelp:
       "Liczą się wszystkie Kills, bez względu na cel. Tylko Members, którzy byli w sojuszu na Początku i na Końcu.",
   },
+  killsContext: {
+    might: "Might {change}",
+    kvkFrom: "{gain} od {time}, gdy KvK się otworzyło",
+    kvkNoReading: "Brak odczytu o {time}, gdy KvK się otworzyło: tylko razem",
+  },
   kvkMud: {
     title: "Fighting in the mud",
     lead: "Przy każdym 15-minutowym odczycie KvK, w którym jakiś sojusz był w Fighting in the mud, dla każdego sojuszu osobno: członkowie, których miasto stało w kwadracie Miasta Królewskiego wokół zamku, X i Y {lo}–{hi} (w Fighting in the mud), oraz członkowie z miejscem poza tym obszarem, którzy do następnego odczytu zdobyli Kills (walczą poza nim). Odczyty walki: odczyty, w których co najmniej jeden z jego członków był w Fighting in the mud. Z odczytów sojuszy trackera, tak samo dla każdego sojuszu. Miejsce może być stare albo się powtarzać i nie pokazuje, gdzie padł kill. To nigdy nie jest wynik.",

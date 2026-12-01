@@ -37,6 +37,8 @@ export interface MoverItem {
   at?: string | null;
   /** D173's member Kills list: the two readings list them in different alliances. */
   switched?: boolean;
+  /** D173's member Kills list (issue 920): their might change over the same readings; null when unknown. */
+  might?: number | null;
 }
 
 export type MoverKey = keyof AllianceMoverLists;
@@ -67,7 +69,11 @@ export type MoverTab = (typeof MOVER_TABS)[number]["key"];
 const listKeys = ["mightGains", "mightLosses", "killsGains"] as const;
 
 /** A list's row, with D173's kills place when it has one (`KillsTop`). */
-type ListRow<R> = MoverLists<R>["mightGains"][number] & { place?: Place; switched?: boolean };
+type ListRow<R> = MoverLists<R>["mightGains"][number] & {
+  place?: Place;
+  switched?: boolean;
+  might?: number | null;
+};
 
 function lists<R>(lists: MoverLists<R> | null, item: (m: ListRow<R>) => MoverItem) {
   return Object.fromEntries(listKeys.map((k) => [k, (lists?.[k] ?? []).map(item)]));
@@ -148,6 +154,7 @@ export function memberScope(
       href: `/players/${m.row.uid}`,
       rank: { n: m.place ? placeText(m.place) : m.rank },
       ...(m.switched && { switched: true }),
+      ...(m.might !== undefined && { might: m.might }),
       label: m.row.name,
       tag: m.row.tag,
       delta: m.delta,

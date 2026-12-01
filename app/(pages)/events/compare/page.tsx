@@ -20,6 +20,7 @@ import {
 } from "@/app/_ui/EventCompare";
 import { ExactToggle } from "@/app/_ui/ExactToggle";
 import { allianceLabel, type Clock } from "@/app/_ui/format";
+import { loadKvkGains, type KvkGains } from "@/app/_ui/kills-context";
 import { notFoundTitle, requestClock, requestCopy, requestLocale } from "@/app/_ui/locale";
 import { MemberCompareCard } from "@/app/_ui/MemberCompare";
 import { MissingWindows } from "@/app/_ui/MissingWindows";
@@ -116,16 +117,27 @@ const anyMemberMark = (c: EventComparison) =>
     ),
   );
 
+/** Each event's KvK part of the kills gain (issue 924); none without a comparison. */
+async function kvkGainsOf(
+  c: EventComparison | null,
+): Promise<Record<"a" | "b", KvkGains | undefined>> {
+  const [a, b] = c ? await Promise.all([loadKvkGains(c.a.id), loadKvkGains(c.b.id)]) : [];
+  return { a, b };
+}
+
 /** The legend, the server's totals (the list only), the alliance cards and, for one alliance, its members. */
 function Results({
   c,
   one,
+  kvk,
   pulse,
   clock,
   copy,
 }: {
   c: EventComparison;
   one: boolean;
+  /** Each event's KvK part of the kills gain (issue 924). */
+  kvk: Record<"a" | "b", KvkGains | undefined>;
   /** The server pulse (D86): the list view only. */
   pulse: ReactNode;
   clock: Clock;
@@ -145,6 +157,7 @@ function Results({
             key={r.unionId}
             r={r}
             data={c}
+            kvk={kvk}
             linked={!one}
             clock={clock}
             copy={copy}
@@ -259,6 +272,7 @@ export default async function ComparePage({ searchParams }: { searchParams: Sear
   ]);
   const { comparison: c, player, unionId } = page;
   const one = unionId !== null ? c?.alliances[0] : undefined;
+  const kvk = await kvkGainsOf(c);
   return (
     <>
       <SiteHeader
@@ -308,6 +322,7 @@ export default async function ComparePage({ searchParams }: { searchParams: Sear
           <Results
             c={c}
             one={one !== undefined}
+            kvk={kvk}
             pulse={
               unionId === null && <PulseSection c={c} clock={clock} copy={copy} locale={locale} />
             }

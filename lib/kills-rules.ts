@@ -192,6 +192,18 @@ function listingsOf(reading: string, rows: Rows) {
   return out;
 }
 
+/** Each member's might at one reading, when one row lists them, with a known might (issue 920). */
+function mightsOf(rows: Rows): Map<number, number | null> {
+  const out = new Map<number, number | null>();
+  for (const row of rows.values())
+    for (const { uid, might } of row.members) out.set(uid, out.has(uid) ? null : (might ?? null));
+  return out;
+}
+
+/** `b − a` when both are known; else null, never 0. */
+const changeOf = (a: number | null | undefined, b: number | null | undefined) =>
+  a == null || b == null ? null : b - a;
+
 /** Everyone listed at either reading, with no place yet and in no order. */
 export function membersOf(
   a: string,
@@ -204,6 +216,7 @@ export function membersOf(
   for (const [uid, all] of listingsOf(b, sides.toListed)) if (now.has(uid)) now.set(uid, all);
   const unread = { from: sides.missing.from.length > 0, to: sides.missing.to.length > 0 };
   const unions = (xs: readonly KillsListing[]) => [...new Set(xs.map((x) => x.unionId))];
+  const [mightFrom, mightTo] = [mightsOf(sides.from), mightsOf(sides.to)];
   return [...new Set([...was.keys(), ...now.keys()])].map((uid) => {
     const [f, t] = [was.get(uid), now.get(uid)];
     const [from, to] = [f?.listings ?? [], t?.listings ?? []];
@@ -214,6 +227,7 @@ export function membersOf(
       to: unions(to),
       ...outcomeOf(from, to, history.get(uid) ?? [...from, ...to], unread),
       place: null,
+      might: changeOf(mightFrom.get(uid), mightTo.get(uid)),
     };
   });
 }

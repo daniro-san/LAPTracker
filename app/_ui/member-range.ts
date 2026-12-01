@@ -43,7 +43,7 @@ export interface MemberRange {
   data: {
     rows: Pick<
       RangedMember,
-      "uid" | "name" | "kills" | "total" | "place" | "places" | "switched"
+      "uid" | "name" | "kills" | "total" | "place" | "places" | "switched" | "might"
     >[];
     unpaired: { uid: number; name: string }[];
     total: KillsRange["total"];
@@ -89,7 +89,7 @@ export async function memberRange(
 /** The alliance list's figures from the range's read. */
 function rangeData(data: KillsRange, from: RangeRead, copy: Dictionary): MemberRange["data"] {
   return {
-    rows: data.ranked.map(({ uid, name, kills, total, place, places, switched }) => ({
+    rows: data.ranked.map(({ uid, name, kills, total, place, places, switched, might }) => ({
       uid,
       name,
       kills,
@@ -97,6 +97,7 @@ function rangeData(data: KillsRange, from: RangeRead, copy: Dictionary): MemberR
       place,
       ...(places !== undefined && { places }),
       ...(switched && { switched }),
+      ...(might !== undefined && { might }),
     })),
     unpaired: data.unpaired.map(({ uid, name }) => ({ uid, name })),
     total: data.total,

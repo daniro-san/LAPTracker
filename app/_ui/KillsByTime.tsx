@@ -28,7 +28,7 @@ import { loadSoFar } from "./event-page";
 import type { Clock } from "./format";
 import { choiceOf, kvkOf } from "./kills-range-choice";
 import { MEMBERS_ID } from "./member-views";
-import { Num } from "./Num";
+import { MightChange, Num } from "./Num";
 import { sharedEventAllianceLabels, sharedKillsRange, sharedRangeReads } from "./public-reads";
 import { Figures, notCountedText, RangeForm, RangeNotes } from "./RangeForm";
 import { LABEL } from "./StatTable";
@@ -102,9 +102,10 @@ function ServerRows({
             )}
             {m.switched && <span className="text-sm text-ink/70">{copy.ledger.killsSwitched}</span>}
           </span>
-          <span className="ml-auto shrink-0 text-sm font-medium tabular-nums">
+          <span className="ml-auto shrink-0 text-right text-sm font-medium tabular-nums">
             {m.kills > 0 && "+"}
             <Num n={m.kills} />
+            <MightChange n={m.might} />
           </span>
         </li>
       ))}
