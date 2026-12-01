@@ -3862,6 +3862,23 @@ export const ru: WorkspaceDictionary = {
   "recruit.capReached": "Сегодняшние {cap} чтений использованы. Они обновятся в 00:00 UTC.",
   "recruit.notFound": "Трекер не знает этого ID игрока.",
   "recruit.failed": "Трекер не ответил. Попробуйте позже.",
+  "recruit.left": "Недавно ушли из альянса",
+  "recruit.left.lead":
+    "Ушли из прочитанного нами альянса за последние {days} дн. и с тех пор не видны ни в одном альянсе, который мы читаем. Возможно, они в альянсе, который мы не читаем.",
+  "recruit.left.checked": "Сверено с нашими ежедневными обновлениями до {time} ST.",
+  "recruit.left.none":
+    "За последние {days} дн. никто не ушёл из прочитанного нами альянса так, чтобы потом не появиться в одном из них.",
+  "recruit.left.from": "Вышел(а) из {tag} · нет в списке на {now} ST (время трекера)",
+  "recruit.left.might": "Мощь в последнем списке: {might}",
+  "recruit.left.mightUnknown": "Мощь в последнем списке: неизвестно",
+  "recruit.left.kvk": "Получено убийств в KvK от {date}: {kills}",
+  "recruit.left.kvkUnknown": "Получено убийств в KvK от {date}: не известно, {why}",
+  "recruit.left.kvkNotSeen":
+    "Получено убийств в KvK от {date}: нет в чтениях этого KvK. Возможно, мы тогда не читали их альянс.",
+  "recruit.left.count.one": "Игроков: {n}",
+  "recruit.left.count.other": "Игроков: {n}",
+  "recruit.left.more": "Показать ещё {k}",
+  "recruit.left.us": "(ушёл(а) от нас)",
   // D177: the alliance link and the how-to's Discord and link sections.
   "alink.head": "Ссылка альянса",
   "alink.lead":
