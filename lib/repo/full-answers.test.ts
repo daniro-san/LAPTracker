@@ -130,6 +130,8 @@ describe("the full upstream answers (D170)", () => {
       "kvk_plans.roles",
       "kvk_plans.teams",
       "map_plans.items",
+      // Who a plan started from last known places did not place, why, and two times (issue 1092).
+      "map_plans.start",
       "member_facts.value",
       "member_self_reports.value",
       "screenshot_drafts.pages",

@@ -12,6 +12,9 @@ import type { MapPlanKind, MapPlanSpot } from "../schema-map-plans";
 
 /** The plan types, in the order the editor offers them. */
 export const MAP_PLAN_KINDS = ["day", "kvk"] as const satisfies readonly MapPlanKind[];
+/** How a new plan starts, in the order the form offers them: empty, or from members' current places (issue
+ * 1092, lib/private/map-plan-start.ts). */
+export const MAP_PLAN_STARTS = ["empty", "places"] as const;
 /** A plan's name, in characters. */
 export const PLAN_NAME_MAX = 60;
 /** Spots in one plan: room for a full alliance and its free spots. */
@@ -66,7 +69,7 @@ const name = z.string().trim().min(1).max(PLAN_NAME_MAX);
 const spot = z.object({ x: tile, y: tile, uid: id.nullable() }).strict();
 const kept = (spots: MapPlanSpot[]) => spots.flatMap((s) => (s.uid === null ? [] : [s.uid]));
 
-/** The route's writes: make a plan, save its name and spots over `rev`, delete it, or undo that delete. */
+/** The route's writes: make a plan (empty or from members' current places), save its name and spots over `rev`, delete it, or undo that delete. */
 export const mapPlanInput = z.discriminatedUnion("action", [
   z
     .object({
@@ -74,6 +77,7 @@ export const mapPlanInput = z.discriminatedUnion("action", [
       requestId: z.uuid(),
       kind: z.enum(MAP_PLAN_KINDS),
       name,
+      from: z.enum(MAP_PLAN_STARTS).default("empty"),
     })
     .strict(),
   z

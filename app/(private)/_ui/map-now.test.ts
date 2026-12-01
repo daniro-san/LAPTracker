@@ -21,6 +21,7 @@ const stop = (days: number, x: number, reads = 1): NowStop => ({
   y: x,
   at: ago(days),
   sid: null,
+  homeSid: null,
   reads,
 });
 const view: MapNow = {

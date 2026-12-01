@@ -2,7 +2,8 @@
 // an officer makes a KvK plan, is refused a spot on the castle (issue 1076), places a spot with a tap in the
 // mud, is refused a typed X off the map (the field shows the real X again), adds the next one beside it, keeps
 // the first for a member, saves, sees it again after a reload, exports the PNG, deletes the plan and takes the
-// delete back; and Expand (issue 1071) gives the map the whole window and gives it back as it was. Each window
+// delete back; a plan started from last known places lists who has none until they are kept in a spot
+// (issue 1092; the seed has no tracker history); and Expand (issue 1071) gives the map the whole window and gives it back as it was. Each window
 // makes its own plans, so the two projects never share one.
 import type { Page } from "@playwright/test";
 
@@ -27,13 +28,14 @@ test.beforeEach(async ({ context }) => {
   await signIn(context, "a", "officer");
 });
 
-/** Makes a KvK plan from the list and opens it. */
-async function makePlan(page: Page, guards: Guards, name: string) {
+/** Makes a KvK plan from the list (empty, or from last known places) and opens it. */
+async function makePlan(page: Page, guards: Guards, name: string, start = "Start empty") {
   await page.goto(`${desk}/plans`);
   await expect(page.getByRole("heading", { level: 1, name: "Map plans" })).toBeVisible();
   await deskFrame(page, A);
   await page.getByLabel("Name").fill(name);
   await page.getByRole("button", { name: "KvK", exact: true }).click();
+  await page.getByRole("button", { name: start, exact: true }).click();
   const create = page.getByRole("button", { name: "Create plan" });
   await hydrated(create);
   await answered(page, guards, api, () => create.click());
@@ -99,6 +101,24 @@ test("Map plans: make a KvK plan, place and keep spots, save, export, delete and
   await hydrated(undo);
   await answered(page, guards, api, () => undo.click());
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+});
+
+test("Map plans: a plan started from last known places lists who has none until each is kept", async ({
+  page,
+  guards,
+}, info) => {
+  const name = `From places ${info.project.name} ${info.repeatEachIndex}`;
+  await makePlan(page, guards, name, "Start from last known places");
+  await expect(page.getByText(/^Started from members’ last known places: nobody/)).toBeVisible();
+  const left = page.locator("[data-plan-left]");
+  await expect(left).toContainText(member);
+  await expect(left).toContainText("(no known place in the last 14 days)");
+  const plot = page.locator("[data-plan-plot]");
+  await hydrated(page.getByRole("button", { name: "Fit" }));
+  const box = await plot.boundingBox();
+  await plot.click({ position: { x: (box?.width ?? 0) * 0.2, y: (box?.height ?? 0) * 0.2 } });
+  await page.getByLabel("Kept for").selectOption({ label: member });
+  await expect(left).not.toContainText(member);
 });
 
 test("Map plans: Expand gives the map the whole window and Close or Escape gives it back as it was", async ({

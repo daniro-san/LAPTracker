@@ -3,7 +3,13 @@
 import { and, desc, eq } from "drizzle-orm";
 
 import type { Db } from "../db";
-import { mapPlans, workspaceUsers, type MapPlanKind, type MapPlanSpot } from "../schema";
+import {
+  mapPlans,
+  workspaceUsers,
+  type MapPlanKind,
+  type MapPlanSpot,
+  type MapPlanStart,
+} from "../schema";
 import { live } from "./trash";
 
 export type MapPlanRow = typeof mapPlans.$inferSelect;
@@ -38,10 +44,18 @@ export async function findMapPlan(db: Db, workspaceId: number, id: number) {
   return row ?? null;
 }
 
-/** Makes a plan with no spots; a retry under the same request id answers the plan it made (D100). */
+/** Makes a plan, with no spots or those it starts from; a retry under the same request id answers the plan it
+ * made (D100). */
 export async function insertMapPlan(
   db: Db,
-  plan: { workspaceId: number; kind: MapPlanKind; name: string; requestId: string },
+  plan: {
+    workspaceId: number;
+    kind: MapPlanKind;
+    name: string;
+    requestId: string;
+    items?: MapPlanSpot[];
+    start?: MapPlanStart;
+  },
   by: number,
   now: Date,
 ): Promise<number> {

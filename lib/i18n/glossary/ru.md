@@ -114,37 +114,38 @@ Nominative plural for the column headers (`Убийства`, `Участник�
 
 The Officers' Desk and the members' board (`lib/private/dictionary*.ts`, the translate-copy skill's `desk` set). Where a row here and a row above name the same English, the desk uses this one. The desk speaks to the reader as «вы» (lower case), like an officer to members.
 
-| English              | ru                    | Key and use                                                                                         |
-| -------------------- | --------------------- | --------------------------------------------------------------------------------------------------- |
-| Officers’ Desk       | Штаб офицеров         | `app.name` — the desk's name                                                                        |
-| Members’ board       | Доска участников      | `board.name` — the members' page                                                                    |
-| Home                 | Главная               | `tab.home`, `home.title`                                                                            |
-| Members              | Участники             | `tab.members` — the game's word                                                                     |
-| Roll call            | Перекличка            | `tab.mark`                                                                                          |
-| Calendar             | Календарь             | `tab.days`                                                                                          |
-| Follow-up            | Внимание              | `tab.review` — members to check in with                                                             |
-| More                 | Ещё                   | `desk.more`                                                                                         |
-| Fine                 | Всё хорошо            | `status.fine`                                                                                       |
-| Check in             | Связаться             | `status.checkin` — a member to message                                                              |
-| Notices              | Объявления            | `tab.notices`, `notices.*`                                                                          |
-| Alliance settings    | Настройки альянса     | `settings.title`                                                                                    |
-| KvK plan             | План KvK              | `kvkPlan.title` — KvK stays English                                                                 |
-| Garrison plan        | План гарнизона        | `garrison.title`                                                                                    |
-| Squad                | Отряд                 | `squads.*`                                                                                          |
-| Raid prep            | Подготовка к рейду    | `prep.*`                                                                                            |
-| To review            | На проверку           | `shots.head` — screenshot drafts to check                                                           |
-| Start here           | С чего начать         | the members' board's guide                                                                          |
-| server time          | время сервера         | written out only in a line that also says ST; a time is always `{time} ST`                          |
-| daily update         | ежедневное обновление | the end-of-day roster update (docs/GLOSSARY.md "daily read"); never «чтение»                        |
-| Alliance Help coins  | монеты Помощи альянса | `sheet.honor` and the daily coins                                                                   |
-| officer              | офицер                | R4 and R5                                                                                           |
-| Sign in with Discord | Войти через Discord   | `signin.button`                                                                                     |
-| spot                 | точка                 | `mapPlan.spot*`, `mapPlan.spots*` — a place in a map plan                                           |
-| Kept for             | Закреплена за         | `mapPlan.spot.member` — who a spot is kept for                                                      |
-| Free                 | Свободна              | `mapPlan.spots.free` — a spot kept for nobody                                                       |
-| Alliance link        | Ссылка альянса        | `alink.*`, `howto.link*` — a read-only link for members without Discord                             |
-| Standby              | Резерв                | `calendar.role.standby`, `calendar.field.standby` — ready to step in for a caravan seat, not a role |
-| Team                 | Команда               | `kvkPlan.teams.*`, `kvkPlan.message.team`, `meKvk.team*` — a few players who reinforce one lead     |
-| Lead (player)        | Ведущий               | `kvkPlan.teams.*`, `meKvk.team*` — the player a team reinforces; not the R5 Leader (Лидер)          |
+| English              | ru                        | Key and use                                                                                                                 |
+| -------------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Officers’ Desk       | Штаб офицеров             | `app.name` — the desk's name                                                                                                |
+| Members’ board       | Доска участников          | `board.name` — the members' page                                                                                            |
+| Home                 | Главная                   | `tab.home`, `home.title`                                                                                                    |
+| Members              | Участники                 | `tab.members` — the game's word                                                                                             |
+| Roll call            | Перекличка                | `tab.mark`                                                                                                                  |
+| Calendar             | Календарь                 | `tab.days`                                                                                                                  |
+| Follow-up            | Внимание                  | `tab.review` — members to check in with                                                                                     |
+| More                 | Ещё                       | `desk.more`                                                                                                                 |
+| Fine                 | Всё хорошо                | `status.fine`                                                                                                               |
+| Check in             | Связаться                 | `status.checkin` — a member to message                                                                                      |
+| Notices              | Объявления                | `tab.notices`, `notices.*`                                                                                                  |
+| Alliance settings    | Настройки альянса         | `settings.title`                                                                                                            |
+| KvK plan             | План KvK                  | `kvkPlan.title` — KvK stays English                                                                                         |
+| Garrison plan        | План гарнизона            | `garrison.title`                                                                                                            |
+| Squad                | Отряд                     | `squads.*`                                                                                                                  |
+| Raid prep            | Подготовка к рейду        | `prep.*`                                                                                                                    |
+| To review            | На проверку               | `shots.head` — screenshot drafts to check                                                                                   |
+| Start here           | С чего начать             | the members' board's guide                                                                                                  |
+| server time          | время сервера             | written out only in a line that also says ST; a time is always `{time} ST`                                                  |
+| daily update         | ежедневное обновление     | the end-of-day roster update (docs/GLOSSARY.md "daily read"); never «чтение»                                                |
+| Alliance Help coins  | монеты Помощи альянса     | `sheet.honor` and the daily coins                                                                                           |
+| officer              | офицер                    | R4 and R5                                                                                                                   |
+| Sign in with Discord | Войти через Discord       | `signin.button`                                                                                                             |
+| spot                 | точка                     | `mapPlan.spot*`, `mapPlan.spots*` — a place in a map plan                                                                   |
+| Kept for             | Закреплена за             | `mapPlan.spot.member` — who a spot is kept for                                                                              |
+| Free                 | Свободна                  | `mapPlan.spots.free` — a spot kept for nobody                                                                               |
+| Alliance link        | Ссылка альянса            | `alink.*`, `howto.link*` — a read-only link for members without Discord                                                     |
+| Standby              | Резерв                    | `calendar.role.standby`, `calendar.field.standby` — ready to step in for a caravan seat, not a role                         |
+| Team                 | Команда                   | `kvkPlan.teams.*`, `kvkPlan.message.team`, `meKvk.team*` — a few players who reinforce one lead                             |
+| Lead (player)        | Ведущий                   | `kvkPlan.teams.*`, `meKvk.team*` — the player a team reinforces; not the R5 Leader (Лидер)                                  |
+| last known place     | последнее известное место | `mapPlan.start*`, `mapPlan.left*`, `mapPlan.others*` — a member's newest place from the tracker, possibly hours or days old |
 
 Game names stay English as on the other desk languages: Sanctuary, KvK, AD Tech, Raid Shield, Elixir Scramble, Secret Operations, R1–R5, ST. Might, Kills and Members use the game's words above (Мощь, Убийства, Участники).

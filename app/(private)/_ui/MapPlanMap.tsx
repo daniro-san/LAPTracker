@@ -7,8 +7,10 @@
 // or with a spot selected aims its move (map-plan-edit.ts). With a mouse, the footprint under the pointer
 // previews green or red before the click. One finger and a plain wheel scroll the page; two fingers, a mouse
 // drag and Ctrl or ⌘ with the wheel move the map; Expand (MapExpand.tsx) gives it the whole window, where one
-// finger moves it too. A spot picked in the list that is off the plot comes into view. The plot is
-// aria-hidden: the spots list and the status line under it say the same, as text.
+// finger moves it too. A spot picked in the list that is off the plot comes into view. "Other alliances"
+// (issue 1093) shows their centres under the pieces (MapPlanOthers.tsx), with the line naming those with no
+// room for a tag and when they were seen. The plot is aria-hidden: the spots list and the status line under it
+// say the same, as text.
 import { useEffect, useEffectEvent, useState, type MouseEvent, type PointerEvent } from "react";
 
 import { chip } from "@/lib/brand/components/controls";
@@ -24,9 +26,11 @@ import {
   type Camera,
   type Framed,
 } from "./kvk-map-true-scale";
+import type { SceneData } from "./kvk-map-view";
 import { BUTTON_LOOK } from "./KvkMapControls";
 import { MapFrame, type FrameWords } from "./KvkMapFrame";
 import { hitAt, tileAt, type Ghost, type Spot } from "./map-plan-edit";
+import { othersAt, OthersLines, PlanOthers } from "./MapPlanOthers";
 import { PlanPieces } from "./MapPlanPieces";
 import { useView } from "./useMapView";
 
@@ -44,6 +48,16 @@ export interface PlanMapWords {
   /** The aimed footprint's tag: why the game refuses it, or how to make the move. */
   why: Record<Blocked, string>;
   moveHere: string;
+  /** The other alliances' toggle, and "Other alliances in view: {list}". */
+  others: string;
+  inView: string;
+}
+
+/** The other alliances' layer: their centres while shown (null: off), the line with their time, the toggle. */
+export interface PlanMapOthers {
+  clusters: SceneData["clusters"] | null;
+  asOf: string;
+  onToggle: (on: boolean) => void;
 }
 
 export function MapPlanMap(props: {
@@ -58,6 +72,8 @@ export function MapPlanMap(props: {
   adding: boolean;
   ghost: Ghost | null;
   words: PlanMapWords;
+  /** Null when the desk map has no other alliance. */
+  others: PlanMapOthers | null;
   onAdding: (on: boolean) => void;
   onTap: (at: { x: number; y: number }, hit: number | null) => void;
 }) {
@@ -74,6 +90,7 @@ export function MapPlanMap(props: {
     props.onTap(tileAt(view.cam, view.size, px, py), hitAt(spots, view.cam, view.size, px, py));
   };
   const { ghost, tag } = shownAim(hover.at, props.ghost, props.adding, words);
+  const others = othersAt(props.others, spots, view, framed.castle);
   return (
     <>
       <Controls
@@ -84,6 +101,7 @@ export function MapPlanMap(props: {
         framed={framed}
         onFit={() => view && jump(fitAllOf(framed, view.size))}
         by={by}
+        others={props.others}
       />
       <MapFrame
         view={view}
@@ -96,6 +114,7 @@ export function MapPlanMap(props: {
           onPointerLeave: hover.clear,
         }}
       >
+        {others && <PlanOthers {...others} />}
         {view && (
           <PlanPieces
             view={view}
@@ -113,6 +132,7 @@ export function MapPlanMap(props: {
       <p className="mt-1 text-body-sm text-ink/80 tabular-nums">
         {view && fill(words.axes, edgesIn(view.cam, view.size))}
       </p>
+      <OthersLines others={others} asOf={props.others?.asOf ?? ""} inView={words.inView} />
     </>
   );
 }
@@ -128,6 +148,7 @@ function Controls(props: {
   framed: Framed;
   onFit: () => void;
   by: (k: number) => void;
+  others: PlanMapOthers | null;
 }) {
   const { words, view, by } = props;
   const zoom = view
@@ -164,6 +185,16 @@ function Controls(props: {
       >
         {words.add}
       </button>
+      {props.others && (
+        <button
+          type="button"
+          className={chip(props.others.clusters !== null)}
+          aria-pressed={props.others.clusters !== null}
+          onClick={() => props.others?.onToggle(props.others.clusters === null)}
+        >
+          {words.others}
+        </button>
+      )}
     </div>
   );
 }

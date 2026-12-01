@@ -82,8 +82,8 @@ describe("mapNowOf", () => {
     ];
     const [alder] = mapNowOf(roster, history, FROM);
     expect(alder?.trail).toEqual([
-      { x: 100, y: 100, at: ago(3), sid: 325, reads: 2 },
-      { x: 100, y: 100, at: ago(1), sid: 328, reads: 1 },
+      { x: 100, y: 100, at: ago(3), sid: 325, homeSid: 325, reads: 2 },
+      { x: 100, y: 100, at: ago(1), sid: 328, homeSid: 325, reads: 1 },
     ]);
   });
 
