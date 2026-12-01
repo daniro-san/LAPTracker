@@ -22,8 +22,7 @@ export interface LeftPlayer {
   left: { unionId: number; tag: string | null };
   /** The server day of the roster that no longer lists them. */
   day: string;
-  /** Tracker times: the last roster of that alliance that listed them, and the next one, which did not. */
-  lastListedAt: Date | null;
+  /** The tracker time of that alliance's first roster without them. */
   notListedAt: Date | null;
   /** Their might in the last roster that listed them; null when not known (never 0 in its place). */
   might: number | null;
@@ -53,7 +52,6 @@ export function leftUnseen(rows: readonly Row[]): LeftPlayer[] {
           name: move.name,
           left: { unionId, tag: was.tag },
           day: move.day,
-          lastListedAt: was.at,
           notListedAt: now.at,
           might: was.power[was.uids.indexOf(move.uid)] ?? null,
         },

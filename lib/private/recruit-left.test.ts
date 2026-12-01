@@ -63,7 +63,7 @@ const kvk = (
   });
 
 describe("recently left an alliance we read (issue 1033)", () => {
-  it("lists who left and is not seen since, newest first, with tracker times, might and D173 kills", async () => {
+  it("lists who left and is not seen since, newest first, with the tracker time, might and D173 kills", async () => {
     await daily("2026-11-20", OGS, [
       [1, 5_000_000],
       [2, 3_000_000],
@@ -82,7 +82,6 @@ describe("recently left an alliance we read (issue 1033)", () => {
       name: "P1",
       left: { unionId: OGS, tag: `T${OGS}` },
       day: "2026-11-22",
-      lastListedAt: new Date("2026-11-20T23:00:00Z"),
       notListedAt: new Date("2026-11-22T23:00:00Z"),
       might: 5_000_000,
       kills: truth?.members.find((m) => m.uid === 1)?.gain,

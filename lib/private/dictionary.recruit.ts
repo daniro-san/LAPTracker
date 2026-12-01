@@ -58,16 +58,17 @@ export const recruitEn = {
   // never "free agent" or "available". Newest leave first; nothing ranks the players (D75).
   "recruit.left": "Recently left their alliance",
   "recruit.left.lead":
-    "Players who left an alliance we read in the last {days} days and are not seen in any alliance we read since. They may be in an alliance we don’t read. Newest first.",
+    "Left an alliance we read in the last {days} days and not seen in any alliance we read since. They may be in one we don’t read.",
   "recruit.left.checked": "Checked against our daily reads up to {time} ST.",
   "recruit.left.none":
     "Nobody left an alliance we read in the last {days} days without being seen in one again.",
-  "recruit.left.from": "Left {tag} between {was} and {now} ST (tracker times)",
+  "recruit.left.from": "Left {tag} · gone from its list at {now} ST (tracker time)",
   "recruit.left.might": "Might when last listed: {might}",
   "recruit.left.mightUnknown": "Might when last listed: not known",
   "recruit.left.kvk": "Kills gained in the KvK of {date}: {kills}",
   "recruit.left.kvkUnknown": "Kills gained in the KvK of {date}: not known, {why}",
-  "recruit.left.kvkNotSeen": "Kills gained in the KvK of {date}: not in its readings",
+  "recruit.left.kvkNotSeen":
+    "Kills gained in the KvK of {date}: not in that KvK’s readings. We may not have read their alliance then.",
 };
 
 export const recruitPt: typeof recruitEn = {
@@ -128,16 +129,17 @@ export const recruitPt: typeof recruitEn = {
   "recruit.failed": "O tracker não respondeu. Tente de novo mais tarde.",
   "recruit.left": "Saíram da aliança há pouco",
   "recruit.left.lead":
-    "Jogadores que saíram de uma aliança que lemos nos últimos {days} dias e que não aparecem em nenhuma aliança que lemos desde então. Podem estar numa aliança que não lemos. Os mais recentes primeiro.",
+    "Saíram de uma aliança que lemos nos últimos {days} dias e não aparecem em nenhuma aliança que lemos desde então. Podem estar numa que não lemos.",
   "recruit.left.checked": "Conferido com as nossas leituras diárias até {time} ST.",
   "recruit.left.none":
     "Ninguém saiu de uma aliança que lemos nos últimos {days} dias sem aparecer de novo em uma.",
-  "recruit.left.from": "Saiu de {tag} entre {was} e {now} ST (horários do tracker)",
+  "recruit.left.from": "Saiu de {tag} · fora da lista às {now} ST (horário do tracker)",
   "recruit.left.might": "Might na última lista: {might}",
   "recruit.left.mightUnknown": "Might na última lista: não conhecido",
   "recruit.left.kvk": "Kills ganhos no KvK de {date}: {kills}",
   "recruit.left.kvkUnknown": "Kills ganhos no KvK de {date}: não conhecidos, {why}",
-  "recruit.left.kvkNotSeen": "Kills ganhos no KvK de {date}: não aparece nas leituras",
+  "recruit.left.kvkNotSeen":
+    "Kills ganhos no KvK de {date}: não aparece nas leituras desse KvK. Talvez não tenhamos lido a aliança deste jogador.",
 };
 
 export const recruitFr: typeof recruitEn = {
@@ -200,14 +202,15 @@ export const recruitFr: typeof recruitEn = {
   "recruit.failed": "Le tracker n’a pas répondu. Réessayez plus tard.",
   "recruit.left": "Ont quitté leur alliance récemment",
   "recruit.left.lead":
-    "Joueurs qui ont quitté une alliance que nous lisons ces {days} derniers jours et qui ne sont vus dans aucune alliance que nous lisons depuis. Ils sont peut-être dans une alliance que nous ne lisons pas. Les plus récents d’abord.",
+    "Ont quitté une alliance que nous lisons ces {days} derniers jours et ne sont vus dans aucune alliance que nous lisons depuis. Ils sont peut-être dans une que nous ne lisons pas.",
   "recruit.left.checked": "Vérifié avec nos relevés quotidiens jusqu’au {time} ST.",
   "recruit.left.none":
     "Personne n’a quitté une alliance que nous lisons ces {days} derniers jours sans être revu dans l’une d’elles.",
-  "recruit.left.from": "A quitté {tag} entre {was} et {now} ST (heures du tracker)",
+  "recruit.left.from": "A quitté {tag} · absent de sa liste à {now} ST (heure du tracker)",
   "recruit.left.might": "Might au dernier relevé : {might}",
   "recruit.left.mightUnknown": "Might au dernier relevé : inconnu",
   "recruit.left.kvk": "Kills gagnés au KvK du {date} : {kills}",
   "recruit.left.kvkUnknown": "Kills gagnés au KvK du {date} : non connus, {why}",
-  "recruit.left.kvkNotSeen": "Kills gagnés au KvK du {date} : absent de ses relevés",
+  "recruit.left.kvkNotSeen":
+    "Kills gagnés au KvK du {date} : absent des relevés de ce KvK. Nous ne lisions peut-être pas son alliance.",
 };

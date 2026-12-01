@@ -3864,16 +3864,17 @@ export const ru: WorkspaceDictionary = {
   "recruit.failed": "Трекер не ответил. Попробуйте позже.",
   "recruit.left": "Недавно ушли из альянса",
   "recruit.left.lead":
-    "Игроки, которые ушли из прочитанного нами альянса за последние {days} дн. и с тех пор не видны ни в одном альянсе, который мы читаем. Возможно, они в альянсе, который мы не читаем. Сначала самые новые.",
+    "Ушли из прочитанного нами альянса за последние {days} дн. и с тех пор не видны ни в одном альянсе, который мы читаем. Возможно, они в альянсе, который мы не читаем.",
   "recruit.left.checked": "Сверено с нашими ежедневными чтениями до {time} ST.",
   "recruit.left.none":
     "За последние {days} дн. никто не ушёл из прочитанного нами альянса так, чтобы потом не появиться в одном из них.",
-  "recruit.left.from": "Ушёл из {tag} между {was} и {now} ST (время трекера)",
+  "recruit.left.from": "Вышел(а) из {tag} · нет в списке на {now} ST (время трекера)",
   "recruit.left.might": "Мощь в последнем списке: {might}",
   "recruit.left.mightUnknown": "Мощь в последнем списке: неизвестно",
-  "recruit.left.kvk": "Получено убийств в KvK {date}: {kills}",
-  "recruit.left.kvkUnknown": "Получено убийств в KvK {date}: не известно, {why}",
-  "recruit.left.kvkNotSeen": "Получено убийств в KvK {date}: нет в его чтениях",
+  "recruit.left.kvk": "Получено убийств в KvK от {date}: {kills}",
+  "recruit.left.kvkUnknown": "Получено убийств в KvK от {date}: не известно, {why}",
+  "recruit.left.kvkNotSeen":
+    "Получено убийств в KvK от {date}: нет в чтениях этого KvK. Возможно, мы тогда не читали их альянс.",
   // D177: the alliance link and the how-to's Discord and link sections.
   "alink.head": "Ссылка альянса",
   "alink.lead":

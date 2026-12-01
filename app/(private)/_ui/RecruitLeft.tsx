@@ -44,7 +44,6 @@ function LeftCard({
 }) {
   const { t, language } = f;
   const d = dateWords(language, f.zone);
-  const time = (at: Date | null) => (at ? d.at(at) : t["lastKvk.unknown"]);
   return (
     <li className="border-t border-rule py-3">
       <a
@@ -56,8 +55,7 @@ function LeftCard({
       <p>
         {fill(t["recruit.left.from"], {
           tag: allianceText(row.left, t),
-          was: time(row.lastListedAt),
-          now: time(row.notListedAt),
+          now: row.notListedAt ? d.at(row.notListedAt) : t["lastKvk.unknown"],
         })}
       </p>
       <p className="tabular-nums">
