@@ -282,6 +282,15 @@ export function recoveryOf(kvk: { id: number; day: string }, newest: boolean) {
   };
 }
 
+/** The last event's kills gained (D173): the members on its Start and End rosters, End minus Start. */
+export function stayersGain(side: Side) {
+  const both = (k: number) => onRoster(side, k, false) && onRoster(side, k, true);
+  return members(side, 0).reduce(
+    (t, m, k) => (both(k) ? t + atEvent(m, "after").kills - atEvent(m, "before").kills : t),
+    0,
+  );
+}
+
 /** What the members who joined (at the End) and left (at the Start) moved in the last event's might. */
 export function memberChange(side: Side) {
   const list = members(side, 0);

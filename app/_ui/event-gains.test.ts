@@ -100,6 +100,16 @@ describe("the event pages on D173's kills gained", () => {
     }
   });
 
+  it("give the standings after the End the last sample's gains, as their figures are, never the End's", async () => {
+    const { eventId } = await store(READINGS);
+    const progress = await loadProgress({ id: eventId, snapshots: [] }, new Date(at(40)));
+    expect(progress?.ended).toBe(true);
+    const last = await eventKills(db, eventId, "start", slot(30));
+    const shown = new Map(progress?.standings.map((s) => [s.unionId, s.change?.kills ?? null]));
+    expect(shown).toEqual(new Map(last?.alliances.map((a) => [a.unionId, a.gain])));
+    expect(shown.get(1)).not.toBe(100);
+  });
+
   it("show the newest reading while the event runs, with no gain for the alliance it missed", async () => {
     const { eventId } = await store(READINGS.slice(0, 3));
     const truth = await eventKills(db, eventId, "start", "end");
