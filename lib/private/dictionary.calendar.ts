@@ -168,6 +168,15 @@ export const calendarEn = {
   "calendar.suggest.last.other": "last role {n} days ago",
   "calendar.suggest.never": "no caravan role yet",
   "calendar.suggest.none": "No suggestions this week. Search by name below.",
+  "calendar.asks.head": "Asked for a role",
+  "calendar.asks.lead":
+    "Members who asked on their own page, oldest ask first. Asking is not a promise: you still choose. A member who asked comes up in a seat’s picker when they can take it: not away that day, and no caravan role in the 7 days before.",
+  "calendar.asks.none":
+    "No one has asked. Members can ask on their own page of the members’ board.",
+  "calendar.asks.on": "asked {day}",
+  "calendar.asks.either": "Coachman or VIP",
+  "calendar.suggest.asked": "Asked for this role",
+  "calendar.suggest.askedAny": "Asked for a caravan role",
 } as const;
 
 export type CalendarKey = keyof typeof calendarEn;

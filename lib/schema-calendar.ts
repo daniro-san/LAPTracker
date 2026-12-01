@@ -272,3 +272,28 @@ export const kvkClaims = pgTable(
     index("kvk_claims_workspace_idx").on(t.workspaceId),
   ],
 );
+
+/** What a member asks to be on an Alliance Caravan (issue 1130): Coachman, VIP (the second seat) or either. */
+export const CARAVAN_ASK_ROLES = ["coach", "vip", "either"] as const;
+export type CaravanAskRole = (typeof CARAVAN_ASK_ROLES)[number];
+
+/**
+ * A member's standing ask for a caravan role (issue 1130, D179): one per member per workspace, until the
+ * member withdraws it or an officer seats them (a seat deletes it; standby does not). The uid is the
+ * member's approved link's (D142), never the request's. Never a promise of a seat (D75).
+ */
+export const caravanAsks = pgTable(
+  "caravan_asks",
+  {
+    workspaceId: integer("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    uid: big("uid").notNull(),
+    role: text("role").$type<CaravanAskRole>().notNull(),
+    askedAt: tstz("asked_at").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.workspaceId, t.uid] }),
+    check("caravan_asks_role_check", sql`${t.role} in ('coach', 'vip', 'either')`),
+  ],
+);

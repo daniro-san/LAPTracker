@@ -12,6 +12,7 @@ import {
   calendarOccurrences,
   dailyRosters,
   garrisonPlans,
+  caravanAsks,
   kvkClaims,
   kvkPlans,
   mapPlans,
@@ -121,6 +122,8 @@ export const WORKSPACE_TABLES: readonly WorkspaceTable[] = [
   { file: "kvk-plans", table: kvkPlans, scope: "workspace" },
   // Issue 831: the members' "I'm in" for a KvK role, not answered yet.
   { file: "kvk-claims", table: kvkClaims, scope: "workspace" },
+  // Issue 1130 (D179): the members' standing asks for a caravan role.
+  { file: "caravan-asks", table: caravanAsks, scope: "workspace" },
   // D176: the desk's map plans, their spots and who each is kept for.
   { file: "map-plans", table: mapPlans, scope: "workspace" },
   { file: "notices", table: notices, scope: "workspace" },

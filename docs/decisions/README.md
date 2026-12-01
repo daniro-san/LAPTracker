@@ -184,3 +184,4 @@ The header text above is the old file's, kept as it was. The split it describes 
 - [D176 — The desk's map plans: one current version per plan, desk only, PNG made in the browser (2026-11-30, owner answers on issue 1029; build agent, phase 1)](D176-desk-map-plans.md)
 - [D177 — The alliance link: a read-only board page for members without Discord, an allow-list of the week's events and the notices (2026-11-30, owner decision on issue 1054; build agent)](D177-alliance-link-for-members-without-discord.md)
 - [D178 — Caravan suggestions blend the week's signals, and each caravan has up to two standby (2026-11-30, owner, issue #1059; amends D127 for the caravan suggestions)](D178-caravan-suggestions-blend-and-standby.md)
+- [D179 — Members ask for a caravan role; officers see who asked, oldest first (2026-12-01, owner via issue #1130; build agent; amends D178)](D179-caravan-asks.md)

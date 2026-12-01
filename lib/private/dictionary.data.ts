@@ -73,6 +73,8 @@ export const dataEn = {
     "Map plans: the type, the name, and each spot's X and Y with who it is kept for by member id.",
   "data.file.kvk-claims":
     "KvK roles members asked for from their own page, not answered yet: the role and the member id.",
+  "data.file.caravan-asks":
+    "Caravan roles members asked for from their own page, until withdrawn or seated: the member id, the role (coach, vip or either) and when.",
   "data.file.notices": "Notices: who wrote them and when.",
   "data.file.notice-texts": "Every saved title and text of each notice, in every language.",
   "data.file.notice-posts": "Notices posted to Discord.",
@@ -182,6 +184,8 @@ export const dataPt: typeof dataEn = {
     "Planos do mapa: o tipo, o nome, e o X e Y de cada lugar com para quem está reservado pelo id do membro.",
   "data.file.kvk-claims":
     "Funções da KvK que membros pediram na própria página, ainda sem resposta: a função e o id do membro.",
+  "data.file.caravan-asks":
+    "Papéis na caravana que membros pediram na própria página, até retirarem ou receberem um assento: o id do membro, o papel (coach, vip ou either) e quando.",
   "data.file.notices": "Avisos: quem escreveu e quando.",
   "data.file.notice-texts": "Cada título e texto salvo de cada aviso, em todos os idiomas.",
   "data.file.notice-posts": "Avisos publicados no Discord.",
@@ -290,6 +294,8 @@ export const dataFr: typeof dataEn = {
   "data.file.garrison-plans": "Les plans de garnison de l’Undead Siege.",
   "data.file.kvk-claims":
     "Les rôles de KvK que des membres ont demandés depuis leur page, sans réponse pour l’instant : le rôle et l’identifiant du membre.",
+  "data.file.caravan-asks":
+    "Les rôles de caravane que des membres ont demandés depuis leur page, jusqu’au retrait ou à une place : l’identifiant du membre, le rôle (coach, vip ou either) et quand.",
   "data.file.kvk-plans":
     "Les plans de la KvK : les rôles, qui y est par identifiant de membre, et la note.",
   "data.file.map-plans":

@@ -162,6 +162,15 @@ export const calendarPt: CalendarWords = {
   "calendar.suggest.last.other": "última função há {n} dias",
   "calendar.suggest.never": "nenhuma função na caravana ainda",
   "calendar.suggest.none": "Nenhuma sugestão nesta semana. Procure pelo nome abaixo.",
+  "calendar.asks.head": "Pediram um papel",
+  "calendar.asks.lead":
+    "Membros que pediram na própria página, o pedido mais antigo primeiro. Pedir não é promessa: quem escolhe ainda é você. Quem pediu aparece na escolha de um assento quando pode ocupá-lo: não está ausente nesse dia e não teve papel em caravana nos 7 dias antes.",
+  "calendar.asks.none":
+    "Ninguém pediu. Os membros podem pedir na própria página do quadro dos membros.",
+  "calendar.asks.on": "pediu em {day}",
+  "calendar.asks.either": "Coachman ou VIP",
+  "calendar.suggest.asked": "Pediu este papel",
+  "calendar.suggest.askedAny": "Pediu um papel na caravana",
   "calendar.suggest.how.standby":
     "Primeiro os membros que costumam estar online no horário da caravana, depois como para os lugares. Standby não é uma função na caravana.",
   "calendar.suggest.usual": "Costuma estar online nesse horário",

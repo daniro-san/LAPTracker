@@ -109,6 +109,7 @@ describe("POST /api/w/[slug]/data-export (D125)", () => {
       "garrison-plans",
       "kvk-plans",
       "kvk-claims",
+      "caravan-asks",
       "map-plans",
       "notices",
       "notice-texts",

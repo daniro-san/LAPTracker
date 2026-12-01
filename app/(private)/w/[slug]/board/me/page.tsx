@@ -16,6 +16,7 @@ import { killsGainsPaused } from "@/lib/flags";
 import { withPageDb } from "@/lib/page";
 import { meAccess, requireBoard, type CookieReader } from "@/lib/private/access";
 import { calendarDates, stOf } from "@/lib/private/calendar-words";
+import { ownCaravanAsk, type OwnCaravanAsk } from "@/lib/private/caravan-asks";
 import type { WorkspaceDictionary, WorkspaceLanguage } from "@/lib/private/dictionary";
 import { kvkPlanEn, type KvkPlanWords } from "@/lib/private/dictionary.kvk-plan";
 import { selfReportWords } from "@/lib/private/dictionary.self-report";
@@ -41,6 +42,7 @@ import { editorWords } from "../../../../_ui/facts-form";
 import { Feedback } from "../../../../_ui/Feedback";
 import { Frame, workspaceWords } from "../../../../_ui/Frame";
 import { MeAway } from "../../../../_ui/MeAway";
+import { MeCaravan } from "../../../../_ui/MeCaravan";
 import { MeKvk } from "../../../../_ui/MeKvk";
 import { MeLink } from "../../../../_ui/MeLink";
 import { MeNeeded, MeProgress, MeSquads, MeWeek } from "../../../../_ui/MeSections";
@@ -59,6 +61,8 @@ type Shown =
       away: OwnAway | null;
       /** Issue 831: the next KvK's roles, while Notices (the plan's switch, D126) is on. */
       kvk: MeKvkView | null;
+      /** Issue 1130: while Caravans is on (D126), the member's own caravan ask, or none yet. */
+      caravan: { ask: OwnCaravanAsk | null } | null;
     };
 
 /** INVARIANT workspace.access-first: nothing private is read before the access check. */
@@ -86,7 +90,14 @@ function readMe(
             ownReport(db, board, me),
             ownAwayDays(db, board, me, dayIn(at.zone, at.now.getTime())),
             featureOn(board, "notices") ? meKvkView(db, me, at.now, at.zone) : null,
-          ]).then(([view, reports, away, kvk]) => ({ view, reports, away, kvk }))),
+            featureOn(board, "caravans") ? ownCaravanAsk(db, me, at.zone) : undefined,
+          ]).then(([view, reports, away, kvk, ask]) => ({
+            view,
+            reports,
+            away,
+            kvk,
+            caravan: ask === undefined ? null : { ask },
+          }))),
         }
       : board.player
         ? { kind: "pending", name: await linkedName(db, board) }
@@ -167,7 +178,7 @@ function Body(props: {
         <MeLink {...link} state={{ kind: "pending" }} />
       </section>
     );
-  const { view, reports, away, kvk } = shown;
+  const { view, reports, away, kvk, caravan } = shown;
   if (view.left)
     return (
       <section className="drawn-card mt-4 max-w-(--form-max) px-4 py-4">
@@ -200,6 +211,13 @@ function Body(props: {
             today={dayIn(zone, new Date().getTime())}
           />
           <KvkCard {...link} kvk={kvk} />
+          {caravan && (
+            <MeCaravan
+              slug={slug}
+              words={selfReportWords(t)}
+              ask={caravan.ask && { ...caravan.ask, day: f.date(caravan.ask.day) }}
+            />
+          )}
           <MeProgress view={view} t={t} language={language} f={f} />
           <MeWeek view={view} t={t} />
           <MeSquads view={view} />
