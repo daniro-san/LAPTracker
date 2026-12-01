@@ -64,6 +64,27 @@
 
 - Screenshots at 360 px, light and dark: the strip, the debrief top and "Your progress". On the e2e seed, the strip's "10 of 10, 900K" matches the Thanks card.
 
+- **Second round (Thanks, card and "When the kills came" on D173, commit 8d91efa8):**
+  - `pnpm vitest related --run <changed files>`: 144 files, 1,027 tests passed.
+  - `pnpm check` through heavy.sh: exit 0 after one lint-fix round. 538 files passed, 5 skipped; 3,693 tests passed, 27 skipped; i18n up to date.
+  - e2e through heavy.sh, phone, fresh production build of 8d91efa8: `board.spec.ts` + `isolation.spec.ts` + the temporary screenshot spec, 44 passed, exit 0. On the seed, Thanks reads "Members with kills gained: 10 of 10. Kills gained together: 900K." and the strip's row for the same KvK reads 900K.
+  - New tests:
+    - `kvk-debrief.test.ts`: the strip's and Thanks's totals are equal on one KvK, with a member whose kills are unknown; the pause; an unknown total is never 0.
+    - `kvk-debrief-thanks.test.ts` (pure, on `killsBetween`): a member who changed alliance is thanked, marked and kept out of the totals, in name order; the top-5 rule.
+  - Deliberate breaks, each restored and checked by hash. All 6 were caught:
+
+    | Break                                                       | Test that failed                                                                  |
+    | ----------------------------------------------------------- | --------------------------------------------------------------------------------- |
+    | Old rule: count unknown members (`counted + never`)         | the equality test                                                                 |
+    | Switched mark dropped                                       | the switched test                                                                 |
+    | Switcher counted in the total                               | the switched test                                                                 |
+    | Pause ignored                                               | the pause test                                                                    |
+    | Unknown total as 0                                          | the pause and unknown tests                                                       |
+    | Thanks ordered by gain (D75)                                | the switched test (it checks name order)                                          |
+
+    A first try at the old-rule break (`counted + unresolved`) was not caught. A member with no kills at either reading is `never` in D173, not `unresolved`, so I changed the break, not the test.
+  - Screenshots: the seed has no member who changed alliance, so "(changed alliance)" is not in them. The pure test covers it, on the page data and on the card.
+
 ## Open issues
 
 - None found in this change.
