@@ -13,7 +13,7 @@ The switch-on release conditions of docs/handoff/feat-929-kills-calculation.md Â
 | The `*` split, labelled as explaining Total kills' change | yes | `killsOf`, `killsSplit` (app/_ui/event-rows.ts), `SplitMark` (`kills`), `split.killsTotal`, `killsGained`, `killsOther` (lib/copy-split.ts, 17 languages) |
 | Our side's matchup total by the event's Start â†’ End reasons; the opponent's side by the same time rules on its own tracker times, hidden when a time is missing | yes | `ourGains`, `theirSide` (lib/queries/kvk.ts); `memberChange`, `timesAllow`, `matchupOf` (lib/kvk.ts); `timesWhy` (lib/kills-rules.ts) |
 | `listGain` proven with separate SQL on the stored KvK and raid opponent lists, counts only | built, **not run** | scripts/kills-list-proof.ts (`listProof`) |
-| Patch notes, with officer notes in EN, PT-BR, FR and RU | yes | v5.83.0 in lib/patch-notes.ts |
+| Patch notes, with officer notes in EN, PT-BR, FR and RU | yes | v5.84.0 in lib/patch-notes.ts |
 | D173 amendment with the check results | yes, 5th End and the reports left for the orchestrator | docs/decisions/D173-kills-gained-one-rule.md |
 | Older decisions, glossary | yes | a dated amendment on each of the 20 decisions D173 amends; `kills gained` and `Total kills` in docs/GLOSSARY.md |
 | Production check off | yes | `KILLS_CHECK_WINDOW = null` (lib/kills-check.ts) |
@@ -30,8 +30,9 @@ The switch-on release conditions of docs/handoff/feat-929-kills-calculation.md Â
 - **The split shows only when Total kills' change differs from the gain** (joiners, leavers or unknown gains moved it). Its lines: gained by members in both readings, joiners, leavers, members whose gain is unknown, then "Change in Total kills" as their sum. The total is computed from the same rows as the gain (`KillsSplit`), so the lines always add up.
 - **"At the last reading" after the End now ends its gains at the last sample** (`loadProgress`, app/_ui/event-page.ts). Before this, with the switch on, a finished event's standings showed the End's gains beside the last sample's figures (the full e2e run showed +990K beside a 12:00 reading). It reads `loadRangeGains(start, slotKey(latestAt))`; a two-window event's After key doesn't match, so its standings stay unknown.
 - **The raid opponent follows D173 too**, because it shares `memberChange` with the matchup and PR C's condition 4 names its lists.
+- **Rebased onto `dev` after #1095, #1096 and #1097:** the debrief page keeps #1096's map and passes the pause; the patch notes entry is v5.84.0 on top of v5.83.0; D160 and D163 keep every amendment from both sides.
 - **Translations written directly, not by 17 translator agents**, to stay within the agent budget: three short strings per language, using each file's existing words for Kills and the split. A native read is still welcome.
-- **The listGain proof is a tsx script, not SQL only:** it has to run the TypeScript `listGain`. It reads `DATABASE_URL`, uses one read-only repeatable-read transaction and prints counts.
+- **The listGain proof is one read-only SELECT plus `listGain`** (scripts/kills-list-proof.ts). `--sql` prints the SELECT (`PROOF_SQL`): it reads `kvk_reads` and `raid_reads` only, and returns per Start/End pair the two member lists (uids and kills as JSON arrays) and the independent SQL's gain, counted and unresolved. `--json <file>` runs `listGain` on the exported lists and compares, locally, with no credentials; it prints counts only. Without a flag it reads `DATABASE_URL`. The export holds member uids and kills: keep it out of the repo and delete it after.
 
 ## Deviations
 
