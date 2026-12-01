@@ -2,7 +2,7 @@
 // on the tapped tile and selects it; one the game refuses changes nothing and shows its footprint red with the
 // reason; a nudge stops at a blocked edge; "next to it" takes the nearest free tile; a selected spot moves with
 // two taps on its new tile; a tap on a spot selects it; keeping a member in a spot frees the one they had;
-// spots are numbered in reading order. Issue 1113: a drag drops the piece on the tile under it, by the same
+// a spot keeps its number (issue 1118). Issue 1113: a drag drops the piece on the tile under it, by the same
 // rule; "Add member" lists only those on no spot and places one near the view's centre. Invented values.
 import { describe, expect, it } from "vitest";
 
@@ -10,8 +10,8 @@ import {
   absentMembers,
   dragTo,
   hitAt,
+  gapsOf,
   planStep,
-  readingOrder,
   tileAt,
   type PlanState,
 } from "./map-plan-edit";
@@ -26,7 +26,7 @@ const EMPTY: PlanState = {
   aims: 0,
   notice: null,
 };
-const free = (x: number, y: number) => ({ x, y, uid: null });
+const free = (x: number, y: number, n = 1) => ({ x, y, uid: null, n });
 const CAM = { cx: 300, cy: 300, s: 10 };
 const SIZE = { w: 400, h: 400 };
 
@@ -66,11 +66,11 @@ describe("map plan editing (issue 1029)", () => {
   });
 
   it("adds the next spot on the nearest free tile", () => {
-    const state = { ...EMPTY, spots: [free(300, 300), free(303, 300)], keys: [0, 1] };
+    const state = { ...EMPTY, spots: [free(300, 300, 1), free(303, 300, 2)], keys: [0, 1] };
     const next = planStep(state, { type: "next", i: 0 });
-    expect(next.spots[2]).toEqual(free(300, 297));
+    expect(next.spots[2]).toEqual(free(300, 297, 3));
     expect(next.selected).toBe(2);
-    expect(planStep(state, { type: "next", i: 1 }).spots[2]).toEqual(free(306, 300));
+    expect(planStep(state, { type: "next", i: 1 }).spots[2]).toEqual(free(306, 300, 3));
   });
 
   it("moves a selected spot with two taps on its new tile, like a piece on a board", () => {
@@ -97,8 +97,8 @@ describe("map plan editing (issue 1029)", () => {
     const state = {
       ...EMPTY,
       spots: [
-        { x: 500, y: 500, uid: 101 },
-        { x: 503, y: 500, uid: null },
+        { x: 500, y: 500, uid: 101, n: 1 },
+        { x: 503, y: 500, uid: null, n: 2 },
       ],
     };
     expect(planStep(state, { type: "keep", i: 1, uid: 101 }).spots.map((s) => s.uid)).toEqual([
@@ -107,20 +107,30 @@ describe("map plan editing (issue 1029)", () => {
     ]);
   });
 
-  it("numbers spots from the top row down, left to right", () => {
-    const spots = [
-      { x: 506, y: 497, uid: null },
-      { x: 503, y: 500, uid: null },
-      { x: 500, y: 500, uid: null },
-    ];
-    expect(readingOrder(spots)).toEqual([2, 1, 0]);
+  it("keeps each spot's number when spots move, are removed or added; Renumber closes the gaps", () => {
+    const row = [free(300, 300, 1), free(303, 300, 2), free(306, 300, 3)];
+    const state = { ...EMPTY, adding: false, spots: row, keys: [0, 1, 2] };
+    // Spot 1 moves below the row, where reading order would make it the last: it stays 1.
+    const moved = planStep(state, { type: "move", i: 0, x: 300, y: 280 });
+    expect(moved.spots.map((s) => s.n)).toEqual([1, 2, 3]);
+    const removed = planStep(moved, { type: "remove", i: 1 });
+    expect([removed.spots.map((s) => s.n), gapsOf(removed.spots)]).toEqual([[1, 3], [2]]);
+    const added = planStep(removed, { type: "add", at: { x: 320, y: 320 } });
+    expect(added.spots.map((s) => s.n)).toEqual([1, 3, 4]);
+    const renumbered = planStep(added, { type: "renumber" });
+    expect(renumbered.spots.map((s) => [s.x, s.y, s.n])).toEqual([
+      [300, 280, 1],
+      [306, 300, 2],
+      [320, 320, 3],
+    ]);
+    expect(gapsOf(renumbered.spots)).toEqual([]);
   });
 
   it("drops a dragged piece on the tile under it where the game allows it, else leaves it", () => {
     const state = {
       ...EMPTY,
       adding: false,
-      spots: [free(300, 300), free(310, 300)],
+      spots: [free(300, 300, 1), free(310, 300, 2)],
       keys: [0, 1],
       selected: 0,
     };
@@ -143,11 +153,16 @@ describe("map plan editing (issue 1029)", () => {
       { uid: 2, name: "Birch" },
       { uid: 3, name: "Cedar" },
     ];
-    const state = { ...EMPTY, adding: false, spots: [{ x: 300, y: 300, uid: 2 }], keys: [0] };
+    const state = {
+      ...EMPTY,
+      adding: false,
+      spots: [{ x: 300, y: 300, uid: 2, n: 1 }],
+      keys: [0],
+    };
     expect(absentMembers(members, state.spots).map((m) => m.uid)).toEqual([1, 3]);
     // The centre's own tile is taken: the nearest free tile beside it, kept for them and selected.
     const next = planStep(state, { type: "place", uid: 3, at: { x: 300.4, y: 299.6 } });
-    expect(next.spots[1]).toEqual({ x: 303, y: 300, uid: 3 });
+    expect(next.spots[1]).toEqual({ x: 303, y: 300, uid: 3, n: 2 });
     expect(next.selected).toBe(1);
     expect(absentMembers(members, next.spots).map((m) => m.uid)).toEqual([1]);
   });

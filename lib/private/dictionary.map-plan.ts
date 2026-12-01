@@ -83,6 +83,9 @@ export const mapPlanEn = {
   "mapPlan.spots.none": "No spots yet. Turn on Add spots, then tap the map.",
   "mapPlan.spots.item": "X {x}, Y {y}",
   "mapPlan.spots.free": "Free",
+  "mapPlan.renumber": "Renumber spots",
+  "mapPlan.renumber.gaps":
+    "Spots keep their numbers when moved or removed. Not in use: {list}. Renumber closes the gaps in the same order, so numbers already given in orders change.",
   "mapPlan.save": "Save plan",
   "mapPlan.saving": "Saving…",
   "mapPlan.saved": "Saved.",

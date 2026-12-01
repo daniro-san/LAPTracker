@@ -8,7 +8,7 @@
 // castle, with a margin; the colours are the page's theme.
 import { CASTLE_HALF, HALF, TURRETS } from "./kvk-map-true-scale";
 import type { SceneData } from "./kvk-map-view";
-import { readingOrder, type Spot } from "./map-plan-edit";
+import { byNumber, type Spot } from "./map-plan-edit";
 
 /** The picture's width, and its map's greatest height, in pixels. */
 const WIDTH = 1200;
@@ -116,7 +116,7 @@ function lookOf() {
 /** Draws the plan on a new canvas. */
 export function drawPlan(plan: PngPlan): HTMLCanvasElement {
   const f = frameOf(plan.spots, plan.castle);
-  const order = readingOrder(plan.spots);
+  const order = byNumber(plan.spots);
   const perColumn = Math.ceil(order.length / Math.floor(WIDTH / COLUMN)) || 0;
   const othersHeight = plan.others ? LINE + GAP : 0;
   const listHeight = perColumn * LINE + (perColumn ? 2 * GAP : 0) + othersHeight;
@@ -165,7 +165,7 @@ export function drawPlan(plan: PngPlan): HTMLCanvasElement {
   ctx.textAlign = "center";
   const side = 2 * HALF * f.tile;
   ctx.font = `600 ${Math.max(10, Math.min(18, side / 2.4))}px ${look.font}`;
-  order.forEach((i, n) => {
+  order.forEach((i) => {
     const s = plan.spots[i] as Spot;
     const box = square(s.x, s.y, HALF);
     ctx.fillStyle = s.uid === null ? look.paper : look.plum;
@@ -174,7 +174,7 @@ export function drawPlan(plan: PngPlan): HTMLCanvasElement {
     ctx.strokeRect(...box);
     if (side >= 14) {
       ctx.fillStyle = s.uid === null ? look.ink : look.paper;
-      ctx.fillText(String(n + 1), box[0] + side / 2, box[1] + side / 2);
+      ctx.fillText(String(s.n), box[0] + side / 2, box[1] + side / 2);
     }
   });
   // The numbered list.
@@ -183,7 +183,8 @@ export function drawPlan(plan: PngPlan): HTMLCanvasElement {
   ctx.font = `400 18px ${look.font}`;
   order.forEach((i, n) => {
     const [col, row] = [Math.floor(n / perColumn), n % perColumn];
-    const text = `${n + 1}. ${plan.lineOf(plan.spots[i] as Spot)}`;
+    const s = plan.spots[i] as Spot;
+    const text = `${s.n}. ${plan.lineOf(s)}`;
     ctx.fillText(
       text,
       GAP + col * COLUMN,

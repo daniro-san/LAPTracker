@@ -1,7 +1,7 @@
 "use client";
 
 // The map plan editor's spots (issue 1029, D176): the selected spot's card (X and Y, a one-tile nudge each way,
-// who it is kept for, "next to it" on the nearest free tile, Remove) and every spot as text in reading order,
+// who it is kept for, "next to it" on the nearest free tile, Remove) and every spot as text by its number,
 // each a 44 px button that selects it: the map's content as real text (D68). A spot the game would refuse
 // (issue 1076) says why, in the card and the list. A member already kept in another spot shows that spot's
 // number in the picker; picking them moves them here.
@@ -167,7 +167,7 @@ export function SpotCard(props: CardProps) {
   );
 }
 
-/** Every spot as text, in reading order; a tap selects it. */
+/** Every spot as text, by its number; a tap selects it. */
 export function SpotList(props: {
   spots: Spot[];
   blocked: (Blocked | null)[];
@@ -182,7 +182,7 @@ export function SpotList(props: {
     return <p className="mt-2 text-body-sm">{w["mapPlan.spots.none"]}</p>;
   return (
     <ol className="mt-2 grid gap-1 sm:grid-cols-2 lg:grid-cols-3">
-      {props.order.map((i, n) => {
+      {props.order.map((i) => {
         const s = props.spots[i] as Spot;
         const who = s.uid === null ? w["mapPlan.spots.free"] : (props.names.get(s.uid) ?? "");
         const why = props.blocked[i];
@@ -194,7 +194,7 @@ export function SpotList(props: {
               className={`${chip(props.selected === i)} w-full justify-start tabular-nums`}
               onClick={() => props.onSelect(i)}
             >
-              {`${n + 1}. ${fill(w["mapPlan.spots.item"], { x: s.x, y: s.y })} · `}
+              {`${s.n}. ${fill(w["mapPlan.spots.item"], { x: s.x, y: s.y })} · `}
               <span translate="no">{who}</span>
               {why && <span className="ms-1 text-seal">{`· ${w[`mapPlan.why.${why}`]}`}</span>}
             </button>

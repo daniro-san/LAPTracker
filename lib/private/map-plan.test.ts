@@ -48,8 +48,8 @@ describe("map plan reads (issue 1029)", () => {
     } as const;
     const id = await createMapPlan(db, ana, input, NOW);
     const items = [
-      { x: 500, y: 470, uid: 101 },
-      { x: 503, y: 470, uid: 777 },
+      { x: 500, y: 470, uid: 101, n: 1 },
+      { x: 503, y: 470, uid: 777, n: 2 },
     ];
     await db.update(mapPlans).set({ items });
     const view = await mapPlanView(db, ana, id, DAY);

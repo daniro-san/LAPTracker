@@ -19,7 +19,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: () => undefined
 
 const VIEW = { cam: { cx: 300, cy: 300, s: 10 }, size: { w: 400, h: 400 } };
 const CASTLE = { x: 500, y: 500 };
-const free = (x: number, y: number) => ({ x, y, uid: null });
+const free = (x: number, y: number) => ({ x, y, uid: null, n: 1 });
 /** A spot's 3 × 3 footprint in pixels at VIEW. */
 const footprint = (s: { x: number; y: number }) => ({
   x: 200 + (s.x - 300) * 10 - 15,

@@ -12,7 +12,7 @@ import { useId } from "react";
 
 import { CITIES, CITY_TILES } from "@/config/kvk-cities";
 import { CASTLE_ZONE, PLACE_TILES } from "@/config/kvk-map";
-import type { Blocked } from "@/lib/private/map-plan-rules";
+import { CASTLE_HALF, type Blocked } from "@/lib/private/map-plan-rules";
 
 import { ENGRAVED } from "./kvk-map-art-size";
 import { CITY_ART, CITY_TINY_ART } from "./kvk-map-city-engraving";
@@ -46,8 +46,6 @@ const ART_PX = 16;
 const FULL_PX = 110;
 /** The engraving's box fits in this many tiles, inside its 13 × 13 ground, so it never covers a spot beside. */
 const ART_TILES = 12.4;
-/** The castle's square with its turrets, from its point to its outer edge, in tiles (490–510). */
-const CASTLE_REACH = Math.max(...CASTLE_ZONE.map((p) => Math.abs(p.x - CASTLE_ZONE[0].x))) + HALF;
 
 const HATCH = (u: number) => `M0 0L${3 * u} ${3 * u}M${3 * u} 0L0 ${3 * u}`;
 
@@ -110,7 +108,7 @@ function Cities({ id, k, placing }: { id: string; k: number; placing: boolean })
   const px = CITY_TILES * k;
   const side = Math.max(CITY_TILES, CITY_MIN_PX * u);
   const art = px >= ART_PX ? (px >= FULL_PX ? "full" : "tiny") : null;
-  const castle = 2 * CASTLE_REACH;
+  const castle = 2 * CASTLE_HALF;
   return (
     <g data-cities="">
       {art && (

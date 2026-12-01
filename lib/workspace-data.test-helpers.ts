@@ -116,7 +116,7 @@ async function seedKvkPlan(db: Db, ws: number, by: { createdBy: number; createdA
   const asked = { workspaceId: ws, entryId: kvk, role: "Scout", uid: 102, askedAt: by.createdAt };
   await db.insert(kvkClaims).values(asked);
   // D176: a map plan with one spot kept for a member.
-  const spots = [{ x: 120, y: 340, uid: 101 }];
+  const spots = [{ x: 120, y: 340, uid: 101, n: 1 }];
   await db.insert(mapPlans).values({
     workspaceId: ws,
     kind: "day",

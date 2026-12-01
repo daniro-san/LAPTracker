@@ -29,8 +29,9 @@ import type { Framed } from "./kvk-map-true-scale";
 import type { SceneData } from "./kvk-map-view";
 import { postPlan } from "./map-plan-client";
 import {
+  byNumber,
+  gapsOf,
   planStep,
-  readingOrder,
   type PlanAction,
   type PlanState,
   type Spot,
@@ -220,6 +221,26 @@ function StartLines({ start, spots, words: w }: { start: Start; spots: Spot[]; w
   );
 }
 
+/** Spot numbers stay with their spots (issue 1118): where numbers are missing, which, and Renumber, which
+ * closes the gaps in the same order. */
+function Renumber(props: { spots: Spot[]; step: Dispatch<PlanAction>; words: PlanWords }) {
+  const { words: w } = props;
+  const gaps = gapsOf(props.spots);
+  if (gaps.length === 0) return null;
+  return (
+    <div data-plan-gaps="" className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
+      <p className="text-body-sm">{fill(w["mapPlan.renumber.gaps"], { list: gaps.join(", ") })}</p>
+      <button
+        type="button"
+        className={buttonClass("secondary")}
+        onClick={() => props.step({ type: "renumber" })}
+      >
+        {w["mapPlan.renumber"]}
+      </button>
+    </div>
+  );
+}
+
 /** The map, its notice and the selected spot's card: what Expand takes over the whole window (issue 1071). */
 function PlanMapArea(props: {
   state: PlanState;
@@ -340,9 +361,8 @@ export function MapPlanEditor(props: {
   const blocked = useMemo(() => blockedSpots(state.spots), [state.spots]);
   const refused = blocked.filter((b) => b !== null).length;
   const names = useMemo(() => new Map(props.members.map((m) => [m.uid, m.name])), [props.members]);
-  const order = readingOrder(state.spots);
-  const numbers: number[] = [];
-  order.forEach((i, n) => (numbers[i] = n + 1));
+  const order = byNumber(state.spots);
+  const numbers = state.spots.map((s) => s.n);
   const who = (s: Spot) => (s.uid === null ? w["mapPlan.spots.free"] : (names.get(s.uid) ?? ""));
   const lineOf = (s: Spot) => `${fill(w["mapPlan.spots.item"], { x: s.x, y: s.y })} · ${who(s)}`;
   return (
@@ -382,6 +402,7 @@ export function MapPlanEditor(props: {
           onSelect={(i) => step({ type: "select", i })}
         />
       </details>
+      <Renumber spots={state.spots} step={step} words={w} />
       <SaveRow state={state} refused={refused} words={w} locale={w.map.frame.locale} save={save} />
       <ExportPng
         {...{ plan, state, refused, lineOf }}

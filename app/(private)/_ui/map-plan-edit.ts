@@ -5,10 +5,11 @@
 // (its footprint previews green) and made with a second tap on the same tile; or the piece is dragged (issue
 // 1113) and dropped on its new tile, which is the same move. "Add member" keeps a member of the roster who is
 // on no spot in a new one near the view's centre. A member is kept in one spot at
-// most: keeping them in another frees the first. Spots are numbered in reading order (top row first, then left
-// to right), the same on the screen and in the PNG.
+// most: keeping them in another frees the first. A spot keeps its number for the life of the plan (issue
+// 1118), the same on the screen, in the list and in the PNG: moving it renumbers nothing, a new spot takes the
+// number after the highest, a removed one leaves a gap, and Renumber closes the gaps in the numbers' order.
 import { PLACE_TILES } from "@/config/kvk-map";
-import { canPlace, PLAN_SPOTS_MAX, type Blocked } from "@/lib/private/map-plan-rules";
+import { canPlace, numbered, PLAN_SPOTS_MAX, type Blocked } from "@/lib/private/map-plan-rules";
 import type { MapPlanSpot } from "@/lib/schema-map-plans";
 
 import { HALF, HIT_PX, projectIn, type Camera, type Size } from "./kvk-map-true-scale";
@@ -51,6 +52,7 @@ export type PlanAction =
   | { type: "move"; i: number; x: number; y: number }
   | { type: "keep"; i: number; uid: number | null }
   | { type: "remove"; i: number }
+  | { type: "renumber" }
   | { type: "adding"; on: boolean }
   | { type: "name"; name: string };
 
@@ -151,7 +153,10 @@ function added(s: PlanState, to: Tile, uid: number | null = null): PlanState {
   if (why) return aim(s, at, why);
   return {
     ...s,
-    spots: [...kept(s.spots, -1, uid), { ...at, uid }],
+    spots: [
+      ...kept(s.spots, -1, uid),
+      { ...at, uid, n: Math.max(0, ...s.spots.map((p) => p.n)) + 1 },
+    ],
     keys: [...s.keys, Math.max(-1, ...s.keys) + 1],
     selected: s.spots.length,
   };
@@ -217,6 +222,8 @@ export function planStep(state: PlanState, a: PlanAction): PlanState {
         keys: s.keys.filter((_, i) => i !== a.i),
         selected: null,
       };
+    case "renumber":
+      return { ...s, spots: numbered(s.spots, byNumber(s.spots)) };
     case "adding":
       return { ...s, adding: a.on };
     case "name":
@@ -224,12 +231,13 @@ export function planStep(state: PlanState, a: PlanAction): PlanState {
   }
 }
 
-/** The spots' indexes in reading order: the top row first (Y grows upward), then left to right. Its place in
- * this list, from 1, is a spot's number. */
-export const readingOrder = (spots: Spot[]) =>
-  spots
-    .map((_, i) => i)
-    .sort((a, b) => {
-      const [p, q] = [spots[a] as Spot, spots[b] as Spot];
-      return q.y - p.y || p.x - q.x;
-    });
+/** The spots' indexes in the order of their numbers: the list and the PNG read in this order. */
+export const byNumber = (spots: Spot[]) =>
+  spots.map((_, i) => i).sort((a, b) => (spots[a] as Spot).n - (spots[b] as Spot).n);
+
+/** The numbers missing between 1 and the highest: what Renumber closes. */
+export function gapsOf(spots: Spot[]) {
+  const taken = new Set(spots.map((s) => s.n));
+  const top = Math.max(0, ...taken);
+  return Array.from({ length: top }, (_, k) => k + 1).filter((n) => !taken.has(n));
+}
