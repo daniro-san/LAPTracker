@@ -24,7 +24,7 @@ const member = (uid: number, name: string, x: number, y: number): NowMember => (
 describe("a plan started from members' places (issue 1113)", () => {
   it("draws each member as a building with their name and number on the map", () => {
     const members = [member(1, "Ashgrove", 290, 300), member(2, "Birchwick", 310, 300)];
-    const { spots } = startFromPlaces([1, 2], members);
+    const { spots } = startFromPlaces([1, 2], members, { server: 325, by: "most" });
     const names = new Map(members.map((m) => [m.uid, m.name]));
     const marks = planMarks(spots, new Set(), VIEW, CASTLE);
     const tags = planTags(spots, marks, null, (uid) => names.get(uid), [], VIEW, CASTLE);

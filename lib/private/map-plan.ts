@@ -13,10 +13,17 @@ import type { Db } from "../db";
 import { mapClusters, type MapCluster } from "../repo/map-clusters";
 import { findMapPlan, insertMapPlan, listMapPlans, writeMapPlan } from "../repo/map-plans";
 import { softDelete, undoDelete } from "../repo/trash";
-import { mapPlans, type MapPlanKind, type MapPlanSpot, type PlanLeftWhy } from "../schema";
+import type { ScheduleConfig } from "../schedule";
+import {
+  mapPlans,
+  type MapPlanKind,
+  type MapPlanSpot,
+  type PlanLeftWhy,
+  type PlanServerBy,
+} from "../schema";
 import type { WorkspaceAccess } from "./access";
 import { numbered, type MapPlanInput } from "./map-plan-rules";
-import { planFromPlaces } from "./map-plan-start";
+import { planFromPlaces, type ServerOption } from "./map-plan-start";
 import { rosterOf } from "./roll-call";
 
 type Input<A extends MapPlanInput["action"]> = Extract<MapPlanInput, { action: A }>;
@@ -38,12 +45,15 @@ export interface MapPlanView extends Omit<MapPlanSummary, "spots"> {
   members: { uid: number; name: string }[];
   /** The castle's point, the same on every server (config/kvk-map.ts). */
   castle: { x: number; y: number };
-  /** A plan started from members' places: their tracker times' range, and who of the roster got no spot,
-   * with why, in name order. Null for a plan started empty. */
+  /** A plan started from members' places: their tracker times' range, who of the roster got no spot, with
+   * why, in name order, and the one server copied with how it was picked (issue 1099; both null for a plan
+   * from before then). Null for a plan started empty. */
   start: {
     oldest: Date | null;
     newest: Date | null;
     left: { uid: number; name: string; why: PlanLeftWhy }[];
+    server: number | null;
+    by: PlanServerBy | null;
   } | null;
   /** The other tracked alliances' centres (tag, members, mean place), and their rosters' newest time. */
   clusters: MapCluster[];
@@ -99,21 +109,29 @@ export async function mapPlanView(
       left: plan.start.left
         .flatMap((l) => (names.has(l.uid) ? [{ ...l, name: names.get(l.uid) as string }] : []))
         .sort(byName),
+      server: plan.start.server ?? null,
+      by: plan.start.by ?? null,
     },
     clusters: others.clusters,
     clustersAt: others.at,
   };
 }
 
-/** Makes a plan, empty or from the members' current places at `now`; answers its id (the same one again for
- * a retry of the same request). */
+/** Makes a plan, empty or from the members' current places at `now` on one server (issue 1099); answers its
+ * id (the same one again for a retry of the same request), or the servers to choose from when the rule picks
+ * none, and then makes nothing. */
 export async function createMapPlan(
   db: Db,
   access: WorkspaceAccess,
   input: Input<"create">,
   now: Date,
-): Promise<number> {
-  const from = input.from === "places" ? await planFromPlaces(db, access, now) : null;
+  cfg: ScheduleConfig,
+): Promise<{ id: number } | { choose: ServerOption[] }> {
+  const from =
+    input.from === "places"
+      ? await planFromPlaces(db, access, now, { kind: input.kind, chosen: input.server, cfg })
+      : null;
+  if (from && "choose" in from) return from;
   const plan = {
     workspaceId: access.workspaceId,
     kind: input.kind,
@@ -121,7 +139,7 @@ export async function createMapPlan(
     requestId: input.requestId,
     ...(from && { items: from.spots, start: from.start }),
   };
-  return insertMapPlan(db, plan, access.user.id, now);
+  return { id: await insertMapPlan(db, plan, access.user.id, now) };
 }
 
 export type MapPlanSave =

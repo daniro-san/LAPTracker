@@ -107,6 +107,9 @@ export const mapPlanInput = z.discriminatedUnion("action", [
       kind: z.enum(MAP_PLAN_KINDS),
       name,
       from: z.enum(MAP_PLAN_STARTS).default("empty"),
+      /** From places: the server the officer chose when the rule could not pick one (issue 1099), or
+       * "none" to start with no server named when no newest place names one. */
+      server: z.union([z.number().int().min(1).max(9999), z.literal("none")]).optional(),
     })
     .strict(),
   z
