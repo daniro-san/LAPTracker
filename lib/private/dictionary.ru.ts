@@ -2927,6 +2927,9 @@ export const ru: WorkspaceDictionary = {
   "mapPlan.spots.none": "Точек пока нет. Включите «Добавить точки» и нажмите на карту.",
   "mapPlan.spots.item": "X {x}, Y {y}",
   "mapPlan.spots.free": "Свободна",
+  "mapPlan.renumber": "Перенумеровать точки",
+  "mapPlan.renumber.gaps":
+    "Точки сохраняют свои номера, когда их переносят или убирают. Не используются: {list}. Перенумерация закрывает пропуски по порядку, поэтому номера, уже выданные в приказах, изменятся.",
   "mapPlan.save": "Сохранить план",
   "mapPlan.saving": "Сохраняем…",
   "mapPlan.saved": "Сохранено.",

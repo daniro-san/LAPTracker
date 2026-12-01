@@ -195,11 +195,12 @@ function drawBuilding(
   [x, y, side]: Box,
   named: boolean,
 ) {
-  const u = (side * 0.55) / ENGRAVED.house;
+  const u = (side * 0.45) / ENGRAVED.house;
   const { house, foot } = ENGRAVED;
-  const point = named ? y + side * 0.1 + (house - foot) * u : y + side / 2 + (house / 2 - foot) * u;
+  const point = named ? y + side * 0.2 + (house - foot) * u : y + side / 2 + (house / 2 - foot) * u;
+  // Right of the middle, clear of the number in the top left corner.
   engrave(ctx, look, ABBEY_ART, {
-    x: x + side / 2 + BUILDING.x * u,
+    x: x + side * 0.62 + BUILDING.x * u,
     y: point + BUILDING.y * u,
     k: BUILDING.k * u,
   });
@@ -223,9 +224,9 @@ function drawName(ctx: CanvasRenderingContext2D, look: Look, [x, y, side]: Box, 
 }
 
 /** A kept spot's number in its ground's top left corner, boxed on the sheet, as large as its name or larger,
- * so "go to spot 16" reads in a phone's copy of the picture. */
+ * so "go to spot 16" reads in a phone's copy of the picture; the building stands right of it. */
 function drawCornerNumber(ctx: CanvasRenderingContext2D, look: Look, [x, y, side]: Box, n: number) {
-  const size = Math.round(Math.max(11, Math.min(20, side / 3.6)));
+  const size = Math.round(Math.max(14, Math.min(28, side / 2.6)));
   ctx.font = `700 ${size}px ${look.font}`;
   const w = ctx.measureText(String(n)).width + 6;
   ctx.fillStyle = look.map["--map-sheet"] ?? look.paper;
