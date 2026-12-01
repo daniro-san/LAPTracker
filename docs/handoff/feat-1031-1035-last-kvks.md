@@ -23,6 +23,16 @@
   - `mightChange` moved from `kvk-debrief.ts` to `last-kvks.ts`.
 - **Copy:** EN, PT-BR, FR and RU through the translate-copy flow (translator per language, `i18n:stamp`). The English "me.kvk.thanks" changed to "Thanks for the kills you gained." The D142 amendment of 2026-12-01 has the new member line in full.
 
+- **The debrief's Thanks, card and "When the kills came" on D173 (coordinator, same branch).** They read the same D173 result as the strip, once per request (`killsReader` in `lib/private/last-kvks.ts`).
+  - Lead: D173's own-alliance `gainers` of `counted`, and `gain`.
+  - List: members with a known gain above 0, in name order (D75).
+  - A member who changed alliance is thanked and marked "(changed alliance)", the public pages' words (PT-BR, FR and RU taken from `killsSwitched`). They stay out of the totals and out of "When the kills came".
+  - Unknown or paused shows "No kills gained are known for this KvK.", never 0.
+  - "When the kills came" splits each member's D173 gain by the stored readings, as before.
+  - `KvkDebrief.counted`, `gainers` and `gained` are now `number | null`.
+  - The recap read (`recapKills`) stays only for the mud's members and the roll call's names.
+- **"Might" aligned with the glossary** in the PT-BR and FR debrief keys: `debrief.thanks.might`, `debrief.thanks.mightNote` and `debrief.opponent.might` no longer say "poder" or "puissance".
+
 ## Decisions
 
 - **Might change in the strip** uses the D69 amendment's rule (members in both readings), as the debrief's opponent row does. It does not use the stored alliance total.
@@ -56,17 +66,15 @@
 
 ## Open issues
 
-- **Same question, two rules on one page (data trust).** The debrief's Thanks card ("Kills gained together") and the card picture still count with the old recap rule (`recapKills`/`killsTurnout`). The new strip counts with D173. On clean data they agree, as on the e2e seed. With a null kill or a switcher they can differ. Follow-up: move Thanks, the card and When the kills came to D173.
-- The PT-BR and FR debrief keys `debrief.thanks.might` and `debrief.opponent.might` translate Might as "Poder" and "Puissance". The glossary keeps "Might". The translators noted it; I left it unchanged.
+- None found in this change.
+
 
 ## Next
 
-- Follow-up: the debrief's Thanks, card and When the kills came on D173 (see Open issues).
-- Follow-up: align the PT-BR and FR "Might" words in the debrief.
 - Not requested: an e2e assertion for the strip. Only isolation opens the debrief, and no spec checks its content.
 
-Docs corrected (Docs stay true): `lib/queries/kills.ts` header (its reader list was stale: it now names history-gains, kvk, last-kvks and me); D142 and D174 got dated amendments of 2026-12-01.
+Docs corrected (Docs stay true): `lib/queries/kills.ts` header (its reader list was stale: it now names history-gains, kvk, last-kvks and me); D142, D159 and D174 got dated amendments of 2026-12-01.
 
-What was missing from the task prompt? That the debrief's own Thanks card is still on the pre-D173 rule, so the new strip and Thanks can disagree on the same page. The prompt also didn't say whether "might change" means the stored alliance total or the members in both readings.
+What was missing from the task prompt? That the debrief's own Thanks card was still on the pre-D173 rule, so the new strip and Thanks could disagree on the same page (the coordinator then added that move to this branch). The prompt also didn't say whether "might change" means the stored alliance total or the members in both readings.
 
 PR: (added by the orchestrator)

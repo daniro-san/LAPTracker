@@ -5,8 +5,9 @@
 // from the Start to the End itself (`eventKills`); an event with several windows, or an End with no usable
 // row, has none (point 6), and none while the gains are paused (point 8). Might change: the members in both
 // the Start and the End (D69 amendment), from the same Start and End rows. Each row carries those rows'
-// tracker times (D173 point 5).
+// tracker times (D173 point 5). The debrief's Thanks reads the same result through the same `killsReader`.
 import type { Db } from "../db";
+import type { KillsResult } from "../kills";
 import { eventKills } from "../queries/kills";
 import { foughtEvents, type Fought } from "../repo/events";
 import { scheduledEventMight, type EventMight } from "../repo/workspace-rosters";
@@ -61,22 +62,36 @@ function allianceMight(event: EventMight | undefined): number | null {
   return changes.length === 0 ? null : changes.reduce((a, b) => a + b, 0);
 }
 
-/** D173's own alliance row from the Start to the End itself, with a known gain; none while paused. */
-async function ownKills(db: Db, eventId: number, unionId: number, paused: boolean) {
-  const result = paused ? null : await eventKills(db, eventId, "start", "end");
-  const own =
-    result?.to === "end" ? result.alliances.find((a) => a.unionId === unionId) : undefined;
+/** D173's result from an event's Start to its End itself, null when there is none. */
+export type KillsReader = (eventId: number) => Promise<KillsResult | null>;
+
+/**
+ * One request's D173 reads (`eventKills`, Start to End), each event read once, so the strip and the Thanks
+ * card show the same result for the same KvK. Null for an End that isn't the End itself (an event with
+ * several windows, D173 point 6, or an End with no usable row), and for every event while `paused` (point 8).
+ */
+export function killsReader(db: Db, paused: boolean): KillsReader {
+  const reads = new Map<number, Promise<KillsResult | null>>();
+  return (eventId) => {
+    if (paused) return Promise.resolve(null);
+    const read =
+      reads.get(eventId) ??
+      eventKills(db, eventId, "start", "end").then((r) => (r?.to === "end" ? r : null));
+    reads.set(eventId, read);
+    return read;
+  };
+}
+
+/** The own alliance's row of a result, with a known gain; null without one. */
+export function ownRow(result: KillsResult | null, unionId: number) {
+  const own = result?.alliances.find((a) => a.unionId === unionId);
   return own?.gain == null ? null : { ...own, gain: own.gain };
 }
 
 type Kvk = { id: number; day: string; side: Fought["side"]; server: Fought["server"] };
 
 /** One row: D173's figures when known, the might change, and the rows' tracker times. */
-function rowOf(
-  e: Kvk,
-  event: EventMight | undefined,
-  own: Awaited<ReturnType<typeof ownKills>>,
-): LastKvk {
+function rowOf(e: Kvk, event: EventMight | undefined, own: ReturnType<typeof ownRow>): LastKvk {
   const kills = own ? { kills: own.gain, gainers: own.gainers, members: own.counted } : null;
   // Both are the same Start and End rows; D173's times when its row is usable, else the might's.
   const [from, to] = own ? [own.fromAt, own.toAt] : [event?.tracker.before, event?.tracker.after];
@@ -98,7 +113,7 @@ export async function lastKvks(
   db: Db,
   unionId: number,
   upTo: Date,
-  { zone, paused }: { zone: string; paused: boolean },
+  { zone, read }: { zone: string; read: KillsReader },
 ): Promise<LastKvk[]> {
   // Origin of the Curse weeks sit between KvKs, so twice as many Saturdays hold the KvKs asked for.
   const kvks = (await foughtEvents(db, upTo, LAST_KVKS * 2))
@@ -110,7 +125,7 @@ export async function lastKvks(
   const mights = await scheduledEventMight(db, unionId, oldest.at);
   const rows: LastKvk[] = [];
   for (const e of kvks) {
-    const own = await ownKills(db, e.id, unionId, paused);
+    const own = ownRow(await read(e.id), unionId);
     rows.push(
       rowOf(
         e,

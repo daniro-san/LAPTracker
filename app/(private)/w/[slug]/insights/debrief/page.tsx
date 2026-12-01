@@ -87,7 +87,7 @@ function Thanks({ d, t, language, pick = false }: Props) {
   return (
     <Card id="debrief-thanks" title={t["debrief.thanks.head"]} based={[]}>
       <Line>{thanksLine(d, { t, language })}</Line>
-      {d.top !== null && (
+      {d.top !== null && d.gained !== null && d.gained > 0 && (
         <Line>{fill(t["debrief.thanks.top"], { share: percent(d.top / d.gained, language) })}</Line>
       )}
       {d.thanks.some((p) => p.might !== null) && (
@@ -104,7 +104,12 @@ function Thanks({ d, t, language, pick = false }: Props) {
         <ul className="ph-no-capture mt-1 text-body-sm">
           {d.thanks.map((p) => (
             <li key={p.uid} className={`${ROW} flex-wrap`}>
-              <Name uid={p.uid} name={p.name} pick={pick} />
+              <span className="min-w-0">
+                <Name uid={p.uid} name={p.name} pick={pick} />
+                {p.switched && (
+                  <span className="ml-1 text-ink/70">({t["debrief.thanks.switched"]})</span>
+                )}
+              </span>
               <span className="flex flex-col items-end whitespace-nowrap tabular-nums">
                 <span>{signed(p.gain, language)}</span>
                 {p.might !== null && (
@@ -169,7 +174,7 @@ function LastKvks({ d, t, language }: Props) {
 
 function When({ d, t, language }: Props) {
   if (!d.when || d.thanks.length === 0) return null;
-  const w = kvkWhenWords(d.when, d.gained, { t, language }, getEnv().SERVER_TZ);
+  const w = kvkWhenWords(d.when, d.gained ?? 0, { t, language }, getEnv().SERVER_TZ);
   return (
     <Card id="debrief-when" title={t["debrief.when.head"]} based={[w.lead]}>
       <Seen target="debrief-when" event="ws_debrief_viewed" properties={{ card: "kill_times" }} />

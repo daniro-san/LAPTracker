@@ -30,6 +30,7 @@ export const insightsDebriefEn = {
   "debrief.thanks.support":
     "Kills come from defending and reinforcing too, so everyone counts. Well done, all of you!",
   "debrief.thanks.might": "Might {change}",
+  "debrief.thanks.switched": "changed alliance",
   "debrief.thanks.mightNote":
     "Under each member’s kills: their might change from Start to End. Kills count attacking and defending.",
   "debrief.thanks.top": "The 5 biggest gains made {share} of the kills gained together.",
@@ -109,9 +110,10 @@ export const insightsDebriefPt: DebriefWords = {
   "debrief.thanks.none": "Nenhum kill ganho é conhecido nesta KvK.",
   "debrief.thanks.support":
     "Kills também vêm de defender e de reforçar, então todo mundo conta. Muito bem, todos vocês!",
-  "debrief.thanks.might": "Poder {change}",
+  "debrief.thanks.might": "Might {change}",
+  "debrief.thanks.switched": "trocou aliança",
   "debrief.thanks.mightNote":
-    "Abaixo dos kills de cada membro: a mudança de poder do Início ao Fim. Kills contam ao atacar e ao defender.",
+    "Abaixo dos kills de cada membro: a mudança de Might do Início ao Fim. Kills contam ao atacar e ao defender.",
   "debrief.thanks.top": "Os 5 maiores ganhos somaram {share} dos kills ganhos juntos.",
   "debrief.when.head": "Quando vieram os kills",
   "debrief.when.lead":
@@ -153,7 +155,7 @@ export const insightsDebriefPt: DebriefWords = {
     "Servidor {server}, do Início ao Fim: {us} das nossas alianças, {them} das deles.",
   "debrief.raid.lead": "Adversário do ataque {tag} (S{server}), do Início ao Fim do ataque:",
   "debrief.opponent.kills": "Kills ganhos",
-  "debrief.opponent.might": "Mudança de poder",
+  "debrief.opponent.might": "Mudança de Might",
   "debrief.opponent.sides": "{us} nós · {them} eles",
   "debrief.opponent.none": "Nenhum adversário nesta KvK, ou o Fim dela ainda não foi lido.",
   "debrief.card.head": "Cartão para o canal dos líderes",
@@ -190,9 +192,10 @@ export const insightsDebriefFr: DebriefWords = {
   "debrief.thanks.none": "Aucun Kill gagné n’est connu pour cette KvK.",
   "debrief.thanks.support":
     "Les Kills viennent aussi de la défense et du renfort, donc tout le monde compte. Bravo à tous !",
-  "debrief.thanks.might": "Puissance {change}",
+  "debrief.thanks.might": "Might {change}",
+  "debrief.thanks.switched": "changé d’alliance",
   "debrief.thanks.mightNote":
-    "Sous les Kills de chaque membre : sa variation de puissance du début à la fin. Les Kills comptent en attaque et en défense.",
+    "Sous les Kills de chaque membre : sa variation de Might du début à la fin. Les Kills comptent en attaque et en défense.",
   "debrief.thanks.top": "Les 5 plus grands gains font {share} des Kills gagnés ensemble.",
   "debrief.when.head": "Quand les Kills sont venus",
   "debrief.when.lead":
@@ -235,7 +238,7 @@ export const insightsDebriefFr: DebriefWords = {
     "Serveur {server}, du début à la fin : {us} de nos alliances, {them} des leurs.",
   "debrief.raid.lead": "Adversaire du raid {tag} (S{server}), du début à la fin du raid :",
   "debrief.opponent.kills": "Kills gagnés",
-  "debrief.opponent.might": "Variation de puissance",
+  "debrief.opponent.might": "Variation de Might",
   "debrief.opponent.sides": "{us} nous · {them} eux",
   "debrief.opponent.none": "Pas d’adversaire pour cette KvK, ou sa fin n’est pas encore lue.",
   "debrief.card.head": "Carte pour le salon des chefs",

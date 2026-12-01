@@ -6,7 +6,7 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { Db } from "../db";
 import { openTestDb, truncateAll } from "../db.test-helpers";
 import { allianceSnapshots, events, memberSnapshots, snapshots } from "../schema";
-import { lastKvks } from "./last-kvks";
+import { killsReader, lastKvks } from "./last-kvks";
 
 const OURS = 900_011;
 const HOUR = 3_600_000;
@@ -62,7 +62,8 @@ async function event(
 describe("lastKvks", () => {
   let db: Db;
   const upTo = new Date("2026-12-12T14:00:00Z");
-  const rows = (paused = false) => lastKvks(db, OURS, upTo, { zone: "UTC", paused });
+  const rows = (paused = false) =>
+    lastKvks(db, OURS, upTo, { zone: "UTC", read: killsReader(db, paused) });
 
   beforeAll(async () => {
     db = await openTestDb();

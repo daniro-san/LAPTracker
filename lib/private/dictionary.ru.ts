@@ -2321,6 +2321,7 @@ export const ru: WorkspaceDictionary = {
   "debrief.thanks.support":
     "Убийства приходят и из обороны, и из подкреплений, так что считается каждый. Молодцы, все вы!",
   "debrief.thanks.might": "Мощь {change}",
+  "debrief.thanks.switched": "сменил альянс",
   "debrief.thanks.mightNote":
     "Под убийствами каждого участника: изменение его мощи от Начала до Конца. Убийства считаются и в атаке, и в обороне.",
   "debrief.thanks.top": "Пять самых больших прибавок дали {share} от всех новых убийств.",
