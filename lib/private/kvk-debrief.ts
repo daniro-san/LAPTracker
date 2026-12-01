@@ -63,6 +63,10 @@ export type DebriefMudReading = Omit<MudReading, "who"> & { who: Record<keyof Mu
 export interface KvkDebrief {
   /** The KvK's server day. */
   day: string;
+  /** The KvK's own time (`event_at_utc`), and the own alliance's Start tracker time in D173's result, epoch
+   * ms (null: unknown): a Start read after the KvK began says so (issue 960, lib/late-start.ts). */
+  at: Date;
+  startAt: number | null;
   /** Where we fought, as the owner set it on /admin (D174); each part null until set. */
   fought: Fought;
   /** Members with a known D173 gain above 0, in name order (never a zero, a fall or an unknown), with their
@@ -134,11 +138,12 @@ const byName = (a: string, b: string) => a.localeCompare(b);
 
 type Recap = { before: RecapMember[]; after: RecapMember[] } | null | undefined;
 
-/** D173's Thanks: the own alliance's totals and its members with a known gain above 0, in name order (D75:
- * never a ranking), those who changed alliance marked. Nothing known without a result or an own figure. */
+/** D173's Thanks: the own alliance's totals, its Start's tracker time and its members with a known gain above 0,
+ * in name order (D75: never a ranking), those who changed alliance marked. Nothing known without a result or an own figure. */
 export function thanksOf(result: KillsResult | null, unionId: number) {
   const own = ownRow(result, unionId);
-  if (!result || !own) return { thanks: [], counted: null, gainers: null, gained: null, top: null };
+  if (!result || !own)
+    return { thanks: [], counted: null, gainers: null, gained: null, top: null, startAt: null };
   const thanks = ownMembers(result, unionId)
     .members.filter((m) => (m.status === "counted" || m.status === "switched") && (m.gain ?? 0) > 0)
     .map((m) => ({
@@ -154,6 +159,7 @@ export function thanksOf(result: KillsResult | null, unionId: number) {
     gainers: own.gainers,
     gained: own.gain,
     top: own.gainers >= TURNOUT_MIN_GAINERS ? own.top5 : null,
+    startAt: own.fromAt,
   };
 }
 
@@ -314,6 +320,7 @@ export async function kvkDebriefView(
   const recovery = kvkOf(events, reads, zone, new Set(), now).events.find((e) => e.day === day);
   return {
     day,
+    at,
     fought: foughtOf(where),
     ...thanks,
     thanks: thanks.thanks.map((p) => ({

@@ -15,6 +15,7 @@
 // on it (MapPick.tsx, issue 1088; D163 amendment 2026-11-30g). Last KvKs (issue 1031) opens the page: one row
 // per KvK, alliance-level only, its side as the owner set it ("Side not set" when blank, never inferred), each
 // figure with its tracker times; an unknown figure says so, never 0. Rows are in time order, never by a figure.
+// A Start read after the KvK began says so under Thanks' lead and each Last KvKs row (issue 960).
 import type { ReactNode } from "react";
 
 import { AsOf } from "@/app/_ui/AsOf";
@@ -22,6 +23,7 @@ import { MUD } from "@/config/kvk-map";
 import { PageHead } from "@/lib/brand/components/layout/PageHead";
 import { getEnv } from "@/lib/env";
 import { isOn, killsGainsPaused } from "@/lib/flags";
+import { deskLateStart } from "@/lib/private/as-of";
 import { calendarDates } from "@/lib/private/calendar-words";
 import type { WorkspaceDictionary, WorkspaceLanguage } from "@/lib/private/dictionary";
 import { levelsOf, type InsightsLevels } from "@/lib/private/insights-days-words";
@@ -79,6 +81,7 @@ function Thanks({ d, t, language, pick = false }: Props) {
   return (
     <Card id="debrief-thanks" title={t["debrief.thanks.head"]} based={[]}>
       <Line>{thanksLine(d, { t, language })}</Line>
+      <AsOf text={deskLateStart(d.startAt, d.at, t, language, getEnv().SERVER_TZ)} />
       {d.top !== null && d.gained !== null && d.gained > 0 && (
         <Line>{fill(t["debrief.thanks.top"], { share: percent(d.top / d.gained, language) })}</Line>
       )}
@@ -155,6 +158,7 @@ function LastKvks({ d, t, language }: Props) {
               {fill(t["debrief.last.might"], { change: or(k.might, (n) => signed(n, language)) })}
             </p>
             <AsOf text={trackerLine(k.tracker, t, language, getEnv().SERVER_TZ)} />
+            <AsOf text={deskLateStart(k.tracker?.from, k.at, t, language, getEnv().SERVER_TZ)} />
           </li>
         ))}
       </ul>

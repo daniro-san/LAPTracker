@@ -235,6 +235,8 @@ export const tr = {
     might: "Might {change}",
     kvkFrom: "{time} sonrası {gain}, KvK açıldığında",
     kvkNoReading: "KvK açıldığında ({time}) okuma yok: yalnızca toplam",
+    lateStart:
+      "Etkinlik {start} başladı; Başlangıç verisi {time} anından, {minutes} dakika sonra. Bundan önceki Kills sayılmaz.",
   },
   weekKills: {
     title: "Haftanın Kills’i nereden geldi",

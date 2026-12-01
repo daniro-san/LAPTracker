@@ -579,6 +579,8 @@ export const uk = {
     might: "Might {change}",
     kvkFrom: "{gain} з {time}, коли відкрився KvK",
     kvkNoReading: "Немає знімка о {time}, коли відкрився KvK: лише підсумок",
+    lateStart:
+      "Подія почалася о {start}; дані «Початку» з {time}, на {minutes} хв пізніше. Kills до того не враховуються.",
   },
   weekKills: {
     title: "Звідки взялися Kills за тиждень",

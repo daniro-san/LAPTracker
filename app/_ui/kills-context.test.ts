@@ -78,6 +78,7 @@ describe("the lines under a kills gain (issue 924)", () => {
     expect(context).toEqual({
       kvk: { time: "12:00", gain: 95, tracker: "Tracker data: 12:01 to 15:17 server time" },
       turnout: { gainers: 2, counted: 3 },
+      late: null,
     });
     expect(drawn(createElement(KillsContextLines, { context: must(context), copy }))).toBe(
       bare(

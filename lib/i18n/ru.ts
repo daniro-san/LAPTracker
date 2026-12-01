@@ -558,6 +558,8 @@ export const ru = {
     might: "Мощь {change}",
     kvkFrom: "{gain} с {time}, когда открылся KvK",
     kvkNoReading: "Нет чтения на {time}, когда открылся KvK: только общее",
+    lateStart:
+      "Событие началось в {start}; данные «Начала» — от {time}, на {minutes} мин. позже. Убийства до этого момента не учитываются.",
   },
   weekKills: {
     title: "Откуда взялись убийства за неделю",

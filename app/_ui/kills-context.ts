@@ -4,6 +4,7 @@
 // alliance page and Event vs event take it from here. Every figure is lib/kills.ts's (D173), read through
 // lib/queries/kills.ts and the D143 cache. Nothing while the gains are paused (D173 point 8) or the switch is off.
 // An unknown part is never 0: an alliance with no reading at the KvK's own time gets a line that says so.
+// A Start read after the event began (issue 960) puts lib/late-start.ts's line first, also under an unknown gain.
 import { cache } from "react";
 
 import { getAppContext } from "@/lib/app-context";
@@ -11,6 +12,7 @@ import type { Dictionary } from "@/lib/copy";
 import { killsGainsPaused } from "@/lib/flags";
 import type { KillsResult } from "@/lib/kills";
 import { D173_FIGURES_ON } from "@/lib/kills-switch";
+import { lateStartText } from "@/lib/late-start";
 import { withOwnDb } from "@/lib/page";
 import { slotKey } from "@/lib/queries";
 import { cachedEventKills, cachedKillsReadings } from "@/lib/queries/kills";
@@ -48,7 +50,17 @@ export interface KillsContext {
   kvk: { time: string; gain: number | null; tracker: string | null } | null;
   /** Members who gained kills, of the members counted (in the alliance at both readings). */
   turnout: { gainers: number; counted: number } | null;
+  /** The Start was read after the event began (issue 960): `lateStartText`'s line; null otherwise. */
+  late: string | null;
 }
+
+/** The late-Start line (lib/late-start.ts) in the page's words, for one alliance's Start tracker time. */
+export const lateStartOf = (
+  startAt: Date | null | undefined,
+  eventAt: Date | null | undefined,
+  clock: Clock,
+  copy: Dictionary,
+) => lateStartText(startAt, eventAt, clock, copy.killsContext.lateStart);
 
 /** The KvK's part for one alliance; null when there is none to show (an unknown gain for another reason). */
 export function kvkPart(
@@ -66,18 +78,21 @@ export function kvkPart(
   return { time, gain: a.gain, tracker };
 }
 
-/** The lines under an alliance's kills gain `gains` (`loadEventGains`); null while that gain is unknown. */
+/** The lines under an alliance's kills gain `gains` (`loadEventGains`); while that gain is unknown, only the
+ * late-Start line `late` (`lateStartOf`), else null. */
 export function killsContextOf(
   gains: KillsResult | null | undefined,
   kvk: KvkGains | undefined,
   unionId: number,
   clock: Clock,
   copy: Dictionary,
+  late: string | null = null,
 ): KillsContext | null {
   const a = gains?.alliances.find((x) => x.unionId === unionId);
-  if (!a || a.gain === null) return null;
+  if (!a || a.gain === null) return late ? { kvk: null, turnout: null, late } : null;
   return {
     kvk: kvkPart(kvk, unionId, clock, copy),
     turnout: a.counted > 0 ? { gainers: a.gainers, counted: a.counted } : null,
+    late,
   };
 }

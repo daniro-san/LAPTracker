@@ -589,6 +589,8 @@ export const itIT = {
     might: "Might {change}",
     kvkFrom: "{gain} dalle {time}, all’apertura del KvK",
     kvkNoReading: "Nessuna lettura alle {time}, all’apertura del KvK: solo il totale",
+    lateStart:
+      "L’evento è iniziato alle {start}; i dati di Inizio sono delle {time}, {minutes} min dopo. I Kills prima di allora non sono conteggiati.",
   },
   weekKills: {
     title: "Da dove vengono i Kills della settimana",

@@ -568,6 +568,8 @@ export const de = {
     might: "Might {change}",
     kvkFrom: "{gain} seit {time}, als das KvK begann",
     kvkNoReading: "Keine Messung um {time}, als das KvK begann: nur Gesamt",
+    lateStart:
+      "Das Event begann um {start}; seine Messung zum Beginn ist von {time}, {minutes} Min. später. Kills davor werden nicht gezählt.",
   },
   weekKills: {
     title: "Woher die Kills der Woche kamen",

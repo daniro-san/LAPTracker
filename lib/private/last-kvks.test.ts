@@ -127,7 +127,17 @@ describe("lastKvks", () => {
   it("holds alliance figures only: no member's uid, name or figure (D75)", async () => {
     for (const row of await rows())
       expect(Object.keys(row).sort()).toEqual(
-        ["day", "eventId", "fought", "gainers", "kills", "members", "might", "tracker"].sort(),
+        [
+          "at",
+          "day",
+          "eventId",
+          "fought",
+          "gainers",
+          "kills",
+          "members",
+          "might",
+          "tracker",
+        ].sort(),
       );
   });
 });

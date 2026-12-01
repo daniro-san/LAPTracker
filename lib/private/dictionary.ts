@@ -165,6 +165,9 @@ const en = {
   // The shared "as of" line beside a figure (issue 1034, lib/private/as-of.ts); "ST" comes after the last time.
   "asOf.at": "As of {time}",
   "asOf.span": "Tracker data: {from} to {to}",
+  // A Start read after the event began (issue 960, lib/late-start.ts).
+  "lateStart.line":
+    "The KvK began at {start}; its Start data is from {time}, {minutes} min later. Kills from before then are not counted.",
   "tab.review": "Follow-up",
   "members.lead": "Updated once a day, just before the server resets.",
   "members.week": "Week: {from} – {to}",
