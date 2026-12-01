@@ -573,6 +573,8 @@ export const ko = {
     might: "전투력 {change}",
     kvkFrom: "{gain}, KvK가 열린 {time}부터",
     kvkNoReading: "KvK가 열린 {time}에 읽은 값이 없어요: 합계만 있어요",
+    lateStart:
+      "이벤트는 {start}에 시작했어요. 시작 데이터는 {time} 기준이라 {minutes}분 늦어요. 그 전에 얻은 처치는 집계하지 않아요.",
   },
   weekKills: {
     title: "이번 주 처치가 어디서 왔나",

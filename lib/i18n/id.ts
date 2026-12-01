@@ -568,6 +568,8 @@ export const idID = {
     might: "Might {change}",
     kvkFrom: "{gain} dari {time}, saat KvK dibuka",
     kvkNoReading: "Tidak ada pembacaan pada {time}, saat KvK dibuka: hanya total",
+    lateStart:
+      "Event dimulai pukul {start}; data Awal-nya dari {time}, {minutes} menit kemudian. Kills dari sebelum itu tidak dihitung.",
   },
   weekKills: {
     title: "Asal Kills minggu itu",

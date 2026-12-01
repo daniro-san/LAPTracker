@@ -496,6 +496,8 @@ export const sv = {
     might: "Might {change}",
     kvkFrom: "{gain} från {time}, när KvK öppnade",
     kvkNoReading: "Ingen avläsning vid {time}, när KvK öppnade: bara totalen",
+    lateStart:
+      "Eventet började {start}. Avläsningen vid Början är från {time}, {minutes} min senare. Kills från före den tiden räknas inte.",
   },
   split: {
     open: "Inkluderar medlemsbyten: visa fördelningen",

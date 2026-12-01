@@ -561,6 +561,8 @@ export const vi = {
     might: "Lực Chiến {change}",
     kvkFrom: "{gain} từ {time}, khi KvK mở",
     kvkNoReading: "Không có lần đọc lúc {time}, khi KvK mở: chỉ có tổng",
+    lateStart:
+      "Sự kiện bắt đầu lúc {start}; dữ liệu lúc Bắt đầu là từ {time}, muộn {minutes} phút. Tiêu diệt trước đó không được tính.",
   },
   weekKills: {
     title: "Tiêu diệt trong tuần đến từ đâu",

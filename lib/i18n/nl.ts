@@ -565,6 +565,8 @@ export const nl = {
     might: "Might {change}",
     kvkFrom: "{gain} vanaf {time}, toen de KvK begon",
     kvkNoReading: "Geen meting om {time}, toen de KvK begon: alleen het totaal",
+    lateStart:
+      "Het event begon om {start}; de Begin-gegevens komen van {time}, {minutes} min later. Kills van voor die tijd tellen niet mee.",
   },
   weekKills: {
     title: "Waar de kills van de week vandaan kwamen",
