@@ -3,7 +3,7 @@
 // rows inside the event (12:00–16:00 ST), however late its End.
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
-import { CASTLE_ZONE, MUD_TILES } from "../../config/kvk-map";
+import { MUD } from "../../config/kvk-map";
 import type { Db } from "../db";
 import { openTestDb, truncateAll } from "../db.test-helpers";
 import { mudWords } from "../kvk-mud";
@@ -39,32 +39,21 @@ const row = (uid: number, hhmm: string, p: { x: number; y: number }): PlaceRow =
 });
 
 describe("inTheMud", () => {
-  it("counts a city exactly D tiles from a point and not one at D + 1, on either axis", () => {
-    expect(inTheMud({ x: 500 + MUD_TILES + 9, y: 500 })).toBe(true); // D from the east turret (509)
-    expect(inTheMud({ x: 500 + MUD_TILES + 10, y: 500 })).toBe(false);
-    expect(inTheMud({ x: 500, y: 491 - MUD_TILES })).toBe(true); // D below the south and east turrets
-    expect(inTheMud({ x: 500, y: 490 - MUD_TILES })).toBe(false);
-  });
-
-  it("counts each turret on its own, outward from the castle, and the castle's own edge", () => {
-    // The owner's points (issue 1005), written out here so a point missing from CASTLE_ZONE fails. D out
-    // diagonally from a turret is more than D from every other point.
-    const turrets = [
-      [491, 491],
-      [491, 509],
-      [509, 509],
-      [509, 491],
-    ] as const;
-    for (const [x, y] of turrets) {
-      const [dx, dy] = [Math.sign(x - 500), Math.sign(y - 500)];
-      const at = (n: number) => ({ x: x + dx * n, y: y + dy * n });
-      expect(inTheMud(at(MUD_TILES)), `${x},${y}`).toBe(true);
-      expect(inTheMud(at(MUD_TILES + 1)), `${x},${y}`).toBe(false);
+  it("counts the Royal City's square, 450 to 550 on both axes, edges included (owner, 2026-11-30)", () => {
+    // Written out, so a change to MUD fails here.
+    expect(MUD).toEqual({ lo: 450, hi: 550 });
+    for (const v of [450, 550]) {
+      expect(inTheMud({ x: v, y: 500 }), `x ${v}`).toBe(true);
+      expect(inTheMud({ x: 500, y: v }), `y ${v}`).toBe(true);
     }
-    // The turrets stand 9 tiles from the castle, so at D 30 the castle's square lies inside theirs.
+    for (const v of [449, 551]) {
+      expect(inTheMud({ x: v, y: 500 }), `x ${v}`).toBe(false);
+      expect(inTheMud({ x: 500, y: v }), `y ${v}`).toBe(false);
+    }
+    // Corners count; one tile out on either axis does not. The castle stands inside.
+    expect(inTheMud({ x: 450, y: 550 })).toBe(true);
+    expect(inTheMud({ x: 449, y: 550 })).toBe(false);
     expect(inTheMud({ x: 500, y: 500 })).toBe(true);
-    expect(inTheMud({ x: 500 - MUD_TILES, y: 500 + MUD_TILES })).toBe(true);
-    expect(CASTLE_ZONE[0]).toMatchObject({ x: 500, y: 500 });
   });
 });
 
@@ -162,15 +151,15 @@ describe("mudLine", () => {
 });
 
 describe("a member on the desk map (issue 1044)", () => {
-  it("says In the mud within D tiles, and how many tiles past D outside it, by the same rule", () => {
+  it("says In the mud on the square, and how many tiles outside it, by the same rule", () => {
     const words = mudWordsOf(WORKSPACE_DICTIONARIES.en, "en");
-    const east = 509 + MUD_TILES;
+    const east = MUD.hi;
     expect(mudWords({ x: east, y: 500 }, words)).toBe("In the mud");
     expect(inTheMud({ x: east, y: 500 })).toBe(true);
     expect(mudWords({ x: east + 1, y: 500 }, words)).toBe("1 tile from the mud");
     expect(inTheMud({ x: east + 1, y: 500 })).toBe(false);
-    // The larger of |dx| and |dy| to the nearest point (the south turret, 491): 391, then 30 off.
-    expect(mudWords({ x: 100, y: 300 }, words)).toBe("361 tiles from the mud");
+    // The larger of the X and Y distances to the square: 450 − 100 = 350.
+    expect(mudWords({ x: 100, y: 300 }, words)).toBe("350 tiles from the mud");
   });
 
   it("draws the trail through each sample's newest row in its 15 minutes, with no point at a Start, an End or a sample with no row", () => {
@@ -331,9 +320,9 @@ describe("fighting outside the mud and fighting with no place (phase 1b)", () =>
   const gained = (...who: number[]) => new Map([[noon, new Set(who)]]);
   const at12 = (rows: PlaceRow[], g: Map<number, Set<number>>) =>
     kvkMudOf(rows, uids, FROM, TO, g).readings[0];
-  // D + 1 from every point: the nearest place that is not in the mud.
-  const EDGE_OUT = { x: 509 + MUD_TILES + 1, y: 500 };
-  const EDGE_IN = { x: 509 + MUD_TILES, y: 500 };
+  // One tile past the square's edge: the nearest place that is not in the mud.
+  const EDGE_OUT = { x: MUD.hi + 1, y: 500 };
+  const EDGE_IN = { x: MUD.hi, y: 500 };
 
   it("counts a known place outside with kills as fighting outside, at the zone's edge", () => {
     const r = at12([row(1, "12:01:00", EDGE_OUT), row(2, "12:02:00", EDGE_IN)], gained(1, 2));

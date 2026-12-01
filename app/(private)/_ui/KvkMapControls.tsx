@@ -5,7 +5,7 @@
 // a place and a time are, in it too, since it covers the note on a phone, their facts, their timeline (read when the sheet opens, for that member only) and
 // the member card's link. Find also moves the readout to its member, and says why one has no marker. Nothing
 // is hover-only; every word comes from the server. The timeline itself is KvkMapTimeline.tsx.
-import { useState, type Dispatch } from "react";
+import { useState, type ButtonHTMLAttributes, type Dispatch, type ReactNode } from "react";
 
 import { useReadoutGo } from "@/app/_ui/charts/Readout";
 import { chip } from "@/lib/brand/components/controls";
@@ -27,6 +27,7 @@ import {
   type SceneState,
   type Shield,
 } from "./kvk-map-view";
+import type { FrameWords } from "./KvkMapFrame";
 import { MemberTimeline } from "./KvkMapTimeline";
 import type { ExpandWords } from "./MapExpand";
 
@@ -53,12 +54,26 @@ export interface SceneWords {
   /** The true-scale plot's castle arrow, and its line in map views, by `plural` in `locale`. */
   castle: string;
   castleViews: { one: string; other: string };
-  /** The true-scale plot's line under it for the castle's X and Y marks, and how to zoom. */
-  castleTicks: string;
+  /** How to zoom the true-scale plot. */
   zoomHint: string;
-  /** The true-scale plot's own legend rows: a place's footprint, the castle's square, the grey beyond the
-   * grid, a member's trail and an older place (issue 1044). */
-  legend: Record<"footprint" | "castleSquare" | "beyond" | "trail" | "ghost", string>;
+  /** The engraved true-scale plot's own legend rows (issues 928 and 1044). */
+  legend: Record<
+    | "footprint"
+    | "beyond"
+    | "trail"
+    | "ghost"
+    | "castle"
+    | "group"
+    | "other"
+    | "mud"
+    | "dial"
+    | "edge"
+    | "sheet"
+    | "hidden"
+    | "callout"
+    | "sheetHead",
+    string
+  >;
   /** The true-scale plot's older place (issue 1044): its line, its tag on the plot, how to hide it, how a
    * place is written and the line that says a place can be tapped. */
   ghost: Record<"label" | "tag" | "hide" | "place" | "tap", string>;
@@ -92,13 +107,36 @@ export interface SceneWords {
   sheet: SheetWords;
   /** The true-scale plot's Expand (MapExpand.tsx). */
   expand: ExpandWords;
+  /** The engraved true-scale map's own words (issue 928): the frame's warning and scale, Back, the view's
+   * list, Fit to most, the mud's label and the turrets' names. */
+  a2: A2Words;
 }
 
-/** Whether the view is Fit's, and what + and − can still do. */
+export interface A2Words {
+  frame: FrameWords;
+  /** The one line over the map; the full note is behind it. */
+  noteShort: string;
+  /** The plot's label for a screen reader, and the strip's button that opens a member's sheet. */
+  plot: string;
+  details: string;
+  /** "Other alliances in view: BRK 88, TIN 91": those with no room for a label on the plot. */
+  others: string;
+  back: string;
+  view: { one: string; other: string };
+  viewGroup: string;
+  viewZoom: string;
+  viewList: string;
+  fitMost: string;
+  fitAll: string;
+  turrets: Record<"north" | "south" | "east" | "west", string>;
+}
+
+/** Whether the view is Fit's, and what +, − and, on the true-scale map, Back can still do. */
 export interface ZoomNow {
   fit: boolean;
   canIn: boolean;
   canOut: boolean;
+  canBack?: boolean;
 }
 
 export type Props = {
@@ -178,55 +216,111 @@ function LayerChip(
   );
 }
 
-/** Fit, +, −, Find and Names: 44 px each, in one row where they fit. The true-scale plot's row (`zoom`
- * given) is denser, so it stays one row at 360 px in English, Portuguese and French (issue 928). */
+/** The true-scale map's icons, 20 px in a 44 px button, as the approved prototype draws them. */
+const ICON = {
+  /** A crosshair over a small castle: Fit centres the map on the castle, never Expand's corner brackets. */
+  fit: "M10 1v3M10 16v3M1 10h3M16 10h3M3.8 10a6.2 6.2 0 1 0 12.4 0a6.2 6.2 0 1 0-12.4 0M7.4 12.4V9.2h1.1v.9h1V8.2h1v1.9h1v-.9h1.1v3.2Z",
+  back: "M8 2.5L3 7.5l5 5M3.5 7.5H12a5 5 0 0 1 0 10h-2",
+  find: "M13 13l4 4M8.5 3a5.5 5.5 0 1 0 0 11a5.5 5.5 0 0 0 0-11",
+} as const;
+const Icon = ({ d }: { d: string }) => (
+  <svg
+    viewBox="0 0 20 20"
+    aria-hidden="true"
+    className="size-5 fill-none stroke-current stroke-[1.8] [stroke-linecap:round] [stroke-linejoin:round]"
+  >
+    <path d={d} />
+  </svg>
+);
+
+/** One control: on the true-scale map (`icons`) its icon, or its sign, with its name as the label; on the
+ * square map its name as text, or its sign with the name as the label. */
+function Control({
+  icons,
+  label,
+  icon,
+  children,
+  ...rest
+}: {
+  icons: boolean;
+  label: string;
+  icon?: string;
+  children?: ReactNode;
+} & Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children">) {
+  const named = icons || children !== undefined;
+  return (
+    <button
+      type="button"
+      className={icons ? `${BUTTON_LOOK} px-0 text-xl aria-pressed:underline` : BUTTON}
+      aria-label={named ? label : undefined}
+      title={icons ? label : undefined}
+      {...rest}
+    >
+      {icon && icons ? <Icon d={icon} /> : (children ?? label)}
+    </button>
+  );
+}
+
+/** The square map's zoom: its view is the scene's state. */
+const squareZoom = (state: SceneState): ZoomNow => ({
+  fit: state.view.level === "fit",
+  canIn: canZoomIn(state.view),
+  canOut: state.view.level !== "fit",
+});
+
+/** Fit, +, −, Find and Names: 44 px each, in one row where they fit. The true-scale map's row (`zoom` given)
+ * is the approved prototype's: icons for Fit, Back, +, − and Find, and Names at the row's end, so it stays
+ * one row at 360 px in every language (issue 928). */
 export function Controls({ data, words, state, dispatch, zoom }: Props) {
   const [finding, setFinding] = useState(false);
-  const dense = zoom !== undefined;
-  const button = dense ? `${BUTTON_LOOK} px-1.5` : BUTTON;
-  const now = zoom ?? {
-    fit: state.view.level === "fit",
-    canIn: canZoomIn(state.view),
-    canOut: state.view.level !== "fit",
-  };
+  const icons = zoom !== undefined;
+  const now = zoom ?? squareZoom(state);
+  const sign = (s: string) => <span aria-hidden="true">{s}</span>;
   return (
     <>
-      <div className={`mt-1 flex flex-wrap items-center ${dense ? "gap-0.5" : "gap-1"}`}>
-        <button
-          type="button"
-          className={button}
+      <div className={`mt-1 flex flex-wrap items-center ${icons ? "gap-px" : "gap-1"}`}>
+        <Control
+          icons={icons}
+          label={words.fit}
+          icon={ICON.fit}
           aria-pressed={now.fit}
           onClick={() => dispatch({ type: "fit" })}
-        >
-          {words.fit}
-        </button>
-        <button
-          type="button"
-          className={button}
-          aria-label={words.zoomIn}
+        />
+        {icons && (
+          <Control
+            icons
+            label={words.a2.back}
+            icon={ICON.back}
+            disabled={!now.canBack}
+            onClick={() => dispatch({ type: "back" })}
+          />
+        )}
+        <Control
+          icons={icons}
+          label={words.zoomIn}
           disabled={!now.canIn}
           onClick={() => dispatch({ type: "in" })}
         >
-          <span aria-hidden="true">+</span>
-        </button>
-        <button
-          type="button"
-          className={button}
-          aria-label={words.zoomOut}
+          {sign("+")}
+        </Control>
+        <Control
+          icons={icons}
+          label={words.zoomOut}
           disabled={!now.canOut}
           onClick={() => dispatch({ type: "out" })}
         >
-          <span aria-hidden="true">−</span>
-        </button>
-        <button
-          type="button"
-          className={button}
+          {sign("−")}
+        </Control>
+        <Control
+          icons={icons}
+          label={words.find}
+          icon={ICON.find}
           aria-expanded={finding}
           onClick={() => setFinding(!finding)}
-        >
-          {words.find}
-        </button>
-        <LayerChip layer="names" dense={dense} {...{ words, state, dispatch }} />
+        />
+        <span className={icons ? "ms-auto" : ""}>
+          <LayerChip layer="names" dense={icons} {...{ words, state, dispatch }} />
+        </span>
       </div>
       {finding && <Find data={data} words={words} dispatch={dispatch} />}
     </>

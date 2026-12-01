@@ -582,7 +582,7 @@ export const tr = {
   },
   kvkMud: {
     title: "Fighting in the mud",
-    lead: "KvK’nin her 15 dakikalık okumasında, bir ittifak Fighting in the mud’daysa, ittifak başına: şehri kaleye ya da bir kuleye {d} kare içinde olan in the mud Members ile yeri dışarıda olup bir sonraki okumaya kadar Kills kazanan dışarıda savaşan Members. Savaş okumaları: en az bir Member’ı in the mud olan okumalar. Takip edilen ittifakların okumalarından alınır, her ittifak için aynı. Bir yer eski olabilir ya da tekrar edebilir, bir kill’in nerede olduğunu göstermez. Bu asla bir skor değildir.",
+    lead: "KvK’nin her 15 dakikalık okumasında, bir ittifak Fighting in the mud’daysa, ittifak başına: şehri kalenin çevresindeki Kraliyet Şehri karesinde (X ve Y {lo}–{hi}) olan in the mud Members ile yeri dışarıda olup bir sonraki okumaya kadar Kills kazanan dışarıda savaşan Members. Savaş okumaları: en az bir Member’ı in the mud olan okumalar. Takip edilen ittifakların okumalarından alınır, her ittifak için aynı. Bir yer eski olabilir ya da tekrar edebilir, bir kill’in nerede olduğunu göstermez. Bu asla bir skor değildir.",
     row: "{n} in the mud · {out} dışarıda savaşan · savaş okumaları {m}",
     rowUnknown: "{n} in the mud · dışarıda savaşan bilinmiyor · savaş okumaları {m}",
     noPlaces: "Bu KvK için yer verisi yok: okumaları yerleri kaydetmemiş.",

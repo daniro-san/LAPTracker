@@ -1,6 +1,6 @@
 // The KvK map's castle zone: game geometry, the same on every map and server (owner, issue 1005, 2026-11-29).
-// Not player data. "Fighting in the mud" (D163 amendment 2026-11-29) counts a member whose city stands within
-// MUD_TILES of any of these points at a reading.
+// Not player data. "Fighting in the mud" (D163 amendment 2026-11-29, as amended 2026-11-30e) counts a member
+// whose city stands inside MUD, the Royal City's square, at a reading.
 
 /** The castle's point on the game's 1–1000 grid, the same on every server (owner, 2026-11-30): the only
  * castle point; officers can no longer type another (issue 928). */
@@ -27,11 +27,13 @@ export const GRID = { first: 1, last: 1000 } as const;
 export const PLACE_TILES = 3;
 
 /**
- * The distance, in tiles, within which a city counts as fighting in the mud: the larger of |dx| and |dy|
- * to the nearest castle-zone point. 30 comes from the 2026-11-28 spike (event 354) and awaits confirmation
- * from the 2026-12-12 KvK's data.
+ * The mud: the Royal City's square round the castle, the brown area the game draws, tiles 450–550 on both axes,
+ * edges included. Measured by the owner in the game on 2026-11-30 (issue 1029, batch 2): a sanctuary's
+ * relocation footprint centred at (449, 449), (551, 449), (551, 551) and (449, 551) sits at the square's four
+ * outer corners, so its edges are at about 450 and 550, ±1 tile. It replaces the 30-tile rule of 2026-11-29
+ * (D163 amendment 2026-11-30e).
  */
-export const MUD_TILES = 30;
+export const MUD = { lo: 450, hi: 550 } as const;
 
 /**
  * How long a KvK event runs from its war time: 12:00 to 16:00 ST (game fact, owner, 2026-11-29). The fight

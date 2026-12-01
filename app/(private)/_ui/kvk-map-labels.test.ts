@@ -176,9 +176,9 @@ describe("every label of a crowded map", () => {
       absent: [],
       castle: { x: 500, y: 500 },
       clusters: [
-        { label: "RIV · 94", x: 520, y: 700 },
-        { label: "MSH · 8", x: 999, y: 999 },
-        { label: "FAR · 9", x: 90_000, y: 90_000 },
+        { label: "RIV · 94", tag: "RIV", count: "94", x: 520, y: 700 },
+        { label: "MSH · 8", tag: "MSH", count: "8", x: 999, y: 999 },
+        { label: "FAR · 9", tag: "FAR", count: "9", x: 90_000, y: 90_000 },
       ],
       hasGains: true,
       shields: true,

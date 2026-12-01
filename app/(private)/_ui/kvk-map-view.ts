@@ -61,7 +61,9 @@ export interface SceneData {
   absent: SceneAbsent[];
   castle: { x: number; y: number };
   /** The other tracked alliances: "TAG · n" at the centre of their members' last known places. */
-  clusters: { label: string; x: number; y: number }[];
+  /** `label` is "TAG · n"; `tag` and `count` are its parts, for a tag-only label and the line of those with
+   * no room (the true-scale map). */
+  clusters: { label: string; tag: string; count: string; x: number; y: number }[];
   /** Kills are drawn: not at Start, and once someone gained some. */
   hasGains: boolean;
   /** Shields are drawn: before the war's start only. */
@@ -238,6 +240,8 @@ export const passes = (
 export interface Marker extends Point {
   /** Indexes in `dots`; the first one's place is where the mark is drawn. */
   members: number[];
+  /** The true-scale map's: where the mark belongs, when it stands just outside the castle's drawing instead. */
+  place?: Point;
 }
 
 /**
@@ -281,10 +285,15 @@ const toggled = <T>(list: T[], v: T) =>
 
 export type SceneAction =
   | { type: "fit" | "in" | "out" | "close" | "clear" }
+  /** The true-scale map's own moves (KvkMapTrueScale.tsx): Back, to the castle, and Fit of everyone. */
+  | { type: "back" | "castle" | "all" }
   | { type: "pan"; dx: number; dy: number }
   | { type: "zoom"; k: number; at: Point }
-  | { type: "pick" | "find"; i: number }
-  | { type: "group"; members: number[] }
+  /** `details` opens a member's sheet: on the true-scale map a pick only chooses them (the strip under the
+   * plot), and the strip's Details opens the sheet. */
+  | { type: "pick" | "find" | "details"; i: number }
+  /** A tapped group; `list` opens its list at once, where the true-scale map would zoom in on it. */
+  | { type: "group"; members: number[]; list?: boolean }
   | { type: "layer"; key: keyof Layers }
   | { type: "band"; value: Mark }
   | { type: "shield"; value: Shield };
@@ -379,10 +388,25 @@ export interface Room {
   letter: number;
   nameMax: number;
   castle: number;
+  /** Where no label may go inside `box`: the engraved map's border. */
+  avoid?: Box[];
+  /** The engraved map's: a card with no room for its lines one under another tries them side by side. */
+  flat?: boolean;
+  /** The engraved map's: a line's measured width with its tag's padding, in the room's units; else
+   * `letter` estimates it. */
+  measure?: (line: string) => number;
 }
 /** A room at `k` of the plot's units to a plot unit. */
-export const roomIn = (box: Box, k: number, castle: number): Room => ({
+export const roomIn = (
+  box: Box,
+  k: number,
+  castle: number,
+  avoid: Box[] = [],
+  flat = false,
+): Room => ({
   box,
+  avoid,
+  flat,
   line: LINE * k,
   letter: LETTER * k,
   nameMax: NAME_MAX * k,
@@ -393,11 +417,24 @@ export const PLOT = roomIn({ x: 0, y: 0, w: 100, h: 100 }, 1, CASTLE + 2);
 /** Something drawn on the plot that a label can stand by. */
 export interface Place extends Point, Extent {}
 
+/** The sizes a mark's place is measured with: the square map's (kvk-map-art-size.ts) unless given. */
+export interface MarkSizes {
+  extent: Record<keyof typeof EXTENT, Extent>;
+  selected: { reach: number };
+}
+const SQUARE_SIZES: MarkSizes = { extent: EXTENT, selected: SELECTED };
+
 /** A mark's size round its point, `k` plot's units to a plot unit: the selection's rings are part of the
  * selected one. */
-export function placeOf(p: Point, kind: keyof typeof EXTENT, selected = false, k = 1): Place {
-  const extent = EXTENT[kind];
-  const body = selected ? SELECTED.reach : extent.body;
+export function placeOf(
+  p: Point,
+  kind: keyof typeof EXTENT,
+  selected = false,
+  k = 1,
+  sizes: MarkSizes = SQUARE_SIZES,
+): Place {
+  const extent = sizes.extent[kind];
+  const body = selected ? sizes.selected.reach : extent.body;
   return { cx: p.cx, cy: p.cy, body: body * k, reach: Math.max(body, extent.reach) * k };
 }
 
@@ -406,6 +443,8 @@ export function placeOf(p: Point, kind: keyof typeof EXTENT, selected = false, k
 export interface LabelBox extends Box {
   ax: number;
   ay: number;
+  /** Its lines side by side ("Name · +1.2K"), where the taller card had no room (`Room.flat`). */
+  flat?: boolean;
 }
 
 /** The space between label and mark, in plot units. */
@@ -481,15 +520,26 @@ export function labelsOf(
     if (lines.length === 0 || !inside(boxAt(own, 2 * own.reach), room.box)) continue;
     const others = places.filter((_, j) => j !== i);
     const pad = 2 * (room.letter / LETTER);
-    const width = (s: string, n: number) =>
-      n === 0 ? Math.min(room.nameMax, s.length * room.letter + pad) : s.length * room.letter + pad;
-    const spots = spotsOf(own, Math.max(...lines.map(width)), lines.length * room.line, SPACE * k);
-    const free = spots.filter(
-      (b) =>
-        inside(b, room.box) &&
-        !boxes.some((o) => o && overlaps(b, o)) &&
-        byItsOwn(b, lines.length, own, others, room.line, NEARER * k),
+    const one = (s: string) => room.measure?.(s) ?? s.length * room.letter + pad;
+    const width = (s: string, n: number) => (n === 0 ? Math.min(room.nameMax, one(s)) : one(s));
+    const freeOf = (spots: LabelBox[], rows: number) =>
+      spots.filter(
+        (b) =>
+          inside(b, room.box) &&
+          !(room.avoid ?? []).some((a) => overlaps(b, a)) &&
+          !boxes.some((o) => o && overlaps(b, o)) &&
+          byItsOwn(b, rows, own, others, room.line, NEARER * k),
+      );
+    let free = freeOf(
+      spotsOf(own, Math.max(...lines.map(width)), lines.length * room.line, SPACE * k),
+      lines.length,
     );
+    // Side by side: each line's width, and room for " · " between them.
+    if (free.length === 0 && room.flat && lines.length > 1) {
+      const wide =
+        lines.reduce((sum, s, n) => sum + width(s, n), 0) + (lines.length - 1) * room.letter;
+      free = freeOf(spotsOf(own, wide, room.line, SPACE * k), 1).map((b) => ({ ...b, flat: true }));
+    }
     boxes[i] = free.find((b) => !overlaps(b, keep)) ?? free[0] ?? null;
   }
   return boxes;

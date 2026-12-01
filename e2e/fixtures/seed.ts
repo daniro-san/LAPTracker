@@ -216,7 +216,9 @@ export function centreOn(side: Side, day: string) {
   const roster = [...ALLIANCES[side].names.keys()].filter((k) => onRoster(side, k, afterLastEvent));
   const mean = (axis: "x" | "y") =>
     roster.reduce((sum, k) => sum + placeOf(side, k)[axis], 0) / roster.length;
-  return { label: `${ALLIANCES[side].tag} · ${roster.length}`, x: mean("x"), y: mean("y") };
+  const [tag, n] = [ALLIANCES[side].tag, roster.length];
+  // As the scene sends it (kvk-map-scene-data.ts): its label, then the tag and count on their own.
+  return { label: `${tag} · ${n}`, tag, count: String(n), x: mean("x"), y: mean("y") };
 }
 
 /** The members who joined (on the last event's End roster, not its Start's) or left (the reverse). */

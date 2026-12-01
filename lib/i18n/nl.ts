@@ -584,7 +584,7 @@ export const nl = {
   },
   kvkMud: {
     title: "Fighting in the mud",
-    lead: "Bij elke meting van 15 minuten van het KvK waarin een alliantie in the mud zat, per alliantie: members wier stad binnen {d} tegels van het kasteel of een toren stond (in the mud), en members met een plek daarbuiten die bij de volgende meting Kills hadden gewonnen (buiten de mud vechtend). Strijdmetingen: metingen met minstens één member in the mud. Uit de allianciemetingen van het logboek, hetzelfde voor elke alliantie. Een plek kan oud zijn of vaker voorkomen, en laat niet zien waar een kill gebeurde. Dit is nooit een score.",
+    lead: "Bij elke meting van 15 minuten van het KvK waarin een alliantie in the mud zat, per alliantie: members wier stad in het vierkant van de Koninklijke Stad rond het kasteel, X en Y {lo}–{hi}, stond (in the mud), en members met een plek daarbuiten die bij de volgende meting Kills hadden gewonnen (buiten de mud vechtend). Strijdmetingen: metingen met minstens één member in the mud. Uit de allianciemetingen van het logboek, hetzelfde voor elke alliantie. Een plek kan oud zijn of vaker voorkomen, en laat niet zien waar een kill gebeurde. Dit is nooit een score.",
     row: "{n} in the mud · {out} buiten de mud vechtend · strijdmetingen {m}",
     rowUnknown: "{n} in the mud · buiten de mud vechten onbekend · strijdmetingen {m}",
     noPlaces:

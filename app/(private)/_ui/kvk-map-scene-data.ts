@@ -12,6 +12,8 @@ import { mudWordsOf, placeWords, whenIn } from "@/lib/private/kvk-map-words";
 import { fill } from "@/lib/words";
 
 import type { Mark, SceneData, SceneMember, Shield } from "./kvk-map-view";
+import type { A2Words } from "./KvkMapControls";
+import type { FrameWords } from "./KvkMapFrame";
 import type { SceneWords } from "./KvkMapScene";
 import type { ExpandWords } from "./MapExpand";
 import { sheetWords } from "./sheet-words";
@@ -123,6 +125,8 @@ export function sceneOf(ctx: Ctx, slug: string): SceneData {
     castle: CASTLE,
     clusters: map.clusters.map((c) => ({
       label: fill(t["insights.map.cluster"], { tag: c.tag, n: whole(c.members, language) }),
+      tag: c.tag,
+      count: whole(c.members, language),
       x: c.x,
       y: c.y,
     })),
@@ -137,11 +141,59 @@ export function sceneOf(ctx: Ctx, slug: string): SceneData {
   };
 }
 
+/** The engraved frame's words (KvkMapFrame.tsx), the same on every true-scale map: its scale bar and the
+ * mud's label. */
+export const frameWordsOf = (t: WorkspaceDictionary, language: WorkspaceLanguage): FrameWords => ({
+  scale: { one: t["insights.map.scale.one"], other: t["insights.map.scale.other"] },
+  locale: language,
+  mud: t["insights.map.mud.label"],
+});
+
 /** Expand's words (MapExpand.tsx), the same on every true-scale map: the desk KvK map and the map planner. */
 export const expandWordsOf = (t: WorkspaceDictionary): ExpandWords => ({
   expand: t["insights.map.expand"],
   close: t["sheet.close"],
   hint: t["insights.map.expand.hint"],
+});
+
+/** The true-scale map's own legend rows (issues 928 and 1044). */
+const legendWordsOf = (t: WorkspaceDictionary): SceneWords["legend"] => ({
+  footprint: t["insights.map.legend.footprint"],
+  beyond: t["insights.map.legend.beyond"],
+  castle: fill(t["insights.map.legend.castleA2"], CASTLE),
+  group: t["insights.map.legend.rings"],
+  other: t["insights.map.legend.other"],
+  mud: t["insights.map.legend.mud"],
+  dial: t["insights.map.legend.dial"],
+  edge: t["insights.map.legend.edge"],
+  sheet: t["insights.map.legend.sheet"],
+  hidden: t["insights.map.legend.hidden"],
+  sheetHead: t["insights.map.legend.sheetHead"],
+  callout: t["insights.map.legend.callout"],
+  trail: t["insights.map.legend.trail"],
+  ghost: t["insights.map.legend.ghost"],
+});
+
+/** The engraved true-scale map's own words (issue 928). */
+const a2WordsOf = (t: WorkspaceDictionary, language: WorkspaceLanguage): A2Words => ({
+  frame: { ...frameWordsOf(t, language), inMap: t["insights.map.inMap"] },
+  noteShort: t["insights.map.noteShort"],
+  plot: t["insights.map.plot"],
+  details: t["insights.map.details"],
+  others: t["insights.map.others"],
+  back: t["insights.map.back"],
+  view: { one: t["insights.map.view.one"], other: t["insights.map.view.other"] },
+  viewGroup: t["insights.map.view.group"],
+  viewZoom: t["insights.map.view.zoom"],
+  viewList: t["insights.map.view.list"],
+  fitMost: t["insights.map.fit.most"],
+  fitAll: t["insights.map.fit.all"],
+  turrets: {
+    north: t["insights.map.turret.north"],
+    south: t["insights.map.turret.south"],
+    east: t["insights.map.turret.east"],
+    west: t["insights.map.turret.west"],
+  },
 });
 
 /** The scene's own words: the note, controls, layers, filters and the sheet's frame. */
@@ -170,15 +222,8 @@ export function sceneWordsOf(
       one: t["insights.map.castle.views.one"],
       other: t["insights.map.castle.views.other"],
     },
-    castleTicks: t["insights.map.castle.ticks"],
     zoomHint: t["insights.map.zoomHint"],
-    legend: {
-      footprint: t["insights.map.legend.footprint"],
-      castleSquare: t["insights.map.legend.castleSquare"],
-      beyond: t["insights.map.legend.beyond"],
-      trail: t["insights.map.legend.trail"],
-      ghost: t["insights.map.legend.ghost"],
-    },
+    legend: legendWordsOf(t),
     ghost: {
       label: t["insights.map.ghost.label"],
       tag: t["insights.map.ghost.tag"],
@@ -216,5 +261,6 @@ export function sceneWordsOf(
     },
     sheet: sheetWords(t),
     expand: expandWordsOf(t),
+    a2: a2WordsOf(t, language),
   };
 }

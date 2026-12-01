@@ -7,26 +7,16 @@
 // 2026-11-30b). A chosen member's place is kept in view from reading to reading (issue 1044).
 import { CASTLE_ZONE, GRID, PLACE_TILES } from "@/config/kvk-map";
 
-import { RING } from "./kvk-map-art-size";
-import {
-  edgesOf,
-  HIT,
-  inGrid,
-  passes,
-  type Box,
-  type Filters,
-  type Marker,
-  type Point,
-  type SceneData,
-  type SceneDot,
-} from "./kvk-map-view";
+import { ENGRAVED } from "./kvk-map-art-size";
+import { edgesOf, HIT, inGrid, type Box, type Point, type SceneData } from "./kvk-map-view";
 
 /** Pixels per plot unit of the square plot at 360 px: every mark, label and tap target keeps that size. */
 export const PX = 2.93;
 /** A tap target, in pixels: two marks are never nearer than this. */
 export const HIT_PX = HIT * PX;
-/** The closest zoom shows this many tiles across the plot's shorter side. */
-const CLOSEST_TILES = 15;
+/** The closest zoom shows this many tiles across a 360 px phone's plot (the approved prototype's): about 29
+ * pixels a tile, on every plot, so bases 3 tiles apart stand apart there. */
+const CLOSEST_TILES = 10;
 /** Find frames its member in this many tiles across the shorter side. */
 const FIND_TILES = 40;
 /** Fit's margin round what it frames, in pixels: room for a label beside an edge mark. */
@@ -61,13 +51,17 @@ export interface Camera {
 }
 
 /** The widest zoom shows the whole grid on the plot's shorter side with Fit's margin round it, so a place on
- * the grid's edge is drawn whole; the closest, CLOSEST_TILES. */
+ * the grid's edge is drawn whole; the closest, CLOSEST_TILES across a phone's plot, at most. */
 export function limitsOf({ w, h }: Size) {
   const short = Math.min(w, h);
-  return { min: (short - 2 * PAD) / (EDGE.hi - EDGE.lo), max: short / CLOSEST_TILES };
+  return {
+    min: (short - 2 * PAD) / (EDGE.hi - EDGE.lo),
+    max: Math.min(short, 100 * PX) / CLOSEST_TILES,
+  };
 }
 
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
+export const far = (a: Point, b: Point) => Math.hypot(a.cx - b.cx, a.cy - b.cy);
 
 /** The one rule every view follows: the scale inside the limits, and the grid filling the plot on an axis
  * where it is wider than the plot, else centred on it (the sides beyond it are not the game's map). */
@@ -107,16 +101,57 @@ export type Framed = Pick<SceneData, "castle"> & {
   clusters: readonly { x: number; y: number }[];
 };
 
-/** Fit: centred on the castle, every member's footprint, the castle with its turrets and the other
+/** The scale at which Fit shows a point's footprint, centred on the castle. */
+const scaleFor = (p: { x: number; y: number }, c: { x: number; y: number }, size: Size) =>
+  Math.min(
+    (size.w - 2 * PAD) / (2 * Math.max(CASTLE_HALF, Math.abs(p.x - c.x) + HALF)),
+    (size.h - 2 * PAD) / (2 * Math.max(CASTLE_HALF, Math.abs(p.y - c.y) + HALF)),
+  );
+
+/** Fit of everything: centred on the castle, every footprint, the castle with its turrets and the other
  * alliances' centres inside the grid in view, on both axes, at one scale. */
-export function fitOf(data: Framed, size: Size): Camera {
-  const { x, y } = data.castle;
+export function fitAllOf(data: Framed, size: Size): Camera {
   const centres = data.clusters.map((c) => ({ x: inGrid(c.x), y: inGrid(c.y) }));
-  const points = [...data.dots, ...centres];
-  const rx = Math.max(CASTLE_HALF, ...points.map((p) => Math.abs(p.x - x) + HALF));
-  const ry = Math.max(CASTLE_HALF, ...points.map((p) => Math.abs(p.y - y) + HALF));
-  const s = Math.min((size.w - 2 * PAD) / (2 * rx), (size.h - 2 * PAD) / (2 * ry));
-  return clampCam({ cx: x, cy: y, s }, size);
+  const s = Math.min(
+    scaleFor(data.castle, data.castle, size),
+    ...[...data.dots, ...centres].map((p) => scaleFor(p, data.castle, size)),
+  );
+  return clampCam({ ...{ cx: data.castle.x, cy: data.castle.y }, s }, size);
+}
+
+/** Fit to most: it always holds this share of the members (and every other alliance's centre), and leaves
+ * out the rest only when holding them too would make the view more than FAR_WIDER times as wide. */
+const MOST = 0.9;
+const FAR_WIDER = 2;
+
+/**
+ * Fit (D163 amendment 2026-11-30f): centred on the castle, at the scale that holds MOST of the members, the
+ * castle and every other alliance's centre, unless holding every member is at most FAR_WIDER times as wide:
+ * then all of them. So
+ * one member far from the rest never shrinks everyone else into one mark; those left out are past the edge
+ * (`pastEdgeOf`). Never a member's distance: only how wide the view must be.
+ */
+export function fitOf(data: Framed, size: Size): Camera {
+  const all = fitAllOf(data, size);
+  const needs = data.dots.map((p) => scaleFor(p, data.castle, size)).sort((a, b) => b - a);
+  const kept = needs[Math.ceil(MOST * needs.length) - 1];
+  if (kept === undefined) return all;
+  // Every other alliance's centre stays in view: Fit never leaves an alliance out with no arrow.
+  const centres = data.clusters.map((c) =>
+    scaleFor({ x: inGrid(c.x), y: inGrid(c.y) }, data.castle, size),
+  );
+  const s = Math.min(scaleFor(data.castle, data.castle, size), kept, ...centres);
+  return s > FAR_WIDER * all.s ? clampCam({ cx: data.castle.x, cy: data.castle.y, s }, size) : all;
+}
+
+/** The members (indexes in `dots`) whose footprint is not wholly on the plot at `cam`. */
+export function offPlot(data: Framed, cam: Camera, size: Size): number[] {
+  const at = projectIn(cam, size);
+  const r = HALF * cam.s;
+  return data.dots.flatMap((d, i) => {
+    const p = at(d.x, d.y);
+    return p.cx - r < 0 || p.cx + r > size.w || p.cy - r < 0 || p.cy + r > size.h ? [i] : [];
+  });
 }
 
 /** Find: the member in the middle, FIND_TILES across the shorter side. */
@@ -173,14 +208,6 @@ export function gridBox(cam: Camera, size: Size): Box {
   return { x: a.cx, y: a.cy, w: b.cx - a.cx, h: b.cy - a.cy };
 }
 
-/** Where a label may go: on the plot and on the grid, so no label crosses the grid's edge. */
-export function labelRoom(cam: Camera, size: Size): Box {
-  const g = gridBox(cam, size);
-  const [x1, y1] = [Math.max(0, g.x), Math.max(0, g.y)];
-  const [x2, y2] = [Math.min(size.w, g.x + g.w), Math.min(size.h, g.y + g.h)];
-  return { x: x1, y: y1, w: Math.max(0, x2 - x1), h: Math.max(0, y2 - y1) };
-}
-
 /** The castle off the plot: the arrow's point and direction at the plot's edge, and how many map views
  * away it is. */
 export interface CastleAway {
@@ -204,14 +231,36 @@ export function castleAway(cam: Camera, size: Size, castle: { x: number; y: numb
   if (seen) return null;
   const [dx, dy] = [p.cx - size.w / 2, p.cy - size.h / 2];
   const views = Math.max(Math.abs(dx) / size.w, Math.abs(dy) / size.h);
+  return { ...edgeAt(p, size), views: Math.max(1, Math.round(views)) } satisfies CastleAway;
+}
+
+/** Where the line from the plot's middle to a point off the plot meets its edge, inset, and its direction in
+ * degrees clockwise from pointing right. */
+function edgeAt(p: Point, size: Size, inset = ARROW_INSET) {
+  const [dx, dy] = [p.cx - size.w / 2, p.cy - size.h / 2];
   const room = (half: number, d: number) =>
-    d === 0 ? Infinity : Math.max(0, half - ARROW_INSET) / Math.abs(d);
+    d === 0 ? Infinity : Math.max(0, half - inset) / Math.abs(d);
   const t = Math.min(room(size.w / 2, dx), room(size.h / 2, dy));
   return {
     at: { cx: size.w / 2 + dx * t, cy: size.h / 2 + dy * t },
     angle: (Math.atan2(dy, dx) * 180) / Math.PI,
-    views: Math.max(1, Math.round(views)),
-  } satisfies CastleAway;
+  };
+}
+
+/** Members past the plot's edge, as marks at the edge: each holds the members whose edge points are nearer
+ * than a tap target, in name order, with the direction of their first. Says how many, never how far. */
+export function pastEdgeOf(data: Framed, cam: Camera, size: Size, members: number[]) {
+  const at = projectIn(cam, size);
+  const marks: { at: Point; angle: number; members: number[] }[] = [];
+  for (const i of members) {
+    const d = data.dots[i];
+    if (!d) continue;
+    const e = edgeAt(at(d.x, d.y), size, HIT_PX / 2);
+    const near = marks.find((m) => far(m.at, e.at) < HIT_PX);
+    if (near) near.members.push(i);
+    else marks.push({ ...e, members: [i] });
+  }
+  return marks;
 }
 
 /**
@@ -227,6 +276,37 @@ export function castleTicks(cam: Camera, size: Size, castle: { x: number; y: num
   return { across: on(p.cx, size.w), down: on(p.cy, size.h) };
 }
 
+/** The castle's picture's side in pixels: its symbol's zoomed out, growing round the same point so its
+ * drawing covers its 21 × 21 tiles up close, with no jump where one takes over from the other. */
+export const castleSide = (cam: Camera) =>
+  Math.max(ENGRAVED.castleSymbol * PX, 2 * CASTLE_HALF * cam.s) / ENGRAVED.castleSpan;
+
+/** A turret's side in pixels, by the castle's rule: its symbol, then its 3 × 3 tiles. Null while the castle is
+ * still a symbol: the symbol stands for the castle with its turrets, so none sits on it. */
+export const turretSide = (cam: Camera) =>
+  2 * CASTLE_HALF * cam.s < ENGRAVED.castleSymbol * PX
+    ? null
+    : Math.max(ENGRAVED.turretSymbol * PX, PLACE_TILES * cam.s);
+
+/** A turret's word, from its name in config/kvk-map.ts ("north turret" → north). */
+export type TurretName = "north" | "south" | "east" | "west";
+const turretOf = (name: string) => name.split(" ")[0] as TurretName;
+
+/** The turrets on the plot (CASTLE_ZONE's points, config/kvk-map.ts): each one's name and point in pixels,
+ * and their side; null while the castle is a symbol. One rule for their drawing, targets and name tag. */
+export function turretsAt(cam: Camera, size: Size) {
+  const side = turretSide(cam);
+  if (side === null) return null;
+  const to = projectIn(cam, size);
+  const at = CASTLE_ZONE.slice(1).map((t) => ({ name: turretOf(t.name), ...to(t.x, t.y) }));
+  return { side, at };
+}
+
+/** A base's ground is drawn at its 3 × 3 tiles once it is as wide as a tap target, so bases side by side
+ * touch; null before. */
+export const groundSide = (cam: Camera) =>
+  PLACE_TILES * cam.s >= HIT_PX ? PLACE_TILES * cam.s : null;
+
 /** Which events d3-zoom takes: a mouse or pen drag with the main button, the wheel only with Ctrl or ⌘ (a
  * trackpad's pinch sends Ctrl), and two fingers. One finger and a plain wheel stay the page's, so scrolling
  * the page never gets stuck on the map; in the expanded layer (MapExpand.tsx), where there is no page to
@@ -241,64 +321,3 @@ export function gestureOf(e: Event, expanded = false): boolean {
 /** How far one wheel event zooms, in powers of 2: a mouse wheel's notch at most √2 times, a pinch smoothly. */
 export const wheelOf = (e: Pick<WheelEvent, "deltaY" | "deltaMode">) =>
   clamp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : e.deltaMode ? 1 : 0.01), -0.5, 0.5);
-
-const far = (a: Point, b: Point) => Math.hypot(a.cx - b.cx, a.cy - b.cy);
-
-/**
- * The marks at a view (review of map A2, fix 1): first, in name order, each member joins the nearest mark
- * closer than a tap target, else starts one. Then each group's mark moves to its member nearest the group's
- * average place, if it stays a tap target from every other mark; each member then joins the nearest mark, and
- * one a tap target or more from every mark starts its own. A mark is always at a member's own stored place,
- * two marks are never nearer than a tap target, and the castle never picks a group. `members` are indexes in
- * `dots`, in name order; the mark is drawn at `cx`, `cy`.
- */
-export function marksOf(data: SceneData, cam: Camera, size: Size, filters: Filters): Marker[] {
-  const at = projectIn(cam, size);
-  const shown = data.dots.flatMap((d, i) => (passes(d, filters, data) ? [i] : []));
-  const p = new Map(
-    shown.map((i) => {
-      const d = data.dots[i] as SceneDot;
-      return [i, at(d.x, d.y)];
-    }),
-  );
-  const pos = (i: number) => p.get(i) as Point;
-  // 1. Seeds, in name order.
-  const groups: number[][] = [];
-  for (const i of shown) {
-    const near = groups
-      .map((g) => ({ g, d: far(pos(g[0] as number), pos(i)) }))
-      .filter(({ d }) => d < HIT_PX)
-      .sort((a, b) => a.d - b.d)[0];
-    if (near) near.g.push(i);
-    else groups.push([i]);
-  }
-  // 2. Each group's mark at its member nearest the group's average place, when it keeps its distance.
-  const anchors = groups.map((g) => g[0] as number);
-  groups.forEach((g, n) => {
-    if (g.length < 2) return;
-    const mean = {
-      cx: g.reduce((a, i) => a + pos(i).cx, 0) / g.length,
-      cy: g.reduce((a, i) => a + pos(i).cy, 0) / g.length,
-    };
-    const best = [...g].sort((a, b) => far(pos(a), mean) - far(pos(b), mean))[0] as number;
-    const clear = anchors.every((o, m) => m === n || far(pos(o), pos(best)) >= HIT_PX);
-    if (clear) anchors[n] = best;
-  });
-  // 3. Each member to the nearest mark; one a tap target or more from every mark starts its own.
-  const members = anchors.map((a) => [a]);
-  for (const i of shown) {
-    if (anchors.includes(i)) continue;
-    const near = anchors
-      .map((a, n) => ({ n, d: far(pos(a), pos(i)) }))
-      .sort((a, b) => a.d - b.d)[0];
-    if (near && near.d < HIT_PX) (members[near.n] as number[]).push(i);
-    else {
-      anchors.push(i);
-      members.push([i]);
-    }
-  }
-  const m = (RING / 2) * PX;
-  return anchors
-    .map((a, n) => ({ ...pos(a), members: (members[n] as number[]).sort((x, y) => x - y) }))
-    .filter((k) => k.cx >= -m && k.cx <= size.w + m && k.cy >= -m && k.cy <= size.h + m);
-}
