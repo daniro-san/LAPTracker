@@ -6,8 +6,10 @@ import type { ReactNode } from "react";
 
 import { type Dictionary } from "@/lib/copy";
 import type { MergePage, MergeSide } from "@/lib/queries";
+import { asOfText } from "@/lib/tracker-time";
 import { fill } from "@/lib/words";
 
+import { publicAsOf } from "./AsOf";
 import { Bar } from "./charts/Bar";
 import { allianceLabel, type Clock } from "./format";
 import { Num } from "./Num";
@@ -260,7 +262,7 @@ export function MergeResultView({
         {[a, b]
           .map(
             (s) =>
-              `${allianceLabel(s.tag, s.name)}: ${fill(copy.ledger.asOf, { time: clock.at(s.at) })}`,
+              `${allianceLabel(s.tag, s.name)}: ${asOfText({ at: s.at }, clock, publicAsOf(copy))}`,
           )
           .join(" · ")}
       </p>

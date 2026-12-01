@@ -255,6 +255,68 @@ export const ownerTodo: OwnerTodo[] = [
 
 export const patchNotes: PatchNote[] = [
   {
+    version: "v5.87.0",
+    date: "2026-12-01",
+    title:
+      "One tracker time beside every figure, who was in the mud, who recently left, and a planner for phones",
+    changes: [
+      "Every figure now shows its tracker time the same way, from one shared line. It is always the time of the reading itself, never when we read it, and nothing shows when that time is not known. The public KvK matchup showed our own read time for the opponent; it now shows the tracker times of each side's Start readings.",
+      "KvK debrief (desk): each reading in Fighting in the mud opens to show who was in the mud, who gained kills outside it, and who gained kills with no place known, in name order. A name selects that member on the KvK map.",
+      "Recruit (desk): a list of players who left an alliance we read in the last 14 days and are not seen in any alliance we read since. They may be in one we don't read. Our own leavers are marked. The list shows a count and the 20 newest first.",
+      "Map planner: on a phone, tap a piece and drag it on the map, green where it can go and red with the reason where it can't. A plan started from last known places draws members like the desk map, with their names, and Add member places members who have no spot yet.",
+    ],
+    prs: [1115, 1116, 1117, 1119],
+    officer: [
+      {
+        title: {
+          en: "Drag pieces on the planner",
+          "pt-BR": "Arraste as peças no planner",
+          fr: "Faites glisser les pièces du planificateur",
+          ru: "Перетаскивайте фигуры в планировщике",
+        },
+        text: {
+          en: "On a phone, tap a piece and drag it on the map. Members started from their last known places are drawn with their names, and Add member places anyone who has no spot yet.",
+          "pt-BR":
+            "No celular, toque numa peça e arraste no mapa. Os membros iniciados das últimas posições conhecidas aparecem com o nome, e Adicionar membro coloca quem ainda não tem lugar.",
+          fr: "Sur téléphone, touchez une pièce et faites-la glisser sur la carte. Les membres partis de leurs dernières places connues sont dessinés avec leur nom, et Ajouter un membre place ceux qui n'ont pas encore de place.",
+          ru: "На телефоне коснитесь фигуры и перетащите её по карте. Участники, начатые с последних известных мест, показаны с именами, а «Добавить участника» ставит тех, у кого ещё нет места.",
+        },
+      },
+      {
+        title: {
+          en: "Who was in the mud",
+          "pt-BR": "Quem estava no mud",
+          fr: "Qui était dans la boue",
+          ru: "Кто был в грязи",
+        },
+        text: {
+          en: "In the KvK debrief, open a reading in Fighting in the mud to see who was there, in name order. Tap a name to find them on the map.",
+          "pt-BR":
+            "No debrief da KvK, abra uma leitura em Fighting in the mud para ver quem estava lá, em ordem de nome. Toque num nome para achar a pessoa no mapa.",
+          fr: "Dans le bilan de la KvK, ouvrez une lecture de Fighting in the mud pour voir qui y était, par ordre de nom. Touchez un nom pour le trouver sur la carte.",
+          ru: "В разборе KvK откройте чтение в «Бои в грязи», чтобы увидеть, кто там был, по имени. Коснитесь имени, чтобы найти игрока на карте.",
+        },
+        needs: ["insights"],
+      },
+      {
+        title: {
+          en: "Recently left their alliance",
+          "pt-BR": "Saíram da aliança recentemente",
+          fr: "Ont récemment quitté leur alliance",
+          ru: "Недавно покинули альянс",
+        },
+        text: {
+          en: "Recruit now lists players who left an alliance we read in the last 14 days and are not seen in one since. They may be in an alliance we don't read.",
+          "pt-BR":
+            "O Recruit agora lista jogadores que saíram de uma aliança que lemos nos últimos 14 dias e não apareceram em nenhuma desde então. Podem estar numa aliança que não lemos.",
+          fr: "Recrutement liste maintenant les joueurs qui ont quitté une alliance que nous lisons ces 14 derniers jours et qu'on n'a revus dans aucune depuis. Ils sont peut-être dans une alliance que nous ne lisons pas.",
+          ru: "Раздел найма теперь показывает игроков, которые за последние 14 дней покинули альянс, который мы читаем, и с тех пор не замечены ни в одном. Возможно, они в альянсе, который мы не читаем.",
+        },
+        needs: ["recruit_check"],
+      },
+    ],
+  },
+  {
     version: "v5.86.0",
     date: "2026-12-01",
     title: "Where the week's kills came from, and a recruit's recent events",

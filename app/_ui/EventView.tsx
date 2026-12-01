@@ -227,7 +227,7 @@ async function rowsOf(
       metrics: withKillsContext(
         r.metrics,
         copy.ledger.kills,
-        killsContextOf(gains, kvk, r.unionId, clock),
+        killsContextOf(gains, kvk, r.unionId, clock, copy),
       ),
     }));
 }

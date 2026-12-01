@@ -6,9 +6,10 @@
 // with a known gain above 0 in name order, those who changed alliance marked and left out of the totals as on
 // the public pages; nothing while the gains are paused, and an unknown total is never 0. Roll call:
 // the ✓ marks of that KvK's Raid prep (D103, D137), in name order. Recovery: Insights' KvK cost and recovery for that KvK. Opponent: the matchup's Start to End (D152),
-// sums only, while the `kvk-matchup` flag is on. Nobody is ranked and nobody who gained nothing is named (D75).
-// Fighting in the mud (issue 1005, D163 amendment 2026-11-29): counts only, beside each thanked member's kills
-// and per reading for the alliance; never on the card.
+// sums only, while the `kvk-matchup` flag is on. Nobody is ranked, and nobody who gained nothing is named as
+// a gainer (D75). Fighting in the mud (issue 1005, D163 amendment 2026-11-29): counts beside each thanked
+// member's kills and per reading for the alliance, each reading with its members by name in name order (in the
+// mud, fighting outside, fighting with no place: issue 1114), never a place; never on the card.
 // Context (issues 920, 924): each thanked member's might change beside their kills, the share the 5 biggest
 // gains made, and when the kills came (`kvkWhen`), all from the same Start and End as the Thanks list.
 // Where we fought (issue 941, D174): the side and server the owner set on /admin, never inferred.
@@ -38,7 +39,7 @@ import type { WorkspaceAccess } from "./access";
 import { dayIn, mondayOf } from "./calendar-time";
 import { KVK_EVENTS, kvkOf, type KvkEvent } from "./insights-kvk";
 import { kvkWhen, type KvkWhenResult } from "./kvk-debrief-when";
-import { kvkMudView, type MudLine, type MudReading } from "./kvk-mud";
+import { kvkMudView, type MudLine, type MudReading, type MudWho } from "./kvk-mud";
 import {
   killsReader,
   lastKvks,
@@ -54,7 +55,10 @@ const SINCE_MS = KVK_EVENTS * 7 * 86_400_000;
 /** Daily updates read: from the day before that KvK to today, at most the month and a day or two. */
 const READS = KVK_EVENTS * 7 + 2;
 
-type Named = { uid: number; name: string };
+export type Named = { uid: number; name: string };
+
+/** A Fighting in the mud reading as the debrief shows it: its counts, and the members behind them by name. */
+export type DebriefMudReading = Omit<MudReading, "who"> & { who: Record<keyof MudWho, Named[]> };
 
 export interface KvkDebrief {
   /** The KvK's server day. */
@@ -97,12 +101,13 @@ export interface KvkDebrief {
   raid: { tag: string; server: number; us: MemberChange; them: MemberChange } | null;
   /** This KvK and the ones before it, the newest first (issue 1031). */
   last: LastKvk[];
-  /** Fighting in the mud per reading of the event (counts only); null when the event is not found. */
+  /** Fighting in the mud per reading of the event: its counts and who is behind them, by name in name order
+   * (issue 1114), never a place; null when the event is not found. */
   mud: {
     from: Date;
     to: Date;
     fights: number;
-    readings: MudReading[];
+    readings: DebriefMudReading[];
   } | null;
 }
 
@@ -173,15 +178,32 @@ function namesOf(reads: readonly RosterRead[], recap: Recap): Map<number, string
   return names;
 }
 
-/** The ✓ marks by public name with their uid (for the debrief's map, issue 1088), in name order; a member
- * with no known name is left out. */
-const ticked = (marks: readonly MarkRow[], names: ReadonlyMap<number, string>) =>
-  marks
-    .flatMap((m) => {
-      const name = names.get(m.uid);
-      return m.mark === "yes" && name !== undefined ? [{ uid: m.uid, name }] : [];
+/** Members by public name with their uid (for the debrief's map, issue 1088), in name order; a member with
+ * no known name is left out. */
+const named = (uids: readonly number[], names: ReadonlyMap<number, string>): Named[] =>
+  uids
+    .flatMap((uid) => {
+      const name = names.get(uid);
+      return name === undefined ? [] : [{ uid, name }];
     })
-    .sort((a, b) => byName(a.name, b.name));
+    .sort((a, b) => byName(a.name, b.name) || a.uid - b.uid);
+
+/** The ✓ marks by name. */
+const ticked = (marks: readonly MarkRow[], names: ReadonlyMap<number, string>) =>
+  named(
+    marks.filter((m) => m.mark === "yes").map((m) => m.uid),
+    names,
+  );
+
+/** A mud reading's members by name (issue 1114). */
+const mudNamed = ({ who, ...r }: MudReading, names: ReadonlyMap<number, string>) => ({
+  ...r,
+  who: {
+    inMud: named(who.inMud, names),
+    outside: named(who.outside, names),
+    unknownPlace: named(who.unknownPlace, names),
+  },
+});
 
 /** Each side's Start to End, once the End has run and both sides count an alliance. */
 function opponentOf(m: EventMatchup | null): KvkLine | null {
@@ -306,6 +328,11 @@ export async function kvkDebriefView(
     opponent,
     raid,
     last,
-    mud: mud && { from: mud.from, to: mud.to, fights: mud.fights, readings: mud.readings },
+    mud: mud && {
+      from: mud.from,
+      to: mud.to,
+      fights: mud.fights,
+      readings: mud.readings.map((r) => mudNamed(r, names)),
+    },
   };
 }

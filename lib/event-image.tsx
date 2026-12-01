@@ -27,11 +27,11 @@ import {
 } from "./event-image-parts";
 import { turnoutBlock } from "./event-image-turnout";
 import type { KillsResult } from "./kills";
-import { trackerTimes } from "./kills-shown";
 import { topGains, usable, type PublicAlliance } from "./notify";
 import type { TurnoutLists } from "./queries";
 import type { Phase } from "./repo";
 import { isGeneratedName } from "./schedule";
+import { trackerTimes } from "./tracker-time";
 import { fill } from "./words";
 
 export { drawable };
@@ -211,7 +211,7 @@ function afterCells(c: Colors, a: ImageAlliance, b: PublicAlliance | undefined):
 /** The kills heading: with D173's gains, the End's tracker times the gains run to (`13:58–14:01`). */
 export function killsHeading(e: Pick<EventImageInput, "gains" | "clock">): string {
   const t = copy.discord.image;
-  const times = e.gains ? trackerTimes(e.gains.toAt, e.clock.time) : null;
+  const times = trackerTimes(e.gains?.toAt, { day: e.clock.day, hhmm: e.clock.time });
   return times ? fill(t.killsUpAt, { times }) : t.killsUp;
 }
 

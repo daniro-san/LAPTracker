@@ -13,6 +13,7 @@ import {
   AllianceTabs,
   allianceFacts,
   alliancePageLabel,
+  headAsOf,
 } from "@/app/_ui/AllianceDossier";
 import { InEventLink } from "@/app/_ui/AllianceEventLinks";
 import {
@@ -24,6 +25,7 @@ import {
 } from "@/app/_ui/AllianceMoves";
 import { detailsView } from "@/app/_ui/AllianceRows";
 import { AllianceStatementCard } from "@/app/_ui/AllianceStatement";
+import { AsOf } from "@/app/_ui/AsOf";
 import { Breadcrumbs } from "@/app/_ui/Breadcrumbs";
 import { DossierHead } from "@/app/_ui/DossierHead";
 import { EmptyState } from "@/app/_ui/EmptyState";
@@ -228,13 +230,9 @@ export default async function AlliancePublicPage({
           actions={<HeadActions {...{ newest, unionId, clock, copy }} />}
           facts={allianceFacts(page, board, clock, locale, copy)}
         />
-        <Details details={data.details} unionId={unionId} clock={clock} copy={copy} />
-        <AllianceStatementCard
-          statement={data.statement}
-          clock={clock}
-          locale={locale}
-          copy={copy}
-        />
+        <AsOf className="mt-1" text={headAsOf(page, clock, copy)} />
+        <Details {...{ details: data.details, unionId, clock, copy }} />
+        <AllianceStatementCard {...{ statement: data.statement, clock, locale, copy }} />
         {growth.length > 0 && (
           <GrowthCard
             series={growthSeries(growth, locale, copy)}

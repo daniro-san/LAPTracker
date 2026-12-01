@@ -7,11 +7,13 @@ import { notFound } from "next/navigation";
 import { PageHead } from "@/lib/brand/components/layout/PageHead";
 import { dateWords } from "@/lib/date-words";
 import { isOn } from "@/lib/flags";
+import { deskTimeWords } from "@/lib/private/as-of";
 import type { WorkspaceDictionary, WorkspaceLanguage } from "@/lib/private/dictionary";
 import { whenIn } from "@/lib/private/kvk-map-words";
 import { TRAIL_DAYS } from "@/lib/private/map-now";
 import { mapPlanView, type MapPlanView } from "@/lib/private/map-plan";
 import type { PlanLeftWhy } from "@/lib/schema";
+import { trackerSpan } from "@/lib/tracker-time";
 import { fill } from "@/lib/words";
 
 import { SignedInFrame } from "../../../../_ui/Frame";
@@ -29,11 +31,8 @@ type Ctx = { t: WorkspaceDictionary; language: WorkspaceLanguage; zone: string }
 function startOf(start: MapPlanView["start"], { t, language, zone }: Ctx) {
   if (!start) return null;
   const days = Math.max(...TRAIL_DAYS);
-  const seen = (at: Date) => fill(t["insights.map.sheet.seenAt"], whenIn(zone, language, at));
-  const line =
-    start.oldest && start.newest
-      ? fill(t["mapPlan.start.line"], { from: seen(start.oldest), to: seen(start.newest) })
-      : fill(t["mapPlan.start.none"], { days });
+  const span = trackerSpan(start.oldest, start.newest, deskTimeWords(language, zone));
+  const line = span ? fill(t["mapPlan.start.line"], span) : fill(t["mapPlan.start.none"], { days });
   const why = (w: PlanLeftWhy) =>
     w === "none" ? fill(t["mapPlan.left.none"], { days }) : t[`mapPlan.left.${w}`];
   return { line, left: start.left.map((l) => ({ uid: l.uid, name: l.name, why: why(l.why) })) };
@@ -47,6 +46,33 @@ function othersOf(plan: MapPlanView, { t, language, zone }: Ctx) {
     clusters: clustersOf(plan.clusters, t, language),
     asOf: fill(t["mapPlan.others.asOf"], when),
     png: fill(t["mapPlan.png.others"], { ...when, list: "{list}" }),
+  };
+}
+
+/** The plan map's words (MapPlanMap.tsx). */
+function mapWordsOf(t: WorkspaceDictionary, language: WorkspaceLanguage) {
+  const w = planWordsOf(t);
+  return {
+    fit: t["insights.map.fit"],
+    zoomIn: t["insights.map.zoomIn"],
+    zoomOut: t["insights.map.zoomOut"],
+    add: w["mapPlan.add"],
+    axes: t["insights.map.axes"],
+    frame: frameWordsOf(t, language),
+    why: {
+      spot: w["mapPlan.why.spot"],
+      castle: w["mapPlan.why.castle"],
+      city: w["mapPlan.why.city"],
+      off: w["mapPlan.why.off"],
+    },
+    moveHere: w["mapPlan.moveHere"],
+    dropHere: w["mapPlan.dropHere"],
+    addMember: w["mapPlan.addMember"],
+    addMemberHint: w["mapPlan.addMember.hint"],
+    addMemberNone: w["mapPlan.addMember.none"],
+    addMemberFind: w["mapPlan.addMember.find"],
+    others: w["mapPlan.others"],
+    inView: t["insights.map.others"],
   };
 }
 
@@ -104,23 +130,7 @@ export default async function MapPlanPage({
           ...w,
           kind: w[`mapPlan.kind.${plan.kind}`],
           expand: expandWordsOf(t),
-          map: {
-            fit: t["insights.map.fit"],
-            zoomIn: t["insights.map.zoomIn"],
-            zoomOut: t["insights.map.zoomOut"],
-            add: w["mapPlan.add"],
-            axes: t["insights.map.axes"],
-            frame: frameWordsOf(t, language),
-            why: {
-              spot: w["mapPlan.why.spot"],
-              castle: w["mapPlan.why.castle"],
-              city: w["mapPlan.why.city"],
-              off: w["mapPlan.why.off"],
-            },
-            moveHere: w["mapPlan.moveHere"],
-            others: w["mapPlan.others"],
-            inView: t["insights.map.others"],
-          },
+          map: mapWordsOf(t, language),
         }}
       />
     </SignedInFrame>

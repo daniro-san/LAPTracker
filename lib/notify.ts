@@ -17,11 +17,12 @@ import {
 import { sendOrEdit as send } from "./discord-send";
 import type { Env } from "./env";
 import type { KillsAlliance, KillsResult } from "./kills";
-import { placeText, topAllianceGains, trackerTimes } from "./kills-shown";
+import { placeText, topAllianceGains } from "./kills-shown";
 import type { TurnoutLists } from "./queries";
 import type { WindowGaps } from "./queries/window-gaps";
 import type { Verdict } from "./rehearsal";
 import type { SnapshotPhase } from "./repo";
+import { trackerTimes } from "./tracker-time";
 import { fill } from "./words";
 
 export { discordClock, escapeDiscord, type DiscordClock } from "./discord-format";
@@ -230,7 +231,9 @@ function movers(ctx: PublicContext, metric: "power" | "kills"): string[] {
 function moverBlock(ctx: PublicContext, heading: string, metric: "power" | "kills"): string[] {
   const top = movers(ctx, metric);
   const times =
-    metric === "kills" && ctx.gains ? trackerTimes(ctx.gains.toAt, ctx.clock.time) : null;
+    metric === "kills"
+      ? trackerTimes(ctx.gains?.toAt, { day: ctx.clock.day, hhmm: ctx.clock.time })
+      : null;
   const at = times ? [fill(copy.discord.public.killsAt, { times })] : [];
   return top.length > 0 ? [heading, ...at, ...top] : [];
 }

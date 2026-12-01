@@ -585,7 +585,6 @@ export const es = {
     title: "Enfrentamiento KvK",
     versus: "Servidor {us} contra servidor {them} · top {n} alianzas de cada uno",
     side: "Servidor {server}",
-    readAt: "Lectura de {time} (Inicio)",
     tagsRead: "{read} de {k} alianzas leídas",
     might: "Might",
     kills: "Kills",

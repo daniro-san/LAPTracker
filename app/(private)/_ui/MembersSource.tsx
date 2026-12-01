@@ -1,6 +1,8 @@
 // Where the Members tab's rows come from, in one or two short lines (issues 296, 297): the end-of-day
 // reads with their "from the game" badge, or, before the alliance's first one, the newest roster
-// LAPTracker has, with the hour the end-of-day read runs (DAILY_ROSTER_AT, server time).
+// LAPTracker has, with the hour the end-of-day read runs (DAILY_ROSTER_AT, server time). The newest read's tracker
+// time is the shared "as of" line (issue 1034).
+import { AsOf } from "@/app/_ui/AsOf";
 import type { WorkspaceDictionary } from "@/lib/private/dictionary";
 import { fill } from "@/lib/words";
 
@@ -11,6 +13,8 @@ export function MembersSource(props: {
   early: boolean;
   /** When the rows were read, as "Mon 16 Nov 14:07". */
   readAt: string;
+  /** "As of Nov 16, 14:07 ST": the newest read's tracker time. */
+  asOf: string | null;
   /** DAILY_ROSTER_AT, "23:30". */
   readHour: string;
 }) {
@@ -28,7 +32,7 @@ export function MembersSource(props: {
         <span>{t["members.lead"]}</span>
         <SourceBadge source="game" label={t["src.game"]} />
       </p>
-      <p className="mt-1 text-body-sm text-ink/80">{fill(t["members.lastRead"], { when })}</p>
+      <AsOf className="mt-1" text={props.asOf} />
     </>
   );
 }

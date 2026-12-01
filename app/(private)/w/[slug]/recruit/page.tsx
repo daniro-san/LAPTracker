@@ -3,15 +3,18 @@
 // RecruitEvents), might and kills over 30 days, alliance moves and name changes. A name lists the stored players it finds; an ID not stored yet
 // offers one read from the tracker on the alliance's own key (RecruitRead). No score, no ranking, no judging
 // words, and a value not known is left out (D75). The access check runs before anything is read (D71); turned
-// off for the alliance, the page goes to Home (D126). Nothing is posted.
+// off for the alliance, the page goes to Home (D126). Nothing is posted. With nothing looked up, the page lists
+// who recently left an alliance we read and is not seen in one since (issue 1033, RecruitLeft).
 import type { ReactNode } from "react";
 
+import { AsOf } from "@/app/_ui/AsOf";
 import { Button } from "@/lib/brand/components/Button";
 import { FIELD } from "@/lib/brand/components/controls";
 import { PageHead } from "@/lib/brand/components/layout/PageHead";
 import { dateWords } from "@/lib/date-words";
 import { getEnv } from "@/lib/env";
 import { killsGainsPaused } from "@/lib/flags";
+import { deskAsOf, deskTimeWords } from "@/lib/private/as-of";
 import type { WorkspaceDictionary } from "@/lib/private/dictionary";
 import { compact } from "@/lib/private/insights-format";
 import {
@@ -22,12 +25,15 @@ import {
   type RecruitFacts,
 } from "@/lib/private/recruit-check";
 import { recentEvents, type RecentEvents } from "@/lib/private/recruit-events";
+import { recentlyLeftRows } from "@/lib/private/recruit-left";
+import { asOfText } from "@/lib/tracker-time";
 import { fill } from "@/lib/words";
 import { RECRUIT_READS_A_DAY } from "@/lib/workspace-features";
 
 import { SignedInFrame } from "../../../_ui/Frame";
 import { ViewSwitch } from "../../../_ui/MembersHead";
 import { allianceText, RecruitEvents } from "../../../_ui/RecruitEvents";
+import { RecruitLeft } from "../../../_ui/RecruitLeft";
 import { RecruitRead } from "../../../_ui/RecruitRead";
 import { openRollCall } from "../../../_ui/roll-call-page";
 
@@ -96,9 +102,10 @@ function Facts({
           {fill(t["recruit.alliance"], { tag: allianceText(facts.alliance, t) })}
         </p>
       )}
-      <p className="mt-1 text-body-sm text-ink/70">
-        {fill(t["recruit.asOf"], { time: d.at(facts.asOf) })}
-      </p>
+      <AsOf
+        className="mt-1"
+        text={asOfText({ at: facts.asOf }, deskTimeWords(f.language, f.zone), deskAsOf(t))}
+      />
       {recent && (
         <RecruitEvents recent={recent} uid={facts.uid} playerPage={facts.playerPage} f={f} />
       )}
@@ -233,17 +240,26 @@ export default async function RecruitPage({
   const page = await openRollCall(
     params,
     "recruit",
-    async (db, access) => {
+    async (db, access, today, _language, zone) => {
       const now = new Date();
-      if (uid === null) {
-        const matches = q ? await recruitMatches(db, access, q, now) : null;
-        return { facts: null, recent: null, budget: null, matches };
+      const none = { facts: null, recent: null, budget: null, matches: null, left: null };
+      // Issue 1033: with nothing looked up, who recently left an alliance we read.
+      if (!q) {
+        const paused = await killsGainsPaused();
+        const left = await recentlyLeftRows(db, {
+          today,
+          zone,
+          paused,
+          ownUnionId: access.unionId,
+        });
+        return { ...none, left };
       }
+      if (uid === null) return { ...none, matches: await recruitMatches(db, access, q, now) };
       const facts = await recruitFacts(db, access, uid, now);
       const recent = facts && (await recentEvents(db, uid, facts.listed, await killsGainsPaused()));
       const secret = getEnv().WORKSPACE_KEYS_SECRET;
       const budget = facts ? null : await recruitBudget(db, access, secret, now);
-      return { facts, recent, budget, matches: null };
+      return { facts, recent, budget, matches: null, left: null };
     },
     "recruit_check",
   );
@@ -257,6 +273,9 @@ export default async function RecruitPage({
       {data.matches && <MatchList slug={slug} matches={data.matches} t={t} />}
       {data.facts && (
         <Facts facts={data.facts} recent={data.recent} f={{ t, language, zone: page.zone }} />
+      )}
+      {data.left && (
+        <RecruitLeft list={data.left} slug={slug} f={{ t, language, zone: page.zone }} />
       )}
       {uid !== null && data.budget && (
         <NotStored slug={slug} uid={uid} budget={data.budget} t={t} />

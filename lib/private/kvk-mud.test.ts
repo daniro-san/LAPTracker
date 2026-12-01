@@ -294,6 +294,23 @@ describe("kvkMudView", () => {
     expect(trail).toEqual([{ i: 0, x: 510, y: 510, at: at("12:05:00") }]);
   });
 
+  it("names only the own alliance's members at a reading, never another alliance's (issue 1114)", async () => {
+    const inMud = (union = OURS) => history([{ t: "12:05:00", x: 500, y: 500, sid: 325, union }]);
+    await db.insert(playerReads).values([
+      { unionId: OURS, uid: 1, readAt: at("21:30:00"), rawJson: inMud() },
+      // Our Start member 2, in another alliance's read; uid 3's own read, with a row from another alliance.
+      { unionId: OTHER, uid: 2, readAt: at("21:30:00"), rawJson: inMud(OTHER) },
+      { unionId: OURS, uid: 3, readAt: at("21:30:00"), rawJson: inMud(OTHER) },
+    ]);
+    const m = await kvkMudView(db, OURS, eventId, [1, 2, 3]);
+    const who = m?.readings.flatMap((r) => [
+      ...r.who.inMud,
+      ...r.who.outside,
+      ...r.who.unknownPlace,
+    ]);
+    expect(who).toEqual([1]);
+  });
+
   it("gives the map the reading's places on the server each history row names, home from the read", async () => {
     await db.insert(playerReads).values({
       unionId: OURS,
@@ -349,7 +366,20 @@ describe("fighting outside the mud and fighting with no place (phase 1b)", () =>
     });
   });
 
-  it("gives the debrief counts only: no place, uid or name in its readings", () => {
+  it("names each reading's members by group: in the mud, fighting outside, fighting with no place (issue 1114)", () => {
+    const m = kvkMudOf(
+      [row(1, "12:01:00", OUT), row(2, "12:02:00", IN), row(3, "12:16:00", IN)],
+      uids,
+      FROM,
+      TO,
+      gained(1, 4),
+    );
+    expect(m.readings[0]?.who).toEqual({ inMud: [2], outside: [1], unknownPlace: [4] });
+    // The next step's kills are not known: nobody fights there, the mud still names its member.
+    expect(m.readings[1]?.who).toEqual({ inMud: [3], outside: [], unknownPlace: [] });
+  });
+
+  it("gives the debrief counts and uids, never a place, in its readings", () => {
     const m = kvkMudOf(
       [row(1, "12:01:00", OUT), row(2, "12:02:00", IN)],
       uids,
@@ -359,7 +389,7 @@ describe("fighting outside the mud and fighting with no place (phase 1b)", () =>
     );
     expect(findBlockedKeys(m.readings)).toEqual([]);
     expect(Object.keys(m.readings[0] ?? {}).sort()).toEqual(
-      ["at", "fight", "inMud", "outside", "seen", "unknownPlace"].sort(),
+      ["at", "fight", "inMud", "outside", "seen", "unknownPlace", "who"].sort(),
     );
   });
 });

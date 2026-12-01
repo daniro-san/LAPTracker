@@ -7,7 +7,8 @@
 // both in name order with no ranking word. Bars follow D68/D158 (labels and numbers in
 // HTML). Names are ph-no-capture. An Origin of the Curse week has no debrief (#806). Fighting in the mud (issue
 // 1005, D163 amendment 2026-11-29): one line under each thanked member's kills and a count per reading, never
-// sorted, coloured or scored by; the view carries counts only, never a place. The might lines, When the kills
+// sorted, coloured or scored by; each reading opens its members by name (issue 1114, D163 amendment
+// 2026-12-01b, `DebriefMud.tsx`), never a place. The might lines, When the kills
 // came and the mud each count as `ws_debrief_viewed` when they come on screen (issue 1064). With the
 // `kvk-map-a2` flag, the KvK map (its KvK picker, readings, trail and older places) is here, after the mud,
 // opened at this debrief's KvK (`?mapEvent=&reading=`), and a tap on a member's name in any list chooses them
@@ -16,6 +17,7 @@
 // figure with its tracker times; an unknown figure says so, never 0. Rows are in time order, never by a figure.
 import type { ReactNode } from "react";
 
+import { AsOf } from "@/app/_ui/AsOf";
 import { MUD } from "@/config/kvk-map";
 import { PageHead } from "@/lib/brand/components/layout/PageHead";
 import { getEnv } from "@/lib/env";
@@ -34,6 +36,7 @@ import { trackerLine } from "@/lib/private/last-kvks";
 import { serverClock } from "@/lib/private/read-status";
 import { fill } from "@/lib/words";
 
+import { MudReadingRow, Name, namesAnyone } from "../../../../_ui/DebriefMud";
 import { SignedInFrame } from "../../../../_ui/Frame";
 import { Bars, Card, Sub } from "../../../../_ui/InsightsBars";
 import { KvkMapCard } from "../../../../_ui/InsightsKvkMap";
@@ -51,17 +54,6 @@ interface Props {
    * it. */
   map?: ReactNode;
   pick?: boolean;
-}
-
-/** A member's name: with the map on the page, a tap chooses them on it. */
-function Name({ uid, name, pick }: { uid: number; name: string; pick: boolean }) {
-  return pick ? (
-    <MapPickName uid={uid} name={name} className="font-semibold" />
-  ) : (
-    <bdi translate="no" className="min-w-0 truncate font-semibold">
-      {name}
-    </bdi>
-  );
 }
 
 const ROW = "flex items-baseline justify-between gap-x-3 border-t border-rule py-1.5";
@@ -162,9 +154,7 @@ function LastKvks({ d, t, language }: Props) {
             <p className="tabular-nums">
               {fill(t["debrief.last.might"], { change: or(k.might, (n) => signed(n, language)) })}
             </p>
-            <p className="text-ink/70 tabular-nums">
-              {trackerLine(k.tracker, t, getEnv().SERVER_TZ)}
-            </p>
+            <AsOf text={trackerLine(k.tracker, t, language, getEnv().SERVER_TZ)} />
           </li>
         ))}
       </ul>
@@ -183,7 +173,7 @@ function When({ d, t, language }: Props) {
   );
 }
 
-function Mud({ d, t }: Props) {
+function Mud({ d, t, pick = false }: Props) {
   const m = d.mud;
   if (!m) return null;
   const clock = (at: Date) => serverClock(getEnv().SERVER_TZ, at);
@@ -193,22 +183,27 @@ function Mud({ d, t }: Props) {
       <Seen target="debrief-mud" event="ws_debrief_viewed" properties={{ card: "mud" }} />
       <Line>{fill(t["debrief.mud.lead"], { from: clock(m.from), to: clock(m.to), ...MUD })}</Line>
       <Line>{t["debrief.mud.fighting.lead"]}</Line>
+      {m.readings.some((r) => namesAnyone(r.who)) && <Line>{t["debrief.mud.open"]}</Line>}
       {any && m.fights === 0 && <Line>{t["debrief.mud.nofight"]}</Line>}
       {any ? (
         <ul className="mt-1 text-body-sm">
           {m.readings.map((r) => (
-            <li key={r.at.getTime()} className={`${ROW} flex-wrap`}>
-              <span className="tabular-nums">
-                {fill(t[r.fight ? "debrief.mud.atFight" : "debrief.mud.at"], { time: clock(r.at) })}
-              </span>
-              <span className="tabular-nums">
-                {fill(t["debrief.mud.row"], { n: r.inMud, seen: r.seen })}
-              </span>
-              <span className="tabular-nums">
-                {r.outside === null || r.unknownPlace === null
-                  ? t["debrief.mud.fighting.unknown"]
-                  : fill(t["debrief.mud.fighting"], { out: r.outside, unknown: r.unknownPlace })}
-              </span>
+            <li key={r.at.getTime()} className="border-t border-rule">
+              <MudReadingRow who={r.who} t={t} pick={pick}>
+                <span className="tabular-nums">
+                  {fill(t[r.fight ? "debrief.mud.atFight" : "debrief.mud.at"], {
+                    time: clock(r.at),
+                  })}
+                </span>
+                <span className="tabular-nums">
+                  {fill(t["debrief.mud.row"], { n: r.inMud, seen: r.seen })}
+                </span>
+                <span className="tabular-nums">
+                  {r.outside === null || r.unknownPlace === null
+                    ? t["debrief.mud.fighting.unknown"]
+                    : fill(t["debrief.mud.fighting"], { out: r.outside, unknown: r.unknownPlace })}
+                </span>
+              </MudReadingRow>
             </li>
           ))}
         </ul>

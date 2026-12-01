@@ -8,8 +8,10 @@ import { TextLink } from "@/lib/brand/components/TextLink";
 import type { Dictionary } from "@/lib/copy";
 import type { AlliancePage, AlliancePageMember } from "@/lib/queries";
 import type { BoardAlliance } from "@/lib/queries/alliance-list";
+import { asOfText } from "@/lib/tracker-time";
 import { fill } from "@/lib/words";
 
+import { AsOf, publicAsOf } from "./AsOf";
 import { CopyRoster } from "./CopyRoster";
 import type { DossierFact } from "./DossierHead";
 import { allianceLabel, compact, dayDate, type Clock } from "./format";
@@ -55,6 +57,11 @@ function rankFact(rank: number | null, board: Board, clock: Clock, copy: Diction
   const note = fill(copy.alliances.asOf, { date: clock.day(dayDate(board.day)) });
   return { key: "rank", label, value: `#${rank}`, note };
 }
+
+/** The head's "as of" line (issue 1034): the daily read's tracker time while its might is the one shown; the
+ * board's might has no tracker time, so then nothing. */
+export const headAsOf = (page: AlliancePage | null, clock: Clock, copy: Dictionary) =>
+  page?.might == null ? null : asOfText({ at: page.at }, clock, publicAsOf(copy));
 
 /**
  * The head's figures, which its link preview shows too (#1010): might from the newest daily read, else the
@@ -203,6 +210,7 @@ export function AllianceMembers({
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <p className={`text-sm ${MUTED}`}>
           {fill(copy.alliancePage.read, { date: clock.day(dayDate(page.day)) })}
+          <AsOf text={asOfText({ at: page.at }, clock, publicAsOf(copy))} />
         </p>
         <CopyRoster text={membersTsv(page.roster, copy)} />
       </div>

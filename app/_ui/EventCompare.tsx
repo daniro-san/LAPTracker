@@ -275,7 +275,7 @@ function KvkParts({
 }) {
   if (!kvk) return null;
   const parts = (["a", "b"] as const).flatMap((k) => {
-    const part = r[k]?.change?.kills == null ? null : kvkPart(kvk[k], r.unionId, clock);
+    const part = r[k]?.change?.kills == null ? null : kvkPart(kvk[k], r.unionId, clock, copy);
     return part ? [{ k, part }] : [];
   });
   if (parts.length === 0) return null;

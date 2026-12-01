@@ -65,7 +65,13 @@ const FIGURES: ReadonlySet<GainStatus> = new Set([
   "never",
 ]);
 
-function whyOf(read: PlayerKills | null, paused: boolean, several: boolean): KillsWhy | null {
+/** Why a gain is not known, from the player's kills read (null: no result for the range); null when known.
+ * Shared with the recently-left list (issue 1033), which passes an event result's member. */
+export function whyOf(
+  read: Pick<PlayerKills, "member"> | null,
+  paused: boolean,
+  several: boolean,
+): KillsWhy | null {
   if (paused) return "paused";
   if (!read) return several ? "range" : "not_ready";
   const m = read.member;

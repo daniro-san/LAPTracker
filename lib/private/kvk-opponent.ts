@@ -1,6 +1,6 @@
 // The desk's Opponent line (issue 1030) on a KvK plan and on Home on KvK day: the opponent's server saved on
 // /admin (D152), its top alliances' might from the ranks-board read made when it was saved (D155), our own
-// alliance's might from its newest board or daily read, each with its read's time, and the owner's past
+// alliance's might from its newest board or daily read, with the daily read's tracker time, and the owner's past
 // battle results against that server (D152, shown on the desk, D174). Stored rows only: no upstream call.
 // Alliance-level figures only; ours is the workspace's own alliance (D71).
 import type { Db } from "../db";
@@ -14,10 +14,11 @@ export const OPPONENT_TOP = 3;
 
 export interface OpponentView {
   server: number;
-  /** The board read's strongest alliances; null when no read of that server succeeded. */
-  board: { readAt: Date; top: { tag: string; power: number }[] } | null;
-  /** The own alliance's might and when it was read; null with no read. */
-  ours: { power: number; at: Date } | null;
+  /** The board read's strongest alliances; null when no read of that server succeeded. The board states no
+   * time of its own, so none is shown (issue 1034). */
+  board: { top: { tag: string; power: number }[] } | null;
+  /** The own alliance's might and its tracker time (null from a board row); null with no read. */
+  ours: { power: number; at: Date | null } | null;
   /** Battle results against this server in earlier KvKs, newest first. */
   results: { eventAt: Date; result: "won" | "lost" }[];
 }
@@ -44,7 +45,6 @@ export async function kvkOpponent(
     board:
       read?.readAt && read.alliances
         ? {
-            readAt: read.readAt,
             top: [...read.alliances]
               .sort((a, b) => b.power - a.power)
               .slice(0, OPPONENT_TOP)

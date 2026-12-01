@@ -592,7 +592,6 @@ export const fr = {
     title: "Affrontement KvK",
     versus: "Serveur {us} contre serveur {them} · top {n} alliances de chaque côté",
     side: "Serveur {server}",
-    readAt: "Relevé à {time} (Début)",
     tagsRead: "{read} sur {k} alliances relevées",
     might: "Might",
     kills: "Kills",

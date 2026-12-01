@@ -198,3 +198,4 @@ The Officers' Desk and the members' board (`lib/private/dictionary*.ts`, the tra
 | seen (in a reading)       | aparece                  | `recruit.recent.seen`, `recruit.recent.notSeen` — listed in a reading only; never "visto" as proof of activity                      |
 | not known (an unknown)    | não conhecido            | `recruit.recent.killsUnknown` — a figure we do not have, with its reason; never 0                                                   |
 | last known place          | última posição conhecida | `mapPlan.start*`, `mapPlan.others.asOf` — a member's newest place from the tracker; "posição" is not "lugar" (a spot on a plan)     |
+| Add member                | Adicionar membro         | `mapPlan.addMember*`, `mapPlan.left.hint` — the button that places a member on no spot; the member's name stays "membro"            |

@@ -8,8 +8,8 @@ import type { ReactNode } from "react";
 
 import { buttonClass } from "@/lib/brand/components/Button";
 import type { Dictionary } from "@/lib/copy";
-import { trackerTimes } from "@/lib/kills-shown";
 import type { ThroughLine, ThroughReading } from "@/lib/queries";
+import { trackerTimes } from "@/lib/tracker-time";
 import { fill } from "@/lib/words";
 
 import { compact, signOf, type Clock } from "./format";
@@ -59,7 +59,7 @@ function ReadingLine({ r, clock, copy }: { r: ThroughReading; clock: Clock; copy
     <li className={`${ROW} ${fell ? "bg-yarn/5" : ""} px-3`}>
       <span className="text-sm tabular-nums">
         <span className="block font-medium">
-          {(r.tracker && trackerTimes(r.tracker, clock.hhmm)) ?? clock.hhmm(r.at)}
+          {trackerTimes(r.tracker, clock) ?? clock.hhmm(r.at)}
         </span>
         {kind && (
           <span className={`block text-xs ${MUTED}`}>

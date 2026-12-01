@@ -36,14 +36,14 @@ export const mapPlanEn = {
   "mapPlan.left.castle": "on the castle",
   "mapPlan.left.city": "on a city",
   "mapPlan.left.off": "off the map",
-  "mapPlan.left.hint": "Place them by hand: add a spot, then choose who it’s kept for.",
+  "mapPlan.left.hint": "Place them with Add member.",
   "mapPlan.others": "Other alliances",
   "mapPlan.others.asOf":
     "Other alliances: the centre of their members’ last known places, newest tracker update {date}, {time} ST; some may be older. They never block a spot.",
   "mapPlan.png.others": "Other alliances, centres as of {date}, {time} ST: {list}",
   "mapPlan.add": "Add spots",
   "mapPlan.addHint":
-    "Tap the map to place a spot. To move one, tap it, then tap its new place: once to see it, again to move it there. Two fingers move and zoom the map; one finger scrolls the page.",
+    "To move a building, tap it, then drag it to its new place, or tap its new place twice. Tap a numbered ring to zoom in. With Add spots on, a tap on the map places a free spot. Two fingers move and zoom the map; one finger scrolls the page.",
   "mapPlan.rules":
     "Spots follow the game’s rules: not on another spot, the castle or a city (the hatched squares), and not off the map. The mud is allowed.",
   "mapPlan.why.spot": "On another spot",
@@ -55,7 +55,14 @@ export const mapPlanEn = {
   "mapPlan.notAllowed.city": "Not allowed here: on a city.",
   "mapPlan.notAllowed.off": "Not allowed here: off the map.",
   "mapPlan.moveHere": "Tap again to move it here",
-  "mapPlan.noRoom": "No free place near this spot.",
+  "mapPlan.dropHere": "Let go to move it here",
+  "mapPlan.addMember": "Add member",
+  "mapPlan.addMember.hint":
+    "Members on no spot. Pick one to place them in the middle of what the map shows now, then drag them where they go.",
+  "mapPlan.addMember.find": "Find a member",
+  "mapPlan.dragHint": "Drag it on the map to move it, or tap its new place twice.",
+  "mapPlan.addMember.none": "Every member is on the map.",
+  "mapPlan.noRoom": "No free place near here.",
   "mapPlan.fix.one":
     "{n} spot breaks the game’s placement rules (marked in red). Move it, then save.",
   "mapPlan.fix.other":
@@ -137,15 +144,14 @@ export const mapPlanPt: MapPlanWords = {
   "mapPlan.left.castle": "no castelo",
   "mapPlan.left.city": "em uma cidade",
   "mapPlan.left.off": "fora do mapa",
-  "mapPlan.left.hint":
-    "Posicione-os à mão: adicione um lugar e depois escolha para quem ele fica reservado.",
+  "mapPlan.left.hint": "Posicione-os com Adicionar membro.",
   "mapPlan.others": "Outras alianças",
   "mapPlan.others.asOf":
     "Outras alianças: o centro das últimas posições conhecidas dos seus membros, com a atualização mais recente do rastreador em {date}, {time} ST; algumas podem ser mais antigas. Elas nunca bloqueiam um lugar.",
   "mapPlan.png.others": "Outras alianças, centros em {date}, {time} ST: {list}",
   "mapPlan.add": "Adicionar lugares",
   "mapPlan.addHint":
-    "Toque no mapa para colocar um lugar. Para mover um, toque nele e depois no novo lugar: uma vez para ver, de novo para movê-lo ali. Dois dedos movem e aproximam o mapa; um dedo rola a página.",
+    "Para mover um santuário, toque nele e depois arraste até o novo lugar, ou toque duas vezes no novo lugar. Toque em um círculo numerado para aproximar. Com Adicionar lugares ativo, um toque no mapa coloca um lugar livre. Dois dedos movem e aproximam o mapa; um dedo rola a página.",
   "mapPlan.rules":
     "Os lugares seguem as regras do jogo: não em outro lugar, no castelo ou em uma cidade (os quadrados hachurados), nem fora do mapa. O Mud é permitido.",
   "mapPlan.why.spot": "Em outro lugar",
@@ -157,7 +163,14 @@ export const mapPlanPt: MapPlanWords = {
   "mapPlan.notAllowed.city": "Não permitido aqui: em uma cidade.",
   "mapPlan.notAllowed.off": "Não permitido aqui: fora do mapa.",
   "mapPlan.moveHere": "Toque de novo para mover para cá",
-  "mapPlan.noRoom": "Nenhum lugar livre perto deste lugar.",
+  "mapPlan.dropHere": "Solte para mover para cá",
+  "mapPlan.addMember": "Adicionar membro",
+  "mapPlan.addMember.hint":
+    "Membros sem lugar. Escolha um para colocá-lo no centro do que o mapa mostra agora e depois arraste-o até onde ele deve ficar.",
+  "mapPlan.addMember.find": "Buscar membro",
+  "mapPlan.dragHint": "Arraste-o no mapa para movê-lo, ou toque duas vezes no novo lugar.",
+  "mapPlan.addMember.none": "Todos os membros estão no mapa.",
+  "mapPlan.noRoom": "Nenhum lugar livre perto daqui.",
   "mapPlan.fix.one":
     "{n} lugar quebra as regras de posicionamento do jogo (marcado em vermelho). Mova-o e depois salve.",
   "mapPlan.fix.other":
@@ -236,15 +249,14 @@ export const mapPlanFr: MapPlanWords = {
   "mapPlan.left.castle": "sur le château",
   "mapPlan.left.city": "sur une ville",
   "mapPlan.left.off": "hors de la carte",
-  "mapPlan.left.hint":
-    "Placez-les à la main : ajoutez une place, puis choisissez pour qui elle est réservée.",
+  "mapPlan.left.hint": "Placez-les avec Ajouter membre.",
   "mapPlan.others": "Autres alliances",
   "mapPlan.others.asOf":
     "Autres alliances : le centre des derniers lieux connus de leurs membres, dernière mise à jour du suivi {date}, {time} ST ; certaines peuvent être plus anciennes. Elles ne bloquent jamais une place.",
   "mapPlan.png.others": "Autres alliances, centres au {date}, {time} ST : {list}",
   "mapPlan.add": "Ajouter des places",
   "mapPlan.addHint":
-    "Touchez la carte pour poser une place. Pour en déplacer une, touchez-la, puis touchez sa nouvelle place : une fois pour la voir, une seconde fois pour l’y mettre. Deux doigts déplacent et zooment la carte ; un doigt fait défiler la page.",
+    "Pour déplacer un sanctuaire, touchez-le, puis faites-le glisser vers sa nouvelle place, ou touchez deux fois sa nouvelle place. Touchez un anneau numéroté pour zoomer. Avec Ajouter des places activé, un toucher sur la carte pose une place libre. Deux doigts déplacent et zooment la carte ; un doigt fait défiler la page.",
   "mapPlan.rules":
     "Les places suivent les règles du jeu : pas sur une autre place, le château ou une ville (les cases hachurées), et pas hors de la carte. Le Mud est autorisé.",
   "mapPlan.why.spot": "Sur une autre place",
@@ -256,7 +268,15 @@ export const mapPlanFr: MapPlanWords = {
   "mapPlan.notAllowed.city": "Interdit ici : sur une ville.",
   "mapPlan.notAllowed.off": "Interdit ici : hors de la carte.",
   "mapPlan.moveHere": "Touchez encore pour la déplacer ici",
-  "mapPlan.noRoom": "Aucune place libre près de cette place.",
+  "mapPlan.dropHere": "Relâchez pour la déplacer ici",
+  "mapPlan.addMember": "Ajouter membre",
+  "mapPlan.addMember.hint":
+    "Membres sans place. Choisissez-en un pour le placer au centre de ce que la carte montre maintenant, puis faites-le glisser où il doit aller.",
+  "mapPlan.addMember.find": "Chercher membre",
+  "mapPlan.dragHint":
+    "Faites-le glisser sur la carte pour le déplacer, ou touchez deux fois sa nouvelle place.",
+  "mapPlan.addMember.none": "Tous les membres sont sur la carte.",
+  "mapPlan.noRoom": "Aucune place libre près d’ici.",
   "mapPlan.fix.one":
     "{n} place ne respecte pas les règles de placement du jeu (en rouge). Déplacez-la, puis enregistrez.",
   "mapPlan.fix.other":

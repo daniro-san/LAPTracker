@@ -581,7 +581,6 @@ export const vi = {
     title: "Đối đầu KvK",
     versus: "Máy chủ {us} vs máy chủ {them} · top {n} liên minh mỗi bên",
     side: "Máy chủ {server}",
-    readAt: "Lần đọc lúc {time} (Bắt đầu)",
     tagsRead: "{read} trong {k} liên minh đã đọc",
     might: "Lực Chiến",
     kills: "Tiêu diệt",

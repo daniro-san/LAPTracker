@@ -20,10 +20,8 @@ export const insightsDebriefEn = {
   "debrief.last.gainers": "Members with kills gained: {n}",
   "debrief.last.of": "{n} of {m}",
   "debrief.last.might": "Might change: {change}",
-  // Shared with the member's own page (issue 1035): an unknown figure, and the tracker times (D173 point 5).
+  // Shared with the member’s own page (issue 1035): an unknown figure (D173 point 5).
   "lastKvk.unknown": "not known",
-  "lastKvk.tracker": "Tracker data: {from} to {to} ST",
-  "lastKvk.tracker.none": "Tracker data: not known",
   "debrief.thanks.head": "Thanks",
   "debrief.thanks.lead": "Members with kills gained: {n} of {m}. Kills gained together: {kills}.",
   "debrief.thanks.none": "No kills gained are known for this KvK.",
@@ -61,6 +59,10 @@ export const insightsDebriefEn = {
   "debrief.mud.fighting.unknown": "kills in this step not known",
   "debrief.mud.fighting.lead":
     "Fighting outside: a known city outside the mud, and kills gained from this reading to the next. Fighting, place unknown: kills gained with no place at this reading. Kills count only known gains, never a fall; a member with a place and no kills is just outside.",
+  "debrief.mud.open": "Open a reading to see who, in name order.",
+  "debrief.mud.who.inMud": "In the mud ({n})",
+  "debrief.mud.who.outside": "Fighting outside ({n})",
+  "debrief.mud.who.unknownPlace": "Fighting, place unknown ({n})",
   "debrief.roll.head": "Roll call",
   "debrief.roll.lead": "The ✓ marks of this KvK’s {kind}, in name order.",
   "debrief.roll.empty": "No ✓ mark.",
@@ -103,8 +105,6 @@ export const insightsDebriefPt: DebriefWords = {
   "debrief.last.of": "{n} de {m}",
   "debrief.last.might": "Mudança de Might: {change}",
   "lastKvk.unknown": "não conhecido",
-  "lastKvk.tracker": "Dados do rastreador: de {from} a {to} ST",
-  "lastKvk.tracker.none": "Dados do rastreador: não conhecidos",
   "debrief.thanks.head": "Obrigado",
   "debrief.thanks.lead": "Membros com kills ganhos: {n} de {m}. Kills ganhos juntos: {kills}.",
   "debrief.thanks.none": "Nenhum kill ganho é conhecido nesta KvK.",
@@ -143,6 +143,10 @@ export const insightsDebriefPt: DebriefWords = {
   "debrief.mud.fighting.unknown": "kills deste intervalo desconhecidos",
   "debrief.mud.fighting.lead":
     "Lutando fora: cidade conhecida fora de Fighting in the mud, com kills ganhos desta leitura até a próxima. Lutando, lugar desconhecido: kills ganhos sem lugar nesta leitura. Só contam ganhos conhecidos, nunca uma queda; um membro com lugar e sem kills está apenas fora.",
+  "debrief.mud.open": "Abra uma leitura para ver quem, em ordem de nome.",
+  "debrief.mud.who.inMud": "Em Fighting in the mud ({n})",
+  "debrief.mud.who.outside": "Lutando fora ({n})",
+  "debrief.mud.who.unknownPlace": "Lutando, lugar desconhecido ({n})",
   "debrief.roll.head": "Chamada",
   "debrief.roll.lead": "As marcas ✓ da {kind} desta KvK, em ordem alfabética.",
   "debrief.roll.empty": "Nenhuma marca ✓.",
@@ -184,8 +188,6 @@ export const insightsDebriefFr: DebriefWords = {
   "debrief.last.of": "{n} sur {m}",
   "debrief.last.might": "Variation de Might : {change}",
   "lastKvk.unknown": "inconnu",
-  "lastKvk.tracker": "Données du suivi : de {from} à {to} ST",
-  "lastKvk.tracker.none": "Données du suivi : inconnues",
   "debrief.thanks.head": "Merci",
   "debrief.thanks.lead":
     "Membres ayant gagné des Kills : {n} sur {m}. Kills gagnés ensemble : {kills}.",
@@ -226,6 +228,10 @@ export const insightsDebriefFr: DebriefWords = {
   "debrief.mud.fighting.unknown": "Kills de cet intervalle inconnus",
   "debrief.mud.fighting.lead":
     "Combattent dehors : une ville connue hors de Fighting in the mud, avec des Kills gagnés de ce relevé au suivant. Combattent, lieu inconnu : des Kills gagnés sans lieu à ce relevé. Seuls les gains connus comptent, jamais une baisse ; un membre avec un lieu et sans Kills est seulement dehors.",
+  "debrief.mud.open": "Ouvrez un relevé pour voir qui, par ordre de nom.",
+  "debrief.mud.who.inMud": "En Fighting in the mud ({n})",
+  "debrief.mud.who.outside": "Combattent dehors ({n})",
+  "debrief.mud.who.unknownPlace": "Combattent, lieu inconnu ({n})",
   "debrief.roll.head": "Appel",
   "debrief.roll.lead": "Les marques ✓ de la {kind} de cette KvK, dans l’ordre alphabétique.",
   "debrief.roll.empty": "Aucune marque ✓.",

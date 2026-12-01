@@ -2,7 +2,9 @@
 // each change to the plan's spots. A spot is a 3 × 3 footprint placed by the game's rules (canPlace, issue
 // 1076): a tap, nudge or typed place the game refuses changes nothing and shows its footprint in red with the
 // reason. Like picking a piece and then a tile in a tactics game, a selected spot's move is aimed with one tap
-// (its footprint previews green) and made with a second tap on the same tile. A member is kept in one spot at
+// (its footprint previews green) and made with a second tap on the same tile; or the piece is dragged (issue
+// 1113) and dropped on its new tile, which is the same move. "Add member" keeps a member of the roster who is
+// on no spot in a new one near the view's centre. A member is kept in one spot at
 // most: keeping them in another frees the first. Spots are numbered in reading order (top row first, then left
 // to right), the same on the screen and in the PNG.
 import { PLACE_TILES } from "@/config/kvk-map";
@@ -43,6 +45,7 @@ export interface PlanState {
 export type PlanAction =
   | { type: "tap"; at: Tile; hit: number | null }
   | { type: "add"; at: Tile }
+  | { type: "place"; uid: number; at: Tile }
   | { type: "next"; i: number }
   | { type: "select"; i: number }
   | { type: "move"; i: number; x: number; y: number }
@@ -77,12 +80,11 @@ export function hitAt(spots: Spot[], cam: Camera, size: Size, px: number, py: nu
 /** "Add a spot next to it" looks this many tiles round the spot at most. */
 const NEAR_MAX = 60;
 
-/** The free tile nearest the spot at index `i` (by tiles, then by straight distance; to the right, then lower,
- * on a tie), where the game allows a spot; null when none is within NEAR_MAX. */
-export function nextTo(spots: Spot[], i: number): Tile | null {
-  const o = spots[i] as Spot;
-  for (let d = PLACE_TILES; d <= NEAR_MAX; d++) {
-    const ring: Tile[] = [];
+/** The free tile nearest `o`, `from` tiles away or more (by tiles, then by straight distance; to the right,
+ * then lower, on a tie), where the game allows a spot; null when none is within NEAR_MAX. */
+function freeNear(spots: Spot[], o: Tile, from: number): Tile | null {
+  for (let d = from; d <= NEAR_MAX; d++) {
+    const ring: Tile[] = d === 0 ? [o] : [];
     for (let k = -d; k <= d; k++)
       ring.push(
         { x: o.x + d, y: o.y + k },
@@ -103,6 +105,36 @@ export function nextTo(spots: Spot[], i: number): Tile | null {
   return null;
 }
 
+/** The free tile nearest the spot at index `i`, beside it: "Add a spot next to it". */
+export const nextTo = (spots: Spot[], i: number) => freeNear(spots, spots[i] as Spot, PLACE_TILES);
+
+/** The tile a dragged piece is over: the pointer at (px, py) less where the piece was grabbed (`grab`, in
+ * pixels from its point), so the piece stays under the finger as it was picked up; and why the game refuses
+ * the spot at `i` there (null: allowed). */
+export function dragTo(
+  view: { cam: Camera; size: Size },
+  spots: Spot[],
+  i: number,
+  grab: { dx: number; dy: number },
+  px: number,
+  py: number,
+) {
+  const at = tileAt(view.cam, view.size, px - grab.dx, py - grab.dy);
+  return { ...at, why: canPlace(at, spots, i) };
+}
+
+/** The roster's members kept in no spot yet, in the roster's order: "Add member" lists them. */
+export const absentMembers = <M extends { uid: number }>(members: M[], spots: Spot[]) => {
+  const on = new Set(spots.map((s) => s.uid));
+  return members.filter((m) => !on.has(m.uid));
+};
+
+/** The member `uid` kept in the spot at `i`; the spot that kept them before is freed. */
+const kept = (spots: Spot[], i: number, uid: number | null) =>
+  spots.map((p, j) =>
+    j === i ? { ...p, uid } : uid !== null && p.uid === uid ? { ...p, uid: null } : p,
+  );
+
 const aim = (s: PlanState, at: Tile, why: Blocked | null): PlanState => ({
   ...s,
   ghost: { ...at, why, n: s.aims + 1 },
@@ -110,18 +142,27 @@ const aim = (s: PlanState, at: Tile, why: Blocked | null): PlanState => ({
   notice: why,
 });
 
-/** A new free spot at `to`, selected and set down; refused when the plan is full or the game refuses it. */
-function added(s: PlanState, to: Tile): PlanState {
+/** A new spot at `to`, kept for `uid` (null: free), selected and set down; refused when the plan is full or
+ * the game refuses it. */
+function added(s: PlanState, to: Tile, uid: number | null = null): PlanState {
   const at = { x: Math.round(to.x), y: Math.round(to.y) };
   if (s.spots.length >= PLAN_SPOTS_MAX) return { ...s, notice: "full" };
   const why = canPlace(at, s.spots);
   if (why) return aim(s, at, why);
   return {
     ...s,
-    spots: [...s.spots, { ...at, uid: null }],
+    spots: [...kept(s.spots, -1, uid), { ...at, uid }],
     keys: [...s.keys, Math.max(-1, ...s.keys) + 1],
     selected: s.spots.length,
   };
+}
+
+/** A member placed by "Add member": a spot kept for them on the free tile nearest `at` (the view's centre),
+ * selected so it can be dragged where it goes; or the notice that there is no free place near. */
+function placed(s: PlanState, uid: number, at: Tile): PlanState {
+  const to = freeNear(s.spots, { x: Math.round(at.x), y: Math.round(at.y) }, 0);
+  if (s.spots.length >= PLAN_SPOTS_MAX) return { ...s, notice: "full" };
+  return to ? added({ ...s, adding: false }, to, uid) : { ...s, notice: "noRoom" };
 }
 
 /** A new spot on the free tile nearest the one at `i`, or the notice that there is none near. */
@@ -152,12 +193,6 @@ function tapped(s: PlanState, at: Tile, hit: number | null, was: Ghost | null): 
   return aim({ ...s, ghost: was }, at, why);
 }
 
-/** The member `uid` kept in the spot at `i`; the spot that kept them before is freed. */
-const kept = (spots: Spot[], i: number, uid: number | null) =>
-  spots.map((p, j) =>
-    j === i ? { ...p, uid } : uid !== null && p.uid === uid ? { ...p, uid: null } : p,
-  );
-
 export function planStep(state: PlanState, a: PlanAction): PlanState {
   const s = { ...state, notice: null, ghost: null };
   switch (a.type) {
@@ -165,6 +200,8 @@ export function planStep(state: PlanState, a: PlanAction): PlanState {
       return tapped(s, a.at, a.hit, state.ghost);
     case "add":
       return added(s, a.at);
+    case "place":
+      return placed(s, a.uid, a.at);
     case "next":
       return addedNext(s, a.i);
     case "select":

@@ -155,9 +155,10 @@ export const fr: WorkspaceDictionary = {
     "Plusieurs sites de la communauté couvrent des données de jeu que le tracker choisit de ne pas construire : bases de données de héros, de bâtiments et de recherches, calculateurs, constructeurs d’équipe et codes cadeaux. Ils ne sont pas affiliés à LAPTracker, et cette liste n’est ni un classement ni une recommandation. Ajouté le 2026-11-28.",
   "howto.open": "Ouvrir le Bureau des officiers",
   "time.server": "{time} ST",
+  "asOf.at": "Données de {time}",
+  "asOf.span": "Données du suivi : de {from} à {to}",
   "tab.review": "À suivre",
   "members.lead": "Mis à jour une fois par jour, juste avant le changement de jour du serveur.",
-  "members.lastRead": "Dernière mise à jour : {when}",
   "members.week": "Semaine : {from} – {to}",
   "members.more": "Ce que veulent dire les étiquettes",
   "members.checkinHelp":

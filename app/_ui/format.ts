@@ -142,6 +142,8 @@ export interface Clock {
   stamp: (d: Date) => string;
   /** "Server time" or "Your time": the corner of a table whose heads are bare times */
   zone: string;
+  /** "server time" or "your time": the word after a bare time (lib/tracker-time.ts `TimeWords`) */
+  word: string;
 }
 
 export function makeClock(
@@ -182,6 +184,7 @@ export function makeClock(
       ? (d) => `${shortName.format(d)}, ${ordered(d, "full")}, ${hhmm.format(d)} ${word}`
       : (d) => `${full.format(d)} ${word}`,
     zone: view.own ? copy.ledger.yourTime : copy.ledger.serverTime,
+    word,
   };
 }
 
