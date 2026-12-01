@@ -4,7 +4,8 @@
 // 3 × 3 footprint at true scale; and over them the spots as the desk's own map draws members (issue 1088): a
 // member's engraved building with a boxed name tag, a free spot as an empty dashed plot with its number, and
 // spots too close to tap apart as numbered rings (map-plan-marks.ts). Pieces glide to a new tile and are set
-// down when added; the selected one has the desk map's selection ring. The aimed footprint is green where the
+// down when added; the selected one has the desk map's selection ring. Up close, a kept spot's number sits in
+// its ground's top corner (issue 1118), so an order by number reads on the map as in the PNG. The aimed footprint is green where the
 // game allows it and red, with a shake and its reason, where it doesn't. Everything here is aria-hidden: the
 // spots list and the status line under the plot say the same as text. Motion stops where it is reduced
 // (`.plan-*`, app/globals.css).
@@ -12,7 +13,7 @@ import { useId } from "react";
 
 import { CITIES, CITY_TILES } from "@/config/kvk-cities";
 import { CASTLE_ZONE, PLACE_TILES } from "@/config/kvk-map";
-import type { Blocked } from "@/lib/private/map-plan-rules";
+import { CASTLE_HALF, type Blocked } from "@/lib/private/map-plan-rules";
 
 import { ENGRAVED } from "./kvk-map-art-size";
 import { CITY_ART, CITY_TINY_ART } from "./kvk-map-city-engraving";
@@ -32,7 +33,7 @@ import { Building, ChosenRing, Layers, Rings } from "./KvkMapEngraved";
 import { scaled, shareOf } from "./KvkMapMarks";
 import { Label } from "./KvkMapScene";
 import type { Ghost, Spot } from "./map-plan-edit";
-import type { PlanMark } from "./map-plan-marks";
+import { SPREAD_PX, type PlanMark } from "./map-plan-marks";
 
 type View = { size: Size; cam: Camera };
 
@@ -46,8 +47,6 @@ const ART_PX = 16;
 const FULL_PX = 110;
 /** The engraving's box fits in this many tiles, inside its 13 × 13 ground, so it never covers a spot beside. */
 const ART_TILES = 12.4;
-/** The castle's square with its turrets, from its point to its outer edge, in tiles (490–510). */
-const CASTLE_REACH = Math.max(...CASTLE_ZONE.map((p) => Math.abs(p.x - CASTLE_ZONE[0].x))) + HALF;
 
 const HATCH = (u: number) => `M0 0L${3 * u} ${3 * u}M${3 * u} 0L0 ${3 * u}`;
 
@@ -110,7 +109,7 @@ function Cities({ id, k, placing }: { id: string; k: number; placing: boolean })
   const px = CITY_TILES * k;
   const side = Math.max(CITY_TILES, CITY_MIN_PX * u);
   const art = px >= ART_PX ? (px >= FULL_PX ? "full" : "tiny") : null;
-  const castle = 2 * CASTLE_REACH;
+  const castle = 2 * CASTLE_HALF;
   return (
     <g data-cities="">
       {art && (
@@ -287,6 +286,30 @@ function Ring({ mark }: { mark: PlanMark }) {
   );
 }
 
+/** Up close (SPREAD_PX), each lone kept spot's number in its ground's top left corner, in pixels; a free
+ * spot already shows its number. */
+function KeptNumbers(props: { view: View; spots: Spot[]; marks: PlanMark[]; numbers: number[] }) {
+  const { view, spots } = props;
+  if (PLACE_TILES * view.cam.s < SPREAD_PX) return null;
+  const at = projectIn(view.cam, view.size);
+  return props.marks.map((m) => {
+    const i = m.spots.length === 1 ? (m.spots[0] as number) : -1;
+    const s = spots[i];
+    if (!s || s.uid === null) return null;
+    const corner = at(s.x - HALF, s.y + HALF);
+    return (
+      <span
+        key={`n${i}`}
+        data-spot-n=""
+        className="pointer-events-none absolute text-[13px] leading-none font-semibold tabular-nums [text-shadow:0_0_2px_var(--map-sheet),0_0_2px_var(--map-sheet)]"
+        style={{ left: corner.cx + 4, top: corner.cy + 4 }}
+      >
+        {props.numbers[i]}
+      </span>
+    );
+  });
+}
+
 /** The aimed footprint, in pixels: green where the game allows it, red where it doesn't (shaking once). With
  * a spot selected, a dashed line runs from it, like a move's path. */
 function Aim({ view, ghost, from }: { view: View; ghost: Ghost; from: Spot | null }) {
@@ -397,6 +420,7 @@ export function PlanPieces(props: {
         </g>
       </svg>
       {props.marks.map((m) => m.spots.length > 1 && <Ring key={`r${m.spots[0]}`} mark={m} />)}
+      <KeptNumbers view={view} spots={spots} marks={props.marks} numbers={props.numbers} />
       {tags.boxes.map((box, n) => {
         const mark = props.marks[n];
         const at = mark?.spots.length === 1 ? mark.spots[0] : undefined;

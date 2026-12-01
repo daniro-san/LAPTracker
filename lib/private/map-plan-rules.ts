@@ -1,8 +1,9 @@
 // A map plan's rules (issue 1029, D176), with no database: what the editor and the route both check. A spot is
 // a 3 × 3 footprint centred on a tile of the 1–1000 grid, placed by the game's rules (issue 1076): its whole
 // footprint on the grid, off the castle's square with its turrets, off every 13 × 13 city and off every other
-// spot; touching is allowed, and so is the mud. A member is kept in one spot at most. The route's input is
-// parsed here too, so the editor and the server follow one rule.
+// spot; touching is allowed, and so is the mud. A member is kept in one spot at most. Each spot keeps its
+// number for the life of the plan (issue 1118): no two spots share one, and a moved spot keeps its own. The
+// route's input is parsed here too, so the editor and the server follow one rule.
 import { z } from "zod";
 
 import { CITIES, CITY_TILES } from "@/config/kvk-cities";
@@ -21,6 +22,9 @@ export const PLAN_NAME_MAX = 60;
 export const PLAN_SPOTS_MAX = 200;
 
 type Tile = Pick<MapPlanSpot, "x" | "y">;
+/** A spot's number on the map, in the list and in the PNG: at most this (a plan's numbers only grow until
+ * an officer renumbers it). */
+export const SPOT_NUMBER_MAX = 9999;
 
 /** Why the game refuses a spot there: its footprint is on another spot, on the castle's square, on a city, or
  * off the map. */
@@ -34,6 +38,9 @@ export const CASTLE_SQUARE = {
   lo: Math.min(...CASTLE_ZONE.map((p) => p.x)) - SPOT,
   hi: Math.max(...CASTLE_ZONE.map((p) => p.x)) + SPOT,
 };
+/** From the castle's point to its square's outer edge, in tiles: 10.5 (the square is 21 × 21 tiles). The
+ * one size the rules, the map and the PNG draw (issue 1118). */
+export const CASTLE_HALF = (CASTLE_SQUARE.hi - CASTLE_SQUARE.lo + 1) / 2;
 
 /** Whether a spot at `a` shares a tile with a square `half` tiles from its centre `b` to its edge. */
 const meets = (a: Tile, b: Tile, half: number) =>
@@ -63,10 +70,32 @@ export function canPlace(
 export const blockedSpots = (spots: readonly Tile[]): (Blocked | null)[] =>
   spots.map((s, i) => canPlace(s, spots, i));
 
+/** The spots' indexes in reading order: the top row first (Y grows upward), then left to right. A plan
+ * started from members' places, and every plan from before issue 1118, is numbered in this order. */
+export const readingOrder = (spots: readonly Tile[]) =>
+  spots
+    .map((_, i) => i)
+    .sort((a, b) => {
+      const [p, q] = [spots[a] as Tile, spots[b] as Tile];
+      return q.y - p.y || p.x - q.x;
+    });
+
+/** The spots numbered 1, 2, … in `order` (their indexes; reading order unless given), each where it is. */
+export function numbered<S extends Tile>(
+  spots: readonly S[],
+  order = readingOrder(spots),
+): (S & { n: number })[] {
+  const n: number[] = [];
+  order.forEach((i, k) => (n[i] = k + 1));
+  return spots.map((s, i) => ({ ...s, n: n[i] as number }));
+}
+
 const id = z.number().int().positive();
 const tile = z.number().int().min(GRID.first).max(GRID.last);
 const name = z.string().trim().min(1).max(PLAN_NAME_MAX);
-const spot = z.object({ x: tile, y: tile, uid: id.nullable() }).strict();
+const spot = z
+  .object({ x: tile, y: tile, uid: id.nullable(), n: z.number().int().min(1).max(SPOT_NUMBER_MAX) })
+  .strict();
 const kept = (spots: MapPlanSpot[]) => spots.flatMap((s) => (s.uid === null ? [] : [s.uid]));
 
 /** The route's writes: make a plan (empty or from members' current places), save its name and spots over `rev`, delete it, or undo that delete. */
@@ -90,7 +119,8 @@ export const mapPlanInput = z.discriminatedUnion("action", [
         .array(spot)
         .max(PLAN_SPOTS_MAX)
         .refine((s) => blockedSpots(s).every((b) => b === null), "blocked")
-        .refine((s) => new Set(kept(s)).size === kept(s).length, "kept_twice"),
+        .refine((s) => new Set(kept(s)).size === kept(s).length, "kept_twice")
+        .refine((s) => new Set(s.map((p) => p.n)).size === s.length, "numbered_twice"),
     })
     .strict(),
   z.object({ action: z.literal("delete"), id, requestId: z.uuid() }).strict(),

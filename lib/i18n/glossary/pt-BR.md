@@ -199,3 +199,4 @@ The Officers' Desk and the members' board (`lib/private/dictionary*.ts`, the tra
 | not known (an unknown)    | não conhecido            | `recruit.recent.killsUnknown` — a figure we do not have, with its reason; never 0                                                   |
 | last known place          | última posição conhecida | `mapPlan.start*`, `mapPlan.others.asOf` — a member's newest place from the tracker; "posição" is not "lugar" (a spot on a plan)     |
 | Add member                | Adicionar membro         | `mapPlan.addMember*`, `mapPlan.left.hint` — the button that places a member on no spot; the member's name stays "membro"            |
+| Renumber spots            | Renumerar lugares        | `mapPlan.renumber`, `mapPlan.renumber.gaps` — closes the gaps in a plan's spot numbers; "lugar" is the spot word                    |

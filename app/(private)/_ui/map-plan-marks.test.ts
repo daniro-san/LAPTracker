@@ -22,7 +22,7 @@ const member = (uid: number, name: string, x: number, y: number): NowMember => (
 });
 
 describe("a plan started from members' places (issue 1113)", () => {
-  it("draws each member as a building with their name on the map", () => {
+  it("draws each member as a building with their name and number on the map", () => {
     const members = [member(1, "Ashgrove", 290, 300), member(2, "Birchwick", 310, 300)];
     const { spots } = startFromPlaces([1, 2], members);
     const names = new Map(members.map((m) => [m.uid, m.name]));
@@ -33,7 +33,7 @@ describe("a plan started from members' places (issue 1113)", () => {
         view: VIEW,
         spots,
         keys: [0, 1],
-        numbers: [1, 2],
+        numbers: spots.map((s) => s.n),
         selected: null,
         blocked: [null, null],
         marks,
@@ -46,6 +46,8 @@ describe("a plan started from members' places (issue 1113)", () => {
     );
     expect(html.match(/data-piece="kept"/g)).toHaveLength(2);
     expect(html.match(/data-glyph="house"/g)).toHaveLength(2);
+    // Up close each kept spot's number sits in its ground's corner (issue 1118).
+    expect([...html.matchAll(/data-spot-n=""[^>]*>(\d+)</g)].map((m) => m[1])).toEqual(["1", "2"]);
     for (const name of ["Ashgrove", "Birchwick"])
       expect(html).toMatch(new RegExp(`data-label=""[^>]*>(<[^>]+>)*${name}<`));
   });

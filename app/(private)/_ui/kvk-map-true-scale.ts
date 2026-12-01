@@ -6,6 +6,7 @@
 // from how near the castle a member is: the castle's line measures the view, never a member (D163 amendment
 // 2026-11-30b). A chosen member's place is kept in view from reading to reading (issue 1044).
 import { CASTLE_ZONE, GRID, PLACE_TILES } from "@/config/kvk-map";
+import { CASTLE_HALF } from "@/lib/private/map-plan-rules";
 
 import { ENGRAVED } from "./kvk-map-art-size";
 import { edgesOf, HIT, inGrid, type Box, type Point, type SceneData } from "./kvk-map-view";
@@ -33,9 +34,8 @@ export const TURRETS = CASTLE_ZONE.filter((p) => p.name !== "castle").map((p) =>
   dx: p.x - CASTLE_ZONE[0].x,
   dy: p.y - CASTLE_ZONE[0].y,
 }));
-/** From the castle's point to the outer edge of its turrets, in tiles: 10.5 (21 × 21 tiles). */
-export const CASTLE_HALF =
-  Math.max(...TURRETS.map((t) => Math.max(Math.abs(t.dx), Math.abs(t.dy)))) + HALF;
+/** From the castle's point to the outer edge of its turrets, in tiles: the planner's rule's one size. */
+export { CASTLE_HALF };
 
 export interface Size {
   w: number;

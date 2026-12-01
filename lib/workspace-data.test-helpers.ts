@@ -124,7 +124,7 @@ async function seedKvkPlan(db: Db, ws: number, by: { createdBy: number; createdA
     .insert(caravanAsks)
     .values({ workspaceId: ws, uid: 103, role: "vip", askedAt: by.createdAt });
   // D176: a map plan with one spot kept for a member.
-  const spots = [{ x: 120, y: 340, uid: 101 }];
+  const spots = [{ x: 120, y: 340, uid: 101, n: 1 }];
   await db.insert(mapPlans).values({
     workspaceId: ws,
     kind: "day",

@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { WORKSPACE_DICTIONARIES } from "@/lib/private/dictionary";
 
+import { ABBEY_ART, CASTLE_ART } from "./kvk-map-engraving";
 import { clusterAt } from "./kvk-map-true-scale.test-helpers";
 import { planMarks, planTags } from "./map-plan-marks";
 import { drawPlan, type PngPlan } from "./map-plan-png";
@@ -19,7 +20,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: () => undefined
 
 const VIEW = { cam: { cx: 300, cy: 300, s: 10 }, size: { w: 400, h: 400 } };
 const CASTLE = { x: 500, y: 500 };
-const free = (x: number, y: number) => ({ x, y, uid: null });
+const free = (x: number, y: number) => ({ x, y, uid: null, n: 1 });
 /** A spot's 3 × 3 footprint in pixels at VIEW. */
 const footprint = (s: { x: number; y: number }) => ({
   x: 200 + (s.x - 300) * 10 - 15,
@@ -120,15 +121,32 @@ describe("the plan's PNG with other alliances (issue 1093)", () => {
       {
         fillText: (text: string) => void texts.push(text),
         moveTo: () => void texts.push("◇"),
-        measureText: () => ({ width: 60 }),
+        measureText: (text: string) => ({ width: 6 * text.length }),
+        // A Path2D's fill: which engraving's path it paints.
+        fill: (p: { d: string }) => void texts.push(`path:${p.d.slice(0, 12)}`),
       },
       { get: (o, k) => (k in o ? o[k as keyof typeof o] : () => undefined), set: () => true },
     );
-    const el = { getContext: () => ctx, style: {}, remove: () => undefined };
+    const el = {
+      getContext: () => ctx,
+      style: {},
+      remove: () => undefined,
+      append: () => undefined,
+    };
     vi.stubGlobal("document", { createElement: () => el, body: { append: () => undefined } });
     vi.stubGlobal("getComputedStyle", () => ({ color: "rgb(0, 0, 0)", fontFamily: "serif" }));
+    vi.stubGlobal(
+      "Path2D",
+      class {
+        constructor(readonly d: string) {}
+      },
+    );
     drawPlan(plan);
     return texts;
+  }
+  /** The words the PNG draws, without its engravings' paths. */
+  function wordsOf(plan: PngPlan) {
+    return textsOf(plan).filter((t) => !t.startsWith("path:"));
   }
 
   it("draws the centres' tags and counts and their line only while the layer is on", () => {
@@ -137,16 +155,41 @@ describe("the plan's PNG with other alliances (issue 1093)", () => {
       spots: [free(470, 470)],
       castle: CASTLE,
       lineOf: () => "X 470, Y 470 · Free",
+      nameOf: () => undefined,
     };
     const clusters = [clusterAt("NSE", 88, 505, 470), clusterAt("TRI", 91, 900, 100)];
     const line = "Other alliances, centres as of Nov 30, 12:00 ST: NSE · 88, TRI · 91";
-    const on = textsOf({ ...plan, others: { clusters, line } });
+    const on = wordsOf({ ...plan, others: { clusters, line } });
     // One diamond: TRI's centre is outside the picture's map, so only the line names it.
     expect(on).toEqual(["War · KvK", "◇", "NSE · 88", "1", "1. X 470, Y 470 · Free", line]);
-    expect(textsOf({ ...plan, others: null })).toEqual([
+    expect(wordsOf({ ...plan, others: null })).toEqual([
       "War · KvK",
       "1",
       "1. X 470, Y 470 · Free",
     ]);
+  });
+
+  it("draws a kept spot as the map's engraved building with its number and name (issue 1118)", () => {
+    const spots = [
+      { x: 470, y: 470, uid: 7, n: 3 },
+      { x: 476, y: 470, uid: null, n: 5 },
+    ];
+    const drawn = textsOf({
+      title: "War · KvK",
+      spots,
+      castle: CASTLE,
+      lineOf: () => "",
+      nameOf: (s) => (s.uid === 7 ? "Ashgrove" : undefined),
+      others: null,
+    });
+    const layer = (d: string) => `path:${d.slice(0, 12)}`;
+    // In the light theme: the building's paper, roof, shade and ink lines, never its dark lines, then its
+    // number and its name; the free spot's number; and the castle engraved as on the map.
+    const art = [ABBEY_ART.back, ABBEY_ART.roof, ABBEY_ART.shade, ABBEY_ART.ink].map(layer);
+    const building = drawn.indexOf(art[0] as string);
+    expect(drawn.slice(building, building + 6)).toEqual([...art, "3", "Ashgrove"]);
+    expect(drawn).not.toContain(layer(ABBEY_ART.scratch));
+    expect(drawn).toContain("5");
+    expect(drawn).toContain(layer(CASTLE_ART.back));
   });
 });

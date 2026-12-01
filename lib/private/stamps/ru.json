@@ -2686,6 +2686,8 @@
   "mapPlan.spots.none": "6485106f",
   "mapPlan.spots.item": "e9f7ead7",
   "mapPlan.spots.free": "f411a1fb",
+  "mapPlan.renumber": "f1d95c1f",
+  "mapPlan.renumber.gaps": "e4b0370b",
   "mapPlan.save": "ff092576",
   "mapPlan.saving": "23e39291",
   "mapPlan.saved": "fca046cc",

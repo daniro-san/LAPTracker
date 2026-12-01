@@ -20,11 +20,14 @@ const tstz = (name: string) => timestamp(name, { withTimezone: true });
 const user = (name: string) =>
   integer(name).references(() => workspaceUsers.id, { onDelete: "set null" });
 
-/** One spot of a plan: a place on the 1–1000 grid, free (`uid` null) or kept for a member. */
+/** One spot of a plan: a place on the 1–1000 grid, free (`uid` null) or kept for a member, and its number,
+ * which it keeps for the life of the plan (issue 1118). A spot stored before then has none: the view
+ * (lib/private/map-plan.ts) numbers such a plan in reading order, as it showed then. */
 export interface MapPlanSpot {
   x: number;
   y: number;
   uid: number | null;
+  n: number;
 }
 
 /** Why a member was not given a spot when the plan started from members' places (issue 1092): no known

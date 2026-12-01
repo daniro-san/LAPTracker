@@ -33,7 +33,7 @@ import {
   type Framed,
 } from "./kvk-map-true-scale";
 import type { SceneData } from "./kvk-map-view";
-import { BUTTON_LOOK } from "./KvkMapControls";
+import { Control, ICON } from "./KvkMapControls";
 import { MapFrame, type FrameWords } from "./KvkMapFrame";
 import { absentMembers, hitAt, tileAt, type Ghost, type Spot } from "./map-plan-edit";
 import { planMarks, planTags, ringOpened, type PlanMark } from "./map-plan-marks";
@@ -42,8 +42,6 @@ import { OthersLines, PlanOthers } from "./MapPlanOthers";
 import { PlanPieces } from "./MapPlanPieces";
 import type { Member } from "./MapPlanSpots";
 import { useView } from "./useMapView";
-
-const BUTTON = `${BUTTON_LOOK} px-2`;
 
 export interface PlanMapWords {
   fit: string;
@@ -161,12 +159,19 @@ function tapsOf(
 export function MapPlanMap(props: MapProps) {
   const { framed, spots, selected, words } = props;
   // A plan's Fit holds every spot: no spot is left out of it.
-  const { plot, view, jump, by } = useView(framed, fitAllOf);
+  const { plot, view, jump, by, panBy, viewNow } = useView(framed, fitAllOf);
   useFollow(spots, selected, view, jump);
-  const { drag, handlers } = usePieceDrag(plot, view, spots, selected, {
-    tap: (i) => props.onTap(spots[i] as Spot, i),
-    drop: (d) => props.onMove(d.i, d),
-  });
+  const { drag, handlers, otherPointer } = usePieceDrag(
+    plot,
+    view,
+    spots,
+    selected,
+    {
+      tap: (i) => props.onTap(spots[i] as Spot, i),
+      drop: (d) => props.onMove(d.i, d),
+    },
+    { panBy, viewNow },
+  );
   const placing = props.adding || selected !== null;
   const hover = useHover(view, spots, hoverExcept(props, drag));
   const layer = layerOf(props, drag, view);
@@ -194,6 +199,7 @@ export function MapPlanMap(props: MapProps) {
         attrs={{
           ...plotAttrs(props.adding, !!(ghost !== props.ghost && ghost?.why), tap),
           onPointerMove: hover.point,
+          onPointerDownCapture: otherPointer,
           onPointerLeave: hover.clear,
         }}
       >
@@ -318,7 +324,8 @@ function AddMemberControl(props: {
   );
 }
 
-/** Fit, + and − (A2's, Fit gliding), the "Add spots" toggle, and "Add member" with its list. */
+/** The toolbar, as the desk's true-scale map's (issue 1118): Fit, + and − as its icon buttons (Fit gliding),
+ * then the chips: the "Add spots" toggle, "Add member" with its list, and the "Other alliances" layer. */
 function Controls(props: {
   words: PlanMapWords;
   adding: boolean;
@@ -331,33 +338,28 @@ function Controls(props: {
   absent: Member[];
   onPlace: (uid: number) => void;
 }) {
-  const { words, view, by } = props;
+  const { words, view, by, others } = props;
   const zoom = view
     ? zoomOf(view.cam, fitAllOf(props.framed, view.size), view.size)
     : { fit: true, canIn: false, canOut: false };
+  const sign = (s: string) => <span aria-hidden="true">{s}</span>;
   return (
     <div className="mt-2 flex flex-wrap items-center gap-1">
-      <button type="button" className={BUTTON} aria-pressed={zoom.fit} onClick={props.onFit}>
-        {words.fit}
-      </button>
-      <button
-        type="button"
-        className={BUTTON}
-        aria-label={words.zoomIn}
-        disabled={!zoom.canIn}
-        onClick={() => by(2)}
-      >
-        <span aria-hidden="true">+</span>
-      </button>
-      <button
-        type="button"
-        className={BUTTON}
-        aria-label={words.zoomOut}
-        disabled={!zoom.canOut}
-        onClick={() => by(0.5)}
-      >
-        <span aria-hidden="true">−</span>
-      </button>
+      <span className="flex gap-px">
+        <Control
+          icons
+          label={words.fit}
+          icon={ICON.fit}
+          aria-pressed={zoom.fit}
+          onClick={props.onFit}
+        />
+        <Control icons label={words.zoomIn} disabled={!zoom.canIn} onClick={() => by(2)}>
+          {sign("+")}
+        </Control>
+        <Control icons label={words.zoomOut} disabled={!zoom.canOut} onClick={() => by(0.5)}>
+          {sign("−")}
+        </Control>
+      </span>
       <button
         type="button"
         className={chip(props.adding)}
@@ -367,12 +369,12 @@ function Controls(props: {
         {words.add}
       </button>
       <AddMemberControl words={words} absent={props.absent} onPlace={props.onPlace} />
-      {props.others && (
+      {others && (
         <button
           type="button"
-          className={chip(props.others.clusters !== null)}
-          aria-pressed={props.others.clusters !== null}
-          onClick={() => props.others?.onToggle(props.others.clusters === null)}
+          className={chip(others.clusters !== null)}
+          aria-pressed={others.clusters !== null}
+          onClick={() => others.onToggle(others.clusters === null)}
         >
           {words.others}
         </button>
