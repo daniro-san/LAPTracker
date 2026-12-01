@@ -12,6 +12,7 @@ import { readingOf } from "@/lib/private/kvk-reading.test-helpers";
 
 import { GhostContext, type GhostHost } from "./GhostPlace";
 import { RING } from "./kvk-map-art-size";
+import { marksOf } from "./kvk-map-marks";
 import { sceneOf, sceneWordsOf } from "./kvk-map-scene-data";
 import {
   CASTLE_HALF,
@@ -25,7 +26,6 @@ import {
   HIT_PX,
   keptInView,
   limitsOf,
-  marksOf,
   projectIn,
   PX,
   toTransform,

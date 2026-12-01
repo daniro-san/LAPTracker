@@ -119,6 +119,8 @@ export interface A2Words {
   /** The plot's label for a screen reader, and the strip's button that opens a member's sheet. */
   plot: string;
   details: string;
+  /** "Other alliances in view: BRK 88, TIN 91": those with no room for a label on the plot. */
+  others: string;
   back: string;
   view: { one: string; other: string };
   viewGroup: string;

@@ -2264,6 +2264,7 @@ export const ru: WorkspaceDictionary = {
   "insights.map.details": "Подробнее",
   "insights.map.legend.sheetHead": "Как читать лист",
   "insights.map.legend.callout": "Число рядом с замком: его участники там, где кончается линия.",
+  "insights.map.others": "Другие альянсы в этом виде: {list}",
   "debrief.link": "Разбор KvK",
   "debrief.head": "Разбор KvK",
   "debrief.lead":

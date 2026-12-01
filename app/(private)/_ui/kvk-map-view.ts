@@ -61,7 +61,9 @@ export interface SceneData {
   absent: SceneAbsent[];
   castle: { x: number; y: number };
   /** The other tracked alliances: "TAG · n" at the centre of their members' last known places. */
-  clusters: { label: string; x: number; y: number }[];
+  /** `label` is "TAG · n"; `tag` and `count` are its parts, for a tag-only label and the line of those with
+   * no room (the true-scale map). */
+  clusters: { label: string; tag: string; count: string; x: number; y: number }[];
   /** Kills are drawn: not at Start, and once someone gained some. */
   hasGains: boolean;
   /** Shields are drawn: before the war's start only. */

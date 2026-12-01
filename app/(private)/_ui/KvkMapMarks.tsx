@@ -5,7 +5,6 @@
 // kills plates, shields, groups' rings, the chosen member's ring), the groups' numbers, the boxed name tags,
 // a tapped turret's name, the castle's dial when it is out of view, and the tap targets on top. Drawings are
 // KvkMapEngraved.tsx's; where things go is kvk-map-true-scale.ts's and kvk-map-view.ts's.
-import { useReadoutAt } from "@/app/_ui/charts/Readout";
 
 import { ENGRAVED } from "./kvk-map-art-size";
 import { labelRoom } from "./kvk-map-sheet";
@@ -30,6 +29,7 @@ import {
   roomIn,
   type LabelBox,
   type Marker,
+  type Point,
   type SceneData,
   type SceneDot,
   type SceneState,
@@ -205,7 +205,7 @@ const plateFits = (m: Marker, size: Size, chosen: Marker | undefined) => {
   return whole && clear;
 };
 
-type Ctx = {
+export type Ctx = {
   data: SceneData;
   state: SceneState;
   view: View;
@@ -218,11 +218,19 @@ const shieldSeen = ({ data, state }: Ctx, d: SceneDot) =>
   state.layers.shields && data.shields && d.shield === "on";
 
 /** Each mark's lines and where its tag goes; the other alliances' labels after them. */
-function tagsOf(ctx: Ctx): { lines: string[][]; boxes: (LabelBox | null)[] } {
+export interface Tags {
+  lines: string[][];
+  boxes: (LabelBox | null)[];
+  /** Other alliances on the plot with no room for even their tag: named in a line under the map. */
+  unlabelled: SceneData["clusters"];
+}
+
+/** Each mark's lines and where its tag goes, the members' first, then the other alliances'. */
+export function tagsOf(ctx: Ctx): Tags {
   const { data, state, view, marks, isChosen } = ctx;
   const { cam, size } = view;
   const to = projectIn(cam, size);
-  const clusters = data.clusters.map((c) => ({ ...to(c.x, c.y), label: c.label }));
+  const clusters = data.clusters.map((c) => ({ ...to(c.x, c.y), label: c.label, tag: c.tag }));
   const kindOf = (m: Marker) =>
     m.members.length > 1 ? "group" : shieldSeen(ctx, firstOf(data, m)) ? "shield" : "house";
   const sizes = { extent: ENGRAVED.extent, selected: ENGRAVED.selected };
@@ -250,21 +258,23 @@ function tagsOf(ctx: Ctx): { lines: string[][]; boxes: (LabelBox | null)[] } {
   };
   const chosen = marks.findIndex(isChosen);
   const castle = to(data.castle.x, data.castle.y);
-  const all = labelsOf(lines, places, castle, chosen < 0 ? -1 : clusters.length + chosen, room);
-  // Kept for an alliance whose mark is on the plot; one off it has its label nowhere.
-  const kept = clusters.map(
-    (c, n) =>
-      all[n] ?? (onPlot(c, size) ? underIt(c, room.measure(c.label), room.line, size) : null),
-  );
+  const first = chosen < 0 ? -1 : clusters.length + chosen;
   const n = clusters.length;
-  return { lines: [...lines.slice(n), ...lines.slice(0, n)], boxes: [...all.slice(n), ...kept] };
-}
-
-/** An alliance's label where no spot was free: under its mark, kept on the plot. */
-function underIt(p: { cx: number; cy: number }, w: number, h: number, size: Size): LabelBox {
-  const x = Math.min(Math.max(p.cx - w / 2, 0), size.w - w);
-  const y = Math.min(p.cy + ENGRAVED.extent.cluster.reach * PX, size.h - h);
-  return { x, y, w, h, ax: 0.5, ay: 0 };
+  // An alliance's label never covers a member's mark (labelsOf keeps every label off the other marks); one
+  // with no room for "TAG · n" tries its tag alone, and one with no room for that is named under the map.
+  let all = labelsOf(lines, places, castle, first, room);
+  if (all.slice(0, n).some((b) => b === null)) {
+    clusters.forEach((c, i) => void (all[i] === null && (lines[i] = [c.tag])));
+    all = labelsOf(lines, places, castle, first, room);
+  }
+  const unlabelled = data.clusters.filter(
+    (_, i) => all[i] === null && onPlot(clusters[i] as Point, size),
+  );
+  return {
+    lines: [...lines.slice(n), ...lines.slice(0, n)],
+    boxes: [...all.slice(n), ...all.slice(0, n)],
+    unlabelled,
+  };
 }
 
 /** Whether a mark's point is on the plot. */
@@ -360,18 +370,15 @@ const Counts = ({ marks }: { marks: Marker[] }) =>
 
 /** Everything on the plot at the view, over the frame's sheet. */
 export function Field(props: {
-  data: SceneData;
+  ctx: Ctx;
+  tags: Tags;
   words: SceneWords;
-  state: SceneState;
-  view: View;
-  marks: Marker[];
   follow?: Follow | undefined;
   named: TurretName | null;
 }) {
-  const { data, words, view, marks, follow, named } = props;
-  const at = useReadoutAt();
-  const ctx: Ctx = { ...props, isChosen: (m) => at !== null && m.members.includes(at) };
-  const { lines, boxes } = tagsOf(ctx);
+  const { ctx, tags, words, follow, named } = props;
+  const { data, view, marks } = ctx;
+  const { lines, boxes } = tags;
   const away = castleAway(view.cam, view.size, data.castle);
   return (
     <>

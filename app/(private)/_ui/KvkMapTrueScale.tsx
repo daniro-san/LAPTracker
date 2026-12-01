@@ -27,14 +27,13 @@ import { useReadoutAt } from "@/app/_ui/charts/Readout";
 import { fill, plural } from "@/lib/words";
 
 import { Caret } from "./InsightsSets";
+import { marksOf, openedAt } from "./kvk-map-marks";
 import {
   castleAway,
   edgesIn,
   fitAllOf,
   fitOf,
   foundAt,
-  marksOf,
-  openedAt,
   zoomOf,
   type Camera,
   type TurretName,
@@ -44,6 +43,7 @@ import {
   groupOf,
   sceneStep,
   START,
+  type Marker,
   type SceneAction,
   type SceneData,
   type SceneState,
@@ -52,7 +52,7 @@ import { Controls, Filters, ScenePick, type Props, type SceneWords } from "./Kvk
 import { FollowLine, Followed, useFollow, type Follow } from "./KvkMapFollow";
 import { MapFrame } from "./KvkMapFrame";
 import { FitMost, InView } from "./KvkMapInView";
-import { Field, PastEdge } from "./KvkMapMarks";
+import { Field, PastEdge, tagsOf, type Ctx, type Tags } from "./KvkMapMarks";
 import { NoMatch, tapOn } from "./KvkMapScene";
 import { useView, type View } from "./useMapView";
 
@@ -75,6 +75,26 @@ function CastleLine({ data, words, view }: Pick<Props, "data" | "words"> & { vie
   return (
     <p data-castle-line="" className="mt-2 min-h-lh text-body-sm font-medium tabular-nums">
       {away && fill(plural(away.views, words.castleViews, words.locale), { n: away.views })}
+    </p>
+  );
+}
+
+/** The marks' tags at the view, round the readout's chosen member: one computation for the plot and the
+ * line under it. */
+function useTags(data: SceneData, state: SceneState, view: View | null, marks: Marker[]) {
+  const at = useReadoutAt();
+  const isChosen = (m: Marker) => at !== null && m.members.includes(at);
+  const ctx: Ctx | null = view && { data, state, view, marks, isChosen };
+  return { ctx, tags: ctx && tagsOf(ctx) };
+}
+
+/** "Other alliances in view: BRK 88, TIN 91": those on the plot with no room for even their tag. */
+function Others({ tags, words }: { tags: Tags | null; words: SceneWords }) {
+  const list = tags?.unlabelled ?? [];
+  if (list.length === 0) return null;
+  return (
+    <p data-others="" className="mt-1 text-body-sm tabular-nums">
+      {fill(words.a2.others, { list: list.map((c) => `${c.tag} ${c.count}`).join(", ") })}
     </p>
   );
 }
@@ -108,6 +128,7 @@ export function TrueSceneView({
   const zoom = { ...zoomNow(data, view), canBack };
   const full = { ...props, zoom, marks };
   const parts = { data, words, dispatch };
+  const { ctx, tags } = useTags(data, state, view, marks);
   const axes = useId();
   return (
     <div data-true-scale="">
@@ -140,10 +161,11 @@ export function TrueSceneView({
         }}
         strip={<Mine data={data} words={words} dispatch={dispatch} />}
       >
-        {view && <Field {...{ data, words, state, view, marks, follow, named }} />}
+        {ctx && tags && <Field {...{ ctx, tags, words, follow, named }} />}
         {view && zoom.fit && <PastEdge data={data} view={view} />}
       </MapFrame>
       {view && <FitMost {...parts} view={view} />}
+      <Others tags={tags} words={words} />
       <p className="mt-1 text-body-sm text-ink/80 group-data-[map-expanded]/expand:hidden">
         {words.zoomHint}
       </p>

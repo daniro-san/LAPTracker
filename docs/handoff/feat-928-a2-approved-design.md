@@ -92,6 +92,27 @@ Not done (should-fix): the trail as an inked dashed route with arrowheads. Its d
 - **Breaks (all caught; each file restored to the same hash):** the nearest side, not checked against other marks; no separation at the mud's edge; buildings moved off the castle too; alliances drawn under buildings; an alliance's label dropped.
 - **Shots:** `a2-compare/review-fixes/round2/`: `callouts-{360,1280}-fit.png`, `faralliance-{360,1280}-fit.png`, `expand-{360,1280,360-200}.png` (with the new Fit icon), `turrets-after-1280-{light,dark}.png`, `strip-360-*.png`, `keyboard-focus-1280.png` and `mud-dark-360-mid.png`. The compare set in `a2-compare/` is re-taken with the fixed harness.
 
+## Review fixes, round 3 (panel of 2026-11-30)
+- **Callouts capped, never stacked** (`kvk-map-marks.ts`, split from `kvk-map-true-scale.ts`, which had passed 400 lines):
+  - A settling pass first pushes any ring nearer than a tap target to another mark away from it, a building never moving. This generalises the round-2 mud-edge step, which ignored a third mark (that is how "18014" and "1193" stacked).
+  - A ring set off the castle then stands at most a tap target beyond the castle's box, on the sheet, a tap target from every mark, and its line passes no mark. Crossing is judged short of its "+", because a mark across the mud's edge can stand right by the place.
+  - Else it joins the nearest ring on its side within two tap targets. Else it docks with its centre on the box's edge. Else, as a last resort, it joins the nearest ring on its side.
+  - Only a ring set off the castle has a callout; a mud-edge nudge (at most a tap target) has none.
+- **Alliance labels never cover a member's mark:** "TAG · n" where there is room, else the tag alone, else a line under the map, "Other alliances in view: BRK 88, …", in EN, PT-BR, FR and RU. Labels are placed once in `TrueSceneView` (`useTags`), for the plot and the line.
+- **Tests** (`kvk-map-a2-panel.test.ts`, with the prototype's saturday case and the panel's 558-member case in `kvk-map-a2-cases.test-helpers.ts`):
+  - no two marks nearer than a tap target, and no castle callout longer than a tap target beyond the box, nor over a mark: saturday and many at 360 (a 276 px plot) and 200 % (208 px), and at 2× and 4× Fit;
+  - a ring blocked on every side never goes further out;
+  - a callout beside a building inside the castle's box;
+  - alliance labels off every mark (faralliance and many);
+  - an alliance with no room named under the map.
+- **Breaks:**
+  - Caught: callout spots out to three tap targets; no settling; an alliance label forced under its mark; no line for alliances with no room.
+  - Not caught: the callout-crossing check. With the grouping and the tap-target rule, no crossing short of the "+" seems possible, so the check is defensive. Also not caught: the tag-only retry, which has no test of its own.
+- **Remaining:**
+  - In a scene built so that every spot round the castle is taken and no ring is near, a ring stays on the castle. It can't move without breaking a tap target.
+  - Other alliances' marks are not spaced from members' marks; at 200 % a dotted mark can touch a ring.
+- **Shots:** `a2-compare/review-fixes/round3/`: `saturday-360.png`, `many-360.png`, `many-360-200.png`, `faralliance-360.png`, `saturday-360-dark.png` and `many-360-dark.png`.
+
 ## Verified
 - `pnpm vitest related --run` on the changed files: 66 files and 334 tests passed in `app/(private)/_ui` plus the mud tests. The copy test passed after stamping.
 - **Deliberate breaks (9), each caught, each file restored to the same hash:**

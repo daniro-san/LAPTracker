@@ -125,6 +125,8 @@ export function sceneOf(ctx: Ctx, slug: string): SceneData {
     castle: CASTLE,
     clusters: map.clusters.map((c) => ({
       label: fill(t["insights.map.cluster"], { tag: c.tag, n: whole(c.members, language) }),
+      tag: c.tag,
+      count: whole(c.members, language),
       x: c.x,
       y: c.y,
     })),
@@ -178,6 +180,7 @@ const a2WordsOf = (t: WorkspaceDictionary, language: WorkspaceLanguage): A2Words
   noteShort: t["insights.map.noteShort"],
   plot: t["insights.map.plot"],
   details: t["insights.map.details"],
+  others: t["insights.map.others"],
   back: t["insights.map.back"],
   view: { one: t["insights.map.view.one"], other: t["insights.map.view.other"] },
   viewGroup: t["insights.map.view.group"],

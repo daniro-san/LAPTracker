@@ -26,3 +26,12 @@ export const data = (dots: SceneDot[], clusters: SceneData["clusters"] = []): Sc
   readingIndex: 0,
   timeline: { url: "", event: 1 },
 });
+
+/** Another alliance's centre and its label. */
+export const clusterAt = (tag: string, n: number, x: number, y: number) => ({
+  label: `${tag} · ${n}`,
+  tag,
+  count: String(n),
+  x,
+  y,
+});

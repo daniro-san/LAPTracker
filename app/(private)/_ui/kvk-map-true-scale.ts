@@ -6,21 +6,9 @@
 // from how near the castle a member is: the castle's line measures the view, never a member (D163 amendment
 // 2026-11-30b). A chosen member's place is kept in view from reading to reading (issue 1044).
 import { CASTLE_ZONE, GRID, PLACE_TILES } from "@/config/kvk-map";
-import { inTheMud } from "@/lib/kvk-mud";
 
-import { ENGRAVED, RING } from "./kvk-map-art-size";
-import {
-  edgesOf,
-  HIT,
-  inGrid,
-  passes,
-  type Box,
-  type Filters,
-  type Marker,
-  type Point,
-  type SceneData,
-  type SceneDot,
-} from "./kvk-map-view";
+import { ENGRAVED } from "./kvk-map-art-size";
+import { edgesOf, HIT, inGrid, type Box, type Point, type SceneData } from "./kvk-map-view";
 
 /** Pixels per plot unit of the square plot at 360 px: every mark, label and tap target keeps that size. */
 export const PX = 2.93;
@@ -73,7 +61,7 @@ export function limitsOf({ w, h }: Size) {
 }
 
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
-const far = (a: Point, b: Point) => Math.hypot(a.cx - b.cx, a.cy - b.cy);
+export const far = (a: Point, b: Point) => Math.hypot(a.cx - b.cx, a.cy - b.cy);
 
 /** The one rule every view follows: the scale inside the limits, and the grid filling the plot on an axis
  * where it is wider than the plot, else centred on it (the sides beyond it are not the game's map). */
@@ -319,35 +307,6 @@ export function turretsAt(cam: Camera, size: Size) {
 export const groundSide = (cam: Camera) =>
   PLACE_TILES * cam.s >= HIT_PX ? PLACE_TILES * cam.s : null;
 
-/** How much of the plot an opened group's members fill, on the side that fills first. */
-const FILL = 0.66;
-
-/**
- * Where tapping a group goes (the approved prototype's rule): the view its members fill, closer than now
- * and no closer than the closest zoom, when that parts them into two marks or more. Null when no closer view
- * parts them: their list opens instead.
- */
-export function openedAt(
-  data: SceneData,
-  members: number[],
-  cam: Camera,
-  size: Size,
-  filters: Filters,
-): Camera | null {
-  const at = members.flatMap((i) => data.dots[i] ?? []);
-  if (at.length < 2) return null;
-  const [xs, ys] = [at.map((d) => d.x), at.map((d) => d.y)];
-  const [x1, x2, y1, y2] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-  const fill = (px: number, tiles: number) => (tiles === 0 ? Infinity : (px * FILL) / tiles);
-  const s = Math.min(limitsOf(size).max, fill(size.w, x2 - x1), fill(size.h, y2 - y1));
-  if (s <= cam.s * 1.001) return null;
-  const next = clampCam({ cx: (x1 + x2) / 2, cy: (y1 + y2) / 2, s }, size);
-  const parts = marksOf(data, next, size, filters).filter((m) =>
-    m.members.some((i) => members.includes(i)),
-  );
-  return parts.length >= 2 ? next : null;
-}
-
 /** Which events d3-zoom takes: a mouse or pen drag with the main button, the wheel only with Ctrl or ⌘ (a
  * trackpad's pinch sends Ctrl), and two fingers. One finger and a plain wheel stay the page's, so scrolling
  * the page never gets stuck on the map; in the expanded layer (MapExpand.tsx), where there is no page to
@@ -362,167 +321,3 @@ export function gestureOf(e: Event, expanded = false): boolean {
 /** How far one wheel event zooms, in powers of 2: a mouse wheel's notch at most √2 times, a pinch smoothly. */
 export const wheelOf = (e: Pick<WheelEvent, "deltaY" | "deltaMode">) =>
   clamp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : e.deltaMode ? 1 : 0.01), -0.5, 0.5);
-
-type Pos = (i: number) => Point;
-
-/** 1. Seeds, in name order: each member joins the nearest group closer than a tap target whose first member
- * is on the same side of the mud's edge, else starts one. */
-function seedsOf(shown: number[], pos: Pos, side: (i: number) => boolean): number[][] {
-  const groups: number[][] = [];
-  for (const i of shown) {
-    const near = groups
-      .filter((g) => side(g[0] as number) === side(i))
-      .map((g) => ({ g, d: far(pos(g[0] as number), pos(i)) }))
-      .filter(({ d }) => d < HIT_PX)
-      .sort((a, b) => a.d - b.d)[0];
-    if (near) near.g.push(i);
-    else groups.push([i]);
-  }
-  return groups;
-}
-
-/** 2. Each group's mark at its member nearest the group's average place, when it keeps its distance. */
-function anchorsOf(groups: number[][], pos: Pos): number[] {
-  const anchors = groups.map((g) => g[0] as number);
-  groups.forEach((g, n) => {
-    if (g.length < 2) return;
-    const mean = {
-      cx: g.reduce((a, i) => a + pos(i).cx, 0) / g.length,
-      cy: g.reduce((a, i) => a + pos(i).cy, 0) / g.length,
-    };
-    const best = [...g].sort((a, b) => far(pos(a), mean) - far(pos(b), mean))[0] as number;
-    if (anchors.every((o, m) => m === n || far(pos(o), pos(best)) >= HIT_PX)) anchors[n] = best;
-  });
-  return anchors;
-}
-
-/** The castle's drawn box in pixels: what no mark may cover (review of 2026-11-30, item 2). */
-export function castleBox(cam: Camera, size: Size, castle: { x: number; y: number }): Box {
-  const c = projectIn(cam, size)(castle.x, castle.y);
-  const side = castleSide(cam);
-  const [w, h] = [side * ENGRAVED.castleSpan, side * 0.9];
-  return { x: c.cx - w / 2, y: c.cy - h / 2, w, h };
-}
-
-type Placed = Point & { members: number[]; side: boolean; place?: Point };
-
-/** Whether a tap circle at `p` reaches the castle's box. */
-const onCastle = (p: Point, box: Box) =>
-  Math.hypot(
-    p.cx - Math.max(box.x, Math.min(p.cx, box.x + box.w)),
-    p.cy - Math.max(box.y, Math.min(p.cy, box.y + box.h)),
-  ) <
-  HIT_PX / 2;
-
-/** Moves a ring to `to`, keeping where it belongs. */
-const moveTo = (m: Placed, to: Point) => {
-  m.place ??= { cx: m.cx, cy: m.cy };
-  [m.cx, m.cy] = [to.cx, to.cy];
-};
-
-/** Rings split at the mud's edge (one each side) nearer than a tap target move apart, each towards its own
- * side by half the gap, or a ring by all of it beside a building, which never moves (panel, round 2). */
-function apartAtMudEdge(marks: Placed[]) {
-  for (const [i, a] of marks.entries())
-    for (const b of marks.slice(i + 1)) {
-      const d = far(a, b);
-      const rings = [a, b].filter((m) => m.members.length > 1);
-      if (a.side === b.side || d >= HIT_PX || rings.length === 0) continue;
-      const [ux, uy] = d === 0 ? [0, 1] : [(a.cx - b.cx) / d, (a.cy - b.cy) / d];
-      const step = (HIT_PX - d) / rings.length;
-      for (const m of rings) {
-        const k = m === a ? step : -step;
-        moveTo(m, { cx: m.cx + ux * k, cy: m.cy + uy * k });
-      }
-    }
-}
-
-/** Where a ring may stand round the castle's box: every 15°, just clear of it, then a step further out each
- * time. */
-function aroundCastle(box: Box): Point[] {
-  const r = HIT_PX / 2;
-  const [cx, cy] = [box.x + box.w / 2, box.y + box.h / 2];
-  return [0, 1, 2, 3, 4, 6, 8].flatMap((k) =>
-    Array.from({ length: 24 }, (_, n) => {
-      const a = (n * Math.PI) / 12;
-      const [ux, uy] = [Math.cos(a), Math.sin(a)];
-      // Just past the box's edge along this direction, then the tap circle's radius and k half-steps more.
-      const edge = Math.min(
-        ux === 0 ? Infinity : box.w / 2 / Math.abs(ux),
-        uy === 0 ? Infinity : box.h / 2 / Math.abs(uy),
-      );
-      const out = edge + r + (k * HIT_PX) / 2;
-      return { cx: cx + ux * out, cy: cy + uy * out };
-    }),
-  );
-}
-
-/** A ring whose tap circle would reach the castle's drawing goes to the nearest point round it, on the plot,
- * that is clear of the castle and a tap target from every other mark (panel, round 2). A building never moves,
- * and nor does a ring holding a place inside the castle's own square (D163). */
-function offCastle(marks: Placed[], box: Box, size: Size, inside: (m: Placed) => boolean) {
-  const r = HIT_PX / 2;
-  const spots = aroundCastle(box).filter(
-    (q) => q.cx >= r && q.cx <= size.w - r && q.cy >= r && q.cy <= size.h - r && !onCastle(q, box),
-  );
-  for (const m of marks) {
-    if (m.members.length < 2 || inside(m) || !onCastle(m, box)) continue;
-    const p = { cx: m.cx, cy: m.cy };
-    const free = (q: Point) => marks.every((o) => o === m || far(o, q) >= HIT_PX);
-    const near = [...spots].sort((a, b) => far(a, p) - far(b, p));
-    const best = near.find(free) ?? near[0];
-    if (best) moveTo(m, best);
-  }
-}
-
-/**
- * The marks at a view (review of map A2, fix 1; panel review of 2026-11-30, items 2 and 3): first, in name
- * order, each member joins the nearest mark closer than a tap target on the same side of the mud's edge,
- * else starts one. Then each group's mark moves to its member nearest the group's average place, if it stays
- * a tap target from every other mark; each member then joins the nearest mark on its side of the mud's edge,
- * and one a tap target or more from it starts its own. So a group never mixes members in the mud with
- * members outside it. A building is always at its member's own stored place. A ring may stand off its place,
- * with `place` where it belongs: away from a ring across the mud's edge, or just outside the castle's
- * drawing, always a tap target from every other mark. The castle never picks a group.
- * `members` are indexes in `dots`, in name order.
- */
-export function marksOf(data: SceneData, cam: Camera, size: Size, filters: Filters): Marker[] {
-  const at = projectIn(cam, size);
-  const shown = data.dots.flatMap((d, i) => (passes(d, filters, data) ? [i] : []));
-  const p = new Map(
-    shown.map((i) => [i, at((data.dots[i] as SceneDot).x, (data.dots[i] as SceneDot).y)]),
-  );
-  const pos: Pos = (i) => p.get(i) as Point;
-  const side = (i: number) => inTheMud(data.dots[i] as SceneDot);
-  const anchors = anchorsOf(seedsOf(shown, pos, side), pos);
-  // 3. Each member to the nearest mark on its side of the mud's edge.
-  const members = anchors.map((a) => [a]);
-  for (const i of shown) {
-    if (anchors.includes(i)) continue;
-    const near = anchors
-      .map((a, n) => ({ n, d: side(a) === side(i) ? far(pos(a), pos(i)) : Infinity }))
-      .sort((a, b) => a.d - b.d)[0];
-    if (near && near.d < HIT_PX) (members[near.n] as number[]).push(i);
-    else {
-      anchors.push(i);
-      members.push([i]);
-    }
-  }
-  const placed: Placed[] = anchors.map((a, n) => ({
-    ...pos(a),
-    members: (members[n] as number[]).sort((x, y) => x - y),
-    side: side(a),
-  }));
-  apartAtMudEdge(placed);
-  // A ring holding a place inside the castle's own square stays where it is (D163).
-  const inCastle = (k: Placed) =>
-    k.members.some((i) => {
-      const d = data.dots[i] as SceneDot;
-      return Math.max(Math.abs(d.x - data.castle.x), Math.abs(d.y - data.castle.y)) <= CASTLE_HALF;
-    });
-  offCastle(placed, castleBox(cam, size, data.castle), size, inCastle);
-  const m = (RING / 2) * PX;
-  return placed
-    .map(({ side: _, ...k }) => k)
-    .filter((k) => k.cx >= -m && k.cx <= size.w + m && k.cy >= -m && k.cy <= size.h + m);
-}

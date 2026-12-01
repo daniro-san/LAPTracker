@@ -193,6 +193,7 @@ export const insightsMapEn = {
   "insights.map.legend.sheetHead": "How to read the sheet",
   "insights.map.legend.callout":
     "A number set beside the castle: its members are where the line ends.",
+  "insights.map.others": "Other alliances in view: {list}",
 };
 
 type MapWords = Record<keyof typeof insightsMapEn, string>;
@@ -388,6 +389,7 @@ export const insightsMapPt: MapWords = {
   "insights.map.legend.sheetHead": "Como ler a folha",
   "insights.map.legend.callout":
     "Um número posto ao lado do castelo: os membros estão onde a linha termina.",
+  "insights.map.others": "Outras alianças nesta vista: {list}",
 };
 
 export const insightsMapFr: MapWords = {
@@ -585,4 +587,5 @@ export const insightsMapFr: MapWords = {
   "insights.map.legend.sheetHead": "Comment lire la feuille",
   "insights.map.legend.callout":
     "Un nombre posé à côté du château : ses membres sont là où finit la ligne.",
+  "insights.map.others": "Autres alliances dans cette vue : {list}",
 };

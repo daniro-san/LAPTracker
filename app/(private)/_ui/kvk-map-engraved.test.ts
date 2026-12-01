@@ -12,17 +12,15 @@ import { kvkMapOf } from "@/lib/private/kvk-map";
 import { throughOf } from "@/lib/private/kvk-map-through";
 import { readingOf } from "@/lib/private/kvk-reading.test-helpers";
 
+import { castleBox, marksOf, openedAt } from "./kvk-map-marks";
 import { sceneWordsOf } from "./kvk-map-scene-data";
 import { mudBox } from "./kvk-map-sheet";
 import {
-  castleBox,
   fitAllOf,
   HIT_PX,
   fitOf,
   limitsOf,
-  marksOf,
   offPlot,
-  openedAt,
   pastEdgeOf,
   projectIn,
   turretSide,
@@ -238,10 +236,12 @@ describe("the panel's fixes (review of 2026-11-30)", () => {
       [2, 3],
     ]);
     expect(apart(marks)).toBeGreaterThanOrEqual(HIT_PX - 0.001);
-    // Each moved towards its own side: the mud's ring down and left, the other up and right.
+    // Each moved towards its own side, with no callout: the mud's ring down and left, the other up and right.
     const [inMud, out] = marks;
-    expect(inMud?.place && inMud.cx < inMud.place.cx).toBe(true);
-    expect(out?.place && out.cx > out.place.cx).toBe(true);
+    const home = projectIn(cam, WIDE);
+    expect(inMud && inMud.cx < home(476, 548).cx && inMud.cy > home(476, 548).cy).toBe(true);
+    expect(out && out.cx > home(480, 554).cx && out.cy < home(480, 554).cy).toBe(true);
+    expect(marks.some((m) => m.place)).toBe(false);
   });
 
   it("never group members in the mud with members outside it", () => {
@@ -262,7 +262,10 @@ describe("the panel's fixes (review of 2026-11-30)", () => {
     const near = Array.from({ length: 40 }, (_, i) =>
       dot(i + 1, 470 + (i % 8) * 3, 540 + Math.floor(i / 8) * 3),
     );
-    const d = data([...near, dot(99, 985, 18)], [{ label: "FAR · 80", x: 950, y: 950 }]);
+    const d = data(
+      [...near, dot(99, 985, 18)],
+      [{ label: "FAR · 80", tag: "FAR", count: "80", x: 950, y: 950 }],
+    );
     const cam = fitOf(d, WIDE);
     const c = projectIn(cam, WIDE)(950, 950);
     expect(c.cx).toBeGreaterThanOrEqual(0);
@@ -285,29 +288,5 @@ describe("the panel's fixes (review of 2026-11-30)", () => {
     );
     expect(html.match(/data-mark=""/g)).toHaveLength(2);
     expect(html.match(/data-ground=""/g)).toHaveLength(1);
-  });
-
-  it("always draw and label another alliance, over the members' buildings (S3)", () => {
-    // The panel's faralliance case: an alliance of 70 at (960, 40), and one far member beside it.
-    const near = Array.from({ length: 40 }, (_, i) =>
-      dot(i + 1, 470 + (i % 8) * 3, 540 + Math.floor(i / 8) * 3),
-    );
-    const d = data([...near, dot(99, 985, 18)], [{ label: "FAR · 70", x: 960, y: 40 }]);
-    for (const size of [PHONE, WIDE]) {
-      const html = renderToStaticMarkup(
-        createElement(TrueSceneView, {
-          data: d,
-          words: WORDS,
-          state: START,
-          dispatch: () => undefined,
-          view: { size, cam: fitOf(d, size) },
-        }),
-      );
-      expect(html, `${size.w}`).toContain("FAR · 70");
-      // The alliance's mark comes after every building, so none is drawn over it.
-      expect(html.lastIndexOf('data-cluster=""')).toBeGreaterThan(
-        html.lastIndexOf('data-glyph="house"'),
-      );
-    }
   });
 });
