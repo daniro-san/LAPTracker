@@ -4,6 +4,7 @@ import { after } from "next/server";
 
 import type { AppContext } from "./app-context";
 import { type BoardAnswer, storeBoardAnswer } from "./repo/alliances";
+import { writeFailureCode } from "./repo/write-failed";
 import { describe } from "./upstream-errors";
 
 /** Takes a board's answer as soon as it is accepted; never throws and never waits. */
@@ -34,8 +35,9 @@ async function store(ctx: Pick<AppContext, "openDb">, answer: BoardAnswer): Prom
   try {
     await Promise.race([write(), cap]);
   } catch (e) {
-    // The error's class only. A cut write may still be stored.
-    console.warn("board.write_failed", { code: describe(e) });
+    // The error's class and its Postgres code or `connection` only, never its message (issue 943). A cut
+    // write may still be stored.
+    console.warn("board.write_failed", { code: describe(e), db_code: writeFailureCode(e) });
   } finally {
     clearTimeout(timer);
   }
