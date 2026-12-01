@@ -8,7 +8,7 @@ import { PLACE_TILES } from "@/config/kvk-map";
 
 import { ENGRAVED } from "./kvk-map-art-size";
 import { marksOf, openedAt } from "./kvk-map-marks";
-import { textScale } from "./kvk-map-measure";
+import { measured, TAG_PAD, textScale } from "./kvk-map-measure";
 import { withOthers, type Tags } from "./kvk-map-others";
 import { HALF, projectIn, PX, type Camera, type Size } from "./kvk-map-true-scale";
 import { placeOf, type Filters, type Point, type SceneData } from "./kvk-map-view";
@@ -135,7 +135,16 @@ export function planTags(
   const side = PLACE_TILES * view.cam.s;
   if (side < NAMES_PX) {
     const all = { lines: [...lines, ...under.map(() => [])], places: [...places, ...under], first };
-    return withOthers(clusters, all, view, castle);
+    const tags = withOthers(clusters, all, view, castle);
+    // The selected piece always says whose it is: under it, even over a neighbour's tag.
+    const name = lines[first]?.[0];
+    const at = marks[first];
+    if (name && at && !tags.boxes[first]) {
+      const w = measured(name, textScale()) ?? name.length * 7 + TAG_PAD;
+      const y = at.cy + ENGRAVED.extent.house.reach * PX;
+      tags.boxes[first] = { x: at.cx - w / 2, y, w, h: TAG_LINE * textScale(), ax: 0.5, ay: 0 };
+    }
+    return tags;
   }
   // Up close, buildings side by side as on the game's map: each name sits at the foot of its own ground, cut
   // to its width with "…", and the other alliances' tags keep off every ground.

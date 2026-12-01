@@ -262,7 +262,7 @@ function AddMember(props: {
         <label className="mt-2 block text-body-sm font-semibold">
           {w.addMemberFind}
           <input
-            type="search"
+            type="text"
             className={`${FIELD} mt-1`}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
