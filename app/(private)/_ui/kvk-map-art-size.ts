@@ -39,6 +39,10 @@ export const ENGRAVED = {
    * footprint, growing from its symbol round the same point. */
   castleSymbol: 13,
   turretSymbol: 4,
+  /** A turret's 3 × 3 tiles span this share of its picture's width (the castle's scale), and its point, the
+   * middle of its shaft, is here in its picture. */
+  turretFoot: 0.3254,
+  turretPoint: { x: 0.5, y: 0.6478 },
   /** The castle's drawing spans this share of its picture's width: it is drawn across its 21 × 21 tiles. */
   castleSpan: 0.911,
   /** Its point in its picture, as shares of the picture's side. */

@@ -11,7 +11,7 @@ import { fill } from "@/lib/words";
 
 import { ENGRAVED } from "./kvk-map-art-size";
 import { CASTLE_HALF } from "./kvk-map-true-scale";
-import { CastlePicture, Ground, MudBand, Patterns, Turret } from "./KvkMapEngraved";
+import { CastlePicture, Ground, MudBand, Patterns, tinyAt, Turret } from "./KvkMapEngraved";
 
 /** The mud's square on the grid, to the outer edges of its first and last tiles. */
 const ZONE = { x1: MUD.lo - 0.5, x2: MUD.hi + 0.5, y1: MUD.lo - 0.5, y2: MUD.hi + 0.5 };
@@ -55,7 +55,7 @@ function Plot({
           />
           <CastlePicture cx={CASTLE.x} cy={-CASTLE.y} side={side} px={side / unit} />
           {CASTLE_ZONE.slice(1).map((t) => (
-            <Turret key={t.name} cx={t.x} cy={-t.y} side={PLACE_TILES} />
+            <Turret key={t.name} cx={t.x} cy={-t.y} side={PLACE_TILES} tiny={tinyAt(side / unit)} />
           ))}
           {places.map((p, i) => (
             <Ground key={i} x={p.x} y={-p.y} side={PLACE_TILES} />
