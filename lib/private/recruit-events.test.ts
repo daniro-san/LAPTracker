@@ -11,7 +11,8 @@ import { BLUE, MIN, reading, RED, row } from "../kills.test-helpers";
 import { findBlockedKeys } from "../queries/blocked-keys";
 import { eventKills } from "../queries/kills";
 import { storeEvent, watched } from "../queries/kills.test-helpers";
-import { RECRUIT_EVENTS, recentEvents } from "./recruit-events";
+import { eventWindows } from "../schema";
+import { RECRUIT_EVENTS, recentEvent, recentEvents } from "./recruit-events";
 
 let db: Db;
 beforeAll(async () => {
@@ -119,7 +120,7 @@ describe("the recruit check's recent events (issue 974)", () => {
     expect(recent).toMatchObject({ seen: 0, known: 0, gained: 0 });
   });
 
-  it("follows the alliance the rule counts a switcher in: their End's", async () => {
+  it("follows the alliance the rule counts a switcher in, their End's, and names their Start's", async () => {
     const { eventId } = await store(
       0,
       twoReadings(
@@ -131,10 +132,11 @@ describe("the recruit check's recent events (issue 974)", () => {
     expect(recent.events[0]).toMatchObject({
       kills: 20,
       alliance: { unionId: BLUE, tag: `T${BLUE}` },
+      startAlliance: red,
     });
   });
 
-  it("gives an event of several windows no kills figure: no single Start-to-End range", async () => {
+  it("says why an event has no kills result: several windows, else figures not ready", async () => {
     const { eventId } = await storeEvent(db, {
       day: 0,
       expected: [RED],
@@ -145,8 +147,16 @@ describe("the recruit check's recent events (issue 974)", () => {
         reading("end", [row(RED, 90, { [ME]: 9 })], 2),
       ],
     });
+    const at = (h: number) => new Date(Date.UTC(2026, 0, 1, h));
+    await db.insert(eventWindows).values([
+      { eventId, n: 1, beforeAt: at(10), afterAt: at(11) },
+      { eventId, n: 2, beforeAt: at(12), afterAt: at(13) },
+    ]);
     const recent = await recentEvents(db, ME, new Map([[eventId, red]]), false);
     expect(recent.events[0]).toMatchObject({ seen: true, kills: null, why: "range" });
+    // One window and no result (an End being read again): a neutral reason, never "range".
+    const event = { id: 1, name: "Event", eventAtUtc: at(12), several: false };
+    expect(recentEvent(event, null, red, false)).toMatchObject({ kills: null, why: "not_ready" });
   });
 
   it("leaves out manual rounds and events whose End was not taken, newest first, at most six", async () => {

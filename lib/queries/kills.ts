@@ -258,6 +258,8 @@ export type PlayerKills = Omit<KillsResult, "alliances" | "members"> & {
   /** The alliance the rule counts them in for this range: their To list's, else their From list's (issue 974);
    * its `gainers` and `counted` are the turnout the event pages show. Null when not listed. */
   alliance: KillsAlliance | null;
+  /** Their Start list's alliance, which differs from `alliance` for someone who moved during the range. */
+  startAlliance: KillsAlliance | null;
   /** The tracker times of the rows that list them (`listedTimes`): their gain's and their might change's. */
   times: { fromAt: number | null; toAt: number | null };
   steps: PlayerStep[];
@@ -310,6 +312,7 @@ export const playerEventKills = (
       ...headOf(result),
       member,
       alliance: result.alliances.find((a) => a.unionId === id) ?? null,
+      startAlliance: result.alliances.find((a) => a.unionId === member?.from[0]) ?? null,
       times: member ? listedTimes(result, member) : { fromAt: null, toAt: null },
       steps: timelineOf(read, uid, stored.rows[0]?.listed ?? [])(result),
     };

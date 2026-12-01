@@ -22,8 +22,9 @@ export interface RecruitAlliance {
 }
 
 /** Why a seen player's kills gained are not known: paused; no Start-to-End range (several windows, D173 point
- * 6); their alliance not read at one of the two; not in both lists; figures that give no one gain. */
-export type KillsWhy = "paused" | "range" | "not_read" | "lists" | "figures";
+ * 6); no kills result for the event yet (`not_ready`, neutral: an End being read again, issue 974 panel); their
+ * alliance not read at Start, at End or both; not in both lists; figures that give no one gain. */
+export type KillsWhy = "paused" | "range" | "not_ready" | "not_read" | "lists" | "figures";
 
 export interface RecentEvent {
   id: number;
@@ -33,6 +34,8 @@ export interface RecentEvent {
   seen: boolean;
   /** The alliance the rule counts them in, else the one their reading lists; null when not seen. */
   alliance: RecruitAlliance | null;
+  /** Their Start's alliance when it differs from `alliance` (they moved during the event); else null. */
+  startAlliance: RecruitAlliance | null;
   /** Kills gained from Start to End; null when not known (`why`) or not seen. */
   kills: number | null;
   why: KillsWhy | null;
@@ -62,9 +65,9 @@ const FIGURES: ReadonlySet<GainStatus> = new Set([
   "never",
 ]);
 
-function whyOf(read: PlayerKills | null, paused: boolean): KillsWhy | null {
+function whyOf(read: PlayerKills | null, paused: boolean, several: boolean): KillsWhy | null {
   if (paused) return "paused";
-  if (!read) return "range";
+  if (!read) return several ? "range" : "not_ready";
   const m = read.member;
   if (!m) return "lists";
   if (m.gain !== null) return null;
@@ -77,6 +80,14 @@ function allianceOf(read: PlayerKills | null, listed: RecruitAlliance | null | u
   const a = read?.alliance;
   if (!a) return listed ?? null;
   return { unionId: a.unionId, tag: a.tag ?? listed?.tag ?? null };
+}
+
+/** Their Start list's alliance, only when it is not the one they are counted in. */
+function startOf(read: PlayerKills | null): RecruitAlliance | null {
+  const [from, to] = [read?.startAlliance, read?.alliance];
+  return from && to && from.unionId !== to.unionId
+    ? { unionId: from.unionId, tag: from.tag }
+    : null;
 }
 
 /** The member's figures over the event's Start and End, with those readings' tracker times. */
@@ -101,7 +112,7 @@ function turnoutOf(read: PlayerKills | null): RecentEvent["turnout"] {
 
 /** One event's row from its kills read (null: none) and the alliance the event's readings list them in. */
 export function recentEvent(
-  event: { id: number; name: string; eventAtUtc: Date },
+  event: { id: number; name: string; eventAtUtc: Date; several: boolean },
   read: PlayerKills | null,
   listed: RecruitAlliance | null | undefined,
   paused: boolean,
@@ -115,8 +126,9 @@ export function recentEvent(
     at: event.eventAtUtc,
     seen,
     alliance: allianceOf(own, listed),
+    startAlliance: startOf(own),
     ...figuresOf(own),
-    why: seen ? whyOf(own, paused) : null,
+    why: seen ? whyOf(own, paused, event.several) : null,
     turnout: turnoutOf(own),
   };
 }

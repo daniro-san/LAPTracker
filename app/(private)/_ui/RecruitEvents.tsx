@@ -22,7 +22,7 @@ function Figures({ e, f }: { e: RecentEvent; f: Format }) {
   const kills =
     e.kills !== null
       ? fill(t["recruit.recent.kills"], { kills: signed(e.kills, language) })
-      : fill(t["recruit.recent.killsUnknown"], { why: t[`recruit.why.${e.why ?? "range"}`] });
+      : fill(t["recruit.recent.killsUnknown"], { why: t[`recruit.why.${e.why ?? "not_ready"}`] });
   const might = e.might !== null ? signed(e.might, language) : t["lastKvk.unknown"];
   return (
     <>
@@ -58,7 +58,14 @@ function EventCard({ e, f }: { e: RecentEvent; f: Format }) {
       {e.seen ? (
         <>
           {e.alliance && (
-            <p>{fill(t["recruit.recent.in"], { tag: allianceText(e.alliance, t) })}</p>
+            <p>
+              {e.startAlliance
+                ? fill(t["recruit.recent.inMoved"], {
+                    tag: allianceText(e.alliance, t),
+                    start: allianceText(e.startAlliance, t),
+                  })
+                : fill(t["recruit.recent.in"], { tag: allianceText(e.alliance, t) })}
+            </p>
           )}
           <Figures e={e} f={f} />
         </>

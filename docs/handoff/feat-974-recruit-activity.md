@@ -112,6 +112,26 @@ Issue #974: Members → Recruit check shows what a player did in recent events, 
 - #974 can be closed by this PR, or kept open for the persona round. That is the orchestrator's call: the body
   says `Part of #974`.
 
+## Note, 2026-12-01: persona panel should-fixes
+
+The persona panel approved the page with four should-fixes, all done in this branch:
+
+1. The not-seen headline now reads "Not seen in the last {n} events we read. We may not read their alliance."
+2. When a player's Start and End lists name different alliances, the card reads "In {End's tag} (at Start:
+   {Start's tag})". `playerEventKills` now also returns `startAlliance`, their Start list's alliance.
+3. The `not_read` reason now reads "their alliance was not read at Start, at End or both".
+4. An event with no kills result gets the neutral reason `not_ready`, "the figures for this event are not
+   ready". `range` is kept only for events configured with several windows (`severalWindows`, now selected by
+   `endedScheduledEvents`), where it is the true reason. The component's fallback is also `not_ready`.
+
+Tests: the switcher test also checks `startAlliance`. The several-windows test now stores the event's windows,
+expects `range`, and checks that a one-window event with no result gets `not_ready`. Copy is in EN, PT-BR, FR and
+RU through the translate-copy flow, and the translators worked only in this worktree. The headline and closing
+now use `Closes #974`: the panel round that Deviations and Next mention has been done.
+
+Verified: `pnpm vitest related --run` on the changed code: 204 files, 1,731 tests passed, exit 0. `pnpm check`
+(heavy.sh): exit 0, 3,710 tests passed, i18n up to date (17 public and 3 desk languages).
+
 What was missing from the task prompt? Whether the issue's persona design round was still required before the
 build, and that no recruit e2e spec exists to run.
 

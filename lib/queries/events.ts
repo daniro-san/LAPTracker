@@ -75,7 +75,12 @@ const snapshotColumns = {
  * End still running or with no usable row is not a result yet. The desk's recruit check (issue 974). One select. */
 export const endedScheduledEvents = (db: Db, n: number) =>
   db
-    .select({ id: events.id, name: events.name, eventAtUtc: events.eventAtUtc })
+    .select({
+      id: events.id,
+      name: events.name,
+      eventAtUtc: events.eventAtUtc,
+      several: severalWindows(events.id),
+    })
     .from(events)
     .where(
       and(

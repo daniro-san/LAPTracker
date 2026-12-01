@@ -3828,7 +3828,8 @@ export const ru: WorkspaceDictionary = {
   "recruit.change": "{date}: {from} → {to}",
   "recruit.recent": "Последние события",
   "recruit.recent.seen": "В чтениях {seen} из последних {n} событий.",
-  "recruit.recent.notSeen": "Ни в одном из последних {n} прочитанных событий не записан.",
+  "recruit.recent.notSeen":
+    "Не записан ни в одном из последних {n} прочитанных событий. Мы могли не читать их альянс.",
   "recruit.recent.gained": "Получено убийств в {gained} из {known} событий, где они известны.",
   "recruit.recent.noneKnown": "Получено убийств не известно ни в одном событии, где игрок записан.",
   "recruit.recent.paused":
@@ -3837,6 +3838,7 @@ export const ru: WorkspaceDictionary = {
     "Мощь растёт и падает по многим причинам, поэтому по ней не видно, что игрок делал.",
   "recruit.recent.notSeenRow": "Нет в чтениях этого события. Мы могли не читать их альянс.",
   "recruit.recent.in": "В {tag}",
+  "recruit.recent.inMoved": "В {tag} (в Начале: {start})",
   "recruit.recent.kills": "Получено убийств: {kills}",
   "recruit.recent.killsUnknown": "Получено убийств: не известно, {why}",
   "recruit.recent.zeroRow":
@@ -3844,7 +3846,8 @@ export const ru: WorkspaceDictionary = {
   "recruit.recent.turnout": "Участники {tag} с полученными убийствами: {n} из {m}",
   "recruit.why.paused": "приостановлено",
   "recruit.why.range": "в этом событии нет одной цифры от Начала до Конца",
-  "recruit.why.not_read": "их альянс не читали в Начале или Конце",
+  "recruit.why.not_ready": "цифры этого события ещё не готовы",
+  "recruit.why.not_read": "их альянс не читали в Начале, в Конце или в обоих",
   "recruit.why.lists": "их нет в обоих списках: Начала и Конца",
   "recruit.why.figures": "цифры трекера не дают одного прироста",
   "recruit.playerPage": "Их публичная страница игрока",
