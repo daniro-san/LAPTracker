@@ -7,7 +7,14 @@
 import type { ReactNode } from "react";
 
 import { ENGRAVED } from "./kvk-map-art-size";
-import { ABBEY_ART, CASTLE_ART, CASTLE_TINY_ART, type Engraving } from "./kvk-map-engraving";
+import {
+  ABBEY_ART,
+  CASTLE_ART,
+  CASTLE_TINY_ART,
+  TURRET_ART,
+  TURRET_TINY_ART,
+  type Engraving,
+} from "./kvk-map-engraving";
 import type { Mark } from "./kvk-map-view";
 
 export const SHEET = "fill-(--map-sheet)";
@@ -183,6 +190,9 @@ export const Dial = ({ angle }: { angle: number }) => (
   </g>
 );
 
+/** The castle's picture is the simple cut below this many pixels wide, and so are its turrets. */
+export const tinyAt = (castlePx: number) => castlePx < 75;
+
 /** The castle's picture at `side` (its picture's width, in the caller's units) round its point: the simple
  * cut while it is small, the full one up close. `px` is that side in pixels. */
 export function CastlePicture({
@@ -197,7 +207,7 @@ export function CastlePicture({
   px: number;
 }) {
   const { x, y } = ENGRAVED.castlePoint;
-  const tiny = px < 75;
+  const tiny = tinyAt(px);
   return (
     <g
       data-castle=""
@@ -208,46 +218,31 @@ export function CastlePicture({
   );
 }
 
-/** A turret's parts, in its own units: a round tower (its body 5.2 wide, as its 3 × 3 tiles), a crenellated
- * ring and a conical roof, seen from the castle's angle. */
-const TURRET = {
-  body: "M-2.6-.8V4.4A2.6.8 0 0 0 2.6 4.4V-.8Z",
-  shade: "M.9-.8V5.1A2.6.8 0 0 0 2.6 4.4V-.8Z",
-  ring: "M-3-2.2V-.8A3 .9 0 0 0 3-.8V-2.2Z",
-  roof: "M-3.1-2.2L0-7.2L3.1-2.2A3.1.9 0 0 1-3.1-2.2Z",
-  notches: "M-2.4-2.2h.6v.6h-.6ZM-.9-2.2h.6v.6h-.6ZM.3-2.2h.6v.6h-.6ZM1.8-2.2h.6v.6h-.6Z",
-  door: "M-.7 5V3.6A.7.7 0 0 1 .7 3.6V5Z",
-} as const;
-/** The turret's body is centred on its point; its roof rises above. */
-const TURRET_LIFT = "translate(0 -1.8)";
-/** Its engraved hatching: curved lines round the body every 0.55, and round the roof, narrowing to its top. */
-const TURRET_HATCH = [
-  ...[0.1, 0.65, 1.2, 1.75, 2.3, 2.85, 3.4, 3.95].map((y) => `M-2.6 ${y}A2.6.8 0 0 0 2.6 ${y}`),
-  ...[-6.2, -5.4, -4.6, -3.8, -3].map((y) => {
-    const h = (3.1 * (y + 7.2)) / 5;
-    return `M${-h} ${y}A${h} ${(h * 0.29).toFixed(2)} 0 0 0 ${h} ${y}`;
-  }),
-].join("");
-
 /**
- * A turret in the castle's manner (review of 2026-11-30, item 5): a round tower with a crenellated ring and a
- * conical roof like the castle's own towers, hatched, its lines scaling with it as the castle's do, its body
- * `side` wide round (cx, cy). Drawn over the castle's picture.
+ * A turret: a round tower engraved with the castle's own recipe, camera and light, at the castle's scale
+ * (TURRET_ART), its 3 × 3 tiles `side` wide and the middle of its shaft on (cx, cy); the simple cut while the
+ * castle's picture is (`tiny`). Drawn over the castle's picture.
  */
-export function Turret({ cx, cy, side }: { cx: number; cy: number; side: number }) {
-  const ink = "fill-none stroke-(--map-line)";
+export function Turret({
+  cx,
+  cy,
+  side,
+  tiny,
+}: {
+  cx: number;
+  cy: number;
+  side: number;
+  tiny: boolean;
+}) {
+  const { turretFoot, turretPoint } = ENGRAVED;
+  const pic = side / turretFoot;
   return (
-    <g data-turret="" transform={`translate(${cx} ${cy}) scale(${side / 5.4}) ${TURRET_LIFT}`}>
-      <path d={TURRET.body} className={SHEET} />
-      <path d={TURRET.shade} className="fill-(--map-shade)" />
-      <path d={TURRET.ring} className={SHEET} />
-      <path d={TURRET.roof} className="fill-(--map-roof)" />
-      <path d={TURRET_HATCH} className={ink} strokeWidth={0.06} />
-      <path d={TURRET.notches} className="fill-(--map-line)" />
-      <path d={TURRET.door} className="fill-(--map-line)" />
-      <path d={TURRET.body} className={ink} strokeWidth={0.1} strokeLinejoin="round" />
-      <path d={TURRET.ring} className={ink} strokeWidth={0.1} strokeLinejoin="round" />
-      <path d={TURRET.roof} className={ink} strokeWidth={0.1} strokeLinejoin="round" />
+    <g data-turret="" transform={`translate(${cx} ${cy})`}>
+      <g
+        transform={`translate(${-pic * turretPoint.x} ${-pic * turretPoint.y}) scale(${pic / 1000})`}
+      >
+        <Layers art={tiny ? TURRET_TINY_ART : TURRET_ART} tiny={tiny} />
+      </g>
     </g>
   );
 }

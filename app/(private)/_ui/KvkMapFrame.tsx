@@ -21,7 +21,7 @@ import {
   type Camera,
   type Size,
 } from "./kvk-map-true-scale";
-import { CastlePicture, MudBand, Patterns, SHEET, Turret } from "./KvkMapEngraved";
+import { CastlePicture, MudBand, Patterns, SHEET, tinyAt, Turret } from "./KvkMapEngraved";
 import { ExpandButton } from "./MapExpand";
 
 type View = { size: Size; cam: Camera };
@@ -95,7 +95,7 @@ function Landmarks({ view, castle }: { view: View; castle: Point }) {
     <svg className={SVG}>
       <CastlePicture cx={c.cx} cy={c.cy} side={side} px={side} />
       {turrets?.at.map((t) => (
-        <Turret key={t.name} cx={t.cx} cy={t.cy} side={turrets.side} />
+        <Turret key={t.name} cx={t.cx} cy={t.cy} side={turrets.side} tiny={tinyAt(side)} />
       ))}
     </svg>
   );
