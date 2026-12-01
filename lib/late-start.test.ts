@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 
 import { en } from "./copy";
-import { lateStartText } from "./late-start";
+import { lateStartsText, lateStartText } from "./late-start";
 import type { TimeWords } from "./tracker-time";
 
 const f = (o: Intl.DateTimeFormatOptions) =>
@@ -32,5 +32,41 @@ describe("a Start read after the event began (issue 960)", () => {
   it("shows nothing when the Start's time or the event's time is unknown", () => {
     expect(late(null, at("00:10"))).toBeNull();
     expect(late(at("00:31"), null)).toBeNull();
+  });
+});
+
+// Issue 1123: Origin of the Curse's window 2 fights from 12:30 ST, which only lib/schedule.ts knows. The server
+// here is UTC−2, so the event's own time (00:10 ST) is 02:10 UTC and window 2's fight is 14:30 UTC.
+describe("a later window's Start read after its fight began (issue 1123)", () => {
+  const zone = "Etc/GMT+2";
+  const st = (o: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat("en", { timeZone: zone, ...o });
+  const server: TimeWords = {
+    day: (d) => st({ month: "short", day: "numeric" }).format(d),
+    hhmm: (d) => st({ hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(d),
+    word: "server time",
+  };
+  const origin = { eventAtUtc: at("02:10"), manual: false };
+  const labels = { event: en.killsContext.lateStart, window: en.killsContext.lateStartWindow };
+  const lines = (window2: Date) =>
+    lateStartsText(
+      [
+        { n: 2, at: window2 },
+        { n: 1, at: at("02:05") },
+      ],
+      origin,
+      zone,
+      server,
+      labels,
+    );
+
+  it("says when window 2's Start was read after 12:30 ST", () => {
+    expect(lines(at("14:47"))).toBe(
+      "Window 2 began at 12:30; its Start data is from 12:47 server time, 17 min later. Kills from before then are not counted.",
+    );
+  });
+
+  it("shows nothing when window 2's Start was read before 12:30 ST", () => {
+    expect(lines(at("14:20"))).toBeNull();
   });
 });

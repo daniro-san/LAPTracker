@@ -23,6 +23,7 @@ import {
   killsContextOf,
   lateStartOf,
   loadKvkGains,
+  loadLaterStarts,
   type KillsContext,
 } from "@/app/_ui/kills-context";
 import { killsRangeIn } from "@/app/_ui/KillsByTime";
@@ -50,7 +51,6 @@ import { CaptureWindow, FreshDots, Legend, SideHead, type FreshState } from "@/a
 import { WindowsNote } from "@/app/_ui/WindowsNote";
 import { rankDelta } from "@/lib/compute";
 import type { Dictionary } from "@/lib/copy";
-import { eventStartOf } from "@/lib/late-start";
 import type { AllianceRow, getAllianceDetail, Ranks } from "@/lib/queries";
 
 const fresh = (a: AllianceRow | null): FreshState | null =>
@@ -357,22 +357,18 @@ export default async function AlliancePage({ params, searchParams }: Props) {
   const ids = await idsOf(params);
   if (!ids) notFound();
   const { eventId, unionId } = ids;
-  const [data, clock, copy, locale, kvk] = await Promise.all([
+  const [data, clock, copy, locale, kvk, later] = await Promise.all([
     loadAlliance(eventId, unionId),
     requestClock(),
     requestCopy(),
     requestLocale(),
     loadKvkGains(eventId),
+    loadLaterStarts(eventId),
   ]);
   if (!data) notFound();
   const { events, homeId, history, names, ledger, statement, movers } = data;
   const event = events.find((e) => e.id === eventId);
-  const late = lateStartOf(
-    data.detail.before?.sourceUpdatedAt,
-    event && eventStartOf(event),
-    clock,
-    copy,
-  );
+  const late = lateStartOf(data.detail.before?.sourceUpdatedAt, event, later, unionId, clock, copy);
   const context = killsContextOf(data.gains, kvk, unionId, clock, copy, late);
   const { detail, canDelta, metrics } = shownOf(data, unionId, context, copy);
   const line = soFarLine(data, clock, copy);
