@@ -38,8 +38,28 @@ export async function claimDailyRead(
   return rows.length > 0;
 }
 
-/** /admin's retry (D67): takes a day that fell short (`failed` or `partial`), or one left `running`
- * since before `staleBefore` (the read was killed), back to `running` for exactly one caller. Then it
+/** The day's read /admin's retry may take: one that fell short (`failed` or `partial`), or one left
+ * `running` since before `staleBefore` (the read was killed). */
+const retryable = (day: string, staleBefore: Date) =>
+  and(
+    eq(dailyReads.day, day),
+    or(
+      inArray(dailyReads.status, ["failed", "partial"]),
+      and(eq(dailyReads.status, "running"), lt(dailyReads.startedAt, staleBefore)),
+    ),
+  );
+
+/** True when /admin's retry may take the day's read now; a read only, so a refused retry writes nothing
+ * (issue 956). `reclaimDailyRead` still decides, for exactly one caller. */
+export async function dailyReadRetryable(db: Db, day: string, staleBefore: Date): Promise<boolean> {
+  const rows = await db
+    .select({ day: dailyReads.day })
+    .from(dailyReads)
+    .where(retryable(day, staleBefore));
+  return rows.length > 0;
+}
+
+/** /admin's retry (D67): takes a retryable day's read back to `running` for exactly one caller. Then it
  * drops that day's error rows, so the new read can store its own. The rosters already read stay. */
 export async function reclaimDailyRead(
   db: Db,
@@ -51,15 +71,7 @@ export async function reclaimDailyRead(
   const rows = await db
     .update(dailyReads)
     .set({ startedAt, finishedAt: null, status: "running", error: null, targetIds })
-    .where(
-      and(
-        eq(dailyReads.day, day),
-        or(
-          inArray(dailyReads.status, ["failed", "partial"]),
-          and(eq(dailyReads.status, "running"), lt(dailyReads.startedAt, staleBefore)),
-        ),
-      ),
-    )
+    .where(retryable(day, staleBefore))
     .returning({ day: dailyReads.day });
   if (rows.length === 0) return false;
   await dropErrorRows(db, day);
