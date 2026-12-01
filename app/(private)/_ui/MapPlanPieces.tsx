@@ -1,29 +1,35 @@
-// The map planner's war-table layer (issues 1029 and 1076, D176), drawn over the engraved frame's sheet
+// The map planner's war-table layer (issues 1029, 1076 and 1113, D176), drawn over the engraved frame's sheet
 // (KvkMapFrame.tsx) and under nothing: the game's 86 cities as A2 engravings of a walled town on their 13 × 13
-// ground, which lights up red with the castle's square while a spot is being placed or moved; the plan's spots as pieces, which glide
-// to a new tile and are set down when added, the selected one lifted off the table; and the aimed footprint,
-// green where the game allows it and red, with a shake and its reason, where it doesn't. Everything here is
-// aria-hidden: the spots list and the status line under the plot say the same as text. Motion stops where it
-// is reduced (`.plan-*`, app/globals.css).
+// ground, which lights up red with the castle's square while a spot is being placed or moved; each spot's
+// 3 × 3 footprint at true scale; and over them the spots as the desk's own map draws members (issue 1088): a
+// member's engraved building with a boxed name tag, a free spot as an empty dashed plot with its number, and
+// spots too close to tap apart as numbered rings (map-plan-marks.ts). Pieces glide to a new tile and are set
+// down when added; the selected one has the desk map's selection ring. The aimed footprint is green where the
+// game allows it and red, with a shake and its reason, where it doesn't. Everything here is aria-hidden: the
+// spots list and the status line under the plot say the same as text. Motion stops where it is reduced
+// (`.plan-*`, app/globals.css).
 import { useId } from "react";
 
 import { CITIES, CITY_TILES } from "@/config/kvk-cities";
 import { CASTLE_ZONE, PLACE_TILES } from "@/config/kvk-map";
 import type { Blocked } from "@/lib/private/map-plan-rules";
 
+import { ENGRAVED } from "./kvk-map-art-size";
 import { CITY_ART, CITY_TINY_ART } from "./kvk-map-city-engraving";
 import type { Engraving } from "./kvk-map-engraving";
+import type { Tags } from "./kvk-map-others";
 import { HALF, projectIn, PX, toTransform, type Camera, type Size } from "./kvk-map-true-scale";
 import { Chosen } from "./KvkMapArt";
-import { Layers } from "./KvkMapEngraved";
+import { Building, ChosenRing, Layers, Rings } from "./KvkMapEngraved";
+import { scaled, shareOf } from "./KvkMapMarks";
+import { Label } from "./KvkMapScene";
 import type { Ghost, Spot } from "./map-plan-edit";
+import type { PlanMark } from "./map-plan-marks";
 
 type View = { size: Size; cam: Camera };
 
 /** The selected piece's corners stand this many pixels beyond its footprint, at every zoom. */
 const CHOSEN_PX = 4;
-/** A spot's number shows once its footprint is this many pixels across. */
-const NUMBER_PX = 16;
 /** A city is never drawn smaller than this, in pixels, so the sheet shows where they are at every zoom. */
 const CITY_MIN_PX = 5;
 /** A city's engraving shows from this many pixels across, and its full cut from this many (the castle's
@@ -134,20 +140,19 @@ function Cities({ id, k, placing }: { id: string; k: number; placing: boolean })
   );
 }
 
-/** One spot as a piece on the table, in tiles under the zoom: kept spots roofed in plum, free ones dashed,
- * blocked ones hatched red. It glides when moved and is set down when added; selected, it is lifted. */
-function Piece(props: {
+/** One spot's 3 × 3 footprint on the table, in tiles under the zoom: kept spots roofed in plum, free ones
+ * dashed, blocked ones hatched red. It glides when moved and is set down when added; selected, the corners
+ * stand round it. */
+function Footprint(props: {
   id: string;
   spot: Spot;
-  n: number | undefined;
   k: number;
   selected: boolean;
   why: Blocked | null;
 }) {
   const { spot, k, selected, why } = props;
   const u = 1 / k;
-  const lift = selected ? 2 * u : 0;
-  const box = { x: -HALF - lift, y: -HALF - lift, width: 2 * HALF, height: 2 * HALF };
+  const box = { x: -HALF, y: -HALF, width: 2 * HALF, height: 2 * HALF };
   return (
     <g
       data-spot={spot.uid === null ? "free" : "kept"}
@@ -156,13 +161,12 @@ function Piece(props: {
       style={{ transform: `translate(${spot.x}px, ${-spot.y}px)` }}
     >
       <g className="plan-stamp">
-        {selected && <rect {...box} x={-HALF + lift} y={-HALF + lift} className="fill-ink/30" />}
         <rect
           {...box}
           className={
             spot.uid === null
               ? "fill-(--map-sheet) stroke-ink"
-              : "fill-(--map-roof) stroke-plum dark:stroke-ink"
+              : "fill-[color-mix(in_srgb,var(--map-desk)_45%,var(--map-sheet))] stroke-plum dark:stroke-ink"
           }
           strokeWidth={1.5 * u}
           strokeDasharray={spot.uid === null ? `${3 * u} ${1.5 * u}` : undefined}
@@ -173,23 +177,91 @@ function Piece(props: {
             <rect {...box} className="fill-none stroke-seal" strokeWidth={2.5 * u} />
           </>
         )}
-        {PLACE_TILES * k >= NUMBER_PX && (
-          <text
-            transform={`translate(${-lift} ${-lift}) scale(${u})`}
-            textAnchor="middle"
-            dominantBaseline="central"
-            className={`text-xs font-semibold tabular-nums ${why ? "fill-seal" : "fill-ink"}`}
-          >
-            {props.n}
-          </text>
-        )}
         {selected && (
-          <g transform={`translate(${-lift} ${-lift}) scale(${PX * u})`}>
+          <g transform={`scale(${PX * u})`}>
             <Chosen cx={0} cy={0} reach={(HALF * k + CHOSEN_PX) / PX} />
           </g>
         )}
       </g>
     </g>
+  );
+}
+
+/** A free spot's mark at a building's size: an empty dashed plot with its number, so a reserved place reads
+ * at every zoom. */
+const FREE = "M-3.6-3.6H3.6V3.6H-3.6Z";
+
+/** One lone spot's mark, in the square plot's units round its point, in tiles under the zoom so it moves
+ * with its footprint (`k` tiles to a pixel): the desk map's engraved building for a member (KvkMapEngraved.tsx),
+ * the selection's ring under it, and a red ring under a spot the game refuses. */
+function Standing(props: {
+  spot: Spot;
+  n: number | undefined;
+  k: number;
+  selected: boolean;
+  why: Blocked | null;
+}) {
+  const { spot, k, selected, why } = props;
+  return (
+    <g
+      data-piece={spot.uid === null ? "free" : "kept"}
+      className="plan-piece"
+      style={{ transform: `translate(${spot.x}px, ${-spot.y}px)` }}
+    >
+      <g transform={`scale(${PX / k})`}>
+        <g className="plan-stamp">
+          {selected && <ChosenRing />}
+          {why && (
+            <circle
+              r={ENGRAVED.selected.ring}
+              className="fill-seal/15 stroke-seal"
+              strokeWidth={ENGRAVED.selected.width}
+              strokeDasharray="2 1.2"
+            />
+          )}
+          {spot.uid === null ? (
+            <>
+              <path
+                d={FREE}
+                className="fill-(--map-sheet) stroke-ink"
+                strokeWidth={0.5}
+                strokeDasharray="1.4 0.8"
+              />
+              <text
+                transform={`scale(${1 / PX})`}
+                textAnchor="middle"
+                dominantBaseline="central"
+                className="fill-ink text-xs font-semibold tabular-nums"
+              >
+                {props.n}
+              </text>
+            </>
+          ) : (
+            <Building />
+          )}
+        </g>
+      </g>
+    </g>
+  );
+}
+
+/** Spots too close to tap apart at this zoom: the desk map's rings, in pixels, with their count in HTML. */
+function Ring({ mark }: { mark: PlanMark }) {
+  return (
+    <>
+      <svg className="pointer-events-none absolute inset-0 size-full" data-plan-ring="">
+        <g transform={scaled(mark)}>
+          <Rings />
+        </g>
+      </svg>
+      <span
+        data-count=""
+        className="pointer-events-none absolute -translate-1/2 text-[13px] leading-none font-semibold tabular-nums [text-shadow:0_0_2px_var(--map-sheet),0_0_2px_var(--map-sheet)]"
+        style={{ left: mark.cx, top: mark.cy }}
+      >
+        {mark.spots.length}
+      </span>
+    </>
   );
 }
 
@@ -250,16 +322,21 @@ export function PlanPieces(props: {
   numbers: number[];
   selected: number | null;
   blocked: (Blocked | null)[];
+  /** The marks at the view (map-plan-marks.ts): rings, and the lone spots drawn as buildings. */
+  marks: PlanMark[];
+  /** The name tags and the other alliances' tags (`planTags`). */
+  tags: Tags;
   /** A spot is being placed or moved: the cities and the castle light up red. */
   placing: boolean;
-  /** The aimed footprint (a tap, a nudge, or the mouse over the plot), and its tag's words. */
+  /** The aimed footprint (a tap, a nudge, a drag, or the mouse over the plot), and its tag's words. */
   ghost: Ghost | null;
   tag: string | null;
 }) {
-  const { view, spots, selected, ghost } = props;
+  const { view, spots, selected, ghost, tags } = props;
   const id = `p${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const t = toTransform(view.cam, view.size);
   const from = ghost && selected !== null && !ghost.why ? (spots[selected] ?? null) : null;
+  const lone = props.marks.flatMap((m) => (m.spots.length === 1 ? m.spots : []));
   return (
     <>
       <svg className="pointer-events-none absolute inset-0 size-full">
@@ -267,10 +344,19 @@ export function PlanPieces(props: {
         <g transform={`translate(${t.x} ${t.y}) scale(${t.k})`}>
           <Cities id={id} k={t.k} placing={props.placing} />
           {spots.map((s, i) => (
-            <Piece
+            <Footprint
               key={props.keys[i]}
               id={id}
               spot={s}
+              k={t.k}
+              selected={selected === i}
+              why={props.blocked[i] ?? null}
+            />
+          ))}
+          {lone.map((i) => (
+            <Standing
+              key={props.keys[i]}
+              spot={spots[i] as Spot}
               n={props.numbers[i]}
               k={t.k}
               selected={selected === i}
@@ -279,6 +365,23 @@ export function PlanPieces(props: {
           ))}
         </g>
       </svg>
+      {props.marks.map((m) => m.spots.length > 1 && <Ring key={`r${m.spots[0]}`} mark={m} />)}
+      {tags.boxes.map((box, n) => {
+        const mark = props.marks[n];
+        const at = mark?.spots.length === 1 ? mark.spots[0] : undefined;
+        const share = box && { ...box, ...shareOf(box, view.size) };
+        return (
+          share && (
+            <Label
+              key={n}
+              box={share}
+              lines={tags.lines[n] ?? []}
+              tag
+              {...(at === undefined ? {} : { at, chosen: at === selected })}
+            />
+          )
+        );
+      })}
       {ghost && <Aim view={view} ghost={ghost} from={from} />}
       {ghost && props.tag && <AimTag view={view} ghost={ghost} text={props.tag} />}
     </>

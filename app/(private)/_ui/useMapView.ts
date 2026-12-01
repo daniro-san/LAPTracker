@@ -80,6 +80,13 @@ function useHistory(live: { current: { view: View | null } }) {
   return { remember, previous, canBack };
 }
 
+/** A press on a planner's piece that drags it alone (MapPlanDrag.tsx): any press on the selected piece
+ * (`data-drag="all"`), a mouse's on another; the map stays where it is. */
+const draggedAlone = (e: Event) => {
+  const on = (e.target as Element | null)?.closest?.("[data-drag]")?.getAttribute("data-drag");
+  return on === "all" || (on === "mouse" && e.type.startsWith("mouse"));
+};
+
 /** d3-zoom's listeners on the plot, its limits on each new size, and Fit kept on a resize. */
 function useListeners(
   plot: { current: HTMLDivElement | null },
@@ -97,7 +104,7 @@ function useListeners(
     const sel = select(el);
     let size: Size | null = null;
     behaviour
-      .filter((e: Event) => gestureOf(e, el.closest(EXPANDED) !== null))
+      .filter((e: Event) => gestureOf(e, el.closest(EXPANDED) !== null) && !draggedAlone(e))
       .wheelDelta(wheelOf)
       .clickDistance(SLOP)
       .constrain((t) => (size ? asTransform(clampCam(fromTransform(t, size), size), size) : t))

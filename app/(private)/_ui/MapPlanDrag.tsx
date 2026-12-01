@@ -1,0 +1,139 @@
+"use client";
+
+// The map planner's pieces as things to take (issue 1113): over each lone piece a transparent handle, a tap
+// target at least 44 px and never smaller than its footprint, and over each ring one that glides in on it.
+// Pointer Events, the platform's (D172: one handle, one gesture; no library needed): a press and a move past
+// SLOP drags the piece, its footprint following the tile under it as the piece was grabbed (`dragTo`), green
+// where the game allows it and red with the reason where it doesn't; letting go drops it by the same rule as
+// a tap or a nudge; a press with no move is a tap. A mouse drags any piece; a finger drags the selected one
+// (`touch-none`), so a finger on any other piece still scrolls the page (or, expanded, moves the map). d3-zoom
+// leaves a press on a handle that drags alone (`data-drag`, useMapView.ts). Handles are aria-hidden with the
+// plot; the card under the map moves the selected spot by keys and arrows.
+import { useRef, useState, type MouseEvent, type PointerEvent, type RefObject } from "react";
+
+import { PLACE_TILES } from "@/config/kvk-map";
+import type { Blocked } from "@/lib/private/map-plan-rules";
+
+import { HIT_PX, projectIn } from "./kvk-map-true-scale";
+import { dragTo, type Spot } from "./map-plan-edit";
+import type { PlanMark } from "./map-plan-marks";
+import type { View } from "./useMapView";
+
+/** A move shorter than this, in pixels, is a tap. */
+const SLOP = 6;
+
+/** The piece being dragged: which, the tile under it, and why the game refuses it there (null: allowed). */
+export type Drag = { i: number; x: number; y: number; why: Blocked | null };
+
+type Press = {
+  i: number;
+  id: number;
+  x0: number;
+  y0: number;
+  grab: { dx: number; dy: number };
+  /** This pointer may drag the piece: a mouse, or a finger on the selected piece. */
+  free: boolean;
+  moved: boolean;
+  last: Drag | null;
+};
+
+/** The drag under way, and each handle's pointer listeners. */
+export function usePieceDrag(
+  plot: RefObject<HTMLDivElement | null>,
+  view: View | null,
+  spots: Spot[],
+  selected: number | null,
+  on: { tap: (i: number) => void; drop: (d: Drag) => void },
+) {
+  const [drag, setDrag] = useState<Drag | null>(null);
+  const press = useRef<Press | null>(null);
+  const local = (e: PointerEvent) => {
+    const box = plot.current?.getBoundingClientRect();
+    return box ? [e.clientX - box.left, e.clientY - box.top] : [e.clientX, e.clientY];
+  };
+  const end = () => {
+    press.current = null;
+    setDrag(null);
+  };
+  const handlers = (i: number) => ({
+    onPointerDown: (e: PointerEvent<HTMLElement>) => {
+      const s = spots[i];
+      if (e.button !== 0 || !view || !s) return;
+      e.stopPropagation();
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+      const [px = 0, py = 0] = local(e);
+      const p = projectIn(view.cam, view.size)(s.x, s.y);
+      const free = e.pointerType === "mouse" || selected === i;
+      const grab = { dx: px - p.cx, dy: py - p.cy };
+      press.current = { i, id: e.pointerId, x0: px, y0: py, grab, free, moved: false, last: null };
+    },
+    onPointerMove: (e: PointerEvent<HTMLElement>) => {
+      const p = press.current;
+      if (!p || p.id !== e.pointerId || !view) return;
+      const [px = 0, py = 0] = local(e);
+      if (!p.moved && Math.hypot(px - p.x0, py - p.y0) < SLOP) return;
+      p.moved = true;
+      if (!p.free) return;
+      const d = { i: p.i, ...dragTo(view, spots, p.i, p.grab, px, py) };
+      if (p.last?.x === d.x && p.last.y === d.y) return;
+      p.last = d;
+      setDrag(d);
+    },
+    onPointerUp: (e: PointerEvent<HTMLElement>) => {
+      const p = press.current;
+      if (!p || p.id !== e.pointerId) return;
+      end();
+      if (!p.moved) on.tap(p.i);
+      else if (p.last) on.drop(p.last);
+    },
+    onPointerCancel: end,
+    // The tap was taken on the pointer's release: the plot's click must not take it again.
+    onClick: (e: MouseEvent<HTMLElement>) => e.stopPropagation(),
+  });
+  return { drag, handlers };
+}
+
+const HANDLE = "pointer-events-auto absolute -translate-1/2 cursor-grab rounded-full";
+
+/** A handle over each lone piece and each ring, in pixels. */
+export function Handles(props: {
+  view: View;
+  spots: Spot[];
+  marks: PlanMark[];
+  selected: number | null;
+  handlers: ReturnType<typeof usePieceDrag>["handlers"];
+  onRing: (m: PlanMark) => void;
+}) {
+  const { view, spots, marks, selected } = props;
+  const to = projectIn(view.cam, view.size);
+  const side = Math.max(HIT_PX, PLACE_TILES * view.cam.s);
+  return marks.map((m) => {
+    if (m.spots.length > 1)
+      return (
+        <span
+          key={`r${m.spots[0]}`}
+          data-plan-ring-go=""
+          className={`${HANDLE} cursor-zoom-in`}
+          style={{ left: m.cx, top: m.cy, width: HIT_PX, height: HIT_PX }}
+          onClick={(e) => {
+            e.stopPropagation();
+            props.onRing(m);
+          }}
+        />
+      );
+    const i = m.spots[0] as number;
+    const s = spots[i] as Spot;
+    const p = to(s.x, s.y);
+    const lifted = selected === i;
+    return (
+      <span
+        key={i}
+        data-drag={lifted ? "all" : "mouse"}
+        data-piece-at={i}
+        className={`${HANDLE} ${lifted ? "touch-none" : ""}`}
+        style={{ left: p.cx, top: p.cy, width: side, height: side }}
+        {...props.handlers(i)}
+      />
+    );
+  });
+}
