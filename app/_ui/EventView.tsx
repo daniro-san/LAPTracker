@@ -398,7 +398,7 @@ export async function EventView({ events, homeId, drill, belowMovers, ...page }:
             clock={clock}
             copy={copy}
           />
-          {matchup && <Matchup data={matchup} endAt={detail.afterAt} />}
+          {matchup && <Matchup data={matchup} endAt={detail.afterAt} event={detail} />}
           <KvkMud detail={detail} order={rows.map((r) => r.unionId)} />
           <Movers scopes={moverScopes} several={detail.several} note={<Basis {...basis} />} />
           {belowMovers}

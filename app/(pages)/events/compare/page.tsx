@@ -20,7 +20,7 @@ import {
 } from "@/app/_ui/EventCompare";
 import { ExactToggle } from "@/app/_ui/ExactToggle";
 import { allianceLabel, type Clock } from "@/app/_ui/format";
-import { loadKvkGains, type KvkGains } from "@/app/_ui/kills-context";
+import { loadKvkGains, loadLaterStarts, type KvkGains } from "@/app/_ui/kills-context";
 import { notFoundTitle, requestClock, requestCopy, requestLocale } from "@/app/_ui/locale";
 import { MemberCompareCard } from "@/app/_ui/MemberCompare";
 import { MissingWindows } from "@/app/_ui/MissingWindows";
@@ -42,6 +42,7 @@ import {
   type EventComparison,
   type PlayerComparison,
 } from "@/lib/queries";
+import type { LaterStart } from "@/lib/queries/window-starts";
 import { fill } from "@/lib/words";
 
 /** The members view lists this many by Might; "Show all" opens the rest, as the alliance page does. */
@@ -125,11 +126,21 @@ async function kvkGainsOf(
   return { a, b };
 }
 
+/** Each event's later-window Starts (issue 1123); none without a comparison. */
+async function laterStartsOf(
+  c: EventComparison | null,
+): Promise<Record<"a" | "b", LaterStart[]> | undefined> {
+  if (!c) return undefined;
+  const [a, b] = await Promise.all([loadLaterStarts(c.a.id), loadLaterStarts(c.b.id)]);
+  return { a, b };
+}
+
 /** The legend, the server's totals (the list only), the alliance cards and, for one alliance, its members. */
 function Results({
   c,
   one,
   kvk,
+  later,
   pulse,
   clock,
   copy,
@@ -138,6 +149,8 @@ function Results({
   one: boolean;
   /** Each event's KvK part of the kills gain (issue 924). */
   kvk: Record<"a" | "b", KvkGains | undefined>;
+  /** Each event's later-window Starts (issue 1123). */
+  later: Record<"a" | "b", LaterStart[]> | undefined;
   /** The server pulse (D86): the list view only. */
   pulse: ReactNode;
   clock: Clock;
@@ -158,6 +171,7 @@ function Results({
             r={r}
             data={c}
             kvk={kvk}
+            later={later}
             linked={!one}
             clock={clock}
             copy={copy}
@@ -272,7 +286,7 @@ export default async function ComparePage({ searchParams }: { searchParams: Sear
   ]);
   const { comparison: c, player, unionId } = page;
   const one = unionId !== null ? c?.alliances[0] : undefined;
-  const kvk = await kvkGainsOf(c);
+  const [kvk, later] = await Promise.all([kvkGainsOf(c), laterStartsOf(c)]);
   return (
     <>
       <SiteHeader
@@ -323,6 +337,7 @@ export default async function ComparePage({ searchParams }: { searchParams: Sear
             c={c}
             one={one !== undefined}
             kvk={kvk}
+            later={later}
             pulse={
               unionId === null && <PulseSection c={c} clock={clock} copy={copy} locale={locale} />
             }

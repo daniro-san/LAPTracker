@@ -13,7 +13,7 @@ import type { Dictionary } from "@/lib/copy";
 import { killsGainsPaused } from "@/lib/flags";
 import type { KillsResult } from "@/lib/kills";
 import { D173_FIGURES_ON } from "@/lib/kills-switch";
-import { lateStartsText } from "@/lib/late-start";
+import { lateStartsText, type WindowStarts } from "@/lib/late-start";
 import { withOwnDb } from "@/lib/page";
 import { slotKey } from "@/lib/queries";
 import { cachedEventKills, cachedKillsReadings } from "@/lib/queries/kills";
@@ -61,8 +61,20 @@ export const loadLaterStarts = cache((eventId: number): Promise<LaterStart[]> =>
   withOwnDb((db) => laterWindowStarts(db, eventId)),
 );
 
-/** The late-Start lines (lib/late-start.ts) in the page's words, for one alliance: its Start tracker time
- * `startAt`, and its later windows' from `later` (`loadLaterStarts`). */
+/** The late-Start lines (lib/late-start.ts) in the page's words, for each window's Start tracker time. */
+export const lateStartLine = (
+  starts: WindowStarts,
+  event: { eventAtUtc: Date; manual: boolean } | null | undefined,
+  clock: Clock,
+  copy: Dictionary,
+) =>
+  lateStartsText(starts, event, getAppContext().env.SERVER_TZ, clock, {
+    event: copy.killsContext.lateStart,
+    window: copy.killsContext.lateStartWindow,
+  });
+
+/** The same for one alliance: its Start tracker time `startAt`, and its later windows' from `later`
+ * (`loadLaterStarts`). */
 export const lateStartOf = (
   startAt: Date | null | undefined,
   event: { eventAtUtc: Date; manual: boolean } | null | undefined,
@@ -71,15 +83,14 @@ export const lateStartOf = (
   clock: Clock,
   copy: Dictionary,
 ) =>
-  lateStartsText(
+  lateStartLine(
     [
       { n: 1, at: startAt },
       ...later.filter((s) => s.unionId === unionId).map((s) => ({ n: s.window, at: s.at })),
     ],
     event,
-    getAppContext().env.SERVER_TZ,
     clock,
-    { event: copy.killsContext.lateStart, window: copy.killsContext.lateStartWindow },
+    copy,
   );
 
 /** The KvK's part for one alliance; null when there is none to show (an unknown gain for another reason). */
