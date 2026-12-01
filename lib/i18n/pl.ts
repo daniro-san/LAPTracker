@@ -594,6 +594,8 @@ export const pl = {
     kvkNoReading: "Brak odczytu o {time}, gdy KvK się otworzyło: tylko razem",
     lateStart:
       "Wydarzenie zaczęło się o {start}, a dane z Początku są z {time}, {minutes} min później. Kills sprzed tego czasu nie są liczone.",
+    lateStartWindow:
+      "Okno {n} zaczęło się o {start}, a jego dane z Początku są z {time}, {minutes} min później. Kills sprzed tego czasu nie są liczone.",
   },
   weekKills: {
     title: "Skąd wzięły się Kills z tygodnia",

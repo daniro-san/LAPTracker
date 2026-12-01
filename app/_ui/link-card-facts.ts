@@ -44,22 +44,26 @@ const killsFigure = (f: CardFigure): CardFigure =>
     : { ...f, note: { text: valueText(null, CARD_LOCALE), sign: 0 } };
 
 /** One alliance in one event: its three totals with their change, then its rank by might. `several`: the
- * event has several windows. */
+ * event has several windows. `late`: the short late-Start line (issue 1123) under a kills change; with several
+ * windows "Known kills only" already says the kills are partial, and the card has no room for both. */
 export function allianceCard(
   a: { tag: string; name: string; metrics: StatMetric[]; rank: number | null },
   subtitle: string | null,
   copy: Dictionary,
   locale: string,
   several = false,
+  late: string | null = null,
 ): LinkCard {
   const changed = several && a.metrics[0]?.delta != null;
+  const kills = (f: CardFigure): CardFigure => {
+    if (changed) return killsFigure(f);
+    return late && !several && f.note ? { ...f, only: late } : f;
+  };
   return {
     title: allianceLabel(a.tag, a.name),
     subtitle,
     figures: [
-      ...figuresOf(a.metrics, locale).map((f) =>
-        changed && f.label === copy.ledger.kills ? killsFigure(f) : f,
-      ),
+      ...figuresOf(a.metrics, locale).map((f) => (f.label === copy.ledger.kills ? kills(f) : f)),
       { label: copy.ledger.rank, value: rankText(a.rank) },
     ],
   };

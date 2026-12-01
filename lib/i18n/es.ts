@@ -572,6 +572,8 @@ export const es = {
     kvkNoReading: "Sin lectura a las {time}, cuando se abrió el KvK: solo el total",
     lateStart:
       "El evento empezó a las {start}; los datos del Inicio son de las {time}, {minutes} min más tarde. Los Kills de antes no se cuentan.",
+    lateStartWindow:
+      "La ventana {n} empezó a las {start}; sus datos del Inicio son de las {time}, {minutes} min más tarde. Los Kills de antes no se cuentan.",
   },
   weekKills: {
     title: "De dónde vinieron los Kills de la semana",

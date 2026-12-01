@@ -44,6 +44,10 @@ export const discordCopy = {
     topShare: "Highest top 5's share of kills",
     /** With several windows (D15): the pictures' short form of copy.killsRange.windows, also on link cards. */
     knownKills: "Known kills only",
+    /** Under the kills heading, and on a link card's kills, when a Start was read after the event or its window
+     * began (issue 1123): the short form of copy.killsContext.lateStart. */
+    lateStart: "Start data {minutes} min late",
+    lateStartWindow: "Window {n} Start data {minutes} min late",
     stale: "○ stale",
     /** The KvK block (D152): `vs server 326 · 14 v 12 alliances`, then each side's sums. */
     kvk: "vs server {server} · {a} v {b} alliances",

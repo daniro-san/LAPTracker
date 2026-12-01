@@ -545,6 +545,8 @@ export const th = {
     kvkFrom: "{gain} ตั้งแต่ {time} ตอนที่ KvK เปิด",
     kvkNoReading: "ไม่มีการอ่านเมื่อ {time} ตอนที่ KvK เปิด: มีเฉพาะยอดรวม",
     lateStart: "กิจกรรมเริ่มเมื่อ {start} ข้อมูลตอนเริ่มมาจาก {time} ช้ากว่า {minutes} นาที Kills ก่อนหน้านั้นไม่นับ",
+    lateStartWindow:
+      "ช่วงที่ {n} เริ่มเมื่อ {start} ข้อมูลตอนเริ่มมาจาก {time} ช้ากว่า {minutes} นาที Kills ก่อนหน้านั้นไม่นับ",
   },
   weekKills: {
     title: "ที่มาของ Kills ของสัปดาห์นี้",

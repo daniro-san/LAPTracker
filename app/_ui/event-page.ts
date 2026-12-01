@@ -6,10 +6,12 @@ import { cache } from "react";
 
 import { getAppContext } from "@/lib/app-context";
 import { copy, type Dictionary } from "@/lib/copy";
+import { discordCopy } from "@/lib/copy-discord";
 import { discordClock } from "@/lib/discord-format";
 import { DONE_MAX_AGE_S, LIVE_MAX_AGE_S } from "@/lib/event-cache";
 import { isOn, killsGainsPaused } from "@/lib/flags";
 import { progressWithGains } from "@/lib/kills-shown";
+import { lateStartLines } from "@/lib/late-start";
 import { withOwnDb, withPageDb } from "@/lib/page";
 import { isDone } from "@/lib/queries";
 import { getEventPage } from "@/lib/queries/event-page";
@@ -98,10 +100,20 @@ export async function eventAllianceCard(
   const read = await eventCardRows(eventId, words);
   const row = read?.rows.find((r) => r.unionId === unionId);
   if (!read || !row) return null;
-  const day = discordClock(getAppContext().env.SERVER_TZ).day(read.detail.eventAtUtc);
+  const zone = getAppContext().env.SERVER_TZ;
+  const clock = discordClock(zone);
+  const day = clock.day(read.detail.eventAtUtc);
   const rank = row.ranks.might.after ?? row.ranks.might.before;
   const { several } = read.detail;
-  return { card: allianceCard({ ...row, rank }, day, words, locale, several), several };
+  const image = discordCopy.image;
+  const [late = null] = lateStartLines(
+    [{ n: 1, at: row.before?.sourceUpdatedAt }],
+    read.detail,
+    zone,
+    { day: clock.day, hhmm: clock.time },
+    { event: image.lateStart, window: image.lateStartWindow },
+  );
+  return { card: allianceCard({ ...row, rank }, day, words, locale, several, late), several };
 }
 
 /**

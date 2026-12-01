@@ -4,7 +4,8 @@
 // alliance page and Event vs event take it from here. Every figure is lib/kills.ts's (D173), read through
 // lib/queries/kills.ts and the D143 cache. Nothing while the gains are paused (D173 point 8) or the switch is off.
 // An unknown part is never 0: an alliance with no reading at the KvK's own time gets a line that says so.
-// A Start read after the event began (issue 960) puts lib/late-start.ts's line first, also under an unknown gain.
+// A Start read after the event began (issue 960) puts lib/late-start.ts's line first, also under an unknown gain;
+// with several windows, also a later window's Start read after its fight began (issue 1123).
 import { cache } from "react";
 
 import { getAppContext } from "@/lib/app-context";
@@ -12,15 +13,17 @@ import type { Dictionary } from "@/lib/copy";
 import { killsGainsPaused } from "@/lib/flags";
 import type { KillsResult } from "@/lib/kills";
 import { D173_FIGURES_ON } from "@/lib/kills-switch";
-import { lateStartText } from "@/lib/late-start";
+import { lateStartLines, type WindowStarts } from "@/lib/late-start";
 import { withOwnDb } from "@/lib/page";
-import { slotKey } from "@/lib/queries";
+import { slotKey, type RangeRead } from "@/lib/queries";
 import { cachedEventKills, cachedKillsReadings } from "@/lib/queries/kills";
+import { laterWindowStarts, type LaterStart } from "@/lib/queries/window-starts";
 import { asOfText } from "@/lib/tracker-time";
 
 import { publicAsOf } from "./AsOf";
 import type { Clock } from "./format";
 import { kvkOf } from "./kills-range-choice";
+import { sharedEvents } from "./public-reads";
 
 /** A KvK's kills gained from its own time to `end` (the End, or the newest sample while there is none). */
 export interface KvkGains {
@@ -54,13 +57,56 @@ export interface KillsContext {
   late: string | null;
 }
 
-/** The late-Start line (lib/late-start.ts) in the page's words, for one alliance's Start tracker time. */
-export const lateStartOf = (
-  startAt: Date | null | undefined,
-  eventAt: Date | null | undefined,
+/** Each alliance's Start tracker time in the event's later windows (issue 1123); none with one window. */
+export const loadLaterStarts = cache((eventId: number): Promise<LaterStart[]> =>
+  withOwnDb((db) => laterWindowStarts(db, eventId)),
+);
+
+/** The late-Start lines (lib/late-start.ts) in the page's words, for each window's Start tracker time. */
+export const lateStartLine = (
+  starts: WindowStarts,
+  event: { eventAtUtc: Date; manual: boolean } | null | undefined,
   clock: Clock,
   copy: Dictionary,
-) => lateStartText(startAt, eventAt, clock, copy.killsContext.lateStart);
+) =>
+  lateStartLines(starts, event, getAppContext().env.SERVER_TZ, clock, {
+    event: copy.killsContext.lateStart,
+    window: copy.killsContext.lateStartWindow,
+  }).join(" ") || null;
+
+/** The same for one alliance: its Start tracker time `startAt`, and its later windows' from `later`
+ * (`loadLaterStarts`). */
+export const lateStartOf = (
+  startAt: Date | null | undefined,
+  event: { eventAtUtc: Date; manual: boolean } | null | undefined,
+  later: readonly LaterStart[],
+  unionId: number,
+  clock: Clock,
+  copy: Dictionary,
+) =>
+  lateStartLine(
+    [
+      { n: 1, at: startAt },
+      ...later.filter((s) => s.unionId === unionId).map((s) => ({ n: s.window, at: s.at })),
+    ],
+    event,
+    clock,
+    copy,
+  );
+
+/** A Kills by time range from a Start read after its window began (issue 1123): its note, from that Start's
+ * latest tracker time (the alliance's, or the server's latest); none for a range from a sample. */
+export async function lateStartNotes(
+  eventId: number,
+  from: RangeRead,
+  clock: Clock,
+  copy: Dictionary,
+): Promise<{ text: string }[]> {
+  if (from.kind !== "before") return [];
+  const event = (await sharedEvents()).find((e) => e.id === eventId);
+  const text = lateStartLine([{ n: from.window, at: from.tracker?.[1] }], event, clock, copy);
+  return text ? [{ text }] : [];
+}
 
 /** The KvK's part for one alliance; null when there is none to show (an unknown gain for another reason). */
 export function kvkPart(

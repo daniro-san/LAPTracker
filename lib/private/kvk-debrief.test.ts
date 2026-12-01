@@ -44,6 +44,9 @@ const MEMBERS = {
   ],
 };
 const CFG = { ...TEST_ENV, SERVER_TZ: "UTC" };
+/** The card in English or French, on the server's clock. */
+const cardOf = (d: Parameters<typeof debriefCard>[0], language: "en" | "fr" = "en") =>
+  debriefCard(d, { t: WORKSPACE_DICTIONARIES[language], language }, CFG.SERVER_TZ);
 const nameOf = (uid: number) => (uid > 6 ? `Theirs ${uid}` : `Invented ${uid}`);
 
 describe("kvkDebriefView", () => {
@@ -208,7 +211,7 @@ describe("kvkDebriefView", () => {
   it("never names a member who gained no kills, on the page's data or on the card", async () => {
     const d = await shown();
     expect(d?.thanks.map((p) => p.name)).not.toContain("Invented 2");
-    const card = debriefCard(d, { t: WORKSPACE_DICTIONARIES.en, language: "en" });
+    const card = cardOf(d);
     expect(JSON.stringify(card)).not.toContain("Invented 2");
     expect(card.sections[0]?.rows).toEqual([
       { label: "Invented 1", value: "+30" },
@@ -221,7 +224,7 @@ describe("kvkDebriefView", () => {
     { timeout: 40_000 },
     async () => {
       const d = await shown();
-      const card = debriefCard(d, { t: WORKSPACE_DICTIONARIES.fr, language: "fr" });
+      const card = cardOf(d, "fr");
       expect(findBlockedKeys(card)).toEqual([]);
       const text = JSON.stringify(card);
       // Places (101, 140, 300) and the roll call's names stay off the card; its counts are there.
@@ -263,19 +266,16 @@ describe("kvkDebriefView", () => {
     ]);
     expect(findBlockedKeys(d)).toEqual([]);
     expect(JSON.stringify(d)).not.toMatch(/\b(?:523|477|777|333)\b/);
-    const card = JSON.stringify(debriefCard(d, { t: WORKSPACE_DICTIONARIES.en, language: "en" }));
+    const card = JSON.stringify(cardOf(d));
     expect(card).not.toMatch(/mud|Not seen|stood/i);
   });
 
   it("draws a thanked member whose name the fonts cannot draw as their uid", async () => {
     const d = await shown();
-    const card = debriefCard(
-      {
-        ...d,
-        thanks: [{ uid: 42, name: "龍の会 🔥", gain: 5, switched: false, might: null, mud: null }],
-      },
-      { t: WORKSPACE_DICTIONARIES.en, language: "en" },
-    );
+    const card = cardOf({
+      ...d,
+      thanks: [{ uid: 42, name: "龍の会 🔥", gain: 5, switched: false, might: null, mud: null }],
+    });
     expect(card.sections[0]?.rows).toEqual([{ label: "#42", value: "+5" }]);
   });
 
@@ -317,7 +317,7 @@ describe("kvkDebriefView", () => {
       us: { kills: 50, might: -100, members: 1 },
       them: { kills: 20, might: -200, members: 1 },
     });
-    const card = debriefCard(d, { t: WORKSPACE_DICTIONARIES.en, language: "en" });
+    const card = cardOf(d);
     expect(card.sections[3]).toEqual({
       head: "Opponent",
       lines: ["Raid opponent RIV (S328), Start to End of the raid:"],
@@ -414,7 +414,7 @@ describe("kvkDebriefView", () => {
     if (!d) throw new Error("no debrief");
     expect(d).toMatchObject({ thanks: [], counted: null, gainers: null, gained: null, top: null });
     expect(d.last[0]?.kills).toBeNull();
-    const card = debriefCard(d, { t: WORKSPACE_DICTIONARIES.en, language: "en" });
+    const card = cardOf(d);
     expect(card.sections[0]?.lines[0]).toBe("No kills gained are known for this KvK.");
   });
 

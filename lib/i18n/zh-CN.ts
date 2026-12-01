@@ -528,6 +528,8 @@ export const zhCN = {
     kvkNoReading: "{time}（KvK 开始时）没有读取：只有合计",
     lateStart:
       "活动于 {start} 开始；其开始数据取自 {time}，晚了 {minutes} 分钟。在那之前的 Kills 不计入。",
+    lateStartWindow:
+      "时段 {n} 于 {start} 开始；其开始数据取自 {time}，晚了 {minutes} 分钟。在那之前的 Kills 不计入。",
   },
   weekKills: {
     title: "本周 Kills 从何而来",

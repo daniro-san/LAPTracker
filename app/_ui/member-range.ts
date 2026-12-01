@@ -15,6 +15,7 @@ import {
 
 import { loadSoFar } from "./event-page";
 import type { Clock } from "./format";
+import { lateStartNotes } from "./kills-context";
 import { choiceOf, kvkOf, missingNotes } from "./kills-range-choice";
 import { rangeHref, windowsNote, type Search } from "./KillsByTime";
 import { MEMBERS_ID } from "./member-views";
@@ -82,7 +83,11 @@ export async function memberRange(
     choice.notes = data.gains ? windowsNote(range.from, copy) : [{ text: copy.killsRange.gap }];
     return { choice, action, isDefault, data: null };
   }
-  choice.notes = [...notInNote(progress, range, clock, copy), ...windowsNote(range.from, copy)];
+  choice.notes = [
+    ...(await lateStartNotes(eventId, range.from, clock, copy)),
+    ...notInNote(progress, range, clock, copy),
+    ...windowsNote(range.from, copy),
+  ];
   return { choice, action, isDefault, data: rangeData(data, range.from, copy) };
 }
 

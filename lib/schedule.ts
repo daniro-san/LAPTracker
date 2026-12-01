@@ -109,10 +109,11 @@ const isoDate = (day: Day) =>
 // env's weekly event (KvK), week 4 runs Origin of the Curse. Earlier weeks keep the env event: their rows exist.
 const CYCLE_START = Date.UTC(2026, 10, 14);
 const CYCLE_WEEKS = 4;
-// Origin of the Curse, server time: game windows 00:10–00:40 and 12:30–13:00, read 00:00–00:45 and 12:15–13:15.
+// Origin of the Curse, server time: game windows 00:10–00:40 and 12:30–13:00 (`fights`: when each window's
+// fight begins; window 1's is the event's own time), read 00:00–00:45 and 12:15–13:15.
 const ORIGIN_OF_CHAOS = {
   name: "Origin of the Curse",
-  eventAt: "00:10",
+  fights: ["00:10", "12:30"],
   windows: [
     ["00:00", "00:45"],
     ["12:15", "13:15"],
@@ -131,11 +132,31 @@ function originOfChaosOn(day: Day, cfg: ScheduleConfig): ScheduledEvent {
   const [first, last] = ORIGIN_OF_CHAOS.windows;
   return {
     name: `${ORIGIN_OF_CHAOS.name} ${isoDate(day)}`,
-    eventAtUtc: at(ORIGIN_OF_CHAOS.eventAt),
+    eventAtUtc: at(ORIGIN_OF_CHAOS.fights[0]),
     beforeAt: at(first[0]),
     afterAt: at(last[1]),
     windows,
   };
+}
+
+/**
+ * When window `n` of the event whose own time is `eventAt` began its fight (issue 1123): window 1, `eventAt`
+ * itself; a later window, from the schedule, only when `eventAt` is the time the schedule gives an Origin of the
+ * Curse on that day. Null otherwise (a one-window event, or a time the schedule does not give): never a guess.
+ */
+export function windowFightAt(
+  eventAt: Date,
+  n: number,
+  cfg: Pick<ScheduleConfig, "SERVER_TZ">,
+): Date | null {
+  if (n === 1) return eventAt;
+  const day = wallClock(eventAt, cfg.SERVER_TZ);
+  if (!isOriginOfChaosWeek(day)) return null;
+  const [own, ...later] = ORIGIN_OF_CHAOS.fights.map((hhmm) =>
+    zonedToUtc(day, hhmm, cfg.SERVER_TZ),
+  );
+  if (own?.getTime() !== eventAt.getTime()) return null;
+  return later[n - 2] ?? null;
 }
 
 function eventOn(day: Day, cfg: ScheduleConfig): ScheduledEvent {

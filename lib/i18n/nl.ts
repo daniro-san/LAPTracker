@@ -572,6 +572,8 @@ export const nl = {
     kvkNoReading: "Geen meting om {time}, toen de KvK begon: alleen het totaal",
     lateStart:
       "Het event begon om {start}; de Begin-gegevens komen van {time}, {minutes} min later. Kills van voor die tijd tellen niet mee.",
+    lateStartWindow:
+      "Venster {n} begon om {start}; de Begin-gegevens ervan komen van {time}, {minutes} min later. Kills van voor die tijd tellen niet mee.",
   },
   weekKills: {
     title: "Waar de kills van de week vandaan kwamen",

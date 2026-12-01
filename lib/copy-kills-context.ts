@@ -14,4 +14,7 @@ export const killsContextCopy = {
    * the whole minutes between them. Kills in that gap are in the Start, so no figure counts them. */
   lateStart:
     "The event began at {start}; its Start data is from {time}, {minutes} min later. Kills from before then are not counted.",
+  /** The same for a later window's Start (issue 1123): {n} the window, {start} when its fight began. */
+  lateStartWindow:
+    "Window {n} began at {start}; its Start data is from {time}, {minutes} min later. Kills from before then are not counted.",
 };
