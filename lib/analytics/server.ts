@@ -1,6 +1,6 @@
 // Events the server sends to PostHog (D115): server errors, Groq calls as `$ai_generation` metadata, Discord
-// command counts, the desk's writes (`ws_action`), the sign-in's start and failures (issue 781), and an
-// alliance link's page opened (issue 1064). A closed list, each with properties that are codes,
+// command counts, the desk's writes (`ws_action`), the sign-in's start and failures (issue 781), an invite's
+// sign-in failures, and an alliance link's page opened (issue 1064). A closed list, each with properties that are codes,
 // enums or numbers: no name, no text, no roster field, no member value, no secret. The one text is
 // `$exception`'s message and frames, which pass redact(), redactPrivate and scrubMessage first. Production with
 // POSTHOG_KEY only, as D77; anywhere else nothing is sent. Events have the fixed distinct id
@@ -176,6 +176,16 @@ export const SIGN_IN_FAILURES = [
 ] as const;
 export type SignInFailure = (typeof SIGN_IN_FAILURES)[number];
 
+/** Why an invite's Discord sign-in came back without signing in (issue 1063): the step, or the state's fault. */
+export const INVITE_FAILURES = [
+  "discord_token",
+  "discord_user",
+  "discord_guilds",
+  "bad_state",
+  "expired",
+] as const;
+export type InviteFailure = (typeof INVITE_FAILURES)[number];
+
 /**
  * Which alliance an event came from (issue 452): the workspace's slug and its alliance's public tag (null
  * when the caller has no label for it, D133). Neither is personal data. No PostHog groups (a paid add-on).
@@ -230,6 +240,11 @@ export interface ServerEvents {
   ws_sign_in_started: { via: SignInVia; silent: boolean };
   /** A sign-in that came back without a session (issue 781): a reason code only, never who. */
   ws_sign_in_failed: { via: SignInVia; reason: SignInFailure };
+  /**
+   * An invite's Discord sign-in that came back without signing in: why, and for a Discord step its HTTP
+   * status (0: no answer; 200: an answer of the wrong shape). Never a token, code, server or account.
+   */
+  ws_invite_failed: { reason: InviteFailure; status?: number };
   /** A desk write that went through (lib/private/desk-action.ts): which feature, which action. */
   ws_action: { feature: DeskFeature; action: DeskAction } & Partial<DeskPlace> & {
       post?: DeskPost;
@@ -313,6 +328,10 @@ function ownProperties(e: ServerEvent): Wire {
       return { ...base, via: e.properties.via, silent: e.properties.silent };
     case "ws_sign_in_failed":
       return { ...base, via: e.properties.via, reason: e.properties.reason };
+    case "ws_invite_failed": {
+      const { reason, status } = e.properties;
+      return { ...base, reason, ...(status !== undefined && { status }) };
+    }
     case "alliance_link_opened":
       return { ...base, area: "workspace" };
     case "ws_action":

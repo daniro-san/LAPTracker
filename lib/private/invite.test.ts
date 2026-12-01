@@ -376,3 +376,52 @@ describe("making the workspace from an invite (D130): the transaction's own guar
     expect(await db.select().from(workspaceUsers)).toEqual([]);
   });
 });
+
+describe("a Discord step that fails at the invite's sign-in (issue 1063)", () => {
+  it("sends her back to start again, and logs and counts the step and its status only", async () => {
+    const inApp = await openedInvite(db);
+    const start = await startInviteSignIn(db, deps(), inApp.jar, ORIGIN);
+    const sent: string[] = [];
+    const refusing: typeof fetch = async (input, init) => {
+      if (String(input).endsWith("/oauth2/token")) {
+        return Response.json({ error: "invalid_grant" }, { status: 400 });
+      }
+      sent.push(String(init?.body));
+      return new Response(null, { status: 200 });
+    };
+    const analytics = {
+      ...env,
+      VERCEL_ENV: "production",
+      POSTHOG_KEY: "phc_test",
+      VERCEL_REGION: "sin1",
+    };
+    const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
+    const step = await finishInviteSignIn(
+      db,
+      { ...deps(), env: analytics, fetch: refusing },
+      {
+        query: new URLSearchParams({ code: "code-test", state: stateOf(start) }),
+        jar: inApp.jar,
+        ip: "203.0.113.7",
+        origin: ORIGIN,
+      },
+    );
+    expect(step).toMatchObject({ kind: "redirect", location: "/w/invite?e=discord" });
+    const lines = info.mock.calls.map(([line]) => JSON.parse(String(line)) as unknown);
+    expect(lines).toContainEqual({
+      code: "w.invite.discord",
+      invite: expect.any(Number),
+      step: "token",
+      status: 400,
+      region: "sin1",
+    });
+    await vi.waitFor(() => expect(sent).toHaveLength(1));
+    const { batch } = JSON.parse(sent[0] ?? "{}") as {
+      batch: { event: string; properties: object }[];
+    };
+    expect(batch.map((e) => e.event)).toEqual(["ws_invite_failed"]);
+    expect(batch[0]?.properties).toMatchObject({ reason: "discord_token", status: 400 });
+    expect(sent[0]).not.toMatch(/code-test|vellamo|700000000000000/);
+    info.mockRestore();
+  });
+});

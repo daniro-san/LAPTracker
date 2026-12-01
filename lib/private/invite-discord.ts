@@ -7,6 +7,7 @@ import { z } from "zod";
 import type { Env } from "../env";
 import type { InviteGuild } from "../schema-invites";
 import { BOT_PERMISSIONS } from "./discord-setup";
+import { privateLog } from "./log";
 
 /** D101's bot permissions plus Manage Roles (268435456): only the "create the roles" link asks for it. */
 export const ROLES_PERMISSIONS = String(BigInt(BOT_PERMISSIONS) | (1n << 28n));
@@ -25,11 +26,20 @@ const guildSchema = z.object({
   permissions: z.string().regex(/^\d+$/).optional(),
 });
 
-/** The servers of `/users/@me/guilds` the account owns or may manage, by name. */
+/**
+ * The servers of `/users/@me/guilds` the account owns or may manage, by name; null when the answer is not a
+ * list. Each entry is read on its own: one Discord shapes oddly is skipped and counted, never fails the list.
+ */
 export function manageable(body: unknown): InviteGuild[] | null {
-  const parsed = z.array(guildSchema).safeParse(body);
-  if (!parsed.success) return null;
-  return parsed.data
+  if (!Array.isArray(body)) return null;
+  const guilds = body.flatMap((entry) => {
+    const parsed = guildSchema.safeParse(entry);
+    return parsed.success ? [parsed.data] : [];
+  });
+  if (guilds.length < body.length) {
+    privateLog("w.invite.guilds_skipped", { skipped: body.length - guilds.length });
+  }
+  return guilds
     .filter((g) => {
       const bits = BigInt(g.permissions ?? "0");
       return g.owner === true || (bits & (ADMINISTRATOR | MANAGE_GUILD)) !== 0n;

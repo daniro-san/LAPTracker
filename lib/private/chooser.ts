@@ -15,7 +15,15 @@ import {
   type SessionTier,
   type WorkspaceRow,
 } from "../repo/workspaces";
-import { authorizeUrl, discordConfig, exchangeCode, memberIn, SCOPES, userSchema } from "./discord";
+import {
+  authorizeUrl,
+  discordConfig,
+  DiscordFailure,
+  exchangeCode,
+  memberIn,
+  SCOPES,
+  userSchema,
+} from "./discord";
 import { allianceOf } from "./invite";
 import { privateLog } from "./log";
 import {
@@ -117,7 +125,7 @@ async function readAccount(
   redirectUri: string,
 ): Promise<(Account & { servers: string[] }) | null> {
   const get = await exchangeCode(doFetch, config, code, redirectUri);
-  if (!get) return null;
+  if (get instanceof DiscordFailure) return null;
   const user = userSchema.safeParse(await get("/users/@me"));
   const guilds = guildsSchema.safeParse(await get("/users/@me/guilds"));
   if (!user.success || !guilds.success) return null;

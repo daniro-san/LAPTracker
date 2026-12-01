@@ -9,6 +9,8 @@
 // in there.
 import { randomBytes } from "node:crypto";
 
+import { analyticsKey } from "../analytics/events";
+import { captureServer, sendLater, type InviteFailure } from "../analytics/server";
 import { secretEquals } from "../auth";
 import type { Db } from "../db";
 import {
@@ -19,7 +21,15 @@ import {
   takeSignInState,
   type InviteRow,
 } from "../repo/alliance-invites";
-import { authorizeUrl, discordConfig, exchangeCode, userSchema } from "./discord";
+import {
+  authorizeUrl,
+  discordConfig,
+  DiscordFailure,
+  exchangeCode,
+  misshapen,
+  userSchema,
+  type DiscordStep,
+} from "./discord";
 import {
   CLAIM_COOKIE,
   closedWhy,
@@ -30,7 +40,7 @@ import {
   type CookieJar,
 } from "./invite";
 import { manageable } from "./invite-discord";
-import { privateLog } from "./log";
+import { logCode, privateLog } from "./log";
 import { cookieAttributes } from "./session";
 import {
   badState,
@@ -96,7 +106,18 @@ async function stateInvite(db: Db, given: string | null, now: Date): Promise<Inv
   return (await takeSignInState(db, row.id, hash, now)) ? row : null;
 }
 
-/** The account and the servers it may pick, read once with its token; null when Discord did not answer. */
+/** The step that failed and its HTTP status (0: no answer; 200: an answer of the wrong shape). */
+type Failed = { failed: DiscordFailure };
+
+/** The failure itself when Discord answered with one, else a 2xx answer of the wrong shape. */
+const failedAt = (step: DiscordStep, body: unknown): Failed => ({
+  failed: body instanceof DiscordFailure ? body : misshapen(step),
+});
+
+/**
+ * The account and the servers it may pick, read once with its token; else the step that failed. The user
+ * and server reads are retried once after a 429 or a 5xx (lib/private/discord.ts); the code exchange never.
+ */
 async function readAccount(
   doFetch: typeof fetch,
   config: NonNullable<ReturnType<typeof discordConfig>>,
@@ -104,11 +125,53 @@ async function readAccount(
   redirectUri: string,
 ) {
   const get = await exchangeCode(doFetch, config, code, redirectUri);
-  if (!get) return null;
-  const user = userSchema.safeParse(await get("/users/@me"));
-  if (!user.success) return null;
-  const guilds = manageable(await get("/users/@me/guilds"));
-  return guilds ? { ...user.data, guilds } : null;
+  if (get instanceof DiscordFailure) return { failed: get };
+  const me = await get("/users/@me");
+  const user = userSchema.safeParse(me);
+  if (!user.success) return failedAt("user", me);
+  const list = await get("/users/@me/guilds");
+  const guilds = manageable(list);
+  return guilds ? { ...user.data, guilds } : failedAt("guilds", list);
+}
+
+const REASON: Record<DiscordStep, InviteFailure> = {
+  token: "discord_token",
+  user: "discord_user",
+  guilds: "discord_guilds",
+  member: "discord_user",
+};
+
+/** `ws_invite_failed` after the response (issue 1063): the reason, and a Discord step's status only. */
+function countFailure(deps: SignInDeps, reason: InviteFailure, status?: number): void {
+  if (!analyticsKey(deps.env)) return;
+  const properties = { reason, ...(status !== undefined && { status }) };
+  sendLater(() => captureServer(deps.env, deps.fetch, [{ event: "ws_invite_failed", properties }]));
+}
+
+/** A state that names no invite's current sign-in: counted as D73's bad state, and in analytics. */
+function refusedState(db: Db, deps: SignInDeps, ip: string): Promise<Step> {
+  countFailure(deps, "bad_state");
+  return badState(db, ip, deps.now);
+}
+
+/** A used, cancelled or expired invite goes back to its page; an expired one is counted in analytics. */
+function closedStep(row: InviteRow, deps: SignInDeps): Step | null {
+  const closed = closedWhy(row, deps.now);
+  if (closed === "expired") countFailure(deps, "expired");
+  return closed ? go(PAGE) : null;
+}
+
+/** A Discord step failed: the code is spent either way, so the page asks for a fresh sign-in. */
+function discordFailedFor(row: InviteRow, deps: SignInDeps, failed: DiscordFailure): Step {
+  const { step, status } = failed;
+  privateLog("w.invite.discord", {
+    invite: row.id,
+    step: logCode(step),
+    status,
+    region: logCode(deps.env.VERCEL_REGION ?? "none"),
+  });
+  countFailure(deps, REASON[step], status);
+  return go(`${PAGE}?e=discord`);
 }
 
 /**
@@ -124,17 +187,15 @@ export async function finishInviteSignIn(
   const limited = await overLimit(db, input.ip, deps.now);
   if (limited) return limited;
   const row = await stateInvite(db, input.query.get("state"), deps.now);
-  if (!row) return badState(db, input.ip, deps.now);
+  if (!row) return refusedState(db, deps, input.ip);
   const config = discordConfig(deps.env);
   if (!config) return go(`${PAGE}?e=not_configured`);
-  if (closedWhy(row, deps.now)) return go(PAGE);
+  const closed = closedStep(row, deps);
+  if (closed) return closed;
   const code = input.query.get("code");
   if (input.query.has("error") || !code) return go(`${PAGE}?e=denied`);
   const account = await readAccount(deps.fetch, config, code, `${input.origin}${CALLBACK_PATH}`);
-  if (!account) {
-    privateLog("w.invite.discord", { invite: row.id });
-    return go(`${PAGE}?e=discord`);
-  }
+  if ("failed" in account) return discordFailedFor(row, deps, account.failed);
   const { guilds } = account;
   const claim = randomBytes(32).toString("base64url");
   const who = { discordId: account.id, name: account.name, claimHash: sha256(claim), guilds };
