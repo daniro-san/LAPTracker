@@ -150,6 +150,7 @@ Words already used in `lib/i18n/ja.ts`. Reuse them so the pages stay consistent;
 | So far / latest reading   | ここまで / 最新の読み取り | `ledger.soFar*`, `killsRange.ahead`, `members.joinedSoFar`, `members.leftSoFar`, `members.latestUnknown` — an event with no End yet; its figures read to the latest reading            |
 | Fighting in the mud       | Fighting in the mud       | `kvkMud.title` — the players' own game term, kept in English in every language; `kvkMud.lead`, `kvkMud.row*` use "in the mud" as is                                                    |
 | Changed alliance          | 同盟移動                  | `ledger.killsSwitched` — a mark after a member's name in a Kills list when they moved to another alliance between the two readings; 移動 as in `flow.title`                            |
+| Reset night               | リセットの夜              | `weekKills.reset`, `weekKills.resetSpan` — the part from Friday's daily read to the KvK's Start; 週のその他 is `weekKills.rest`, the rest of the week                                  |
 | Tracker data              | 追跡データ                | `killsRange.trackerSpan` — the time span our readings cover; 追跡中 as in `alliances.*`                                                                                                |
 
 - Might, Kills, Members and Level: the word in "Game terms (from the game)" below, also inside labels (`± Might`); English where that section has none. Never coin one (D52).

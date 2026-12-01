@@ -345,6 +345,7 @@ Words already used in `lib/i18n/nl.ts`. Reuse them so the pages stay consistent;
 | fight reading                         | strijdmetingen                              | `kvkMud.lead`, `kvkMud.row`, `kvkMud.rowUnknown` — a KvK reading with at least one member in the mud; "in the mud" stays English  |
 | changed alliance                      | alliantie gewisseld                         | `ledger.killsSwitched` — a mark after a member's name in a Kills list when the two readings list them in different alliances      |
 | places (a ranked list's positions)    | Plaatsen                                    | `ledger.killsBothLists` — the positions in a Kills list; not the same as Rang                                                     |
+| Reset night                           | Resetnacht                                  | `weekKills.reset` — the stretch from Friday's daily read to the KvK's Start                                                       |
 
 - Might, Kills, Members and Level: the word in "Game terms (from the game)" below, also inside labels (`± Might`); English where that section has none. Never coin one (D52).
 - Counts read `Label: {n}` so no plural forms are needed.

@@ -114,6 +114,8 @@ None sourced yet: Might, Kills, Members and Level stay English.
 | Pre-KvK (from Start)        | Pré-KvK (depuis le Début) | `killsRange.preKvk` — the quick range from Start to End, the leaders' fights before the KvK opens included; KvK stays English                                                 |
 | latest reading (no End yet) | dernier relevé            | `members.joinedSoFar`, `members.leftSoFar`, `ledger.soFar*` — the newest read of an event still running, standing in for the End; `Relevé inconnu` is `members.latestUnknown` |
 | usable reading              | relevé utilisable         | `ledger.coverage`, `ledger.coverageUnknown` — a reading an alliance's ranking can use; `Aucun relevé utilisable` lists the alliances without one                              |
+| Reset night                 | Nuit reset                | `weekKills.reset`, `weekKills.resetSpan` — the night between the Friday daily update and the KvK's Start; `reset` stays as the game's word, two words for a label             |
+| After KvK                   | Après KvK                 | `weekKills.after`, `weekKills.afterSpan` — the part from the KvK's End to Saturday's daily update; KvK stays English                                                          |
 
 ## Desk words
 
@@ -132,3 +134,5 @@ The Officers' Desk and the members' board (`lib/private/dictionary*.ts`, the tra
 | Trail                    | Trajet                       | `insights.now.trail.*`, `insights.now.timeline.head`, `insights.now.legend.trail` — one member's last known places over a span of days, oldest first; not a route |
 | other alliances’ centres | centres des autres alliances | `mapPlan.others*`, `mapPlan.png.others` — the centre of another alliance's last known places, shown as context on the plan; never blocks a spot                   |
 | Last known place         | dernier lieu connu           | `insights.now.*`, `insights.map.*` — the newest place the tracker returned; never "position en direct" or "lieu actuel" for it                                    |
+| Kills gained             | Kills gagnés                 | `recruit.recent.*` — the Kills a player's readings show as gained between Start and End; a figure only, never a judgement                                         |
+| Seen (in a reading)      | vu                           | `recruit.recent.*` — listed in a reading of an event; never "actif" or "inactif"                                                                                  |

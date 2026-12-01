@@ -310,6 +310,13 @@ Level stays English: the game writes a level as `Lv.` before the number (`성당
 | Pre-KvK (from Start) | KvK 전 (시작부터) | `killsRange.preKvk` — the whole event from Start to End, the leaders' fights before the KvK opens included   |
 | Tracker data         | 추적 데이터       | `killsRange.trackerSpan` — the data times of a range's readings, shown in place of when a run read them      |
 
+## KvK week kills (#919)
+
+| English      | ko          | Key and use                                                               |
+| ------------ | ----------- | ------------------------------------------------------------------------- |
+| Reset night  | 리셋 밤     | `weekKills.reset` — the night from Friday's daily read to the KvK's Start |
+| Rest of week | 주의 나머지 | `weekKills.rest` — the part from last Saturday's daily read to Friday's   |
+
 ## Event with no End (#931)
 
 | English        | ko          | Key and use                                                                                                    |

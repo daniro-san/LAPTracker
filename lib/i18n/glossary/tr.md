@@ -315,6 +315,7 @@ Words already used in `lib/i18n/tr.ts`. Reuse them so the pages stay consistent;
 | changed alliance (a member between two readings)         | ittifak değiştirdi              | `ledger.killsSwitched` — the mark after a member's name in a Kills list when the two readings list them in different alliances           |
 | in the mud                                               | in the mud (kept English)       | `kvkMud.*` — the place near the castle or a turret; part of the game's term Fighting in the mud, never translated                        |
 | fighting outside (a member off the mud who gained Kills) | dışarıda savaşan                | `kvkMud.lead`, `kvkMud.row`, `kvkMud.rowUnknown` — a member outside the mud who gained Kills by the next reading                         |
+| Reset night                                              | Sıfırlama gecesi                | `weekKills.reset`, `weekKills.resetSpan` — the Friday daily read to the KvK's Start, when the server resets                              |
 | fight readings                                           | savaş okumaları                 | `kvkMud.row`, `kvkMud.lead` — readings with at least one member in the mud                                                               |
 | tracker data (times the tracker stored for readings)     | Takip verisi                    | `killsRange.trackerSpan` — the earliest and latest tracker times of the readings under a range                                           |
 

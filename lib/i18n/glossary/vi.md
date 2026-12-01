@@ -57,6 +57,7 @@ Words already used in `lib/i18n/vi.ts`. Reuse them so the pages stay consistent;
 | fight reading             | lần đọc giao tranh              | `kvkMud.lead`, `kvkMud.row` — a KvK reading with at least one member in the mud                                                                                                    |
 | fighting outside          | đánh ngoài                      | `kvkMud.lead`, `kvkMud.row` — a member outside the castle or turret area whose kills rose by the next reading                                                                      |
 | so far / latest reading   | đến nay / lần đọc mới nhất      | `ledger.soFar*`, `killsRange.ahead`, `members.joinedSoFar`, `members.leftSoFar`, `members.latestUnknown` — a running event, before its End; its figures read to the latest reading |
+| Reset night               | Đêm reset                       | `weekKills.reset`, `weekKills.resetSpan` — the night between the Friday daily read and the KvK's Start; `reset` stays as the game's word                                           |
 
 - Might, Kills, Members and Level: the word in "Game terms (from the game)" below, also inside labels (`± Might`); English where that section has none. Never coin one (D52).
 - Counts read `Label: {n}` so no plural forms are needed.

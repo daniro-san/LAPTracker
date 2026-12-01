@@ -197,3 +197,4 @@ None sourced yet: Might, Kills, Members and Level stay English.
 | so far / latest reading | hasta ahora / última lectura | `ledger.soFar*`, `killsRange.ahead`, `members.joinedSoFar`, `leftSoFar`, `latestUnknown` — a running event, before its End |
 | usable reading          | lectura utilizable           | `ledger.coverage` — a reading the ranking can count; "Sin lectura utilizable: {list}" lists the alliances without one      |
 | Tracker data            | datos del tracker            | `killsRange.trackerSpan` — the times of an alliance's readings under a chosen range; "Datos del tracker: {from} a {to}"    |
+| Reset night             | Noche de reinicio            | `weekKills.reset` — the KvK week's part from Friday's daily read to the KvK's Start                                        |
