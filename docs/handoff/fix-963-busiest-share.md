@@ -23,7 +23,7 @@ Issue #963: in a one-window event, the busiest time's share of kills could be fa
 
 - The new tests pass on dev (6 of 6 in the file).
 - Deliberate break: `progressWithGains` given `result?.server.gain` as the share's total, and `onGains` given `shares: true`. The new live/final test failed with `"share": 1` (the issue's 100%), and the existing pulse test failed with slot shares 0.55 and 0.48. I restored both files with `git checkout` and checked their hashes match the originals.
-- `pnpm vitest related --run app/_ui/event-gains-pulse.test.ts`: exit 0. `pnpm check`: see the report. e2e was not run because no page changed.
+- `pnpm vitest related --run app/_ui/event-gains-pulse.test.ts`: exit 0. `pnpm check`: exit 1. Prettier, ESLint and tsc passed. In vitest, 22 tests in 18 files failed, none of them in files this PR touches; 21 of the 22 were timeouts (10 s or 60 s) on the shared machine. Rerun alone, those files passed: 21 files, 180 tests, exit 0. Then `scripts/check-drift.ts` (exit 0) and `scripts/i18n-check.ts` (exit 0) were run on their own, because `pnpm check` stops before them. e2e was not run because no page changed.
 
 ## Open issues
 
