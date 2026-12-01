@@ -8,9 +8,15 @@
 import { useRouter } from "next/navigation";
 import { useMemo, useReducer, useState, type Dispatch } from "react";
 
+import { MUD } from "@/config/kvk-map";
 import { buttonClass } from "@/lib/brand/components/Button";
-import { PLAN_NAME_MAX, PLAN_SPOTS_MAX } from "@/lib/private/map-plan-rules";
-import { fill } from "@/lib/words";
+import {
+  blockedSpots,
+  PLAN_NAME_MAX,
+  PLAN_SPOTS_MAX,
+  type Blocked,
+} from "@/lib/private/map-plan-rules";
+import { fill, plural } from "@/lib/words";
 
 import { Labeled, TextInput } from "./CalendarFields";
 import { DeleteButton } from "./DeleteRecord";
@@ -63,8 +69,27 @@ function useSave(slug: string, plan: Plan) {
   return { saved, saving, save };
 }
 
-function SaveRow(props: { state: PlanState; words: PlanWords; save: ReturnType<typeof useSave> }) {
-  const { state, words: w } = props;
+/** "N spots break the game's placement rules": why Save and Export are off while a spot is blocked. */
+function RefusedLine(props: { refused: number; words: PlanWords; locale: string }) {
+  const { refused, words: w } = props;
+  if (refused === 0) return null;
+  const forms = { one: w["mapPlan.fix.one"], other: w["mapPlan.fix.other"] };
+  return (
+    <p data-plan-refused="" className="mt-2 border-l-4 border-seal pl-3 text-body-sm font-semibold">
+      {fill(plural(refused, forms, props.locale), { n: refused })}
+    </p>
+  );
+}
+
+function SaveRow(props: {
+  state: PlanState;
+  /** Spots the game would refuse: none can be saved until they are moved. */
+  refused: number;
+  words: PlanWords;
+  locale: string;
+  save: ReturnType<typeof useSave>;
+}) {
+  const { state, refused, words: w } = props;
   const { saved, saving, save } = props.save;
   const name = state.name.trim();
   const dirty = name !== saved.name || JSON.stringify(state.spots) !== JSON.stringify(saved.spots);
@@ -80,7 +105,7 @@ function SaveRow(props: { state: PlanState; words: PlanWords; save: ReturnType<t
         <button
           type="button"
           className={buttonClass()}
-          disabled={saving === "saving" || name === "" || !dirty}
+          disabled={saving === "saving" || name === "" || !dirty || refused > 0}
           onClick={() => void save(name, state.spots)}
         >
           {saving === "saving" ? w["mapPlan.saving"] : w["mapPlan.save"]}
@@ -89,6 +114,7 @@ function SaveRow(props: { state: PlanState; words: PlanWords; save: ReturnType<t
           {dirty ? w["mapPlan.unsaved"] : saving === "saved" ? w["mapPlan.saved"] : ""}
         </p>
       </div>
+      <RefusedLine refused={refused} words={w} locale={props.locale} />
       {refusal && (
         <RefusalLine
           text={refusal}
@@ -134,16 +160,33 @@ function PlanDelete(props: { slug: string; id: number; name: string; words: Plan
 const startOf = (plan: Plan): PlanState => ({
   name: plan.name,
   spots: plan.spots,
+  keys: plan.spots.map((_, i) => i),
   selected: null,
   adding: plan.spots.length === 0,
+  ghost: null,
+  aims: 0,
   notice: null,
 });
 
-/** Why the last change was refused, in words. */
+/** Why the last change was refused, in words: the game's reason, a full plan, or no free place near. */
+const NOTICES = {
+  spot: "mapPlan.notAllowed.spot",
+  castle: "mapPlan.notAllowed.castle",
+  city: "mapPlan.notAllowed.city",
+  off: "mapPlan.notAllowed.off",
+  noRoom: "mapPlan.noRoom",
+} as const satisfies Record<Blocked | "noRoom", keyof PlanWords>;
 const noticeOf = (state: PlanState, w: PlanWords) =>
   state.notice === "full"
     ? fill(w["mapPlan.full"], { n: PLAN_SPOTS_MAX })
-    : state.notice && w["mapPlan.overlap"];
+    : state.notice && w[NOTICES[state.notice]];
+
+/** The mud's corners: Fit frames the castle's surroundings even for an empty plan, never just the castle,
+ * where no spot can go. */
+const MUD_CORNERS = [
+  { x: MUD.lo, y: MUD.lo },
+  { x: MUD.hi, y: MUD.hi },
+];
 
 /** The map, its notice and the selected spot's card: what Expand takes over the whole window (issue 1071). */
 function PlanMapArea(props: {
@@ -151,19 +194,23 @@ function PlanMapArea(props: {
   step: Dispatch<PlanAction>;
   framed: Framed;
   numbers: number[];
+  blocked: (Blocked | null)[];
   members: Member[];
   words: PlanWords;
 }) {
-  const { state, step, numbers, words: w } = props;
+  const { state, step, numbers, blocked, words: w } = props;
   const selected = state.selected === null ? undefined : state.spots[state.selected];
   return (
     <MapExpand words={w.expand}>
       <MapPlanMap
         framed={props.framed}
         numbers={numbers}
+        blocked={blocked}
         spots={state.spots}
+        keys={state.keys}
         selected={state.selected}
         adding={state.adding}
+        ghost={state.ghost}
         words={w.map}
         onAdding={(on) => step({ type: "adding", on })}
         onTap={(at, hit) => step({ type: "tap", at, hit })}
@@ -177,6 +224,8 @@ function PlanMapArea(props: {
           spot={selected}
           spots={state.spots}
           {...{ numbers, step }}
+          why={blocked[state.selected as number] ?? null}
+          refusals={state.aims}
           members={props.members}
           words={w}
         />
@@ -194,8 +243,15 @@ export function MapPlanEditor(props: {
   const { slug, plan, words: w } = props;
   const [state, step] = useReducer(planStep, plan, startOf);
   const save = useSave(slug, plan);
-  // Fit frames the plan as it opened: a spot added later never moves the map under the officer's finger.
-  const [framed] = useState(() => ({ castle: plan.castle, dots: plan.spots, clusters: [] }));
+  // Fit frames the plan as it opened, with the mud: a spot added later never moves the map under the officer's
+  // finger.
+  const [framed] = useState(() => ({
+    castle: plan.castle,
+    dots: [...plan.spots, ...MUD_CORNERS],
+    clusters: [],
+  }));
+  const blocked = useMemo(() => blockedSpots(state.spots), [state.spots]);
+  const refused = blocked.filter((b) => b !== null).length;
   const names = useMemo(() => new Map(props.members.map((m) => [m.uid, m.name])), [props.members]);
   const order = readingOrder(state.spots);
   const numbers: number[] = [];
@@ -214,21 +270,27 @@ export function MapPlanEditor(props: {
       </Labeled>
       <p className="mt-2 text-body-sm">{`${w["mapPlan.kind"]}: ${w.kind}`}</p>
       <p className="mt-3 text-body-sm">{w["mapPlan.addHint"]}</p>
-      <PlanMapArea {...{ state, step, framed, numbers }} members={props.members} words={w} />
+      <p className="mt-1 text-body-sm">{w["mapPlan.rules"]}</p>
+      <PlanMapArea
+        {...{ state, step, framed, numbers, blocked }}
+        members={props.members}
+        words={w}
+      />
       <h2 className="mt-6 font-subhead">{`${w["mapPlan.spots.head"]} (${state.spots.length})`}</h2>
       <SpotList
         {...{ order, names }}
         spots={state.spots}
+        blocked={blocked}
         selected={state.selected}
         words={w}
         onSelect={(i) => step({ type: "select", i })}
       />
-      <SaveRow state={state} words={w} save={save} />
+      <SaveRow state={state} refused={refused} words={w} locale={w.map.frame.locale} save={save} />
       <section className="mt-6">
         <button
           type="button"
           className={buttonClass("secondary")}
-          disabled={state.spots.length === 0}
+          disabled={state.spots.length === 0 || refused > 0}
           onClick={() => {
             const title = `${state.name.trim()} · ${w.kind}`;
             const png = { title, spots: state.spots, castle: plan.castle, lineOf };
@@ -237,6 +299,7 @@ export function MapPlanEditor(props: {
         >
           {w["mapPlan.export"]}
         </button>
+        <RefusedLine refused={refused} words={w} locale={w.map.frame.locale} />
         <p className="mt-1 text-body-sm">{w["mapPlan.exportHint"]}</p>
       </section>
       <PlanDelete slug={slug} id={plan.id} name={save.saved.name} words={w} />

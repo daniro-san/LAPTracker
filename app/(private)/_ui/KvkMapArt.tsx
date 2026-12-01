@@ -86,9 +86,11 @@ const cornerOf = (x: number, y: number, dx: number, dy: number) =>
   ["M", x, y + dy, "V", y, "H", x + dx].join(" ");
 
 /** The selected mark on the true-scale plot: four corners round it, square, so it never reads as a shield's
- * or a group's ring. */
-export function Chosen({ cx, cy }: Point) {
-  const [r, arm] = [SELECTED.reach - 1.2, 2.8];
+ * or a group's ring. `reach`, in the plot's units, sets them round something of another size than a mark (a
+ * planner's piece, just beyond its footprint at every zoom). */
+export function Chosen({ cx, cy, reach = SELECTED.reach - 1.2 }: Point & { reach?: number }) {
+  const r = reach;
+  const arm = Math.min(2.8, r * 0.6);
   return [
     [-1, -1],
     [1, -1],

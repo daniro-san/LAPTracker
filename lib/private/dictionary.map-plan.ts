@@ -22,8 +22,23 @@ export const mapPlanEn = {
   "mapPlan.new.failed": "Couldn’t create the plan. Try again.",
   "mapPlan.add": "Add spots",
   "mapPlan.addHint":
-    "Tap the map to place a spot. Two fingers move and zoom the map; one finger scrolls the page.",
-  "mapPlan.overlap": "A spot there would overlap another one. Zoom in, or move it with the arrows.",
+    "Tap the map to place a spot. To move one, tap it, then tap its new place: once to see it, again to move it there. Two fingers move and zoom the map; one finger scrolls the page.",
+  "mapPlan.rules":
+    "Spots follow the game’s rules: not on another spot, the castle or a city (the hatched squares), and not off the map. The mud is allowed.",
+  "mapPlan.why.spot": "On another spot",
+  "mapPlan.why.castle": "On the castle",
+  "mapPlan.why.city": "On a city",
+  "mapPlan.why.off": "Off the map",
+  "mapPlan.notAllowed.spot": "Not allowed here: on another spot.",
+  "mapPlan.notAllowed.castle": "Not allowed here: on the castle.",
+  "mapPlan.notAllowed.city": "Not allowed here: on a city.",
+  "mapPlan.notAllowed.off": "Not allowed here: off the map.",
+  "mapPlan.moveHere": "Tap again to move it here",
+  "mapPlan.noRoom": "No free place near this spot.",
+  "mapPlan.fix.one":
+    "{n} spot breaks the game’s placement rules (marked in red). Move it, then save.",
+  "mapPlan.fix.other":
+    "{n} spots break the game’s placement rules (marked in red). Move them, then save.",
   "mapPlan.full": "This plan holds the most spots it can ({n}).",
   "mapPlan.spot.head": "Spot at X {x}, Y {y}",
   "mapPlan.spot.x": "X",
@@ -87,9 +102,23 @@ export const mapPlanPt: MapPlanWords = {
   "mapPlan.new.failed": "Não foi possível criar o plano. Tente de novo.",
   "mapPlan.add": "Adicionar lugares",
   "mapPlan.addHint":
-    "Toque no mapa para colocar um lugar. Dois dedos movem e aproximam o mapa; um dedo rola a página.",
-  "mapPlan.overlap":
-    "Um lugar ali ficaria por cima de outro. Aproxime o mapa ou mova o lugar com as setas.",
+    "Toque no mapa para colocar um lugar. Para mover um, toque nele e depois no novo lugar: uma vez para ver, de novo para movê-lo ali. Dois dedos movem e aproximam o mapa; um dedo rola a página.",
+  "mapPlan.rules":
+    "Os lugares seguem as regras do jogo: não em outro lugar, no castelo ou em uma cidade (os quadrados hachurados), nem fora do mapa. O Mud é permitido.",
+  "mapPlan.why.spot": "Em outro lugar",
+  "mapPlan.why.castle": "No castelo",
+  "mapPlan.why.city": "Em uma cidade",
+  "mapPlan.why.off": "Fora do mapa",
+  "mapPlan.notAllowed.spot": "Não permitido aqui: em outro lugar.",
+  "mapPlan.notAllowed.castle": "Não permitido aqui: no castelo.",
+  "mapPlan.notAllowed.city": "Não permitido aqui: em uma cidade.",
+  "mapPlan.notAllowed.off": "Não permitido aqui: fora do mapa.",
+  "mapPlan.moveHere": "Toque de novo para mover para cá",
+  "mapPlan.noRoom": "Nenhum lugar livre perto deste lugar.",
+  "mapPlan.fix.one":
+    "{n} lugar quebra as regras de posicionamento do jogo (marcado em vermelho). Mova-o e depois salve.",
+  "mapPlan.fix.other":
+    "{n} lugares quebram as regras de posicionamento do jogo (marcados em vermelho). Mova-os e depois salve.",
   "mapPlan.full": "Este plano já tem o máximo de lugares ({n}).",
   "mapPlan.spot.head": "Lugar em X {x}, Y {y}",
   "mapPlan.spot.x": "X",
@@ -150,9 +179,23 @@ export const mapPlanFr: MapPlanWords = {
   "mapPlan.new.failed": "Impossible de créer le plan. Réessayez.",
   "mapPlan.add": "Ajouter des places",
   "mapPlan.addHint":
-    "Touchez la carte pour poser une place. Deux doigts déplacent et zooment la carte ; un doigt fait défiler la page.",
-  "mapPlan.overlap":
-    "Une place à cet endroit chevaucherait une autre. Zoomez, ou déplacez-la avec les flèches.",
+    "Touchez la carte pour poser une place. Pour en déplacer une, touchez-la, puis touchez sa nouvelle place : une fois pour la voir, une seconde fois pour l’y mettre. Deux doigts déplacent et zooment la carte ; un doigt fait défiler la page.",
+  "mapPlan.rules":
+    "Les places suivent les règles du jeu : pas sur une autre place, le château ou une ville (les cases hachurées), et pas hors de la carte. Le Mud est autorisé.",
+  "mapPlan.why.spot": "Sur une autre place",
+  "mapPlan.why.castle": "Sur le château",
+  "mapPlan.why.city": "Sur une ville",
+  "mapPlan.why.off": "Hors de la carte",
+  "mapPlan.notAllowed.spot": "Interdit ici : sur une autre place.",
+  "mapPlan.notAllowed.castle": "Interdit ici : sur le château.",
+  "mapPlan.notAllowed.city": "Interdit ici : sur une ville.",
+  "mapPlan.notAllowed.off": "Interdit ici : hors de la carte.",
+  "mapPlan.moveHere": "Touchez encore pour la déplacer ici",
+  "mapPlan.noRoom": "Aucune place libre près de cette place.",
+  "mapPlan.fix.one":
+    "{n} place ne respecte pas les règles de placement du jeu (en rouge). Déplacez-la, puis enregistrez.",
+  "mapPlan.fix.other":
+    "{n} places ne respectent pas les règles de placement du jeu (en rouge). Déplacez-les, puis enregistrez.",
   "mapPlan.full": "Ce plan contient le maximum de places ({n}).",
   "mapPlan.spot.head": "Place en X {x}, Y {y}",
   "mapPlan.spot.x": "X",
