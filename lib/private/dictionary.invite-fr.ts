@@ -12,7 +12,8 @@ export const inviteFr: typeof inviteEn = {
   "invite.e.link":
     "Ce lien ne fonctionne pas. Il est peut-être coupé, ou un lien plus récent l’a remplacé. Demandez-en un nouveau à la personne qui l’a envoyé.",
   "invite.e.denied": "Discord n’a pas confirmé la connexion. Réessayez.",
-  "invite.e.discord": "Discord n’a pas répondu. Réessayez dans une minute.",
+  "invite.e.discord":
+    "Discord n’a pas terminé la connexion. Touchez « Se connecter avec Discord » ci-dessous pour recommencer.",
   "invite.e.claimed":
     "Quelqu’un d’autre a déjà créé ce Bureau avec ce lien. Demandez-en un nouveau à la personne qui l’a envoyé.",
   "invite.e.not_configured":

@@ -116,6 +116,8 @@ export const envSchema = z.object({
   VERCEL_ENV: optional(z.string()),
   // The deployment's commit (Vercel sets it at run time; not a secret): `commit` on server errors (issue 781).
   VERCEL_GIT_COMMIT_SHA: optional(z.string().regex(/^[0-9a-f]{7,40}$/, "expected a commit SHA")),
+  // The region the function runs in (Vercel sets it at run time, e.g. iad1): the invite's Discord failure log.
+  VERCEL_REGION: optional(z.string()),
   POSTHOG_KEY: optional(z.string()),
   // Feature flags turned on without PostHog (D91): comma-separated flag keys, read only when POSTHOG_KEY is
   // not set (local `next dev`, reviews). Never set it on Vercel.
