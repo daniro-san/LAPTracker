@@ -1,7 +1,7 @@
 // GET /api/w/[slug]/insights/debrief/card — Insights → KvK → Debrief's card (issue 872): the debrief as one
 // PNG to save and post in the leaders' channel, in the officer's desk language. Officers only (a member's
 // session, another workspace's or none answers 401 signed_out); 403 turned_off with Insights off (D126); 404
-// with no debrief (none in the last 4 weeks, or an Origin of Chaos week); 429 rate_limited past 10 renders an
+// with no debrief (none in the last 4 weeks, or an Origin of the Curse week); 429 rate_limited past 10 renders an
 // hour per workspace. Never cached; 0 upstream calls. A card sent counts as `ws_action` insights / download
 // (issue 1064).
 import { flagsOf } from "@/lib/flags";

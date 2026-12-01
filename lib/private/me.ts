@@ -71,7 +71,7 @@ export async function meView(
   // INVARIANT me.left-closes: a member the newest roster does not list sees nothing more.
   if (newest && !newest.listed) return { left: true, name };
   const since = new Date(now.getTime() - PROGRESS_DAYS * DAY_MS);
-  // KvKs only: never an Origin of Chaos (#806).
+  // KvKs only: never an Origin of the Curse (#806).
   const isKvk = (at: Date) => isKvkDay(dayIn(zone, at.getTime()));
   const [starts, event, pairs, heroes, team, seats, marks] = await Promise.all([
     mightBeforeEvents(db, me.unionId, me.uid, since, now),

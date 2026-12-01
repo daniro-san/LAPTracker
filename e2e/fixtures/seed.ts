@@ -97,7 +97,7 @@ export function calendarOf(now: Date) {
 
 /**
  * Follow-up offers help after the last KvK (HEAVY_HIT, issue 585 slice 5) for the week after it: only when
- * the seed's last event is a KvK (`isKvkDay`; after an Origin of Chaos the newest KvK is the first event,
+ * the seed's last event is a KvK (`isKvkDay`; after an Origin of the Curse the newest KvK is the first event,
  * which has nobody to help, #806), and over on the next event day, a Saturday (server days), when it is 7
  * days back.
  */
@@ -201,7 +201,7 @@ function rosterRow(side: Side, day: string, list: Member[]) {
 const onRoster = (side: Side, k: number, afterLastEvent: boolean) =>
   side === "b" || (afterLastEvent ? k !== LEAVER : k !== JOINER);
 
-/** The past events that are a KvK (never an Origin of Chaos), the newest first, with their ids. */
+/** The past events that are a KvK (never an Origin of the Curse), the newest first, with their ids. */
 export const kvksOf = (now: Date) =>
   calendarOf(now)
     .events.flatMap((day, n) => (isKvkDay(day) ? [{ id: n + 1, day }] : []))

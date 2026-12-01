@@ -37,7 +37,7 @@ export const idID = {
   eventIndex: {
     lead: "Setiap event di buku, terbaru dulu.",
     kvk: "KvK",
-    originOfChaos: "Origin of Chaos",
+    originOfChaos: "Origin of the Curse",
     upcoming: "mendatang",
   },
   ledger: {

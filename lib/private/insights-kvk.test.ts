@@ -253,7 +253,7 @@ describe("KvK cost and recovery (issue 489)", () => {
     ]);
   });
 
-  it("leaves an Origin of Chaos out: the newest event shown is the KvK before it (#806)", () => {
+  it("leaves an Origin of the Curse out: the newest event shown is the KvK before it (#806)", () => {
     const kvk = event("2026-11-28", [[1, 100]], [[1, 60]]);
     const ooc = event("2026-12-05", [[1, 90]], [[1, 50]]);
     const later = [read("2026-11-29", [member(1, 70)]), read("2026-12-06", [member(1, 80)])];

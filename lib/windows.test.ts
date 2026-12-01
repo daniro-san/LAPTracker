@@ -1,4 +1,4 @@
-// Event windows (D160) through the tick on PGlite: an Origin of Chaos-shaped event on Saturday 2026-12-05,
+// Event windows (D160) through the tick on PGlite: an Origin of the Curse-shaped event on Saturday 2026-12-05,
 // window 1 00:00…00:45 and window 2 12:15…13:15 server (02:00…02:45 and 14:15…15:15 UTC), a tick every
 // 15 minutes. Kills grow inside the windows and much more between them, so the event's change (the sum of
 // its windows' changes) differs from End − Start.
@@ -106,7 +106,7 @@ describe("a two-window event through the tick (D160)", () => {
     const t = context();
     t.clock.now = utc("01:00");
     const event = await findOrCreateEvent(db, {
-      name: "Origin of Chaos 2026-12-05",
+      name: "Origin of the Curse 2026-12-05",
       eventAtUtc: utc("02:10"),
       beforeAt: W1.beforeAt,
       afterAt: W2.afterAt,
@@ -164,7 +164,7 @@ describe("a two-window event through the tick (D160)", () => {
   it("gives an alliance no turnout figure when its row between the windows is stale", async () => {
     const t = context();
     const event = await findOrCreateEvent(db, {
-      name: "Origin of Chaos 2026-12-05",
+      name: "Origin of the Curse 2026-12-05",
       eventAtUtc: utc("02:10"),
       beforeAt: W1.beforeAt,
       afterAt: W2.afterAt,
@@ -206,7 +206,7 @@ describe("a two-window event through the tick (D160)", () => {
     const t = context();
     t.ctx.v1 = fakeV1((id) => roster(id, new Date(t.clock.now.getTime() - minutes(1))), 99);
     const event = await findOrCreateEvent(db, {
-      name: "Origin of Chaos 2026-12-05",
+      name: "Origin of the Curse 2026-12-05",
       eventAtUtc: utc("02:10"),
       beforeAt: W1.beforeAt,
       afterAt: W2.afterAt,
@@ -227,7 +227,7 @@ describe("a two-window event through the tick (D160)", () => {
     const t = context();
     t.clock.now = utc("01:00");
     await findOrCreateEvent(db, {
-      name: "Origin of Chaos 2026-12-05",
+      name: "Origin of the Curse 2026-12-05",
       eventAtUtc: utc("02:10"),
       beforeAt: W1.beforeAt,
       afterAt: W2.afterAt,

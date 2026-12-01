@@ -1,7 +1,7 @@
 // The catalog's post 6, "KvK reminder" (issue 831, D159 and D161 amendments 2026-11-28), against a real
 // Postgres (PGlite): 60 and 15 minutes before the KvK in the calendar, the members' channel gets its time
 // and the plan's roles with the confirmed people by name, once per mark, only while the owner allows it and
-// the alliance has it on, and never on an Origin of Chaos day. A member who only asked is not named, and
+// the alliance has it on, and never on an Origin of the Curse day. A member who only asked is not named, and
 // the officers' note stays out. Invented names only.
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
@@ -151,7 +151,7 @@ describe("KvK reminder (D159, post 6)", () => {
     ]);
   });
 
-  it("is not due on an Origin of Chaos Saturday (#806): nothing posted and nothing settled", async () => {
+  it("is not due on an Origin of the Curse Saturday (#806): nothing posted and nothing settled", async () => {
     await turnOn();
     await kvkOn("2026-12-05");
     expect(await tickAt(at("2026-12-05", "13:00"))).toEqual([]);

@@ -36,7 +36,7 @@ export const zhCN = {
   eventIndex: {
     lead: "账本里的每场活动，最新的在前。",
     kvk: "KvK",
-    originOfChaos: "Origin of Chaos",
+    originOfChaos: "Origin of the Curse",
     upcoming: "即将开始",
   },
   ledger: {

@@ -64,20 +64,20 @@ export const foughtAdminCopy = {
   title: "Where we fought",
   help: "For each scheduled event, whether we attacked or defended (KvK only) and the server it was fought on. Blank until you set it; nothing is worked out from places or results. The officers' KvK debrief shows it.",
   event: "Event",
-  /** One option: `Sat, Nov 28 · KvK` / `Sat, Dec 5 · Origin of Chaos`. */
+  /** One option: `Sat, Nov 28 · KvK` / `Sat, Dec 5 · Origin of the Curse`. */
   option: "{day} · {kind}",
-  kinds: { kvk: "KvK", ooc: "Origin of Chaos" },
+  kinds: { kvk: "KvK", ooc: "Origin of the Curse" },
   side: "Side",
   sides: { attack: "Attack", defence: "Defence", none: "Not set" },
-  /** An Origin of Chaos has a server but no side (owner, 2026-11-30). */
-  oocNoSide: "Origin of Chaos has no side: set the server only.",
+  /** An Origin of the Curse has a server but no side (owner, 2026-11-30). */
+  oocNoSide: "Origin of the Curse has no side: set the server only.",
   server: "Fought on server (blank: not set)",
   save: "Save",
   saved: "Saved.",
   errors: {
     bad_request: "Check the server (1–9999).",
     not_found: "That event is not offered any more. Reload the page.",
-    no_side: "Origin of Chaos has no side: set the server only.",
+    no_side: "Origin of the Curse has no side: set the server only.",
     attack_needs_server: "An attack is on another server: type its number.",
     defence_at_home: "A defence is on our own server: leave the server blank or type ours.",
     failed: "That did not save. Try again.",

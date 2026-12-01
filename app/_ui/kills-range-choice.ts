@@ -99,7 +99,7 @@ export function kvkTimes(at: Date): KvkTimes {
 }
 
 /** A KvK's times: a scheduled event on a KvK day (`isKvkDay`, #806); null for any other event (an Origin
- * of Chaos, a manual round). */
+ * of the Curse, a manual round). */
 export async function kvkOf(eventId: number): Promise<KvkTimes | null> {
   const e = (await sharedEvents()).find((x) => x.id === eventId);
   const env = getEnv();

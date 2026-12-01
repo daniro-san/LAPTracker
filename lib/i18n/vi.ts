@@ -36,7 +36,7 @@ export const vi = {
   eventIndex: {
     lead: "Mọi sự kiện trong sổ, mới nhất trước.",
     kvk: "KvK",
-    originOfChaos: "Origin of Chaos",
+    originOfChaos: "Origin of the Curse",
     upcoming: "sắp tới",
   },
   ledger: {

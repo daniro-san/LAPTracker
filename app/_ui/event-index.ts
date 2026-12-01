@@ -1,6 +1,6 @@
 // `/events` (issue 899): the public events (`listEvents`: `publicEvent`, newest first), a page at a time,
 // each with its type as the app names it elsewhere: a manual round (D28), a KvK (`isKvkDay`, #806) or an
-// Origin of Chaos. An event still ahead with no complete reading is "upcoming".
+// Origin of the Curse. An event still ahead with no complete reading is "upcoming".
 import { isKvkDay, serverDay, type ScheduleConfig } from "@/lib/schedule";
 
 export const EVENTS_PER_PAGE = 25;

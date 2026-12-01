@@ -249,7 +249,7 @@ describe("Day by day", () => {
     event: event && {
       id: event[0],
       phase: event[1],
-      name: "Origin of Chaos",
+      name: "Origin of the Curse",
       eventAtUtc: new Date(`${at}:00Z`),
       manual: false,
     },

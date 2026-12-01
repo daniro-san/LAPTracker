@@ -1,5 +1,5 @@
 // Insights → KvK → Debrief (issue 872): each section from seeded data, no member who gained nothing named,
-// no debrief in an Origin of Chaos week, a card with no blocked roster key, and the own alliance only.
+// no debrief in an Origin of the Curse week, a card with no blocked roster key, and the own alliance only.
 // Against a real Postgres (PGlite). Invented names and places only.
 import { and, eq, inArray } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -28,7 +28,7 @@ import { debriefCard, foughtLine, renderDebriefCard } from "./kvk-debrief-card";
 
 const OURS = 900_001;
 const THEIRS = 900_002;
-/** Saturday 2026-11-21 is a KvK (ST is UTC here); Saturday 2026-12-05 is an Origin of Chaos. */
+/** Saturday 2026-11-21 is a KvK (ST is UTC here); Saturday 2026-12-05 is an Origin of the Curse. */
 const AT = new Date("2026-11-21T14:00:00Z");
 const NOW = new Date("2026-11-23T12:00:00Z");
 /** uid → kills at the Start and End, might at the Start and End, place. Invented 2 gained nothing. */
@@ -319,7 +319,7 @@ describe("kvkDebriefView", () => {
     });
   });
 
-  it("has no debrief when the newest KvK-time event is an Origin of Chaos", async () => {
+  it("has no debrief when the newest KvK-time event is an Origin of the Curse", async () => {
     await event(new Date("2026-12-05T14:00:00Z"));
     expect(
       await kvkDebriefView(db, access(), new Date("2026-12-06T12:00:00Z"), {

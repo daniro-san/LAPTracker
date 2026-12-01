@@ -24,7 +24,7 @@ export interface ScheduledEvent {
   /** The last window's After. */
   afterAt: Date;
   /** The event's windows in time order (D160): from the env, one window from beforeAt to afterAt; Origin of
-   * Chaos, two. */
+   * the Curse, two. */
   windows: { beforeAt: Date; afterAt: Date }[];
 }
 
@@ -40,10 +40,10 @@ export const WEEKDAY_NAMES = [
 ];
 const DAY_MS = 86_400_000;
 
-// The name `eventOn` gives a scheduled event ("Saturday Event 2026-10-31", "Origin of Chaos 2026-12-05"; the
+// The name `eventOn` gives a scheduled event ("Saturday Event 2026-10-31", "Origin of the Curse 2026-12-05"; the
 // seed prefixes "Seed ").
 const GENERATED_NAME = new RegExp(
-  `\\b((${WEEKDAY_NAMES.join("|")}) Event|Origin of Chaos) \\d{4}-\\d{2}-\\d{2}$`,
+  `\\b((${WEEKDAY_NAMES.join("|")}) Event|Origin of (?:the Curse|Chaos)) \\d{4}-\\d{2}-\\d{2}$`,
 );
 
 /** True while a scheduled event keeps its generated name, i.e. the owner has not renamed it (D39). */
@@ -106,12 +106,12 @@ const isoDate = (day: Day) =>
   `${day.y}-${String(day.m).padStart(2, "0")}-${String(day.d).padStart(2, "0")}`;
 
 // The game's 4-week cycle (owner, spike 08zzh answer 8): week 1 starts Saturday 2026-11-14; weeks 1–3 run the
-// env's weekly event (KvK), week 4 runs Origin of Chaos. Earlier weeks keep the env event: their rows exist.
+// env's weekly event (KvK), week 4 runs Origin of the Curse. Earlier weeks keep the env event: their rows exist.
 const CYCLE_START = Date.UTC(2026, 10, 14);
 const CYCLE_WEEKS = 4;
-// Origin of Chaos, server time: game windows 00:10–00:40 and 12:30–13:00, read 00:00–00:45 and 12:15–13:15.
+// Origin of the Curse, server time: game windows 00:10–00:40 and 12:30–13:00, read 00:00–00:45 and 12:15–13:15.
 const ORIGIN_OF_CHAOS = {
-  name: "Origin of Chaos",
+  name: "Origin of the Curse",
   eventAt: "00:10",
   windows: [
     ["00:00", "00:45"],
@@ -153,7 +153,7 @@ function eventOn(day: Day, cfg: ScheduleConfig): ScheduledEvent {
 
 /**
  * Whether the scheduled event of server day `day` ("2026-12-05") is a KvK: the env's weekly event, outside
- * the cycle's Origin of Chaos weeks. KvK and Origin of Chaos never share a Saturday (08zzh answer 1), so a
+ * the cycle's Origin of the Curse weeks. KvK and Origin of the Curse never share a Saturday (08zzh answer 1), so a
  * KvK-only output skips every other event (#806).
  */
 export function isKvkDay(day: string): boolean {
@@ -208,8 +208,8 @@ export function nextEvent(now: Date, cfg: ScheduleConfig): ScheduledEvent {
   return events.find((e) => e.afterAt > now) ?? (events.at(-1) as ScheduledEvent);
 }
 
-/** The first KvK whose AFTER is still ahead of `now`, for /admin's opponent form: an Origin of Chaos week is
- * passed over (#806). Two weeks ahead is enough: Origin of Chaos is one week in four. */
+/** The first KvK whose AFTER is still ahead of `now`, for /admin's opponent form: an Origin of the Curse week is
+ * passed over (#806). Two weeks ahead is enough: Origin of the Curse is one week in four. */
 export function nextKvk(now: Date, cfg: ScheduleConfig): ScheduledEvent {
   const thisWeek = thisWeekOf(now, cfg);
   const day = [-7, 0, 7, 14]

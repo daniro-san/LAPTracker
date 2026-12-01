@@ -58,7 +58,7 @@ export const events = pgTable(
     // INVARIANT tick.friday-check-once: claimed by a conditional update, like the run lock.
     quotaCheckedAt: tstz("quota_checked_at"),
     // Where we fought (issue 941, D174): set by the owner on /admin, blank by default, never inferred.
-    // `side` only on a KvK; an Origin of Chaos has the server only.
+    // `side` only on a KvK; an Origin of the Curse has the server only.
     side: text("side", { enum: ["attack", "defence"] }),
     foughtOnServer: integer("fought_on_server"),
   },
@@ -71,7 +71,7 @@ export const events = pgTable(
 
 /**
  * An event's windows (D160): 1 to 4 stretches of game time, each with its own Before (`before_at`), After
- * (`after_at`) and the samples between them. Origin of Chaos has two. `events.before_at` is window 1's
+ * (`after_at`) and the samples between them. Origin of the Curse has two. `events.before_at` is window 1's
  * Before and `events.after_at` the last window's After. Windows never overlap and keep their times once
  * created (D21). Only the tick and the collector read this table; readers use `snapshots.window_n` and
  * `snapshots.between_windows`.
