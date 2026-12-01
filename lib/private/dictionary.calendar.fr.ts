@@ -170,4 +170,13 @@ export const calendarFr: CalendarWords = {
   "calendar.suggest.last.other": "dernier rôle il y a {n} jours",
   "calendar.suggest.never": "aucun rôle de caravane pour l’instant",
   "calendar.suggest.none": "Pas de suggestion cette semaine. Cherchez par nom ci-dessous.",
+  "calendar.asks.head": "Ont demandé un rôle",
+  "calendar.asks.lead":
+    "Les membres qui ont demandé depuis leur page, la demande la plus ancienne d’abord. Demander n’est pas une promesse : c’est toujours vous qui choisissez. Un membre qui a demandé apparaît dans le choix d’une place quand il peut la prendre : pas absent ce jour-là, et aucun rôle de caravane dans les 7 jours avant.",
+  "calendar.asks.none":
+    "Personne n’a demandé. Les membres peuvent demander depuis leur page du tableau des membres.",
+  "calendar.asks.on": "demandé le {day}",
+  "calendar.asks.either": "Coachman ou VIP",
+  "calendar.suggest.asked": "A demandé ce rôle",
+  "calendar.suggest.askedAny": "A demandé un rôle de caravane",
 };

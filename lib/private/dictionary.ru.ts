@@ -168,6 +168,15 @@ export const ru: WorkspaceDictionary = {
   "calendar.suggest.last.other": "последняя роль {n} дн. назад",
   "calendar.suggest.never": "роли в караване ещё не было",
   "calendar.suggest.none": "На этой неделе предложений нет. Ищите по имени ниже.",
+  "calendar.asks.head": "Попросили роль",
+  "calendar.asks.lead":
+    "Участники, которые попросили на своей странице, сначала самые ранние просьбы. Просьба — не обещание: выбираете по-прежнему вы. Попросивший появляется при выборе места, когда может его занять: в этот день не отсутствует и не имел роли в караване за 7 дней до него.",
+  "calendar.asks.none":
+    "Пока никто не просил. Участники могут попросить на своей странице доски участников.",
+  "calendar.asks.on": "попросил {day}",
+  "calendar.asks.either": "Coachman или VIP",
+  "calendar.suggest.asked": "Просил эту роль",
+  "calendar.suggest.askedAny": "Просил роль в караване",
   "list.filters": "Фильтры",
   "list.filtersN": "Фильтры · {n}",
   "list.ask": "Не хватает данных",
@@ -1719,6 +1728,20 @@ export const ru: WorkspaceDictionary = {
   "self.away.bad": "Последний день не может быть раньше первого.",
   "self.away.past": "Последний день уже прошёл.",
   "self.away.far": "Последний день слишком далеко. Выберите день в пределах 90 дней.",
+  "self.caravan.head": "Роли в караване",
+  "self.caravan.lead":
+    "Попросите офицеров дать вам очередь как Coachman или VIP в Alliance Caravan. Просьба не гарантирует место: офицеры по-прежнему выбирают сами и смотрят также, кто ждёт дольше всех.",
+  "self.caravan.legend": "Какую роль вы хотите",
+  "self.caravan.role.coach": "Coachman",
+  "self.caravan.role.vip": "VIP",
+  "self.caravan.role.either": "Coachman или VIP",
+  "self.caravan.ask": "Попросить офицеров",
+  "self.caravan.sending": "Отправляем…",
+  "self.caravan.state": "Вы попросили {day}: {role}.",
+  "self.caravan.ends": "Просьба снимается, когда офицер даёт вам место или когда вы её отзываете.",
+  "self.caravan.withdraw": "Отозвать просьбу",
+  "self.caravan.sent": "Отправлено. Офицеры видят вашу просьбу на странице «Караваны».",
+  "self.caravan.withdrawn": "Отозвано.",
   "self.card.awayHead": "Отсутствует: собственный отчёт участника",
   "self.card.away":
     "С {from} по {until}. В эти дни не включён в переклички и Follow-up. Участник может очистить.",
@@ -3715,6 +3738,8 @@ export const ru: WorkspaceDictionary = {
     "Планы карты: тип, название, а также X и Y каждой точки и за кем она закреплена, по id участника.",
   "data.file.kvk-claims":
     "Роли KvK, которые участники запросили со своей страницы и на которые ещё не ответили: роль и id участника.",
+  "data.file.caravan-asks":
+    "Роли в караване, которые участники попросили на своей странице, пока просьбу не отозвали или не дали место: id участника, роль (coach, vip или either) и когда.",
   "data.file.notices": "Объявления: кто их написал и когда.",
   "data.file.notice-texts": "Каждый сохранённый заголовок и текст объявлений на всех языках.",
   "data.file.notice-posts": "Объявления, опубликованные в Discord.",

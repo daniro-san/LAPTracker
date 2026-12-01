@@ -8,7 +8,10 @@
 // anyone with a caravan role in the 7 days up to it, anyone already seated (and, for standby, already on
 // standby). Standby is not a caravan role. People-first (D75): no score leaves this file; each suggestion
 // carries its top one or two reasons, all good news; a missing signal is skipped, never counted as zero and
-// never a reason. D71/D76: own alliance only, desk only, never logged.
+// never a reason. D71/D76: own alliance only, desk only, never logged. Issue 1130 (D179): a member who asked
+// for the role gets the reason "Asked for this role"; the ranking and who qualifies never change with asks,
+// so a member who never asks is never treated worse. The askers who qualify are listed apart, oldest ask first.
+import type { CaravanAskRole } from "../schema";
 import { daysBetween } from "./calendar-time";
 
 export const SUGGESTIONS = 3;
@@ -62,7 +65,8 @@ export interface Role {
 
 /** Why a member is suggested, in good news only; `wait` names the days since their last role (null: none). */
 export type Reason =
-  { kind: "usual" | "quests" | "tech" | "coins" | "lost" } | { kind: "wait"; days: number | null };
+  | { kind: "usual" | "quests" | "tech" | "coins" | "lost" | "asked" | "askedAny" }
+  | { kind: "wait"; days: number | null };
 
 export interface Suggestion {
   uid: number;
@@ -78,30 +82,59 @@ function percentile(values: readonly (number | null)[], v: number | null): numbe
   return known.filter((x) => x <= v).length / known.length;
 }
 
-/** The suggestions for `pick` on the caravan `key` on server day `day`, whose seats hold `seated`. */
-export function suggest(
-  candidates: readonly Candidate[],
-  roles: readonly Role[],
-  caravan: {
-    key: string;
-    day: string;
-    seated: readonly number[];
-    /** The members on standby now. */
-    standby: readonly number[];
-    /** The server day of the last KvK with a might reading, or null. */
-    kvk: string | null;
-  },
-  pick: CaravanPick,
-): Suggestion[] {
+export interface Caravan {
+  key: string;
+  day: string;
+  seated: readonly number[];
+  /** The members on standby now. */
+  standby: readonly number[];
+  /** The server day of the last KvK with a might reading, or null. */
+  kvk: string | null;
+}
+
+/** Days from each member's last caravan role before this caravan to its day; null: no role yet. */
+function gaps(roles: readonly Role[], caravan: Caravan): (uid: number) => number | null {
   const last = new Map<number, string>();
   for (const r of roles) {
     if (r.key === caravan.key || r.day > caravan.day) continue;
     if ((last.get(r.uid) ?? "") < r.day) last.set(r.uid, r.day);
   }
-  const gap = (uid: number) => {
+  return (uid) => {
     const day = last.get(uid);
     return day === undefined ? null : daysBetween(day, caravan.day);
   };
+}
+
+/** Who may be put forward for `pick`: not away, not already in it, no caravan role in the last 7 days. */
+function qualifying(
+  candidates: readonly Candidate[],
+  caravan: Caravan,
+  pick: CaravanPick,
+  gap: (uid: number) => number | null,
+): Candidate[] {
+  const out = pick === "standby" ? [...caravan.seated, ...caravan.standby] : caravan.seated;
+  return candidates.filter((c) => {
+    const days = gap(c.uid);
+    return !c.away && !out.includes(c.uid) && (days === null || days > RECENT_DAYS);
+  });
+}
+
+/** Whether an ask for `role` is an ask for `pick`: VIP is the second seat; standby takes any ask. */
+export function askedFor(pick: CaravanPick, role: CaravanAskRole): boolean {
+  if (pick === "standby" || role === "either") return true;
+  return pick === "coach" ? role === "coach" : role === "vip";
+}
+
+/** The suggestions for `pick` on the caravan `key` on server day `day`, whose seats hold `seated`. */
+export function suggest(
+  candidates: readonly Candidate[],
+  roles: readonly Role[],
+  caravan: Caravan,
+  pick: CaravanPick,
+  /** Issue 1130: each member's open ask; a reason only, never a change of rank. */
+  asks: ReadonlyMap<number, CaravanAskRole> = new Map(),
+): Suggestion[] {
+  const gap = gaps(roles, caravan);
   const sinceKvk = caravan.kvk === null ? null : daysBetween(caravan.kvk, caravan.day);
   const afterKvk = sinceKvk !== null && sinceKvk > 0 && sinceKvk <= REBUILD_DAYS;
   // Never a role waited longest of all.
@@ -130,13 +163,12 @@ export function suggest(
     }),
   );
   const usualFirst = (c: Candidate) => (pick === "standby" && c.usual === true ? 1 : 0);
-  const out = pick === "standby" ? [...caravan.seated, ...caravan.standby] : caravan.seated;
-  return candidates
-    .filter((c) => !c.away && !out.includes(c.uid))
-    .filter((c) => {
-      const days = gap(c.uid);
-      return days === null || days > RECENT_DAYS;
-    })
+  const asked = (c: Candidate): Reason[] => {
+    const role = asks.get(c.uid);
+    if (role === undefined || !askedFor(pick, role)) return [];
+    return [{ kind: pick === "standby" ? "askedAny" : "asked" }];
+  };
+  return qualifying(candidates, caravan, pick, gap)
     .sort(
       (a, b) =>
         usualFirst(b) - usualFirst(a) ||
@@ -151,9 +183,36 @@ export function suggest(
         .map((x): Reason => ({ kind: x.s as Exclude<Signal, "wait"> }));
       const reasons: Reason[] = [
         ...(usualFirst(c) ? [{ kind: "usual" as const }] : []),
+        ...asked(c),
         ...good,
         { kind: "wait", days: gap(c.uid) },
       ];
       return { uid: c.uid, name: c.name, reasons: reasons.slice(0, REASONS) };
     });
+}
+
+/** A member who asked for a caravan role (issue 1130): who, what and on which server day. */
+export interface Ask {
+  uid: number;
+  name: string;
+  role: CaravanAskRole;
+  day: string;
+}
+
+/**
+ * The members who asked for `pick` and qualify for it under the suggestions' rules (not away, not already in
+ * it, no caravan role in the last 7 days), oldest ask first, leaving out those already in `suggested`.
+ */
+export function askers(
+  candidates: readonly Candidate[],
+  roles: readonly Role[],
+  caravan: Caravan,
+  pick: CaravanPick,
+  asks: readonly Ask[],
+  suggested: readonly Suggestion[],
+): Ask[] {
+  const ok = new Set(qualifying(candidates, caravan, pick, gaps(roles, caravan)).map((c) => c.uid));
+  return asks.filter(
+    (a) => askedFor(pick, a.role) && ok.has(a.uid) && !suggested.some((s) => s.uid === a.uid),
+  );
 }
