@@ -78,7 +78,7 @@ describe("kvkMudOf", () => {
     ]);
     expect(m.readings).toHaveLength(16);
     expect(m.fights).toBe(2);
-    expect(m.members.get(1)).toEqual({ n: 1, notSeen: 0 });
+    expect(m.members.get(1)).toMatchObject({ n: 1, notSeen: 0 });
     expect(m.readings.slice(0, 3)).toMatchObject([
       { at: at("12:00:00"), inMud: 1, seen: 2, fight: true },
       { at: at("12:15:00"), inMud: 1, seen: 1, fight: true },
@@ -95,15 +95,15 @@ describe("kvkMudOf", () => {
     ]);
     expect(m.fights).toBe(2);
     expect(m.readings.map((r) => r.fight)).toEqual([true, true, ...Array<boolean>(14).fill(false)]);
-    expect(m.members.get(1)).toEqual({ n: 2, notSeen: 0 });
-    expect(m.members.get(2)).toEqual({ n: 1, notSeen: 1 });
+    expect(m.members.get(1)).toMatchObject({ n: 2, notSeen: 0 });
+    expect(m.members.get(2)).toMatchObject({ n: 1, notSeen: 1 });
     expect(m.members.has(3)).toBe(false); // no row at all: no data
   });
 
   it("counts a 2-hour fight at its 8 readings", () => {
     const m = mud([...rowsOf(1, "12:00", "14:00", IN), ...rowsOf(1, "14:00", "16:00", OUT)]);
     expect(m.fights).toBe(8);
-    expect(m.members.get(1)).toEqual({ n: 8, notSeen: 0 });
+    expect(m.members.get(1)).toMatchObject({ n: 8, notSeen: 0 });
   });
 
   it("makes a reading after the fight a fight reading when a member is still in the mud there", () => {
@@ -114,14 +114,14 @@ describe("kvkMudOf", () => {
     ]);
     expect(m.fights).toBe(3);
     expect(m.readings[12]).toMatchObject({ at: at("15:00:00"), inMud: 1, seen: 2, fight: true });
-    expect(m.members.get(1)).toEqual({ n: 2, notSeen: 0 });
-    expect(m.members.get(2)).toEqual({ n: 1, notSeen: 2 });
+    expect(m.members.get(1)).toMatchObject({ n: 2, notSeen: 0 });
+    expect(m.members.get(2)).toMatchObject({ n: 1, notSeen: 2 });
   });
 
   it("sees no fight when nobody is in the mud: M is 0, never a count against anyone", () => {
     const m = mud(rowsOf(1, "12:00", "16:00", OUT));
     expect(m.fights).toBe(0);
-    expect(m.members.get(1)).toEqual({ n: 0, notSeen: 0 });
+    expect(m.members.get(1)).toMatchObject({ n: 0, notSeen: 0 });
   });
 
   it("counts a row at the event's start and leaves out one at its end, one before it and other uids", () => {
@@ -133,7 +133,7 @@ describe("kvkMudOf", () => {
       row(9, "12:30:00", IN),
     ]);
     expect(m.fights).toBe(2);
-    expect(m.members.get(1)).toEqual({ n: 2, notSeen: 0 });
+    expect(m.members.get(1)).toMatchObject({ n: 2, notSeen: 0 });
     expect(m.members.has(9)).toBe(false);
     expect(m.readings.map((r) => r.inMud)).toEqual([1, ...Array<number>(14).fill(0), 1]);
   });
@@ -143,8 +143,10 @@ describe("mudLine", () => {
   it("says no data with no row, no fight with no fight reading, and N of M otherwise", () => {
     const t = WORKSPACE_DICTIONARIES.en;
     expect(mudLine(null, 2, t)).toBe("Fighting in the mud: no data");
-    expect(mudLine({ n: 0, notSeen: 0 }, 0, t)).toBe("Fighting in the mud: no fight seen");
-    expect(mudLine({ n: 1, notSeen: 1 }, 2, t)).toBe(
+    expect(mudLine({ n: 0, notSeen: 0, places: {} }, 0, t)).toBe(
+      "Fighting in the mud: no fight seen",
+    );
+    expect(mudLine({ n: 1, notSeen: 1, places: {} }, 2, t)).toBe(
       "Fighting in the mud at 1 of 2 fight readings · Not seen 1",
     );
   });
@@ -249,7 +251,7 @@ describe("kvkMudView", () => {
     const m = await kvkMudView(db, OURS, eventId, [1, 2]);
     expect(m?.readings).toHaveLength(16);
     expect(m?.fights).toBe(2);
-    expect(m?.members.get(1)).toEqual({ n: 2, notSeen: 0 });
+    expect(m?.members.get(1)).toMatchObject({ n: 2, notSeen: 0 });
     expect(m?.members.has(2)).toBe(false);
     expect(m?.readings.map((r) => r.seen)).toEqual([1, 1, ...Array<number>(14).fill(0)]);
   });
@@ -266,7 +268,7 @@ describe("kvkMudView", () => {
     });
     const m = await kvkMudView(db, OURS, eventId, [1]);
     expect(m?.fights).toBe(1);
-    expect(m?.members.get(1)).toEqual({ n: 1, notSeen: 0 });
+    expect(m?.members.get(1)).toMatchObject({ n: 1, notSeen: 0 });
     expect(m?.readings.map((r) => r.seen)).toEqual([1, ...Array<number>(15).fill(0)]);
   });
 
@@ -309,6 +311,19 @@ describe("kvkMudView", () => {
       ...r.who.unknownPlace,
     ]);
     expect(who).toEqual([1]);
+  });
+
+  it("never gives a place line from another alliance's rows (issue 1005, D163)", async () => {
+    const near = (union = OURS) => history([{ t: "12:05:00", x: 515, y: 515, sid: 325, union }]);
+    await db.insert(playerReads).values([
+      { unionId: OURS, uid: 1, readAt: at("21:30:00"), rawJson: near() },
+      // Another alliance's member, and our member's row from while in another alliance.
+      { unionId: OTHER, uid: 2, readAt: at("21:30:00"), rawJson: near(OTHER) },
+      { unionId: OURS, uid: 3, readAt: at("21:30:00"), rawJson: near(OTHER) },
+    ]);
+    const m = await kvkMudView(db, OURS, eventId, [1, 2, 3]);
+    expect([...(m?.members.keys() ?? [])]).toEqual([1]);
+    expect(m?.members.get(1)?.places).toEqual({ north: 1 });
   });
 
   it("gives the map the reading's places on the server each history row names, home from the read", async () => {

@@ -19,7 +19,7 @@
 import type { ReactNode } from "react";
 
 import { AsOf } from "@/app/_ui/AsOf";
-import { MUD } from "@/config/kvk-map";
+import { MUD, NEAR_TILES } from "@/config/kvk-map";
 import { PageHead } from "@/lib/brand/components/layout/PageHead";
 import { getEnv } from "@/lib/env";
 import { isOn, killsGainsPaused } from "@/lib/flags";
@@ -33,7 +33,7 @@ import { kvkDebriefView, type KvkDebrief } from "@/lib/private/kvk-debrief";
 import { foughtLine, foughtRow, opponentWords, thanksLine } from "@/lib/private/kvk-debrief-card";
 import { kvkWhenWords } from "@/lib/private/kvk-debrief-when";
 import { askedOf, kvkMapView } from "@/lib/private/kvk-map";
-import { mudLine } from "@/lib/private/kvk-mud";
+import { mudLine, placeLine, type MudLine } from "@/lib/private/kvk-mud";
 import { trackerLine } from "@/lib/private/last-kvks";
 import { serverClock } from "@/lib/private/read-status";
 import { fill } from "@/lib/words";
@@ -77,6 +77,12 @@ function Names(props: { names: { uid: number; name: string }[]; empty: string; p
   );
 }
 
+/** Where a thanked member's city stood at the fight readings (issue 1005); nothing with no place seen. */
+function PlaceLine({ line, t }: { line: MudLine | null; t: WorkspaceDictionary }) {
+  const text = placeLine(line, t);
+  return text && <span className="basis-full text-ink/70">{text}</span>;
+}
+
 function Thanks({ d, t, language, pick = false }: Props) {
   return (
     <Card id="debrief-thanks" title={t["debrief.thanks.head"]} based={[]}>
@@ -116,9 +122,13 @@ function Thanks({ d, t, language, pick = false }: Props) {
               {d.mud && (
                 <span className="basis-full text-ink/70">{mudLine(p.mud, d.mud.fights, t)}</span>
               )}
+              {d.mud && <PlaceLine line={p.mud} t={t} />}
             </li>
           ))}
         </ul>
+      )}
+      {d.mud && d.thanks.some((p) => placeLine(p.mud, t)) && (
+        <Line>{fill(t["debrief.place.note"], { near: NEAR_TILES })}</Line>
       )}
       <p className="mt-2 border-t border-rule pt-2 text-body-sm">{t["debrief.thanks.support"]}</p>
     </Card>

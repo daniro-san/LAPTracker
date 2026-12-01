@@ -9,7 +9,9 @@
 // sums only, while the `kvk-matchup` flag is on. Nobody is ranked, and nobody who gained nothing is named as
 // a gainer (D75). Fighting in the mud (issue 1005, D163 amendment 2026-11-29): counts beside each thanked
 // member's kills and per reading for the alliance, each reading with its members by name in name order (in the
-// mud, fighting outside, fighting with no place: issue 1114), never a place; never on the card.
+// mud, fighting outside, fighting with no place: issue 1114), never a place; never on the card. Under each
+// thanked member's mud line, where their city stood at the fight readings, by named area in a fixed order
+// (near a turret, by the castle's wall, in the mud, outside it: `placeLine`, issue 1005, 2026-12-01).
 // Context (issues 920, 924): each thanked member's might change beside their kills, the share the 5 biggest
 // gains made, and when the kills came (`kvkWhen`), all from the same Start and End as the Thanks list.
 // Where we fought (issue 941, D174): the side and server the owner set on /admin, never inferred.

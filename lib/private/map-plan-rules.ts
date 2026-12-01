@@ -26,11 +26,11 @@ type Tile = Pick<MapPlanSpot, "x" | "y">;
  * off the map. */
 export type Blocked = "spot" | "castle" | "city" | "off";
 
-/** From a footprint's centre tile to its edge tile. */
-const SPOT = (PLACE_TILES - 1) / 2;
+/** From a footprint's centre tile to its edge tile: a spot's, and a turret's, the same size. */
+export const SPOT = (PLACE_TILES - 1) / 2;
 const CITY = (CITY_TILES - 1) / 2;
 /** The castle's square with its turrets, tiles 490–510 on both axes: the turrets' outer edges. */
-const CASTLE = {
+export const CASTLE_SQUARE = {
   lo: Math.min(...CASTLE_ZONE.map((p) => p.x)) - SPOT,
   hi: Math.max(...CASTLE_ZONE.map((p) => p.x)) + SPOT,
 };
@@ -51,7 +51,7 @@ export function canPlace(
 ): Blocked | null {
   const onGrid = (n: number) => n - SPOT >= GRID.first && n + SPOT <= GRID.last;
   if (!onGrid(at.x) || !onGrid(at.y)) return "off";
-  const inCastle = (n: number) => n + SPOT >= CASTLE.lo && n - SPOT <= CASTLE.hi;
+  const inCastle = (n: number) => n + SPOT >= CASTLE_SQUARE.lo && n - SPOT <= CASTLE_SQUARE.hi;
   if (inCastle(at.x) && inCastle(at.y)) return "castle";
   if (CITIES.some((c) => meets(at, c, CITY))) return "city";
   if (spots.some((s, i) => i !== except && overlaps(s, at))) return "spot";
