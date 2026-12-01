@@ -1,11 +1,15 @@
 // The only database reader of kills gained in an event (D173, issue 929). The pages read it only through
 // app/_ui/event-gains.ts, the End's Discord message and picture through lib/run-notify.ts, the merge
-// simulator's turnout through lib/queries/turnout.ts and kill share's earlier events through
-// lib/queries/carried.ts, only while `D173_FIGURES_ON` (lib/kills-switch.ts) is on.
+// simulator's turnout through lib/queries/turnout.ts, kill share's earlier events through
+// lib/queries/carried.ts, the histories through lib/queries/history-gains.ts, the KvK matchup through
+// lib/queries/kvk.ts, the desk's Last KvKs and a member's own last KvK through lib/private/last-kvks.ts and
+// lib/private/me.ts (issues 1031, 1035), and a KvK's part from its own time through app/_ui/kills-context.ts
+// (issue 924), only while `D173_FIGURES_ON` (lib/kills-switch.ts) is on.
 // Each answer comes from one read-only repeatable-read transaction, so all of its rows are of one state.
 // lib/kills.ts decides every status, figure, place and order; SQL only picks rows and, in `killsTotals`, adds
 // the members whose values have nothing unusual. Fields served: uid, public name, the alliance's id, tag, name
-// and stored total kills, kills, and the tracker's times. raw_json and the map-place arrays are never read.
+// and stored total kills, kills, might (each member's change, issue 920), and the tracker's times. raw_json
+// and the map-place arrays are never read.
 import { sql } from "drizzle-orm";
 
 import type { Db } from "../db";
@@ -211,6 +215,13 @@ export const eventKills = (
 ): Promise<KillsResult | null> =>
   inOneState(db, async (tx) => (await readResult(tx, eventId, from, to))?.result ?? null);
 
+/** `killsReadings` kept once per event (D143): the one entry `cachedEventKills` resolves its keys with. */
+export const cachedKillsReadings = (
+  cache: PublicCache,
+  load: <T>(read: (db: Db) => Promise<T>) => Promise<T>,
+  eventId: number,
+) => cache.read("kills-readings", [eventId], () => load((db) => killsReadings(db, eventId)));
+
 /**
  * `eventKills` kept once per event and stored range (D143), in its compact form: a bad key makes no entry.
  * The readings can be older than the figures, so `end` is resolved once, from the readings. When a key no
@@ -224,9 +235,7 @@ export async function cachedEventKills(
   from: string,
   to: string,
 ): Promise<KillsResult | null> {
-  const info = await cache.read("kills-readings", [eventId], () =>
-    load((db) => killsReadings(db, eventId)),
-  );
+  const info = await cachedKillsReadings(cache, load, eventId);
   const range = info && rangeOf(info, from, to);
   if (!range) return null;
   const keys = [range.from.key, range.to.key] as const;

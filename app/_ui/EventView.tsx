@@ -32,6 +32,7 @@ import {
   emptyLine,
   nextUpdateAt,
   nextUpdateFrom,
+  withKillsContext,
   withSoFar,
   type ComparisonRow,
 } from "./event-rows";
@@ -39,6 +40,7 @@ import { eventCrumbs, eventTitle, ManualMark } from "./EventLabel";
 import { ExactToggle } from "./ExactToggle";
 import { type Clock } from "./format";
 import { KeepPlace, LivePlaces } from "./KeepPlace";
+import { killsContextOf, loadKvkGains } from "./kills-context";
 import { KILLS_BY_TIME_ID } from "./KillsByTime";
 import { KvkMud } from "./KvkMud";
 import { fresh, sinceLast, toStatRow } from "./LedgerRow";
@@ -207,17 +209,27 @@ const tagsOf = (rows: ComparisonRow[], names: Page["names"]) =>
     ...rows.map((r) => [r.unionId, r.tag] as const),
   ]);
 
-/** The ledger's rows: so far, at each alliance's latest reading, and the line since the previous event. */
-function rowsOf(
+/** The ledger's rows: so far, at each alliance's latest reading, the line since the previous event, and the
+ * lines under each kills gain (issue 924). */
+async function rowsOf(
   { detail, changes, names, ranks, previous }: Page,
   soFar: SoFarView,
   clock: Clock,
   copy: Dictionary,
   gains: Awaited<ReturnType<typeof loadEventGains>>,
 ) {
+  const kvk = await loadKvkGains(detail.id);
   return comparisonRows(detail.snapshots, changes, names, ranks, copy, detail.between, gains)
     .map((r) => (soFar ? withSoFar(r, soFar.standings.get(r.unionId)) : r))
-    .map((r) => sinceLast(r, previous, clock, copy));
+    .map((r) => sinceLast(r, previous, clock, copy))
+    .map((r) => ({
+      ...r,
+      metrics: withKillsContext(
+        r.metrics,
+        copy.ledger.kills,
+        killsContextOf(gains, kvk, r.unionId, clock),
+      ),
+    }));
 }
 
 function moverScopesOf(
@@ -320,7 +332,7 @@ export async function EventView({ events, homeId, drill, belowMovers, ...page }:
   const section = drill.path === "/" ? "ledger" : "events";
   const soFar = soFarView(progress);
   const newest = soFar?.at ?? null;
-  const rows = rowsOf(page, soFar, clock, copy, gains);
+  const rows = await rowsOf(page, soFar, clock, copy, gains);
   const moverScopes = moverScopesOf(movers, rows, soFar, detail.id, changes, clock, copy, gains);
   const tags = tagsOf(rows, page.names);
   const basis = { soFar, coverage: page.coverage, tags, clock, copy };

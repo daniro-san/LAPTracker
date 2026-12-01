@@ -26,6 +26,24 @@ export function Num({ n }: { n: number | null }) {
   );
 }
 
+/** Issue 920: a member's might change over the same readings as the kills gain it sits under, as a second line
+ * (`Might −5.2M`). Neutral words, no colour or arrow: it claims no cause (D75). Nothing when unknown, never 0. */
+export function MightChange({ n }: { n: number | null | undefined }) {
+  const copy = useCopy();
+  if (n === null || n === undefined) return null;
+  const [before, after] = copy.killsContext.might.split("{change}");
+  return (
+    <span className="block text-xs font-normal text-ink/70">
+      {before}
+      <span className="whitespace-nowrap">
+        {signOf(n)}
+        <Num n={Math.abs(n)} />
+      </span>
+      {after}
+    </span>
+  );
+}
+
 function tone(delta: number): string {
   if (delta > 0) return "text-yarn";
   if (delta < 0) return "text-seal";

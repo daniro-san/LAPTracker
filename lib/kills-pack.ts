@@ -30,6 +30,8 @@ type PackedMember = [
   /** The gain (which is also `most`) when it is known, else `most`. */
   value: number | null,
   place: PackedPlace,
+  /** The might change (issue 920); left out when the result has none. */
+  might?: number | null,
 ];
 
 /** Everything else of the result, and whatever the reader adds to it, stays as it is. */
@@ -44,15 +46,18 @@ export function packKills<T extends KillsResult>(result: T): Packed<T> {
     return own.length === 1 ? (own[0] as number) : own;
   };
   const members = result.members.map(
-    ({ uid, name, status, from, to, most, place }): PackedMember => [
-      uid,
-      name,
-      STATUSES.indexOf(status),
-      indexes(from),
-      indexes(to),
-      most,
-      place && place[0] === place[1] ? place[0] : place,
-    ],
+    ({ uid, name, status, from, to, most, place, might }): PackedMember => {
+      const packed = [
+        uid,
+        name,
+        STATUSES.indexOf(status),
+        indexes(from),
+        indexes(to),
+        most,
+        place && place[0] === place[1] ? place[0] : place,
+      ] as const;
+      return might === undefined ? [...packed] : [...packed, might];
+    },
   );
   return { ...result, members };
 }
@@ -62,18 +67,21 @@ export function unpackKills<T extends KillsResult>(packed: Packed<T>): T {
     (typeof indexes === "number" ? [indexes] : indexes).map(
       (i) => (packed.alliances as KillsResult["alliances"])[i]?.unionId ?? -1,
     );
-  const members = packed.members.map(([uid, name, code, from, to, value, place]): KillsMember => {
-    const status = STATUSES[code] as GainStatus;
-    return {
-      uid,
-      name,
-      from: ids(from),
-      to: ids(to),
-      status,
-      gain: isKnown(status) ? value : null,
-      most: value,
-      place: typeof place === "number" ? [place, place] : place,
-    };
-  });
+  const members = packed.members.map(
+    ([uid, name, code, from, to, value, place, might]): KillsMember => {
+      const status = STATUSES[code] as GainStatus;
+      return {
+        ...(might !== undefined && { might }),
+        uid,
+        name,
+        from: ids(from),
+        to: ids(to),
+        status,
+        gain: isKnown(status) ? value : null,
+        most: value,
+        place: typeof place === "number" ? [place, place] : place,
+      };
+    },
+  );
   return { ...packed, members } as unknown as T;
 }

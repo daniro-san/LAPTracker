@@ -27,6 +27,7 @@ const event = (day: string, before: [number, number][], after: [number, number][
   afterAt: new Date(`${day}T16:00:00Z`),
   before: new Map(before),
   after: new Map(after),
+  tracker: { before: null, after: null },
 });
 
 describe("KvK cost and recovery (issue 489)", () => {
@@ -181,6 +182,7 @@ describe("KvK cost and recovery (issue 489)", () => {
     afterAt: new Date(`${day}T18:15:00Z`),
     before: new Map([[1, before]]),
     after: new Map([[1, after]]),
+    tracker: { before: null, after: null },
   });
   // A daily read every night from KvK Saturday 14 to Friday 20.
   const reads = [14, 15, 16, 17, 18, 19, 20].map((d) => nightRead(`2026-11-${d}`, [member(1, 90)]));

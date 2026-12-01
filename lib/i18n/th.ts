@@ -535,6 +535,11 @@ export const th = {
     killsGained: "ที่สมาชิกซึ่งอยู่ทั้งสองการอ่านได้เพิ่ม",
     killsOther: "สมาชิกที่ไม่ทราบส่วนที่เพิ่ม",
   },
+  killsContext: {
+    might: "Might {change}",
+    kvkFrom: "{gain} ตั้งแต่ {time} ตอนที่ KvK เปิด",
+    kvkNoReading: "ไม่มีการอ่านเมื่อ {time} ตอนที่ KvK เปิด: มีเฉพาะยอดรวม",
+  },
   kvk: {
     title: "การเทียบ KvK",
     versus: "เซิร์ฟเวอร์ {us} เทียบ เซิร์ฟเวอร์ {them} · Top {n} พันธมิตรแต่ละฝั่ง",

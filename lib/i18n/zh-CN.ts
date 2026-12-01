@@ -517,6 +517,11 @@ export const zhCN = {
     killsGained: "两次读取都在的成员获得",
     killsOther: "获得量未知的成员",
   },
+  killsContext: {
+    might: "Might {change}",
+    kvkFrom: "{gain}，自 {time} 起（KvK 开始时）",
+    kvkNoReading: "{time}（KvK 开始时）没有读取：只有合计",
+  },
   kvk: {
     title: "KvK 对阵",
     versus: "{us} 服 对 {them} 服 · 各取前 {n} 个联盟",

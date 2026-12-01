@@ -564,6 +564,11 @@ export const idID = {
     killsGained: "Didapat anggota di kedua pembacaan",
     killsOther: "Anggota dengan perolehan tak diketahui",
   },
+  killsContext: {
+    might: "Might {change}",
+    kvkFrom: "{gain} dari {time}, saat KvK dibuka",
+    kvkNoReading: "Tidak ada pembacaan pada {time}, saat KvK dibuka: hanya total",
+  },
   kvk: {
     title: "Pertandingan KvK",
     versus: "Server {us} vs server {them} · masing-masing {n} aliansi teratas",

@@ -13,6 +13,7 @@ import { brandCopy } from "./copy-brand";
 import { discordCopy } from "./copy-discord";
 import { errorsCopy } from "./copy-errors";
 import { flowCopy } from "./copy-flow";
+import { killsContextCopy } from "./copy-kills-context";
 import { kvkCopy } from "./copy-kvk";
 import { liveCopy } from "./copy-live";
 import { mergeCopy } from "./copy-merge";
@@ -383,6 +384,8 @@ export const en = {
     membersTap: "Includes member changes: tap * for the split",
   },
   split: splitCopy,
+  /** The lines under a kills gain: a member's might change, a KvK's part from its own time (issues 920, 924). */
+  killsContext: killsContextCopy,
   /** The event page's KvK matchup (D152). */
   kvk: kvkCopy,
   /** Fighting in the mud per alliance on a finished KvK's page (issue 1005, D163 amendment 2026-11-29c). The

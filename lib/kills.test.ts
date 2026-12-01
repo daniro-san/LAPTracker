@@ -4,6 +4,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import type { KillsRow } from "./kills";
 import {
   answerTo,
   asReference,
@@ -138,6 +139,27 @@ describe("killsBetween: whose kills count", () => {
     const result = between(readings, [RED], slot(0), slot(1));
     expect(result.members.map((m) => [m.uid, m.status])).toEqual([[1, "counted"]]);
     expect(result.server).toEqual({ gain: 3, alliances: 1, expected: 1 });
+  });
+
+  it("gives each member's might change over the same two readings, never 0 for an unknown one (issue 920)", () => {
+    // 1 was hit and fought back; 2 has no might at the End; 3 is listed twice at the End.
+    const withMight = (r: KillsRow, m: Record<number, number | null>): KillsRow => ({
+      ...r,
+      members: r.members.map((x) => ({ ...x, might: m[x.uid] ?? null })),
+    });
+    const readings = [
+      reading(slot(0), [
+        withMight(row(RED, 0, { 1: 100, 2: 50, 3: 10 }), { 1: 9_000_000, 2: 400, 3: 70 }),
+        withMight(row(BLUE, 0, { 4: 0 }), { 4: 5 }),
+      ]),
+      reading(slot(1), [
+        withMight(row(RED, 15, { 1: 140, 2: 60, 3: 10 }), { 1: 3_800_000, 2: null, 3: 70 }),
+        withMight(row(BLUE, 15, { 3: 10, 4: 0 }), { 3: 70, 4: 5 }),
+      ]),
+    ];
+    const result = between(readings, BOTH, slot(0), slot(1));
+    const might = (uid: number) => member(result, uid).might;
+    expect([might(1), might(2), might(3), might(4)]).toEqual([-5_200_000, null, null, 0]);
   });
 });
 

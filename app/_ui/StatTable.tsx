@@ -11,6 +11,8 @@ import type { Dictionary } from "@/lib/copy";
 import { DrilldownLink } from "./DrilldownLink";
 import { EmptyState } from "./EmptyState";
 import { joinedText, leftText } from "./format";
+import type { KillsContext } from "./kills-context";
+import { KillsContextLines } from "./KillsContext";
 import { drillHref } from "./member-views";
 import { Delta, Num, Rank } from "./Num";
 import { SplitMark, type MetricSplit } from "./SplitMark";
@@ -43,6 +45,8 @@ export interface StatMetric {
   at?: string;
   /** A second change shown under the first, e.g. the change since the previous event. */
   vs?: { label: string; delta: number | null; base: number | null; memberMark?: boolean };
+  /** Under a kills gain: its KvK part and how many members gained kills (issue 924). */
+  context?: KillsContext;
 }
 
 export interface StatRow {
@@ -163,6 +167,13 @@ function MetricCell({ shared, ...cell }: CellProps & { shared: boolean }) {
             <Delta delta={m.vs.delta} base={m.vs.base} memberMark={m.vs.memberMark === true} />
           </span>
         )}
+        {m.context && (
+          <KillsContextLines
+            context={m.context}
+            copy={cell.copy}
+            className="basis-full sm:hidden"
+          />
+        )}
       </div>
     </div>
   );
@@ -257,6 +268,29 @@ export function MoreBar({
   );
 }
 
+/** From 640 px, the kills gain's context lines (issue 924) as one sub-line under the row's figures, from the
+ * first figure column to the last; a card below 640 px keeps them stacked under the gain. */
+function ContextRow({
+  metrics,
+  more,
+  copy,
+}: {
+  metrics: StatMetric[];
+  more: boolean;
+  copy: Dictionary;
+}) {
+  const context = metrics.find((m) => m.context)?.context;
+  if (!context) return null;
+  return (
+    <KillsContextLines
+      context={context}
+      copy={copy}
+      inline
+      className={`hidden sm:row-start-2 sm:block ${more ? "sm:[grid-column:2/-2]" : "sm:[grid-column:2/-1]"}`}
+    />
+  );
+}
+
 export function StatTable({
   leadLabel,
   columns,
@@ -317,6 +351,7 @@ export function StatTable({
               />
             ))}
             <MoreBar row={row} copy={copy} inline />
+            <ContextRow metrics={row.metrics} more={more} copy={copy} />
           </li>
         ))}
       </ul>

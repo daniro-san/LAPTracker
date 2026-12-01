@@ -133,14 +133,15 @@ export interface OwnEventRead {
   /** The alliance's row is fresh and not failed, and lists the member. */
   isFresh: boolean;
   totalPower: number | null;
-  totalKills: number | null;
+  /** The alliance row's tracker time (`source_updated_at`), epoch ms; null when the tracker gave none. */
+  trackerAt: number | null;
 }
 
 /**
  * The member's reads in the alliance's newest public scheduled event between `since` and `now` that `keep`
  * accepts (the caller's KvK test, #806) and whose Start and End rows of the alliance are both fresh and not
  * failed (D159's rule), with the reads between its windows (D160); null when there is none. Only the
- * member's own uid, power and kills.
+ * member's own uid and power, and the alliance row's tracker time; the event's id for D173's kills gained.
  */
 export async function ownEventReads(
   db: Db,
@@ -149,7 +150,7 @@ export async function ownEventReads(
   since: Date,
   now: Date,
   keep: (at: Date) => boolean,
-): Promise<{ at: Date; reads: OwnEventRead[] } | null> {
+): Promise<{ eventId: number; at: Date; reads: OwnEventRead[] } | null> {
   const rows = await db
     .select({
       eventId: events.id,
@@ -160,7 +161,7 @@ export async function ownEventReads(
       usable: sql<boolean>`${allianceSnapshots.isFresh} and ${allianceSnapshots.error} is null`,
       listed: sql<boolean>`${memberSnapshots.uid} is not null`,
       power: memberSnapshots.power,
-      kills: memberSnapshots.kills,
+      trackerAt: allianceSnapshots.sourceUpdatedAt,
     })
     .from(allianceSnapshots)
     .innerJoin(snapshots, eq(snapshots.id, allianceSnapshots.snapshotId))
@@ -190,6 +191,7 @@ export async function ownEventReads(
     const edge = (phase: string) => own.find((r) => r.phase === phase && !r.between);
     if (!own[0] || !keep(own[0].at) || !edge("before")?.usable || !edge("after")?.usable) continue;
     return {
+      eventId: id,
       at: own[0]?.at ?? now,
       reads: own.map((r) => ({
         window: r.window,
@@ -197,7 +199,7 @@ export async function ownEventReads(
         between: r.between,
         isFresh: r.usable && r.listed,
         totalPower: r.power,
-        totalKills: r.kills,
+        trackerAt: r.trackerAt?.getTime() ?? null,
       })),
     };
   }

@@ -301,6 +301,8 @@ export interface MemberKills {
   delta: number;
   base: null;
   switched: boolean;
+  /** Issue 920: their might change over the same two readings; null when unknown. */
+  might: number | null;
 }
 
 /**
@@ -333,6 +335,7 @@ export function memberKills(
         delta: m.gain,
         base: null,
         switched: m.status === "switched",
+        might: m.might ?? null,
       },
     ];
   });

@@ -13,6 +13,8 @@ import { fill } from "@/lib/words";
 import { compareHref } from "./ComparePicker";
 import { DetailTable } from "./DetailLines";
 import { joinedText, leftText, allianceLabel, type Clock } from "./format";
+import { kvkPart, type KvkGains } from "./kills-context";
+import { KvkPartLine } from "./KillsContext";
 import { Delta, Num, Rank, Ratio } from "./Num";
 import { AllianceBadge } from "./Pictures";
 import { LABEL, MoreBar } from "./StatTable";
@@ -257,15 +259,50 @@ const rankHead = (head: string, f: AllianceEventFigures | null) => (
   </span>
 );
 
+/** Issue 924: under the card, each KvK's part of its kills gain from the KvK's own time, when that gain is known. */
+function KvkParts({
+  r,
+  data,
+  kvk,
+  clock,
+  copy,
+}: {
+  r: AllianceComparison;
+  data: EventComparison;
+  kvk: Record<"a" | "b", KvkGains | undefined> | undefined;
+  clock: Clock;
+  copy: Dictionary;
+}) {
+  if (!kvk) return null;
+  const parts = (["a", "b"] as const).flatMap((k) => {
+    const part = r[k]?.change?.kills == null ? null : kvkPart(kvk[k], r.unionId, clock);
+    return part ? [{ k, part }] : [];
+  });
+  if (parts.length === 0) return null;
+  return (
+    <ul className={`col-span-full mt-1 text-xs ${MUTED}`}>
+      {parts.map(({ k, part }) => (
+        <li key={k}>
+          {eventHead(data[k], data[k === "a" ? "b" : "a"], clock)}:{" "}
+          <KvkPartLine kvk={part} copy={copy} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function AllianceCompareCard({
   r,
   data,
+  kvk,
   linked,
   clock,
   copy,
 }: {
   r: AllianceComparison;
   data: EventComparison;
+  /** Each event's KvK part of the kills gain (issue 924, `loadKvkGains`); absent: none. */
+  kvk?: Record<"a" | "b", KvkGains | undefined>;
   /** The list links each alliance to its members view; that view itself does not. */
   linked: boolean;
   clock: Clock;
@@ -308,16 +345,19 @@ export function AllianceCompareCard({
         },
       ]}
       more={
-        <MoreBar
-          row={{
-            key: String(r.unionId),
-            lead: null,
-            metrics: [],
-            summary: worstMark(r, copy),
-            detail: betweenDetail(r, data, clock, copy),
-          }}
-          copy={copy}
-        />
+        <>
+          <KvkParts {...{ r, data, kvk, clock, copy }} />
+          <MoreBar
+            row={{
+              key: String(r.unionId),
+              lead: null,
+              metrics: [],
+              summary: worstMark(r, copy),
+              detail: betweenDetail(r, data, clock, copy),
+            }}
+            copy={copy}
+          />
+        </>
       }
     />
   );

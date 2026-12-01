@@ -204,6 +204,7 @@ Words already used in `lib/i18n/de.ts`. Reuse them so the pages stay consistent;
 | place (a tile a member's city stood on) | Ort                                    | `kvkMud.lead`, `kvkMud.noPlaces` — a stored place, not a score; it does not show where a kill happened                                                                      |
 | changed alliance (a member's move)      | Allianz gewechselt                     | `ledger.killsSwitched` — a member listed in another alliance at the other reading; same as `flow.totals`                                                                    |
 | places (a ranked list's positions)      | Ränge                                  | `ledger.killsBothLists` — the positions in a Kills list, the same word as Rang                                                                                              |
+| when the KvK opened (a KvK's start)     | als das KvK begann                     | `killsContext.kvkFrom`, `killsContext.kvkNoReading` — the time a KvK's kills line starts from; "Beginn" stays the Start                                                     |
 
 - Might, Kills, Members and Level: the word in "Game terms (from the game)" below, also inside labels (`± Might`); English where that section has none. Never coin one (D52).
 - Counts read `Label: {n}` so no plural forms are needed.

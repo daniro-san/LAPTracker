@@ -159,6 +159,8 @@ export interface RangedMember {
   places?: Place | null;
   /** D173: the two readings list the member in different alliances; their gain is in no total. */
   switched?: true;
+  /** Issue 920, D173: their might change over the same two readings (`KillsMember.might`); null when unknown. */
+  might?: number | null;
 }
 
 export interface RangeAlliance {

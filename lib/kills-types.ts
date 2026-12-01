@@ -11,7 +11,8 @@ export interface KillsRow {
   at: number;
   /** The stored `total_kills`: only `splitOf` uses it. */
   totalKills: number | null;
-  members: readonly { uid: number; name: string; kills: number | null }[];
+  /** `might`: the member's might at this reading (issue 920); absent or null when unknown. */
+  members: readonly { uid: number; name: string; kills: number | null; might?: number | null }[];
 }
 
 /** A finished Before, sample or After of one window; usable rows of expected alliances only. Keys: `start`,
@@ -71,6 +72,9 @@ export interface KillsMember {
    * `not_newer` gain never affects a place. */
   most: number | null;
   place: Place | null;
+  /** Issue 920: To's might minus From's, from the same two readings as the gain, when each lists the member
+   * once with a known might; else null (never 0). Absent from a result built without might. */
+  might?: number | null;
 }
 
 /** A member of one alliance's list, with the tracker times of a known gain (null without one). */

@@ -548,6 +548,11 @@ export const ja = {
     killsGained: "両方の読み取りにいたメンバーの獲得分",
     killsOther: "獲得が不明なメンバー",
   },
+  killsContext: {
+    might: "Might {change}",
+    kvkFrom: "{gain}（KvK 開始の {time} から）",
+    kvkNoReading: "{time}（KvK 開始時）に読み取りなし：合計のみ",
+  },
   kvk: {
     title: "KvK 対戦",
     versus: "サーバー{us} 対 サーバー{them} · 各サーバーの上位{n}同盟",

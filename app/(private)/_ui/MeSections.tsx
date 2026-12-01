@@ -58,14 +58,22 @@ export function MeProgress(props: {
   f: ChartFormats;
 }) {
   const { view, t } = props;
-  const { might, kills, kvk, thanks } = view.progress;
+  const { might, kills, kvk, last } = view.progress;
   return (
     <section aria-labelledby="me-progress" className={CARD}>
       <h2 id="me-progress" className={HEAD}>
         {t["me.progress.head"]}
       </h2>
-      {/* D75: thanks first, before the charts. */}
-      {thanks && <p className="mt-1">{thanks}</p>}
+      {/* D75: thanks first, before the charts. Their own last KvK only, never beside anyone else's. */}
+      {last && (
+        <div id="me-last-kvk" className="mt-1">
+          <p>
+            {last.thanks && <span className="font-semibold">{last.thanks} </span>}
+            <span className="tabular-nums">{last.line}</span>
+          </p>
+          <p className="text-body-sm text-ink/70 tabular-nums">{last.tracker}</p>
+        </div>
+      )}
       <p className="mt-1 text-body-sm text-ink/75">{t["me.progress.lead"]}</p>
       {kvk && <p className="mt-2 font-semibold">{kvk}</p>}
       {!might && !kills && <p className="mt-2 text-body-sm">{t["me.progress.early"]}</p>}

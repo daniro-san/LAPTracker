@@ -11,7 +11,9 @@
 // came and the mud each count as `ws_debrief_viewed` when they come on screen (issue 1064). With the
 // `kvk-map-a2` flag, the KvK map (its KvK picker, readings, trail and older places) is here, after the mud,
 // opened at this debrief's KvK (`?mapEvent=&reading=`), and a tap on a member's name in any list chooses them
-// on it (MapPick.tsx, issue 1088; D163 amendment 2026-11-30g).
+// on it (MapPick.tsx, issue 1088; D163 amendment 2026-11-30g). Last KvKs (issue 1031) opens the page: one row
+// per KvK, alliance-level only, its side as the owner set it ("Side not set" when blank, never inferred), each
+// figure with its tracker times; an unknown figure says so, never 0. Rows are in time order, never by a figure.
 import type { ReactNode } from "react";
 
 import { MUD } from "@/config/kvk-map";
@@ -21,13 +23,14 @@ import { isOn, killsGainsPaused } from "@/lib/flags";
 import { calendarDates } from "@/lib/private/calendar-words";
 import type { WorkspaceDictionary, WorkspaceLanguage } from "@/lib/private/dictionary";
 import { levelsOf, type InsightsLevels } from "@/lib/private/insights-days-words";
-import { percent } from "@/lib/private/insights-format";
+import { compact, percent, signed } from "@/lib/private/insights-format";
 import { kvkWords } from "@/lib/private/insights-more-words";
 import { kvkDebriefView, type KvkDebrief } from "@/lib/private/kvk-debrief";
-import { foughtLine, opponentWords, signed, thanksLine } from "@/lib/private/kvk-debrief-card";
+import { foughtLine, opponentWords, thanksLine } from "@/lib/private/kvk-debrief-card";
 import { kvkWhenWords } from "@/lib/private/kvk-debrief-when";
 import { askedOf, kvkMapView } from "@/lib/private/kvk-map";
 import { mudLine } from "@/lib/private/kvk-mud";
+import { trackerLine } from "@/lib/private/last-kvks";
 import { serverClock } from "@/lib/private/read-status";
 import { fill } from "@/lib/words";
 
@@ -84,7 +87,7 @@ function Thanks({ d, t, language, pick = false }: Props) {
   return (
     <Card id="debrief-thanks" title={t["debrief.thanks.head"]} based={[]}>
       <Line>{thanksLine(d, { t, language })}</Line>
-      {d.top !== null && (
+      {d.top !== null && d.gained !== null && d.gained > 0 && (
         <Line>{fill(t["debrief.thanks.top"], { share: percent(d.top / d.gained, language) })}</Line>
       )}
       {d.thanks.some((p) => p.might !== null) && (
@@ -101,7 +104,12 @@ function Thanks({ d, t, language, pick = false }: Props) {
         <ul className="ph-no-capture mt-1 text-body-sm">
           {d.thanks.map((p) => (
             <li key={p.uid} className={`${ROW} flex-wrap`}>
-              <Name uid={p.uid} name={p.name} pick={pick} />
+              <span className="min-w-0">
+                <Name uid={p.uid} name={p.name} pick={pick} />
+                {p.switched && (
+                  <span className="ml-1 text-ink/70">({t["debrief.thanks.switched"]})</span>
+                )}
+              </span>
               <span className="flex flex-col items-end whitespace-nowrap tabular-nums">
                 <span>{signed(p.gain, language)}</span>
                 {p.might !== null && (
@@ -122,9 +130,51 @@ function Thanks({ d, t, language, pick = false }: Props) {
   );
 }
 
+function LastKvks({ d, t, language }: Props) {
+  if (d.last.length === 0) return null;
+  const date = calendarDates(language).short;
+  const or = (n: number | null, as: (n: number) => string) =>
+    n === null ? t["lastKvk.unknown"] : as(n);
+  return (
+    <Card id="debrief-last" title={t["debrief.last.head"]} based={[t["debrief.last.lead"]]}>
+      <ul className="mt-1 text-body-sm">
+        {d.last.map((k) => (
+          <li key={k.eventId} className="border-t border-rule py-2">
+            <p className="flex flex-wrap items-baseline justify-between gap-x-3">
+              <span className="font-semibold">
+                {k.eventId === d.eventId
+                  ? `${t["debrief.last.this"]} · ${date(k.day)}`
+                  : date(k.day)}
+              </span>
+              <span>{foughtLine(k, { t }) ?? t["debrief.last.noSide"]}</span>
+            </p>
+            <p className="tabular-nums">
+              {fill(t["debrief.last.kills"], { kills: or(k.kills, (n) => compact(n, language)) })}
+            </p>
+            <p className="tabular-nums">
+              {fill(t["debrief.last.gainers"], {
+                n:
+                  k.gainers === null || k.members === null
+                    ? t["lastKvk.unknown"]
+                    : fill(t["debrief.last.of"], { n: k.gainers, m: k.members }),
+              })}
+            </p>
+            <p className="tabular-nums">
+              {fill(t["debrief.last.might"], { change: or(k.might, (n) => signed(n, language)) })}
+            </p>
+            <p className="text-ink/70 tabular-nums">
+              {trackerLine(k.tracker, t, getEnv().SERVER_TZ)}
+            </p>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
 function When({ d, t, language }: Props) {
   if (!d.when || d.thanks.length === 0) return null;
-  const w = kvkWhenWords(d.when, d.gained, { t, language }, getEnv().SERVER_TZ);
+  const w = kvkWhenWords(d.when, d.gained ?? 0, { t, language }, getEnv().SERVER_TZ);
   return (
     <Card id="debrief-when" title={t["debrief.when.head"]} based={[w.lead]}>
       <Seen target="debrief-when" event="ws_debrief_viewed" properties={{ card: "kill_times" }} />
@@ -250,6 +300,7 @@ function Sections(props: Props) {
         {fill(t["debrief.lead"], { date: calendarDates(language).short(d.day) })}
       </p>
       {fought && <p className="mt-1 text-body-sm font-semibold">{fought}</p>}
+      <LastKvks {...props} />
       <Thanks {...props} />
       <When {...props} />
       <Mud {...props} />

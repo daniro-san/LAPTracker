@@ -39,7 +39,14 @@ const ORIGIN = "https://laptracker.test";
 const ALPHA = 900_001;
 const BRAVO = 900_002;
 const t = WORKSPACE_DICTIONARIES.en;
-const at = { now: T0, zone: "Etc/GMT+2", endRead: "16:15", language: "en" as const, t };
+const at = {
+  now: T0,
+  zone: "Etc/GMT+2",
+  endRead: "16:15",
+  language: "en" as const,
+  t,
+  paused: false,
+};
 
 let db: Db;
 const tokens: Record<string, string> = {};
@@ -373,9 +380,9 @@ describe("a member's own page (D142, issue 471)", () => {
     expect(await shown("alpha:Bobby")).toBeNull();
   });
 
-  it("thanks a member for their own kills gained in the last KvK, as the sum of its windows (issue 793)", async () => {
-    // A two-window event on Sat, Oct 31: Ana gains 200K in window 1 and 500K in window 2; the 300K between
-    // the windows is not the event's (D160). Bo gains 3M.
+  it("never sums a two-window KvK's kills on the member's own line (issues 793, 1035; D173 point 6)", async () => {
+    // A two-window event on Sat, Oct 31: Ana gains 200K in window 1 and 500K in window 2. D173 has no kills
+    // total across windows, so her line says it is not known, never a sum or 0. Bo gains 3M.
     await kvk([
       [1, "before", false, { 101: 1_000_000, 102: 9_000_000 }],
       [1, "after", true, { 101: 1_200_000, 102: 10_000_000 }],
@@ -392,13 +399,18 @@ describe("a member's own page (D142, issue 471)", () => {
     });
     const view = await shown("alpha:Ana Invented");
     expect(view).toMatchObject({
-      progress: { thanks: "Thanks for the 700K kills you gained in KvK (Sat, Oct 31)." },
+      progress: {
+        last: {
+          thanks: null,
+          line: "Your last KvK (Sat, Oct 31): kills gained not known, might change 0.",
+        },
+      },
     });
     // Never another member's: Bo's 3M gain is nowhere on Ana's page.
     expect(JSON.stringify(view)).not.toMatch(/3M|3\.00M|12M/);
   });
 
-  it("shows no thanks line when no KvK was read in the last 30 days", async () => {
+  it("shows no last-KvK line when no KvK was read in the last 30 days", async () => {
     // Sat, Oct 3 is 35 days before T0: older than the 30 days the page covers.
     await kvk(
       [
@@ -408,7 +420,7 @@ describe("a member's own page (D142, issue 471)", () => {
       new Date("2026-10-03T14:00:00Z"),
     );
     await linked("alpha:Ana Invented", 101);
-    expect(await shown("alpha:Ana Invented")).toMatchObject({ progress: { thanks: null } });
+    expect(await shown("alpha:Ana Invented")).toMatchObject({ progress: { last: null } });
   });
 
   it("shows the member's own squads with the heroes' names from the catalog, never another's", async () => {

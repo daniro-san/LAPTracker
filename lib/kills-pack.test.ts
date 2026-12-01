@@ -11,8 +11,8 @@ import { encode } from "./public-cache";
 /** What Next stores for one entry: the cache's JSON text, as text inside Next's own JSON. */
 const storedBytes = (value: unknown) => Buffer.byteLength(JSON.stringify(encode(value)));
 
-/** Two readings of `alliances` × `members`, with real-size uids, kills and 12-letter names, some in other
- * scripts, nulls and switchers. */
+/** Two readings of `alliances` × `members`, with real-size uids, kills, might and 12-letter names, some in
+ * other scripts, nulls and switchers. */
 function bigResult(alliances: number, members: number): KillsResult {
   const ids = Array.from({ length: alliances }, (_, i) => 67_110_000 + i);
   const names = ["Commander Ana", "ПобедаНадВсеми", "冬の嵐の騎士団長", "Ünïcödé Fïghtér"];
@@ -31,6 +31,8 @@ function bigResult(alliances: number, members: number): KillsResult {
           uid: 460_000_000_000 + n,
           name: `${names[n % 4]} ${n}`,
           kills: n % 40 === 3 ? null : 80_000_000 + n * 1013 + (end ? n * 377 : 0),
+          // Might, some unknown (issue 920): the copy keeps each member's change.
+          might: n % 30 === 5 ? null : 2_000_000_000 + n * 7919 - (end ? n * 4111 : 0),
         })),
       };
     });

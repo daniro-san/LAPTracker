@@ -14,7 +14,7 @@ import {
   killsTotals,
   playerEventKills,
 } from "./kills";
-import { storeEvent } from "./kills.test-helpers";
+import { asStored, storeEvent } from "./kills.test-helpers";
 
 let db: Db;
 beforeAll(async () => {
@@ -94,7 +94,7 @@ describe("what can't hide a wrong value", () => {
     const readings = [reading("start", rows(10, false)), reading("end", rows(25, true))];
     const { eventId } = await storeEvent(db, { day: 0, expected: BOTH, readings });
     const result = found(await eventKills(db, eventId, "start", "end"));
-    expect(result).toEqual(between(readings, BOTH, "start", "end"));
+    expect(result).toEqual(between(asStored(readings), BOTH, "start", "end"));
     expect(member(result, 9).status).toBe("two_lists");
     const totals = found(await killsTotals(db, eventId, [{ from: "start", to: "end" }]));
     const own = totals[0]?.alliances.find((a) => a.unionId === fresh);
