@@ -1,7 +1,7 @@
 // The desk's map plans (issue 1029, D176; the `map-planner` flag is on in e2e/env.ts) on Lantern Keep's seed:
-// an officer makes a KvK plan, places a spot with a tap on the map, adds the next one in the row, keeps the
-// first for a member, saves, sees it again after a reload, exports the PNG, deletes the plan and takes the
-// delete back; and Expand (issue 1071) gives the map the whole window and gives it back as it was. Each window
+// an officer makes a KvK plan, is refused a spot on the castle (issue 1076), places a spot with a tap in the
+// mud, adds the next one beside it, keeps the first for a member, saves, sees it again after a reload, exports
+// the PNG, deletes the plan and takes the delete back; and Expand (issue 1071) gives the map the whole window and gives it back as it was. Each window
 // makes its own plans, so the two projects never share one.
 import type { Page } from "@playwright/test";
 
@@ -53,7 +53,12 @@ test("Map plans: make a KvK plan, place and keep spots, save, export, delete and
   );
   const plot = page.locator("[data-plan-plot]");
   await hydrated(page.getByRole("button", { name: "Fit" }));
+  // Fit opens on the castle and the mud: a tap on the castle places nothing and says why (issue 1076).
   await plot.click();
+  await expect(page.getByText("Not allowed here: on the castle.")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Spots (0)" })).toBeVisible();
+  const box = await plot.boundingBox();
+  await plot.click({ position: { x: (box?.width ?? 0) * 0.2, y: (box?.height ?? 0) * 0.2 } });
   await expect(page.getByRole("heading", { name: /^1\. Spot at X \d+, Y \d+$/ })).toBeVisible();
   await page.getByLabel("Kept for").selectOption({ label: member });
   await page.getByRole("button", { name: "Add a spot next to it" }).click();

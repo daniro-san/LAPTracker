@@ -1,37 +1,82 @@
-// The map planner's editing steps (issue 1029, D176): a tap with "Add spots" on places a free spot on the
-// tapped tile and selects it; one that would overlap is refused with a notice; a tap on a spot selects it;
-// keeping a member in a spot frees the one they had; spots are numbered in reading order. Invented values.
+// The map planner's editing steps (issues 1029 and 1076, D176): a tap with "Add spots" on places a free spot
+// on the tapped tile and selects it; one the game refuses changes nothing and shows its footprint red with the
+// reason; a nudge stops at a blocked edge; "next to it" takes the nearest free tile; a selected spot moves with
+// two taps on its new tile; a tap on a spot selects it; keeping a member in a spot frees the one they had;
+// spots are numbered in reading order. Invented values.
 import { describe, expect, it } from "vitest";
 
 import { hitAt, planStep, readingOrder, tileAt, type PlanState } from "./map-plan-edit";
 
-const EMPTY: PlanState = { name: "Rows", spots: [], selected: null, adding: true, notice: null };
-const CAM = { cx: 500, cy: 500, s: 10 };
+const EMPTY: PlanState = {
+  name: "Rows",
+  spots: [],
+  keys: [],
+  selected: null,
+  adding: true,
+  ghost: null,
+  notice: null,
+};
+const free = (x: number, y: number) => ({ x, y, uid: null });
+const CAM = { cx: 300, cy: 300, s: 10 };
 const SIZE = { w: 400, h: 400 };
 
 describe("map plan editing (issue 1029)", () => {
   it("places a free spot on the tapped tile and selects it", () => {
     const at = tileAt(CAM, SIZE, 231, 169);
-    expect(at).toEqual({ x: 503, y: 503 });
+    expect(at).toEqual({ x: 303, y: 303 });
     const next = planStep(EMPTY, { type: "tap", at, hit: null });
-    expect(next.spots).toEqual([{ x: 503, y: 503, uid: null }]);
+    expect(next.spots).toEqual([free(303, 303)]);
     expect(next.selected).toBe(0);
   });
 
-  it("refuses a spot that would overlap another, and changes nothing", () => {
-    const one = planStep(EMPTY, { type: "add", at: { x: 500, y: 500 } });
-    const two = planStep(one, { type: "tap", at: { x: 502, y: 498 }, hit: null });
-    expect([two.spots, two.notice]).toEqual([one.spots, "overlap"]);
-    const row = planStep(one, { type: "add", at: { x: 503, y: 500 } });
+  it("refuses a tap the game refuses: nothing placed, the footprint red with the reason", () => {
+    const one = planStep(EMPTY, { type: "add", at: { x: 300, y: 300 } });
+    const two = planStep(one, { type: "tap", at: { x: 302, y: 298 }, hit: null });
+    expect([two.spots, two.notice]).toEqual([one.spots, "spot"]);
+    expect(two.ghost).toMatchObject({ x: 302, y: 298, why: "spot" });
+    const castle = planStep(EMPTY, { type: "tap", at: { x: 500, y: 500 }, hit: null });
+    expect([castle.spots, castle.notice]).toEqual([[], "castle"]);
+    const row = planStep(one, { type: "add", at: { x: 303, y: 300 } });
     expect(row.spots).toHaveLength(2);
   });
 
+  it("stops a nudge at a blocked edge, and lets a blocked saved spot move off", () => {
+    const state = { ...EMPTY, adding: false, spots: [free(488, 500)], keys: [0] };
+    const stopped = planStep(state, { type: "move", i: 0, x: 489, y: 500 });
+    expect([stopped.spots, stopped.notice]).toEqual([state.spots, "castle"]);
+    const away = planStep(state, { type: "move", i: 0, x: 487, y: 500 });
+    expect(away.spots).toEqual([free(487, 500)]);
+    const onCastle = { ...state, spots: [free(495, 500)] };
+    expect(planStep(onCastle, { type: "move", i: 0, x: 494, y: 500 }).spots).toEqual([
+      free(494, 500),
+    ]);
+  });
+
+  it("adds the next spot on the nearest free tile", () => {
+    const state = { ...EMPTY, spots: [free(300, 300), free(303, 300)], keys: [0, 1] };
+    const next = planStep(state, { type: "next", i: 0 });
+    expect(next.spots[2]).toEqual(free(300, 297));
+    expect(next.selected).toBe(2);
+    expect(planStep(state, { type: "next", i: 1 }).spots[2]).toEqual(free(306, 300));
+  });
+
+  it("moves a selected spot with two taps on its new tile, like a piece on a board", () => {
+    const state = { ...EMPTY, adding: false, selected: 0, spots: [free(300, 300)], keys: [0] };
+    const aimed = planStep(state, { type: "tap", at: { x: 320, y: 310 }, hit: null });
+    expect([aimed.spots, aimed.ghost?.why]).toEqual([state.spots, null]);
+    const moved = planStep(aimed, { type: "tap", at: { x: 320, y: 310 }, hit: null });
+    expect(moved.spots).toEqual([free(320, 310)]);
+    const city = planStep(state, { type: "tap", at: { x: 421, y: 485 }, hit: null });
+    expect([city.spots, city.notice]).toEqual([state.spots, "city"]);
+    expect(planStep(state, { type: "tap", at: { x: 300, y: 300 }, hit: 0 }).selected).toBeNull();
+  });
+
   it("selects the spot a tap hits, and with Add spots off places nothing", () => {
-    const state = { ...EMPTY, adding: false, spots: [{ x: 500, y: 500, uid: null }] };
+    const state = { ...EMPTY, adding: false, spots: [free(300, 300)], keys: [0] };
     const hit = hitAt(state.spots, CAM, SIZE, 205, 195);
     expect(hit).toBe(0);
-    expect(planStep(state, { type: "tap", at: { x: 520, y: 520 }, hit }).selected).toBe(0);
-    const miss = planStep(state, { type: "tap", at: { x: 520, y: 520 }, hit: null });
+    expect(planStep(state, { type: "tap", at: { x: 320, y: 320 }, hit }).selected).toBe(0);
+    const miss = planStep(state, { type: "tap", at: { x: 320, y: 320 }, hit: null });
     expect([miss.spots.length, miss.selected]).toEqual([1, null]);
   });
 

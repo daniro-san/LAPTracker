@@ -1,33 +1,46 @@
 // The map planner's editing steps (issue 1029, D176), with no React: where a tap lands, which spot it hits, and
-// each change to the plan's spots. A spot is a 3 × 3 footprint on the 1–1000 grid; a change that would overlap
-// another spot or pass PLAN_SPOTS_MAX is refused with a notice and changes nothing. A member is kept in one
-// spot at most: keeping them in another frees the first. Spots are numbered in reading order (top row first,
-// then left to right), the same on the screen and in the PNG.
-import { GRID, PLACE_TILES } from "@/config/kvk-map";
-import { overlaps, PLAN_SPOTS_MAX } from "@/lib/private/map-plan-rules";
+// each change to the plan's spots. A spot is a 3 × 3 footprint placed by the game's rules (canPlace, issue
+// 1076): a tap, nudge or typed place the game refuses changes nothing and shows its footprint in red with the
+// reason. Like picking a piece and then a tile in a tactics game, a selected spot's move is aimed with one tap
+// (its footprint previews green) and made with a second tap on the same tile. A member is kept in one spot at
+// most: keeping them in another frees the first. Spots are numbered in reading order (top row first, then left
+// to right), the same on the screen and in the PNG.
+import { PLACE_TILES } from "@/config/kvk-map";
+import { canPlace, PLAN_SPOTS_MAX, type Blocked } from "@/lib/private/map-plan-rules";
 import type { MapPlanSpot } from "@/lib/schema-map-plans";
 
 import { HALF, HIT_PX, projectIn, type Camera, type Size } from "./kvk-map-true-scale";
 
 export type Spot = MapPlanSpot;
+type Tile = { x: number; y: number };
 
-/** From one spot to the next in a neat row: footprints side by side, no gap. */
-export const PLACE_STEP = PLACE_TILES;
+/** A footprint the officer aimed at: where, and why the game refuses it (null: allowed). `n` counts the aims,
+ * so a refusal on the same tile shakes again. */
+export interface Ghost extends Tile {
+  why: Blocked | null;
+  n: number;
+}
 
 export interface PlanState {
   name: string;
   spots: Spot[];
+  /** Each spot's key, by index in `spots`: a moved spot glides to its new tile, and only a new one is set down. */
+  keys: number[];
   /** The selected spot, by index in `spots`. */
   selected: number | null;
   /** "Add spots" is on: a tap on the map's empty ground places one. */
   adding: boolean;
+  /** The last aimed footprint: red with its reason, or green while a selected spot's move waits for its second
+   * tap. */
+  ghost: Ghost | null;
   /** Why the last change was refused. */
-  notice: "overlap" | "full" | null;
+  notice: Blocked | "full" | "noRoom" | null;
 }
 
 export type PlanAction =
-  | { type: "tap"; at: { x: number; y: number }; hit: number | null }
-  | { type: "add"; at: { x: number; y: number } }
+  | { type: "tap"; at: Tile; hit: number | null }
+  | { type: "add"; at: Tile }
+  | { type: "next"; i: number }
   | { type: "select"; i: number }
   | { type: "move"; i: number; x: number; y: number }
   | { type: "keep"; i: number; uid: number | null }
@@ -35,11 +48,12 @@ export type PlanAction =
   | { type: "adding"; on: boolean }
   | { type: "name"; name: string };
 
-const onGrid = (n: number) => Math.min(GRID.last, Math.max(GRID.first, Math.round(n)));
-
-/** The tile under a point of the plot, in pixels: the nearest one on the grid. */
+/** The tile under a point of the plot, in pixels: beyond the grid too, where the game refuses a spot. */
 export function tileAt(cam: Camera, { w, h }: Size, px: number, py: number) {
-  return { x: onGrid(cam.cx + (px - w / 2) / cam.s), y: onGrid(cam.cy - (py - h / 2) / cam.s) };
+  return {
+    x: Math.round(cam.cx + (px - w / 2) / cam.s),
+    y: Math.round(cam.cy - (py - h / 2) / cam.s),
+  };
 }
 
 /** The spot a tap at (px, py) hits: the nearest whose footprint, or tap target when the footprint is smaller,
@@ -57,50 +71,111 @@ export function hitAt(spots: Spot[], cam: Camera, size: Size, px: number, py: nu
   return (best as { i: number } | null)?.i ?? null;
 }
 
-const clash = (spots: Spot[], at: { x: number; y: number }, except: number | null = null) =>
-  spots.some((s, i) => i !== except && overlaps(s, at));
+/** "Add a spot next to it" looks this many tiles round the spot at most. */
+const NEAR_MAX = 60;
 
-const refused = (state: PlanState, notice: PlanState["notice"]): PlanState => ({
-  ...state,
-  notice,
-});
-
-/** A new free spot at `at`, selected; refused when the plan is full or it would overlap a spot. */
-function added(s: PlanState, to: { x: number; y: number }): PlanState {
-  const at = { x: onGrid(to.x), y: onGrid(to.y) };
-  if (s.spots.length >= PLAN_SPOTS_MAX) return refused(s, "full");
-  if (clash(s.spots, at)) return refused(s, "overlap");
-  return { ...s, spots: [...s.spots, { ...at, uid: null }], selected: s.spots.length };
+/** The free tile nearest the spot at index `i` (by tiles, then by straight distance; to the right, then lower,
+ * on a tie), where the game allows a spot; null when none is within NEAR_MAX. */
+export function nextTo(spots: Spot[], i: number): Tile | null {
+  const o = spots[i] as Spot;
+  for (let d = PLACE_TILES; d <= NEAR_MAX; d++) {
+    const ring: Tile[] = [];
+    for (let k = -d; k <= d; k++)
+      ring.push(
+        { x: o.x + d, y: o.y + k },
+        { x: o.x - d, y: o.y + k },
+        ...(Math.abs(k) < d
+          ? [
+              { x: o.x + k, y: o.y + d },
+              { x: o.x + k, y: o.y - d },
+            ]
+          : []),
+      );
+    const far = (t: Tile) => (t.x - o.x) ** 2 + (t.y - o.y) ** 2;
+    const best = ring
+      .filter((t) => canPlace(t, spots) === null)
+      .sort((a, b) => far(a) - far(b) || b.x - a.x || a.y - b.y)[0];
+    if (best) return best;
+  }
+  return null;
 }
 
+const aim = (s: PlanState, at: Tile, why: Blocked | null): PlanState => ({
+  ...s,
+  ghost: { ...at, why, n: (s.ghost?.n ?? 0) + 1 },
+  notice: why,
+});
+
+/** A new free spot at `to`, selected and set down; refused when the plan is full or the game refuses it. */
+function added(s: PlanState, to: Tile): PlanState {
+  const at = { x: Math.round(to.x), y: Math.round(to.y) };
+  if (s.spots.length >= PLAN_SPOTS_MAX) return { ...s, notice: "full" };
+  const why = canPlace(at, s.spots);
+  if (why) return aim(s, at, why);
+  return {
+    ...s,
+    spots: [...s.spots, { ...at, uid: null }],
+    keys: [...s.keys, Math.max(-1, ...s.keys) + 1],
+    selected: s.spots.length,
+  };
+}
+
+/** A new spot on the free tile nearest the one at `i`, or the notice that there is none near. */
+function addedNext(s: PlanState, i: number): PlanState {
+  const at = nextTo(s.spots, i);
+  return at ? added(s, at) : { ...s, notice: "noRoom" };
+}
+
+/** The spot at `i` moved to `to`. A spot the game allows stops at a blocked tile, which shows red; one that is
+ * already blocked (a plan saved before these rules) may move anywhere, to be moved off its blocked place. */
+function moved(s: PlanState, i: number, to: Tile): PlanState {
+  const at = { x: Math.round(to.x), y: Math.round(to.y) };
+  const why = canPlace(at, s.spots, i);
+  if (why && canPlace(s.spots[i] as Spot, s.spots, i) === null) return aim(s, at, why);
+  return { ...s, spots: s.spots.map((p, j) => (j === i ? { ...p, ...at } : p)) };
+}
+
+/** A tap. On a spot, it selects it; a second tap on the selected spot puts it down, as in a tactics game. On
+ * empty ground: with Add spots on, a new spot; with a spot selected, its move aimed, or made when the same
+ * allowed tile is tapped again; else nothing. */
+function tapped(s: PlanState, at: Tile, hit: number | null, was: Ghost | null): PlanState {
+  if (hit !== null) return { ...s, selected: hit === s.selected && !s.adding ? null : hit };
+  if (s.adding) return added(s, at);
+  if (s.selected === null) return s;
+  const why = canPlace(at, s.spots, s.selected);
+  if (!why && was?.why === null && was.x === at.x && was.y === at.y)
+    return moved(s, s.selected, at);
+  return aim({ ...s, ghost: was }, at, why);
+}
+
+/** The member `uid` kept in the spot at `i`; the spot that kept them before is freed. */
+const kept = (spots: Spot[], i: number, uid: number | null) =>
+  spots.map((p, j) =>
+    j === i ? { ...p, uid } : uid !== null && p.uid === uid ? { ...p, uid: null } : p,
+  );
+
 export function planStep(state: PlanState, a: PlanAction): PlanState {
-  const s = { ...state, notice: null };
+  const s = { ...state, notice: null, ghost: null };
   switch (a.type) {
     case "tap":
-      if (a.hit !== null) return { ...s, selected: a.hit };
-      return s.adding ? added(s, a.at) : { ...s, selected: null };
+      return tapped(s, a.at, a.hit, state.ghost);
     case "add":
       return added(s, a.at);
+    case "next":
+      return addedNext(s, a.i);
     case "select":
       return { ...s, selected: a.i };
-    case "move": {
-      const at = { x: onGrid(a.x), y: onGrid(a.y) };
-      if (clash(s.spots, at, a.i)) return refused(s, "overlap");
-      return { ...s, spots: s.spots.map((p, i) => (i === a.i ? { ...p, ...at } : p)) };
-    }
+    case "move":
+      return moved(s, a.i, a);
     case "keep":
+      return { ...s, spots: kept(s.spots, a.i, a.uid) };
+    case "remove":
       return {
         ...s,
-        spots: s.spots.map((p, i) =>
-          i === a.i
-            ? { ...p, uid: a.uid }
-            : a.uid !== null && p.uid === a.uid
-              ? { ...p, uid: null }
-              : p,
-        ),
+        spots: s.spots.filter((_, i) => i !== a.i),
+        keys: s.keys.filter((_, i) => i !== a.i),
+        selected: null,
       };
-    case "remove":
-      return { ...s, spots: s.spots.filter((_, i) => i !== a.i), selected: null };
     case "adding":
       return { ...s, adding: a.on };
     case "name":

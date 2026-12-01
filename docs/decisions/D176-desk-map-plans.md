@@ -20,3 +20,12 @@ Why: alliances place their sanctuaries in a connected grid, and today officers a
 **The PNG (D172 comparison).** The officer's browser makes it at their tap, with the platform's Canvas 2D and `canvas.toBlob`, and saves it through a download link; nothing is sent anywhere. It draws the plan's name and type, the castle with its turrets, each spot at true scale with its number, and the numbered list of coordinates and who each spot is kept for. DOM-capture libraries (html-to-image, modern-screenshot: MIT, maintained) would copy the screen, controls included, and need fonts inlined. The export draws its own picture, so they bring nothing here. No dependency is added.
 
 **Behind a flag.** `map-planner` (D91), off by default. With it off, the pages are 404, the route answers 404 to an officer, and Insights shows no link.
+
+**Amendment 2026-11-30b (owner's feedback, issue 1076): spots follow the game's placement rules.** The owner, 2026-11-30: the planner let officers put one spot on top of another and in places the game does not allow. `canPlace` in `lib/private/map-plan-rules.ts` is now the one rule, for the editor and the save route (`blockedSpots` in the route's input check). A spot's whole 3 × 3 footprint must be:
+
+- on the 1–1000 grid;
+- off the castle's square with its turrets, tiles 490–510 on both axes (from `CASTLE_ZONE`);
+- off every 13 × 13 city. The 86 cities are `CITIES` in `config/kvk-cities.ts`, from the game's City List on issue 1029. Holders are not stored;
+- off every other spot. Touching is allowed; one shared tile is not.
+
+The mud is allowed. Members' last known places do not block a spot, as none are in a plan. The cities are no longer "a separate layer later": the planner draws them on its sheet, so the officer sees where no spot can go. The editor never makes a spot the game refuses: a tap, nudge or typed place that breaks a rule changes nothing and shows the footprint in red with its reason. "Add a spot next to it" takes the nearest free tile. A plan saved before this rule opens with its blocked spots marked, and it cannot be saved until they are moved; such a spot may be moved anywhere, so it can leave its blocked place one tile at a time.

@@ -1,17 +1,19 @@
 "use client";
 
 // The map plan editor's spots (issue 1029, D176): the selected spot's card (X and Y, a one-tile nudge each way,
-// who it is kept for, "next to it" for a neat row, Remove) and every spot as text in reading order, each a
-// 44 px button that selects it: the map's content as real text (D68). A member already kept in another spot
-// shows that spot's number in the picker; picking them moves them here.
+// who it is kept for, "next to it" on the nearest free tile, Remove) and every spot as text in reading order,
+// each a 44 px button that selects it: the map's content as real text (D68). A spot the game would refuse
+// (issue 1076) says why, in the card and the list. A member already kept in another spot shows that spot's
+// number in the picker; picking them moves them here.
 import type { Dispatch } from "react";
 
 import { buttonClass } from "@/lib/brand/components/Button";
 import { chip, FIELD } from "@/lib/brand/components/controls";
 import type { MapPlanWords } from "@/lib/private/dictionary.map-plan";
+import type { Blocked } from "@/lib/private/map-plan-rules";
 import { fill } from "@/lib/words";
 
-import { PLACE_STEP, type PlanAction, type Spot } from "./map-plan-edit";
+import type { PlanAction, Spot } from "./map-plan-edit";
 import type { ExpandWords } from "./MapExpand";
 import type { PlanMapWords } from "./MapPlanMap";
 
@@ -61,6 +63,8 @@ type CardProps = {
   spots: Spot[];
   members: Member[];
   numbers: number[];
+  /** Why the game would refuse this spot where it is, or null. */
+  why: Blocked | null;
   words: PlanWords;
   step: Dispatch<PlanAction>;
 };
@@ -133,13 +137,18 @@ export function SpotCard(props: CardProps) {
       <h2 id="map-plan-spot" className="font-subhead">
         {`${props.numbers[i]}. ${fill(w["mapPlan.spot.head"], { x: spot.x, y: spot.y })}`}
       </h2>
+      {props.why && (
+        <p className="mt-1 text-body-sm font-semibold text-seal">
+          {w[`mapPlan.notAllowed.${props.why}`]}
+        </p>
+      )}
       <Place {...props} />
       <KeptFor {...props} />
       <p className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
         <button
           type="button"
           className={buttonClass("secondary")}
-          onClick={() => step({ type: "add", at: { x: spot.x + PLACE_STEP, y: spot.y } })}
+          onClick={() => step({ type: "next", i })}
         >
           {w["mapPlan.spot.next"]}
         </button>
@@ -154,6 +163,7 @@ export function SpotCard(props: CardProps) {
 /** Every spot as text, in reading order; a tap selects it. */
 export function SpotList(props: {
   spots: Spot[];
+  blocked: (Blocked | null)[];
   order: number[];
   names: Map<number, string>;
   selected: number | null;
@@ -168,6 +178,7 @@ export function SpotList(props: {
       {props.order.map((i, n) => {
         const s = props.spots[i] as Spot;
         const who = s.uid === null ? w["mapPlan.spots.free"] : (props.names.get(s.uid) ?? "");
+        const why = props.blocked[i];
         return (
           <li key={i}>
             <button
@@ -178,6 +189,7 @@ export function SpotList(props: {
             >
               {`${n + 1}. ${fill(w["mapPlan.spots.item"], { x: s.x, y: s.y })} · `}
               <span translate="no">{who}</span>
+              {why && <span className="ms-1 text-seal">{`· ${w[`mapPlan.why.${why}`]}`}</span>}
             </button>
           </li>
         );
