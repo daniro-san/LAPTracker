@@ -194,4 +194,7 @@ The Officers' Desk and the members' board (`lib/private/dictionary*.ts`, the tra
 | team (KvK, around a lead) | Equipe                   | `kvkPlan.teams.*`, `kvkPlan.message.team`, `meKvk.team*` — a few people who reinforce a lead and move with them                     |
 | Standby                   | Standby                  | `calendar.role.standby` and the other standby keys — a caravan role label kept in English, like Coachman, VIP and Guardian          |
 | Trail                     | Trilha                   | `insights.now.trail.*`, `insights.now.timeline.head`, `insights.now.legend.trail` — one member's last known places over recent days |
+| Kills gained              | Kills ganhos             | `recruit.recent.*` — the Kills a player gained between Start and End; "Kills ganhos: {kills}"                                       |
+| seen (in a reading)       | aparece                  | `recruit.recent.seen`, `recruit.recent.notSeen` — listed in a reading only; never "visto" as proof of activity                      |
+| not known (an unknown)    | não conhecido            | `recruit.recent.killsUnknown` — a figure we do not have, with its reason; never 0                                                   |
 | last known place          | última posição conhecida | `mapPlan.start*`, `mapPlan.others.asOf` — a member's newest place from the tracker; "posição" is not "lugar" (a spot on a plan)     |

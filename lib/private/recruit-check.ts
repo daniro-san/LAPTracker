@@ -1,6 +1,7 @@
 // The desk's recruit check (issue 833): an officer enters a player's name or uid and sees public facts from
 // what is already stored, the daily rosters and public events (lib/queries) and this alliance's own player
-// reads (D132): alliance moves, renames, might and kills over 30 days, and the events the player was seen in.
+// reads (D132): alliance moves, renames, might and kills over 30 days, and the events the player was seen in
+// (what they did there: lib/private/recruit-events.ts, issue 974).
 // A player not stored yet can be read once from the tracker on the alliance's own key (D124, never
 // LAP_API_KEY), at most RECRUIT_READS_A_DAY a UTC quota day, counted in the database; the answer is kept as
 // every /v1/players answer is (storePlayerRead, D132), under the workspace's alliance. No score, no ranking,
@@ -26,6 +27,9 @@ import { isSiteKey, keyStatusOf, ownKeyOf, squadsKey } from "../workspace-keys";
 import type { WorkspaceAccess } from "./access";
 import { featureOn } from "./features";
 import { privateLog } from "./log";
+import type { RecruitAlliance } from "./recruit-events";
+
+export type { RecruitAlliance };
 
 /** Might and kills are compared over this many days. */
 export const RECRUIT_DAYS = 30;
@@ -34,11 +38,6 @@ export const RECRUIT_MATCHES = 10;
 
 /** A uid as typed: digits only. */
 export const UID_TEXT = /^\d{1,15}$/;
-
-export interface RecruitAlliance {
-  unionId: number;
-  tag: string | null;
-}
 
 export interface RecruitFacts {
   uid: number;
@@ -54,8 +53,10 @@ export interface RecruitFacts {
   /** The first and newest sighting of the last RECRUIT_DAYS with a value; null when none has one. */
   might: { from: Change; to: Change } | null;
   kills: { from: Change; to: Change } | null;
-  /** Public events the player was seen in, newest first. */
-  events: { id: number; name: string; at: Date; tag: string | null }[];
+  /** The alliance each public event's readings list the player in (its End's, else its Start's), by event id. */
+  listed: Map<number, RecruitAlliance | null>;
+  /** Whether a scheduled event lists them, so the public player page shows them. */
+  playerPage: boolean;
 }
 
 interface Change {
@@ -63,7 +64,7 @@ interface Change {
   value: number;
 }
 
-type Point = TrailPoint & { event: { id: number; name: string; at: Date } | null };
+type Point = TrailPoint & { event: { id: number; manual: boolean } | null };
 
 const byTime = (a: { at: Date }, b: { at: Date }) => a.at.getTime() - b.at.getTime();
 
@@ -117,7 +118,7 @@ export async function recruitFacts(
       name: r.name || null,
       power: r.power,
       kills: r.kills,
-      event: r.event && { id: r.event.id, name: r.event.name, at: r.event.eventAtUtc },
+      event: r.event && { id: r.event.id, manual: r.event.manual },
     })),
     // A union id of 0 or none says nothing about the alliance.
     ...trail.map((t) => ({ ...t, unionId: t.unionId || null, event: null })),
@@ -132,8 +133,8 @@ export async function recruitFacts(
   const allianceOf = (p: Point): RecruitAlliance | null =>
     p.unionId === null ? null : { unionId: p.unionId, tag: tagOf(p) };
   const since = new Date(now.getTime() - RECRUIT_DAYS * 86_400_000);
-  const events = new Map<number, RecruitFacts["events"][number]>();
-  for (const p of points) if (p.event) events.set(p.event.id, { ...p.event, tag: tagOf(p) });
+  const listed = new Map<number, RecruitAlliance | null>();
+  for (const p of points) if (p.event) listed.set(p.event.id, allianceOf(p));
   const named = points.findLast((p) => p.name !== null);
   const placed = points.findLast((p) => p.unionId !== null);
   return {
@@ -149,7 +150,8 @@ export async function recruitFacts(
     ),
     might: span(points, (p) => p.power, since),
     kills: span(points, (p) => p.kills, since),
-    events: [...events.values()].sort((a, b) => b.at.getTime() - a.at.getTime()),
+    listed,
+    playerPage: points.some((p) => p.event?.manual === false),
   };
 }
 

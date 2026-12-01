@@ -16,8 +16,10 @@ import type { Db } from "../db";
 import {
   completeKeys,
   killsBetween,
+  listedTimes,
   playerTimeline,
   serverGain,
+  type KillsAlliance,
   type KillsHistory,
   type KillsInput,
   type KillsMember,
@@ -253,6 +255,11 @@ export async function cachedEventKills(
 export type PlayerKills = Omit<KillsResult, "alliances" | "members"> & {
   /** Null: not listed at either reading. */
   member: KillsMember | null;
+  /** The alliance the rule counts them in for this range: their To list's, else their From list's (issue 974);
+   * its `gainers` and `counted` are the turnout the event pages show. Null when not listed. */
+  alliance: KillsAlliance | null;
+  /** The tracker times of the rows that list them (`listedTimes`): their gain's and their might change's. */
+  times: { fromAt: number | null; toAt: number | null };
   steps: PlayerStep[];
 };
 
@@ -297,9 +304,13 @@ export const playerEventKills = (
     const stored = await tx.execute<{ listed: Listed[] }>(sql`
       select coalesce(json_agg(json_build_array(l.id, l.kills)), '[]'::json) as listed
       from (${listings(ids, uid)}) l`);
+    const member = result.members.find((m) => m.uid === uid) ?? null;
+    const id = member && (member.to[0] ?? member.from[0]);
     return {
       ...headOf(result),
-      member: result.members.find((m) => m.uid === uid) ?? null,
+      member,
+      alliance: result.alliances.find((a) => a.unionId === id) ?? null,
+      times: member ? listedTimes(result, member) : { fromAt: null, toAt: null },
       steps: timelineOf(read, uid, stored.rows[0]?.listed ?? [])(result),
     };
   });
