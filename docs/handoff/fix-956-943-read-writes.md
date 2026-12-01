@@ -33,7 +33,7 @@ All data is invented. Postgres means PGlite.
   - Restoring the old `lib/raid-read.ts`: the #943 test fails with `['unavailable']`.
   - Restoring the old `lib/board-later.ts`: all 4 board-later tests fail.
 - `heavy.sh pnpm vitest related --run <changed files>`: exit 0. 276 files passed and 3 were skipped; 2,030 tests passed and 23 were skipped.
-- `heavy.sh pnpm check`: see the orchestrator's report for the final-commit result.
+- `heavy.sh pnpm check` on `e03319da` (the code is the same as in the final commit, which only edits this line): exit 0. 551 files passed and 5 were skipped; 3,767 tests passed and 27 were skipped.
 
 ## Open issues
 
