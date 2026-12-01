@@ -34,8 +34,8 @@ Changes made in this port:
 
 All runs used invented data, a production build, my own Postgres (port 54391) and Playwright with Chrome.
 
-- `pnpm vitest related --run <32 changed files>`: exit 1 at first, with 8 failures in two dev tests whose `next/navigation` mock had no `useRouter`. After the stub, the two files pass (30 tests). The final `vitest related` and `pnpm check` results are in the report to the orchestrator.
-- `e2e/public.spec.ts`, phone (360 px) and wide (1280 px), on a clean build: 28 passed, exit 0. With the temporary shot spec: 32 passed.
+- `pnpm vitest related --run <32 changed files>`: exit 1 at first, with 8 failures in two dev tests whose `next/navigation` mock had no `useRouter`. After the stub, the two files pass (30 tests). On `76358d03`: `vitest related` over 34 changed files, exit 0 (265 files, 1,984 tests); `pnpm check`, exit 0 (3,781 passed, 27 skipped; i18n: 17 languages up to date).
+- `e2e/public.spec.ts`, phone (360 px) and wide (1280 px), on a fresh build of `76358d03`: 28 passed, exit 0 (32 with the temporary shot spec, which is not committed).
 - New tests, one per behaviour, each seen to fail on a deliberate break and pass again after the file was restored (same hash):
   - e2e "an event's results are one tap from the first screen": the Kills by time link ends inside the first screen at both widths, is at least 44 px high, and one tap brings "Server kills by time" into view. Break: `EventResults` not rendered → fails at both widths.
   - e2e "Kills by time's name search changes the page in place": no document request, a window marker survives, `kills_q` is in the address, and a reload of that address shows the same search. Break: `QueryForm` submits natively → fails at both widths (one document request recorded).
