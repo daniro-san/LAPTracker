@@ -40,6 +40,11 @@ export const tr = {
     originOfChaos: "Origin of the Curse",
     upcoming: "yaklaşan",
   },
+  fought: {
+    attack: "{server} sunucusuna saldırı",
+    defence: "Evde savunma",
+    server: "Sunucu {server}",
+  },
   ledger: {
     rank: "Sıra",
     alliance: "İttifak",

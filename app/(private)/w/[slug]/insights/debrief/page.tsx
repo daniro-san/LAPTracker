@@ -30,7 +30,7 @@ import { levelsOf, type InsightsLevels } from "@/lib/private/insights-days-words
 import { compact, percent, signed } from "@/lib/private/insights-format";
 import { kvkWords } from "@/lib/private/insights-more-words";
 import { kvkDebriefView, type KvkDebrief } from "@/lib/private/kvk-debrief";
-import { foughtLine, opponentWords, thanksLine } from "@/lib/private/kvk-debrief-card";
+import { foughtLine, foughtRow, opponentWords, thanksLine } from "@/lib/private/kvk-debrief-card";
 import { kvkWhenWords } from "@/lib/private/kvk-debrief-when";
 import { askedOf, kvkMapView } from "@/lib/private/kvk-map";
 import { mudLine } from "@/lib/private/kvk-mud";
@@ -141,7 +141,7 @@ function LastKvks({ d, t, language }: Props) {
                   ? `${t["debrief.last.this"]} · ${date(k.day)}`
                   : date(k.day)}
               </span>
-              <span>{foughtLine(k, { t }) ?? t["debrief.last.noSide"]}</span>
+              <span>{foughtRow(k, { t })}</span>
             </p>
             <p className="tabular-nums">
               {fill(t["debrief.last.kills"], { kills: or(k.kills, (n) => compact(n, language)) })}

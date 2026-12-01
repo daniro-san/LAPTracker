@@ -39,6 +39,11 @@ export const ru = {
     originOfChaos: "Origin of the Curse",
     upcoming: "скоро",
   },
+  fought: {
+    attack: "Атака на сервере {server}",
+    defence: "Оборона дома",
+    server: "Сервер {server}",
+  },
   ledger: {
     rank: "Место",
     alliance: "Альянс",

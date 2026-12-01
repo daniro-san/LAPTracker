@@ -39,6 +39,11 @@ export const ja = {
     originOfChaos: "Origin of the Curse",
     upcoming: "開催予定",
   },
+  fought: {
+    attack: "サーバー{server}へ攻撃",
+    defence: "本拠地で防衛",
+    server: "サーバー{server}",
+  },
   ledger: {
     rank: "順位",
     alliance: "同盟",

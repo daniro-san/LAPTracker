@@ -26,7 +26,7 @@ import { Breadcrumbs } from "./Breadcrumbs";
 import { BalanceLink, CompareLink } from "./ComparePicker";
 import { endShown } from "./end-time";
 import { loadEventGains } from "./event-gains";
-import { isUpcoming } from "./event-index";
+import { isUpcoming, kvkFought } from "./event-index";
 import { loadProgress } from "./event-page";
 import {
   comparisonRows,
@@ -160,7 +160,7 @@ function NewestEventLink({
   );
 }
 
-/** The event's date (and name) with the compare and exact-numbers controls. */
+/** The event's date (and name), where a KvK was fought (D174), with the compare and exact-numbers controls. */
 function EventHead({
   detail,
   events,
@@ -172,6 +172,8 @@ function EventHead({
   clock: Clock;
   copy: Dictionary;
 }) {
+  const listed = events.find((e) => e.id === detail.id);
+  const fought = listed && kvkFought(listed, getEnv(), copy);
   return (
     <div className="mb-2 flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
       <div className="min-w-0">
@@ -184,6 +186,7 @@ function EventHead({
             {clock.long(detail.eventAtUtc)}
           </p>
         )}
+        {fought && <p className="text-sm">{fought}</p>}
       </div>
       <TitleActions events={events} eventId={detail.id} copy={copy} />
     </div>

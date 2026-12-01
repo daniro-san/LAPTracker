@@ -40,6 +40,11 @@ export const ko = {
     originOfChaos: "Origin of the Curse",
     upcoming: "예정",
   },
+  fought: {
+    attack: "서버 {server} 공격",
+    defence: "본 서버 방어",
+    server: "서버 {server}",
+  },
   ledger: {
     rank: "순위",
     alliance: "연맹",

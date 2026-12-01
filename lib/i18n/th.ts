@@ -39,6 +39,11 @@ export const th = {
     originOfChaos: "Origin of the Curse",
     upcoming: "กำลังจะมา",
   },
+  fought: {
+    attack: "บุกเซิร์ฟเวอร์ {server}",
+    defence: "ตั้งรับที่บ้าน",
+    server: "เซิร์ฟเวอร์ {server}",
+  },
   ledger: {
     rank: "อันดับ",
     alliance: "พันธมิตร",

@@ -39,6 +39,11 @@ export const vi = {
     originOfChaos: "Origin of the Curse",
     upcoming: "sắp tới",
   },
+  fought: {
+    attack: "Tấn công máy chủ {server}",
+    defence: "Phòng thủ tại nhà",
+    server: "Máy chủ {server}",
+  },
   ledger: {
     rank: "Hạng",
     alliance: "Liên minh",

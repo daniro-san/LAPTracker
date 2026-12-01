@@ -76,6 +76,17 @@ export const en = {
     /** Beside a future event's type while it has no reading yet. */
     upcoming: "upcoming",
   },
+  /** Where a KvK was fought (issue 941, D174), as the owner set it, beside the KvK on /events and on its
+   * event page; nothing while neither is set. Never inferred. A server attacks the other server after winning the week and defends at
+   * home after losing it. */
+  fought: {
+    /** `{server}`: the other server's number. */
+    attack: "Attack on server {server}",
+    defence: "Defence at home",
+    /** The side is blank and the server is set; a blank side itself is never named on a public page.
+     * `{server}`: that server's number. */
+    server: "Server {server}",
+  },
   /** The words of one data row, at every depth. */
   ledger: {
     rank: "Rank",
