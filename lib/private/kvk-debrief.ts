@@ -1,7 +1,7 @@
 // Insights → KvK → Debrief (issue 872): the post-war meeting on one screen, from data already stored (0
 // upstream calls). Officers only, behind requireWorkspace, for the workspace's own alliance (D71). The KvK is
 // the newest public scheduled event of the last 4 weeks with a fresh Start and End;
-// an Origin of Chaos week has no debrief (#806). Thanks: the kills gained per member as the KvK recap counts
+// an Origin of the Curse week has no debrief (#806). Thanks: the kills gained per member as the KvK recap counts
 // them (D159 post 5, `recapKills` and `killsTurnout`), only members who gained kills, in name order. Roll call:
 // the ✓ marks of that KvK's Raid prep (D103, D137), in name order. Recovery: Insights' KvK cost and recovery for that KvK. Opponent: the matchup's Start to End (D152),
 // sums only, while the `kvk-matchup` flag is on. Nobody is ranked and nobody who gained nothing is named (D75).
@@ -178,7 +178,7 @@ async function prepOf(db: Db, access: WorkspaceAccess, day: string, zone: string
   return { shield, wall };
 }
 
-/** The own alliance's newest KvK End read of the last 4 weeks and its server day; null for none or an Origin of Chaos. */
+/** The own alliance's newest KvK End read of the last 4 weeks and its server day; null for none or an Origin of the Curse. */
 async function newestKvk(db: Db, access: WorkspaceAccess, now: Date, zone: string) {
   const at = await newestEndedEvent(db, access.unionId, new Date(now.getTime() - SINCE_MS));
   if (!at) return null;
@@ -216,7 +216,7 @@ export async function kvkMightLost(
 
 /**
  * The debrief of the own alliance's newest KvK as of `now`; null with no KvK End read in the last 4 weeks, or
- * when that event is an Origin of Chaos. `matchup`: the `kvk-matchup` flag (D91), so the opponent shows only
+ * when that event is an Origin of the Curse. `matchup`: the `kvk-matchup` flag (D91), so the opponent shows only
  * where the event page shows it; `cfg`: the schedule, for the raid opponent's read times.
  */
 export async function kvkDebriefView(

@@ -199,7 +199,7 @@ export function kvkOf(
   const newest = reads.at(-1);
   if (!first || !newest) return { events: [], waiting: null, readsFrom: null };
   const from = addDays(first.day, KVK_SHOWN_FROM);
-  // KvKs only: an Origin of Chaos is neither shown nor a "next event" that ends a KvK's week (#806).
+  // KvKs only: an Origin of the Curse is neither shown nor a "next event" that ends a KvK's week (#806).
   const kvks = events.filter((e) => isKvkDay(dayIn(zone, e.at.getTime())));
   const inside = kvks
     .filter((e) => dayIn(zone, e.at.getTime()) >= from)

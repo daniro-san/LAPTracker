@@ -36,7 +36,7 @@ export const ru = {
   eventIndex: {
     lead: "Все события журнала, сначала новые.",
     kvk: "KvK",
-    originOfChaos: "Origin of Chaos",
+    originOfChaos: "Origin of the Curse",
     upcoming: "скоро",
   },
   ledger: {

@@ -53,7 +53,7 @@ const RESET_SPAN_MIN = 45;
 export const RESET_EARLIEST = 15;
 export const RESET_LATEST = MORNING_MAX - RESET_SPAN_MIN;
 
-/** Weeks the event check looks ahead: the game's 4-week cycle, one Origin of Chaos in it (D160). */
+/** Weeks the event check looks ahead: the game's 4-week cycle, one Origin of the Curse in it (D160). */
 const CYCLE_WEEKS = 4;
 
 const FRIDAY = 5;

@@ -5,7 +5,7 @@
 // we fought (D174), only once the owner set the side on /admin.
 // People first (D75): names only in the thanks list (members who gained kills) and the roll call's ✓ lists,
 // both in name order with no ranking word. Bars follow D68/D158 (labels and numbers in
-// HTML). Names are ph-no-capture. An Origin of Chaos week has no debrief (#806). Fighting in the mud (issue
+// HTML). Names are ph-no-capture. An Origin of the Curse week has no debrief (#806). Fighting in the mud (issue
 // 1005, D163 amendment 2026-11-29): one line under each thanked member's kills and a count per reading, never
 // sorted, coloured or scored by; the view carries counts only, never a place. The might lines, When the kills
 // came and the mud each count as `ws_debrief_viewed` when they come on screen (issue 1064).

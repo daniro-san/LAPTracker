@@ -26,7 +26,7 @@ type Side = "attack" | "defence" | null;
 export interface FoughtChoice {
   id: number;
   label: string;
-  /** A KvK may have a side; an Origin of Chaos has the server only. */
+  /** A KvK may have a side; an Origin of the Curse has the server only. */
   kvk: boolean;
   side: Side;
   server: number | null;

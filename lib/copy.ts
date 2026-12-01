@@ -70,7 +70,7 @@ export const en = {
     lead: "Every event on the ledger, newest first.",
     /** An event's type, beside its date. */
     kvk: "KvK",
-    originOfChaos: "Origin of Chaos",
+    originOfChaos: "Origin of the Curse",
     /** Beside a future event's type while it has no reading yet. */
     upcoming: "upcoming",
   },

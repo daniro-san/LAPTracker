@@ -25,7 +25,7 @@ const canRetry = (
 
 /**
  * The KvKs /admin offers an opponent for: `next` (the next KvK, `nextKvk`) and the KvKs among the 4 scheduled
- * events before it. An Origin of Chaos has no opponent (#806).
+ * events before it. An Origin of the Curse has no opponent (#806).
  */
 export const kvkTimes = async (db: Db, next: Date, cfg: Pick<ScheduleConfig, "SERVER_TZ">) =>
   (await kvkEventTimes(db, next)).filter((at) => isKvkDay(serverDay(at, cfg)));
@@ -81,7 +81,7 @@ export async function kvkWithoutTags(db: Db, now: Date, cfg: ScheduleConfig) {
 
 /**
  * /admin's "Where we fought" card (issue 941, D174): the next scheduled event once its row exists and the 4
- * before it, as the KvK card offers, Origin of Chaos included; `kvk` says whether it may have a side.
+ * before it, as the KvK card offers, Origin of the Curse included; `kvk` says whether it may have a side.
  */
 export async function adminFought(db: Db, next: Date, cfg: Pick<ScheduleConfig, "SERVER_TZ">) {
   const rows = await foughtEvents(db, next, 5);

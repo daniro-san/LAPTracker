@@ -60,17 +60,17 @@ describe("Needs you (issue 585, F11)", () => {
     const rows = needsYou({
       ...quiet,
       windowGaps: [
-        { event: "Origin of Chaos 2026-12-05", missingWindows: [1], partialWindows: [2] },
-        { event: "Origin of Chaos 2027-01-02", partialWindows: [1, 2] },
+        { event: "Origin of the Curse 2026-12-05", missingWindows: [1], partialWindows: [2] },
+        { event: "Origin of the Curse 2027-01-02", partialWindows: [1, 2] },
       ],
     });
     expect(rows.map((r) => [r.state, r.href])).toEqual([
       [
         [
-          "Origin of Chaos 2026-12-05: window 1 has no usable Start or End",
-          `Origin of Chaos 2026-12-05: A reading in window 2 ${interrupted}`,
-          `Origin of Chaos 2027-01-02: A reading in window 1 ${interrupted}`,
-          `Origin of Chaos 2027-01-02: A reading in window 2 ${interrupted}`,
+          "Origin of the Curse 2026-12-05: window 1 has no usable Start or End",
+          `Origin of the Curse 2026-12-05: A reading in window 2 ${interrupted}`,
+          `Origin of the Curse 2027-01-02: A reading in window 1 ${interrupted}`,
+          `Origin of the Curse 2027-01-02: A reading in window 2 ${interrupted}`,
         ].join(" · "),
         "/admin/runs?show=events",
       ],

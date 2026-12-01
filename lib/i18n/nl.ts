@@ -36,7 +36,7 @@ export const nl = {
   eventIndex: {
     lead: "Elk event in het logboek, nieuwste eerst.",
     kvk: "KvK",
-    originOfChaos: "Origin of Chaos",
+    originOfChaos: "Origin of the Curse",
     upcoming: "aankomend",
   },
   ledger: {

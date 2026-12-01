@@ -36,7 +36,7 @@ export const itIT = {
   eventIndex: {
     lead: "Tutti gli eventi del registro, dal più recente.",
     kvk: "KvK",
-    originOfChaos: "Origin of Chaos",
+    originOfChaos: "Origin of the Curse",
     upcoming: "in programma",
   },
   ledger: {

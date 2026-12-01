@@ -36,7 +36,7 @@ export const fr = {
   eventIndex: {
     lead: "Chaque événement du registre, du plus récent au plus ancien.",
     kvk: "KvK",
-    originOfChaos: "Origin of Chaos",
+    originOfChaos: "Origin of the Curse",
     upcoming: "à venir",
   },
   ledger: {

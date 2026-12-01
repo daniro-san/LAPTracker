@@ -115,7 +115,7 @@ export function offsetText(minutes: number): string {
 /** The zone's offset at `at`, as `offsetText` writes it. */
 export const offsetLabel = (zone: string, at: number) => offsetText(zoneOffset(zone, at));
 
-/** A KvK: never an Origin of Chaos (#877, as #806). Its first one, 2026-11-07, is before the cycle
+/** A KvK: never an Origin of the Curse (#877, as #806; the name was once "Origin of Chaos", so both match). Its first one, 2026-11-07, is before the cycle
  * `isKvkDay` knows, so only its name tells it. */
 export const isKvkEvent = (e: { name: string; at: Date }, zone: string) =>
-  isKvkDay(dayIn(zone, e.at.getTime())) && !/origin of chaos/i.test(e.name);
+  isKvkDay(dayIn(zone, e.at.getTime())) && !/origin of (the curse|chaos)/i.test(e.name);

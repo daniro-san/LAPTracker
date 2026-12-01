@@ -104,7 +104,7 @@ describe("the KvKs the map can open", () => {
       await started("2026-11-22", { isTest: true }),
       await started("2026-11-23", { manual: true }),
       await started("2026-11-24", { allianceIds: [THEIRS] }),
-      await started("2026-12-05", { name: "Origin of Chaos 2026-12-05" }),
+      await started("2026-12-05", { name: "Origin of the Curse 2026-12-05" }),
       // Event 9: before the cycle `isKvkDay` knows, so only its name tells it.
       await started("2026-11-07", { name: "Origin of chaos 11-07" }),
       // No reading has finished yet.

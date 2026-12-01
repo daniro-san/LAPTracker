@@ -200,12 +200,12 @@ describe("KvK recap (D159, post 5)", () => {
     ]);
   });
 
-  it("is not due on an Origin of Chaos Saturday: nothing posted and nothing settled (#806)", async () => {
+  it("is not due on an Origin of the Curse Saturday: nothing posted and nothing settled (#806)", async () => {
     await turnKvkOn();
     await kvk();
-    // The same finished reads, moved to Origin of Chaos 2026-12-05 (00:10 ST).
+    // The same finished reads, moved to Origin of the Curse 2026-12-05 (00:10 ST).
     await db.update(events).set({
-      name: "Origin of Chaos 2026-12-05",
+      name: "Origin of the Curse 2026-12-05",
       eventAtUtc: new Date("2026-12-05T02:10:00Z"),
     });
     const { send, posts } = sender(new Date("2026-12-05T16:15:00Z"));

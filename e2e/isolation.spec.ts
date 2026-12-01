@@ -460,7 +460,7 @@ test.describe("no answer carries a private roster field", () => {
     test(`${side}'s KvK map holds only the other alliance's centre and its own side's last online`, async () => {
       const rival = other(side);
       const own = ALLIANCES[side];
-      // The newest KvK: the last event, or the one before it when that was an Origin of Chaos.
+      // The newest KvK: the last event, or the one before it when that was an Origin of the Curse.
       const [kvk] = kvksOf(seededAt());
       if (!kvk) throw new Error("no seeded KvK");
       const centres = [centreOn(rival, kvk.day)];

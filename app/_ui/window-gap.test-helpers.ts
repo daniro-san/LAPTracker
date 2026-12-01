@@ -15,7 +15,7 @@ import { canChange } from "./alliance-totals";
 import { comparisonRows } from "./event-rows";
 import { viewsOf } from "./member-views";
 
-// Origin of Chaos: windows 00:00–00:45 and 12:15–13:15 ST, in UTC (server time is UTC−2).
+// Origin of the Curse: windows 00:00–00:45 and 12:15–13:15 ST, in UTC (server time is UTC−2).
 export const utc = (hhmm: string) => new Date(`2026-12-05T${hhmm}:00Z`);
 const READINGS = [
   { time: "02:00", phase: "before", window: 1, between: false, gained: 0 },
@@ -142,7 +142,7 @@ export async function seedWindows(db: Db, o: Options = {}) {
   const [ev] = await db
     .insert(events)
     .values({
-      name: "Origin of Chaos 2026-12-05",
+      name: "Origin of the Curse 2026-12-05",
       eventAtUtc: utc(o.oneWindow ? "02:11" : "02:10"),
       allianceIds: o.listed ?? [1, 2],
       beforeAt: utc("02:00"),

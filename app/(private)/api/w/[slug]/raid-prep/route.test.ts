@@ -101,7 +101,7 @@ describe("POST /api/w/[slug]/raid-prep (D137)", () => {
   });
 
   it("refuses an after-reset time whose window meets an event's (D160, issue 859)", async () => {
-    // From Saturday 2026-11-28 the next four weeks hold Origin of Chaos (2026-12-05, 00:10–01:30 ST).
+    // From Saturday 2026-11-28 the next four weeks hold Origin of the Curse (2026-12-05, 00:10–01:30 ST).
     const late = new Date("2026-11-28T12:00:00Z");
     holder.ctx = { ...testContext(db).ctx, now: () => late };
     const [user] = await db

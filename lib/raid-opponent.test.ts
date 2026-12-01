@@ -15,7 +15,7 @@ import {
 import { DEFAULT_TIMES } from "./shield-check";
 
 const at = (iso: string) => new Date(iso);
-const NOW = at("2026-11-28T12:00:00Z"); // Sat 10:00 ST: the next four weeks hold Origin of Chaos on 12-05
+const NOW = at("2026-11-28T12:00:00Z"); // Sat 10:00 ST: the next four weeks hold Origin of the Curse on 12-05
 
 /** A stored read with members [uid, might, kills]. */
 const read = (
@@ -38,13 +38,13 @@ const read = (
 });
 
 describe("the raid opponent's rules (issue 861)", () => {
-  it("moves a read whose tick meets an event's window to the first tick after it that week (Origin of Chaos: 01:30 ST)", () => {
+  it("moves a read whose tick meets an event's window to the first tick after it that week (Origin of the Curse: 01:30 ST)", () => {
     // A KvK week: both reads right after the reset.
     expect(raidReadsAt("2026-12-12", TEST_ENV, DEFAULT_RAID_TIMES)).toEqual({
       start: at("2026-12-12T02:00:00Z"), // Sat 00:00 ST
       end: at("2026-12-13T02:00:00Z"), // Sun 00:00 ST
     });
-    // Origin of Chaos reads 00:00–00:45 ST, due until 01:30 ST: the Start waits for 01:30 ST.
+    // Origin of the Curse reads 00:00–00:45 ST, due until 01:30 ST: the Start waits for 01:30 ST.
     expect(raidReadsAt("2026-12-05", TEST_ENV, DEFAULT_RAID_TIMES)).toEqual({
       start: at("2026-12-05T03:30:00Z"),
       end: at("2026-12-06T02:00:00Z"),

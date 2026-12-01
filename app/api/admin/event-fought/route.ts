@@ -1,6 +1,6 @@
 // POST /api/admin/event-fought {event_id, side, server} — /admin's "Where we fought" card (issue 941, D174):
 // whether we attacked or defended and the server the event was fought on, both nullable, as the owner sets
-// them. Any scheduled event (never a manual round or a rehearsal). A side only on a KvK: an Origin of Chaos
+// them. Any scheduled event (never a manual round or a rehearsal). A side only on a KvK: an Origin of the Curse
 // has the server only. An attack is on another server, so it needs one; a defence is at home. PIN only.
 import { z } from "zod";
 

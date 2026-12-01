@@ -36,7 +36,7 @@ export const de = {
   eventIndex: {
     lead: "Jedes Event der Chronik, das neueste zuerst.",
     kvk: "KvK",
-    originOfChaos: "Origin of Chaos",
+    originOfChaos: "Origin of the Curse",
     upcoming: "kommend",
   },
   ledger: {

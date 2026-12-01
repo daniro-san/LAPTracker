@@ -1,4 +1,4 @@
-// Origin of Chaos when window 1 is missing (issue 951, D160): window 2 is still read, a first End of window 1 is
+// Origin of the Curse when window 1 is missing (issue 951, D160): window 2 is still read, a first End of window 1 is
 // not taken from window 2's time, and nothing calls window 2 the whole event. The real tick, collector and
 // readers on PGlite. Server time is UTC−2: the windows are 00:00–00:45 and 12:15–13:15 ST on 2026-12-05.
 import { and, asc, eq } from "drizzle-orm";
