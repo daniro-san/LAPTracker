@@ -97,6 +97,7 @@ function theirSide(reads: readonly OpponentRead[], warAt: Date, paused: boolean)
     .filter((r) => usableStart(r, warAt))
     .map((r) => {
       const end = ends.get(r.tag);
+      const start = r.sourceUpdatedAt?.getTime() ?? null;
       return {
         unionId: r.unionId as number,
         tag: r.tag,
@@ -105,10 +106,10 @@ function theirSide(reads: readonly OpponentRead[], warAt: Date, paused: boolean)
         kills: r.totalKills ?? 0,
         members: r.memberCount ?? 0,
         heavy: heavyCount(r.memberPower ?? []),
-        readAt: r.readAt,
+        at: start,
         change: end ? memberChange(arrays(r), arrays(end), paused) : null,
         tracker: {
-          start: r.sourceUpdatedAt?.getTime() ?? null,
+          start,
           end: end?.sourceUpdatedAt?.getTime() ?? null,
         },
       };
@@ -168,7 +169,7 @@ export async function eventMatchup(
     kills: Number(r.total_kills),
     members: Number(r.members),
     heavy: Number(r.heavy),
-    readAt: new Date(r.source_updated_at),
+    at: new Date(r.source_updated_at).getTime(),
     change: changeOf(Number(r.union_id)),
   }));
   const theirs = theirSide(reads, o.eventAtUtc, paused);

@@ -160,7 +160,6 @@ export const pt: WorkspaceDictionary = {
   "asOf.span": "Dados do rastreador: de {from} a {to}",
   "tab.review": "Acompanhar",
   "members.lead": "Atualizado uma vez por dia, pouco antes de o servidor virar o dia.",
-  "members.lastRead": "Última atualização: {when}",
   "members.week": "Semana: {from} – {to}",
   "members.more": "O que as etiquetas querem dizer",
   "members.checkinHelp": "“Ver como está”: pergunte como a pessoa está. Você decide o que fazer.",

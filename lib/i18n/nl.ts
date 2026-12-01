@@ -585,7 +585,6 @@ export const nl = {
     title: "KvK-matchup",
     versus: "Server {us} tegen server {them} · top {n} allianties elk",
     side: "Server {server}",
-    readAt: "Gemeten om {time} (Begin)",
     tagsRead: "{read} van {k} allianties gemeten",
     might: "Might",
     kills: "Kills",

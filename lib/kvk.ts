@@ -45,8 +45,9 @@ export interface SideAlliance {
   /** Members at the Start, and those with a non-null might of at least HEAVY_MIGHT. */
   members: number;
   heavy: number;
-  /** When the Start reading was made. */
-  readAt: Date;
+  /** The Start reading's tracker time (epoch ms, `source_updated_at`), never when we read it (issue 1034);
+   * null when the tracker sent none. */
+  at: number | null;
   /** D173: the tracker times (epoch ms) of the Start and End rows, for the opponent's time rules; null: none. */
   tracker?: { start: number | null; end: number | null };
   /** Null until a usable End: no End, or one that is stale or failed (no change shown, REVIEW item 1). */
@@ -72,8 +73,8 @@ export interface Side {
   killsPer1B: number | null;
   members: number;
   heavy: number;
-  /** The newest Start reading of the side. */
-  readAt: Date;
+  /** The earliest and latest tracker time of the side's Start readings; null when one has none (issue 1034). */
+  at: readonly [number, number] | null;
   /** Start to End: the side's n alliances with a usable End, null before the End. D173: `kills` is null when
    * no gain is known, or the alliances' times don't allow adding them (point 3). */
   change: { counted: number; might: number; kills: number | null; members: number } | null;
@@ -136,6 +137,13 @@ export const heavyCount = (might: readonly (number | null)[]) =>
 const sum = (xs: readonly number[]) => xs.reduce((t, x) => t + x, 0);
 const byMight = (a: SideAlliance, b: SideAlliance) => b.might - a.might || a.unionId - b.unionId;
 
+/** The earliest and latest Start tracker time of `top`; null when any is unknown. */
+function startTimes(top: readonly SideAlliance[]): readonly [number, number] | null {
+  const ats = top.map((a) => a.at);
+  if (!ats.every((x): x is number => x !== null)) return null;
+  return [Math.min(...ats), Math.max(...ats)];
+}
+
 /** `addable`: the side's kills gains may be added (D173 point 3); "times" checks the side's own tracker times. */
 function sideOf(top: SideAlliance[], ended: boolean, addable: boolean | "times"): Side {
   const might = sum(top.map((a) => a.might));
@@ -150,7 +158,7 @@ function sideOf(top: SideAlliance[], ended: boolean, addable: boolean | "times")
     killsPer1B: might > 0 ? (kills / might) * BILLION : null,
     members: sum(top.map((a) => a.members)),
     heavy: sum(top.map((a) => a.heavy)),
-    readAt: new Date(Math.max(...top.map((a) => a.readAt.getTime()))),
+    at: startTimes(top),
     change: ended
       ? {
           counted: counted.length,

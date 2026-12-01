@@ -20,7 +20,7 @@ const alliance = (unionId: number, might: number, extra: Partial<SideAlliance> =
     kills: might / 100,
     members: 90,
     heavy: 10,
-    readAt: AT,
+    at: AT.getTime(),
     change: null,
     ...extra,
   }) satisfies SideAlliance;

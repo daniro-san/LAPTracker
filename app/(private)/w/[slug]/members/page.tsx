@@ -14,6 +14,7 @@ import { PageHead } from "@/lib/brand/components/layout/PageHead";
 import { getEnv } from "@/lib/env";
 import { withPageDb } from "@/lib/page";
 import { requireWorkspace, type WorkspaceAccess } from "@/lib/private/access";
+import { deskAsOf, deskTimeWords } from "@/lib/private/as-of";
 import { clockIn } from "@/lib/private/calendar-time";
 import type { WorkspaceDictionary, WorkspaceLanguage } from "@/lib/private/dictionary";
 import { channelNames } from "@/lib/private/discord-webhooks";
@@ -44,6 +45,7 @@ import {
 import { RENEW_MS } from "@/lib/private/session";
 import { SLUG } from "@/lib/private/sign-in";
 import { serverDay } from "@/lib/schedule";
+import { asOfText } from "@/lib/tracker-time";
 import { fill, plural } from "@/lib/words";
 
 import { AllianceWeekLine, allianceWeekParts } from "../../../_ui/AllianceWeekLine";
@@ -368,6 +370,7 @@ function Roster(props: {
         t={t}
         early={view.early}
         readAt={f.time(props.readAt)}
+        asOf={asOfText({ at: props.readAt }, deskTimeWords(language, zone), deskAsOf(t))}
         readHour={props.readHour}
       />
       <p className="mt-1 text-body-sm text-ink/80">

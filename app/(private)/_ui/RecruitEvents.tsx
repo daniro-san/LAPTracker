@@ -1,7 +1,8 @@
 // Members → Recruit check, recent events (issue 974): the headline counts, then one card per event, newest
 // first, with each figure's tracker times. Words state what the data proves: "seen" is a listing, 0 is no rise
 // between Start and End (said on that card), an unknown is "not known" with its reason, might is not activity.
-// No colour, order or word ranks or judges the player (D75).
+// No colour, order or word ranks or judges the player (D75). The tracker times are the shared "as of" line (issue 1034).
+import { AsOf } from "@/app/_ui/AsOf";
 import { dateWords } from "@/lib/date-words";
 import type { WorkspaceDictionary } from "@/lib/private/dictionary";
 import { signed } from "@/lib/private/insights-format";
@@ -38,7 +39,7 @@ function Figures({ e, f }: { e: RecentEvent; f: Format }) {
           })}
         </p>
       )}
-      <p className={MUTED}>{trackerLine(e.tracker, t, f.zone)}</p>
+      <AsOf text={trackerLine(e.tracker, t, language, f.zone)} />
     </>
   );
 }

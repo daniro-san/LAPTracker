@@ -572,7 +572,6 @@ export const ja = {
     title: "KvK 対戦",
     versus: "サーバー{us} 対 サーバー{them} · 各サーバーの上位{n}同盟",
     side: "サーバー{server}",
-    readAt: "{time} に読み取り（開始）",
     tagsRead: "{k}同盟中{read}同盟を読み取り",
     might: "Might",
     kills: "Kills",

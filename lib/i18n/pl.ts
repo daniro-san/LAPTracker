@@ -564,7 +564,6 @@ export const pl = {
     title: "Starcie KvK",
     versus: "Serwer {us} vs serwer {them} · top {n} sojuszy z każdego",
     side: "Serwer {server}",
-    readAt: "Odczyt o {time} (Początek)",
     tagsRead: "Odczytano {read} z {k} sojuszy",
     might: "Might",
     kills: "Kills",

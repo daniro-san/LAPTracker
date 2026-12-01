@@ -526,7 +526,6 @@ export const sv = {
     title: "KvK-matchup",
     versus: "Server {us} mot server {them} · topp {n} allianser vardera",
     side: "Server {server}",
-    readAt: "Avläst {time} (Början)",
     tagsRead: "{read} av {k} allianser avlästa",
     might: "Might",
     kills: "Kills",

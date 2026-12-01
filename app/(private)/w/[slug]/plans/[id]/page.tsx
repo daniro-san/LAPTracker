@@ -7,11 +7,13 @@ import { notFound } from "next/navigation";
 import { PageHead } from "@/lib/brand/components/layout/PageHead";
 import { dateWords } from "@/lib/date-words";
 import { isOn } from "@/lib/flags";
+import { deskTimeWords } from "@/lib/private/as-of";
 import type { WorkspaceDictionary, WorkspaceLanguage } from "@/lib/private/dictionary";
 import { whenIn } from "@/lib/private/kvk-map-words";
 import { TRAIL_DAYS } from "@/lib/private/map-now";
 import { mapPlanView, type MapPlanView } from "@/lib/private/map-plan";
 import type { PlanLeftWhy } from "@/lib/schema";
+import { trackerSpan } from "@/lib/tracker-time";
 import { fill } from "@/lib/words";
 
 import { SignedInFrame } from "../../../../_ui/Frame";
@@ -29,11 +31,8 @@ type Ctx = { t: WorkspaceDictionary; language: WorkspaceLanguage; zone: string }
 function startOf(start: MapPlanView["start"], { t, language, zone }: Ctx) {
   if (!start) return null;
   const days = Math.max(...TRAIL_DAYS);
-  const seen = (at: Date) => fill(t["insights.map.sheet.seenAt"], whenIn(zone, language, at));
-  const line =
-    start.oldest && start.newest
-      ? fill(t["mapPlan.start.line"], { from: seen(start.oldest), to: seen(start.newest) })
-      : fill(t["mapPlan.start.none"], { days });
+  const span = trackerSpan(start.oldest, start.newest, deskTimeWords(language, zone));
+  const line = span ? fill(t["mapPlan.start.line"], span) : fill(t["mapPlan.start.none"], { days });
   const why = (w: PlanLeftWhy) =>
     w === "none" ? fill(t["mapPlan.left.none"], { days }) : t[`mapPlan.left.${w}`];
   return { line, left: start.left.map((l) => ({ uid: l.uid, name: l.name, why: why(l.why) })) };

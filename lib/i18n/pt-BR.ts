@@ -581,7 +581,6 @@ export const ptBR = {
     title: "Confronto KvK",
     versus: "Servidor {us} vs servidor {them} · top {n} alianças de cada",
     side: "Servidor {server}",
-    readAt: "Lido às {time} (Início)",
     tagsRead: "{read} de {k} alianças lidas",
     might: "Might",
     kills: "Kills",

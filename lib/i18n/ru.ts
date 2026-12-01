@@ -578,7 +578,6 @@ export const ru = {
     title: "Противостояние KvK",
     versus: "Сервер {us} против сервера {them} · топ-{n} альянсов с каждой стороны",
     side: "Сервер {server}",
-    readAt: "Чтение в {time} (Начало)",
     tagsRead: "Прочитано {read} из {k} альянсов",
     might: "Мощь",
     kills: "Убийства",

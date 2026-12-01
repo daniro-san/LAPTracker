@@ -159,7 +159,6 @@ export const fr: WorkspaceDictionary = {
   "asOf.span": "Données du suivi : de {from} à {to}",
   "tab.review": "À suivre",
   "members.lead": "Mis à jour une fois par jour, juste avant le changement de jour du serveur.",
-  "members.lastRead": "Dernière mise à jour : {when}",
   "members.week": "Semaine : {from} – {to}",
   "members.more": "Ce que veulent dire les étiquettes",
   "members.checkinHelp":

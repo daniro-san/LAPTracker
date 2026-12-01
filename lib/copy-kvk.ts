@@ -8,7 +8,6 @@ export const kvkCopy = {
   /** A side's card title: `Server 326`. */
   side: "Server {server}",
   /** When the side was read: `Read at 10:03 server time (Start)`. */
-  readAt: "Read at {time} (Start)",
   /** The opponent's coverage: `14 of 15 alliances read`. */
   tagsRead: "{read} of {k} alliances read",
   might: "Might",

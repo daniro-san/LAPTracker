@@ -588,7 +588,6 @@ export const de = {
     title: "KvK-Duell",
     versus: "Server {us} vs Server {them} · jeweils die Top {n} Allianzen",
     side: "Server {server}",
-    readAt: "Abgerufen um {time} (Beginn)",
     tagsRead: "{read} von {k} Allianzen abgerufen",
     might: "Might",
     kills: "Kills",

@@ -167,7 +167,6 @@ const en = {
   "asOf.span": "Tracker data: {from} to {to}",
   "tab.review": "Follow-up",
   "members.lead": "Updated once a day, just before the server resets.",
-  "members.lastRead": "Last update: {when}",
   "members.week": "Week: {from} – {to}",
   "members.more": "What the labels mean",
   "members.checkinHelp": "Check in: ask how they are. You decide what to do.",

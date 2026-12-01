@@ -583,7 +583,6 @@ export const tr = {
     title: "KvK karşılaşması",
     versus: "Sunucu {us} karşı sunucu {them} · her sunucuda ilk {n} ittifak",
     side: "Sunucu {server}",
-    readAt: "{time} itibarıyla okundu (Başlangıç)",
     tagsRead: "{k} ittifaktan {read} tanesi okundu",
     might: "Might",
     kills: "Kills",
