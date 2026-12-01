@@ -548,6 +548,9 @@ export const uk = {
     joined: "Принесли ті, хто прийшов ({n})",
     left: "Забрали ті, хто пішов ({n})",
     without: "Без них",
+    killsTotal: "Зміна Kills усього",
+    killsGained: "Набрали учасники на обох знімках",
+    killsOther: "Учасники з невідомим приростом",
   },
   kvk: {
     title: "Двобій KvK",

@@ -544,6 +544,9 @@ export const ja = {
     joined: "加入した{n}人が持ち込んだ分",
     left: "脱退した{n}人が持ち出した分",
     without: "彼らを除く",
+    killsTotal: "Kills 合計の変化",
+    killsGained: "両方の読み取りにいたメンバーの獲得分",
+    killsOther: "獲得が不明なメンバー",
   },
   kvk: {
     title: "KvK 対戦",

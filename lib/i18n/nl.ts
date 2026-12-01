@@ -557,6 +557,9 @@ export const nl = {
     joined: "Meegebracht door {n} erbij",
     left: "Weg met {n} vertrokken",
     without: "Zonder hen",
+    killsTotal: "Verandering in Kills totaal",
+    killsGained: "Gewonnen door leden bij beide metingen",
+    killsOther: "Leden met onbekende winst",
   },
   kvk: {
     title: "KvK-matchup",

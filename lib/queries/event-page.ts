@@ -26,7 +26,7 @@ import { gainsTurnout, memberTurnout, memberTurnoutSoFar } from "./turnout";
  * is the event's id and the section flags. `load` gets the connection to read with: a shared read can run
  * after this request's connection is closed. */
 type Shared = <T>(
-  key: [number, boolean, boolean, boolean],
+  key: [number, boolean, boolean, boolean, boolean],
   load: (db: Db) => Promise<T>,
 ) => Promise<T>;
 
@@ -46,6 +46,8 @@ interface Sections {
   carried: boolean;
   /** The KvK matchup (D152). */
   matchup?: boolean;
+  /** D173 point 8: the kills gains are paused, so nothing built on them is read. */
+  paused?: boolean;
 }
 
 /**
@@ -61,7 +63,7 @@ function warReads(db: Db, id: number, detail: Phases, sections: Sections) {
     turnoutRead,
     carriedRead: sections.carried && !D173_FIGURES_ON ? whoCarried(db, detail, turnoutRead) : null,
     earlierRead:
-      sections.carried && D173_FIGURES_ON && !detail.several && ended
+      sections.carried && D173_FIGURES_ON && !sections.paused && !detail.several && ended
         ? earlierRatios(db, detail.eventAtUtc).then((m) => [...m])
         : null,
   };
@@ -101,7 +103,7 @@ async function eventReads(db: Db, id: number, sections: Sections) {
       turnoutRead,
       carriedRead,
       previousEventTotals(db, detail),
-      sections.matchup ? eventMatchup(db, id) : null,
+      sections.matchup ? eventMatchup(db, id, sections.paused) : null,
       earlierRead,
     ]);
   return {
@@ -209,7 +211,8 @@ export async function getEventPage(
   // never read, so a crawl of made-up ids costs nothing.
   if (id === null || !events.some((e) => e.id === id)) return { events, homeId, page: null };
   const on = await sections;
-  const read = await shared([id, on.turnout, on.carried, on.matchup === true], (own) =>
+  const paused = on.paused === true;
+  const read = await shared([id, on.turnout, on.carried, on.matchup === true, paused], (own) =>
     eventReads(own, id, on),
   );
   if (!read) return { events, homeId, page: null };

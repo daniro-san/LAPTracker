@@ -557,6 +557,9 @@ export const es = {
     joined: "Traído por {n} que entraron",
     left: "Llevado por {n} que salieron",
     without: "Sin ellos",
+    killsTotal: "Cambio en Kills totales",
+    killsGained: "Ganado por miembros en ambas lecturas",
+    killsOther: "Miembros con ganancia desconocida",
   },
   kvk: {
     title: "Enfrentamiento KvK",

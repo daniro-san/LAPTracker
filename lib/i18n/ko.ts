@@ -542,6 +542,9 @@ export const ko = {
     joined: "가입한 {n}명이 가져온 몫",
     left: "탈퇴한 {n}명이 가져간 몫",
     without: "그들을 빼면",
+    killsTotal: "총 처치 변화",
+    killsGained: "두 읽기 모두에 있던 멤버의 획득",
+    killsOther: "획득을 알 수 없는 멤버",
   },
   kvk: {
     title: "KvK 대진",

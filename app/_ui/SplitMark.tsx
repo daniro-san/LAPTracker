@@ -2,7 +2,9 @@
 
 // The tappable `*` beside a Might or Kills change that members who joined or left moved (D69 amendment,
 // 2026-11-21): a disclosure with the total, what the joiners came in with, what the leavers took and the
-// change without them. The change itself stays the alliance's total. Nothing hover-only; the target is 44 px.
+// change without them. The change itself stays the alliance's total. Beside D173's kills gain (issue 929) it
+// splits Total kills' change instead: the members' gain, the joiners, the leavers and the members whose gain
+// is unknown, adding up to that change. Nothing hover-only; the target is 44 px.
 // A tap outside it or Escape closes it. With the alliance page given, the joiners' and leavers' lines open its
 // member list with Joined or Left on: the same people the line counts.
 
@@ -24,6 +26,9 @@ export interface MetricSplit {
   /** The people moved inside one of the event's several windows (D160): not the Start-to-End member list, so
    * the lines do not open it. */
   perWindow?: boolean;
+  /** D173 (D173 point 1): Total kills' change (`total`), and what the members in both readings gained and
+   * those whose gain is unknown moved; with `joined` and `left` they add up to `total`. */
+  kills?: { total: number; gained: number; other: number };
 }
 
 function Signed({ n }: { n: number }) {
@@ -77,16 +82,23 @@ export function SplitMark({
   const ref = useDismiss();
   const copy = useCopy();
   const s = copy.split;
-  const lines: Line[] = [
-    [s.total, total],
+  const moved: Line[] = [
     ...(split.joined.n > 0
       ? [[fill(s.joined, { n: String(split.joined.n) }), split.joined.value, "joined"] as Line]
       : []),
     ...(split.left.n > 0
       ? [[fill(s.left, { n: String(split.left.n) }), -split.left.value, "left"] as Line]
       : []),
-    [s.without, total - split.joined.value + split.left.value],
   ];
+  const k = split.kills;
+  const lines: Line[] = k
+    ? [
+        [s.killsGained, k.gained],
+        ...moved,
+        ...(k.other !== 0 ? [[s.killsOther, k.other] as Line] : []),
+        [s.killsTotal, k.total],
+      ]
+    : [[s.total, total], ...moved, [s.without, total - split.joined.value + split.left.value]];
   return (
     <details ref={ref} className="group/split inline-block align-baseline">
       <summary className="relative z-10 -my-3 inline-flex min-h-11 min-w-11 cursor-pointer list-none items-center justify-center font-semibold text-plum group-open/split:bg-plum/10 [&::-webkit-details-marker]:hidden">

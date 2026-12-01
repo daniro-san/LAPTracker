@@ -2,6 +2,7 @@
 // and rules (lib/kills.ts) on each pair of consecutive samples. Uids stay on the server: callers return counts.
 import type { Db } from "../db";
 import { killsBetween, type KillsResult } from "../kills";
+import { D173_FIGURES_ON } from "../kills-switch";
 import { inOneState, withMembers } from "./kills";
 import { readHistory, readIndex, readMembers, type Head } from "./kills-rows";
 
@@ -61,3 +62,13 @@ export const stepGainers = (
       ]),
     );
   });
+
+/** `stepGainers` for Fighting in the mud: only while D173's switch is on and its gains aren't paused; else, and
+ * for an event that isn't public, no step has a known gain. */
+export const shownStepGainers = async (
+  db: Db,
+  eventId: number,
+  stepMs: number,
+  paused: boolean,
+): Promise<Map<number, Map<number, Set<number>>>> =>
+  (D173_FIGURES_ON && !paused && (await stepGainers(db, eventId, stepMs))) || new Map();

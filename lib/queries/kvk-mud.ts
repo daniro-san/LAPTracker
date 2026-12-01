@@ -9,10 +9,9 @@ import { sql } from "drizzle-orm";
 
 import { KVK_EVENT_MIN } from "../../config/kvk-map";
 import type { Db } from "../db";
-import { D173_FIGURES_ON } from "../kills-switch";
 import { inTheMudSql, MUD_SLOT_MS } from "../kvk-mud";
 import { events } from "../schema";
-import { stepGainers } from "./kills-steps";
+import { shownStepGainers } from "./kills-steps";
 import { publicEvent } from "./visibility";
 
 export interface MudAlliance {
@@ -79,14 +78,18 @@ async function sampleRows(db: Db, eventId: number, from: Date, to: Date): Promis
 }
 
 /** The counts of one event; null while it is not shown (not public, manual, or its End not finished). */
-export async function publicKvkMud(db: Db, eventId: number): Promise<PublicMud | null> {
+export async function publicKvkMud(
+  db: Db,
+  eventId: number,
+  paused = false,
+): Promise<PublicMud | null> {
   const from = await endedAt(db, eventId);
   if (!from) return null;
   const to = new Date(from.getTime() + KVK_EVENT_MIN * 60_000);
   const rows = await sampleRows(db, eventId, from, to);
   if (rows.every((r) => r.mud.length === 0 && r.out.length === 0)) return { kind: "noPlaces" };
-  // D173's kills are read only once its switch is on (lib/kills-switch.ts): until then every step is unknown.
-  const steps = (D173_FIGURES_ON && (await stepGainers(db, eventId, MUD_SLOT_MS))) || new Map();
+  // D173's kills, only while its switch is on and its gains aren't paused: else every step is unknown.
+  const steps = await shownStepGainers(db, eventId, MUD_SLOT_MS, paused);
   const bySlot = new Map<number, MudAlliance[]>();
   for (const r of rows) {
     const slot = new Date(r.slot).getTime();

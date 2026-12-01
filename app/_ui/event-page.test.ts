@@ -25,7 +25,12 @@ vi.mock("next/server", async (original) => ({
   ...(await original<typeof import("next/server")>()),
   after: () => undefined,
 }));
-vi.mock("@/lib/flags", () => ({ isOn: async () => true, flagsOf: async () => new Set() }));
+vi.mock("@/lib/flags", () => ({
+  isOn: async () => true,
+  flagsOf: async () => new Set(),
+  killsGainsPaused: async () => false,
+  pausedBy: () => false,
+}));
 
 /** Runs once, right after a loader has read its key: what is stored while its figures are read. */
 const race = vi.hoisted(() => ({ store: null as (() => Promise<unknown>) | null }));

@@ -19,6 +19,7 @@ import {
   sampleTimes,
   seededAt,
   shown,
+  stayersGain,
   type Side,
 } from "./fixtures/seed";
 import { OPPONENT } from "./fixtures/seed-kvk";
@@ -61,13 +62,13 @@ async function seededLedger(page: Page) {
     const [start, end] = [eventTotals(side, "before"), eventTotals(side, "after")];
     const row = ledgerRow(page, ALLIANCES[side]);
     const fell = start.might - end.might;
-    const gained = end.kills - start.kills;
     await sees(row, `#${rank}`);
     await sees(
       row,
       `Might ${big(end.might)} ▼ ${MINUS}${big(fell)} (${MINUS}${pct(fell, start.might)})`,
     );
-    await sees(row, `Kills ${big(end.kills)} ▲ +${big(gained)} (+${pct(gained, start.kills)})`);
+    // D173: the kills change is what the members on both rosters gained, with no percent.
+    await sees(row, `Kills ${big(end.kills)} ▲ +${big(stayersGain(side))}`);
     await sees(row, `Members ${members}`);
   }
   // The ledger names each alliance once; "Server kills by time" below it links the same tags per member.
@@ -227,6 +228,17 @@ test("an event's ledger marks the change that members who joined or left moved, 
   // Escape closes it again.
   await page.keyboard.press("Escape");
   await expect(split).toBeHidden();
+  // D173: beside the kills gain, the * splits Total kills' change, starting with what the stayers gained.
+  const kills = ledgerRow(page, A).locator("details", {
+    hasText: "Includes member changes: show the split, Kills",
+  });
+  await kills.locator("summary").click();
+  const totalKills = eventTotals("a", "after").kills - eventTotals("a", "before").kills;
+  const killsLine = (term: string) =>
+    kills.locator("dl div").filter({ has: page.getByRole("term").getByText(term) });
+  await sees(killsLine("Gained by members in both readings"), `+${big(stayersGain("a"))}`);
+  await sees(killsLine("Change in Total kills"), `+${big(totalKills)}`);
+  await page.keyboard.press("Escape");
   await noErrorOrEmpty(page);
   expect(await sideways(page)).toBe(false);
 });
@@ -345,10 +357,15 @@ const killsText = (n: number) => (n < 1000 ? n.toLocaleString("en-GB") : big(n))
  */
 function busiestInterval() {
   const times = ["10:00", ...sampleTimes()];
-  const totals = sampleTimes().map((_, i) => intervalParts(i).reduce((a, p) => a + p.kills, 0));
+  // D173: only member lists give kills gained, and the fillers' rows have none, so only the two sides count.
+  const counted = (i: number) =>
+    intervalParts(i).filter(
+      (p) => p.unionId === ALLIANCES.a.unionId || p.unionId === ALLIANCES.b.unionId,
+    );
+  const totals = sampleTimes().map((_, i) => counted(i).reduce((a, p) => a + p.kills, 0));
   const pairs = totals.slice(0, -1).map((t, i) => t + (totals[i + 1] as number));
   const i = pairs.indexOf(Math.max(...pairs));
-  const parts = intervalParts(i);
+  const parts = counted(i);
   const [from, to] = [times[i] as string, times[i + 1] as string];
   // The Start reads both workspaces' alliances and the three fillers; the split names the ones it left out.
   const all = [ALLIANCES.a, ALLIANCES.b, ...FILLERS];
@@ -371,8 +388,8 @@ async function seesSplit(scope: Locator, b: ReturnType<typeof busiestInterval>) 
   }
   await sees(scope, `Each bar: the alliance's share of these ${killsText(b.total)} kills.`);
   await sees(scope, `${killsText(b.total)} kills gained in ${b.span}`);
-  expect(b.leftOut).toHaveLength(1);
-  await sees(scope, `${b.parts.length} of ${b.parts.length + 1} alliances counted`);
+  expect(b.leftOut).toHaveLength(FILLERS.length);
+  await sees(scope, `${b.parts.length} of ${b.parts.length + b.leftOut.length} alliances counted`);
   const out = b.leftOut.map((x) => `[${x.tag}] ${x.name}`).join(", ");
   await sees(scope, `No update at both times for: ${out}.`);
 }
@@ -494,7 +511,8 @@ test("a running event says so far, as of when, and shows who leads in kills sinc
   await expect(page.getByText(`Older readings: ${older.tag}\u00a0${at(3)}`).first()).toBeVisible();
   const row = ledgerRow(page, older).last();
   await sees(row, `As of ${at(3)} server time`);
-  await sees(row, `Kills ${big(older.kills[3])} ▲ +${big(older.kills[3] - older.kills[0])}`);
+  // D173: it missed the newest reading, so its kills gained to it are unknown, never its own older change.
+  await sees(row, `Kills ${big(older.kills[3])} —`);
 
   // Since the second reading, Brackenfold's member leads; Heathcote was not read at the newest one.
   await page.getByRole("link", { name: "Server kills by time" }).click();

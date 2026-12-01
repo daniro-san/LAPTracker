@@ -556,6 +556,9 @@ export const pl = {
     joined: "Wniesione przez nowych ({n})",
     left: "Odeszło z odchodzącymi ({n})",
     without: "Bez nich",
+    killsTotal: "Zmiana Kills łącznie",
+    killsGained: "Zdobyte przez członków z obu odczytów",
+    killsOther: "Członkowie o nieznanym przyroście",
   },
   kvk: {
     title: "Starcie KvK",

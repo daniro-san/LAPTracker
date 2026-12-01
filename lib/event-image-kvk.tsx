@@ -10,8 +10,11 @@ import { fill } from "./words";
 interface Sums {
   counted: number;
   might: number;
-  kills: number;
+  /** D173: null when unknown, shown as "—", never 0. */
+  kills: number | null;
 }
+
+const gained = (n: number | null) => (n === null ? "—" : `+${compact(n)}`);
 
 export interface KvkLine {
   server: number;
@@ -62,7 +65,7 @@ export function kvkBlock(k: KvkLine | null | undefined, c: Colors) {
       key="kk"
       c={c}
       label={t.kvkKills}
-      value={sides(`+${compact(k.us.kills)}`, `+${compact(k.them.kills)}`)}
+      value={sides(gained(k.us.kills), gained(k.them.kills))}
     />,
   ];
   return { parts, height: SECTION + 2 * ROW };

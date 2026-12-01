@@ -29,6 +29,11 @@ import {
   useTestDb,
 } from "./missing-windows.test-helpers";
 
+// This file covers the rule kept behind D173's switch while it is off (lib/kills-switch.ts). Its fixtures carry
+// no event list or newer tracker times, so with the switch on their kills gains are unknown, as D173 intends;
+// the figures with it on are tested in app/_ui/event-gains*.test.ts and lib/queries/kvk.test.ts.
+vi.mock("@/lib/kills-switch", () => ({ D173_FIGURES_ON: false, KILLS_GAINS_PAUSED: false }));
+
 vi.mock("@/lib/app-context", async (original) => ({
   ...(await original<typeof import("@/lib/app-context")>()),
   getAppContext: () => holder.ctx,

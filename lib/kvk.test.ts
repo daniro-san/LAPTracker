@@ -1,9 +1,14 @@
 // The matchup's pure rules (D152): equal sets on both sides, fixed at the Start, and Start to End over the
 // members in both readings. Invented alliances and members.
 import fc from "fast-check";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { heavyCount, matchupOf, memberChange, type SideAlliance } from "./kvk";
+
+// This file covers the rule kept behind D173's switch while it is off (lib/kills-switch.ts). Its fixtures carry
+// no event list or newer tracker times, so with the switch on their kills gains are unknown, as D173 intends;
+// the figures with it on are tested in app/_ui/event-gains*.test.ts and lib/queries/kvk.test.ts.
+vi.mock("@/lib/kills-switch", () => ({ D173_FIGURES_ON: false, KILLS_GAINS_PAUSED: false }));
 
 const AT = new Date("2026-11-28T12:03:00Z"); // Sat 10:03 ST
 const alliance = (unionId: number, might: number, extra: Partial<SideAlliance> = {}) =>

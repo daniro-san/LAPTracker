@@ -31,7 +31,7 @@ import { SiteHeader } from "@/app/_ui/SiteHeader";
 import { Legend } from "@/app/_ui/Status";
 import { type Dictionary } from "@/lib/copy";
 import { getEnv } from "@/lib/env";
-import { isOn } from "@/lib/flags";
+import { isOn, killsGainsPaused } from "@/lib/flags";
 import { withPageDb } from "@/lib/page";
 import {
   getComparePage,
@@ -60,13 +60,19 @@ const uidOf = (raw: string | string[] | undefined) => {
   return typeof raw === "string" && /^\d{1,15}$/.test(raw) ? Number(raw) : undefined;
 };
 
-const load = cache((a: number | null, b: number | null, unionId: number | null) =>
-  withPageDb((db) => getComparePage(db, { a, b, unionId }, getEnv().SNAPSHOT_WINDOW_MIN)),
-);
+const load = cache(async (a: number | null, b: number | null, unionId: number | null) => {
+  const paused = await killsGainsPaused();
+  return withPageDb((db) =>
+    getComparePage(db, { a, b, unionId }, getEnv().SNAPSHOT_WINDOW_MIN, paused),
+  );
+});
 
-const loadPlayer = cache((a: number | null, b: number | null, uid: number) =>
-  withPageDb((db) => getComparePlayerPage(db, { a, b, uid }, getEnv().SNAPSHOT_WINDOW_MIN)),
-);
+const loadPlayer = cache(async (a: number | null, b: number | null, uid: number) => {
+  const paused = await killsGainsPaused();
+  return withPageDb((db) =>
+    getComparePlayerPage(db, { a, b, uid }, getEnv().SNAPSHOT_WINDOW_MIN, paused),
+  );
+});
 
 /** The page's data: the player view when `player` is given, else the alliances (or one alliance). */
 async function read(searchParams: Search) {

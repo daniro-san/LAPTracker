@@ -76,4 +76,21 @@ describe("feature flags (D91)", () => {
     expect(posthog).not.toHaveBeenCalled();
     expect((await flagsOf({ ...local, ...KEY })).size).toBe(0);
   });
+
+  it("pauses D173's kills gains only on `kills-gained-paused`: a failed read leaves them shown (D173 point 8)", async () => {
+    const { pausedBy } = await import("./flags");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => answer({ "kills-gained-paused": { enabled: true } })),
+    );
+    expect(pausedBy(await flagsOf(KEY))).toBe(true);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("down", { status: 503 })),
+    );
+    vi.setSystemTime(NOW + 120_000);
+    vi.resetModules();
+    const fresh = await import("./flags");
+    expect(fresh.pausedBy(await fresh.flagsOf(KEY))).toBe(false);
+  });
 });

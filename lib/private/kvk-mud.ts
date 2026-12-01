@@ -16,9 +16,8 @@ import { sql } from "drizzle-orm";
 
 import { KVK_EVENT_MIN } from "../../config/kvk-map";
 import type { Db } from "../db";
-import { D173_FIGURES_ON } from "../kills-switch";
 import { inTheMud, MUD_SLOT_MIN, MUD_SLOT_MS } from "../kvk-mud";
-import { stepGainers } from "../queries/kills-steps";
+import { shownStepGainers } from "../queries/kills-steps";
 import { slotOf } from "../schedule";
 import { fill } from "../words";
 import type { WorkspaceDictionary } from "./dictionary";
@@ -209,11 +208,12 @@ export async function kvkMudView(
   unionId: number,
   eventId: number,
   uids: readonly number[],
+  paused = false,
 ): Promise<KvkMud | null> {
   const w = await windowOf(db, eventId);
   if (!w) return null;
-  // D173's kills are read only once its switch is on (lib/kills-switch.ts): until then every step is unknown.
-  const steps = (D173_FIGURES_ON && (await stepGainers(db, eventId, MUD_SLOT_MS))) || new Map();
+  // D173's kills, only while its switch is on and its gains aren't paused: else every step is unknown.
+  const steps = await shownStepGainers(db, eventId, MUD_SLOT_MS, paused);
   const gainers = new Map(
     [...steps].flatMap(([slot, by]) => {
       const own = by.get(unionId);

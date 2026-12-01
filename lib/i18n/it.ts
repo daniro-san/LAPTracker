@@ -558,6 +558,9 @@ export const itIT = {
     joined: "Portato da {n} entrati",
     left: "Uscito con {n} usciti",
     without: "Senza di loro",
+    killsTotal: "Variazione dei Kills totali",
+    killsGained: "Guadagnato dai membri in entrambe le letture",
+    killsOther: "Membri con guadagno sconosciuto",
   },
   kvk: {
     title: "Scontro KvK",
