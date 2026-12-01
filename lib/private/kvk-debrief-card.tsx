@@ -8,6 +8,7 @@ import { MarkLine } from "../brand/components/Logo";
 import { tokenColor } from "../brand/palette";
 import { copy } from "../copy";
 import { drawable, loadFonts, ROW, u } from "../event-image-parts";
+import { foughtWords } from "../fought";
 import { fill } from "../words";
 import { calendarDates } from "./calendar-words";
 import { compact, signed, whole, type Formats } from "./insights-format";
@@ -33,13 +34,19 @@ export function thanksLine(d: KvkDebrief, { t, language }: Formats): string {
     : t["debrief.thanks.none"];
 }
 
-/** Where we fought (D174): "Attack on server 324" or "Defence at home"; null while the side is not set, or for
- * an attack with no server. */
-export function foughtLine({ fought: f }: Pick<KvkDebrief, "fought">, { t }: Pick<Formats, "t">) {
-  if (f.side === "attack" && f.server !== null)
-    return fill(t["debrief.fought.attack"], { server: f.server });
-  return f.side === "defence" ? t["debrief.fought.defence"] : null;
-}
+/** Where we fought (D174), in the shared words (`lib/fought.ts`): "Attack on server 324", "Defence at home",
+ * or "Side not set" (with the server when one is set). */
+export const foughtRow = ({ fought }: Pick<KvkDebrief, "fought">, { t }: Pick<Formats, "t">) =>
+  foughtWords(fought, {
+    attack: t["debrief.fought.attack"],
+    defence: t["debrief.fought.defence"],
+    notSet: t["debrief.last.noSide"],
+    notSetOn: t["debrief.last.noSideOn"],
+  });
+
+/** The line under the debrief's lead: `foughtRow`, or null while the side is not set (D174). */
+export const foughtLine = (d: Pick<KvkDebrief, "fought">, f: Pick<Formats, "t">) =>
+  d.fought.side === null ? null : foughtRow(d, f);
 
 type Sums = { kills: number | null; might: number };
 

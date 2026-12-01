@@ -116,6 +116,9 @@ export async function listEvents(db: Db) {
       afterAt: events.afterAt,
       isTest: events.isTest,
       manual: events.manual,
+      // Where we fought (D174), as the owner set it on /admin; shown on a KvK only.
+      side: events.side,
+      foughtOnServer: events.foughtOnServer,
     })
     .from(events)
     .where(publicEvent)

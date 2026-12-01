@@ -1,6 +1,9 @@
 // `/events` (issue 899): the public events (`listEvents`: `publicEvent`, newest first), a page at a time,
 // each with its type as the app names it elsewhere: a manual round (D28), a KvK (`isKvkDay`, #806) or an
-// Origin of the Curse. An event still ahead with no complete reading is "upcoming".
+// Origin of the Curse. An event still ahead with no complete reading is "upcoming". A KvK says where it was
+// fought (issue 941, D174).
+import type { Dictionary } from "@/lib/copy";
+import { foughtWords } from "@/lib/fought";
 import { isKvkDay, serverDay, type ScheduleConfig } from "@/lib/schedule";
 
 export const EVENTS_PER_PAGE = 25;
@@ -14,16 +17,37 @@ export const isUpcoming = (
   now: Date,
 ) => e.eventAtUtc > now && !e.snapshots.some((s) => s.status === "complete");
 
+/** An event's type: a manual round, a KvK or an Origin of the Curse. */
+export const eventKind = (
+  e: { manual: boolean; eventAtUtc: Date },
+  cfg: Pick<ScheduleConfig, "SERVER_TZ">,
+): EventKind =>
+  e.manual ? "manual" : isKvkDay(serverDay(e.eventAtUtc, cfg)) ? "kvk" : "originOfChaos";
+
+/** A KvK's type with where it was fought, as the owner set it (D174): "KvK · Attack on server 324", "KvK ·
+ * Defence at home" or "KvK · Side not set"; null for any other type. */
+export const kvkFought = (
+  e: {
+    manual: boolean;
+    eventAtUtc: Date;
+    side: "attack" | "defence" | null;
+    foughtOnServer: number | null;
+  },
+  cfg: Pick<ScheduleConfig, "SERVER_TZ">,
+  copy: Dictionary,
+): string | null =>
+  eventKind(e, cfg) === "kvk"
+    ? `${copy.eventIndex.kvk} · ${foughtWords({ side: e.side, server: e.foughtOnServer }, copy.fought)}`
+    : null;
+
 /** One page of `events`, kept in their order; `asked` is clamped to the pages there are. */
 export function eventIndexPage<
   E extends { manual: boolean; eventAtUtc: Date; snapshots: readonly { status: string }[] },
 >(events: readonly E[], asked: number, cfg: Pick<ScheduleConfig, "SERVER_TZ">, now: Date) {
   const pages = Math.max(1, Math.ceil(events.length / EVENTS_PER_PAGE));
   const page = Math.min(Math.max(1, asked), pages);
-  const kind = (e: E): EventKind =>
-    e.manual ? "manual" : isKvkDay(serverDay(e.eventAtUtc, cfg)) ? "kvk" : "originOfChaos";
   const rows = events
     .slice((page - 1) * EVENTS_PER_PAGE, page * EVENTS_PER_PAGE)
-    .map((e) => ({ ...e, kind: kind(e), upcoming: isUpcoming(e, now) }));
+    .map((e) => ({ ...e, kind: eventKind(e, cfg), upcoming: isUpcoming(e, now) }));
   return { rows, page, pages };
 }

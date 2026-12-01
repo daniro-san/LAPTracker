@@ -174,8 +174,6 @@ const NEVER_SHOWN: Record<string, string> = {
   "lib/repo/events.ts#setDiscordMessageId":
     "the Discord message ids are never read by a public page",
   "lib/repo/events.ts#claimQuotaCheck": "quota_checked_at is never read by a public page",
-  "lib/repo/events.ts#setFought":
-    "events.side and fought_on_server are never read by a public page (D174: desk first)",
 };
 
 const sourceFiles = (dir: string): string[] =>

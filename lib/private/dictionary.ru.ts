@@ -2310,6 +2310,7 @@ export const ru: WorkspaceDictionary = {
     "Этот KvK и предыдущие, для всего альянса. Атака и оборона не одинаковы, поэтому в каждой строке указано, какой это был.",
   "debrief.last.this": "Этот KvK",
   "debrief.last.noSide": "Сторона не задана",
+  "debrief.last.noSideOn": "Сторона не задана, сервер {server}",
   "debrief.last.kills": "Убийств набрано вместе: {kills}",
   "debrief.last.gainers": "Участников с набранными убийствами: {n}",
   "debrief.last.of": "{n} из {m}",
