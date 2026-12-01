@@ -20,7 +20,7 @@ import {
   sincePrevOf,
   type Ctx,
 } from "./kvk-map-scene-data";
-import type { SceneData } from "./kvk-map-view";
+import type { Mark, SceneData } from "./kvk-map-view";
 import type { SceneWords } from "./KvkMapControls";
 
 export const MAP_CARD = "insights-kvk-map";
@@ -58,20 +58,26 @@ export interface ListModel {
 }
 
 export interface LegendRow {
-  /** footprint, castleSquare, beyond, trail and ghost: the true-scale plot's rows (issues 928 and 1044, flag
-   * `kvk-map-a2`). */
+  /** From footprint on: the engraved true-scale plot's own rows (issues 928 and 1044, flag `kvk-map-a2`). */
   mark:
     | "castle"
     | "group"
     | "shield"
     | "footprint"
-    | "castleSquare"
     | "beyond"
     | "trail"
     | "ghost"
+    | "other"
+    | "mud"
+    | "dial"
+    | "edge"
+    | "callout"
+    | "sheet"
     | null;
   label: string;
   count: string | null;
+  /** A kills band's row: the engraved map draws its plate. */
+  band?: Mark;
 }
 
 /** The pickers alone: what the card is while the reading it was opened at is not there. */
@@ -89,6 +95,7 @@ export interface MissingModel {
     | "latest"
     | "missing"
     | "prompt"
+    | "promptA2"
     | "stepPrev"
     | "stepNext",
     string
@@ -256,7 +263,7 @@ function legendOf({ map, t, language }: Ctx): LegendRow[] {
       null,
       words[b],
       map.hasGains ? map.dots.filter((d) => (d.band ?? "unknown") === b).length : 0,
-    ),
+    ).map((row) => ({ ...row, band: b })),
   );
   const { x, y } = CASTLE;
   return [
@@ -307,6 +314,7 @@ function frameOf(list: KvkMapList, context: CardContext): Omit<MissingModel, "ki
       latest: t["insights.map.pick.latest"],
       missing: t["insights.map.readingMissing"],
       prompt: t["insights.map.prompt"],
+      promptA2: t["insights.map.promptA2"],
       stepPrev: t["insights.map.prev"],
       stepNext: t["insights.map.next"],
     },

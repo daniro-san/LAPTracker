@@ -14,6 +14,7 @@ import { throughOf } from "@/lib/private/kvk-map-through";
 import { readingOf } from "@/lib/private/kvk-reading.test-helpers";
 
 import { sceneOf, sceneWordsOf } from "./kvk-map-scene-data";
+import { clusterAt } from "./kvk-map-true-scale.test-helpers";
 import {
   alongAxis,
   axisOf,
@@ -114,7 +115,7 @@ describe("the castle and the fit view", () => {
   });
 
   it("is not widened past the grid by another alliance's centre outside it", () => {
-    const far = { ...data, clusters: [{ label: "FAR · 9", x: 90_000, y: 90_000 }] };
+    const far = { ...data, clusters: [clusterAt("FAR", 9, 90_000, 90_000)] };
     expect(fitOf(far).span).toBeLessThan(1_500);
     expect(markersOf(far, fitOf(far), START.filters).length).toBeGreaterThan(0);
   });
@@ -207,7 +208,7 @@ describe("the groups", () => {
 
   it("draws a cluster's label only with its whole disc in the plot", () => {
     const at = (x: number) =>
-      plotOf(render(START, { ...data, clusters: [{ label: "MSH · 8", x, y: 620 }] }));
+      plotOf(render(START, { ...data, clusters: [clusterAt("MSH", 8, x, 620)] }));
     expect(at(600)).toContain("MSH · 8");
     expect(at(90_000)).not.toContain("MSH · 8");
   });

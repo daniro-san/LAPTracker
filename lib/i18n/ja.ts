@@ -571,7 +571,7 @@ export const ja = {
   },
   kvkMud: {
     title: "Fighting in the mud",
-    lead: "KvK の15分ごとの読み取りのうち、いずれかの同盟が in the mud にいたものについて、同盟別に示します。in the mud にいるのは、都市が城または砦から {d} マス以内にあるメンバーです。その外に場所があり、次の読み取りまでに Kills を得たメンバーは fighting outside として数えます。戦闘の読み取りは、メンバーが1人でも in the mud にいた読み取りです。台帳の同盟の読み取りから、すべての同盟に同じ方法で数えます。場所は古いものや繰り返しのものがあり、Kills がどこで起きたかは示しません。これはスコアではありません。",
+    lead: "KvK の15分ごとの読み取りのうち、いずれかの同盟が in the mud にいたものについて、同盟別に示します。in the mud にいるのは、都市が城を囲む王都の四角形（X と Y が {lo}–{hi}）の中にあるメンバーです。その外に場所があり、次の読み取りまでに Kills を得たメンバーは fighting outside として数えます。戦闘の読み取りは、メンバーが1人でも in the mud にいた読み取りです。台帳の同盟の読み取りから、すべての同盟に同じ方法で数えます。場所は古いものや繰り返しのものがあり、Kills がどこで起きたかは示しません。これはスコアではありません。",
     row: "{n}人 in the mud · {out}人 fighting outside · 戦闘の読み取り {m}",
     rowUnknown: "{n}人 in the mud · fighting outside は不明 · 戦闘の読み取り {m}",
     noPlaces:

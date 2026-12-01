@@ -580,7 +580,7 @@ export const ptBR = {
   },
   kvkMud: {
     title: "Fighting in the mud",
-    lead: "A cada leitura de 15 minutos do KvK em que alguma aliança estava em Fighting in the mud, por aliança: membros cuja cidade ficou a até {d} casas do castelo ou de uma torre (em Fighting in the mud), e membros com um lugar fora dela que ganharam Kills até a leitura seguinte (lutando fora). Leituras de luta: leituras com pelo menos um dos seus membros em Fighting in the mud. Das leituras de alianças do rastreador, o mesmo para cada aliança. Um lugar pode estar desatualizado ou se repetir, e não mostra onde um kill aconteceu. Isto nunca é uma pontuação.",
+    lead: "A cada leitura de 15 minutos do KvK em que alguma aliança estava em Fighting in the mud, por aliança: membros cuja cidade ficou dentro do quadrado da Cidade Real em volta do castelo, X e Y {lo}–{hi} (em Fighting in the mud), e membros com um lugar fora dela que ganharam Kills até a leitura seguinte (lutando fora). Leituras de luta: leituras com pelo menos um dos seus membros em Fighting in the mud. Das leituras de alianças do rastreador, o mesmo para cada aliança. Um lugar pode estar desatualizado ou se repetir, e não mostra onde um kill aconteceu. Isto nunca é uma pontuação.",
     row: "{n} em Fighting in the mud · {out} lutando fora · leituras de luta {m}",
     rowUnknown: "{n} em Fighting in the mud · lutando fora: desconhecido · leituras de luta {m}",
     noPlaces: "Não há dados de lugar para este KvK: as leituras dele não guardaram os lugares.",

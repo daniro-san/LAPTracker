@@ -569,7 +569,7 @@ export const ko = {
   },
   kvkMud: {
     title: "Fighting in the mud",
-    lead: "KvK의 15분 읽기 중 어떤 연맹이든 Fighting in the mud 안에 있었던 읽기마다, 연맹별로 보여 줘요. 도시가 성이나 포탑에서 {d}칸 안에 있던 멤버는 Fighting in the mud로 세고, 그 밖에 있으면서 다음 읽기까지 처치가 늘어난 멤버는 밖에서 전투로 세요. 전투 읽기: 멤버 한 명 이상이 Fighting in the mud 안에 있던 읽기. 추적 중인 연맹의 읽기에서 가져오며, 모든 연맹에 같은 방식으로 적용해요. 위치는 오래됐거나 반복될 수 있고, 처치가 어디서 일어났는지는 보여 주지 않아요. 이건 점수가 아니에요.",
+    lead: "KvK의 15분 읽기 중 어떤 연맹이든 Fighting in the mud 안에 있었던 읽기마다, 연맹별로 보여 줘요. 도시가 성을 둘러싼 왕성 사각형(X와 Y {lo}–{hi}) 안에 있던 멤버는 Fighting in the mud로 세고, 그 밖에 있으면서 다음 읽기까지 처치가 늘어난 멤버는 밖에서 전투로 세요. 전투 읽기: 멤버 한 명 이상이 Fighting in the mud 안에 있던 읽기. 추적 중인 연맹의 읽기에서 가져오며, 모든 연맹에 같은 방식으로 적용해요. 위치는 오래됐거나 반복될 수 있고, 처치가 어디서 일어났는지는 보여 주지 않아요. 이건 점수가 아니에요.",
     row: "{n}명 Fighting in the mud · 밖에서 전투 {out}명 · 전투 읽기 {m}",
     rowUnknown: "{n}명 Fighting in the mud · 밖에서 전투 미상 · 전투 읽기 {m}",
     noPlaces: "이 KvK에는 위치 데이터가 없어요. 그 읽기들은 위치를 저장하지 않았어요.",

@@ -527,7 +527,7 @@ export const sv = {
    * name stays English in every language: it is the players' own term. */
   kvkMud: {
     title: "Fighting in the mud",
-    lead: "Vid varje 15-minutersavläsning av KvK där någon allians var in the mud, per allians: Members vars stad låg inom {d} rutor från slottet eller ett torn (in the mud), och Members med en plats utanför som fick Kills till nästa avläsning (slåss utanför). Stridsavläsningar: avläsningar med minst en Member in the mud. Samma för varje allians, från de bevakade allianserna. En plats kan vara gammal eller återkomma, och den visar inte var en kill skedde. Det här är aldrig en poäng.",
+    lead: "Vid varje 15-minutersavläsning av KvK där någon allians var in the mud, per allians: Members vars stad låg i Kungastadens kvadrat runt slottet, X och Y {lo}–{hi} (in the mud), och Members med en plats utanför som fick Kills till nästa avläsning (slåss utanför). Stridsavläsningar: avläsningar med minst en Member in the mud. Samma för varje allians, från de bevakade allianserna. En plats kan vara gammal eller återkomma, och den visar inte var en kill skedde. Det här är aldrig en poäng.",
     row: "{n} in the mud · {out} slåss utanför · stridsavläsningar {m}",
     rowUnknown: "{n} in the mud · slåss utanför okänt · stridsavläsningar {m}",
     noPlaces: "Det här KvK:t har ingen platsdata: dess avläsningar sparade inga platser.",

@@ -585,7 +585,7 @@ export const itIT = {
   },
   kvkMud: {
     title: "Fighting in the mud",
-    lead: "Ad ogni lettura del KvK di 15 minuti in cui un’alleanza era in the mud, per alleanza: i Members la cui città stava entro {d} caselle dal castello o da una torre (in the mud), e i Members con una posizione fuori che hanno guadagnato Kills entro la lettura successiva (combattimenti fuori). Letture di combattimento: letture con almeno un Member in the mud. Dalle letture delle alleanze del registro, lo stesso per ogni alleanza. Una posizione può essere vecchia o ripetersi, e non indica dove è avvenuta un’uccisione. Non è mai un punteggio.",
+    lead: "Ad ogni lettura del KvK di 15 minuti in cui un’alleanza era in the mud, per alleanza: i Members la cui città stava nel quadrato della Città Reale intorno al castello, X e Y {lo}–{hi} (in the mud), e i Members con una posizione fuori che hanno guadagnato Kills entro la lettura successiva (combattimenti fuori). Letture di combattimento: letture con almeno un Member in the mud. Dalle letture delle alleanze del registro, lo stesso per ogni alleanza. Una posizione può essere vecchia o ripetersi, e non indica dove è avvenuta un’uccisione. Non è mai un punteggio.",
     row: "{n} in the mud · {out} combattono fuori · letture di combattimento {m}",
     rowUnknown: "{n} in the mud · combattimenti fuori non noti · letture di combattimento {m}",
     noPlaces:

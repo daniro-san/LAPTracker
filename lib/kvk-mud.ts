@@ -1,27 +1,23 @@
 // "Fighting in the mud" (issue 1005, D163 amendments 2026-11-29): the one rule for whether a city stands in
 // the castle zone, for the desk (lib/private/kvk-mud.ts, on its members' history rows) and the public event
 // page (lib/queries/kvk-mud.ts, on sample places, in SQL so no place leaves the database). Both evaluators are
-// built from the same points and distance (config/kvk-map.ts), and a test holds them equal. The desk map's
-// distance in words (issue 1044) is the same rule's distance past MUD_TILES. Pure.
+// built from the same square (MUD, config/kvk-map.ts), and a test holds them equal. The desk map's distance in
+// words (issue 1044) is the same rule's distance to that square. Pure.
 import { sql, type SQL } from "drizzle-orm";
 
-import { CASTLE_ZONE, MUD_TILES } from "../config/kvk-map";
+import { MUD } from "../config/kvk-map";
 import { fill, plural } from "./words";
 
 /** The readings' grid: every 15 minutes from the hour, as the event's samples (D69). */
 export const MUD_SLOT_MIN = 15;
 export const MUD_SLOT_MS = MUD_SLOT_MIN * 60_000;
 
-/** How many tiles a city stands outside the mud: its distance to the nearest castle-zone point (the larger
- * of |dx| and |dy|) past MUD_TILES; 0 in the mud. */
+/** How many tiles a city stands outside the mud: the larger of its X and Y distances to the mud's square
+ * (MUD); 0 on it or inside. */
 export const tilesFromMud = (p: { x: number; y: number }) =>
-  Math.max(
-    0,
-    Math.min(...CASTLE_ZONE.map((c) => Math.max(Math.abs(p.x - c.x), Math.abs(p.y - c.y)))) -
-      MUD_TILES,
-  );
+  Math.max(0, MUD.lo - p.x, p.x - MUD.hi, MUD.lo - p.y, p.y - MUD.hi);
 
-/** Whether a city stands within MUD_TILES of a castle-zone point. */
+/** Whether a city stands inside the mud's square, edges included. */
 export const inTheMud = (p: { x: number; y: number }) => tilesFromMud(p) === 0;
 
 /** The words for where a place stands from the mud. */
@@ -39,11 +35,7 @@ export function mudWords(p: { x: number; y: number }, words: MudWords): string {
 }
 
 /** `inTheMud` as an SQL condition on two integer expressions; null when either is null. */
-export const inTheMudSql = (x: SQL, y: SQL): SQL =>
-  sql`(${sql.join(
-    CASTLE_ZONE.map(
-      (c) =>
-        sql`greatest(abs(${x} - ${sql.raw(String(c.x))}), abs(${y} - ${sql.raw(String(c.y))})) <= ${sql.raw(String(MUD_TILES))}`,
-    ),
-    sql` or `,
-  )})`;
+export const inTheMudSql = (x: SQL, y: SQL): SQL => {
+  const [lo, hi] = [sql.raw(String(MUD.lo)), sql.raw(String(MUD.hi))];
+  return sql`(${x} between ${lo} and ${hi} and ${y} between ${lo} and ${hi})`;
+};

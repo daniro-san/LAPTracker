@@ -16,6 +16,7 @@ import { levelsOf } from "@/lib/private/insights-days-words";
 import { kvkMapOf, type KvkMapMore, type KvkMapView } from "@/lib/private/kvk-map";
 import { readingsOf, throughOf } from "@/lib/private/kvk-map-through";
 import { readingOf } from "@/lib/private/kvk-reading.test-helpers";
+import { fill } from "@/lib/words";
 
 import { KvkMapCard } from "./InsightsKvkMap";
 import { itemsOf } from "./kvk-map-card-data";
@@ -130,12 +131,12 @@ describe("the readout's lines", () => {
     };
     const moved = readingOf("sample", at("14:15"), [m(1, "Alder", 470, 10)]);
     const [repeated] = mudLines([start, reading("sample", "14:15", [10, 15])]);
-    // 400 is 91 tiles from the nearest turret (491): 61 past the mud's 30.
+    // 400 is 50 tiles short of the mud's square (450–550) on both axes.
     expect(repeated).toBe(
-      "Last known place: X 400, Y 400 · 61 tiles from the mud · same place as the last reading · No kills gained",
+      "Last known place: X 400, Y 400 · 50 tiles from the mud · same place as the last reading · No kills gained",
     );
     expect(mudLines([start, moved])[0]).toBe("Last known place: X 470, Y 470 · In the mud");
-    expect(mudLines([start])[0]).toBe("Last known place: X 400, Y 400 · 61 tiles from the mud");
+    expect(mudLines([start])[0]).toBe("Last known place: X 400, Y 400 · 50 tiles from the mud");
     expect(repeated).not.toMatch(/still|not mov|stay/i);
     // A member with no place has no such line.
     expect(mudLines([start])[1]).toBeUndefined();
@@ -314,10 +315,36 @@ describe("the true-scale flag (issue 928, kvk-map-a2)", () => {
     expect(html).not.toContain("data-castle-line");
   });
 
-  it("on, leaves today's scene out (the true-scale one loads in the browser) and draws the mud as footprints", () => {
+  it("on, leaves today's scene out (the true-scale one loads in the browser) and draws the mud as grounds", () => {
     const html = card({ view: view(), trueScale: true });
     expect(html).not.toContain("max-w-md touch-pan-y");
-    // The mud's plot: the castle with its turrets, and the place as a 3 × 3 footprint, not a dot.
-    expect(html).toMatch(/<rect x="510.5" y="-471.5" width="3" height="3"/);
+    // The mud's plot, engraved: the castle with its turrets, and the place as its 3 × 3 ground, not a dot.
+    expect(html).toMatch(/data-ground="" x="510.5" y="-471.5" width="3" height="3"/);
+    expect(html.match(/data-turret=""/g)).toHaveLength(4);
+  });
+
+  it("on, keys every engraved mark in each desk language: kills plates, rings, the castle, the mud and the dial", () => {
+    for (const language of WORKSPACE_LANGUAGES) {
+      const t = WORKSPACE_DICTIONARIES[language];
+      const html = card({ view: view(), trueScale: true, language });
+      // The End has kills: each band row with a count draws its own plate.
+      const bands = (["more", "fewer", "none", "unknown"] as const).filter((b) =>
+        html.includes(`data-plate="${b}"`),
+      );
+      expect(bands.length, language).toBeGreaterThan(0);
+      for (const key of [
+        "insights.map.legend.rings",
+        "insights.map.legend.mud",
+        "insights.map.legend.dial",
+        "insights.map.legend.sheet",
+        "insights.map.legend.hidden",
+      ] as const)
+        expect(html, `${language} ${key}`).toContain(t[key].replaceAll("'", "&#x27;"));
+      expect(html).toContain(fill(t["insights.map.legend.castleA2"], { x: 500, y: 500 }));
+    }
+    // Off, today's legend: no plate and no mud row.
+    const off = card({ view: view() });
+    expect(off).not.toContain("data-plate=");
+    expect(off).not.toContain(WORKSPACE_DICTIONARIES.en["insights.map.legend.mud"]);
   });
 });

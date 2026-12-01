@@ -65,9 +65,12 @@ function Trail({ points, at, to }: { points: TrailPoint[]; at: number; to: To })
   if (shown.length === 0) return null;
   return (
     <svg data-trail="" className="pointer-events-none absolute inset-0 size-full">
+      {/* It draws on from the first place when another reading is shown (`trail-draw`, app/globals.css). */}
       <polyline
+        key={at}
         points={shown.map((p) => `${p.cx},${p.cy}`).join(" ")}
-        className="fill-none stroke-plum/50"
+        pathLength={1}
+        className="trail-draw fill-none stroke-plum/50"
         strokeWidth={1.5}
       />
       {shown.map((p, n) =>

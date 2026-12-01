@@ -16,7 +16,7 @@ import { fill } from "@/lib/words";
 import {
   clampCam,
   edgesIn,
-  fitOf,
+  fitAllOf,
   HALF,
   projectIn,
   PX,
@@ -25,11 +25,11 @@ import {
   type Camera,
   type Framed,
 } from "./kvk-map-true-scale";
-import { Chosen, CastleGround, GridGround } from "./KvkMapArt";
+import { Chosen } from "./KvkMapArt";
 import { BUTTON_LOOK } from "./KvkMapControls";
-import { PLOT, useView } from "./KvkMapTrueScale";
+import { MapFrame, type FrameWords } from "./KvkMapFrame";
 import { hitAt, tileAt, type Spot } from "./map-plan-edit";
-import { ExpandButton } from "./MapExpand";
+import { useView } from "./useMapView";
 
 const BUTTON = `${BUTTON_LOOK} px-2`;
 /** A spot's number shows once its footprint is this many pixels across. */
@@ -42,6 +42,8 @@ export interface PlanMapWords {
   add: string;
   /** "Map squares: X {x1} to {x2}, Y {y1} to {y2}." */
   axes: string;
+  /** The engraved frame's scale bar and the mud's label (issue 928). */
+  frame: FrameWords;
 }
 
 export function MapPlanMap(props: {
@@ -57,9 +59,10 @@ export function MapPlanMap(props: {
   onTap: (at: { x: number; y: number }, hit: number | null) => void;
 }) {
   const { framed, spots, words } = props;
-  const { plot, view, go, by } = useView(framed);
+  // A plan's Fit holds every spot: no spot is left out of it.
+  const { plot, view, go, by } = useView(framed, fitAllOf);
   const zoom = view
-    ? zoomOf(view.cam, fitOf(framed, view.size), view.size)
+    ? zoomOf(view.cam, fitAllOf(framed, view.size), view.size)
     : { fit: true, canIn: false, canOut: false };
   useFollow(spots, props.selected, view, go);
   const tap = (e: MouseEvent<HTMLDivElement>) => {
@@ -75,7 +78,7 @@ export function MapPlanMap(props: {
           type="button"
           className={BUTTON}
           aria-pressed={zoom.fit}
-          onClick={() => view && go(fitOf(framed, view.size))}
+          onClick={() => view && go(fitAllOf(framed, view.size))}
         >
           {words.fit}
         </button>
@@ -106,19 +109,15 @@ export function MapPlanMap(props: {
           {words.add}
         </button>
       </div>
-      <div className="relative mt-1">
-        <div
-          ref={plot}
-          aria-hidden="true"
-          data-plan-plot=""
-          data-adding={props.adding ? "" : undefined}
-          className={`${PLOT} ${props.adding ? "cursor-crosshair" : ""}`}
-          onClick={tap}
-        >
-          {view && <Spots {...props} view={view} />}
-        </div>
-        <ExpandButton />
-      </div>
+      <MapFrame
+        view={view}
+        castle={framed.castle}
+        words={words.frame}
+        plot={plot}
+        attrs={plotAttrs(props.adding, tap)}
+      >
+        {view && <Spots {...props} view={view} />}
+      </MapFrame>
       <p className="mt-1 text-body-sm text-ink/80 tabular-nums">
         {view && fill(words.axes, edgesIn(view.cam, view.size))}
       </p>
@@ -127,6 +126,15 @@ export function MapPlanMap(props: {
 }
 
 type View = NonNullable<ReturnType<typeof useView>["view"]>;
+
+/** The plan's plot: aria-hidden (the spots list says the same), a crosshair while adding spots. */
+const plotAttrs = (adding: boolean, onClick: (e: MouseEvent<HTMLDivElement>) => void) => ({
+  "aria-hidden": "true",
+  "data-plan-plot": "",
+  "data-adding": adding ? "" : undefined,
+  className: adding ? "cursor-crosshair" : "",
+  onClick,
+});
 
 /** A spot picked in the list that is off the plot comes into view, at the same zoom. */
 function useFollow(
@@ -145,9 +153,8 @@ function useFollow(
   useEffect(() => follow(selected), [selected]);
 }
 
-/** The ground and the spots in tiles, then the selection and the numbers in pixels. */
+/** The spots in tiles over the frame's sheet, then the selection and the numbers in pixels. */
 function Spots({
-  framed,
   spots,
   numbers,
   selected,
@@ -161,8 +168,6 @@ function Spots({
     <>
       <svg className="pointer-events-none absolute inset-0 size-full">
         <g transform={`translate(${t.x} ${t.y}) scale(${t.k})`}>
-          <GridGround />
-          <CastleGround {...framed.castle} />
           {spots.map((s, i) => (
             <rect
               key={i}
