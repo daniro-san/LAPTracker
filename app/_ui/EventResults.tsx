@@ -32,26 +32,24 @@ const hasRange = (reads: RangeRead[] | null) =>
 const shownOf = (all: readonly [boolean, ResultLink][]) =>
   all.flatMap(([on, link]) => (on ? [link] : []));
 
-/** `has`: the sections the page has. Kills by time is a section of the event's own page (`kills`); from `/`
- * its link opens that page. */
+/** `has`: the sections the page has besides Kills by time, which shows from two readings on. */
 export async function EventResults({
   eventId,
   has,
   copy,
 }: {
   eventId: number;
-  has: { kills: boolean; movers: boolean; turnout: boolean; carried: boolean; during: boolean };
+  has: { movers: boolean; turnout: boolean; carried: boolean; during: boolean };
   copy: Dictionary;
 }) {
   const l = copy.ledger;
   const reads = await sharedRangeReads(eventId, null);
   const title = await titleOf(eventId, reads, copy);
-  const kills = `${has.kills ? "" : `/events/${eventId}`}#${KILLS_BY_TIME_ID}`;
   return (
     <ResultLinks
       title={title}
       links={shownOf([
-        [hasRange(reads), { href: kills, label: l.resultsKills }],
+        [hasRange(reads), { href: `#${KILLS_BY_TIME_ID}`, label: l.resultsKills }],
         [has.movers, { href: `#${MOVERS_ID}`, label: l.resultsChanges }],
         [has.turnout, { href: `#${WHO_FOUGHT_ID}`, label: l.fought }],
         [has.carried, { href: `#${WHO_CARRIED_ID}`, label: l.resultsCarried }],

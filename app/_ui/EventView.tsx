@@ -302,14 +302,12 @@ type ViewProps = Page & {
   belowMovers?: ReactNode;
 };
 
-/** The sections the top's result links reach (issue 939); `kills`: this page has Kills by time. */
+/** The sections the top's result links reach (issue 939). */
 const resultsOf = (
   page: Page,
   scopes: ReturnType<typeof moverScopesOf>,
-  kills: boolean,
   progress: Awaited<ReturnType<typeof loadProgress>>,
 ) => ({
-  kills,
   movers: scopes.some((s) => Object.values(s.lists).some((l) => l && l.length > 0)),
   turnout: page.turnout !== null,
   carried: page.carried !== null,
@@ -367,7 +365,7 @@ export async function EventView({ events, homeId, drill, belowMovers, ...page }:
     endAt: endTime(detail),
     ...{ clock, copy, locale, drill },
   };
-  const results = resultsOf(page, moverScopes, belowMovers !== undefined, progress);
+  const results = resultsOf(page, moverScopes, progress);
   return (
     <>
       <SiteHeader {...{ events, homeId, clock, copy }} currentId={detail.id} section={section} />
