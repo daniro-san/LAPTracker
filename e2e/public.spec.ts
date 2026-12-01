@@ -115,6 +115,47 @@ test("the home page shows the last event's ledger with the seeded figures", asyn
   expect((await crumb.boundingBox())?.height).toBeGreaterThanOrEqual(44);
 });
 
+test("an event's results are one tap from the first screen (#939)", async ({ page }) => {
+  await page.goto("/");
+  const results = page.getByRole("navigation", { name: /^(KvK|Event) results$/ });
+  const kills = results.getByRole("link", { name: "Kills by time" });
+  const box = await kills.boundingBox();
+  expect((box?.y ?? Infinity) + (box?.height ?? 0)).toBeLessThanOrEqual(
+    page.viewportSize()?.height ?? 0,
+  );
+  expect(box?.height).toBeGreaterThanOrEqual(44);
+  await hydrated(kills);
+  await kills.click();
+  await expect(page.getByRole("heading", { name: "Server kills by time" })).toBeInViewport();
+});
+
+test("Kills by time's name search changes the page in place, and the address is the link to share (#939)", async ({
+  page,
+  guards,
+}) => {
+  await page.goto("/");
+  const kills = page.getByRole("region", { name: "Server kills by time" });
+  const name =
+    (await kills.getByRole("listitem").first().getByRole("link").first().textContent()) ?? "";
+  const documents: string[] = [];
+  page.on("request", (r) => {
+    if (r.resourceType() === "document") documents.push(r.url());
+  });
+  // Lost if the browser loads a new document.
+  await page.evaluate(() => Object.assign(window, { samePage939: true }));
+  const field = kills.getByRole("searchbox", { name: "Search members" });
+  await hydrated(field);
+  await field.fill(name);
+  await answered(page, guards, "/", () => kills.getByRole("button", { name: "Search" }).click());
+  await expect.poll(() => new URL(page.url()).searchParams.get("kills_q")).toBe(name);
+  await expect(kills.getByText(`Search members: ${name}`)).toBeVisible();
+  expect(documents).toEqual([]);
+  expect(await page.evaluate(() => "samePage939" in window)).toBe(true);
+  // The same address opened anew shows the same search.
+  await leave(guards, () => page.reload());
+  await expect(kills.getByText(`Search members: ${name}`)).toBeVisible();
+});
+
 test("the alliance list shows yesterday's ranks board", async ({ page }) => {
   await page.goto("/alliances");
   await expect(page.getByRole("heading", { level: 1, name: "All alliances" })).toBeVisible();
@@ -516,7 +557,7 @@ test("a running event says so far, as of when, and shows who leads in kills sinc
 
   // Since the second reading, Brackenfold's member leads; Heathcote was not read at the newest one.
   await page
-    .getByRole("navigation", { name: "Event so far" })
+    .getByRole("navigation", { name: /^(KvK|Event) so far$/ })
     .getByRole("link", { name: "Kills by time" })
     .click();
   const kills = page.getByRole("region", { name: "Server kills by time" });
