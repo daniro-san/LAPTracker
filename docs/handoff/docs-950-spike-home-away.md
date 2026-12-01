@@ -164,3 +164,6 @@ from m;
 What was missing from the task prompt? That COMMON.md forbids Neon while the task allowed one query, and that the repo keeps spikes in docs/handoff, not docs/spikes.
 
 PR: (added by the orchestrator)
+
+## Orchestrator note (2026-12-01)
+The confirming query was run on production (counts only), for event 354: 47 members flipping home → away → home within 15 minutes, 0 with exactly one switch, 19 with no switch, 164 flips in all. The panel decision is: don't build. #950 is closed by this PR.
