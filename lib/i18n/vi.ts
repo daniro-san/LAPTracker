@@ -42,8 +42,7 @@ export const vi = {
   fought: {
     attack: "Tấn công máy chủ {server}",
     defence: "Phòng thủ tại nhà",
-    notSet: "Chưa đặt phe",
-    notSetOn: "Chưa đặt phe, máy chủ {server}",
+    server: "Máy chủ {server}",
   },
   ledger: {
     rank: "Hạng",

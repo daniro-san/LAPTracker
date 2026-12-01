@@ -42,8 +42,7 @@ export const sv = {
   fought: {
     attack: "Anfall mot server {server}",
     defence: "Försvar på hemmaplan",
-    notSet: "Sida inte angiven",
-    notSetOn: "Sida inte angiven, server {server}",
+    server: "Server {server}",
   },
   ledger: {
     rank: "Placering",

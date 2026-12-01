@@ -42,8 +42,7 @@ export const uk = {
   fought: {
     attack: "Атака на сервері {server}",
     defence: "Оборона вдома",
-    notSet: "Сторону не вказано",
-    notSetOn: "Сторону не вказано, сервер {server}",
+    server: "Сервер {server}",
   },
   ledger: {
     rank: "Місце",

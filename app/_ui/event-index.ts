@@ -25,8 +25,9 @@ export const eventKind = (
   e.manual ? "manual" : isKvkDay(serverDay(e.eventAtUtc, cfg)) ? "kvk" : "originOfChaos";
 
 /** A KvK's type with where it was fought, as the owner set it (D174): "KvK · Attack on server 324", "KvK ·
- * Defence at home" or "KvK · Side not set"; null for any other type. */
-export const kvkFought = (
+ * Defence at home", "KvK · Server 326" with only the server set, or "KvK" with neither (a public visitor cannot
+ * fill a blank side in, so it is never named here); null for any other type. */
+export function kvkFought(
   e: {
     manual: boolean;
     eventAtUtc: Date;
@@ -35,10 +36,15 @@ export const kvkFought = (
   },
   cfg: Pick<ScheduleConfig, "SERVER_TZ">,
   copy: Dictionary,
-): string | null =>
-  eventKind(e, cfg) === "kvk"
-    ? `${copy.eventIndex.kvk} · ${foughtWords({ side: e.side, server: e.foughtOnServer }, copy.fought)}`
-    : null;
+): string | null {
+  if (eventKind(e, cfg) !== "kvk") return null;
+  const { fought: f } = copy;
+  const words = foughtWords(
+    { side: e.side, server: e.foughtOnServer },
+    { attack: f.attack, defence: f.defence, notSet: null, notSetOn: f.server },
+  );
+  return words === null ? copy.eventIndex.kvk : `${copy.eventIndex.kvk} · ${words}`;
+}
 
 /** One page of `events`, kept in their order; `asked` is clamped to the pages there are. */
 export function eventIndexPage<

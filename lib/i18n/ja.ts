@@ -42,8 +42,7 @@ export const ja = {
   fought: {
     attack: "サーバー{server}へ攻撃",
     defence: "本拠地で防衛",
-    notSet: "攻守未設定",
-    notSetOn: "攻守未設定・サーバー{server}",
+    server: "サーバー{server}",
   },
   ledger: {
     rank: "順位",

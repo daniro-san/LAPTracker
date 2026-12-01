@@ -42,8 +42,7 @@ export const pl = {
   fought: {
     attack: "Atak na serwer {server}",
     defence: "Obrona u siebie",
-    notSet: "Strona nieustalona",
-    notSetOn: "Strona nieustalona, serwer {server}",
+    server: "Serwer {server}",
   },
   ledger: {
     rank: "Miejsce",

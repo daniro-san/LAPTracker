@@ -43,8 +43,7 @@ export const tr = {
   fought: {
     attack: "{server} sunucusuna saldırı",
     defence: "Evde savunma",
-    notSet: "Taraf belirtilmedi",
-    notSetOn: "Taraf belirtilmedi, sunucu {server}",
+    server: "Sunucu {server}",
   },
   ledger: {
     rank: "Sıra",

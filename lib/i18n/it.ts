@@ -42,8 +42,7 @@ export const itIT = {
   fought: {
     attack: "Attacco al server {server}",
     defence: "Difesa in casa",
-    notSet: "Lato non indicato",
-    notSetOn: "Lato non indicato, server {server}",
+    server: "Server {server}",
   },
   ledger: {
     rank: "Posizione",

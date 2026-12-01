@@ -50,7 +50,7 @@ describe("eventIndexPage over listEvents", () => {
     expect([page, pages]).toEqual([1, 1]);
   });
 
-  it("says where each KvK was fought as the owner set it, never inferred, and nothing for an Origin of the Curse", async () => {
+  it("says where each KvK was fought as the owner set it, never inferred, nothing of a blank side, and nothing for an Origin of the Curse", async () => {
     // Invented servers: 324 and 326 beside ours.
     await add("Attack", "2026-11-28T16:00:00Z", { side: "attack", foughtOnServer: 324 });
     await add("Defence", "2026-11-14T16:00:00Z", { side: "defence" });
@@ -67,8 +67,8 @@ describe("eventIndexPage over listEvents", () => {
       ["Origin", null],
       ["Attack", "KvK · Attack on server 324"],
       ["Defence", "KvK · Defence at home"],
-      ["Blank", "KvK · Side not set"],
-      ["Server only", "KvK · Side not set, server 326"],
+      ["Blank", "KvK"],
+      ["Server only", "KvK · Server 326"],
     ]);
   });
 });

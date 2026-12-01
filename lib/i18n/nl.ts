@@ -42,8 +42,7 @@ export const nl = {
   fought: {
     attack: "Aanval op server {server}",
     defence: "Verdediging thuis",
-    notSet: "Kant niet ingesteld",
-    notSetOn: "Kant niet ingesteld, server {server}",
+    server: "Server {server}",
   },
   ledger: {
     rank: "Rang",

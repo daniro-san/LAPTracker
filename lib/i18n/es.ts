@@ -42,8 +42,7 @@ export const es = {
   fought: {
     attack: "Ataque al servidor {server}",
     defence: "Defensa en casa",
-    notSet: "Bando sin definir",
-    notSetOn: "Bando sin definir, servidor {server}",
+    server: "Servidor {server}",
   },
   ledger: {
     rank: "Puesto",

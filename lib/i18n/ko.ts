@@ -43,8 +43,7 @@ export const ko = {
   fought: {
     attack: "서버 {server} 공격",
     defence: "본 서버 방어",
-    notSet: "공격/방어 미설정",
-    notSetOn: "공격/방어 미설정, 서버 {server}",
+    server: "서버 {server}",
   },
   ledger: {
     rank: "순위",

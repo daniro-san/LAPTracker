@@ -42,8 +42,7 @@ export const fr = {
   fought: {
     attack: "Attaque sur le serveur {server}",
     defence: "Défense à domicile",
-    notSet: "Camp non défini",
-    notSetOn: "Camp non défini, serveur {server}",
+    server: "Serveur {server}",
   },
   ledger: {
     rank: "Rang",

@@ -42,8 +42,7 @@ export const ptBR = {
   fought: {
     attack: "Ataque no servidor {server}",
     defence: "Defesa em casa",
-    notSet: "Lado não definido",
-    notSetOn: "Lado não definido, servidor {server}",
+    server: "Servidor {server}",
   },
   ledger: {
     rank: "Posição",

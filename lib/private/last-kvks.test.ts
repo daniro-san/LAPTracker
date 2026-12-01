@@ -115,7 +115,9 @@ describe("lastKvks", () => {
     expect(defence).toMatchObject({ day: "2026-11-21", fought: { side: "defence" }, kills: 50 });
   });
 
-  it("says each row's side in the officer's language, and the server when only the server is set", async () => {
+  it("says each row's side in the officer's language, a blank one as not set, and the server when only the server is set", async () => {
+    const blank = (await rows())[1];
+    expect(blank && foughtRow(blank, { t: WORKSPACE_DICTIONARIES.en })).toBe("Side not set");
     await db
       .update(events)
       .set({ foughtOnServer: 326 })

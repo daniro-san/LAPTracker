@@ -43,8 +43,7 @@ export const idID = {
   fought: {
     attack: "Menyerang server {server}",
     defence: "Bertahan di kandang",
-    notSet: "Sisi belum diatur",
-    notSetOn: "Sisi belum diatur, server {server}",
+    server: "Server {server}",
   },
   ledger: {
     rank: "Peringkat",
