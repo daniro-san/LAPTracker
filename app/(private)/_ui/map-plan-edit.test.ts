@@ -14,6 +14,7 @@ const EMPTY: PlanState = {
   selected: null,
   adding: true,
   ghost: null,
+  aims: 0,
   notice: null,
 };
 const free = (x: number, y: number) => ({ x, y, uid: null });
@@ -44,6 +45,9 @@ describe("map plan editing (issue 1029)", () => {
     const state = { ...EMPTY, adding: false, spots: [free(488, 500)], keys: [0] };
     const stopped = planStep(state, { type: "move", i: 0, x: 489, y: 500 });
     expect([stopped.spots, stopped.notice]).toEqual([state.spots, "castle"]);
+    // Each refusal is a new aim: the typed X and Y show the real place again, and the footprint shakes again.
+    const again = planStep(stopped, { type: "move", i: 0, x: 489, y: 495 });
+    expect([again.spots, again.aims, again.ghost?.n]).toEqual([state.spots, 2, 2]);
     const away = planStep(state, { type: "move", i: 0, x: 487, y: 500 });
     expect(away.spots).toEqual([free(487, 500)]);
     const onCastle = { ...state, spots: [free(495, 500)] };

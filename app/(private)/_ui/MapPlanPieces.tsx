@@ -1,6 +1,6 @@
 // The map planner's war-table layer (issues 1029 and 1076, D176), drawn over the engraved frame's sheet
-// (KvkMapFrame.tsx) and under nothing: the game's 86 cities as engraved 13 × 13 squares, which light up in
-// red with the castle's square while a spot is being placed or moved; the plan's spots as pieces, which glide
+// (KvkMapFrame.tsx) and under nothing: the game's 86 cities as A2 engravings of a walled town on their 13 × 13
+// ground, which lights up red with the castle's square while a spot is being placed or moved; the plan's spots as pieces, which glide
 // to a new tile and are set down when added, the selected one lifted off the table; and the aimed footprint,
 // green where the game allows it and red, with a shake and its reason, where it doesn't. Everything here is
 // aria-hidden: the spots list and the status line under the plot say the same as text. Motion stops where it
@@ -11,37 +11,42 @@ import { CITIES, CITY_TILES } from "@/config/kvk-cities";
 import { CASTLE_ZONE, PLACE_TILES } from "@/config/kvk-map";
 import type { Blocked } from "@/lib/private/map-plan-rules";
 
+import { CITY_ART, CITY_TINY_ART } from "./kvk-map-city-engraving";
+import type { Engraving } from "./kvk-map-engraving";
 import { HALF, projectIn, PX, toTransform, type Camera, type Size } from "./kvk-map-true-scale";
 import { Chosen } from "./KvkMapArt";
+import { Layers } from "./KvkMapEngraved";
 import type { Ghost, Spot } from "./map-plan-edit";
 
 type View = { size: Size; cam: Camera };
 
+/** The selected piece's corners stand this many pixels beyond its footprint, at every zoom. */
+const CHOSEN_PX = 4;
 /** A spot's number shows once its footprint is this many pixels across. */
 const NUMBER_PX = 16;
 /** A city is never drawn smaller than this, in pixels, so the sheet shows where they are at every zoom. */
 const CITY_MIN_PX = 5;
-/** A city's keep shows from this many pixels across, its level's pips from this many. */
-const KEEP_PX = 18;
-const PIPS_PX = 34;
+/** A city's engraving shows from this many pixels across, and its full cut from this many (the castle's
+ * rule: the simple cut while it is small). */
+const ART_PX = 16;
+const FULL_PX = 110;
+/** The engraving's box fits in this many tiles, inside its 13 × 13 ground, so it never covers a spot beside. */
+const ART_TILES = 12.4;
 /** The castle's square with its turrets, from its point to its outer edge, in tiles (490–510). */
 const CASTLE_REACH = Math.max(...CASTLE_ZONE.map((p) => Math.abs(p.x - CASTLE_ZONE[0].x))) + HALF;
 
-/** A city's keep, 10 px wide round (0, 0): a crenellated wall with a gate. Path data kept out of JSX. */
-const KEEP = "M-5 5V-4.5H-3V-2.6H-1V-4.5H1V-2.6H3V-4.5H5V5Z";
-const GATE = "M-1.3 5V2.2A1.3 1.3 0 0 1 1.3 2.2V5";
-const HATCH = (u: number) => `M0 0L${4 * u} ${4 * u}M${4 * u} 0L0 ${4 * u}`;
+const HATCH = (u: number) => `M0 0L${3 * u} ${3 * u}M${3 * u} 0L0 ${3 * u}`;
 
 /** The cities' crosshatch and the blocked spots' hatch, `u` tiles to a pixel so they keep their pixel size. */
 function Hatches({ id, u }: { id: string; u: number }) {
   return (
     <defs>
-      <pattern id={`${id}-city`} width={4 * u} height={4 * u} patternUnits="userSpaceOnUse">
+      <pattern id={`${id}-city`} width={3 * u} height={3 * u} patternUnits="userSpaceOnUse">
         <path
           d={HATCH(u)}
           className="stroke-(--map-line)"
-          strokeOpacity={0.45}
-          strokeWidth={0.5 * u}
+          strokeOpacity={0.7}
+          strokeWidth={0.6 * u}
         />
       </pattern>
       <pattern
@@ -57,16 +62,52 @@ function Hatches({ id, u }: { id: string; u: number }) {
   );
 }
 
-/** The cities, in tiles under the zoom: hatched 13 × 13 squares with a double wall, a keep and level pips once
- * they are big enough; red while `placing`, as the castle's square. */
+/** The city's engraving in one cut, defined once and used by every city: its box fitted in ART_TILES and
+ * centred on (0, 0), in tiles. */
+function CityArt({ id, art, tiny }: { id: string; art: Engraving; tiny: boolean }) {
+  const [l, t, r, b] = art.box;
+  const k = ART_TILES / Math.max(r - l, b - t);
+  return (
+    <g id={id} transform={`scale(${k}) translate(${-(l + r) / 2} ${-(t + b) / 2})`}>
+      <Layers art={art} tiny={tiny} />
+    </g>
+  );
+}
+
+/** The no-go wash and its dashed edge over a square `side` tiles wide, while a spot is placed or moved. */
+const NoGo = ({ side, u, edge }: { side: number; u: number; edge: boolean }) => (
+  <rect
+    data-no-go=""
+    x={-side / 2}
+    y={-side / 2}
+    width={side}
+    height={side}
+    className={`plan-no-go ${edge ? "fill-none stroke-seal" : "fill-seal/15"}`}
+    strokeWidth={1.4 * u}
+    strokeDasharray={`${3 * u} ${2 * u}`}
+  />
+);
+
+/** The cities, in tiles under the zoom, in A2's engraving: each a walled town (kvk-map-city-engraving.ts) on its
+ * hatched 13 × 13 ground with an inked edge; only the ground while it is small. While `placing`, their ground
+ * and the castle's square light up red. */
 function Cities({ id, k, placing }: { id: string; k: number; placing: boolean }) {
   const u = 1 / k;
+  const px = CITY_TILES * k;
   const side = Math.max(CITY_TILES, CITY_MIN_PX * u);
-  const wall = CITY_TILES * k >= KEEP_PX;
-  // The keep grows with the city, from 10 px to a third of its side.
-  const keep = Math.max(1, (CITY_TILES * k) / 30);
+  const art = px >= ART_PX ? (px >= FULL_PX ? "full" : "tiny") : null;
+  const castle = 2 * CASTLE_REACH;
   return (
     <g data-cities="">
+      {art && (
+        <defs>
+          <CityArt
+            id={`${id}-town`}
+            art={art === "full" ? CITY_ART : CITY_TINY_ART}
+            tiny={art === "tiny"}
+          />
+        </defs>
+      )}
       {CITIES.map((c) => (
         <g key={`${c.x},${c.y}`} data-city={c.level} transform={`translate(${c.x} ${-c.y})`}>
           <rect
@@ -78,57 +119,16 @@ function Cities({ id, k, placing }: { id: string; k: number; placing: boolean })
             strokeWidth={u}
           />
           <rect x={-side / 2} y={-side / 2} width={side} height={side} fill={`url(#${id}-city)`} />
-          {wall && (
-            <rect
-              x={-side / 2 + 1}
-              y={-side / 2 + 1}
-              width={side - 2}
-              height={side - 2}
-              className="fill-none stroke-(--map-line)"
-              strokeWidth={0.6 * u}
-            />
-          )}
-          {wall && (
-            <g transform={`scale(${u * keep})`}>
-              <path d={KEEP} className="fill-(--map-sheet) stroke-(--map-line)" strokeWidth={0.9} />
-              <path d={GATE} className="fill-(--map-line)" />
-              {CITY_TILES * k >= PIPS_PX &&
-                Array.from({ length: c.level }, (_, i) => (
-                  <circle
-                    key={i}
-                    cx={(i - (c.level - 1) / 2) * 3.4}
-                    cy={9}
-                    r={1.1}
-                    className="fill-(--map-line)"
-                  />
-                ))}
-            </g>
-          )}
-          {placing && (
-            <rect
-              data-no-go=""
-              x={-side / 2}
-              y={-side / 2}
-              width={side}
-              height={side}
-              className="plan-no-go fill-seal/15 stroke-seal"
-              strokeWidth={1.2 * u}
-              strokeDasharray={`${3 * u} ${2 * u}`}
-            />
-          )}
+          {placing && <NoGo side={side} u={u} edge={false} />}
+          {art && <use href={`#${id}-town`} />}
+          {placing && <NoGo side={side} u={u} edge />}
         </g>
       ))}
       {placing && (
-        <rect
-          data-no-go="castle"
-          x={CASTLE_ZONE[0].x - CASTLE_REACH}
-          y={-CASTLE_ZONE[0].y - CASTLE_REACH}
-          width={2 * CASTLE_REACH}
-          height={2 * CASTLE_REACH}
-          className="plan-no-go fill-seal/15 stroke-seal"
-          strokeWidth={1.2 * u}
-          strokeDasharray={`${3 * u} ${2 * u}`}
-        />
+        <g transform={`translate(${CASTLE_ZONE[0].x} ${-CASTLE_ZONE[0].y})`}>
+          <NoGo side={castle} u={u} edge={false} />
+          <NoGo side={castle} u={u} edge />
+        </g>
       )}
     </g>
   );
@@ -185,7 +185,7 @@ function Piece(props: {
         )}
         {selected && (
           <g transform={`translate(${-lift} ${-lift}) scale(${PX * u})`}>
-            <Chosen cx={0} cy={0} />
+            <Chosen cx={0} cy={0} reach={(HALF * k + CHOSEN_PX) / PX} />
           </g>
         )}
       </g>

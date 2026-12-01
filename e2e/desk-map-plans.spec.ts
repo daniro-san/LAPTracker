@@ -1,7 +1,8 @@
 // The desk's map plans (issue 1029, D176; the `map-planner` flag is on in e2e/env.ts) on Lantern Keep's seed:
 // an officer makes a KvK plan, is refused a spot on the castle (issue 1076), places a spot with a tap in the
-// mud, adds the next one beside it, keeps the first for a member, saves, sees it again after a reload, exports
-// the PNG, deletes the plan and takes the delete back; and Expand (issue 1071) gives the map the whole window and gives it back as it was. Each window
+// mud, is refused a typed X off the map (the field shows the real X again), adds the next one beside it, keeps
+// the first for a member, saves, sees it again after a reload, exports the PNG, deletes the plan and takes the
+// delete back; and Expand (issue 1071) gives the map the whole window and gives it back as it was. Each window
 // makes its own plans, so the two projects never share one.
 import type { Page } from "@playwright/test";
 
@@ -60,6 +61,16 @@ test("Map plans: make a KvK plan, place and keep spots, save, export, delete and
   const box = await plot.boundingBox();
   await plot.click({ position: { x: (box?.width ?? 0) * 0.2, y: (box?.height ?? 0) * 0.2 } });
   await expect(page.getByRole("heading", { name: /^1\. Spot at X \d+, Y \d+$/ })).toBeVisible();
+  // A typed place the game refuses: the field shows the spot's real X again, and the reason stays when an
+  // unchanged Y is left (issue 1076).
+  const x = page.getByLabel("X", { exact: true });
+  const was = await x.inputValue();
+  await x.fill("1");
+  await x.press("Enter");
+  await expect(page.getByText("Not allowed here: off the map.")).toBeVisible();
+  await expect(x).toHaveValue(was);
+  await page.getByLabel("Y", { exact: true }).press("Enter");
+  await expect(page.getByText("Not allowed here: off the map.")).toBeVisible();
   await page.getByLabel("Kept for").selectOption({ label: member });
   await page.getByRole("button", { name: "Add a spot next to it" }).click();
   const list = page.getByRole("list").filter({ hasText: "Free" });

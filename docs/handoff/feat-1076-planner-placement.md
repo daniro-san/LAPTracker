@@ -44,6 +44,32 @@ Closes #1076. Built on 2026-11-30 from `origin/dev` at 8d08ea15, after the A2 ap
 ## Deviations
 - None from the task. Not built, because they are out of scope: plan phases, order arrows and a map-room menu (listed in Next).
 
+## Review fixes, round 1 (panel of 2026-11-30)
+Rebased on origin/dev after #1089 (the turret art). The planner's PNG draws its own turrets and is unchanged.
+1. **Typed X and Y after a refusal.** A refused place now always shows the spot's real coordinate again:
+   - `Coordinate` (`MapPlanSpots.tsx`) is keyed by the value and by `aims`, a new count in `PlanState` of every aimed footprint;
+   - a field commits only a changed number, so leaving an unchanged Y after a refused X keeps the "Not allowed here" line.
+
+   This also fixes a bug of mine: `planStep` cleared the ghost before `aim` read its count, so every refusal after the first had `n = 1`, and the footprint did not shake again. Tested by a unit test (two refusals are two aims) and in `desk-map-plans.spec.ts` (a typed X of 1 is refused, the field shows the real X, and the reason stays after Enter on Y).
+2. **Export PNG is off while a spot is blocked,** with the same line as Save. The line is now one component, `RefusedLine`, used in both places. No automated test: it needs an old plan with blocked spots, which no current flow can save.
+3. **Selection corners scale with the piece.** `Chosen` takes an optional `reach`. The planner sets it to the piece's footprint plus 4 px at every zoom, so at the phone's Fit the corners hold only the chosen piece, and up close they sit just outside it. The desk map's marks are unchanged.
+4. **The number badge for small pieces is a follow-up.** At the phone's Fit a row of six touching pieces is about 36 px wide, so badges of about 10 px would overlap. They would need A2-style collision placement, which is not small.
+5. **Cities in the A2 engraving.**
+   - A new `city` model in `orchestrator-tools/design/engraver/engraver/models.js`: a square curtain wall lower than the castle's, a round tower at each corner, a gatehouse facing the viewer, a square keep with a pyramid roof and twelve gabled houses.
+   - It is engraved with the castle's own recipe, camera and light at the castle's scale, in two cuts, like the turret (`redraw.mjs`: `CITY_JOBS`; `city-to-ts.mjs` prints `app/(private)/_ui/kvk-map-city-engraving.ts`). The castle and abbey art is still byte for byte the same after the run.
+   - The town is drawn once per cut as a `<g>` in `<defs>` and used 86 times. The simple cut is used from 16 px, the full cut from 110 px, and below 16 px only the hatched ground shows. The drawing's box fits in 12.4 tiles, inside its 13 × 13 ground, so it never covers a spot beside it.
+   - The ground's crosshatch is denser and darker (3 px, 0.7). While placing, the ground gets the red wash under the town and the red dashed edge over it.
+   - Size: the module is 66 KB, 25.6 KB gzip. Only the planner imports it.
+   - `Layers` in `KvkMapEngraved.tsx` is now exported, so engravings have one drawing function.
+   - The keep icon and level pips are gone.
+- **Cities are the same on every server** (owner, through the coordinator): `config/kvk-cities.ts` holds for a KvK away too. Recorded in the D176 amendment.
+- **Shots, round 1** (`orchestrator-tools/design/planner-1076/`, 360 and 1280 px, light and dark):
+  - `01` to `05` re-taken;
+  - `06-row-of-six`: the panel's case, at Fit;
+  - `07-typed-refused`: X 428 refused, the field back at 436, the reason kept;
+  - `08-city-close`: the full engraving at the closest zoom.
+- **Breaks:** the aim count fixed at 1, caught by the unit test, file restored to the same hash. The field's key and the Export rule have no break: the first is covered by e2e only, and the second has no test.
+
 ## Verified
 - `pnpm vitest related --run` on the 13 changed source and test files: 144 files and 1,026 tests passed.
 - **Deliberate breaks (9), all caught; each file restored to the same hash** (`scratchpad/breaks.py`):
@@ -66,18 +92,18 @@ Closes #1076. Built on 2026-11-30 from `origin/dev` at 8d08ea15, after the A2 ap
   - `05-nudge-blocked`: "Move right" into the next spot, refused.
 
 ## Open issues
-- The PNG export draws neither the cities nor the blocked marks. It still exports a plan with blocked spots, which can't be saved.
-- The selection corners are A2's fixed pixel size. Below about 5 px a tile, they are much bigger than a 3 × 3 piece (see `02-allowed-row-360-*.png`).
+- The PNG export draws neither the cities nor the castle with its no-go square (follow-up).
 - Not tested on a real phone. WebKit was not run.
 - The five-reviewer gate in MAP-BRIEF.md (designer, game designer, game artist, user persona, adversarial) has not run. No approved prototype exists for the placement feedback, so there is no side-by-side; the shots are the evidence.
 
 ## Next
 - The reviewer gate on the shots in `orchestrator-tools/design/planner-1076/`.
 - Follow-ups from the research, not built here: plan phases framed like turns (draft, orders given); orders drawn as arrows (the Hearts of Iron IV battle plan); a map-room menu.
-- Cities and blocked marks in the PNG; disable Export while spots are blocked, if the owner wants that.
+- Cities and the castle in the PNG (panel, round 1).
+- A small number badge on pieces too small for their number, placed without overlaps (panel item 4).
 - City names (48 known on #1029) as tags on the planner's cities, once the 38 Lv1 names are known.
 
-**Docs corrected under "Docs stay true":** D176 amendment 2026-11-30b.
+**Docs corrected under "Docs stay true":** D176 amendment 2026-11-30b (with the round-1 fixes: Export, the engraved cities, and the cities being the same on every server).
 
 What was missing from the task prompt? Whether a spot already inside a city (from an old plan) may move through blocked tiles. I allowed it, so it can be moved off at all.
 

@@ -69,6 +69,18 @@ function useSave(slug: string, plan: Plan) {
   return { saved, saving, save };
 }
 
+/** "N spots break the game's placement rules": why Save and Export are off while a spot is blocked. */
+function RefusedLine(props: { refused: number; words: PlanWords; locale: string }) {
+  const { refused, words: w } = props;
+  if (refused === 0) return null;
+  const forms = { one: w["mapPlan.fix.one"], other: w["mapPlan.fix.other"] };
+  return (
+    <p data-plan-refused="" className="mt-2 border-l-4 border-seal pl-3 text-body-sm font-semibold">
+      {fill(plural(refused, forms, props.locale), { n: refused })}
+    </p>
+  );
+}
+
 function SaveRow(props: {
   state: PlanState;
   /** Spots the game would refuse: none can be saved until they are moved. */
@@ -102,23 +114,7 @@ function SaveRow(props: {
           {dirty ? w["mapPlan.unsaved"] : saving === "saved" ? w["mapPlan.saved"] : ""}
         </p>
       </div>
-      {refused > 0 && (
-        <p
-          data-plan-refused=""
-          className="mt-2 border-l-4 border-seal pl-3 text-body-sm font-semibold"
-        >
-          {fill(
-            plural(
-              refused,
-              { one: w["mapPlan.fix.one"], other: w["mapPlan.fix.other"] },
-              props.locale,
-            ),
-            {
-              n: refused,
-            },
-          )}
-        </p>
-      )}
+      <RefusedLine refused={refused} words={w} locale={props.locale} />
       {refusal && (
         <RefusalLine
           text={refusal}
@@ -168,6 +164,7 @@ const startOf = (plan: Plan): PlanState => ({
   selected: null,
   adding: plan.spots.length === 0,
   ghost: null,
+  aims: 0,
   notice: null,
 });
 
@@ -228,6 +225,7 @@ function PlanMapArea(props: {
           spots={state.spots}
           {...{ numbers, step }}
           why={blocked[state.selected as number] ?? null}
+          refusals={state.aims}
           members={props.members}
           words={w}
         />
@@ -292,7 +290,7 @@ export function MapPlanEditor(props: {
         <button
           type="button"
           className={buttonClass("secondary")}
-          disabled={state.spots.length === 0}
+          disabled={state.spots.length === 0 || refused > 0}
           onClick={() => {
             const title = `${state.name.trim()} · ${w.kind}`;
             const png = { title, spots: state.spots, castle: plan.castle, lineOf };
@@ -301,6 +299,7 @@ export function MapPlanEditor(props: {
         >
           {w["mapPlan.export"]}
         </button>
+        <RefusedLine refused={refused} words={w} locale={w.map.frame.locale} />
         <p className="mt-1 text-body-sm">{w["mapPlan.exportHint"]}</p>
       </section>
       <PlanDelete slug={slug} id={plan.id} name={save.saved.name} words={w} />

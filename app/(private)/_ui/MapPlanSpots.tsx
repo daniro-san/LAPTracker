@@ -23,23 +23,26 @@ export type Member = { uid: number; name: string };
 const LINK =
   "inline-flex min-h-11 items-center font-semibold text-plum underline underline-offset-4";
 
-/** A coordinate field: what is typed counts on Enter or when the field is left. */
+/** A coordinate field: what is typed counts on Enter or when the field is left, and only when it changed (an
+ * unchanged field left after a refusal keeps the refusal's line). `refusals` counts the editor's refusals: on
+ * each one the field shows the spot's real coordinate again, never the refused one. */
 function Coordinate(props: {
   id: string;
   label: string;
   value: number;
+  refusals: number;
   onSet: (n: number) => void;
 }) {
   const commit = (text: string) => {
     const n = Number(text);
-    if (Number.isInteger(n)) props.onSet(n);
+    if (Number.isInteger(n) && n !== props.value) props.onSet(n);
   };
   return (
     <label htmlFor={props.id} className="block w-24 text-body-sm font-semibold">
       {props.label}
       <input
         id={props.id}
-        key={props.value}
+        key={`${props.value}:${props.refusals}`}
         defaultValue={props.value}
         inputMode="numeric"
         className={`${FIELD} mt-1 tabular-nums`}
@@ -65,24 +68,28 @@ type CardProps = {
   numbers: number[];
   /** Why the game would refuse this spot where it is, or null. */
   why: Blocked | null;
+  /** How many places the editor has refused so far (the aimed footprint's count). */
+  refusals: number;
   words: PlanWords;
   step: Dispatch<PlanAction>;
 };
 
 /** Where the spot is: X, Y and the four nudges. */
-function Place({ i, spot, words: w, step }: CardProps) {
+function Place({ i, spot, refusals, words: w, step }: CardProps) {
   return (
     <div className="mt-2 flex flex-wrap items-end gap-2">
       <Coordinate
         id="map-plan-x"
         label={w["mapPlan.spot.x"]}
         value={spot.x}
+        refusals={refusals}
         onSet={(x) => step({ type: "move", i, x, y: spot.y })}
       />
       <Coordinate
         id="map-plan-y"
         label={w["mapPlan.spot.y"]}
         value={spot.y}
+        refusals={refusals}
         onSet={(y) => step({ type: "move", i, x: spot.x, y })}
       />
       {NUDGES.map(([key, arrow, dx, dy]) => (

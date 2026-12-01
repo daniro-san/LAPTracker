@@ -32,7 +32,7 @@ const LINE = "fill-(--map-line)";
 
 /** The layers of an engraving, in its own 1000 × 1000 picture. `halo` lays its paper wider first, so it
  * stays clear over whatever is under it. */
-function Layers({
+export function Layers({
   art,
   halo = false,
   tiny = false,

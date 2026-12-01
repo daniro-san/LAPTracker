@@ -33,6 +33,9 @@ export interface PlanState {
   /** The last aimed footprint: red with its reason, or green while a selected spot's move waits for its second
    * tap. */
   ghost: Ghost | null;
+  /** How many footprints have been aimed: each aim's `n`, so a refusal shakes again and the typed X and Y show
+   * the spot's real place again. */
+  aims: number;
   /** Why the last change was refused. */
   notice: Blocked | "full" | "noRoom" | null;
 }
@@ -102,7 +105,8 @@ export function nextTo(spots: Spot[], i: number): Tile | null {
 
 const aim = (s: PlanState, at: Tile, why: Blocked | null): PlanState => ({
   ...s,
-  ghost: { ...at, why, n: (s.ghost?.n ?? 0) + 1 },
+  ghost: { ...at, why, n: s.aims + 1 },
+  aims: s.aims + 1,
   notice: why,
 });
 
