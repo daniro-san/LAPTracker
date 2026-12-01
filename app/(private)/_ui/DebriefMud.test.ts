@@ -10,7 +10,9 @@ import { MudReadingRow } from "./DebriefMud";
 
 const t = WORKSPACE_DICTIONARIES.en;
 const row = (who: Parameters<typeof MudReadingRow>[0]["who"]) =>
-  renderToStaticMarkup(createElement(MudReadingRow, { who, t, pick: true }, "12:15 ST · fight"));
+  renderToStaticMarkup(
+    createElement(MudReadingRow, { who, t, pick: true, children: "12:15 ST · fight" }),
+  );
 
 describe("MudReadingRow (issue 1114)", () => {
   it("shows a group only when it names someone, and opens only when a group does", () => {

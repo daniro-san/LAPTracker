@@ -295,7 +295,7 @@ describe("kvkMudView", () => {
   });
 
   it("names only the own alliance's members at a reading, never another alliance's (issue 1114)", async () => {
-    const inMud = (union?: number) => history([{ t: "12:05:00", x: 500, y: 500, sid: 325, union }]);
+    const inMud = (union = OURS) => history([{ t: "12:05:00", x: 500, y: 500, sid: 325, union }]);
     await db.insert(playerReads).values([
       { unionId: OURS, uid: 1, readAt: at("21:30:00"), rawJson: inMud() },
       // Our Start member 2, in another alliance's read; uid 3's own read, with a row from another alliance.
