@@ -23,7 +23,7 @@ import {
   toSegment,
 } from "./kvk-map-marks";
 import { sceneWordsOf } from "./kvk-map-scene-data";
-import { fitOf, HIT_PX, projectIn, PX, type Size } from "./kvk-map-true-scale";
+import { fitOf, gridBox, HIT_PX, projectIn, PX, type Size } from "./kvk-map-true-scale";
 import { clusterAt, data, dot, WIDE } from "./kvk-map-true-scale.test-helpers";
 import { START, type Marker, type SceneData } from "./kvk-map-view";
 import { tagsOf } from "./KvkMapMarks";
@@ -260,21 +260,35 @@ describe("other alliances' marks (issue 1081)", () => {
     return { cam, marks, at: othersAt(d.clusters, marks, cam, size).map((c) => to(c.x, c.y)) };
   };
 
+  it("many, 1280 px: every alliance's mark stands a tap target from every member's mark and from each other", () => {
+    const { marks, at } = spaced(many(), DESKTOP);
+    at.forEach((a, i) => {
+      for (const m of marks)
+        expect(far(a, m), `alliance ${i}, mark ${m.members[0]}`).toBeGreaterThanOrEqual(HIT_PX);
+      for (const b of at.slice(i + 1)) expect(far(a, b)).toBeGreaterThanOrEqual(HIT_PX);
+    });
+  });
+
   for (const [text, size] of [
     ["360 px", PHONE],
     ["360 px, 200 % text", LARGE_TEXT],
-    ["1280 px", DESKTOP],
   ] as const)
-    it(`many, ${text}: every alliance's mark stands a tap target from every member's mark and from each other`, () => {
-      const { marks, at } = spaced(many(), size);
+    it(`many, ${text}: with no free spot, no alliance's mark touches a member's mark, and each stays on the sheet within a tap target of its centre`, () => {
+      const d = many();
+      const { cam, marks, at } = spaced(d, size);
+      const to = projectIn(cam, size);
+      const sheet = gridBox(cam, size);
+      const touch = (ENGRAVED.extent.group.reach + ENGRAVED.extent.cluster.reach) * PX;
       at.forEach((a, i) => {
+        const c = d.clusters[i] as SceneData["clusters"][number];
         for (const m of marks)
-          expect(far(a, m), `alliance ${i}, mark ${m.members[0]}`).toBeGreaterThanOrEqual(HIT_PX);
-        for (const b of at.slice(i + 1)) expect(far(a, b)).toBeGreaterThanOrEqual(HIT_PX);
+          expect(far(a, m), `${c.tag}, ${m.members[0]}`).toBeGreaterThan(touch);
+        expect(toBox(a, sheet), c.tag).toBe(0);
+        expect(far(a, to(c.x, c.y)), c.tag).toBeLessThanOrEqual(HIT_PX + 0.001);
       });
     });
 
-  it("moves only the alliance's mark, at most two tap targets, and leaves one with room at its centre", () => {
+  it("moves only the alliance's mark, at most a tap target, and leaves one with room at its centre", () => {
     const d = data(
       [dot(1, 300, 300), dot(2, 700, 700)],
       [clusterAt("NEA", 9, 301, 300), clusterAt("FAR", 9, 500, 900)],
@@ -288,7 +302,7 @@ describe("other alliances' marks (issue 1081)", () => {
     const to = projectIn(cam, WIDE);
     const moved = far(to(near?.x ?? 0, near?.y ?? 0), to(301, 300));
     expect(moved).toBeGreaterThan(0);
-    expect(moved).toBeLessThanOrEqual(2 * HIT_PX);
+    expect(moved).toBeLessThanOrEqual(HIT_PX + 0.001);
   });
 
   it("draws each alliance's mark where it was spaced to", () => {

@@ -69,6 +69,13 @@ export function castleBox(cam: Camera, size: Size, castle: { x: number; y: numbe
   return { x: c.cx - w / 2, y: c.cy - h / 2, w, h };
 }
 
+/** The grid's sheet on the plot, in pixels: where a moved mark may stand. */
+function sheetOf(cam: Camera, size: Size): Box {
+  const g = gridBox(cam, size);
+  const [x, y] = [Math.max(0, g.x), Math.max(0, g.y)];
+  return { x, y, w: Math.min(size.w, g.x + g.w) - x, h: Math.min(size.h, g.y + g.h) - y };
+}
+
 /** A mark while it is placed: `home` is its member's place, `called` whether it was set off the castle (then
  * it has a callout back to `home`). */
 type Placed = Point & { members: number[]; side: boolean; home: Point; called?: boolean };
@@ -278,14 +285,13 @@ export function marksOf(data: SceneData, cam: Camera, size: Size, filters: Filte
       const d = data.dots[i] as SceneDot;
       return Math.max(Math.abs(d.x - data.castle.x), Math.abs(d.y - data.castle.y)) <= CASTLE_HALF;
     });
-  const g = gridBox(cam, size);
-  const sheet = {
-    x: Math.max(0, g.x),
-    y: Math.max(0, g.y),
-    w: Math.min(size.w, g.x + g.w) - Math.max(0, g.x),
-    h: Math.min(size.h, g.y + g.h) - Math.max(0, g.y),
-  };
-  const kept = offCastle(placed, castleBox(cam, size, data.castle), sheet, inCastle, pos);
+  const kept = offCastle(
+    placed,
+    castleBox(cam, size, data.castle),
+    sheetOf(cam, size),
+    inCastle,
+    pos,
+  );
   const m = (RING / 2) * PX;
   // Only a ring set off the castle has a callout: a nudge at the mud's edge is at most a tap target.
   return kept
@@ -301,9 +307,10 @@ export function marksOf(data: SceneData, cam: Camera, size: Size, filters: Filte
 /**
  * The other alliances at a view, each centre's mark a tap target from every member's mark and from the
  * alliances placed before it (issue 1081): kept at its centre when that is free, else moved to the nearest
- * free spot within two tap targets of it (on the plot when its centre is), else left at its centre, drawn
- * over the marks and named in its tag or in the line under the map. Members' marks never move. Returned in
- * tiles, so the marks and their tags are drawn where they stand.
+ * free spot within a tap target of it and, when its centre is on the grid's sheet, on the sheet (never
+ * on the frame beyond the game's map); with no free spot there, to the one with the most room. It is drawn
+ * over the marks either way and named in its tag or in the line under the map. Members' marks never move.
+ * Returned in tiles, so the marks and their tags are drawn where they stand.
  */
 export function othersAt(
   clusters: SceneData["clusters"],
@@ -312,19 +319,26 @@ export function othersAt(
   size: Size,
 ): SceneData["clusters"] {
   const to = projectIn(cam, size);
-  const onPlot = (q: Point) => q.cx >= 0 && q.cx <= size.w && q.cy >= 0 && q.cy <= size.h;
+  const sheet = sheetOf(cam, size);
+  const onSheet = (q: Point) => toBox(q, sheet) === 0;
   const kept: Point[] = [];
   return clusters.map((c) => {
     const p = to(c.x, c.y);
-    const spots = [1, 2, 3, 4, 5, 6, 7, 8].flatMap((k) =>
-      Array.from({ length: 24 }, (_, n) => {
-        const [r, a] = [(k * HIT_PX) / 4, (n * Math.PI) / 12];
+    // Every eighth of a tap target out to one, every 10°, nearest first.
+    const spots = Array.from({ length: 8 }, (_, k) =>
+      Array.from({ length: 36 }, (_, n) => {
+        const [r, a] = [((k + 1) * HIT_PX) / 8, (n * Math.PI) / 18];
         return { cx: p.cx + r * Math.cos(a), cy: p.cy + r * Math.sin(a) };
       }),
-    );
-    const free = (q: Point) =>
-      (!onPlot(p) || onPlot(q)) && [...marks, ...kept].every((o) => far(o, q) >= HIT_PX);
-    const at = [p, ...spots].find(free) ?? p;
+    ).flat();
+    const room = (q: Point) => Math.min(...[...marks, ...kept].map((o) => far(o, q)));
+    const may = [p, ...spots]
+      .filter((q) => !onSheet(p) || onSheet(q))
+      .map((q) => ({ q, room: room(q) }));
+    // With no free spot, the one with the most room, when that is an eighth of a tap target more than here.
+    const most = may.reduce((b, m) => (m.room > b.room ? m : b));
+    const at =
+      may.find((m) => m.room >= HIT_PX)?.q ?? (most.room >= room(p) + HIT_PX / 8 ? most.q : p);
     kept.push(at);
     return {
       ...c,
