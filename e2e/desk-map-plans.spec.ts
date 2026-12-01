@@ -75,6 +75,8 @@ test("Map plans: make a KvK plan, place and keep spots, save, export, delete and
   await expect(page.getByText("Not allowed here: off the map.")).toBeVisible();
   await page.getByLabel("Kept for").selectOption({ label: member });
   await page.getByRole("button", { name: "Add a spot next to it" }).click();
+  // The spots as text are one tap away under the map (issue 1113).
+  await page.getByRole("heading", { level: 2, name: "Spots (2)" }).click();
   const list = page.getByRole("list").filter({ hasText: "Free" });
   await expect(list.getByRole("button")).toHaveCount(2);
   await expect(list.getByRole("button").first()).toContainText(member);
@@ -82,8 +84,8 @@ test("Map plans: make a KvK plan, place and keep spots, save, export, delete and
   await answered(page, guards, api, () => page.getByRole("button", { name: "Save plan" }).click());
   await expect(page.getByText("Saved.")).toBeVisible();
   await leave(guards, () => page.reload());
-  await expect(page.getByRole("heading", { level: 2, name: "Spots (2)" })).toBeVisible();
-  await expect(page.getByText(member).first()).toBeVisible();
+  await page.getByRole("heading", { level: 2, name: "Spots (2)" }).click();
+  await expect(page.getByRole("list").filter({ hasText: member })).toBeVisible();
 
   const download = page.waitForEvent("download");
   await hydrated(page.getByRole("button", { name: "Export PNG" }));
@@ -103,7 +105,7 @@ test("Map plans: make a KvK plan, place and keep spots, save, export, delete and
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
 });
 
-test("Map plans: a plan started from last known places lists who has none until each is kept", async ({
+test("Map plans: a plan started from last known places lists who has none until Add member places them", async ({
   page,
   guards,
 }, info) => {
@@ -113,11 +115,11 @@ test("Map plans: a plan started from last known places lists who has none until 
   const left = page.locator("[data-plan-left]");
   await expect(left).toContainText(member);
   await expect(left).toContainText("(no known place in the last 14 days)");
-  const plot = page.locator("[data-plan-plot]");
+  // Add member lists who is on no spot; a pick places them on the map, kept for them (issue 1113).
   await hydrated(page.getByRole("button", { name: "Fit" }));
-  const box = await plot.boundingBox();
-  await plot.click({ position: { x: (box?.width ?? 0) * 0.2, y: (box?.height ?? 0) * 0.2 } });
-  await page.getByLabel("Kept for").selectOption({ label: member });
+  await page.getByRole("button", { name: "Add member" }).click();
+  await page.locator("[data-plan-add-member]").getByRole("button", { name: member }).click();
+  await expect(page.getByLabel("Kept for")).toHaveValue(/\d+/);
   await expect(left).not.toContainText(member);
 });
 

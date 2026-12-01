@@ -2,21 +2,27 @@
 
 // The map planner's plot (issue 1029, D176): A2's true-scale map (KvkMapTrueScale.tsx) with its d3-zoom view,
 // grid, castle and plot box, and the plan on it as a war table (MapPlanPieces.tsx): the game's cities, and the
-// spots as pieces at their 3 × 3 footprint. Fit, + and − are A2's, and glide; "Add spots" is a toggle. A tap
-// selects the spot under it (a second tap puts it down), or with "Add spots" on places one on the tapped tile,
-// or with a spot selected aims its move (map-plan-edit.ts). With a mouse, the footprint under the pointer
-// previews green or red before the click. One finger and a plain wheel scroll the page; two fingers, a mouse
-// drag and Ctrl or ⌘ with the wheel move the map; Expand (MapExpand.tsx) gives it the whole window, where one
-// finger moves it too. A spot picked in the list that is off the plot comes into view. "Other alliances"
-// (issue 1093) shows their centres under the pieces (MapPlanOthers.tsx), with the line naming those with no
-// room for a tag and when they were seen. The plot is aria-hidden: the spots list and the status line under it
-// say the same, as text.
+// spots drawn as the desk's own map draws members (issue 1113): a building with its name tag, rings where
+// spots are too close to tap apart. Fit, + and − are A2's, and glide; "Add spots" is a toggle, and "Add
+// member" lists the roster's members on no spot, a pick placing one near the view's centre. A tap selects the
+// building or name under it (a second tap puts it down), a ring glides in, or with "Add spots" on a tap
+// places a spot on the tapped tile, or with a spot selected aims its move (map-plan-edit.ts). A piece is
+// dragged with Pointer Events (issue 1113; the platform, D172: no library needed for one handle): a mouse
+// drags any piece, a finger the selected one, so one finger on the map still scrolls the page; while it is
+// dragged its footprint shows green or red with the reason, and it is dropped by the same rule as a tap or a
+// nudge (`canPlace`). With a mouse, the footprint under the pointer previews green or red before the click.
+// One finger and a plain wheel scroll the page; two fingers, a mouse drag on the ground and Ctrl or ⌘ with the
+// wheel move the map; Expand (MapExpand.tsx) gives it the whole window, where one finger moves it too. A spot
+// picked in the list that is off the plot comes into view. "Other alliances" (issue 1093) shows their centres
+// under the pieces (MapPlanOthers.tsx), with the line naming those with no room for a tag and when they were
+// seen. The plot is aria-hidden: the spots list and the status line under it say the same, as text.
 import { useEffect, useEffectEvent, useState, type MouseEvent, type PointerEvent } from "react";
 
-import { chip } from "@/lib/brand/components/controls";
+import { chip, FIELD } from "@/lib/brand/components/controls";
 import { canPlace, type Blocked } from "@/lib/private/map-plan-rules";
 import { fill } from "@/lib/words";
 
+import type { Tags } from "./kvk-map-others";
 import {
   clampCam,
   edgesIn,
@@ -29,9 +35,12 @@ import {
 import type { SceneData } from "./kvk-map-view";
 import { BUTTON_LOOK } from "./KvkMapControls";
 import { MapFrame, type FrameWords } from "./KvkMapFrame";
-import { hitAt, tileAt, type Ghost, type Spot } from "./map-plan-edit";
-import { othersAt, OthersLines, PlanOthers } from "./MapPlanOthers";
+import { absentMembers, hitAt, tileAt, type Ghost, type Spot } from "./map-plan-edit";
+import { planMarks, planTags, ringOpened, type PlanMark } from "./map-plan-marks";
+import { Handles, usePieceDrag, type Drag } from "./MapPlanDrag";
+import { OthersLines, PlanOthers } from "./MapPlanOthers";
 import { PlanPieces } from "./MapPlanPieces";
+import type { Member } from "./MapPlanSpots";
 import { useView } from "./useMapView";
 
 const BUTTON = `${BUTTON_LOOK} px-2`;
@@ -48,6 +57,14 @@ export interface PlanMapWords {
   /** The aimed footprint's tag: why the game refuses it, or how to make the move. */
   why: Record<Blocked, string>;
   moveHere: string;
+  /** A dragged piece's tag where the game allows it. */
+  dropHere: string;
+  /** "Add member", what its list does, and the line when everyone is on the map. */
+  addMember: string;
+  addMemberHint: string;
+  addMemberNone: string;
+  /** The list's filter's label. */
+  addMemberFind: string;
   /** The other alliances' toggle, and "Other alliances in view: {list}". */
   others: string;
   inView: string;
@@ -60,7 +77,9 @@ export interface PlanMapOthers {
   onToggle: (on: boolean) => void;
 }
 
-export function MapPlanMap(props: {
+const NO_TAGS: Tags = { lines: [], boxes: [], unlabelled: [] };
+
+type MapProps = {
   /** What Fit frames: the castle and the spots as the plan opened. */
   framed: Framed;
   spots: Spot[];
@@ -71,26 +90,88 @@ export function MapPlanMap(props: {
   selected: number | null;
   adding: boolean;
   ghost: Ghost | null;
+  /** The roster, in its order: each member's name on their building, and "Add member"'s list. */
+  members: Member[];
   words: PlanMapWords;
   /** Null when the desk map has no other alliance. */
   others: PlanMapOthers | null;
   onAdding: (on: boolean) => void;
   onTap: (at: { x: number; y: number }, hit: number | null) => void;
-}) {
-  const { framed, spots, words } = props;
-  // A plan's Fit holds every spot: no spot is left out of it.
-  const { plot, view, jump, by } = useView(framed, fitAllOf);
-  useFollow(spots, props.selected, view, jump);
-  const placing = props.adding || props.selected !== null;
-  const hover = useHover(view, spots, placing ? (props.adding ? null : props.selected) : undefined);
+  /** A dragged piece let go on a tile. */
+  onMove: (i: number, at: { x: number; y: number }) => void;
+  /** "Add member": the member, and the view's centre to place them near. */
+  onPlace: (uid: number, at: { x: number; y: number }) => void;
+};
+
+/** The spots as shown (the dragged one on the tile under it), their marks and every tag at the view. The
+ * dragged piece, the selected one and each the game refuses stand alone. */
+function layerOf(props: MapProps, drag: Drag | null, view: View | null) {
+  const { spots, selected, framed } = props;
+  const shown = drag
+    ? spots.map((s, j) => (j === drag.i ? { ...s, x: drag.x, y: drag.y } : s))
+    : spots;
+  const alone = new Set(props.blocked.flatMap((b, i) => (b ? [i] : [])));
+  if (selected !== null) alone.add(selected);
+  if (drag) alone.add(drag.i);
+  const marks = view ? planMarks(shown, alone, view, framed.castle) : [];
+  const names = new Map(props.members.map((m) => [m.uid, m.name]));
+  const clusters = props.others?.clusters ?? null;
+  const tags = view
+    ? planTags(shown, marks, selected, (uid) => names.get(uid), clusters ?? [], view, framed.castle)
+    : NO_TAGS;
+  return { shown, marks, tags, clusters };
+}
+
+/** Which spot the mouse's footprint moves (`useHover`): none while adding, the selected one, or undefined
+ * while nothing is placed or a piece is dragged. */
+const hoverExcept = ({ adding, selected }: MapProps, drag: Drag | null) =>
+  drag || (!adding && selected === null) ? undefined : adding ? null : selected;
+
+/** The footprint to show and its tag: the dragged piece's, else the aimed or hovered one's. */
+const aimOf = (drag: Drag | null, hover: Ghost | null, props: MapProps) => {
+  const w = props.words;
+  if (!drag) return shownAim(hover, props.ghost, props.adding, w);
+  return { ghost: { ...drag, n: 0 }, tag: drag.why ? w.why[drag.why] : w.dropHere };
+};
+
+/** A tap on the plot: on a name tag, its spot; else the tile under it. A tap on a ring glides in on its spots;
+ * where no closer view parts them, one step closer. */
+function tapsOf(
+  view: View | null,
+  clear: () => void,
+  props: MapProps,
+  shown: Spot[],
+  jump: (c: Camera) => void,
+) {
   const tap = (e: MouseEvent<HTMLDivElement>) => {
     if (!view) return;
     const [px, py] = pointIn(e);
-    hover.clear();
-    props.onTap(tileAt(view.cam, view.size, px, py), hitAt(spots, view.cam, view.size, px, py));
+    clear();
+    const named = (e.target as Element).closest<HTMLElement>("[data-at]")?.dataset.at;
+    props.onTap(tileAt(view.cam, view.size, px, py), named === undefined ? null : Number(named));
   };
-  const { ghost, tag } = shownAim(hover.at, props.ghost, props.adding, words);
-  const others = othersAt(props.others, spots, view, framed.castle);
+  const ring = (m: PlanMark) => {
+    if (!view) return;
+    const to = ringOpened(shown, m, view, props.framed.castle);
+    jump(to ?? clampCam({ ...view.cam, s: view.cam.s * 2 }, view.size));
+  };
+  return { tap, ring };
+}
+
+export function MapPlanMap(props: MapProps) {
+  const { framed, spots, selected, words } = props;
+  // A plan's Fit holds every spot: no spot is left out of it.
+  const { plot, view, jump, by } = useView(framed, fitAllOf);
+  useFollow(spots, selected, view, jump);
+  const { drag, handlers } = usePieceDrag(plot, view, spots, selected, {
+    tap: (i) => props.onTap(spots[i] as Spot, i),
+    drop: (d) => props.onMove(d.i, d),
+  });
+  const placing = props.adding || selected !== null;
+  const hover = useHover(view, spots, hoverExcept(props, drag));
+  const layer = layerOf(props, drag, view);
+  const { ghost, tag } = aimOf(drag, hover.at, props);
+  const { tap, ring } = tapsOf(view, hover.clear, props, layer.shown, jump);
   return (
     <>
       <Controls
@@ -102,6 +183,8 @@ export function MapPlanMap(props: {
         onFit={() => view && jump(fitAllOf(framed, view.size))}
         by={by}
         others={props.others}
+        absent={absentMembers(props.members, spots)}
+        onPlace={(uid) => view && props.onPlace(uid, { x: view.cam.cx, y: view.cam.cy })}
       />
       <MapFrame
         view={view}
@@ -114,32 +197,128 @@ export function MapPlanMap(props: {
           onPointerLeave: hover.clear,
         }}
       >
-        {others && <PlanOthers {...others} />}
+        {view && layer.clusters && <PlanOthers view={view} clusters={layer.clusters} />}
         {view && (
-          <PlanPieces
-            view={view}
-            spots={spots}
-            keys={props.keys}
-            numbers={props.numbers}
-            selected={props.selected}
-            blocked={props.blocked}
-            placing={placing}
-            ghost={ghost}
-            tag={tag}
-          />
+          <>
+            <PlanPieces
+              {...{ view, selected, placing, ghost, tag }}
+              spots={layer.shown}
+              keys={props.keys}
+              numbers={props.numbers}
+              blocked={props.blocked}
+              marks={layer.marks}
+              tags={layer.tags}
+              origin={drag ? (spots[drag.i] ?? null) : null}
+            />
+            <Handles
+              {...{ view, selected, handlers }}
+              spots={layer.shown}
+              marks={layer.marks}
+              onRing={ring}
+            />
+          </>
         )}
       </MapFrame>
       <p className="mt-1 text-body-sm text-ink/80 tabular-nums">
         {view && fill(words.axes, edgesIn(view.cam, view.size))}
       </p>
-      <OthersLines others={others} asOf={props.others?.asOf ?? ""} inView={words.inView} />
+      <OthersLines
+        tags={layer.tags}
+        shown={layer.clusters !== null}
+        asOf={props.others?.asOf ?? ""}
+        inView={words.inView}
+      />
     </>
   );
 }
 
 type View = NonNullable<ReturnType<typeof useView>["view"]>;
 
-/** Fit, + and − (A2's, Fit gliding), and the "Add spots" toggle. */
+/** Above this many members on no spot, "Add member"'s list has a filter. */
+const FIND_FROM = 8;
+
+/** "Add member"'s list: the roster's members on no spot, A to Z, each a 44 px button that places them; a
+ * filter by name for a long list. */
+function AddMember(props: {
+  words: PlanMapWords;
+  absent: Member[];
+  onPick: (uid: number) => void;
+}) {
+  const { words: w, absent } = props;
+  const [query, setQuery] = useState("");
+  const collator = new Intl.Collator(w.frame.locale);
+  const q = query.trim().toLocaleLowerCase(w.frame.locale);
+  const shown = absent
+    .filter((m) => m.name.toLocaleLowerCase(w.frame.locale).includes(q))
+    .sort((a, b) => collator.compare(a.name, b.name));
+  return (
+    <div
+      id="map-plan-add-member"
+      data-plan-add-member=""
+      className="mt-2 border-l-4 border-plum pl-3"
+    >
+      <p className="text-body-sm">{absent.length === 0 ? w.addMemberNone : w.addMemberHint}</p>
+      {absent.length > FIND_FROM && (
+        <label className="mt-2 block text-body-sm font-semibold">
+          {w.addMemberFind}
+          <input
+            type="text"
+            className={`${FIELD} mt-1`}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </label>
+      )}
+      {shown.length > 0 && (
+        <ul className="mt-2 flex max-h-56 flex-wrap gap-1 overflow-y-auto">
+          {shown.map((m) => (
+            <li key={m.uid}>
+              <button type="button" className={chip()} onClick={() => props.onPick(m.uid)}>
+                <bdi translate="no">{m.name}</bdi>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/** "Add member", which opens its list on a row of its own under the controls; a pick closes it. */
+function AddMemberControl(props: {
+  words: PlanMapWords;
+  absent: Member[];
+  onPlace: (uid: number) => void;
+}) {
+  const [listing, setListing] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        className={chip(listing)}
+        aria-expanded={listing}
+        aria-controls="map-plan-add-member"
+        onClick={() => setListing(!listing)}
+      >
+        {props.words.addMember}
+      </button>
+      {listing && (
+        <div className="order-last basis-full">
+          <AddMember
+            words={props.words}
+            absent={props.absent}
+            onPick={(uid) => {
+              setListing(false);
+              props.onPlace(uid);
+            }}
+          />
+        </div>
+      )}
+    </>
+  );
+}
+
+/** Fit, + and − (A2's, Fit gliding), the "Add spots" toggle, and "Add member" with its list. */
 function Controls(props: {
   words: PlanMapWords;
   adding: boolean;
@@ -149,6 +328,8 @@ function Controls(props: {
   onFit: () => void;
   by: (k: number) => void;
   others: PlanMapOthers | null;
+  absent: Member[];
+  onPlace: (uid: number) => void;
 }) {
   const { words, view, by } = props;
   const zoom = view
@@ -185,6 +366,7 @@ function Controls(props: {
       >
         {words.add}
       </button>
+      <AddMemberControl words={words} absent={props.absent} onPlace={props.onPlace} />
       {props.others && (
         <button
           type="button"

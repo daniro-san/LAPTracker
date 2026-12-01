@@ -2,10 +2,19 @@
 // on the tapped tile and selects it; one the game refuses changes nothing and shows its footprint red with the
 // reason; a nudge stops at a blocked edge; "next to it" takes the nearest free tile; a selected spot moves with
 // two taps on its new tile; a tap on a spot selects it; keeping a member in a spot frees the one they had;
-// spots are numbered in reading order. Invented values.
+// spots are numbered in reading order. Issue 1113: a drag drops the piece on the tile under it, by the same
+// rule; "Add member" lists only those on no spot and places one near the view's centre. Invented values.
 import { describe, expect, it } from "vitest";
 
-import { hitAt, planStep, readingOrder, tileAt, type PlanState } from "./map-plan-edit";
+import {
+  absentMembers,
+  dragTo,
+  hitAt,
+  planStep,
+  readingOrder,
+  tileAt,
+  type PlanState,
+} from "./map-plan-edit";
 
 const EMPTY: PlanState = {
   name: "Rows",
@@ -105,5 +114,41 @@ describe("map plan editing (issue 1029)", () => {
       { x: 500, y: 500, uid: null },
     ];
     expect(readingOrder(spots)).toEqual([2, 1, 0]);
+  });
+
+  it("drops a dragged piece on the tile under it where the game allows it, else leaves it", () => {
+    const state = {
+      ...EMPTY,
+      adding: false,
+      spots: [free(300, 300), free(310, 300)],
+      keys: [0, 1],
+      selected: 0,
+    };
+    // Grabbed 6 px right of its point: the finger at (266, 200) holds the piece over tile (306, 300).
+    const grab = { dx: 6, dy: 0 };
+    const ok = dragTo({ cam: CAM, size: SIZE }, state.spots, 0, grab, 266, 200);
+    expect(ok).toEqual({ x: 306, y: 300, why: null });
+    const moved = planStep(state, { type: "move", i: 0, x: ok.x, y: ok.y });
+    expect(moved.spots[0]).toEqual(free(306, 300));
+    // Over the other piece: refused, red with why, and the piece stays where it was.
+    const bad = dragTo({ cam: CAM, size: SIZE }, state.spots, 0, grab, 286, 200);
+    expect(bad).toEqual({ x: 308, y: 300, why: "spot" });
+    const left = planStep(state, { type: "move", i: 0, x: bad.x, y: bad.y });
+    expect([left.spots, left.notice, left.ghost?.why]).toEqual([state.spots, "spot", "spot"]);
+  });
+
+  it("Add member lists only members on no spot, and places one near the view's centre", () => {
+    const members = [
+      { uid: 1, name: "Ash" },
+      { uid: 2, name: "Birch" },
+      { uid: 3, name: "Cedar" },
+    ];
+    const state = { ...EMPTY, adding: false, spots: [{ x: 300, y: 300, uid: 2 }], keys: [0] };
+    expect(absentMembers(members, state.spots).map((m) => m.uid)).toEqual([1, 3]);
+    // The centre's own tile is taken: the nearest free tile beside it, kept for them and selected.
+    const next = planStep(state, { type: "place", uid: 3, at: { x: 300.4, y: 299.6 } });
+    expect(next.spots[1]).toEqual({ x: 303, y: 300, uid: 3 });
+    expect(next.selected).toBe(1);
+    expect(absentMembers(members, next.spots).map((m) => m.uid)).toEqual([1]);
   });
 });

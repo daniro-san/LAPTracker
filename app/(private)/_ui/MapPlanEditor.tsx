@@ -1,8 +1,9 @@
 "use client";
 
-// A map plan's editor (issue 1029, D176): its name, the map (MapPlanMap.tsx) with "Add spots" and Expand
+// A map plan's editor (issue 1029, D176): its name, the map (MapPlanMap.tsx) with "Add spots", "Add member"
+// (issue 1113) and Expand
 // (MapExpand.tsx, issue 1071: the map, its notice and the card over the whole window), the selected
-// spot's card and every spot as text (MapPlanSpots.tsx), then Save, Export PNG and Delete. A plan started
+// spot's card and every spot as text (MapPlanSpots.tsx, closed at first: the map names them), then Save, Export PNG and Delete. A plan started
 // from members' places (issue 1092) says when those places were seen, and lists who got no spot, with why,
 // until each is kept in a spot. "Other alliances" (issue 1093, on at first) shows their centres on the map
 // and in the PNG; they never block a spot. Save names the
@@ -23,6 +24,7 @@ import { fill, plural } from "@/lib/words";
 
 import { Labeled, TextInput } from "./CalendarFields";
 import { DeleteButton } from "./DeleteRecord";
+import { Caret } from "./InsightsSets";
 import type { Framed } from "./kvk-map-true-scale";
 import type { SceneData } from "./kvk-map-view";
 import { postPlan } from "./map-plan-client";
@@ -252,11 +254,14 @@ function PlanMapArea(props: {
             onToggle: props.onOthers,
           }
         }
+        members={props.members}
         onAdding={(on) => step({ type: "adding", on })}
         onTap={(at, hit) => step({ type: "tap", at, hit })}
+        onMove={(i, at) => step({ type: "move", i, x: at.x, y: at.y })}
+        onPlace={(uid, at) => step({ type: "place", uid, at })}
       />
       <p role="status" className="min-h-lh text-body-sm font-semibold">
-        {noticeOf(state, w)}
+        {noticeOf(state, w) || (selected && w["mapPlan.dragHint"])}
       </p>
       {selected && (
         <SpotCard
@@ -361,15 +366,22 @@ export function MapPlanEditor(props: {
         onOthers={setShowOthers}
         words={w}
       />
-      <h2 className="mt-6 font-subhead">{`${w["mapPlan.spots.head"]} (${state.spots.length})`}</h2>
-      <SpotList
-        {...{ order, names }}
-        spots={state.spots}
-        blocked={blocked}
-        selected={state.selected}
-        words={w}
-        onSelect={(i) => step({ type: "select", i })}
-      />
+      {/* The map says the spots and names; the same as text stays one tap away (D68), closed at first, so a
+          plan started from members' places never reads as a form full of names (issue 1113). */}
+      <details data-plan-list="" className="group/set mt-6">
+        <summary className="tint-button flex min-h-11 cursor-pointer list-none items-center [&::-webkit-details-marker]:hidden">
+          <h2 className="font-subhead">{`${w["mapPlan.spots.head"]} (${state.spots.length})`}</h2>
+          <Caret />
+        </summary>
+        <SpotList
+          {...{ order, names }}
+          spots={state.spots}
+          blocked={blocked}
+          selected={state.selected}
+          words={w}
+          onSelect={(i) => step({ type: "select", i })}
+        />
+      </details>
       <SaveRow state={state} refused={refused} words={w} locale={w.map.frame.locale} save={save} />
       <ExportPng
         {...{ plan, state, refused, lineOf }}

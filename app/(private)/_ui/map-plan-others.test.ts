@@ -8,10 +8,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { WORKSPACE_DICTIONARIES } from "@/lib/private/dictionary";
 
 import { clusterAt } from "./kvk-map-true-scale.test-helpers";
+import { planMarks, planTags } from "./map-plan-marks";
 import { drawPlan, type PngPlan } from "./map-plan-png";
 import { planWordsOf } from "./map-plan-words";
 import { MapPlanEditor } from "./MapPlanEditor";
-import { othersAt, PlanOthers } from "./MapPlanOthers";
+import { PlanOthers } from "./MapPlanOthers";
+import { PlanPieces } from "./MapPlanPieces";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: () => undefined }) }));
 
@@ -36,26 +38,51 @@ describe("the planner's other alliances (issue 1093)", () => {
     );
     const spots = [...beside, ...ring];
     const clusters = [clusterAt("NSE", 88, 300, 300), clusterAt("TRI", 91, 310, 290)];
-    const shown = othersAt({ clusters }, spots, VIEW, CASTLE);
-    const boxes = shown?.tags.boxes.slice(spots.length) ?? [];
+    const tagsOf = (c: typeof clusters) =>
+      planTags(
+        spots,
+        planMarks(spots, new Set(), VIEW, CASTLE),
+        null,
+        () => undefined,
+        c,
+        VIEW,
+        CASTLE,
+      );
+    const tags = tagsOf(clusters);
+    const boxes = tags.boxes.slice(-2);
     expect(boxes).toHaveLength(2);
     expect(boxes[0]).not.toBeNull();
     for (const box of boxes.flatMap((b) => b ?? []))
       for (const s of spots) expect(meets(box, footprint(s))).toBe(false);
-    expect(shown?.tags.unlabelled.map((c) => c.tag)).toEqual(["TRI"]);
-    expect(othersAt({ clusters: null }, spots, VIEW, CASTLE)).toBeNull();
+    expect(tags.unlabelled.map((c) => c.tag)).toEqual(["TRI"]);
+    expect(tagsOf([]).boxes.every((b) => b === null)).toBe(true);
   });
 
   it("is never a tap target: a tap on a centre reaches the plot and places a spot", () => {
     const clusters = [clusterAt("NSE", 88, 300, 300)];
-    const shown = othersAt({ clusters }, [], VIEW, CASTLE);
-    const html = renderToStaticMarkup(
-      createElement(PlanOthers, shown as NonNullable<typeof shown>),
-    );
+    const tags = planTags([], [], null, () => undefined, clusters, VIEW, CASTLE);
+    const html =
+      renderToStaticMarkup(createElement(PlanOthers, { view: VIEW, clusters })) +
+      renderToStaticMarkup(
+        createElement(PlanPieces, {
+          view: VIEW,
+          spots: [],
+          keys: [],
+          numbers: [],
+          selected: null,
+          blocked: [],
+          marks: [],
+          tags,
+          placing: false,
+          origin: null,
+          ghost: null,
+          tag: null,
+        }),
+      );
     expect(html).toContain("NSE · 88");
-    const tags = html.match(/<(svg|span)\b[^>]*>/g) ?? [];
-    expect(tags.length).toBeGreaterThan(0);
-    for (const tag of tags) expect(tag).toContain("pointer-events-none");
+    const opened = html.match(/<(svg|span)\b[^>]*>/g) ?? [];
+    expect(opened.length).toBeGreaterThan(0);
+    for (const tag of opened) expect(tag).toContain("pointer-events-none");
     expect(html).not.toContain("data-at");
   });
 
