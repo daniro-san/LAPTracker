@@ -66,6 +66,36 @@ describe("Discord's answers at an invite's sign-in (issue 1063)", () => {
     expect(lines(spy)).toEqual([{ code: "w.invite.guilds_skipped", skipped: 1 }]);
   });
 
+  it("reads the unversioned API's v6 shape: a numeric permissions and the string permissions_new", () => {
+    const spy = logged();
+    const guilds = manageable([
+      {
+        id: "700000000000000201",
+        name: "Garrison",
+        owner: false,
+        permissions: 2147483647,
+        permissions_new: "1099511627775",
+      },
+      {
+        id: "700000000000000202",
+        name: "Owned",
+        owner: true,
+        permissions: 0,
+        permissions_new: "0",
+      },
+      {
+        id: "700000000000000203",
+        name: "Guest",
+        owner: false,
+        permissions: 1024,
+        permissions_new: "1024",
+      },
+      { id: "700000000000000204", name: "Managers", owner: false, permissions: 32 },
+    ]);
+    expect(guilds?.map((g) => g.name)).toEqual(["Garrison", "Managers", "Owned"]);
+    expect(lines(spy)).toEqual([]);
+  });
+
   it("retries a read once after a 429 or a 5xx, and then gives up with its status", async () => {
     logged();
     const busy = () => new Response("", { status: 429, headers: { "retry-after": "0" } });

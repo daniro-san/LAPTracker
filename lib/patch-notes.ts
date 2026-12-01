@@ -255,6 +255,15 @@ export const ownerTodo: OwnerTodo[] = [
 
 export const patchNotes: PatchNote[] = [
   {
+    version: "v5.80.0",
+    date: "2026-12-01",
+    title: "Invites: every Discord server shows up again",
+    changes: [
+      "Invites: the setup step that lists your Discord servers skipped every server, because Discord's answer gives one permission field as a number. Both shapes are read now, so owners and managers see their servers.",
+    ],
+    prs: [],
+  },
+  {
     version: "v5.79.0",
     date: "2026-11-30",
     title: "Invites: a sturdier Discord step, and clear diagnostics when it fails",
