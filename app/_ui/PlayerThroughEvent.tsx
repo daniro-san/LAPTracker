@@ -171,7 +171,7 @@ function biggestKills(lines: ThroughLine[]) {
   return best;
 }
 
-/** "Biggest rise: +1.2K kills, −30K might, 12:00 to 12:15", or nothing. */
+/** The reading with the biggest kills rise, as one line, or nothing. */
 function Biggest({
   lines,
   clock,
