@@ -353,6 +353,7 @@ export function MapPlanEditor(props: {
       <p className="mt-2 text-body-sm">{`${w["mapPlan.kind"]}: ${w.kind}`}</p>
       <p className="mt-3 text-body-sm">{w["mapPlan.addHint"]}</p>
       <p className="mt-1 text-body-sm">{w["mapPlan.rules"]}</p>
+      <StartLines start={props.start} spots={state.spots} words={w} />
       <PlanMapArea
         {...{ state, step, framed, numbers, blocked, showOthers }}
         members={props.members}
@@ -360,7 +361,6 @@ export function MapPlanEditor(props: {
         onOthers={setShowOthers}
         words={w}
       />
-      <StartLines start={props.start} spots={state.spots} words={w} />
       <h2 className="mt-6 font-subhead">{`${w["mapPlan.spots.head"]} (${state.spots.length})`}</h2>
       <SpotList
         {...{ order, names }}

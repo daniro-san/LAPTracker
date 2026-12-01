@@ -87,7 +87,7 @@ export const mapPlanEn = {
   "mapPlan.failed": "Couldn’t save. Try again.",
   "mapPlan.export": "Export PNG",
   "mapPlan.exportHint":
-    "A picture of the plan to post in the game: the spots, who each is kept for, the castle, and other alliances’ centres while they’re shown. Members’ current places are not in it.",
+    "A picture of the plan to post in the game: the spots, who each is kept for, the castle, and other alliances’ centres while they’re shown. A plan started from last known places shows where those members were then, next to their names.",
   "mapPlan.delete": "Delete plan",
   "mapPlan.delete.ask": "Delete this plan?",
   "mapPlan.delete.confirm": "Delete",
@@ -189,7 +189,7 @@ export const mapPlanPt: MapPlanWords = {
   "mapPlan.failed": "Não foi possível salvar. Tente de novo.",
   "mapPlan.export": "Exportar PNG",
   "mapPlan.exportHint":
-    "Uma imagem do plano para postar no jogo: os lugares, para quem cada um está reservado, o castelo e os centros das outras alianças enquanto estiverem visíveis. As posições atuais dos membros não aparecem.",
+    "Uma imagem do plano para postar no jogo: os lugares, para quem cada um está reservado, o castelo e os centros das outras alianças enquanto estiverem visíveis. Um plano começado das últimas posições conhecidas mostra onde esses membros estavam, ao lado dos nomes.",
   "mapPlan.delete": "Excluir plano",
   "mapPlan.delete.ask": "Excluir este plano?",
   "mapPlan.delete.confirm": "Excluir",
@@ -289,7 +289,7 @@ export const mapPlanFr: MapPlanWords = {
   "mapPlan.failed": "Impossible d’enregistrer. Réessayez.",
   "mapPlan.export": "Exporter en PNG",
   "mapPlan.exportHint":
-    "Une image du plan à publier dans le jeu : les places, pour qui chacune est réservée, le château, et les centres des autres alliances tant qu’ils sont affichés. Les derniers lieux connus des membres n’y figurent pas.",
+    "Une image du plan à publier dans le jeu : les places, pour qui chacune est réservée, le château, et les centres des autres alliances tant qu’ils sont affichés. Un plan démarré depuis les derniers lieux connus montre où ces membres se trouvaient alors, à côté de leur nom.",
   "mapPlan.delete": "Supprimer le plan",
   "mapPlan.delete.ask": "Supprimer ce plan ?",
   "mapPlan.delete.confirm": "Supprimer",

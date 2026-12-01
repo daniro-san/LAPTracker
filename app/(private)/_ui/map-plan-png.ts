@@ -1,8 +1,8 @@
 // The map plan's PNG (issue 1029, D176): the platform's Canvas 2D and `toBlob`, no library (the D172 comparison
 // is in D176). Drawn in the officer's browser at their tap, to post in the game; nothing is sent anywhere. The
 // picture holds the plan's name and type, the castle with its turrets, each spot at true scale with its number,
-// and under the map the numbered list: the coordinate and who the spot is kept for. Never a member's current
-// place. With "Other alliances" on (issue 1093), each alliance's centre inside the frame is a small diamond
+// and under the map the numbered list: the coordinate and who the spot is kept for. A plan started from last
+// known places (issue 1092) shows those copied places as its spots; nothing else of a member's place. With "Other alliances" on (issue 1093), each alliance's centre inside the frame is a small diamond
 // with its "TAG · n" where that tag covers no spot and not the castle, and one line under the list names them
 // all with their time: tags and counts only, never one of their members (D163). The frame is the spots and the
 // castle, with a margin; the colours are the page's theme.
@@ -37,30 +37,37 @@ type Rect = readonly [number, number, number, number];
 const meets = (a: Rect, b: Rect) =>
   a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
 
-/** Draws each centre inside the map as a diamond, and its tag to its right where it covers no spot. */
+const inside = (a: Rect, b: Rect) =>
+  a[0] >= b[0] && a[1] >= b[1] && a[0] + a[2] <= b[0] + b[2] && a[1] + a[3] <= b[1] + b[3];
+
+/** Draws each centre inside the map as a diamond `r` pixels from its point, and its tag to its right where
+ * the tag is wholly on the map and covers no spot, the castle or another tag. */
 function drawOthers(
   ctx: CanvasRenderingContext2D,
   others: SceneData["clusters"],
   at: (x: number, y: number) => { px: number; py: number },
   keepOff: Rect[],
   map: Rect,
+  r: number,
 ) {
   ctx.textAlign = "left";
   for (const c of others) {
     const { px, py } = at(c.x, c.y);
     if (!meets([px, py, 0.1, 0.1], map)) continue;
     ctx.beginPath();
-    ctx.moveTo(px, py - 7);
-    ctx.lineTo(px + 7, py);
-    ctx.lineTo(px, py + 7);
-    ctx.lineTo(px - 7, py);
+    ctx.moveTo(px, py - r);
+    ctx.lineTo(px + r, py);
+    ctx.lineTo(px, py + r);
+    ctx.lineTo(px - r, py);
     ctx.closePath();
     ctx.setLineDash([2, 2]);
     ctx.stroke();
     ctx.setLineDash([]);
     ctx.fillRect(px - 1.5, py - 1.5, 3, 3);
-    const box = [px + 10, py - 11, ctx.measureText(c.label).width, 22] as const;
-    if (meets(box, map) && !keepOff.some((r) => meets(box, r))) ctx.fillText(c.label, box[0], py);
+    const box = [px + r + 3, py - r, ctx.measureText(c.label).width, 2 * r] as const;
+    if (!inside(box, map) || keepOff.some((k) => meets(box, k))) continue;
+    ctx.fillText(c.label, box[0], py);
+    keepOff.push(box);
   }
 }
 
@@ -145,12 +152,14 @@ export function drawPlan(plan: PngPlan): HTMLCanvasElement {
   if (plan.others) {
     ctx.strokeStyle = look.ink;
     ctx.fillStyle = look.ink;
-    ctx.font = `600 16px ${look.font}`;
+    // The mark and its tag grow with the map's scale, so they still read in a phone's picture of it.
+    const r = Math.max(8, Math.min(16, f.tile * 0.8));
+    ctx.font = `600 ${Math.round(2 * r)}px ${look.font}`;
     const keepOff = [
       ...plan.spots.map((s) => square(s.x, s.y, HALF)),
       square(plan.castle.x, plan.castle.y, CASTLE_HALF),
     ];
-    drawOthers(ctx, plan.others.clusters, at, keepOff, [0, HEAD, WIDTH, f.height]);
+    drawOthers(ctx, plan.others.clusters, at, keepOff, [0, HEAD, WIDTH, f.height], r);
   }
   // The spots, numbered; a kept spot is filled.
   ctx.textAlign = "center";

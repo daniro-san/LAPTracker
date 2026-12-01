@@ -61,7 +61,7 @@ describe("the planner's other alliances (issue 1093)", () => {
 
   it("shows the layer's toggle pressed at first, and none when the desk map has no other alliance", () => {
     const t = WORKSPACE_DICTIONARIES.en;
-    const map = { frame: { locale: "en" } } as never;
+    const map = { frame: { locale: "en" } };
     const words = { ...planWordsOf(t), kind: "KvK", expand: {} as never, map };
     const plan = { id: 1, name: "War", rev: 1, spots: [], castle: CASTLE };
     const others = { clusters: [clusterAt("NSE", 88, 300, 300)], asOf: "", png: "" };
@@ -73,7 +73,7 @@ describe("the planner's other alliances (issue 1093)", () => {
           members: [],
           start: null,
           others: o,
-          words: { ...words, map: { ...words.map, others: t["mapPlan.others"] } },
+          words: { ...words, map: { ...map, others: t["mapPlan.others"] } } as never,
         }),
       );
     expect(render(others)).toMatch(/aria-pressed="true"[^>]*>Other alliances</);
@@ -111,7 +111,7 @@ describe("the plan's PNG with other alliances (issue 1093)", () => {
       castle: CASTLE,
       lineOf: () => "X 470, Y 470 · Free",
     };
-    const clusters = [clusterAt("NSE", 88, 514, 470), clusterAt("TRI", 91, 900, 100)];
+    const clusters = [clusterAt("NSE", 88, 505, 470), clusterAt("TRI", 91, 900, 100)];
     const line = "Other alliances, centres as of Nov 30, 12:00 ST: NSE · 88, TRI · 91";
     const on = textsOf({ ...plan, others: { clusters, line } });
     // One diamond: TRI's centre is outside the picture's map, so only the line names it.
