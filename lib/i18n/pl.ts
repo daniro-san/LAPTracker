@@ -39,6 +39,12 @@ export const pl = {
     originOfChaos: "Origin of the Curse",
     upcoming: "nadchodzące",
   },
+  fought: {
+    attack: "Atak na serwer {server}",
+    defence: "Obrona u siebie",
+    notSet: "Strona nieustalona",
+    notSetOn: "Strona nieustalona, serwer {server}",
+  },
   ledger: {
     rank: "Miejsce",
     alliance: "Sojusz",

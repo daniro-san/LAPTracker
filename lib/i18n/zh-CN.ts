@@ -39,6 +39,12 @@ export const zhCN = {
     originOfChaos: "Origin of the Curse",
     upcoming: "即将开始",
   },
+  fought: {
+    attack: "进攻 {server} 服",
+    defence: "本服防守",
+    notSet: "未设置攻守",
+    notSetOn: "未设置攻守，{server} 服",
+  },
   ledger: {
     rank: "排名",
     alliance: "联盟",

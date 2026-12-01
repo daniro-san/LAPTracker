@@ -39,6 +39,12 @@ export const itIT = {
     originOfChaos: "Origin of the Curse",
     upcoming: "in programma",
   },
+  fought: {
+    attack: "Attacco al server {server}",
+    defence: "Difesa in casa",
+    notSet: "Lato non indicato",
+    notSetOn: "Lato non indicato, server {server}",
+  },
   ledger: {
     rank: "Posizione",
     alliance: "Alleanza",

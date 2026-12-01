@@ -39,6 +39,12 @@ export const ptBR = {
     originOfChaos: "Origin of the Curse",
     upcoming: "próximo",
   },
+  fought: {
+    attack: "Ataque no servidor {server}",
+    defence: "Defesa em casa",
+    notSet: "Lado não definido",
+    notSetOn: "Lado não definido, servidor {server}",
+  },
   ledger: {
     rank: "Posição",
     alliance: "Aliança",

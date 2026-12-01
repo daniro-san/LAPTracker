@@ -39,6 +39,12 @@ export const sv = {
     originOfChaos: "Origin of the Curse",
     upcoming: "kommande",
   },
+  fought: {
+    attack: "Anfall mot server {server}",
+    defence: "Försvar på hemmaplan",
+    notSet: "Sida inte angiven",
+    notSetOn: "Sida inte angiven, server {server}",
+  },
   ledger: {
     rank: "Placering",
     alliance: "Allians",

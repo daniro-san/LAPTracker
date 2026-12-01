@@ -40,6 +40,12 @@ export const idID = {
     originOfChaos: "Origin of the Curse",
     upcoming: "mendatang",
   },
+  fought: {
+    attack: "Menyerang server {server}",
+    defence: "Bertahan di kandang",
+    notSet: "Sisi belum diatur",
+    notSetOn: "Sisi belum diatur, server {server}",
+  },
   ledger: {
     rank: "Peringkat",
     alliance: "Aliansi",
