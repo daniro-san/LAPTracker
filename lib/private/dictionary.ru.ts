@@ -2449,7 +2449,7 @@ export const ru: WorkspaceDictionary = {
   "insights.pulse.weeks": "По неделям",
   "insights.pulse.col.week": "Неделя",
   "insights.pulse.col.quests": "Задания",
-  "insights.pulse.col.coins": "Монеты",
+  "insights.pulse.col.coins": "Лимит",
   "insights.pulse.col.tech": "Пожертв.",
   "insights.pulse.week": "Неделя с {date}",
   "insights.pulse.thisWeek": "Эта неделя",
