@@ -55,7 +55,8 @@ export interface MapPlanStart {
 export type MapPlanKind = "day" | "kvk";
 
 /**
- * A map plan (D176): `start` when it began from members' places (issue 1092), `rev` for the 409 check, who made it and who saved it last and when, the create sheet's
+ * A map plan (D176): `start` when it began from members' places (issue 1092), `rev` for the 409 check, the
+ * highest spot number given (`top_number`, issue 1135), who made it and who saved it last and when, the create sheet's
  * request id (D100), and the one soft delete (D123) with the officer's Undo.
  */
 export const mapPlans = pgTable(
@@ -70,6 +71,11 @@ export const mapPlans = pgTable(
     items: jsonb("items").$type<MapPlanSpot[]>().notNull().default([]),
     start: jsonb("start").$type<MapPlanStart>(),
     rev: integer("rev").notNull().default(1),
+    /** The highest spot number the plan has given (issue 1135): a new spot takes the next one, so a removed
+     * number is never given again until an officer renumbers. Null for a plan saved before then, or only by
+     * an older deploy, which never writes it; it is read as at least the highest `n` in `items`
+     * (`topNumber` in lib/private/map-plan-rules.ts). */
+    topNumber: integer("top_number"),
     createdBy: user("created_by"),
     createdAt: tstz("created_at").notNull().defaultNow(),
     updatedBy: user("updated_by"),

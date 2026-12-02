@@ -1,6 +1,6 @@
 // map_plans (D176): the desk's map plans. Plain reads and writes inside one workspace, live rows only; the
 // rules are in lib/private/map-plan.ts, the delete and its Undo in lib/repo/trash.ts (D123).
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, sql, type SQL } from "drizzle-orm";
 
 import type { Db } from "../db";
 import {
@@ -71,12 +71,18 @@ export async function insertMapPlan(
   return row?.id as number;
 }
 
-/** Replaces the name and the spots while the plan is still at `rev`; null when it is not (stale or gone). */
+/** The highest number stored when a save names none (a page from before issue 1135): kept, or raised to
+ * `atLeast`, never lowered. */
+export const topAtLeast = (atLeast: number): SQL<number> =>
+  sql`greatest(coalesce(${mapPlans.topNumber}, 0), ${atLeast})`;
+
+/** Replaces the name, the spots and the highest number given while the plan is still at `rev`; null when it
+ * is not (stale or gone). */
 export async function writeMapPlan(
   db: Db,
   key: { workspaceId: number; id: number },
   rev: number,
-  plan: { name: string; items: MapPlanSpot[] },
+  plan: { name: string; items: MapPlanSpot[]; topNumber: number | SQL<number> },
   by: number,
   now: Date,
 ): Promise<MapPlanRow | null> {
