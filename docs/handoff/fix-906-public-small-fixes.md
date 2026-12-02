@@ -25,7 +25,10 @@ None of the issue's three points was on `dev` (checked against `origin/dev` at 4
 
 ## Verified
 
-See the agent report for exit codes. Shots: `/Users/danilordasilva/orca/workspaces/LAPTracker/wt/_shots/906/` (360 and 1280 px, light and dark; invented e2e seed). Each test was proved by one deliberate break, and every file was restored to its hash.
+- `pnpm vitest related --run <changed files>`: exit 0; 266 test files, 1,991 tests passed.
+- `pnpm check`: exit 0; Vitest 557 files passed (5 skipped), 3,802 tests passed (27 skipped); drift and i18n up to date.
+- `e2e/public.spec.ts` (360 and 1280 px, production build, local Postgres with the e2e seed): exit 0, 28 passed.
+- Shots: `/Users/danilordasilva/orca/workspaces/LAPTracker/wt/_shots/906/` (360 and 1280 px, light and dark; invented e2e seed). Each test was proved by one deliberate break, and every file was restored to its hash.
 
 Persona review (a new visitor on a phone, plus an adversarial reviewer, one subagent): APPROVED with no must-fix items. Its three should-fix items were fixed here: the compare lead for both layouts, the half-empty Movers panel, and the starting list during short coverage.
 
