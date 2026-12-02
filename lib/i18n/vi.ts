@@ -74,6 +74,11 @@ export const vi = {
     movers: "Thay đổi lớn nhất trong sự kiện",
     killsBothLists: "Hạng chỉ tính thành viên của liên minh này ở cả hai lần đọc.",
     killsSwitched: "đổi liên minh",
+    killsEmpty: {
+      unknown: "Chưa rõ tiêu diệt tăng của thành viên ở các lần đọc này.",
+      none: "Không thành viên nào tăng tiêu diệt giữa các lần đọc này.",
+      tied: "Quá nhiều thành viên cùng chia hạng đầu nên không thể hiển thị ở đây.",
+    },
     killsTimesApart:
       "Không có hạng hay tổng: số liệu của các liên minh là từ những thời điểm khác nhau.",
     killsOverlap:
@@ -221,7 +226,7 @@ export const vi = {
     lastTwoHours: "2 giờ qua",
     wholeEvent: "Cả sự kiện",
     kvk: "KvK",
-    preKvk: "Trước KvK (từ Bắt đầu)",
+    wholeKvk: "Cả KvK (từ Bắt đầu)",
     totalAt: "Tổng lúc {time}",
     unreadNote: "Thành viên của các liên minh này không được tính vào tổng hay bảng xếp hạng.",
     unreadMembers: "{tag} · Thành viên: {n}",

@@ -75,6 +75,11 @@ export const de = {
     killsBothLists:
       "Die Ränge zählen nur Members, die bei beiden Messungen in dieser Allianz waren.",
     killsSwitched: "Allianz gewechselt",
+    killsEmpty: {
+      unknown: "Die gewonnenen Kills der Members sind für diese Messungen unbekannt.",
+      none: "Kein Member hat zwischen diesen Messungen Kills gewonnen.",
+      tied: "Zu viele Members teilen sich die oberen Ränge, um sie hier zu zeigen.",
+    },
     killsTimesApart:
       "Weder Ränge noch Gesamt: Die Daten der Allianzen stammen aus verschiedenen Zeiten.",
     killsOverlap:
@@ -227,7 +232,7 @@ export const de = {
     lastTwoHours: "Letzte 2 Stunden",
     wholeEvent: "Ganzes Event",
     kvk: "KvK",
-    preKvk: "Vor KvK (ab Beginn)",
+    wholeKvk: "Ganzer KvK (ab Beginn)",
     totalAt: "Gesamt um {time}",
     unreadNote: "Ihre Members zählen weder in die Summen noch in die Rangliste.",
     unreadMembers: "{tag} · Members: {n}",

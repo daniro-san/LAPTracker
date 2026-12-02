@@ -74,6 +74,11 @@ export const nl = {
     movers: "Grootste veranderingen in dit event",
     killsBothLists: "Plaatsen tellen alleen leden die bij beide metingen in deze alliantie zaten.",
     killsSwitched: "alliantie gewisseld",
+    killsEmpty: {
+      unknown: "De gewonnen Kills van leden zijn voor deze metingen onbekend.",
+      none: "Geen lid heeft tussen deze metingen Kills gewonnen.",
+      tied: "Te veel leden delen de bovenste plaatsen om ze hier te tonen.",
+    },
     killsTimesApart:
       "Geen plaatsen of totaal: de gegevens van de allianties zijn van verschillende tijdstippen.",
     killsOverlap:
@@ -224,7 +229,7 @@ export const nl = {
     lastTwoHours: "Laatste 2 uur",
     wholeEvent: "Hele event",
     kvk: "KvK",
-    preKvk: "Pre-KvK (vanaf Begin)",
+    wholeKvk: "Hele KvK (vanaf Begin)",
     totalAt: "Totaal om {time}",
     unreadNote: "Hun Members tellen niet mee in de totalen of de ranglijst.",
     unreadMembers: "{tag} · Members: {n}",

@@ -164,12 +164,12 @@ None sourced yet: Might, Kills, Members and Level stay English.
 
 ## Kills by time (#917)
 
-| English              | pt-BR                    | Key and use                                                                                           |
-| -------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------- |
-| not in both reads    | fora das duas leituras   | `killsRange.unpaired*` — a member missing from one of the two readings of a kills range               |
-| Whole event          | Evento inteiro           | `killsRange.wholeEvent` — the preset range from start to end of the event                             |
-| Pre-KvK (from Start) | Pré-KvK (desde o Início) | `killsRange.preKvk` — the whole event's preset, Start to End, with the leaders' fights before the KvK |
-| tracker data         | Dados do rastreador      | `killsRange.trackerSpan` — the time span of the tracker's readings under a kills range                |
+| English                | pt-BR                        | Key and use                                                                                         |
+| ---------------------- | ---------------------------- | --------------------------------------------------------------------------------------------------- |
+| not in both reads      | fora das duas leituras       | `killsRange.unpaired*` — a member missing from one of the two readings of a kills range             |
+| Whole event            | Evento inteiro               | `killsRange.wholeEvent` — the preset range from start to end of the event                           |
+| Whole KvK (from Start) | KvK inteiro (desde o Início) | `killsRange.wholeKvk` — a KvK's whole event, Start to End, the fights before the KvK opens included |
+| tracker data           | Dados do rastreador          | `killsRange.trackerSpan` — the time span of the tracker's readings under a kills range              |
 
 ## Fighting in the mud (KvK places)
 

@@ -45,7 +45,7 @@ describe("the KvK's 12:00 to 16:00 quick range (its game clock, KVK_EVENT_MIN)",
     expect(presets(readings(slots)).slice(0, 3)).toEqual([
       ["KvK (12:00 → End)", "12:00", "16:15"],
       ["12:00 → 16:00", "12:00", "16:00"],
-      ["Pre-KvK (from Start)", "10:30", "16:15"],
+      ["Whole KvK (from Start)", "10:30", "16:15"],
     ]);
   });
 
@@ -64,7 +64,7 @@ describe("the KvK's 12:00 to 16:00 quick range (its game clock, KVK_EVENT_MIN)",
       "15:45",
     ]);
     const labels = presets(readings(["11:00", "12:00"])).map(([label]) => label);
-    expect(labels.slice(0, 2)).toEqual(["KvK (12:00 → End)", "Pre-KvK (from Start)"]);
+    expect(labels.slice(0, 2)).toEqual(["KvK (12:00 → End)", "Whole KvK (from Start)"]);
   });
 });
 
@@ -92,7 +92,7 @@ describe("the quick ranges while there is no End", () => {
     expect(presets.map((p) => [p.label, p.from, p.to]).slice(0, 4)).toEqual([
       ["KvK (12:00 → 13:15)", key("12:00"), "end"],
       ["12:00 → 13:15", key("12:00"), key("16:00")],
-      ["Pre-KvK (from Start)", "start", "end"],
+      ["Whole KvK (from Start)", "start", "end"],
       ["Last hour", key("12:15"), key("13:15")],
     ]);
   });

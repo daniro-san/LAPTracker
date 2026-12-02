@@ -7,6 +7,7 @@ import { bothListsNote, placeText } from "@/lib/kills-shown";
 import type {
   AllianceMover,
   AllianceMoverLists,
+  KillsEmptyWhy,
   MemberMover,
   MoverLists,
   RosterChange,
@@ -51,6 +52,8 @@ export interface MoverScope {
   lists: Partial<Record<MoverKey, MoverItem[]>>;
   /** A line under one list: who D173's places are among. */
   notes?: Partial<Record<MoverKey, string>>;
+  /** D173's member Kills list: why it is empty, said in place of `—` (issue 1161). */
+  killsWhy?: KillsEmptyWhy;
 }
 
 /** The Movers section's anchor: the event page's "Grandma noticed ↓" jump link points here. */
@@ -152,6 +155,7 @@ export function memberScope(
     key: "members",
     title,
     ...(notes && { notes }),
+    ...(movers?.killsWhy && { killsWhy: movers.killsWhy }),
     lists: lists(movers, (m) => ({
       key: String(m.row.uid),
       href: `/players/${m.row.uid}`,

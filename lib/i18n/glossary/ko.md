@@ -304,14 +304,14 @@ Level stays English: the game writes a level as `Lv.` before the number (`성당
 
 ## Kills by time (#917)
 
-| English              | ko                | Key and use                                                                                                  |
-| -------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------ |
-| Kills by time        | 시간별 처치       | `killsRange.serverTitle` — the server's kills gained between two readings of an event                        |
-| Not in both reads    | 한쪽만 있음       | `killsRange.unpaired`, `killsRange.unpairedCount` — a member present in only one of the two readings         |
-| Quick ranges         | 빠른 기간         | `killsRange.presets`, `killsRange.lastHour`, `killsRange.lastTwoHours` — the presets above the range selects |
-| Whole event          | 이벤트 전체       | `killsRange.wholeEvent` — the range from the event's Start to its End                                        |
-| Pre-KvK (from Start) | KvK 전 (시작부터) | `killsRange.preKvk` — the whole event from Start to End, the leaders' fights before the KvK opens included   |
-| Tracker data         | 추적 데이터       | `killsRange.trackerSpan` — the data times of a range's readings, shown in place of when a run read them      |
+| English                | ko                  | Key and use                                                                                                  |
+| ---------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Kills by time          | 시간별 처치         | `killsRange.serverTitle` — the server's kills gained between two readings of an event                        |
+| Not in both reads      | 한쪽만 있음         | `killsRange.unpaired`, `killsRange.unpairedCount` — a member present in only one of the two readings         |
+| Quick ranges           | 빠른 기간           | `killsRange.presets`, `killsRange.lastHour`, `killsRange.lastTwoHours` — the presets above the range selects |
+| Whole event            | 이벤트 전체         | `killsRange.wholeEvent` — the range from the event's Start to its End                                        |
+| Whole KvK (from Start) | KvK 전체 (시작부터) | `killsRange.wholeKvk` — a KvK's whole event, Start to End, the leaders' fights before the KvK opens included |
+| Tracker data           | 추적 데이터         | `killsRange.trackerSpan` — the data times of a range's readings, shown in place of when a run read them      |
 
 ## KvK week kills (#919)
 
