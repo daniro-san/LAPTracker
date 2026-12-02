@@ -29,7 +29,7 @@ import {
   type Side,
   WORKSPACES,
 } from "./fixtures/seed";
-import { expect, leaksIn, noError, rscText, sees, signIn, test } from "./fixtures/test";
+import { expect, leaksIn, noError, prepCount, rscText, sees, signIn, test } from "./fixtures/test";
 
 const other = (side: Side): Side => (side === "a" ? "b" : "a");
 const slug = (side: Side) => ALLIANCES[side].slug;
@@ -173,7 +173,8 @@ test.describe("one workspace's sessions never open the other's", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Raid prep" })).toBeVisible();
     await noError(page);
     const ROSTER = ALLIANCES.a.names.length - 1;
-    await sees(page.locator("main"), `4 of ${ROSTER} marked`);
+    // Its seeded Shield marks: 3 ✓ and 1 ✗.
+    await sees(page.locator("main"), prepCount(ROSTER - 4, 1, 3));
     await expect(page.getByRole("button", { name: `All ${ROSTER}` })).toBeVisible();
     for (const name of ALLIANCES.b.names) await expect(page.getByText(name)).toHaveCount(0);
   });

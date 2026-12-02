@@ -38,6 +38,7 @@ import {
   isolated,
   labelled,
   openEarlier,
+  prepCount,
   sees,
   showMoreUntil,
   signIn,
@@ -406,7 +407,9 @@ test("Raid prep: To mark counts the members with no Shield mark", async ({ page 
   const toMark = ROSTER - SHIELD_MARKED.length;
   await expect(page.getByRole("button", { name: `To mark ${toMark}` })).toBeVisible();
   await expect(page.getByRole("button", { name: `All ${ROSTER}` })).toBeVisible();
-  await sees(page.locator("main"), `${SHIELD_MARKED.length} of ${ROSTER} marked`);
+  // One of the seeded Shield marks is ✗ (the linked member's).
+  const marked = SHIELD_MARKED.length;
+  await sees(page.locator("main"), prepCount(ROSTER - marked, 1, marked - 1));
   // Under "To mark": the two wall-only members, with no Shield mark yet; the four marked are folded away.
   for (const k of WALL_ONLY) {
     const name = A.names[k] as string;
@@ -440,17 +443,17 @@ test("Raid prep: a Shield mark moves To mark at once and is kept after a reload"
   await expect(page.getByRole("button", { name: `To mark ${ROSTER - marked}` })).toBeVisible();
   await tapAndSave(page, shieldUp);
   await expect(page.getByRole("button", { name: `To mark ${ROSTER - marked - 1}` })).toBeVisible();
-  await sees(main, `${marked + 1} of ${ROSTER} marked`);
+  await sees(main, prepCount(ROSTER - marked - 1, 1, marked));
   await page.reload();
   await expect(page.getByRole("button", { name: `To mark ${ROSTER - marked - 1}` })).toBeVisible();
-  await sees(main, `${marked + 1} of ${ROSTER} marked`);
+  await sees(main, prepCount(ROSTER - marked - 1, 1, marked));
   // Tapped again, the mark clears, and stays cleared after a reload.
   const all = page.getByRole("button", { name: `All ${ROSTER}` });
   await hydrated(all);
   await all.click();
   await tapAndSave(page, shieldUp);
-  await sees(main, `${marked} of ${ROSTER} marked`);
+  await sees(main, prepCount(ROSTER - marked, 1, marked - 1));
   await page.reload();
   await expect(page.getByRole("button", { name: `To mark ${ROSTER - marked}` })).toBeVisible();
-  await sees(main, `${marked} of ${ROSTER} marked`);
+  await sees(main, prepCount(ROSTER - marked, 1, marked - 1));
 });
