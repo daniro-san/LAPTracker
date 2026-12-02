@@ -670,3 +670,96 @@ test("a running event says so far, as of when, and shows who leads in kills sinc
   await noErrorOrEmpty(page);
   expect(await sideways(page)).toBe(false);
 });
+
+/** Where a tap at each fraction of a row's width, halfway down it, lands: the address of the link it opens. */
+const tapsAcross = (row: Locator, fractions: number[]) =>
+  row.evaluate((li, at) => {
+    li.scrollIntoView({ block: "center" });
+    const box = li.getBoundingClientRect();
+    return at.map(
+      (f) =>
+        document
+          .elementFromPoint(box.left + box.width * f, box.top + box.height / 2)
+          ?.closest("a")
+          ?.getAttribute("href") ?? null,
+    );
+  }, fractions);
+
+test("the ledger and alliance pages put a margin column beside the main one from 1024, first on a phone (#905)", async ({
+  page,
+  guards,
+}) => {
+  const member = (p: Page) =>
+    p.locator("main li").filter({ has: p.locator(`a[href="/players/${memberUid("a", 0)}"]`) });
+  // Each page: a block of its margin column, then one of its main column.
+  const pages: [string, (p: Page) => Locator, (p: Page) => Locator][] = [
+    ["/", (p) => p.getByRole("list", { name: "Legend" }), (p) => ledgerRow(p, A)],
+    [`/alliances/${A.unionId}`, (p) => p.getByRole("heading", { name: "Growth" }), member],
+    [
+      `/events/2/alliances/${A.unionId}`,
+      (p) => p.getByRole("heading", { name: "Biggest changes in this event" }),
+      (p) => p.getByRole("heading", { level: 2, name: "Members", exact: true }),
+    ],
+  ];
+  const wide = (page.viewportSize()?.width ?? 0) >= 1024;
+  for (const [path, margin, main] of pages) {
+    await leave(guards, () => page.goto(path));
+    const [m, n] = await Promise.all([
+      margin(page).first().boundingBox(),
+      main(page).first().boundingBox(),
+    ]);
+    if (!m || !n) throw new Error(`${path}: a block is missing`);
+    if (wide) {
+      expect(m.x, `${path}: the margin column is right of the main one`).toBeGreaterThanOrEqual(
+        n.x + n.width,
+      );
+      // 1200 px less the page's margins, where it was 960.
+      expect((await page.locator("main").boundingBox())?.width ?? 0).toBeGreaterThan(1100);
+    } else {
+      expect(m.y, `${path}: a phone reads the margin first, as before`).toBeLessThan(n.y);
+    }
+    expect(await sideways(page)).toBe(false);
+  }
+});
+
+test("a name link in a list opens its page from anywhere on its row (#905)", async ({
+  page,
+  guards,
+}) => {
+  const player = (p: Page) => p.locator(`a[href="/players/${memberUid("a", 0)}"]`);
+  // The row's start (its rank), its middle (the figures on a wide screen) and its end; Kills by time's alliance
+  // tag is a link of its own, in the middle on a phone.
+  const across = [0.02, 0.5, 0.97];
+  const rows: [string, (p: Page) => Locator, number[]][] = [
+    [
+      "/alliances",
+      (p) => p.locator("main li").filter({ has: p.locator(`a[href^="/alliances/${A.unionId}"]`) }),
+      across,
+    ],
+    [`/alliances/${A.unionId}`, (p) => p.locator("main li").filter({ has: player(p) }), across],
+    [
+      `/events/2/alliances/${A.unionId}`,
+      (p) =>
+        p
+          .getByRole("region", { name: "Members", exact: true })
+          .getByRole("listitem")
+          .filter({ has: player(p) }),
+      across,
+    ],
+    [
+      "/",
+      (p) =>
+        p
+          .getByRole("region", { name: "Server kills by time" })
+          .getByRole("listitem")
+          .filter({ has: player(p) }),
+      [0.02, 0.75, 0.97],
+    ],
+  ];
+  for (const [path, rowOf, at] of rows) {
+    await leave(guards, () => page.goto(path));
+    const row = rowOf(page).first();
+    const name = await row.getByRole("link").first().getAttribute("href");
+    expect(await tapsAcross(row, at), path).toEqual(at.map(() => name));
+  }
+});
