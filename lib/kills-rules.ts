@@ -294,6 +294,7 @@ export function figuresOf(
  * Each alliance's figures from `inner` counting only the members `outer` counts in that same alliance (issue
  * 1124): members in it at `outer`'s readings as well as at `inner`'s. The parts of `outer` then add up to at most
  * its gain (D173 point 3), so no share of its total is above 1. Both of one window, `inner` inside `outer`.
+ * `unresolved` counts only the members unresolved in `inner` that `outer` counts in that alliance.
  */
 export function gainsWithin(inner: KillsResult, outer: KillsResult) {
   const home = new Map(

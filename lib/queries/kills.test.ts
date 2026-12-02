@@ -104,6 +104,15 @@ describe("the reader and the pure module", () => {
         // Issue 1124: each range counting only the members the whole window's counts.
         const whole = between(asStored(readings), expected, "start", "w1-end");
         const kept = found(await killsTotals(db, eventId, pairs, { from: "start", to: "w1-end" }));
+        // The whole range under itself is the whole range: its total is `totals`' and `eventKills`' own.
+        const self = pairs.findIndex((p) => p.from === "start" && p.to === "w1-end");
+        expect(gainsWithin(whole, whole).map((a) => a.gain)).toEqual(
+          whole.alliances.map((a) => a.gain),
+        );
+        expect(found(kept[self]).server.gain).toBe(found(totals[self]).server.gain);
+        expect(found(kept[self]).server.gain).toBe(
+          found(await eventKills(db, eventId, "start", "w1-end")).server.gain,
+        );
         const info = found(await killsReadings(db, eventId));
         expect(info.complete.filter((k) => keys.includes(k))).toEqual(
           completeOf(readings, expected),
