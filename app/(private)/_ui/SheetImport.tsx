@@ -167,6 +167,7 @@ function Review(props: {
           <p className="tabular-nums">{fill(words["import.left"], { n: left })}</p>
         </div>
         <button
+          data-write
           type="button"
           disabled={left > 0 || props.busy}
           onClick={props.onApply}
@@ -249,6 +250,7 @@ export function SheetImport(props: { slug: string; words: ImportWords; language:
     <>
       <SheetInput csv={csv} onText={typed} words={words} />
       <button
+        data-write
         type="button"
         disabled={csv.trim() === "" || busy}
         onClick={() => void check()}

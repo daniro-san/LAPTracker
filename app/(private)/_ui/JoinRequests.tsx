@@ -87,6 +87,7 @@ function Request({ slug, row, words }: { slug: string; row: RequestRow; words: J
       <div className="mt-3 flex flex-wrap gap-2">
         {row.candidates.map((c) => (
           <button
+            data-write
             key={c.uid}
             type="button"
             disabled={busy}
@@ -97,6 +98,7 @@ function Request({ slug, row, words }: { slug: string; row: RequestRow; words: J
           </button>
         ))}
         <button
+          data-write
           type="button"
           disabled={busy}
           onClick={() => answer({ action: "decline" })}

@@ -53,6 +53,7 @@ export function MeLink(props: {
     return (
       <>
         <button
+          data-write
           type="button"
           disabled={busy}
           onClick={() => void write({ action: "drop" })}

@@ -146,6 +146,7 @@ function OpenRequest(props: {
           {request.mine && (
             <>
               <button
+                data-write
                 type="button"
                 disabled={busy}
                 onClick={() => void approve()}
@@ -153,7 +154,7 @@ function OpenRequest(props: {
               >
                 {request.approve}
               </button>
-              <button type="button" onClick={props.onEdit} className={chip()}>
+              <button data-write type="button" onClick={props.onEdit} className={chip()}>
                 {request.edit}
               </button>
             </>

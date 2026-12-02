@@ -76,6 +76,7 @@ export function GarrisonEnemy(props: Props) {
   const unchanged = text === start && props.carriedFrom === null;
   return (
     <form
+      data-write
       className="mt-2"
       onSubmit={(e) => {
         e.preventDefault();

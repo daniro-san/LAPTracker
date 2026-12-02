@@ -26,6 +26,7 @@ import { pt } from "./dictionary.pt-BR";
 import { recruitEn } from "./dictionary.recruit";
 import { rollEn } from "./dictionary.rollcall";
 import { ru } from "./dictionary.ru";
+import { seatEn } from "./dictionary.seat";
 import { settingsEn } from "./dictionary.settings";
 import { shareEn } from "./dictionary.share";
 import { shotsEn } from "./dictionary.shots";
@@ -308,6 +309,7 @@ const en = {
   ...feedbackEn,
   ...recruitEn,
   ...allianceLinkEn,
+  ...seatEn,
 } as const;
 
 export type WorkspaceKey = keyof typeof en;

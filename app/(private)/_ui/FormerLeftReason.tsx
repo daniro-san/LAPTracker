@@ -110,7 +110,7 @@ export function LeftReasonSection(props: { slug: string; row: FormerRow; words: 
           <p className={row.left.text ? "mt-1" : "mt-1 text-ink/75"}>
             {row.left.text ?? t["former.why.none"]}
           </p>
-          <Button variant="secondary" className="mt-2" onClick={() => setOpen(true)}>
+          <Button data-write variant="secondary" className="mt-2" onClick={() => setOpen(true)}>
             {row.left.text ? t["former.why.change"] : t["former.why.record"]}
           </Button>
         </>

@@ -42,7 +42,7 @@ function Pair(props: {
           {props.source && <span className="text-label text-ink/75">{props.source}</span>}
         </div>
       </div>
-      <div className="grid shrink-0 grid-cols-2 gap-2">
+      <div data-write className="grid shrink-0 grid-cols-2 gap-2">
         {(["yes", "no"] as const).map((v) => (
           <button
             key={v}
@@ -112,7 +112,7 @@ function MessageBox(props: { text: string; head: string; name: string; words: Ro
         <span className="block text-body-sm text-ink/80">{props.head}</span>
         <textarea readOnly value={props.text} rows={3} className={`${FIELD} mt-1 text-[16px]`} />
       </label>
-      <button type="button" onClick={() => void copy()} className={`${chip()} mt-1`}>
+      <button data-write type="button" onClick={() => void copy()} className={`${chip()} mt-1`}>
         {props.words[copied ? "roll.prep.copied" : "roll.prep.copy"]}
       </button>
     </details>

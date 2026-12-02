@@ -79,7 +79,12 @@ export function AddRollCall(props: { slug: string; day: string; words: RollSheet
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className={buttonClass("secondary")}>
+      <button
+        data-write
+        type="button"
+        onClick={() => setOpen(true)}
+        className={buttonClass("secondary")}
+      >
         {props.words["roll.add"]}
       </button>
       {open && <AddSheet {...props} onClose={() => setOpen(false)} />}

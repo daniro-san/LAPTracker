@@ -52,6 +52,8 @@ const NOT_QUOTA: Record<string, string> = {
   "admin/invites/route.ts": "invite links (D130); database only",
   "admin/session/route.ts": "the /admin PIN cookie",
   "admin/workspaces/allowlist/route.ts": "a sign-in allowlist row; database only",
+  "admin/workspaces/allowlist/remove/route.ts":
+    "removes or blocks an allowlist entry (issue 1004); database only",
   "admin/workspaces/deletion/route.ts":
     "asks or cancels a workspace deletion (D125); database only",
   "admin/workspaces/features/route.ts":

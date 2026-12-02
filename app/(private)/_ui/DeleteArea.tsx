@@ -228,6 +228,7 @@ function WeeklyDelete(props: {
   }
   const opener = (
     <button
+      data-write
       type="button"
       onClick={() => {
         setError(null);

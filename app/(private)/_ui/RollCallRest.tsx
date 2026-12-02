@@ -156,6 +156,7 @@ export function RestBar(props: {
           <span>{r.text}</span>
           {r.undoable && (
             <button
+              data-write
               type="button"
               disabled={r.busy}
               onClick={() => void r.undo()}
@@ -174,6 +175,7 @@ export function RestBar(props: {
           </p>
           {button && (
             <button
+              data-write
               type="button"
               disabled={r.busy}
               onClick={props.onRest}

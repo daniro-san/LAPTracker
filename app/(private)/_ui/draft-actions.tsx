@@ -94,6 +94,7 @@ export function Actions(props: {
       {props.why && <WhyLine why={props.why} />}
       <div className="flex gap-3">
         <button
+          data-write
           type="button"
           disabled={busy || props.why !== null}
           onClick={props.onSave}
@@ -102,6 +103,7 @@ export function Actions(props: {
           {busy ? w["shots.saving"] : w["shots.save"]}
         </button>
         <button
+          data-write
           type="button"
           disabled={busy}
           onClick={() => setAsking(true)}

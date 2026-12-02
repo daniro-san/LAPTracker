@@ -64,6 +64,7 @@ function ServerChoice(props: {
       <div className="mt-2 flex flex-wrap gap-2">
         {(choose.length > 0 ? choose : [null]).map((o) => (
           <button
+            data-write
             key={o?.server ?? "none"}
             type="button"
             className={buttonClass("primary")}
@@ -142,6 +143,7 @@ export function MapPlanNew({ slug, words: w }: { slug: string; words: MapPlanWor
         <ServerChoice choose={choose} disabled={busy} words={w} onPick={(k) => void create(k)} />
       ) : (
         <button
+          data-write
           type="button"
           className={buttonClass("primary", "mt-4")}
           disabled={busy}

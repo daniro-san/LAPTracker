@@ -1,0 +1,62 @@
+// The read-only seat's words (D180, issue 1004): the line a read-only seat sees under every desk page's head,
+// and Alliance settings' "Who can open the desk" (issue 621's list, with the read-only mark).
+export const seatEn = {
+  "seat.banner.head": "Read-only seat.",
+  "seat.banner.body":
+    "You see the desk and the map as the officers do. Changes, copies and exports are off for you.",
+  "seat.settings": "Officers change these settings. A read-only seat sees who can open the desk.",
+  "access.head": "Who can open the desk",
+  "access.lead":
+    "Everyone signed in to the desk now, and everyone the site’s owner let in. An officer with the leadership role is listed once they sign in.",
+  "access.officer": "Officer",
+  "access.readOnly": "Read-only",
+  "access.until": "until {date}",
+  "settings.state.access": "{n} with access",
+} as const;
+
+type SeatKey = keyof typeof seatEn;
+
+export const seatPt: Record<SeatKey, string> = {
+  "seat.banner.head": "Acesso só de leitura.",
+  "seat.banner.body":
+    "Você vê a mesa e o mapa como os oficiais. Alterar, copiar e exportar estão desligados para você.",
+  "seat.settings":
+    "Os oficiais alteram estas configurações. Com acesso só de leitura, você vê quem pode abrir a mesa.",
+  "access.head": "Quem pode abrir a mesa",
+  "access.lead":
+    "Todos que estão com a mesa aberta agora, e todos que o dono do site deixou entrar. Um oficial com o cargo de liderança aparece quando entrar.",
+  "access.officer": "Oficial",
+  "access.readOnly": "Só leitura",
+  "access.until": "até {date}",
+  "settings.state.access": "{n} com acesso",
+};
+
+export const seatFr: Record<SeatKey, string> = {
+  "seat.banner.head": "Accès en lecture seule.",
+  "seat.banner.body":
+    "Vous voyez le bureau et la carte comme les officiers. Modifier, copier et exporter sont désactivés pour vous.",
+  "seat.settings":
+    "Les officiers modifient ces réglages. En lecture seule, vous voyez qui peut ouvrir le bureau.",
+  "access.head": "Qui peut ouvrir le bureau",
+  "access.lead":
+    "Toute personne connectée au bureau en ce moment, et toute personne que le propriétaire du site a laissée entrer. Un officier avec le rôle de direction apparaît dès qu’il se connecte.",
+  "access.officer": "Officier",
+  "access.readOnly": "Lecture seule",
+  "access.until": "jusqu’au {date}",
+  "settings.state.access": "{n} avec accès",
+};
+
+export const seatRu: Record<SeatKey, string> = {
+  "seat.banner.head": "Доступ только для чтения.",
+  "seat.banner.body":
+    "Вы видите штаб и карту так же, как офицеры. Изменять, копировать и выгружать данные вам нельзя.",
+  "seat.settings":
+    "Эти настройки меняют офицеры. С доступом только для чтения вы видите, кто может открыть штаб.",
+  "access.head": "Кто может открыть штаб",
+  "access.lead":
+    "Все, кто сейчас вошёл в штаб, и все, кого впустил владелец сайта. Офицер с ролью руководства появится в списке, когда войдёт.",
+  "access.officer": "Офицер",
+  "access.readOnly": "Только чтение",
+  "access.until": "до {date}",
+  "settings.state.access": "С доступом: {n}",
+};

@@ -129,6 +129,7 @@ function SaveRow(props: {
     <>
       <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2">
         <button
+          data-write
           type="button"
           className={buttonClass()}
           disabled={saving === "saving" || name === "" || !dirty || refused > 0}
@@ -249,6 +250,7 @@ function Renumber(props: { state: PlanState; step: Dispatch<PlanAction>; words: 
     <div data-plan-gaps="" className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
       <p className="text-body-sm">{fill(w["mapPlan.renumber.gaps"], { list })}</p>
       <button
+        data-write
         type="button"
         className={buttonClass("secondary")}
         onClick={() => props.step({ type: "renumber" })}
@@ -346,6 +348,7 @@ function ExportPng(props: {
   return (
     <section className="mt-6">
       <button
+        data-write
         type="button"
         className={buttonClass("secondary")}
         disabled={state.spots.length === 0 || refused > 0}

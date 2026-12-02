@@ -2,6 +2,7 @@
 // translate-copy skill (desk set) and checked against lib/i18n/glossary/ru.md, "Desk words". Game terms as
 // that glossary sources them (Мощь, Убийства, Участники), other game names in English.
 import type { WorkspaceDictionary } from "./dictionary";
+import { seatRu } from "./dictionary.seat";
 
 export const ru: WorkspaceDictionary = {
   "calendar.nav.aria": "Виды календаря",
@@ -4010,4 +4011,5 @@ export const ru: WorkspaceDictionary = {
   "howto.link.when":
     "Используйте её для участников, которые не могут пользоваться Discord. Если ссылка попала к кому-то за пределами альянса или участник ушёл не по-хорошему, создайте новую: старая перестанет работать сразу.",
   "howto.link.open": "Открыть настройки альянса",
+  ...seatRu,
 };

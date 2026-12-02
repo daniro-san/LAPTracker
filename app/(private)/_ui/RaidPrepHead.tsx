@@ -142,7 +142,13 @@ export function TrackerBar(props: {
       )}
       {acceptable.length > 0 && (
         <p className="mt-2 flex flex-wrap gap-2">
-          <button type="button" disabled={busy} onClick={() => void accept()} className={chip()}>
+          <button
+            data-write
+            type="button"
+            disabled={busy}
+            onClick={() => void accept()}
+            className={chip()}
+          >
             {counted(
               acceptable.length,
               words["roll.prep.accept.one"],
@@ -221,7 +227,7 @@ function MoreActions(props: {
               language={props.language}
               onShow={props.onShow}
             />
-            <button type="button" onClick={props.names.copy} className={chip()}>
+            <button data-write type="button" onClick={props.names.copy} className={chip()}>
               {props.names.label}
             </button>
           </>
@@ -294,6 +300,7 @@ export function RemindBar(props: {
       <p className="font-semibold tabular-nums">{prepCount(props.counts, words)}</p>
       {n > 0 && (
         <button
+          data-write
           type="button"
           onClick={() => void copy("message")}
           className={

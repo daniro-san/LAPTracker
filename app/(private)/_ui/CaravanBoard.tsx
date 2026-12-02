@@ -55,6 +55,7 @@ function SeatRow(props: {
           )}
         </p>
         <button
+          data-write
           type="button"
           disabled={props.busy}
           onClick={props.onChoose}
@@ -64,6 +65,7 @@ function SeatRow(props: {
         </button>
         {member && !asking && (
           <button
+            data-write
             type="button"
             disabled={props.busy}
             onClick={() => setAsking(true)}
@@ -86,6 +88,7 @@ function SeatRow(props: {
             {words["calendar.delete.keep"]}
           </button>
           <button
+            data-write
             type="button"
             disabled={props.busy}
             onClick={() => {

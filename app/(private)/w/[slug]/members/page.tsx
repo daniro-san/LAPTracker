@@ -179,7 +179,7 @@ function plainSearch(query: Record<string, string | string[] | undefined>): URLS
 /** "Import the old spreadsheets", at the end of the list's column, so nothing follows the list and its pane (D122). */
 function ImportLink({ slug, t }: { slug: string; t: WorkspaceDictionary }) {
   return (
-    <p className="mt-6">
+    <p data-write className="mt-6">
       <a
         href={`/w/${slug}/import`}
         className="inline-flex min-h-11 items-center text-body-sm font-semibold text-plum underline underline-offset-4"
@@ -302,7 +302,7 @@ export default async function MembersPage({
       <PageActions>
         <PageHead
           title={t["tab.members"]}
-          actions={roster ? headActions(t) : []}
+          actions={roster && !access.readOnly ? headActions(t) : []}
           moreLabel={t["desk.more"]}
         />
         <MembersHead access={access} former={showFormer} t={t} language={language} />

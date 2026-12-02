@@ -52,7 +52,7 @@ export function ServerForm(props: {
   };
   const id = `server-${card.key}`;
   return (
-    <form onSubmit={submit} className="mt-3 border-t border-rule pt-3">
+    <form data-write onSubmit={submit} className="mt-3 border-t border-rule pt-3">
       <label htmlFor={id} className="block font-semibold">
         {t["thefts.server.label"]}
       </label>
@@ -79,6 +79,7 @@ export function ServerForm(props: {
         </button>
         {!card.server.notKnown && (
           <button
+            data-write
             type="button"
             disabled={busy}
             onClick={() => void send(null)}
