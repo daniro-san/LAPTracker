@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 import { copy } from "@/lib/copy";
 import { textOf } from "@/lib/html.test-helpers";
 import type { KillsResult } from "@/lib/kills";
+import type { EventSummary } from "@/lib/queries";
 
 const ZONE = "Etc/GMT+2";
 vi.mock("@/lib/app-context", () => ({ getAppContext: () => ({ env: { SERVER_TZ: ZONE } }) }));
@@ -22,12 +23,12 @@ const END = {
   status: "complete",
   startedAt: at("2026-11-21", "18:00"),
   finishedAt: null,
-};
+} as unknown as EventSummary["snapshots"][number];
 const KVK = {
   ...{ id: 1, name: "", manual: false, eventAtUtc: at("2026-11-21", "14:00") },
   ...{ side: "attack" as const, foughtOnServer: 324, snapshots: [END] },
 };
-const ORIGIN = { ...KVK, id: 2, eventAtUtc: at("2026-12-05", "02:10"), snapshots: [] };
+const ORIGIN = { ...KVK, id: 2, eventAtUtc: at("2026-12-05", "02:10"), snapshots: [END] };
 
 const gains = (gain: number | null, fromAt = at("2026-11-21", "14:00")) =>
   ({
