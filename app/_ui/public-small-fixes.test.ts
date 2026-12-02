@@ -114,7 +114,7 @@ describe("the player's day by day (issue 906)", () => {
       createElement(PlayerDays, {
         uid: 1,
         steps,
-        several: new Set(),
+        several: new Set<number>(),
         before: null,
         clock,
         copy: en,
