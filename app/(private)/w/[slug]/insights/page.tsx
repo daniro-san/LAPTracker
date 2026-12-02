@@ -4,8 +4,8 @@
 // view of members' newest places, issue 1088, and the KvK map moves to the debrief), squads seen, the Raid Shield history and the
 // members' time zones, all from data already stored (0 upstream calls). The access check runs before anything is read (D71); a page turned
 // off for the alliance goes to Home (D126). Issue 912: in the days after a KvK, the lead to its debrief under
-// the head (`DebriefLead`, as on Home), and the page's sections as jump links (`PageIndex`): first on a phone,
-// in the margin from 1024.
+// the head (`DebriefLead`, as on Home), and the page's sections as jump links (`PageIndex`): folded first on a
+// phone, in the margin from 1024.
 // Nobody is ranked: names show in a thanks list, a help list, and behind a tap on a count, the members it
 // counts in name order with nothing beside them (D75, D114, issue 678). Every section says what it rests on.
 import { redirect } from "next/navigation";
@@ -41,6 +41,7 @@ import { askedOf, kvkMapView } from "@/lib/private/kvk-map";
 import { mapNowView } from "@/lib/private/map-now";
 
 import { DebriefLead } from "../../../_ui/DebriefLead";
+import { Fold } from "../../../_ui/Fold";
 import { SignedInFrame } from "../../../_ui/Frame";
 import { FLOW_CARD, KVK_CARD, PULSE_CARD } from "../../../_ui/InsightsBars";
 import { EffortCard } from "../../../_ui/InsightsEffort";
@@ -210,9 +211,9 @@ function InsightsMain(props: {
   if (!newest) return <p className="mt-2">{t["insights.early"]}</p>;
   return (
     <>
-      <div className="lg:hidden">
-        <IndexNote id="insights-index-top" items={index} t={t} />
-      </div>
+      <Fold summary={t["settings.index"]} className="border-b lg:hidden">
+        <PageIndex items={index} attentionWord={t["settings.index.attention"]} />
+      </Fold>
       {words.pulse && (
         <PulseCard
           pulse={words.pulse}
