@@ -255,6 +255,38 @@ export const ownerTodo: OwnerTodo[] = [
 
 export const patchNotes: PatchNote[] = [
   {
+    version: "v5.93.0",
+    date: "2026-12-02",
+    title:
+      "A sortable alliance member list, per-member kills from the ledger, and a lighter member page",
+    changes: [
+      "Alliance pages: the member list shows the first 20 with Show all, and sorts by rank, might, quest points, Help coins, tech donated or name; a member whose figure is not known always goes last. A This KvK line in the head shows the alliance's kills gained in the current KvK, where it was fought when the owner set it, and the tracker times. The Joins & leaves tab shows the net change.",
+      "Event ledger: each alliance's kills gained has a Per-member kills link once the event has an End. On a KvK, Biggest changes opens on Kills, and on phones its tabs show their words under the icons. Section headings no longer land under the page header.",
+      'Compare: "← Back to the ledger" replaces Stop comparing, and on phones each card is a real table. /players lists the latest event\'s biggest member changes before you search. Day by day is one compact row per day on wider screens.',
+      "Quest points, Help coins and Tech donated are now translated in German, Russian, Korean, Thai, Polish and Portuguese.",
+      "Members' own page: the same head as the player page, with photo, Might, Kills and quest points; progress with 7, 30 and 90 day ranges; thanks and progress before the forms, which now open from one line each.",
+    ],
+    prs: [1154, 1156, 1160, 1162, 1163],
+    officer: [
+      {
+        title: {
+          en: "Your members' own page, lighter",
+          "pt-BR": "A página do membro, mais leve",
+          fr: "La page de vos membres, plus légère",
+          ru: "Личная страница участника стала легче",
+        },
+        text: {
+          en: "Members now see a head like the public player page, their progress over 7, 30 or 90 days, and their thanks before any form. The forms open from one line each.",
+          "pt-BR":
+            "Os membros agora veem um topo como o da página pública do jogador, o progresso em 7, 30 ou 90 dias e os agradecimentos antes de qualquer formulário. Os formulários abrem a partir de uma linha cada.",
+          fr: "Les membres voient maintenant un en-tête comme celui de la page publique du joueur, leur progression sur 7, 30 ou 90 jours, et leurs remerciements avant tout formulaire. Les formulaires s'ouvrent depuis une ligne chacun.",
+          ru: "Участники теперь видят шапку, как на публичной странице игрока, свой прогресс за 7, 30 или 90 дней и благодарности перед любыми формами. Формы открываются из одной строки.",
+        },
+        needs: ["board"],
+      },
+    ],
+  },
+  {
     version: "v5.92.0",
     date: "2026-12-02",
     title:
