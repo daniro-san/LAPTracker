@@ -406,7 +406,6 @@ export const zhCN = {
     sections: "联盟分区",
     membersTab: "成员（{n}）",
     historyTab: "历史",
-    movesTab: "加入与离开（{n}）",
     week: "最近 7 天",
     month: "最近 30 天",
     net: "净变化",

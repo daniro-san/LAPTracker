@@ -11,7 +11,8 @@ import { AsOf, publicAsOf } from "./AsOf";
 import { dayDate, signOf, type Clock } from "./format";
 import { MightChange, Num } from "./Num";
 
-function Signed({ n }: { n: number }) {
+/** A signed gain, `+1.2M`, through `Num`. */
+export function Signed({ n }: { n: number }) {
   return (
     <span className="whitespace-nowrap font-medium">
       {signOf(n)}

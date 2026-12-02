@@ -432,7 +432,6 @@ export const ja = {
     sections: "同盟のセクション",
     membersTab: "メンバー（{n}）",
     historyTab: "履歴",
-    movesTab: "加入・脱退（{n}）",
     week: "直近7日",
     month: "直近30日",
     net: "差引",

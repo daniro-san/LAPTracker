@@ -432,7 +432,6 @@ export const ko = {
     sections: "연맹 구분",
     membersTab: "인원 ({n})",
     historyTab: "이력",
-    movesTab: "가입·탈퇴 ({n})",
     week: "최근 7일",
     month: "최근 30일",
     net: "순증감",

@@ -449,7 +449,6 @@ export const de = {
     sections: "Abschnitte der Allianz",
     membersTab: "Members ({n})",
     historyTab: "Verlauf",
-    movesTab: "Zu- & Abgänge ({n})",
     week: "Letzte 7 Tage",
     month: "Letzte 30 Tage",
     net: "netto",

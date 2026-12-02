@@ -453,7 +453,6 @@ export const fr = {
     sections: "Sections de l’alliance",
     membersTab: "Membres ({n})",
     historyTab: "Historique",
-    movesTab: "Arrivées et départs ({n})",
     week: "7 derniers jours",
     month: "30 derniers jours",
     net: "net",

@@ -441,7 +441,6 @@ export const vi = {
     sections: "Mục của liên minh",
     membersTab: "Thành viên ({n})",
     historyTab: "Lịch sử",
-    movesTab: "Vào & rời ({n})",
     week: "7 ngày qua",
     month: "30 ngày qua",
     net: "ròng",

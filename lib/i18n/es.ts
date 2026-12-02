@@ -446,7 +446,6 @@ export const es = {
     sections: "Secciones de la alianza",
     membersTab: "Members ({n})",
     historyTab: "Historial",
-    movesTab: "Entradas/salidas ({n})",
     week: "Últimos 7 días",
     month: "Últimos 30 días",
     net: "neto",

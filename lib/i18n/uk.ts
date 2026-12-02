@@ -438,7 +438,6 @@ export const uk = {
     sections: "Розділи альянсу",
     membersTab: "Members ({n})",
     historyTab: "Історія",
-    movesTab: "Прийшли і пішли ({n})",
     week: "Останні 7 днів",
     month: "Останні 30 днів",
     net: "різниця",

@@ -450,7 +450,6 @@ export const nl = {
     active: "Questpunten",
     coins: "Help-munten",
     tech: "Tech gedoneerd",
-    movesTab: "Erbij & weg ({n})",
     week: "Laatste 7 dagen",
     month: "Laatste 30 dagen",
     net: "netto",

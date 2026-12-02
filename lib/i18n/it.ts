@@ -447,7 +447,6 @@ export const itIT = {
     sections: "Sezioni dell’alleanza",
     membersTab: "Members ({n})",
     historyTab: "Storico",
-    movesTab: "Entrati/usciti ({n})",
     week: "Ultimi 7 giorni",
     month: "Ultimi 30 giorni",
     net: "netto",

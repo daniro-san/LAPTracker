@@ -449,7 +449,6 @@ export const pl = {
     active: "Quest points",
     coins: "Help coins",
     tech: "Tech przekazany",
-    movesTab: "Wejścia/wyjścia ({n})",
     week: "Ostatnie 7 dni",
     month: "Ostatnie 30 dni",
     net: "netto",

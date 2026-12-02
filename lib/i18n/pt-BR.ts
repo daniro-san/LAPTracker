@@ -442,7 +442,6 @@ export const ptBR = {
     sections: "Seções da aliança",
     membersTab: "Membros ({n})",
     historyTab: "Histórico",
-    movesTab: "Entradas/saídas ({n})",
     week: "Últimos 7 dias",
     month: "Últimos 30 dias",
     net: "saldo",

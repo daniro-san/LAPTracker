@@ -472,7 +472,6 @@ export const tr = {
     active: "Görev puanı",
     coins: "Yardım jetonu",
     tech: "Bağışlanan teknoloji",
-    movesTab: "Katılan & ayrılan ({n})",
     week: "Son 7 gün",
     month: "Son 30 gün",
     net: "net",

@@ -387,7 +387,6 @@ export const sv = {
     sections: "Allianssektioner",
     membersTab: "Medlemmar ({n})",
     historyTab: "Historik",
-    movesTab: "In & ut ({n})",
     week: "Senaste 7 dagarna",
     month: "Senaste 30 dagarna",
     net: "netto",

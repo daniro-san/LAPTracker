@@ -423,7 +423,6 @@ export const th = {
     sections: "ส่วนพันธมิตร",
     membersTab: "Members ({n})",
     historyTab: "ประวัติ",
-    movesTab: "เข้า/ออก ({n})",
     week: "7 วันที่ผ่านมา",
     month: "30 วันที่ผ่านมา",
     net: "สุทธิ",

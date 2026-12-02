@@ -24,6 +24,19 @@ export const eventKind = (
 ): EventKind =>
   e.manual ? "manual" : isKvkDay(serverDay(e.eventAtUtc, cfg)) ? "kvk" : "originOfChaos";
 
+/** Where a KvK was fought in a public page's words (D174): "Attack on server 324", "Defence at home", "Server
+ * 326" with only the server set; null with neither, since a public visitor cannot fill a blank side in. */
+export function publicFought(
+  e: { side: "attack" | "defence" | null; foughtOnServer: number | null },
+  copy: Dictionary,
+): string | null {
+  const { fought: f } = copy;
+  return foughtWords(
+    { side: e.side, server: e.foughtOnServer },
+    { attack: f.attack, defence: f.defence, notSet: null, notSetOn: f.server },
+  );
+}
+
 /** A KvK's type with where it was fought, as the owner set it (D174): "KvK · Attack on server 324", "KvK ·
  * Defence at home", "KvK · Server 326" with only the server set, or "KvK" with neither (a public visitor cannot
  * fill a blank side in, so it is never named here); null for any other type. */
@@ -38,11 +51,7 @@ export function kvkFought(
   copy: Dictionary,
 ): string | null {
   if (eventKind(e, cfg) !== "kvk") return null;
-  const { fought: f } = copy;
-  const words = foughtWords(
-    { side: e.side, server: e.foughtOnServer },
-    { attack: f.attack, defence: f.defence, notSet: null, notSetOn: f.server },
-  );
+  const words = publicFought(e, copy);
   return words === null ? copy.eventIndex.kvk : `${copy.eventIndex.kvk} · ${words}`;
 }
 

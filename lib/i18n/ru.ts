@@ -440,7 +440,6 @@ export const ru = {
     sections: "Разделы альянса",
     membersTab: "Участники ({n})",
     historyTab: "История",
-    movesTab: "Приходы и уходы ({n})",
     week: "Последние 7 дней",
     month: "Последние 30 дней",
     net: "итого",

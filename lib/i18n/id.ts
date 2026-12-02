@@ -449,7 +449,6 @@ export const idID = {
     sections: "Bagian aliansi",
     membersTab: "Members ({n})",
     historyTab: "Riwayat",
-    movesTab: "Masuk & keluar ({n})",
     week: "7 hari terakhir",
     month: "30 hari terakhir",
     net: "bersih",
