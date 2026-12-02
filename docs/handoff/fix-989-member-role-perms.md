@@ -34,7 +34,7 @@ Issue #989. Decision D180 (amends D129).
   - Reading the v6 number first: 3 tests failed.
   - One more attempt only changed the order of the union's branches. zod falls through to the next branch, so no test failed. That was not a real break, and it was replaced by the two `permissions_new` breaks above.
 - `heavy.sh pnpm exec playwright test e2e/desk-account.spec.ts --project=phone`: exit 0, 10 passed. It ran against my own Postgres cluster on my own ports. The local bridge needs `password` auth in pg_hba: the Neon driver sends a cleartext password first, so `trust` and `scram` both fail with 08P01.
-- `heavy.sh pnpm check` on the final commit: see the report. It was run after this file was written.
+- `heavy.sh pnpm check` on the code at commit 32d32e02: exit 0. 562 test files passed (5 skipped), 3883 tests passed (27 skipped), and the i18n step reports the desk's 3 languages up to date.
 - Adversarial security review (one reviewer): PASS WITH FOLLOW-UPS, no must-fix.
 
 ## Open issues
