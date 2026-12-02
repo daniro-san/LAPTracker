@@ -1,6 +1,6 @@
 # fix-event-pages-followups — the event pages' follow-ups from #900
 
-Closes #1161. Built after #900 (PR #1162), then rebased onto `origin/dev`.
+Closes #1161. Built on #900's branch while PR #1162 was open, then rebased onto `origin/dev` once it merged.
 
 ## Built
 
@@ -29,7 +29,9 @@ Closes #1161. Built after #900 (PR #1162), then rebased onto `origin/dev`.
 All runs used invented data: my own Postgres 18 cluster on port 54396, the e2e seed, and production builds. Heavy checks ran through `heavy.sh`.
 
 - `pnpm vitest related --run <9 changed source files>`: exit 0, 280 files, 2,111 tests passed, 23 skipped.
-- `pnpm check` and `e2e/public.spec.ts`: see the last section, run on the rebased branch.
+- After the rebase onto `origin/dev` at `5ca4fb96` (#1162; its tree is the same as #900's branch tip, `42717c16`):
+  - `pnpm check`: exit 0. 3,820 tests passed and 27 were skipped. i18n: 17 languages up to date.
+  - `e2e/public.spec.ts`, phone and wide, on a fresh build: exit 0, 36 passed.
 - New tests, one per behaviour. Each failed on a deliberate break and passed again once the file was restored. I checked each restored file's hash.
   - `app/_ui/mover-tabs.test.ts`, the empty list's reason. With `emptyWhy` always returning "unknown", it fails: expected "none", got "unknown".
   - `e2e/public.spec.ts`, "Jump to my alliance lands the row clear of the header and the ledger's column names (#1161)". Without the `sm:` margin, the wide run fails with the row's top at −12.4 px from the column names' bottom. With the fix it is +27.6 px at 1280 px and +15.6 px at 360 px.
