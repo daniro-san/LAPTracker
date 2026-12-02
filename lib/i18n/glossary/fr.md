@@ -86,7 +86,8 @@ Words already used in `lib/i18n/fr.ts`. Reuse them so the pages stay consistent;
 | All intervals | Tous intervalles | `ledger.splitBack` — the path's Back step from an interval's split; two words, a label |
 | loss (noun) | perte | `ledger.splitLossPart` — an alliance whose Kills fell in an interval, counted as 0; the verb in `ledger.splitLoss` is `perdu` |
 | Day by day | Jour par jour | `history.playerTitle` — the player page's history section title |
-| Joins & leaves | Arrivées et départs | `alliancePage.movesTab` — the alliance page's tab; the filters reuse `Arrivés` / `Partis` (`members.joined`, `members.left`) |
+| Joins & leaves | Arrivées et départs | `alliancePage.movesTabEven` — the alliance page's tab; the filters reuse `Arrivés` / `Partis` (`members.joined`, `members.left`) |
+| net out · net in | net sortants · net entrants | `alliancePage.movesTabOut` / `movesTabIn` — the joins-and-leaves tab's count: more left than joined, or more joined than left; `net` reads as in `alliancePage.net` |
 | Alliance page | Page de l’alliance | `alliancePage.alliancePage` — the public alliance page's link; `alliancePage.inEvent` reads `Dans {event}` |
 | fighting outside · fight readings | combat à l’extérieur · relevés de combat | `kvkMud.*` — a member with a place outside the mud who gained Kills by the next reading; a reading with a member in the mud. `in the mud` stays English (the game's term family) |
 | older place | ancien lieu | `insights.map.ghost.*`, `insights.map.legend.ghost` — an earlier place a member's list was tapped to show; not where they are now |

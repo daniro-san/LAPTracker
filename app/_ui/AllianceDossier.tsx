@@ -1,9 +1,8 @@
 // The public alliance page's own parts (issue 822): its head's facts, the tabs and the member list with the
-// public per-member figures (D76 amendment 2026-11-28) as neutral chips, sorted by rank then might. A figure
+// public per-member figures (D76 amendment 2026-11-28; the list itself is AllianceRoster, issue 904). A figure
 // the read does not have is left out.
 import Link from "next/link";
 
-import { RoleMark } from "@/lib/brand/components/RoleMark";
 import { TextLink } from "@/lib/brand/components/TextLink";
 import type { Dictionary } from "@/lib/copy";
 import type { AlliancePage, AlliancePageMember } from "@/lib/queries";
@@ -11,6 +10,7 @@ import type { BoardAlliance } from "@/lib/queries/alliance-list";
 import { asOfText } from "@/lib/tracker-time";
 import { fill } from "@/lib/words";
 
+import { AllianceRoster } from "./AllianceRoster";
 import { AsOf, publicAsOf } from "./AsOf";
 import { CopyRoster } from "./CopyRoster";
 import type { DossierFact } from "./DossierHead";
@@ -91,6 +91,14 @@ export function allianceFacts(
   ];
 }
 
+/** The Joins & leaves tab's label with the last 7 days' net (issue 904): `Joins & leaves (2 net out)`,
+ * `(2 net in)`, or no count when nobody left or joined on balance. */
+export function movesTabLabel(net: number, copy: Dictionary): string {
+  const p = copy.alliancePage;
+  if (net === 0) return p.movesTabEven;
+  return fill(net < 0 ? p.movesTabOut : p.movesTabIn, { n: Math.abs(net) });
+}
+
 /** Members, Joins & leaves (`?tab=moves`, issue 823, with the 7 days' net) and History, the member
  * history's own page. */
 export function AllianceTabs({
@@ -102,15 +110,15 @@ export function AllianceTabs({
 }: {
   unionId: number;
   members: number;
-  /** `+2`, `−2`, `0`. */
-  net: string;
+  /** Joined less left in the last 7 days. */
+  net: number;
   current: "members" | "moves";
   copy: Dictionary;
 }) {
   const p = copy.alliancePage;
   const tabs = [
     { key: "members", href: `/alliances/${unionId}`, label: fill(p.membersTab, { n: members }) },
-    { key: "moves", href: `/alliances/${unionId}?tab=moves`, label: fill(p.movesTab, { n: net }) },
+    { key: "moves", href: `/alliances/${unionId}?tab=moves`, label: movesTabLabel(net, copy) },
   ] as const;
   return (
     <nav aria-label={p.sections} className="mt-8 border-b border-rule">
@@ -154,48 +162,6 @@ export function membersTsv(roster: AlliancePageMember[], copy: Dictionary): stri
   return [head.join("\t"), ...rows].join("\n");
 }
 
-function Chip({ label, n }: { label: string; n: number | null }) {
-  if (n === null) return null;
-  return (
-    <li className="rounded-full border border-rule px-2 tabular-nums">
-      <span className={MUTED}>{label}</span> <Num n={n} />
-    </li>
-  );
-}
-
-function MemberRow({ m, copy }: { m: AlliancePageMember; copy: Dictionary }) {
-  const p = copy.alliancePage;
-  return (
-    <li className="flex items-start justify-between gap-3 px-3 py-2">
-      <div className="min-w-0">
-        <p className="flex flex-wrap items-center gap-x-2">
-          {m.rank !== null && <span className={`text-sm tabular-nums ${MUTED}`}>R{m.rank}</span>}
-          {m.role && (
-            <span className={`inline-flex items-center gap-1 text-sm ${MUTED}`}>
-              <RoleMark role={m.role} />
-              {m.role.kind === "officer" ? m.role.title : copy.leadership.leader}
-            </span>
-          )}
-          <TextLink
-            href={`/players/${m.uid}`}
-            className="inline-flex min-h-11 min-w-0 items-center break-words font-medium"
-          >
-            <bdi>{m.name}</bdi>
-          </TextLink>
-        </p>
-        <ul className="flex flex-wrap gap-2 text-sm">
-          <Chip label={p.active} n={m.active} />
-          <Chip label={p.coins} n={m.dailyHonor} />
-          <Chip label={p.tech} n={m.dailyTech} />
-        </ul>
-      </div>
-      <span className="shrink-0 pt-2 text-lg font-medium tabular-nums">
-        <Num n={m.power} />
-      </span>
-    </li>
-  );
-}
-
 export function AllianceMembers({
   page,
   clock,
@@ -214,11 +180,7 @@ export function AllianceMembers({
         </p>
         <CopyRoster text={membersTsv(page.roster, copy)} />
       </div>
-      <ul className="drawn-card divide-y divide-rule">
-        {page.roster.map((m) => (
-          <MemberRow key={m.uid} m={m} copy={copy} />
-        ))}
-      </ul>
+      <AllianceRoster roster={page.roster} />
     </section>
   );
 }

@@ -32,6 +32,7 @@ import { Num } from "./Num";
 import { RangeForm } from "./RangeForm";
 import { RangeMembers } from "./RangeMembers";
 import { ShowAllButton } from "./ShowFirst";
+import { SortChips } from "./SortChips";
 import { LABEL, StatTable, type StatRow } from "./StatTable";
 import { WindowsNote } from "./WindowsNote";
 
@@ -45,48 +46,6 @@ const SORTS: { key: SortKey; label: (copy: Dictionary) => string }[] = [
   { key: "lv", label: (c) => c.ledger.level },
   { key: "name", label: (c) => c.members.byName },
 ];
-
-function SortChips({
-  f,
-  set,
-  compared,
-}: {
-  f: MemberFilter;
-  set: (p: Partial<MemberFilter>) => void;
-  compared: boolean;
-}) {
-  const copy = useCopy();
-  return (
-    <div
-      role="group"
-      aria-label={copy.members.sort}
-      className="-mx-4 -my-2 flex gap-2 overflow-x-auto px-4 py-2 sm:-mx-2 sm:flex-wrap sm:px-2"
-    >
-      {SORTS.filter((s) => compared || !CHANGE_SORTS.includes(s.key)).map((s) => {
-        const on = f.sort === s.key;
-        return (
-          <button
-            key={s.key}
-            type="button"
-            aria-pressed={on}
-            className={`${CHIP} ${on ? "bg-plum text-paper" : "text-plum"}`}
-            onClick={() => set(on ? { desc: !f.desc } : { sort: s.key, desc: s.key !== "name" })}
-          >
-            {s.label(copy)}
-            {on && (
-              <>
-                <span aria-hidden="true">{f.desc ? "↓" : "↑"}</span>
-                <span className="sr-only">
-                  {f.desc ? copy.members.highFirst : copy.members.lowFirst}
-                </span>
-              </>
-            )}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
 
 function ActiveChips({
   f,
@@ -239,7 +198,16 @@ function SortAndRange({
   return (
     <>
       <div className="min-w-0 sm:order-last sm:col-span-2">
-        <SortChips f={f} set={set} compared={compared} />
+        <SortChips
+          sorts={SORTS.filter((s) => compared || !CHANGE_SORTS.includes(s.key)).map((s) => ({
+            key: s.key,
+            label: s.label(copy),
+            up: s.key === "name",
+          }))}
+          sort={f.sort}
+          desc={f.desc}
+          onSort={(sort, desc) => set({ sort, desc })}
+        />
       </div>
       {range && sort && (
         <div className="min-w-0 sm:order-last sm:col-span-2">

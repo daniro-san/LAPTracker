@@ -133,6 +133,8 @@ Words already used in `lib/i18n/sv.ts`. Reuse them so the pages stay consistent;
 | Latest reading                        | senaste avläsningen                    | `ledger.soFar*`, `members.joinedSoFar`, `members.leftSoFar`, `members.latestUnknown` — the newest reading of a live event, before its End                                                                   |
 | Quick ranges                          | Snabbintervall                         | `killsRange.presets` — the group of preset time ranges above the selects                                                                                                                                    |
 | changed alliance                      | bytte allians                          | `ledger.killsSwitched` — a member who moved to another alliance between two readings                                                                                                                        |
+| Joins & leaves                        | In & ut                                | `alliancePage.movesTab*` — the alliance page's tab with the 7-day net change; net out = `netto ut`, net in = `netto in`                                                                                     |
+| This KvK                              | Det här KvK:t                          | `alliancePage.thisKvk*` — the head's line with an alliance's kills gained at a KvK, Start to End or so far                                                                                                  |
 
 - Might, Kills, Members and Level: the word in "Game terms (from the game)" below, also inside labels (`± Might`); English where that section has none. Never coin one (D52).
 - Counts read `Label: {n}` so no plural forms are needed.
