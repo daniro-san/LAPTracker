@@ -312,7 +312,7 @@ export default async function ComparePage({ searchParams }: { searchParams: Sear
         clock={clock}
         copy={copy}
       />
-      <main id="main" className="scroll-mt-20 mx-auto max-w-[960px] px-4 py-4 sm:px-6">
+      <main id="main" className="scroll-mt-header mx-auto max-w-[960px] px-4 py-4 sm:px-6">
         {one && (
           <Breadcrumbs
             crumbs={[

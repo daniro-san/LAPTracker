@@ -603,6 +603,7 @@ export const itIT = {
       "Le Kills contano ogni uccisione, chiunque sia il bersaglio. Contano solo i Members presenti nell’alleanza a Inizio e a Fine.",
   },
   killsContext: {
+    perMember: "Kills per Member",
     might: "Might {change}",
     kvkFrom: "{gain} dalle {time}, all’apertura del KvK",
     kvkNoReading: "Nessuna lettura alle {time}, all’apertura del KvK: solo il totale",

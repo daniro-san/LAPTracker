@@ -30,7 +30,7 @@ vi.mock("@/lib/queries/kills", () => ({
   },
 }));
 
-const { killsContextOf, kvkPart, loadKvkGains } = await import("./kills-context");
+const { killsContextOf, kvkPart, loadKvkGains, withPerMember } = await import("./kills-context");
 const { KillsContextLines } = await import("./KillsContext");
 const { LocaleProvider } = await import("./LocaleProvider");
 const { makeClock } = await import("./format");
@@ -114,6 +114,32 @@ describe("the lines under a kills gain (issue 924)", () => {
   it("show nothing while the alliance's gain is unknown, so no line stands in for a 0", () => {
     expect(killsContextOf(null, { open: OPEN, result: fromOpen }, RED, clock, copy)).toBeNull();
     expect(killsContextOf(undefined, undefined, RED, clock, copy)).toBeNull();
+  });
+});
+
+describe("the ledger row's Per-member kills link (issue 900)", () => {
+  it("follows the turnout once the event has an End, and is missing so far or for an unknown gain", () => {
+    const context = killsContextOf(whole, undefined, RED, clock, copy);
+    const linked = must(withPerMember(context, 7, RED, true));
+    expect(linked.perMember).toBe(`/events/7/alliances/${RED}?sort=killsDelta#members`);
+    const html = renderToStaticMarkup(
+      createElement(LocaleProvider, {
+        locale: "en",
+        copy,
+        children: createElement(KillsContextLines, { context: linked, copy }),
+      }),
+    );
+    expect(textOf(html)).toContain("2 of 3 members gained kills Per-member kills →");
+    expect(html).toContain(`href="/events/7/alliances/${RED}?sort=killsDelta#members"`);
+    // From 640 px: on the one sub-line, after the turnout.
+    const wide = createElement(KillsContextLines, { context: linked, copy, inline: true });
+    expect(drawn(wide)).toContain(bare("2 of 3 members gained kills · Per-member kills →"));
+    // While the event runs, the alliance page may have no change to sort by.
+    expect(withPerMember(context, 7, RED, false)?.perMember).toBeUndefined();
+    // An unknown gain (paused gains read as none) has no turnout, so no link stands in for a 0.
+    expect(
+      withPerMember(killsContextOf(null, undefined, RED, clock, copy), 7, RED, true),
+    ).toBeNull();
   });
 });
 

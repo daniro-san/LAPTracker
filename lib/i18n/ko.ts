@@ -587,6 +587,7 @@ export const ko = {
       "처치는 상대가 누구든 모든 처치를 셉니다. 시작과 종료 때 모두 연맹에 있던 인원만 집계합니다.",
   },
   killsContext: {
+    perMember: "멤버별 처치",
     might: "전투력 {change}",
     kvkFrom: "{gain}, KvK가 열린 {time}부터",
     kvkNoReading: "KvK가 열린 {time}에 읽은 값이 없어요: 합계만 있어요",

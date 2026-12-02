@@ -65,7 +65,8 @@ function Row({ m }: { m: MoverItem }) {
 const MARKS = { might: MightMark, kills: KillsMark, rank: RankMark };
 
 /** `MIGHT ▲`: the word as a label, the arrow in yarn or seal, the direction's word read out. With
- * `mark`, the tab's drawing leads and the word shows from 640 px only (it is still read out below). */
+ * `mark`, the tab's drawing leads; below 640 px the word takes its own line under the drawing and arrow
+ * (issue 900, D54 amendment), beside them from 640 px. */
 function Head({
   word,
   up,
@@ -82,7 +83,11 @@ function Head({
   return (
     <>
       {Mark && <Mark className="size-5 shrink-0 text-ink/80" />}
-      <span className={`${LABEL} ${Mark ? "sr-only sm:not-sr-only" : ""}`}>{word}</span>
+      <span
+        className={`${LABEL} ${Mark ? "order-last basis-full sm:order-none sm:basis-auto" : ""}`}
+      >
+        {word}
+      </span>
       {arrows.map((a) => (
         <span key={String(a)}>
           <span aria-hidden="true" className={a ? "text-yarn" : "text-seal"}>
@@ -147,16 +152,17 @@ type Props = {
   several?: boolean | undefined;
   note?: ReactNode;
   title?: string;
+  lead?: MoverTab | undefined;
 };
 
 /** `several`: the event has several windows (`WindowsNote`). `note`: the line over the card (`SoFarLine` while
  * the event has no End; the event's link on /players). `title`: the heading, "Biggest changes in this event"
- * by default. */
-export function Movers({ scopes, several, note = null, title }: Props) {
+ * by default. `lead`: the tab to open on when it has a row (`firstTab`). */
+export function Movers({ scopes, several, note = null, title, lead }: Props) {
   const copy = useCopy();
   const id = useId();
   const tabs = MOVER_TABS.filter((t) => scopes.some((s) => t.lists.some((k) => s.lists[k])));
-  const [active, setActive] = useState<MoverTab>(() => firstTab(scopes));
+  const [active, setActive] = useState<MoverTab>(() => firstTab(scopes, lead));
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   const current = tabs.find((t) => t.key === active) ?? tabs[0];
   /** Arrow keys, Home and End move between the tabs (WAI-ARIA tabs pattern, automatic activation). */
@@ -178,7 +184,7 @@ export function Movers({ scopes, several, note = null, title }: Props) {
     }),
   );
   return (
-    <section id={MOVERS_ID} aria-labelledby={`${id}-h`} className="mt-8 scroll-mt-20">
+    <section id={MOVERS_ID} aria-labelledby={`${id}-h`} className="mt-8 scroll-mt-header">
       <h2 id={`${id}-h`} className="mb-2 flex items-center gap-2 font-subhead text-display-md">
         <LookMark className="size-6 shrink-0 text-plum" />
         {title ?? copy.ledger.movers}
@@ -219,11 +225,6 @@ export function Movers({ scopes, several, note = null, title }: Props) {
           // Two lists side by side from 640 px; one list (a members-only tab) takes the whole width.
           className={`grid grid-cols-1 gap-x-6 px-3 py-2 ${sections.length > 1 ? "sm:grid-cols-2" : ""}`}
         >
-          {current && current.up !== null && (
-            <p className="flex items-baseline gap-1 pt-1 sm:hidden">
-              <Head word={copy.ledger[current.word]} up={current.up} copy={copy} />
-            </p>
-          )}
           {sections.map(({ key, ...s }) => (
             <MoverList key={key} {...s} copy={copy} />
           ))}

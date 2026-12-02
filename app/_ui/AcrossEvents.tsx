@@ -199,7 +199,7 @@ export async function AcrossEvents({
     />
   );
   return (
-    <section id={ACROSS_ID} className="mt-8 scroll-mt-20">
+    <section id={ACROSS_ID} className="mt-8 scroll-mt-header">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3">
         <h2 className="font-subhead text-display-md">{l.acrossEvents}</h2>
         <JumpLink

@@ -49,7 +49,7 @@ export async function AlliancesRecruiting({
   const rows = await sharedRecruiting(today);
   const a = copy.alliances;
   return (
-    <section aria-labelledby="recruiting-h" id="recruiting" className="mt-6 scroll-mt-20">
+    <section aria-labelledby="recruiting-h" id="recruiting" className="mt-6 scroll-mt-header">
       <h2 id="recruiting-h" className="font-subhead text-display-md">
         {a.recruiting} <span className="text-ink/70 tabular-nums">({rows.length})</span>
       </h2>

@@ -206,6 +206,12 @@ html:has([data-map-expanded]) {
   }
 }
 
+/* A public page's in-page anchor (a section heading, a ledger row, `#main`) scrolls clear of the sticky site
+   header (`--site-header`), notch inset included, as in the installed app on an iPhone (issue 900). */
+@utility scroll-mt-header {
+  scroll-margin-top: calc(var(--site-header) + 1rem);
+}
+
 /* A roll call's sticky "the rest" bar (RollCallRest.tsx) is on the page: a control that gets the focus
    scrolls clear of it and of the bottom tabs, never under them (WCAG 2.4.11, issue 585). Below 768 the bar
    sits on the tabs; from 768 the tabs are a rail and the bar is at the window's foot. */

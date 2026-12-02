@@ -227,7 +227,7 @@ export function PlayerThroughEvent({
   const h = copy.history;
   const shown = options.find((o) => o.id === selected)?.label ?? "";
   return (
-    <section id="through" className="mt-8 scroll-mt-20">
+    <section id="through" className="mt-8 scroll-mt-header">
       <h2 className="mb-1 font-subhead text-display-md">{h.throughTitle}</h2>
       <p className={`mb-3 text-body-sm ${MUTED}`}>{h.throughLead}</p>
       {options.length > 1 && (

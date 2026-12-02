@@ -85,7 +85,7 @@ export async function EventMembers({
   const arrival = initial.sort === "killsDelta" ? arrivalIn(detail, params.from) : null;
   return (
     <section aria-labelledby={MEMBERS_ID}>
-      <h2 id={MEMBERS_ID} className="mb-2 mt-8 scroll-mt-20 font-subhead text-display-md">
+      <h2 id={MEMBERS_ID} className="mb-2 mt-8 scroll-mt-header font-subhead text-display-md">
         {copy.ledger.members}
       </h2>
       <MembersExplorer

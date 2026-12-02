@@ -8,6 +8,7 @@ import type { Dictionary } from "@/lib/copy";
 import { fill } from "@/lib/words";
 
 import { AsOf } from "./AsOf";
+import { DrilldownLink } from "./DrilldownLink";
 import { signOf } from "./format";
 import type { KillsContext } from "./kills-context";
 import { Num } from "./Num";
@@ -41,6 +42,31 @@ export function KvkPartLine({ kvk, copy }: { kvk: Kvk; copy: Dictionary }) {
   );
 }
 
+/** On a ledger row, after how many members gained kills: `Per-member kills →` (issue 900), a link over the
+ * row's own link with a 44 px target (`-my-3`), as the roster counts are. */
+function PerMemberLink({
+  href,
+  gainers,
+  copy,
+}: {
+  href: string;
+  gainers: number;
+  copy: Dictionary;
+}) {
+  return (
+    <DrilldownLink
+      href={href}
+      surface="ledger"
+      kind="kills"
+      count={gainers}
+      className="text-link relative z-10 -my-3 inline-flex min-h-11 items-center gap-1"
+    >
+      {copy.killsContext.perMember}
+      <span aria-hidden="true">→</span>
+    </DrilldownLink>
+  );
+}
+
 /**
  * The lines in small muted text. Stacked by default (a phone's card); `inline`: one line joined by ` · `,
  * `+572K from 12:00, when the KvK opened · 11 of 11 members gained kills · Tracker data: 12:00 to 14:00 server time`
@@ -57,13 +83,18 @@ export function KillsContextLines({
   className?: string;
   inline?: boolean;
 }) {
-  const { kvk, turnout, late } = context;
+  const { kvk, turnout, late, perMember } = context;
   const turnoutText =
     turnout && fill(copy.merge.turnout, { gainers: turnout.gainers, n: turnout.counted });
+  const link = turnout && perMember && (
+    <PerMemberLink href={perMember} gainers={turnout.gainers} copy={copy} />
+  );
   const tracker = kvk?.tracker;
   const kvkNode = kvk && <KvkText kvk={kvk} copy={copy} />;
   const parts: ReactNode[] = (
-    inline ? [late, kvkNode, turnoutText, tracker] : [late, kvkNode, tracker, turnoutText]
+    inline
+      ? [late, kvkNode, turnoutText, link, tracker]
+      : [late, kvkNode, tracker, turnoutText, link]
   ).filter((p) => p !== null && p !== undefined && p !== "");
   if (parts.length === 0) return null;
   const base = "text-xs font-normal text-ink/70";

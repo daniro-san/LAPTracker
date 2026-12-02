@@ -535,6 +535,7 @@ export const zhCN = {
     killsOther: "获得量未知的成员",
   },
   killsContext: {
+    perMember: "每名成员的 Kills",
     might: "Might {change}",
     kvkFrom: "{gain}，自 {time} 起（KvK 开始时）",
     kvkNoReading: "{time}（KvK 开始时）没有读取：只有合计",

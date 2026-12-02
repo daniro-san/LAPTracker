@@ -349,7 +349,7 @@ export default async function PlayerPage({
         copy={copy}
       />
       <KeepPlace version={new Date().getTime()} />
-      <main id="main" className="scroll-mt-20 mx-auto max-w-[960px] px-4 py-4 sm:px-6">
+      <main id="main" className="scroll-mt-header mx-auto max-w-[960px] px-4 py-4 sm:px-6">
         <Breadcrumbs
           crumbs={[
             { key: "ledger", href: "/", label: copy.site.home },

@@ -566,6 +566,7 @@ export const ja = {
     killsOther: "獲得が不明なメンバー",
   },
   killsContext: {
+    perMember: "メンバー別 Kills",
     might: "Might {change}",
     kvkFrom: "{gain}（KvK 開始の {time} から）",
     kvkNoReading: "{time}（KvK 開始時）に読み取りなし：合計のみ",

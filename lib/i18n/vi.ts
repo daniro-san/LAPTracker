@@ -575,6 +575,7 @@ export const vi = {
     killsOther: "Thành viên chưa rõ mức tăng",
   },
   killsContext: {
+    perMember: "Tiêu diệt theo thành viên",
     might: "Lực Chiến {change}",
     kvkFrom: "{gain} từ {time}, khi KvK mở",
     kvkNoReading: "Không có lần đọc lúc {time}, khi KvK mở: chỉ có tổng",

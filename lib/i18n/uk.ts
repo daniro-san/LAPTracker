@@ -593,6 +593,7 @@ export const uk = {
       "Kills враховують кожне вбивство, незалежно від цілі. Враховуються лише Members, які були в альянсі на «Початку» і на «Кінці».",
   },
   killsContext: {
+    perMember: "Kills по учасниках",
     might: "Might {change}",
     kvkFrom: "{gain} з {time}, коли відкрився KvK",
     kvkNoReading: "Немає знімка о {time}, коли відкрився KvK: лише підсумок",

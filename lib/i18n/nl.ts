@@ -579,6 +579,7 @@ export const nl = {
     killsOther: "Leden met onbekende winst",
   },
   killsContext: {
+    perMember: "Kills per lid",
     might: "Might {change}",
     kvkFrom: "{gain} vanaf {time}, toen de KvK begon",
     kvkNoReading: "Geen meting om {time}, toen de KvK begon: alleen het totaal",

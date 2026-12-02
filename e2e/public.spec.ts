@@ -129,6 +129,53 @@ test("an event's results are one tap from the first screen (#939)", async ({ pag
   await expect(page.getByRole("heading", { name: "Server kills by time" })).toBeInViewport();
 });
 
+/** The target's top is below the sticky site header's bottom: the header does not cover it. */
+async function clearOfHeader(page: Page, target: Locator) {
+  const header = await page.getByRole("banner").boundingBox();
+  const box = await target.boundingBox();
+  expect(box?.y ?? -1).toBeGreaterThanOrEqual((header?.y ?? 0) + (header?.height ?? Infinity));
+}
+
+test("the results row's sections land clear of the sticky header (#900)", async ({ page }) => {
+  await page.goto("/");
+  const results = page.getByRole("navigation", { name: /^(KvK|Event) results$/ });
+  for (const [link, heading] of [
+    ["Kills by time", "Server kills by time"],
+    ["Biggest changes", "Biggest changes in this event"],
+  ] as const) {
+    const tap = results.getByRole("link", { name: link });
+    await hydrated(tap);
+    await tap.click();
+    const target = page.getByRole("heading", { name: heading });
+    await expect(target).toBeInViewport();
+    await clearOfHeader(page, target);
+  }
+});
+
+test("on a KvK, Biggest changes opens on Kills ▲, its word shown at every width (#900)", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const kills = page.getByRole("tab", { name: /^Kills/ });
+  await expect(kills).toHaveAttribute("aria-selected", "true");
+  await expect(kills.getByText("Kills", { exact: true })).toBeVisible();
+});
+
+test("a ledger row's Per-member kills link opens that alliance's members by kills gained (#900)", async ({
+  page,
+  guards,
+}) => {
+  await page.goto("/");
+  const link = page.getByRole("link", { name: "Per-member kills" }).first();
+  await hydrated(link);
+  const path = new URL((await link.getAttribute("href")) ?? "", page.url()).pathname;
+  await answered(page, guards, path, () => link.click());
+  await expect.poll(() => new URL(page.url()).searchParams.get("sort")).toBe("killsDelta");
+  const members = page.getByRole("heading", { name: "Members", exact: true });
+  await expect(members).toBeInViewport();
+  await clearOfHeader(page, members);
+});
+
 test("Kills by time's name search changes the page in place, and the address is the link to share (#939)", async ({
   page,
   guards,

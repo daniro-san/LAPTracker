@@ -235,7 +235,7 @@ export async function LiveSections({
   if (progress.readings === 0) return null;
   const details = await isOn("chart-details");
   return (
-    <div id={LIVE_DURING_ID} className={`mt-6 scroll-mt-20 ${progress.ended ? "" : "mb-6"}`}>
+    <div id={LIVE_DURING_ID} className={`mt-6 scroll-mt-header ${progress.ended ? "" : "mb-6"}`}>
       {progress.ended ? (
         <>
           <h2 className="mb-3 font-subhead text-display-md leading-tight">

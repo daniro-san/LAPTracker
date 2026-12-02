@@ -601,6 +601,7 @@ export const pl = {
       "Liczą się wszystkie Kills, bez względu na cel. Tylko Members, którzy byli w sojuszu na Początku i na Końcu.",
   },
   killsContext: {
+    perMember: "Kills na członka",
     might: "Might {change}",
     kvkFrom: "{gain} od {time}, gdy KvK się otworzyło",
     kvkNoReading: "Brak odczytu o {time}, gdy KvK się otworzyło: tylko razem",
