@@ -160,6 +160,13 @@ export const TOKENS = {
   b: { officer: "e2e-session-msh-officer-token-000003", member: "e2e-session-msh-member-token-000004" },
 } as const;
 
+/** D180: Lantern Keep's read-only seat, an allowlist entry with its session; user id 20 is free in the seed. */
+export const READ_ONLY = {
+  user: 20,
+  name: "Viewer LNK",
+  token: "e2e-session-lnk-readonly-token-000005",
+} as const;
+
 /** Each workspace's alliance link secret (D177): 43 base64url characters, as the desk makes them. */
 export const LINK_SECRETS = {
   a: "e2e-alliance-link-lnk-secret-00000000000001",

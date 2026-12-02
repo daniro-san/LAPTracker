@@ -29,6 +29,7 @@ import {
   KVK_ENTRY,
   placeOf,
   PROJECTS,
+  READ_ONLY,
   REPEATS,
   SENTINELS,
   SHIELD_MARKED,
@@ -494,6 +495,12 @@ function workspaceRows(): string[] {
       `insert into alliance_links (workspace_id, token_hash, rotated_at, rotated_by) values (${w.id}, '${hash(LINK_SECRETS[side])}', now(), ${officer});`,
     );
   }
+  // D180: Lantern Keep's read-only seat.
+  const a = ALLIANCES.a.id;
+  lines.push(
+    `insert into workspace_users (id, workspace_id, discord_user_id, display_name, allowlisted, allowlist_expires_at, allowlist_seat, last_login_at) values (${READ_ONLY.user}, ${a}, '700000000000000420', '${READ_ONLY.name}', true, now() + interval '30 days', 'read_only', now());`,
+    `insert into workspace_sessions (token_hash, workspace_id, workspace_user_id, created_at, expires_at, checked_at, tier) values ('${hash(READ_ONLY.token)}', ${a}, ${READ_ONLY.user}, now(), now() + interval '6 days', now(), 'read_only');`,
+  );
   // Lantern Keep's officer's sessions that the sign-out test ends, one per project and repeat.
   const signOuts = PROJECTS.flatMap((p) =>
     Array.from({ length: REPEATS }, (_, r) => signOutToken(p, r)),
