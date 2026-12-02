@@ -88,6 +88,9 @@ Words already used in `lib/i18n/ru.ts`. Reuse them so the pages stay consistent;
 | Fight readings                | чтения боёв                    | `kvkMud.row`, `kvkMud.lead` — readings with at least one member in the mud                                                                                                    |
 | Tracker data                  | данные трекера                 | `killsRange.trackerSpan` — the tracker's own data times of a range's readings                                                                                                 |
 | Results                       | Результаты                     | `ledger.results*` — the links near the top of an event's pages to its results sections                                                                                        |
+| Quest points                  | очки заданий                   | `alliancePage.active`, `alliancePage.read` — a member's quest points since Monday                                                                                             |
+| Help coins                    | монеты помощи                  | `alliancePage.coins` — the chip; `alliancePage.read` says "монеты Помощи альянса"                                                                                             |
+| Tech donated                  | вклад технологий               | `alliancePage.tech`, `alliancePage.read` — the tech a member donated that day                                                                                                 |
 
 - Might, Kills, Members and Level: the word in "Game terms (from the game)" below, also inside labels (`± Might`); English where that section has none. Never coin one (D52).
 - Counts read `Label: {n}` so no plural forms are needed.

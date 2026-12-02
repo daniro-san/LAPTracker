@@ -178,6 +178,9 @@ None sourced yet: Might, Kills, Members and Level stay English.
 | in the mud       | em Fighting in the mud | `kvkMud.*` — the game's term stays English; "in the mud" reads as "em Fighting in the mud" |
 | fighting outside | lutando fora           | `kvkMud.row`, `kvkMud.rowUnknown` — a member with a place outside the mud who gained Kills |
 | fight readings   | leituras de luta       | `kvkMud.row`, `kvkMud.lead` — readings in which at least one member was in the mud         |
+| Quest points     | pontos de missão       | `alliancePage.active` ("Pontos de missão"), `alliancePage.read` — since Monday             |
+| Help coins       | moedas de ajuda        | `alliancePage.coins`; "moedas de Ajuda da Aliança" in `alliancePage.read`                  |
+| Tech donated     | tecnologia doada       | `alliancePage.tech`, `alliancePage.read` — what a member donated that day                  |
 
 ## Desk words
 

@@ -275,6 +275,9 @@ Words already used in `lib/i18n/ko.ts`. Reuse them so the pages stay consistent;
 | Darker columns (busiest minutes)   | 진한 칸                 | `ledger.comparePulseHelp` — the busiest minutes of each event, drawn darker                                                      |
 | Fighting in the mud (kept English) | Fighting in the mud     | `kvkMud.*` — the players' own term, never translated; "in the mud" and "Fighting in the mud" refer to it                         |
 | Fighting outside / Fight readings  | 밖에서 전투 / 전투 읽기 | `kvkMud.row*`, `kvkMud.lead` — a member outside the mud who gained Kills by the next reading; a reading with a member in the mud |
+| Quest points                       | 퀘스트 포인트           | `alliancePage.active`, `alliancePage.read` — a member's quest points since Monday                                                |
+| Help coins                         | 도움 코인               | `alliancePage.coins`, `alliancePage.read` — the day's Alliance Help coins                                                        |
+| Tech donated                       | 기술 기부               | `alliancePage.tech`, `alliancePage.read` — the day's tech donated                                                                |
 
 - Might, Kills, Members and Level: the word in "Game terms (from the game)" below, also inside labels (`± Might`); English where that section has none. Never coin one (D52).
 - Counts read `Label: {n}` so no plural forms are needed.
