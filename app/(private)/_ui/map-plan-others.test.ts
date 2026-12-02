@@ -8,11 +8,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { WORKSPACE_DICTIONARIES } from "@/lib/private/dictionary";
 
 import { ABBEY_ART, CASTLE_ART } from "./kvk-map-engraving";
+import { HIT_PX, projectIn } from "./kvk-map-true-scale";
 import { clusterAt } from "./kvk-map-true-scale.test-helpers";
 import { planMarks, planTags } from "./map-plan-marks";
 import { drawPlan, type PngPlan } from "./map-plan-png";
 import { planWordsOf } from "./map-plan-words";
 import { MapPlanEditor } from "./MapPlanEditor";
+import { layerOf } from "./MapPlanMap";
 import { PlanOthers } from "./MapPlanOthers";
 import { PlanPieces } from "./MapPlanPieces";
 
@@ -57,6 +59,25 @@ describe("the planner's other alliances (issue 1093)", () => {
       for (const s of spots) expect(meets(box, footprint(s))).toBe(false);
     expect(tags.unlabelled.map((c) => c.tag)).toEqual(["TRI"]);
     expect(tagsOf([]).boxes.every((b) => b === null)).toBe(true);
+  });
+
+  it("spaces an alliance's mark a tap target from the spots' marks, as the desk's map does (issue 1081)", () => {
+    const spots = [free(300, 300)];
+    const props = {
+      spots,
+      selected: null,
+      blocked: [null],
+      members: [],
+      framed: { castle: CASTLE, dots: spots, clusters: [] },
+      others: { clusters: [clusterAt("NSE", 88, 300, 300)] },
+    } as unknown as Parameters<typeof layerOf>[0];
+    const { marks, clusters } = layerOf(props, null, VIEW);
+    const to = projectIn(VIEW.cam, VIEW.size);
+    const c = clusters?.[0];
+    if (!c) throw new Error("no alliance");
+    const at = to(c.x, c.y);
+    for (const m of marks)
+      expect(Math.hypot(at.cx - m.cx, at.cy - m.cy)).toBeGreaterThanOrEqual(HIT_PX);
   });
 
   it("is never a tap target: a tap on a centre reaches the plot and places a spot", () => {

@@ -22,7 +22,7 @@ Part of #1081 (A2 map, #928).
 - An earlier version is rejected and recorded here: it moved marks up to two tap targets and onto the hatched frame, or to the spot with the most room. At 360 px it put TIN about 225 tiles off, on the wrong side of the castle, and MSH and BRK on the edge rule.
 
 ## Deviations
-- **The planner draws its alliance marks at their raw centres.** `MapPlanOthers.tsx` and `MapPlanMap.tsx` match `MapPlan*.tsx`, which the task said not to touch. The planner already gets the shared outline and the shared "named with its count" line. In the planner, alliance marks are drawn under the pieces and are not tap targets. Adopting the spacing takes one line in `MapPlanMap.tsx`: `const clusters = props.others?.clusters && othersAt(props.others.clusters, marks, view.cam, view.size)`.
+- The planner was wired after its own work merged (#1136, #1140), on the orchestrator's instruction: `layerOf` in `MapPlanMap.tsx` (now exported for its test) passes `othersAt(...)` of the alliances to both `planTags` and `PlanOthers`, so the planner's alliance marks are spaced from the spots' marks by the same rule.
 - The issue asked for a full tap target of clearance on the 558-member case at 360 and 1280. At 1280 the test checks it. At 360 the panel's rule (truth of place wins) leaves the marks at their centres, and the test checks exactly that.
 
 ## Verified
@@ -32,14 +32,16 @@ Part of #1081 (A2 map, #928).
   - no free spot means the mark stays at its centre;
   - the only mark that moves is the alliance's;
   - an alliance short of "TAG · n" is named with its count;
-  - the desk draws each mark where it was spaced to, over a paper outline.
+  - the desk draws each mark where it was spaced to, over a paper outline;
+  - the planner spaces an alliance's mark a tap target from the spots' marks (`map-plan-others.test.ts`).
 - Deliberate breaks, each restored with the file hashes checked:
   - no spacing;
   - desk not wired;
   - no tile cap;
   - no sheet margin;
   - count dropped from the line;
-  - no outline.
+  - no outline;
+  - planner not wired.
   Each break failed its test.
 - Gates on the final code, each through heavy.sh:
   - `pnpm vitest related --run` (5 changed files): 10 files, 115 tests passed, exit 0.
@@ -54,7 +56,6 @@ Part of #1081 (A2 map, #928).
 - Nice to have from the panel: a slightly stronger centre dot on alliance marks in dark mode.
 
 ## Next
-- The planner adopts `othersAt` (the one line above) once the planner agent's `MapPlan*.tsx` work merges.
 - Optional: a stronger dark-mode centre dot on `Other`.
 
 What was missing from the task prompt? A limit in game units on how far an alliance mark may move, and whether it may leave the grid's sheet. The panel set both in round 1.
