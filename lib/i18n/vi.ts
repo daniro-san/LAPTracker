@@ -249,7 +249,7 @@ export const vi = {
     first: "Sự kiện đầu",
     second: "Sự kiện sau",
     swap: "Đổi chỗ hai sự kiện",
-    lead: "Mỗi dòng là thay đổi trong sự kiện đó, từ Bắt đầu đến Kết thúc. Dòng cuối là thay đổi của sự kiện sau trừ thay đổi của sự kiện đầu, và khi cả hai cùng chiều, cho biết thay đổi sau gấp bao nhiêu lần sự kiện đầu.",
+    lead: "Số liệu của mỗi sự kiện là thay đổi của nó từ Bắt đầu đến Kết thúc. Các số dưới “vs” là thay đổi của sự kiện sau trừ thay đổi của sự kiện đầu, và khi cả hai cùng chiều, cho biết thay đổi sau gấp bao nhiêu lần sự kiện đầu.",
     ratio: "{ratio} so với sự kiện đầu",
     allAlliances: "Tất cả liên minh",
     counted: "{n} trong {total} liên minh có dữ liệu dùng được ở cả hai sự kiện",

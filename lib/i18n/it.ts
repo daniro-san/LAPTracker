@@ -253,7 +253,7 @@ export const itIT = {
     first: "Primo evento",
     second: "Secondo evento",
     swap: "Scambia gli eventi",
-    lead: "Ogni riga è la variazione durante quell’evento, da Inizio a Fine. L’ultima riga è la variazione del secondo evento meno quella del primo e, se entrambe vanno nello stesso senso, quante volte quella del primo.",
+    lead: "I numeri di ogni evento sono la sua variazione da Inizio a Fine. I numeri sotto «vs» sono la variazione del secondo evento meno quella del primo e, quando entrambe sono andate nello stesso senso, quante volte quella del primo.",
     ratio: "{ratio} del primo",
     allAlliances: "Ogni alleanza",
     counted: "{n} su {total} alleanze, quelle con dati validi in entrambi gli eventi",

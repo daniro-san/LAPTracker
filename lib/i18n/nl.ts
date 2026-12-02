@@ -252,7 +252,7 @@ export const nl = {
     first: "Eerste event",
     second: "Tweede event",
     swap: "Verwissel de events",
-    lead: "Elke regel is de verandering tijdens dat event, van Begin naar Einde. De laatste regel is de verandering van het tweede event min die van het eerste en, als beide dezelfde kant op gingen, hoeveel keer de eerste het was.",
+    lead: "De cijfers van elk event zijn de verandering van Begin naar Einde. De cijfers onder ‘tegen’ zijn de verandering van het tweede event min die van het eerste en, als beide dezelfde kant op gingen, hoeveel keer de eerste het was.",
     ratio: "{ratio} van de eerste",
     allAlliances: "Alle allianties",
     counted: "{n} van {total} allianties, die in beide events bruikbare gegevens hebben",

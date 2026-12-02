@@ -250,7 +250,7 @@ export const sv = {
     first: "Första eventet",
     second: "Andra eventet",
     swap: "Byt plats på eventen",
-    lead: "Varje rad är förändringen under eventet, från Början till Slut. Den sista raden är andra eventets förändring minus det första eventets. Gick båda åt samma håll visas också hur många gånger den andra förändringen är den första.",
+    lead: "Varje events siffror är dess förändring från Början till Slut. Siffrorna under ”mot” är andra eventets förändring minus det första eventets, och när båda gick åt samma håll, hur många gånger den andra förändringen är den första.",
     ratio: "{ratio} av det första",
     allAlliances: "Alla allianser",
     counted: "{n} av {total} allianser, de med användbara data i båda eventen",

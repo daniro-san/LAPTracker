@@ -253,7 +253,7 @@ export const idID = {
     first: "Event pertama",
     second: "Event kedua",
     swap: "Tukar event",
-    lead: "Setiap baris adalah perubahan selama event itu, dari Awal ke Akhir. Baris terakhir adalah perubahan event kedua dikurangi event pertama, dan, jika keduanya searah, berapa kali lipat dari yang pertama.",
+    lead: 'Angka tiap event adalah perubahannya dari Awal ke Akhir. Angka di bawah "vs" adalah perubahan event kedua dikurangi perubahan event pertama, dan, jika keduanya searah, berapa kali lipat dari yang pertama.',
     ratio: "{ratio} dari yang pertama",
     allAlliances: "Semua aliansi",
     counted: "{n} dari {total} aliansi, yang datanya bisa dipakai di kedua event",
