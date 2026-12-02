@@ -17,7 +17,7 @@ import {
   type Branding,
   type BrandIcon,
 } from "../workspace-branding";
-import { allianceLabelOf } from "./alliances";
+import { type AllianceLabel, allianceLabelOf } from "./alliances";
 
 const w = workspaces;
 
@@ -29,6 +29,8 @@ export interface BrandingRow {
   icon: string | null;
   accent: string | null;
   discordIconHash: string | null;
+  /** The desk's default language as saved (issue 438), read with the branding so a desk view reads the row once. */
+  defaultLanguage: string | null;
 }
 
 export async function brandingBySlug(db: Db, slug: string): Promise<BrandingRow | null> {
@@ -41,6 +43,7 @@ export async function brandingBySlug(db: Db, slug: string): Promise<BrandingRow 
       icon: w.brandIcon,
       accent: w.brandAccent,
       discordIconHash: w.discordIconHash,
+      defaultLanguage: w.defaultLanguage,
     })
     .from(w)
     .where(eq(w.slug, slug));
@@ -67,20 +70,23 @@ const isAccent = (v: string | null): v is Accent =>
 const iconOf = (v: string | null) => (isIcon(v) ? v : DEFAULT_ICON);
 const accentOf = (v: string | null) => (isAccent(v) ? v : DEFAULT_ACCENT);
 
-/**
- * A workspace's branding as every surface shows it, defaults filled in; null when no workspace has the slug.
- * `fallback`: the title for an alliance with no tag, in the reader's language.
- */
-export async function workspaceBranding(
+/** A workspace's row and its alliance's label: what its branding is made from; null when no workspace has the slug. */
+export async function brandingRead(
   db: Db,
   slug: string,
-  fallback: string = DESK_TITLE,
-): Promise<
-  (Branding & { workspaceId: number; guildId: string; tag: string | null; saved: boolean }) | null
-> {
+): Promise<{ row: BrandingRow; label: AllianceLabel | null } | null> {
   const row = await brandingBySlug(db, slug);
-  if (!row) return null;
-  const label = await allianceLabelOf(db, row.unionId);
+  return row && { row, label: await allianceLabelOf(db, row.unionId) };
+}
+
+/**
+ * A workspace's branding as every surface shows it, defaults filled in, from its read (`brandingRead`).
+ * `fallback`: the title for an alliance with no tag, in the reader's language.
+ */
+export function brandingOf(
+  { row, label }: { row: BrandingRow; label: AllianceLabel | null },
+  fallback: string = DESK_TITLE,
+): Branding & { workspaceId: number; guildId: string; tag: string | null; saved: boolean } {
   return {
     workspaceId: row.workspaceId,
     guildId: row.discordGuildId,
@@ -93,6 +99,12 @@ export async function workspaceBranding(
     badgeId: label?.badgeId ?? null,
     discordIconHash: row.discordIconHash,
   };
+}
+
+/** A workspace's branding (`brandingOf`) read now; null when no workspace has the slug. */
+export async function workspaceBranding(db: Db, slug: string, fallback: string = DESK_TITLE) {
+  const read = await brandingRead(db, slug);
+  return read && brandingOf(read, fallback);
 }
 
 /**

@@ -24,7 +24,7 @@ import {
 import type { WorkspaceAccess } from "./access";
 import { botIn } from "./discord-setup";
 
-export { workspaceBranding } from "../repo/workspace-branding";
+export { brandingOf, brandingRead, workspaceBranding } from "../repo/workspace-branding";
 
 /** At most this many saves per 15 minutes per workspace: an officer trying looks saves often. */
 const SAVES = 60;

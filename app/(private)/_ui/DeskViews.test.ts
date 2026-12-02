@@ -29,7 +29,10 @@ vi.mock("../../not-found", () => ({ default: () => "public-404" }));
 vi.mock("@/lib/page", () => ({
   withPageDb: async (fn: (db: Db) => unknown) => fn(null as unknown as Db),
 }));
-vi.mock("./desk-default-language", () => ({ deskDefaultLanguage: async () => null }));
+vi.mock("./desk-workspace", async (original) => ({
+  ...(await original<typeof import("./desk-workspace")>()),
+  deskDefaultLanguage: async () => null,
+}));
 const held = vi.hoisted(() => ({ ok: false }));
 vi.mock("@/lib/private/access", () => ({
   requireWorkspace: async () => (held.ok ? { ok: true, slug: "ogs" } : { ok: false }),
