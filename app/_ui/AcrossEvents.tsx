@@ -186,6 +186,8 @@ export async function AcrossEvents({
   history: HistoryRow[];
   clock: Clock;
 }) {
+  // No past event to list: the section is hidden, like the head's jump link to it (issue 901).
+  if (history.length === 0) return null;
   const copy = await requestCopy();
   const rows = history.map((r, i) => toRow(unionId, r, history[i - 1], clock, copy)).reverse();
   const l = copy.ledger;

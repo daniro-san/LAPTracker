@@ -13,3 +13,5 @@ Why: the owner (issue 479) wants each alliance's own statement on its public pag
 - **Not done.** The statement is not translated (Groq), as the issue scopes it. The history page `/alliances/[id]/history` does not show the card.
 
 **Amendment (2026-11-20, D138, issue 481).** "the game reports 101/100" above was the tracker, not the game. The card's members are now at most `capacity`, so it reads "Full (100/100)", never "101/100".
+
+**Amendment (2026-12-02, issue 901).** The card no longer shows on `/events/[id]/alliances/[unionId]`. It shows on the alliance page `/alliances/[unionId]`, under the head, which the event alliance page links ("Alliance page →"). The event alliance page no longer reads the statement.
