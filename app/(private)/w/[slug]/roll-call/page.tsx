@@ -19,7 +19,13 @@ import { calendarWords, type CalendarSheetWords } from "../../../_ui/calendar-da
 import { CalendarWeekBar } from "../../../_ui/CalendarWeekBar";
 import { TodayThenEarlier } from "../../../_ui/Fold";
 import { SignedInFrame } from "../../../_ui/Frame";
-import { rollCard, rollWords, type RollCard, type RollCount } from "../../../_ui/roll-call-data";
+import {
+  earlierSummary,
+  rollCard,
+  rollWords,
+  type RollCard,
+  type RollCount,
+} from "../../../_ui/roll-call-data";
 import { openRollCall } from "../../../_ui/roll-call-page";
 import { RollCallDeletedLine } from "../../../_ui/RollCallManage";
 import { Times } from "../../../_ui/YourTime";
@@ -236,7 +242,7 @@ export default async function RollCallPage({
         <TodayThenEarlier
           ahead={ahead.map(card)}
           earlier={earlier.map(card)}
-          summary={fill(t["calendar.earlier"], { n: earlier.length })}
+          summary={earlierSummary(earlier, t)}
           none={<p className="drawn-card mt-4 px-4 py-3">{t["roll.noneAhead"]}</p>}
         />
       )}

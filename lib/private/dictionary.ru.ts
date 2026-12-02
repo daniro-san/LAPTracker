@@ -528,6 +528,7 @@ export const ru: WorkspaceDictionary = {
   "roll.count": "{word} {n}",
   "roll.none": "На этой неделе в Календаре нет KvK, Undead Siege, Cheese Trap и Elixir Scramble.",
   "roll.noneAhead": "Сегодня и до конца недели перекличек нет.",
+  "roll.earlierToMark": "Раньше на этой неделе ({n}) · отметить: {m}",
   "roll.add": "Добавить перекличку",
   "roll.add.title": "Новая перекличка",
   "roll.add.kind": "Что",
