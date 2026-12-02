@@ -6,6 +6,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
+import { isolate } from "@/lib/copy";
 import type { Db } from "@/lib/db";
 import { openTestDb, truncateAll } from "@/lib/db.test-helpers";
 import { requireBoard } from "@/lib/private/access";
@@ -91,7 +92,7 @@ describe("the board's way to the viewer's own page (issue 988)", () => {
   it("gives a pending link the waiting line with their own claim and no link at all", async () => {
     const { html, hrefs } = await card("claimant", "member", { uid: 502, state: "pending" });
     expect(hrefs).toEqual([]);
-    expect(html).toContain("Waiting for an officer to confirm that you are Fern.");
+    expect(html).toContain(`Waiting for an officer to confirm that you are ${isolate("Fern")}.`);
     expect(html).not.toContain("Bramble");
   });
 

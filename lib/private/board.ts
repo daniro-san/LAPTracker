@@ -9,7 +9,6 @@
 // The alliance link (D177) gets the week and the notices only, through `linkView`.
 import type { Db } from "../db";
 import { calendarRows } from "../repo/calendar";
-import { ownName } from "../repo/me";
 import { pictureFacts } from "../repo/notice-pictures";
 import { newestNoticeValues } from "../repo/notices";
 import { readStartHere } from "../repo/start-here";
@@ -20,6 +19,7 @@ import type { LinkAccess } from "./alliance-link";
 import { layOut, type EntryRow } from "./calendar-model";
 import { addDays, mondayOf } from "./calendar-time";
 import { featureOn, type WithFeatures } from "./features";
+import { linkedName } from "./me-link";
 import { pictureView, type PictureView } from "./notice-picture-rules";
 import { NOTICE_LANGUAGES, staleOf, type NoticeLanguage } from "./notice-rules";
 
@@ -72,8 +72,7 @@ export type OwnPage = { state: "open" | "pending"; name: string | null } | { sta
 
 async function ownPage(db: Db, access: BoardAccess): Promise<OwnPage> {
   if (!access.player) return { state: "pick" };
-  const name = await ownName(db, access.unionId, access.player.uid);
-  return { state: meAccess(access) ? "open" : "pending", name };
+  return { state: meAccess(access) ? "open" : "pending", name: await linkedName(db, access) };
 }
 
 /** The viewer's own name, when their approved link's player is one of the card's names. */

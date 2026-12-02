@@ -5,6 +5,7 @@
 // player someone else holds is "taken". Officers see, approve and remove links from the desk. Nothing here
 // is logged or sent to analytics.
 import type { Db } from "../db";
+import { ownName } from "../repo/me";
 import {
   approveLink,
   clearLink,
@@ -65,8 +66,7 @@ export async function linkPicker(db: Db, board: BoardAccess): Promise<LinkPicker
 /** The name of the member's linked player in the newest roster, or null when it does not list them. */
 export async function linkedName(db: Db, board: BoardAccess): Promise<string | null> {
   const uid = board.player?.uid;
-  if (uid === undefined) return null;
-  return (await latestRoster(db, board.unionId)).find((p) => p.uid === uid)?.name ?? null;
+  return uid === undefined ? null : ownName(db, board.unionId, uid);
 }
 
 export type ClaimResult = { state: LinkState } | "not_in_alliance" | "taken" | "linked";

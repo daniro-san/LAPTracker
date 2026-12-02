@@ -4,6 +4,7 @@
 // player", which opens the same page's picker. Every link is the one address of the viewer's own page, which
 // reads the session's link and never a uid from the request. An officer's preview shows their own card.
 import { buttonClass } from "@/lib/brand/components/Button";
+import { isolate } from "@/lib/copy";
 import type { OwnPage } from "@/lib/private/board";
 import type { WorkspaceDictionary } from "@/lib/private/dictionary";
 import { fill } from "@/lib/words";
@@ -19,15 +20,21 @@ export function BoardOwnPage({
 }) {
   const href = `/w/${slug}/board/me`;
   const open = own.state === "open";
+  // The same top in every state (panel): "Your page" as the label, then the name or the picker's question.
   return (
     <section aria-labelledby="board-own" className="drawn-card mt-4 px-4 py-3">
-      {open && own.name !== null && <p className="text-label text-ink/75">{t["me.title"]}</p>}
-      <h2 id="board-own" className="font-subhead text-display-sm">
-        {open && own.name !== null ? <bdi translate="no">{own.name}</bdi> : t["me.title"]}
+      <h2 id="board-own" className="text-label text-ink/75">
+        {t["me.title"]}
       </h2>
+      {open && own.name !== null && (
+        <p className="font-subhead text-display-sm">
+          <bdi translate="no">{own.name}</bdi>
+        </p>
+      )}
+      {own.state === "pick" && <p className="font-subhead text-display-sm">{t["me.link.head"]}</p>}
       {own.state === "pending" ? (
         <p role="status" className="mt-1">
-          {fill(t["me.pending"], { name: own.name ?? "—" })}
+          {fill(t["me.pending"], { name: own.name === null ? "—" : isolate(own.name) })}
         </p>
       ) : (
         <>
