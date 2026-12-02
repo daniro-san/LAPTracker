@@ -206,6 +206,9 @@ Words already used in `lib/i18n/de.ts`. Reuse them so the pages stay consistent;
 | places (a ranked list's positions)      | Ränge                                  | `ledger.killsBothLists` — the positions in a Kills list, the same word as Rang                                                                                                              |
 | when the KvK opened (a KvK's start)     | als das KvK begann                     | `killsContext.kvkFrom`, `killsContext.kvkNoReading` — the time a KvK's kills line starts from; "Beginn" stays the Start                                                                     |
 | results (KvK / event)                   | KvK-Ergebnisse / Event-Ergebnisse      | `ledger.resultsKvk`, `ledger.resultsEvent` — the links to an event's results near the top of its pages; "bisher" for the running one (`ledger.resultsKvkSoFar`, `ledger.resultsEventSoFar`) |
+| Quest points                            | Questpunkte                            | `alliancePage.active` — a member's chip on the alliance page                                                                                                                                |
+| Help coins                              | Hilfe-Münzen                           | `alliancePage.coins` — a member's chip on the alliance page                                                                                                                                 |
+| Tech donated                            | Technik gespendet                      | `alliancePage.tech` — a member's chip on the alliance page                                                                                                                                  |
 
 - Might, Kills, Members and Level: the word in "Game terms (from the game)" below, also inside labels (`± Might`); English where that section has none. Never coin one (D52).
 - Counts read `Label: {n}` so no plural forms are needed.

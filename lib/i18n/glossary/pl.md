@@ -183,6 +183,8 @@ Words already used in `lib/i18n/pl.ts`. Reuse them so the pages stay consistent;
 | changed alliance              | zmiana sojuszu                     | `ledger.killsSwitched` — a member's mark in a Kills list when the two readings list them in different alliances                                                                |
 | Results                       | Wyniki                             | `ledger.resultsKvk`, `ledger.resultsEvent`, `ledger.resultsKvkSoFar`, `ledger.resultsEventSoFar` — the links to an event's results; `Wyniki dotąd` is `ledger.liveStandings`   |
 | net out / net in              | netto na minus / netto na plus     | `alliancePage.movesTabOut`, `alliancePage.movesTabIn` — the joins and leaves tab label after a count; `Wejścia/wyjścia` is kept as the tab's word                              |
+| Quest points                  | Punkty zadań                       | `alliancePage.active`, `alliancePage.read` — the member's quest points since Monday                                                                                            |
+| Help coins                    | Monety pomocy                      | `alliancePage.coins`, `alliancePage.read` — Alliance Help coins that day                                                                                                       |
 
 - Might, Kills, Members and Level: the word in "Game terms (from the game)" below, also inside labels (`± Might`); English where that section has none. Never coin one (D52).
 - Counts read `Label: {n}` so no plural forms are needed.
