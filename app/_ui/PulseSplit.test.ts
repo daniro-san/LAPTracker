@@ -68,6 +68,7 @@ describe("an interval's split by alliance (D158 rule 7 (b))", () => {
       "/events/7/alliances/2?sort=killsDelta#members",
     ]);
     expect(text).toContain(fill(en.ledger.splitCounted, { n: 2, total: 3 }));
-    expect(text).toContain(fill(en.ledger.splitLeftOut, { names: "[OAK] Oakheart" }));
+    // On D173's figures an alliance left out may have been read: it is not in the total (issue 1124).
+    expect(text).toContain(fill(en.ledger.noTotal, { list: "[OAK] Oakheart" }));
   });
 });

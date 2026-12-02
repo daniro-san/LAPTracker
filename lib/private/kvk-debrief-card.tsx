@@ -14,7 +14,7 @@ import { deskLateStart } from "./as-of";
 import { calendarDates } from "./calendar-words";
 import { compact, signed, whole, type Formats } from "./insights-format";
 import { kvkWords } from "./insights-more-words";
-import type { KvkDebrief } from "./kvk-debrief";
+import type { DebriefLead, KvkDebrief } from "./kvk-debrief";
 
 export interface DebriefCard {
   title: string;
@@ -24,8 +24,9 @@ export interface DebriefCard {
 
 type CardSection = DebriefCard["sections"][number];
 
-/** "Members with kills gained: n of m. Kills gained together: …" (D173's own figures), or none known. */
-export function thanksLine(d: KvkDebrief, { t, language }: Formats): string {
+/** "Members with kills gained: n of m. Kills gained together: …" (D173's own figures), or none known; the
+ * debrief's Thanks and the lead to it on Home and Insights (issue 912). */
+export function thanksLine(d: Omit<DebriefLead, "day">, { t, language }: Formats): string {
   return d.gained !== null && d.gainers !== null && d.counted !== null
     ? fill(t["debrief.thanks.lead"], {
         n: d.gainers,

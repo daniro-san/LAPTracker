@@ -234,3 +234,55 @@ export async function readMembers(
     ]),
   );
 }
+
+export type Sum = { counted: number; gain: number };
+/** Two rows of one alliance, and with `within` its rows at the range whose members alone count (issue 1124). */
+export type RowPair = { from: number; to: number; within?: readonly [number, number] };
+
+/**
+ * One select: for each pair of rows of one alliance, the gains of its members outside every history; with
+ * `within`, only of those also in its two rows there.
+ */
+export async function readOrdinary(
+  tx: Tx,
+  pairs: readonly RowPair[],
+  histories: ReadonlyMap<number, KillsHistory>,
+): Promise<Map<number, Sum>> {
+  const unusual = [...histories].flatMap(([window, own]) =>
+    [...own.keys()].map((uid) => ({ window, uid })),
+  );
+  const ids = [...new Set(pairs.flatMap((p) => [p.from, p.to, ...(p.within ?? [])]))];
+  const within = pairs.some((p) => p.within);
+  // A pair with no `within` keeps its own two rows, so the joins leave it as it is.
+  const keep = (i: 0 | 1) => list(pairs.map((p) => p.within?.[i] ?? (i === 0 ? p.from : p.to)));
+  const { rows } = await tx.execute<{ n: number } & Sum>(sql`
+    with pairs as (
+      select * from unnest(
+        ${list(pairs.map((_, i) => i))}, ${list(pairs.map((p) => p.from))}, ${list(pairs.map((p) => p.to))},
+        ${keep(0)}, ${keep(1)}
+      ) as p(n, from_id, to_id, within_from, within_to)
+    ),
+    unusual as (
+      select * from unnest(
+        ${list(unusual.map((u) => u.window))}, ${list(unusual.map((u) => u.uid))}
+      ) as u(window_n, uid)
+    ),
+    listed as materialized (
+      select l.id, l.uid, l.kills from (${listings(ids)}) l
+      where not exists (select from unusual u where u.window_n = l.window_n and u.uid = l.uid)
+    )
+    select p.n::int, count(*)::int as counted, sum(t.kills - f.kills)::float8 as gain
+    from pairs p
+    join listed f on f.id = p.from_id
+    join listed t on t.id = p.to_id and t.uid = f.uid
+    ${
+      within
+        ? sql`join listed wf on wf.id = p.within_from and wf.uid = f.uid
+    join listed wt on wt.id = p.within_to and wt.uid = f.uid`
+        : sql``
+    }
+    group by p.n`);
+  return new Map(
+    rows.map((r) => [Number(r.n), { counted: Number(r.counted), gain: Number(r.gain) }]),
+  );
+}

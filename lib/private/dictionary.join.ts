@@ -61,7 +61,7 @@ export const joinEn = {
   "join.role.above":
     "LAPTracker can’t give roles at or above its own. If the member role is one of them, in Discord: Server Settings → Roles, drag LAPTracker just above the member role.",
   "join.role.powerful":
-    "Not offered, because they can manage the server or its members, or mention everyone: {names}. If one of them is the member role, turn off those of these permissions that are on for it in Discord: Administrator, Manage Server, Manage Roles, Manage Channels, Manage Webhooks, Kick Members, Ban Members, and Mention @everyone, @here and All Roles.",
+    "Not offered, because they carry a permission an ordinary member doesn’t need: {names}. If one of them is the member role, turn these off on it in Discord: Administrator, every permission that starts with Manage, Kick Members, Ban Members, Timeout Members, Mention @everyone, @here and All Roles, View Audit Log, View Server Insights, View Creator Monetization Analytics, Mute Members, Deafen Members, Move Members, Priority Speaker, Pin Messages and Bypass Slowmode.",
   "join.role.leadership": "Leadership roles are never offered: they open the Officers’ Desk.",
   "join.role.managed": "Roles that Discord, a bot or another app manages can’t be given.",
   "join.role.create":
@@ -139,7 +139,7 @@ export const joinPt: typeof joinEn = {
   "join.role.above":
     "O LAPTracker não pode dar cargos no nível do dele ou acima. Se o cargo de membro for um deles, no Discord: Configurações do servidor → Cargos, arraste o LAPTracker para logo acima do cargo de membro.",
   "join.role.powerful":
-    "Fora da lista, porque podem gerenciar o servidor ou os membros, ou mencionar todos: {names}. Se um deles for o cargo de membro, desligue no Discord as permissões desta lista que estiverem ligadas nele: Administrador, Gerenciar servidor, Gerenciar cargos, Gerenciar canais, Gerenciar webhooks, Expulsar membros, Banir membros e Mencionar @everyone, @here e todos os cargos.",
+    "Fora da lista, porque têm uma permissão de que um membro comum não precisa: {names}. Se um deles for o cargo de membro, desligue nele no Discord: Administrador, toda permissão que começa com Gerenciar, Expulsar membros, Banir membros, Castigar membros, Mencionar @everyone, @here e todos os cargos, Ver registro de auditoria, Ver análises do servidor, Ver análises de monetização do criador, Silenciar membros, Ensurdecer membros, Mover membros, Voz prioritária, Fixar mensagens e Ignorar o modo lento.",
   "join.role.leadership":
     "Cargos da liderança nunca entram na lista: eles abrem a Mesa dos oficiais.",
   "join.role.managed":
@@ -221,7 +221,7 @@ export const joinFr: typeof joinEn = {
   "join.role.above":
     "LAPTracker ne peut pas donner un rôle au niveau du sien ou au-dessus. Si c’est le cas du rôle de membre, sur Discord : Paramètres du serveur → Rôles, glissez LAPTracker juste au-dessus du rôle de membre.",
   "join.role.powerful":
-    "Absents de la liste, car ils peuvent gérer le serveur ou ses membres, ou mentionner tout le monde : {names}. Si l’un d’eux est le rôle de membre, désactivez sur Discord celles de ces permissions qu’il a : Administrateur, Gérer le serveur, Gérer les rôles, Gérer les salons, Gérer les webhooks, Expulser des membres, Bannir des membres, et Mentionner @everyone, @here et tous les rôles.",
+    "Absents de la liste, car ils ont une permission dont un membre ordinaire n’a pas besoin : {names}. Si l’un d’eux est le rôle de membre, désactivez sur Discord pour ce rôle : Administrateur, toute permission qui commence par Gérer, Expulser des membres, Bannir des membres, Exclure temporairement des membres, Mentionner @everyone, @here et tous les rôles, Voir les logs du serveur, Voir les analyses du serveur, Voir les analyses de monétisation du créateur, Rendre les membres muets, Mettre en sourdine des membres, Déplacer des membres, Voix prioritaire, Épingler des messages et Contourner le mode lent.",
   "join.role.leadership":
     "Les rôles de la direction ne sont jamais proposés : ils ouvrent le Bureau des officiers.",
   "join.role.managed":

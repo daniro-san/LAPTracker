@@ -9,7 +9,7 @@ import type { ReactNode } from "react";
 import { MASK_CLASS } from "@/lib/analytics/sanitise";
 import { iconPath } from "@/lib/workspace-branding";
 
-import { deskBranding } from "../../_ui/desk-branding";
+import { deskBranding } from "../../_ui/desk-workspace";
 import { workspaceWords } from "../../_ui/Frame";
 
 export async function generateMetadata({

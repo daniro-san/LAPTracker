@@ -1,7 +1,8 @@
 "use client";
 
 // Home's "Today and tomorrow" (panel PD-1): the Calendar's entries that start today and tomorrow on the
-// officer's own clock, each with its server time and "your time", linking to that day in the Calendar.
+// officer's own clock, each with its server time and "your time", linking to that day in the Calendar (the KvK
+// of the debrief Home leads to links to that debrief, issue 912).
 // The server renders them by server time; after hydration the browser's zone and minute take over
 // (YourTime.tsx), so server and browser HTML never differ. An entry whose time has come carries "Started",
 // then "Ended", at full contrast (issue 585; it was faded before). Once over, an entry is one muted line,

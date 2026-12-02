@@ -6,6 +6,7 @@
 import {
   compareKeys,
   figuresOf,
+  gainsWithin,
   groupBy,
   isComplete,
   membersOf,
@@ -33,7 +34,7 @@ import type {
 
 export * from "./kills-types";
 export { playerSteps, playerTimeline } from "./kills-timeline";
-export { serverGain, timesWhy };
+export { gainsWithin, serverGain, timesWhy };
 
 // A fixed language, so the order never depends on the machine's own.
 const { compare: compareNames } = new Intl.Collator("en");

@@ -11,6 +11,11 @@ import { T0 } from "@/lib/collector.test-helpers";
 import type { Db } from "@/lib/db";
 import { openTestDb, truncateAll } from "@/lib/db.test-helpers";
 import { requireWorkspace } from "@/lib/private/access";
+import {
+  ORDINARY_BITS,
+  permissionsOf,
+  REFUSED_BITS,
+} from "@/lib/private/discord-permissions.test-helpers";
 import { joinRequestsView } from "@/lib/private/join-requests";
 import { createSession, SESSION_COOKIE } from "@/lib/private/session";
 import { dailyReads, dailyRosters, workspaces, workspaceUsers } from "@/lib/schema";
@@ -192,9 +197,9 @@ describe("POST /api/w/[slug]/join-requests (issue 868)", () => {
     ["became managed", { managed: true }, []],
     ["became a leadership role", {}, [ROLE]],
     ["comes with its permissions as a number", { permissions: 1024 }, []],
-    ...[1, 2, 3, 4, 5, 17, 28, 29].map((bit): [string, object, string[]] => [
+    ...REFUSED_BITS.map((bit): [string, object, string[]] => [
       `gained permission bit ${bit}`,
-      { permissions: String(1 << bit) },
+      { permissions: permissionsOf([10, bit]) },
       [],
     ]),
   ])("never gives a saved role that %s (discord.role-below-bot)", async (_, change, leaders) => {
@@ -212,6 +217,16 @@ describe("POST /api/w/[slug]/join-requests (issue 868)", () => {
     expect(await db.select().from(workspaceUsers).where(linked)).toMatchObject([
       { playerUid: UID, playerLink: "approved" },
     ]);
+  });
+
+  it("gives a saved role that carries every ordinary member permission (D180)", async () => {
+    await db
+      .insert(workspaceDiscord)
+      .values({ workspaceId: ids.alpha ?? 0, memberRoleId: ROLE, memberRoleName: "Member" });
+    guildRoles = [{ ...MEMBER_ROLE, permissions: permissionsOf(ORDINARY_BITS) }, BOTS_ROLE];
+    const res = await post("alpha", { action: "approve", id: await requestId(), uid: UID });
+    expect(await res.json()).toMatchObject({ role: "given" });
+    expect(calls.filter((c) => c.method === "PUT")).toHaveLength(1);
   });
 
   it("two officers approving at once: one goes on, the other finds it gone, and one role is given", async () => {

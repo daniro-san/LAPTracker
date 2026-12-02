@@ -27,38 +27,72 @@ const TIMEOUT_MS = 10_000;
 /** A role id as officers send it back: a Discord id. */
 export const roleId = z.string().regex(/^\d{17,20}$/);
 
-const roleSchema = z.object({
+/** A permission bit set as Discord's exact text. */
+const bits = z
+  .string()
+  .regex(/^\d+$/)
+  .transform((text) => BigInt(text));
+const roleFields = {
   id: z.string(),
   name: z.string(),
   position: z.number(),
-  /**
-   * All the role's permission bits, as text. Never a number: v6's leaves out the newer permissions, and JSON
-   * rounds one past 2^53, so either could make a powerful role look safe (issue 976).
-   */
-  permissions: z
-    .string()
-    .regex(/^\d+$/)
-    .transform((bits) => BigInt(bits)),
   managed: z.boolean().optional(),
-});
+};
+/**
+ * All the role's permission bits, as text: `permissions_new` when Discord sends it (API v6 and v7, whose
+ * `permissions` is a number that stops at bit 30), else `permissions` as text (v8 and above). A number alone is
+ * never read: it leaves out the newer permissions, and JSON rounds one past 2^53, so either could make a
+ * powerful role look safe (issues 976, 989).
+ */
+const roleSchema = z.union([
+  z
+    .object({ ...roleFields, permissions_new: bits })
+    .transform(({ permissions_new, ...role }) => ({ ...role, permissions: permissions_new })),
+  z.object({ ...roleFields, permissions: bits }),
+]);
 type DiscordRole = z.infer<typeof roleSchema>;
 
 const ADMINISTRATOR = 1n << 3n;
 const MANAGE_ROLES = 1n << 28n;
 
 /**
- * Permissions a role handed to anyone approved must never carry: Kick Members, Ban Members, Administrator,
- * Manage Channels, Manage Server, Mention Everyone, Manage Roles and Manage Webhooks.
+ * The only permissions a role handed to anyone approved may carry (D180): an ordinary member's, to read, write,
+ * react, talk, stream, start threads, events and expressions of their own, and use apps. Any other bit, a
+ * moderation or management one or one Discord adds later, keeps the role from being offered, saved or given.
+ * Bits from Discord's permissions table (discord-api-docs, developers/topics/permissions.mdx at commit
+ * 639452bd, 2026-11-30).
  */
-const POWERFUL =
-  (1n << 1n) |
-  (1n << 2n) |
-  (1n << 3n) |
-  (1n << 4n) |
-  (1n << 5n) |
-  (1n << 17n) |
-  (1n << 28n) |
-  (1n << 29n);
+const MEMBER_PERMISSIONS = [
+  0, // Create Instant Invite
+  6, // Add Reactions
+  9, // Stream
+  10, // View Channel
+  11, // Send Messages
+  12, // Send TTS Messages
+  14, // Embed Links
+  15, // Attach Files
+  16, // Read Message History
+  18, // Use External Emojis
+  20, // Connect
+  21, // Speak
+  25, // Use Voice Activity
+  26, // Change Nickname (own)
+  31, // Use Application Commands
+  32, // Request to Speak
+  35, // Create Public Threads
+  36, // Create Private Threads
+  37, // Use External Stickers
+  38, // Send Messages in Threads
+  39, // Use Embedded Activities
+  42, // Use Soundboard
+  43, // Create Expressions (own)
+  44, // Create Events (own)
+  45, // Use External Sounds
+  46, // Send Voice Messages
+  48, // Set Voice Channel Status
+  49, // Send Polls
+  50, // Use External Apps
+].reduce((all, bit) => all | (1n << BigInt(bit)), 0n);
 const memberSchema = z.object({
   roles: z.array(z.string()),
   communication_disabled_until: z.string().nullish(),
@@ -72,8 +106,8 @@ export interface Role {
 
 /**
  * Why roles are not offered, for the page's explanation. `above`: some are at or above the bot's highest
- * role. Of the ones below it: `powerful`, the names of those with a POWERFUL permission, the only ones an
- * officer could change; and whether some are `leadership` roles or `managed` by an integration.
+ * role. Of the ones below it: `powerful`, the names of those with a permission beyond MEMBER_PERMISSIONS, the
+ * only ones an officer could change; and whether some are `leadership` roles or `managed` by an integration.
  */
 export interface HiddenRoles {
   above: boolean;
@@ -151,7 +185,7 @@ function sortRoles(
 ): { roles: Role[]; hidden: HiddenRoles } {
   const top = Math.max(0, ...all.filter((r) => bot.roles.includes(r.id)).map((r) => r.position));
   const leads = (r: DiscordRole) => workspace.leaderRoleIds.includes(r.id);
-  const powerful = (r: DiscordRole) => (r.permissions & POWERFUL) !== 0n;
+  const powerful = (r: DiscordRole) => (r.permissions & ~MEMBER_PERMISSIONS) !== 0n;
   const others = all.filter((r) => r.id !== workspace.discordGuildId);
   const below = others.filter((r) => r.position < top);
   const plain = below.filter((r) => !r.managed && !leads(r));
@@ -181,8 +215,8 @@ function botGet(deps: RoleDeps, path: string) {
 /**
  * The server's roles the bot may give, highest first: below the bot's own highest role (the bot's user id is
  * the app's id), less @everyone (its id is the server's), roles an integration manages, the workspace's
- * leadership roles (holding one makes a person an officer on the desk, D71) and roles with a POWERFUL
- * permission. A role that can't be read is never offered, and none is when the bot can't give roles
+ * leadership roles (holding one makes a person an officer on the desk, D71) and roles with a permission
+ * beyond MEMBER_PERMISSIONS. A role that can't be read is never offered, and none is when the bot can't give roles
  * (`cannotGive`). Read again before every give, since the role or its permissions may have changed since saved.
  */
 export async function givableRoles(
@@ -242,8 +276,8 @@ export type SaveRoleResult =
 
 /**
  * INVARIANT discord.role-below-bot: a role is saved only when Discord says, at save time, that it is one the
- * bot may give in the workspace's own server and it is neither a leadership role nor one with a POWERFUL
- * permission (`givableRoles`). Any other id ("not_below") is never stored.
+ * bot may give in the workspace's own server and it is neither a leadership role nor one with a permission
+ * beyond MEMBER_PERMISSIONS (`givableRoles`). Any other id ("not_below") is never stored.
  */
 export async function chooseMemberRole(
   db: Db,

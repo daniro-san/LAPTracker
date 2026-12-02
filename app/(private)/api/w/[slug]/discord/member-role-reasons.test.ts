@@ -8,6 +8,11 @@ import { TEST_ENV, testContext } from "@/lib/app-context.test-helpers";
 import { T0 } from "@/lib/collector.test-helpers";
 import type { Db } from "@/lib/db";
 import { openTestDb, truncateAll } from "@/lib/db.test-helpers";
+import {
+  ORDINARY_BITS,
+  permissionsOf,
+  REFUSED_BITS,
+} from "@/lib/private/discord-permissions.test-helpers";
 import { createSession, SESSION_COOKIE } from "@/lib/private/session";
 import { workspaces, workspaceUsers } from "@/lib/schema";
 import { workspaceDiscord } from "@/lib/schema-discord";
@@ -152,6 +157,18 @@ describe("Choose a role (issue 976)", () => {
     expect(await db.select().from(workspaceDiscord)).toEqual([]);
   });
 
+  it("reads permissions_new, which API v6 and v7 send beside a number cut at bit 30 (issue 989)", async () => {
+    const timeout = permissionsOf([40]);
+    const v6 = { ...helpers, permissions: Number(timeout) & 0x7fffffff, permissions_new: timeout };
+    answerRoles([everyone, member, bot, v6]);
+    expect((await choose()).body).toEqual({
+      roles: [offered],
+      hidden: { ...NOTHING_HIDDEN, powerful: ["Helpers"] },
+    });
+    answerRoles([everyone, bot, { ...v6, permissions_new: permissionsOf(ORDINARY_BITS) }]);
+    expect((await choose()).body).toMatchObject({ roles: [{ id: HELPERS, name: "Helpers" }] });
+  });
+
   it("says why roles are not listed, with the names of only the roles to change", async () => {
     answerRoles([everyone, member, helpers, officers, someApp, bot, top]);
     const hidden = { above: true, powerful: ["Helpers"], leadership: true, managed: true };
@@ -186,7 +203,6 @@ describe("Choose a role (issue 976)", () => {
 
 describe("a role that must never be given (INVARIANT discord.role-below-bot)", () => {
   const unsafe = { id: TOP, name: "Unsafe", position: 1, permissions: "0" };
-  const bits = [1, 2, 3, 4, 5, 17, 28, 29];
 
   it.each<[string, StubRole]>([
     ["at the bot's highest role", { ...unsafe, position: bot.position }],
@@ -194,9 +210,9 @@ describe("a role that must never be given (INVARIANT discord.role-below-bot)", (
     ["managed by an integration", { ...unsafe, managed: true }],
     ["a leadership role", { ...unsafe, id: OFFICERS }],
     ["@everyone", { ...everyone, position: 1 }],
-    ...bits.map((bit): [string, StubRole] => [
+    ...REFUSED_BITS.map((bit): [string, StubRole] => [
       `with permission bit ${bit}`,
-      { ...unsafe, permissions: String(1 << bit) },
+      { ...unsafe, permissions: permissionsOf([...ORDINARY_BITS, bit]) },
     ]),
   ])("%s: is not offered, and not saved", async (_, role) => {
     answerRoles([...(role.id === GUILD ? [] : [everyone]), member, bot, role]);
@@ -204,6 +220,17 @@ describe("a role that must never be given (INVARIANT discord.role-below-bot)", (
     const saved = await post({ action: "member_role", role: role.id });
     expect(saved).toEqual({ status: 422, body: { code: "not_below" } });
     expect(await db.select().from(workspaceDiscord)).toEqual([]);
+  });
+
+  it("offers and saves a role with every ordinary member permission (D180)", async () => {
+    answerRoles([
+      everyone,
+      bot,
+      { ...unsafe, name: "Members", permissions: permissionsOf(ORDINARY_BITS) },
+    ]);
+    const role = { id: TOP, name: "Members" };
+    expect((await choose()).body).toEqual({ roles: [role], hidden: NOTHING_HIDDEN });
+    expect((await post({ action: "member_role", role: TOP })).body).toEqual({ role });
   });
 });
 

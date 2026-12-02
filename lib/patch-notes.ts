@@ -255,6 +255,51 @@ export const ownerTodo: OwnerTodo[] = [
 
 export const patchNotes: PatchNote[] = [
   {
+    version: "v5.97.0",
+    date: "2026-12-02",
+    title: "The busiest time's share is back, a lead to the KvK debrief, and a safer member role",
+    changes: [
+      "Event pages and the fight clock: the busiest time's share of kills is back, counted on the same members as the total, so the shares never add up to more than 100%. It is left out while kills are paused, when the total is unknown, and on events with several windows.",
+      "Desk Home and Insights: for 7 days after a KvK, a card shows that KvK's kills gained together and leads to the KvK debrief in one tap. Today's KvK entry links to the debrief too.",
+      "Members' Discord role (/join): the role may now carry only an ordinary member's permissions. A role with anything more (for example Pin Messages, Mention Everyone, Manage Messages or Timeout Members) is not offered or given, and the page names what to turn off. Roles made by the invite's role step always pass.",
+      "Desk pages read the alliance's branding and language once per page instead of up to ten times.",
+    ],
+    prs: [1184, 1185, 1187, 1189],
+    officer: [
+      {
+        title: {
+          en: "Straight to the KvK debrief",
+          "pt-BR": "Direto ao debrief da KvK",
+          fr: "Directement au bilan de la KvK",
+          ru: "Сразу к разбору KvK",
+        },
+        text: {
+          en: "For a week after a KvK, Home and Insights show its kills gained together and open the KvK debrief in one tap.",
+          "pt-BR":
+            "Por uma semana depois de uma KvK, a Home e os Insights mostram as kills ganhas juntas e abrem o debrief da KvK com um toque.",
+          fr: "Pendant une semaine après une KvK, l'accueil et les Insights montrent les kills gagnés ensemble et ouvrent le bilan de la KvK d'un seul toucher.",
+          ru: "Неделю после KvK главная и аналитика показывают общие набранные убийства и открывают разбор KvK одним касанием.",
+        },
+        needs: ["insights"],
+      },
+      {
+        title: {
+          en: "A safer member role",
+          "pt-BR": "Um papel de membro mais seguro",
+          fr: "Un rôle de membre plus sûr",
+          ru: "Безопаснее роль участника",
+        },
+        text: {
+          en: "The Discord role given to approved members may now carry only ordinary member permissions. If yours has more, approving will say which ones to turn off in Discord.",
+          "pt-BR":
+            "O papel do Discord dado aos membros aprovados agora só pode ter permissões comuns de membro. Se o seu tiver mais, a aprovação vai dizer quais desligar no Discord.",
+          fr: "Le rôle Discord donné aux membres approuvés ne peut plus porter que des permissions de membre ordinaires. Si le vôtre en a plus, l'approbation indiquera lesquelles désactiver dans Discord.",
+          ru: "Роль Discord для одобренных участников теперь может иметь только обычные права участника. Если у вашей роли их больше, при одобрении будет указано, какие отключить в Discord.",
+        },
+      },
+    ],
+  },
+  {
     version: "v5.96.0",
     date: "2026-12-02",
     title:

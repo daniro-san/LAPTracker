@@ -8,10 +8,13 @@ import { cache } from "react";
 import { getAppContext } from "@/lib/app-context";
 import { killsGainsPaused } from "@/lib/flags";
 import type { PlayerStep } from "@/lib/kills";
-import type { IntervalGains } from "@/lib/kills-shown";
+import type { PulseGains } from "@/lib/kills-shown";
 import { D173_FIGURES_ON } from "@/lib/kills-switch";
+import type { PulseSlot } from "@/lib/live";
 import { withOwnDb } from "@/lib/page";
 import { cachedEventKills, killsTotals, playerEventSteps } from "@/lib/queries/kills";
+import { slotKey } from "@/lib/queries/kills-range";
+import { pulsePairs } from "@/lib/queries/live";
 
 /** Null: no comparable range (no reading after the Start yet, several windows, or an End being read again,
  * which is temporary: the next view reads it again). */
@@ -31,30 +34,36 @@ export async function loadRangeGains(eventId: number, from: string, to: string) 
   return result?.from === from && result.to === to ? result : null;
 }
 
-type Pair = { from: string; to: string } | null;
-
 /**
- * D173's totals of each pulse interval (`killsTotals`), in the pulse's order (`pulsePairs`); null for an
- * interval with no pair, or that is no range. Through the D143 cache: a pulse's keys are the Start and samples'
- * slots, never `end`, so each always names the same reading. Undefined while `D173_FIGURES_ON` is off.
+ * D173's figures of a pulse: each interval's totals (`killsTotals`), in `pulsePairs`' order, null for an interval
+ * with no pair or that is no range; and the total of the pulse's range, from the Start to its last reading,
+ * whose members alone each interval counts (issue 1124), in the same read. Through the D143 cache: a pulse's
+ * keys are the Start and samples' slots, never `end`, so each always names the same reading. Undefined while
+ * `D173_FIGURES_ON` is off.
  */
 export async function loadPulseGains(
   eventId: number,
-  pairs: readonly Pair[],
-): Promise<(IntervalGains | null)[] | undefined> {
+  pulse: readonly PulseSlot[],
+  startAt: Date,
+): Promise<PulseGains | undefined> {
   if (!D173_FIGURES_ON) return undefined;
-  if (await killsGainsPaused()) return pairs.map(() => null);
+  const pairs = pulsePairs(pulse, startAt);
   const asked = pairs.flatMap((p) => (p ? [p] : []));
-  const totals =
-    asked.length === 0
-      ? []
-      : await getAppContext().publicCache.read(
-          "kills-pulse",
-          [eventId, ...asked.map((p) => `${p.from}>${p.to}`)],
-          () => withOwnDb((db) => killsTotals(db, eventId, asked)),
-        );
+  const last = pulse.at(-1);
+  if (!last || asked.length === 0 || (await killsGainsPaused()))
+    return { intervals: pairs.map(() => null), total: null };
+  const range = { from: "start", to: slotKey(last.to) };
+  const totals = await getAppContext().publicCache.read(
+    "kills-pulse",
+    [eventId, range.to, ...asked.map((p) => `${p.from}>${p.to}`)],
+    () => withOwnDb((db) => killsTotals(db, eventId, [...asked, range], range)),
+  );
   let next = 0;
-  return pairs.map((p) => (p ? (totals?.[next++] ?? null) : null));
+  const whole = totals?.at(-1);
+  return {
+    intervals: pairs.map((p) => (p ? (totals?.[next++] ?? null) : null)),
+    total: whole ? { from: whole.from, to: whole.to, gain: whole.server.gain } : null,
+  };
 }
 
 /** D173's kills gains of one player through one event ("Through the event", `playerEventSteps`), through the

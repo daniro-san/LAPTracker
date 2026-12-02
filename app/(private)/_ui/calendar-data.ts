@@ -183,11 +183,19 @@ export function agendaItem(p: Placed, ctx: CalendarCtx): AgendaItem {
   };
 }
 
-/** The timed entries for the Home digest (the week's Alliance Duel theme has no time). */
-export function nextItems(placed: Placed[], slug: string, ctx: CalendarCtx): NextItem[] {
+/** The timed entries for the Home digest (the week's Alliance Duel theme has no time). The KvK of
+ * `debriefDay`, the day of the KvK debrief Home leads to, links to that debrief (issue 912); every other
+ * entry to its day in the Calendar. */
+export function nextItems(
+  placed: Placed[],
+  slug: string,
+  ctx: CalendarCtx,
+  debriefDay: string | null = null,
+): NextItem[] {
   return placed.flatMap((p) => {
     if (p.entry.kind === "duel" || p.minute === null) return [];
     const item = agendaItem(p, ctx);
+    const debrief = p.entry.kind === "kvk" && item.day === debriefDay;
     return [
       {
         key: item.key,
@@ -196,7 +204,9 @@ export function nextItems(placed: Placed[], slug: string, ctx: CalendarCtx): Nex
         at: item.at as number,
         end: item.end,
         day: item.day,
-        href: `/w/${slug}/calendar?week=${mondayOf(item.day)}#d-${item.day}`,
+        href: debrief
+          ? `/w/${slug}/insights/debrief`
+          : `/w/${slug}/calendar?week=${mondayOf(item.day)}#d-${item.day}`,
       },
     ];
   });

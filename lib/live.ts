@@ -239,7 +239,8 @@ export interface Busiest {
   kills: number;
   /** This span's kills over all the kills gained since Start, 0..1; null when the bars and the total may be
    * about different people's kills: in an event with several windows (D69), and in one window unless
-   * `pulseOf` proves they are not (issue 963). */
+   * `pulseOf` proves they are not (issue 963), or on D173's figures unless the bars are parts of the total
+   * (`shareTotal`, issue 1124). */
   share: number | null;
   /** Index of its first interval in the pulse. */
   index: number;
@@ -249,7 +250,8 @@ export interface Busiest {
  * The two consecutive intervals with the most kills: a rolling `2 × SAMPLE_EVERY_MIN` minutes (30 at the
  * default 15-minute cadence), which holds about the same number of game updates whatever the phase. Needs
  * both intervals compared and a gain; null otherwise. The first such span wins a tie. `total` is
- * `killsSinceStart`, the one denominator of the event page and the fight clock; null gives no share. An
+ * `killsSinceStart` (on D173's figures, `shareTotal`), the one denominator of the event page and the fight
+ * clock; null gives no share. An
  * interval whose alliances lost kills on balance counts as 0 (a loss is no gain), as its column draws it on
  * both views.
  */
