@@ -787,6 +787,9 @@ export const ru: WorkspaceDictionary = {
   "members.checkinHelp": "Проверить: спросите, как дела. Решайте сами, что делать.",
   "members.nodataHelp": "Данных пока нет. Отсутствие данных никого не задевает.",
   "nodata.mark": "Нет данных",
+  // A long list's fold (#975): every row's count, then its open state.
+  "fold.showAll": "Показать все ({n})",
+  "fold.showLess": "Свернуть",
   "members.checkinCount.one": "Проверить или поддержать: {n}",
   "members.checkinCount.other": "Проверить или поддержать: {n}",
   "members.checkinNone": "На этой неделе всё в порядке.",
