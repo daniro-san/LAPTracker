@@ -43,7 +43,7 @@ describe("the Discord channels", () => {
     for (const row of rows) expect(row).not.toMatch(/^<details[^>]*\bopen\b/);
     expect(summaries.slice(-3)).toEqual([
       `${t["discord.channel.leaders"]}Set · #leaders-room${t["discord.row.manage"]}▾`,
-      `${t["discord.channel.members"]}${t["discord.hook.none"]}${t["discord.row.setUp"]}▾`,
+      `${t["discord.channel.members"]}${t["discord.row.none"]}${t["discord.row.setUp"]}▾`,
       `${t["discord.channel.shield"]}${t["discord.channel.leadersOnly"]}${t["discord.row.reenter"]}${t["discord.row.setUp"]}▾`,
     ]);
   });

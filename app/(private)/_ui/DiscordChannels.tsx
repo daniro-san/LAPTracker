@@ -4,7 +4,7 @@
 // Discord" posts to, and the Raid Shield summary's own channel (D147). Each takes a webhook URL (a password field: it is sent once and never comes back), the
 // channel's name and whether it is a forum. The server checks the webhook with Discord before saving. Then
 // "Send a test message", Replace and Remove. One request id per open form (D100). Each channel is one closed
-// row, "Leaders’ channel · Not set yet. · Set up", that opens on a tap (issue 916), and the line about the
+// row, "Leaders’ channel · Not set · Set up", that opens on a tap (issue 916), and the line about the
 // webhook's name and picture is said once under the rows.
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
@@ -44,21 +44,25 @@ function rowLine(c: ChannelProps, t: WorkspaceDictionary) {
   if (c.state === "set") return fill(t["discord.hook.set"], { name: c.name ?? "" });
   if (c.state === "site") return fill(t["discord.row.site"], { name: c.name ?? "" });
   if (c.state === "reenter") return t["discord.row.reenter"];
-  return t["discord.hook.none"];
+  return t["discord.row.none"];
 }
 
-/** The closed row: the channel, its state, and what a tap does (Set up, or Manage once it posts). */
+/** The closed row: the channel, its state (sage once it posts, seal when it must be pasted again), and what a
+ * tap does (Set up, or Manage once it posts). */
 function ChannelRow({ c, t }: { c: ChannelProps; t: WorkspaceDictionary }) {
   const usable = c.state === "set" || c.state === "site";
   return (
     <span className="flex items-center justify-between gap-3 py-2">
       <span className="min-w-0">
-        <span className="flex flex-wrap items-baseline gap-x-3 text-ink">
+        <span
+          id={`hook-row-${c.channel}`}
+          className="flex flex-wrap items-baseline gap-x-3 text-ink"
+        >
           {t[`discord.channel.${c.channel}`]}
           {c.channel === "shield" && <Tag tone="attention">{t["discord.channel.leadersOnly"]}</Tag>}
         </span>
         <span
-          className={`block ${c.state === "reenter" ? "text-seal" : "font-normal text-ink/80"}`}
+          className={`block ${c.state === "reenter" ? "text-seal" : usable ? "font-normal text-sage" : "font-normal text-ink/80"}`}
         >
           <bdi>{rowLine(c, t)}</bdi>
         </span>
@@ -268,7 +272,7 @@ function ChannelCard(props: {
       setEditing(true);
   };
   return (
-    <Fold wide summary={<ChannelRow c={c} t={t} />}>
+    <Fold wide labelledBy={`hook-row-${c.channel}`} summary={<ChannelRow c={c} t={t} />}>
       <div className="pb-3">
         <ChannelLines c={c} t={t} />
         {usable && !editing && (

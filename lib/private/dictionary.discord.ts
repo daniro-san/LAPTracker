@@ -41,7 +41,7 @@ export const discordEn = {
   "discord.hooks.lead":
     "When you tap Publish to Discord on a notice, leadership notices go to the leaders’ channel and members’ notices to the members’ channel. Each channel needs its own webhook. The Raid Shield check’s summary is posted only to its own channel.",
   "discord.hooks.how":
-    "In Discord: open the channel’s settings → Integrations → Webhooks → New Webhook → Copy Webhook URL. Paste it here.",
+    "In Discord: open the channel’s settings → Integrations → Webhooks → New Webhook → Copy Webhook URL. Then tap Set up on its channel below and paste it.",
   "discord.channel.leaders": "Leaders’ channel",
   "discord.channel.members": "Members’ channel",
   "discord.channel.shield": "Raid Shield channel",
@@ -50,14 +50,14 @@ export const discordEn = {
   "discord.hooks.look":
     "Posts show each webhook’s name and picture. Change them in Discord: Server Settings → Integrations → Webhooks.",
   "discord.hook.set": "Set · #{name}",
-  // Issue 916: each channel's closed row, "Leaders’ channel · Not set yet. · Set up".
+  // Issue 916: each channel's closed row, "Leaders’ channel · Not set · Set up".
+  "discord.row.none": "Not set",
   "discord.row.site": "Site’s channel · #{name}",
   "discord.row.reenter": "Paste it again",
   "discord.row.setUp": "Set up",
   "discord.row.manage": "Manage",
   "discord.hook.site":
     "Using a channel the site set up (#{name}). Add your alliance’s own webhook to post to your channel instead.",
-  "discord.hook.none": "Not set yet.",
   "discord.hook.reenter":
     "This webhook needs to be pasted again. The site’s security setting changed, so the saved one can no longer be read.",
   "discord.hook.url": "Webhook URL",
@@ -146,7 +146,7 @@ export const discordPt: typeof discordEn = {
   "discord.hooks.lead":
     "Quando você toca em Publicar no Discord num aviso, os avisos da liderança vão para o canal dos líderes e os avisos dos membros para o canal dos membros. Cada canal precisa do seu próprio webhook. O resumo da conferência do Escudo de raid é postado só no seu próprio canal.",
   "discord.hooks.how":
-    "No Discord: abra as configurações do canal → Integrações → Webhooks → Novo webhook → Copiar URL do webhook. Cole aqui.",
+    "No Discord: abra as configurações do canal → Integrações → Webhooks → Novo webhook → Copiar URL do webhook. Depois toque em Configurar no canal abaixo e cole.",
   "discord.channel.leaders": "Canal dos líderes",
   "discord.channel.members": "Canal dos membros",
   "discord.channel.shield": "Canal do Escudo de raid",
@@ -155,13 +155,13 @@ export const discordPt: typeof discordEn = {
   "discord.hooks.look":
     "As postagens mostram o nome e a imagem de cada webhook. Mude-os no Discord: Configurações do servidor → Integrações → Webhooks.",
   "discord.hook.set": "Configurado · #{name}",
+  "discord.row.none": "Não configurado",
   "discord.row.site": "Canal do site · #{name}",
   "discord.row.reenter": "Cole de novo",
   "discord.row.setUp": "Configurar",
   "discord.row.manage": "Gerenciar",
   "discord.hook.site":
     "Usando um canal configurado pelo site (#{name}). Adicione o webhook da sua aliança para postar no seu canal.",
-  "discord.hook.none": "Ainda não configurado.",
   "discord.hook.reenter":
     "Este webhook precisa ser colado de novo. A configuração de segurança do site mudou, então o salvo não pode mais ser lido.",
   "discord.hook.url": "URL do webhook",
