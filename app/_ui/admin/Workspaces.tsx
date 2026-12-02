@@ -4,7 +4,6 @@
 // amendment 2026-11-19b).
 import { OWN_ALLIANCE_ID } from "@/config/alliances";
 import { copy } from "@/lib/copy";
-import { discordClock } from "@/lib/discord-format";
 import { getEnv } from "@/lib/env";
 import { withPageDb } from "@/lib/page";
 import { allianceUsage } from "@/lib/queries/admin-alliances";
@@ -22,8 +21,10 @@ import {
 } from "@/lib/workspace-features";
 import { keyUsable, masterFingerprint } from "@/lib/workspace-keys";
 
+import { adminClock } from "./AdminShell";
 import { allianceChoices, allianceRow, byAttention, type AllianceRow } from "./alliances-view";
 import { Alliances } from "./AlliancesTable";
+import { utcDay as day } from "./dates";
 import { DiscordCommandCard, type GuildView } from "./DiscordCommandCard";
 import { featuresView, settingsFor } from "./features-view";
 import { Invites } from "./Invites";
@@ -41,8 +42,6 @@ function seen(at: Date, now: Date): string {
   if (minutes > -2880) return ago.format(Math.round(minutes / 60), "hour");
   return ago.format(Math.round(minutes / 1440), "day");
 }
-
-const day = (at: Date) => at.toISOString().slice(0, 10);
 
 /** D125: "Deletion asked by an officer on … · deleted after …", or null when none is asked. */
 function deletionLine(deletion: AdminWorkspace["deletion"]): string | null {
@@ -145,8 +144,8 @@ function squadsRow(
   };
 }
 
-/** "HH:MM" on the server's clock. */
-const serverTime = (at: Date) => discordClock(getEnv().SERVER_TZ).time(at);
+/** "HH:MM" on the server's clock; the line says ST. */
+const serverTime = (at: Date) => adminClock().hhmm(at);
 
 /** The day's state: a batch running, everyone left waiting for a later try, or the row's status. */
 function stateLine(p: SquadsProgress, later: boolean): string {
@@ -272,7 +271,7 @@ export function Workspaces({
     sessions: w.openSessions,
     allowlist: w.allowlist.map(
       (a) =>
-        `${a.discordUserId}${a.expiresAt ? ` ${fill(t.until, { date: a.expiresAt.toISOString().slice(0, 10) })}` : ""}`,
+        `${a.discordUserId}${a.expiresAt ? ` ${fill(t.until, { date: day(a.expiresAt) })}` : ""}`,
     ),
     // D124: set or not and the status only; /admin cannot read, change or remove the key.
     trackerKey: w.trackerKey.set

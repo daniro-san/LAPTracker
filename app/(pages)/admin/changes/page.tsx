@@ -1,12 +1,13 @@
 // /admin/changes: the owner's patch notes (lib/patch-notes.ts). Static: no database read and no fetch. The
-// owner's open steps first (the only place for them: a release names none of its own), then each release, the newest open and the rest closed <details> (nothing
+// owner's open steps first (the only place for them: a release names none of its own), the done ones in the
+// desk's closed fold (issue 915), then each release, the newest open and the rest closed <details> (nothing
 // hover-only). PR and issue numbers link to the public repository.
 import { Fragment } from "react";
 
-import { AdminShell } from "@/app/_ui/admin/AdminShell";
+import { Fold } from "@/app/(private)/_ui/Fold";
+import { adminClock, AdminShell } from "@/app/_ui/admin/AdminShell";
 import { AdminSection } from "@/app/_ui/admin/parts";
 import { dayDate, type Clock } from "@/app/_ui/format";
-import { requestServerClock } from "@/app/_ui/locale";
 import { isAdmin } from "@/lib/admin-session";
 import { Chip } from "@/lib/brand/components/Chip";
 import { StitchedCheck } from "@/lib/brand/components/StatusIcons";
@@ -63,9 +64,8 @@ function Todo() {
         ))}
       </ol>
       {done.length > 0 && (
-        <>
-          <h3 className="mt-4 font-subhead text-display-sm">{t.todo.done}</h3>
-          <ul className="mt-2 flex flex-col gap-2 text-body-sm text-ink/70">
+        <Fold summary={fill(t.todo.done, { n: done.length })} className="mt-4">
+          <ul className="mb-2 flex flex-col gap-2 text-body-sm text-ink/70">
             {done.map((x) => (
               <li key={x.text} className="flex gap-2 break-words">
                 <span className="mt-1 shrink-0">
@@ -78,7 +78,7 @@ function Todo() {
               </li>
             ))}
           </ul>
-        </>
+        </Fold>
       )}
     </AdminSection>
   );
@@ -128,7 +128,7 @@ function Release({ note, open, clock }: { note: PatchNote; open: boolean; clock:
 export default async function ChangesPage() {
   // Session first (issue 218): locked, the PIN card.
   if (!(await isAdmin())) return <AdminShell section="/admin/changes" title={t.title} />;
-  const clock = await requestServerClock();
+  const clock = adminClock();
   return (
     <AdminShell section="/admin/changes" title={t.title}>
       <Todo />

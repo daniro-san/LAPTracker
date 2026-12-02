@@ -3,10 +3,11 @@ export const changesAdminCopy = {
   title: "Patch notes",
   todo: {
     title: "Your to-do",
-    help: "Every step only you can do, from every release, in one list. Done ones are at the bottom.",
+    help: "Every step only you can do, from every release, in one list. Done ones are folded at the bottom.",
     open: "{n} open",
     none: "Nothing open.",
-    done: "Done",
+    /** The closed fold that holds the done ones (issue 915). */
+    done: "Done ({n})",
   },
   releases: {
     title: "Releases",

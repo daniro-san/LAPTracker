@@ -2,14 +2,13 @@
 // the alliances that failed by reason (D61), its upstream calls (the trace) and its run_logs timeline.
 import { notFound } from "next/navigation";
 
-import { AdminShell } from "@/app/_ui/admin/AdminShell";
+import { adminClock, AdminShell } from "@/app/_ui/admin/AdminShell";
 import { AdminSection, StateChip } from "@/app/_ui/admin/parts";
 import { RunLog } from "@/app/_ui/admin/RunLog";
 import { DailyFailures } from "@/app/_ui/admin/RunRows";
 import { RunTrace } from "@/app/_ui/admin/RunTrace";
 import { seconds, stateWord } from "@/app/_ui/admin/words";
 import { dayDate } from "@/app/_ui/format";
-import { requestServerClock } from "@/app/_ui/locale";
 import { isAdmin } from "@/lib/admin-session";
 import { Chip } from "@/lib/brand/components/Chip";
 import { FactList } from "@/lib/brand/components/FactList";
@@ -27,7 +26,7 @@ export default async function DailyRunPage({ params }: { params: Promise<{ day: 
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) notFound();
   const [found, clock] = await Promise.all([
     withPageDb((db) => getDailyRun(db, day)),
-    requestServerClock(),
+    adminClock(),
   ]);
   if (!found) notFound();
   const { run, logs, tags, trace } = found;

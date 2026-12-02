@@ -1,13 +1,12 @@
 // /admin/runs/[id]: one snapshot run: its upstream calls (the trace), then its run_logs timeline (RunLog).
 import { notFound } from "next/navigation";
 
-import { AdminShell } from "@/app/_ui/admin/AdminShell";
+import { adminClock, AdminShell } from "@/app/_ui/admin/AdminShell";
 import { AdminSection, StateChip } from "@/app/_ui/admin/parts";
 import { RunLog } from "@/app/_ui/admin/RunLog";
 import { RunTrace } from "@/app/_ui/admin/RunTrace";
 import { eventWord, runWord, seconds, stateWord } from "@/app/_ui/admin/words";
 import { allianceLabel } from "@/app/_ui/format";
-import { requestServerClock } from "@/app/_ui/locale";
 import { isAdmin } from "@/lib/admin-session";
 import { Chip } from "@/lib/brand/components/Chip";
 import { FactList } from "@/lib/brand/components/FactList";
@@ -25,7 +24,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
   if (!/^\d{1,9}$/.test(raw)) notFound();
   const [found, clock] = await Promise.all([
     withPageDb((db) => getRun(db, Number(raw))),
-    requestServerClock(),
+    adminClock(),
   ]);
   if (!found) notFound();
   const { run, logs, tags, trace, problems } = found;

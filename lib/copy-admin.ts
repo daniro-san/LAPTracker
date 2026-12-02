@@ -10,6 +10,14 @@ import { guideCopy } from "./copy-guide";
 
 export const adminCopy = {
   title: "Admin",
+  /** /admin's page index (issue 915): its sections as jump links, under "Needs you". */
+  index: "On this page",
+  /** The glossary's ST (issue 915): after every server time, spelled out only beside the zone. */
+  time: {
+    st: "{time} ST",
+    zone: "Server time (ST)",
+    offset: "{offset}, server time (ST)",
+  },
   nav: {
     label: "Admin",
     overview: "Overview",

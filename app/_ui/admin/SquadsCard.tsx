@@ -12,6 +12,7 @@ import { Notice } from "@/lib/brand/components/Notice";
 import { copy } from "@/lib/copy";
 import { fill } from "@/lib/words";
 
+import { utcDay } from "./dates";
 import { forgetPin, PinSheet, savedPin } from "./PinSheet";
 
 const t = copy.admin.workspaces.squads;
@@ -82,7 +83,7 @@ export function SquadsCard({ day, rows }: { day: string; rows: SquadsRowView[] }
   const all = "/api/admin/squads-read";
   return (
     <div className="grid gap-4">
-      <p className="text-body-sm text-ink/80">{fill(t.day, { day })}</p>
+      <p className="text-body-sm text-ink/80">{fill(t.day, { day: utcDay(day) })}</p>
       {rows.length === 0 && <p className="text-body-sm">{t.empty}</p>}
       <ul className="grid gap-4">
         {rows.map((r) => {

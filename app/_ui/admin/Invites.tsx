@@ -12,13 +12,12 @@ import {
 import type { AllianceLabel } from "@/lib/queries/alliance-list";
 import { fill } from "@/lib/words";
 
+import { utcDay as day } from "./dates";
 import { InvitesCard } from "./InvitesCard";
 import { AdminSection } from "./parts";
 import { choiceLabel } from "./Workspaces";
 
 const t = copy.admin.invites;
-const day = (at: Date) =>
-  new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }).format(at);
 
 function stateText(i: AdminInvite): string {
   const s = t.invites.state;
