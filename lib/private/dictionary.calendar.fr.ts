@@ -27,6 +27,7 @@ export const calendarFr: CalendarWords = {
   "calendar.editOf": "Modifier : {title}",
   "calendar.deleteOf": "Supprimer : {title}",
   "calendar.toToday": "Aujourd’hui",
+  "calendar.earlier": "Plus tôt cette semaine ({n})",
   "calendar.kind.caravan": "Alliance Caravan",
   "calendar.kind.cheese": "Cheese Trap",
   "calendar.kind.undead": "Undead Siege",

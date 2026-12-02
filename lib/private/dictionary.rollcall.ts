@@ -46,6 +46,8 @@ export const rollEn = {
   "roll.away": "Away",
   "roll.count": "{word} {n}",
   "roll.none": "No KvK, Undead Siege, Cheese Trap or Elixir Scramble in the Calendar this week.",
+  "roll.noneAhead": "No roll call today or later this week.",
+  "roll.earlierToMark": "Earlier this week ({n}) · {m} to mark",
   "roll.add": "Add a roll call",
   "roll.add.title": "New roll call",
   "roll.add.kind": "What",

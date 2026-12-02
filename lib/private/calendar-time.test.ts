@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 
+import { serverDay } from "../schedule";
 import {
   clockIn,
   mondayOf,
   offsetLabel,
   parseTime,
+  todayFirst,
   typedTime,
   zonedInstant,
 } from "./calendar-time";
@@ -86,5 +88,27 @@ describe("server time and the viewer's own time (issue 300)", () => {
       expect(at15).toBeLessThan(end); // "Started"
       expect(at17).toBeGreaterThanOrEqual(end); // "Ended"
     }
+  });
+});
+
+describe("today first (issue 911)", () => {
+  it("puts today and later first in server time, and folds the week's earlier days from the server midnight", () => {
+    // Tuesday 2026-12-01 in the week from Monday 2026-11-30; 23:59 ST is 01:59 UTC the next day.
+    const rows = ["2026-11-30", "2026-12-01", "2026-12-02"].map((day) => ({ day }));
+    const split = (iso: string) => {
+      const today = serverDay(new Date(iso), { SERVER_TZ: SERVER });
+      const { ahead, earlier } = todayFirst(rows, "2026-11-30", today);
+      return { ahead: ahead.map((r) => r.day), earlier: earlier.map((r) => r.day) };
+    };
+    expect(split("2026-12-02T01:59:00Z")).toEqual({
+      ahead: ["2026-12-01", "2026-12-02"],
+      earlier: ["2026-11-30"],
+    });
+    expect(split("2026-12-02T02:00:00Z")).toEqual({
+      ahead: ["2026-12-02"],
+      earlier: ["2026-11-30", "2026-12-01"],
+    });
+    // Another week shown (the next server Monday): nothing is earlier.
+    expect(todayFirst(rows, "2026-11-30", "2026-12-07").earlier).toEqual([]);
   });
 });

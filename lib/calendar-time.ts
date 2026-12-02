@@ -22,6 +22,17 @@ export const daysBetween = (a: string, b: string) => Math.round((dayMs(b) - dayM
 
 export const weekDays = (monday: string) => Array.from({ length: 7 }, (_, i) => addDays(monday, i));
 
+/**
+ * Today first (issue 911): the rows of the week from `monday` dated today (the server's day) or later, and,
+ * when that week is this week, its rows of earlier days apart, both in their own order. Another week's rows
+ * are all `ahead`.
+ */
+export function todayFirst<T extends { day: string }>(rows: T[], monday: string, today: string) {
+  const thisWeek = mondayOf(today) === monday;
+  const earlier = thisWeek ? rows.filter((r) => r.day < today) : [];
+  return { ahead: rows.filter((r) => !earlier.includes(r)), earlier };
+}
+
 export const isDay = (text: string) =>
   /^\d{4}-\d{2}-\d{2}$/.test(text) && !Number.isNaN(dayMs(text)) && isoDay(dayMs(text)) === text;
 

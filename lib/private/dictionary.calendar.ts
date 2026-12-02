@@ -27,6 +27,7 @@ export const calendarEn = {
   "calendar.editOf": "Edit: {title}",
   "calendar.deleteOf": "Delete: {title}",
   "calendar.toToday": "Today",
+  "calendar.earlier": "Earlier this week ({n})",
   "calendar.kind.caravan": "Alliance Caravan",
   "calendar.kind.cheese": "Cheese Trap",
   "calendar.kind.undead": "Undead Siege",

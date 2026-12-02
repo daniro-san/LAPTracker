@@ -6,7 +6,7 @@ import { zonedInstant } from "@/lib/private/calendar-time";
 import { WORKSPACE_DICTIONARIES } from "@/lib/private/dictionary";
 import type { WeekItem } from "@/lib/private/roll-call-view";
 
-import { rollCard } from "./roll-call-data";
+import { earlierSummary, rollCard } from "./roll-call-data";
 
 /** The server's clock, UTC−2. */
 const ZONE = "Etc/GMT+2";
@@ -46,5 +46,18 @@ describe("the Roll call list's cards", () => {
       at: null,
       day: "2026-11-21",
     });
+  });
+});
+
+describe("the Roll call's Earlier this week fold (issue 911)", () => {
+  it("counts the folded roll calls that still have members to mark", () => {
+    const card = (notSet: number, team: number | null = null) =>
+      rollCard({ ...item, tally: { ...item.tally, notSet }, team }, "wrens", "2026-11-25", ctx);
+    const t = WORKSPACE_DICTIONARIES.en;
+    // Two still to mark; one all marked; a team nobody is on is not to mark.
+    expect(earlierSummary([card(6), card(0), card(3), card(5, 0)], t)).toBe(
+      "Earlier this week (4) · 2 to mark",
+    );
+    expect(earlierSummary([card(0)], t)).toBe("Earlier this week (1)");
   });
 });
