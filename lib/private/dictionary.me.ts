@@ -23,7 +23,7 @@ export const meEn = {
   "me.left":
     "{name} is not in the alliance’s newest roster, so your page is closed for now. If you come back, it opens again.",
   "me.progress.head": "Your progress",
-  "me.progress.lead": "Your might and kills on each daily update of the last 30 days.",
+  "me.progress.lead": "Your might and kills on each daily update of the last {n} days.",
   "me.might": "Might",
   "me.kills": "Kills",
   "me.change": "{label} {v} · {delta} since {date}",
@@ -128,7 +128,7 @@ export const mePt: MeWords = {
   "me.left":
     "{name} não está na lista mais recente da aliança, então sua página está fechada por enquanto. Se você voltar, ela abre de novo.",
   "me.progress.head": "Seu progresso",
-  "me.progress.lead": "Seu might e suas kills em cada atualização diária dos últimos 30 dias.",
+  "me.progress.lead": "Seu might e suas kills em cada atualização diária dos últimos {n} dias.",
   "me.might": "Might",
   "me.kills": "Kills",
   "me.change": "{label} {v} · {delta} desde {date}",
@@ -214,7 +214,7 @@ export const meFr: MeWords = {
     "{name} n’est pas dans la liste la plus récente de l’alliance : votre page est fermée pour l’instant. Si vous revenez, elle s’ouvre à nouveau.",
   "me.progress.head": "Votre progression",
   "me.progress.lead":
-    "Votre might et vos kills à chaque mise à jour quotidienne des 30 derniers jours.",
+    "Votre might et vos kills à chaque mise à jour quotidienne des {n} derniers jours.",
   "me.might": "Might",
   "me.kills": "Kills",
   "me.change": "{label} {v} · {delta} depuis le {date}",

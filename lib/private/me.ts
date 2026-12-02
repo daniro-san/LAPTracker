@@ -6,9 +6,12 @@
 // daily_tech, daily_honor and active (owner, 2026-11-21, D142) are returned to this page only: nothing
 // here is logged, cached or sent anywhere. Their own last KvK (issues 793, 1035): their kills gained from
 // D173's result for that event, of which only their own uid's figure is kept, and their own might at its
-// Start and End, with the tracker times of those rows; no other member's figure is returned.
+// Start and End, with the tracker times of those rows; no other member's figure is returned. The head (issue
+// 914): the public player page's facts for their own uid, from their newest roster row, and its tracker time.
 import type { Db } from "../db";
+import type { GrowthRange } from "../growth-range";
 import { playerEventKills } from "../queries/kills";
+import { photosOf, type Photo } from "../queries/photo";
 import { heroNames } from "../repo/hero-catalog";
 import {
   mightBeforeEvents,
@@ -17,11 +20,14 @@ import {
   ownMarks,
   ownSeats,
   ownTeam,
+  type OwnDay,
   type OwnEventRead,
 } from "../repo/me";
 import { squadPairs } from "../repo/squads";
 import { isKvkDay } from "../schedule";
+import { asOfText } from "../tracker-time";
 import type { MeAccess } from "./access";
+import { deskAsOf, deskTimeWords } from "./as-of";
 import { addDays, dayIn, mondayOf, zonedInstant } from "./calendar-time";
 import { endOf } from "./calendar-words";
 import type { WorkspaceDictionary, WorkspaceLanguage } from "./dictionary";
@@ -50,6 +56,16 @@ export type MeView =
   | {
       left: false;
       name: string;
+      /** The page's head (issue 914): the link's own uid (for its photo), and the facts of their newest roster
+       * row that lists them, compact; a fact not known is null. */
+      head: {
+        uid: number;
+        might: string | null;
+        kills: string | null;
+        quests: string | null;
+        /** "As of Nov 28, 14:01 ST": that row's tracker time. */
+        asOf: string | null;
+      };
       progress: {
         might: Series | null;
         kills: Series | null;
@@ -92,6 +108,25 @@ function mightOf(start: OwnEventRead | undefined, end: OwnEventRead | undefined)
   return was == null || now == null ? null : now - was;
 }
 
+/** The head's facts from the newest roster row that lists the member, and that row's tracker time. */
+function headOf(
+  me: MeAccess,
+  row: OwnDay | undefined,
+  compact: (n: number) => string,
+  at: { language: WorkspaceLanguage; zone: string; t: WorkspaceDictionary },
+): Extract<MeView, { left: false }>["head"] {
+  const known = (n: unknown) => (typeof n === "number" && Number.isFinite(n) ? compact(n) : null);
+  const words = deskTimeWords(at.language, at.zone);
+  return {
+    // INVARIANT me.link-approved: the link's uid, never a request's or a roster's.
+    uid: me.uid,
+    might: known(row?.power),
+    kills: known(row?.kills),
+    quests: known(row?.daily?.active),
+    asOf: row?.at ? asOfText({ at: row.at }, words, deskAsOf(at.t)) : null,
+  };
+}
+
 /** The member's own page in `language`; `today` is the server day. */
 export async function meView(
   db: Db,
@@ -105,6 +140,8 @@ export async function meView(
     t: WorkspaceDictionary;
     /** D173's kills gains are paused (point 8): their kills gained is not known. */
     paused: boolean;
+    /** The chart's days (the public growth card's 7, 30 or 90). */
+    range: GrowthRange;
   },
 ): Promise<MeView> {
   const { now, zone, t } = at;
@@ -144,9 +181,15 @@ export async function meView(
   return {
     left: false,
     name,
+    head: headOf(
+      me,
+      days.findLast((r) => r.listed),
+      f.compact,
+      at,
+    ),
     progress: {
-      might: seriesOf(days, "power", t, d),
-      kills: seriesOf(days, "kills", t, d),
+      might: seriesOf(days, "power", t, d, at.range),
+      kills: seriesOf(days, "kills", t, d, at.range),
       kvk: recoveryLine(days, kvk, t, d.date),
       last,
     },
@@ -166,4 +209,12 @@ export async function meView(
       { now: now.getTime(), zone },
     ),
   };
+}
+
+const NO_PHOTO: Photo = { hasAvatar: false, frameId: null };
+
+/** The member's own photo and frame as the public pages show them (/img/avatar/[uid], D22): booleans and a
+ * frame id for the link's uid only, never a URL. Apart from `meView`, whose answer names no avatar. */
+export async function ownPhoto(db: Db, me: MeAccess): Promise<Photo> {
+  return (await photosOf(db, [me.uid])).get(me.uid) ?? NO_PHOTO;
 }

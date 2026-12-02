@@ -116,6 +116,25 @@ export async function ownReport(db: Db, board: BoardAccess, me: MeAccess): Promi
   return ownOf(await ownReports(db, board.workspaceId, board.userId), me.uid);
 }
 
+/**
+ * "Tell your officers" in one line on the member's page (issue 914): the fields they sent and have not taken
+ * back, and the day of the newest send; "Nothing sent yet." with none. `date`: a sent instant as a day.
+ */
+export function reportSummary(
+  reports: OwnReports,
+  t: WorkspaceDictionary,
+  language: string,
+  date: (at: Date) => string,
+): string {
+  const sent = REPORT_FIELDS.filter((f) => (reports[f]?.value ?? null) !== null);
+  const newest = REPORT_FIELDS.flatMap((f) => reports[f]?.at ?? [])
+    .sort()
+    .at(-1);
+  if (sent.length === 0 || !newest) return t["self.summary.none"];
+  const fields = new Intl.ListFormat(language).format(sent.map((f) => t[`self.summary.${f}`]));
+  return fill(t["self.summary.sent"], { fields, day: date(new Date(newest)) });
+}
+
 export type SendResult = "left" | "too_many" | { conflict: boolean; reports: OwnReports };
 
 /**

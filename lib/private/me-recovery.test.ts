@@ -90,6 +90,7 @@ async function progress(paused = false) {
     language: "en",
     t,
     paused,
+    range: 30,
   });
   return view.left ? null : view.progress;
 }

@@ -23,6 +23,7 @@ const day = (d: string, active: unknown, power: number | null = 1000, listed = t
   name: listed ? "Ana Invented" : null,
   power,
   kills: 5,
+  at: null,
   daily: listed ? { active, daily_honor: active, daily_tech: active } : null,
 });
 
@@ -67,7 +68,7 @@ describe("a member's own week (D142)", () => {
   it("draws might over 30 days, and the recovery since KvK against their own might before it", () => {
     const days = [day("2026-10-01", 1, 500), day("2026-11-02", 1, 900), day("2026-11-04", 1, 920)];
     // The read of 2026-10-01 is outside the 30 days.
-    expect(seriesOf(days, "power", t, f)).toMatchObject({
+    expect(seriesOf(days, "power", t, f, 30)).toMatchObject({
       line: "Might 920 · +20 since 2026-11-02",
       points: [{ day: "2026-11-02" }, { day: "2026-11-04" }],
     });
