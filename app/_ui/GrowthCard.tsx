@@ -26,7 +26,8 @@ export interface GrowthSeries {
   format: (n: number) => string;
 }
 
-function Ranges({
+/** The 7, 30 and 90 days chips, in the address; also on a member's own page (issue 914). */
+export function GrowthRanges({
   range,
   hrefOf,
   copy,
@@ -101,7 +102,7 @@ export function GrowthCard({
     <section className="mt-8">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-subhead text-display-md">{copy.alliancePage.growth}</h2>
-        <Ranges range={range} hrefOf={hrefOf} copy={copy} />
+        <GrowthRanges range={range} hrefOf={hrefOf} copy={copy} />
       </div>
       {!enough ? (
         <p className="text-sm text-ink/70">{copy.ledger.progressEmpty}</p>

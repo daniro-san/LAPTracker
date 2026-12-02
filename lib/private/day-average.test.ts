@@ -92,7 +92,7 @@ async function pagesOf(access: WorkspaceAccess, uid: number) {
   const me = { workspaceId: access.workspaceId, unionId: OURS, uid } as unknown as MeAccess;
   const [card, own, reads] = await Promise.all([
     memberCard(db, access, uid, at),
-    meView(db, me, { ...at, endRead: "16:15", paused: false }),
+    meView(db, me, { ...at, endRead: "16:15", paused: false, range: 30 }),
     endOfDayReads(db, OURS, EFFORT_READS),
   ]);
   return {

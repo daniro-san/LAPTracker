@@ -6,6 +6,7 @@ import { endOf } from "./calendar-words";
 import { WORKSPACE_DICTIONARIES } from "./dictionary";
 import { nameMatches } from "./me-link";
 import { lastKvkLine, neededLines, recoveryLine, seriesOf, weekCard } from "./me-parts";
+import { reportSummary, type OwnReports } from "./self-report";
 
 const t = WORKSPACE_DICTIONARIES.en;
 const f = {
@@ -23,6 +24,7 @@ const day = (d: string, active: unknown, power: number | null = 1000, listed = t
   name: listed ? "Ana Invented" : null,
   power,
   kills: 5,
+  at: null,
   daily: listed ? { active, daily_honor: active, daily_tech: active } : null,
 });
 
@@ -43,6 +45,8 @@ describe("a member's own week (D142)", () => {
     expect(quests?.bars[3]?.said).toBe("2026-11-05: no daily update yet");
     // Owner, 2026-11-22 (#663): "none" counts as 0 and is named; days still to come never count.
     expect(quests?.average).toBe("This week: Average 333 · 3 days, of which 1 none");
+    // Issue 914: the readout opens on Wednesday, the newest day with a read, not on an empty Sunday.
+    expect(card?.initial).toBe(2);
     expect(quests?.last).toBe("Last week: Average 400 · 2 days");
     expect(weekCard([], "2026-11-05", t, f)).toBeNull();
     // Only "none" so far: said as such, never "Average 0"; last week stays a plain line, never a target.
@@ -64,13 +68,16 @@ describe("a member's own week (D142)", () => {
     );
   });
 
-  it("draws might over 30 days, and the recovery since KvK against their own might before it", () => {
+  it("draws might over the chosen 30 or 7 days, and the recovery since KvK against their own might before it", () => {
     const days = [day("2026-10-01", 1, 500), day("2026-11-02", 1, 900), day("2026-11-04", 1, 920)];
     // The read of 2026-10-01 is outside the 30 days.
-    expect(seriesOf(days, "power", t, f)).toMatchObject({
+    expect(seriesOf(days, "power", t, f, 30)).toMatchObject({
       line: "Might 920 · +20 since 2026-11-02",
       points: [{ day: "2026-11-02" }, { day: "2026-11-04" }],
     });
+    // Issue 914: the 7 days chip keeps the player page's window, the 7 days before the newest read.
+    const week = [day("2026-10-27", 1, 800), day("2026-10-28", 1, 850), ...days.slice(1)];
+    expect(seriesOf(week, "power", t, f, 7)?.line).toBe("Might 920 · +70 since 2026-10-28");
     expect(recoveryLine(days, { day: "2026-10-31", power: 1000 }, t, f.date)).toBe(
       "Back to 92% of your might before KvK (2026-10-31).",
     );
@@ -226,6 +233,27 @@ describe("a member's own week (D142)", () => {
       at: Date.parse("2026-11-21T14:00:00Z"), // Sat 12:00 ST
       end: Date.parse("2026-11-21T18:15:00Z"), // Sat 16:15 ST
     });
+  });
+});
+
+describe("“Tell your officers” in one line (issue 914)", () => {
+  const sent = (value: unknown, at: string) => ({ version: 1, value, at, seen: false });
+  const none = { adTech: null, timeZone: null, languages: null };
+  const versions = { adTech: 1, timeZone: 1, languages: 1 };
+
+  it("names what they sent and not took back, with the newest send's day; else nothing sent", () => {
+    const reports: OwnReports = {
+      ...none,
+      timeZone: sent("Europe/London", "2026-11-18T10:00:00Z"),
+      languages: sent(["pt"], "2026-11-20T10:00:00Z"),
+      adTech: sent(null, "2026-11-21T10:00:00Z"),
+      versions,
+    };
+    const date = (at: Date) => at.toISOString().slice(0, 10);
+    expect(reportSummary(reports, t, "en", date)).toBe(
+      "Sent: time zone and languages · last on 2026-11-21",
+    );
+    expect(reportSummary({ ...none, versions }, t, "en", date)).toBe("Nothing sent yet.");
   });
 });
 

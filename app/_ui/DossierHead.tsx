@@ -1,6 +1,7 @@
 // The head of a dossier page (issue 822), shared by the alliance page and the player page (issue 824): the
 // picture and the title with the page's controls, then the facts as one band of label and value. A fact with
-// no value is left out, never written as "N/A".
+// no value is left out, never written as "N/A". A member's own page (issue 914) draws it under its own title,
+// so its name is a level-2 heading there.
 import type { ReactNode } from "react";
 
 import { LABEL } from "./StatTable";
@@ -19,21 +20,26 @@ export function DossierHead({
   title,
   actions,
   facts,
+  level = 1,
 }: {
   picture: ReactNode;
   title: ReactNode;
   actions?: ReactNode;
   facts: DossierFact[];
+  level?: 1 | 2;
 }) {
   const known = facts.filter((f) => f.value !== null);
+  const Title = level === 1 ? "h1" : "h2";
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <div className="flex min-w-0 items-center gap-3">
           {picture}
-          <h1 className="min-w-0 break-words font-display text-display-lg leading-tight">
+          <Title
+            className={`min-w-0 break-words font-display leading-tight ${level === 1 ? "text-display-lg" : "text-display-md"}`}
+          >
             {title}
-          </h1>
+          </Title>
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>

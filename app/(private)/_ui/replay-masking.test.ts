@@ -185,6 +185,7 @@ describe("session replay on a member's own page (D142)", () => {
       name: "Thimble",
       power: 61_234_567,
       kills: 2_345_678,
+      at: null,
       daily: { active, daily_honor: 640, daily_tech: 4321 },
     });
     // Last week's Monday, then this week's Monday to Wednesday: `active` is the week's running total

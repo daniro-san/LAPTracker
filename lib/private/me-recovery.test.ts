@@ -1,6 +1,8 @@
 // A member's own page (D142): "Back to …% of your might before KvK" and "Your last KvK" count from the newest
 // KvK, never from an Origin of the Curse (#806); "Your last KvK" is D173's gain for their own uid only, with
-// its tracker times, and not known while the gains are paused (issue 1035). PGlite, invented values only.
+// its tracker times, and not known while the gains are paused (issue 1035). The head (issue 914) shows only
+// the link's own uid, its photo and figures. PGlite, invented values only.
+import { eq } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import type { Db } from "../db";
@@ -15,7 +17,7 @@ import {
 } from "../schema";
 import type { MeAccess } from "./access";
 import { WORKSPACE_DICTIONARIES } from "./dictionary";
-import { meView } from "./me";
+import { meView, ownPhoto } from "./me";
 
 const OURS = 67111177;
 const WREN = 101;
@@ -68,8 +70,10 @@ async function event(name: string, at: string, power: number, kills: number) {
   }
 }
 
-/** Wren's "Your progress" at NOW, with one daily read on Sunday (might 900K). */
-async function progress(paused = false) {
+const ME = { workspaceId: 1, unionId: OURS, uid: WREN } as unknown as MeAccess;
+
+/** Wren's page at NOW, with one daily read on Sunday (might 900K) whose data is from 11:30 ST. */
+async function ownView(paused = false) {
   await db.insert(dailyReads).values({ day: "2026-12-06", startedAt: NOW, status: "complete" });
   await db.insert(dailyRosters).values({
     readDay: "2026-12-06",
@@ -80,17 +84,28 @@ async function progress(paused = false) {
     memberNames: ["Wren", "Finch"],
     memberPower: [900_000, 2_556_000],
     memberKills: [0, 0],
-    rawJson: { members: [{ uid: WREN }, { uid: FINCH }] },
+    rawJson: {
+      members: [
+        { uid: WREN, active: 120 },
+        { uid: FINCH, active: 777 },
+      ],
+    },
+    sourceUpdatedAt: new Date("2026-12-06T13:30:00Z"),
   });
-  const me = { workspaceId: 1, unionId: OURS, uid: WREN } as unknown as MeAccess;
-  const view = await meView(db, me, {
+  return meView(db, ME, {
     now: NOW,
     zone: "Etc/GMT+2",
     endRead: "14:00",
     language: "en",
     t,
     paused,
+    range: 30,
   });
+}
+
+/** Wren's "Your progress". */
+async function progress(paused = false) {
+  const view = await ownView(paused);
   return view.left ? null : view.progress;
 }
 
@@ -127,5 +142,28 @@ describe("a member's KvK lines skip Origin of the Curse (#806)", () => {
     const last = (await progress(true))?.last;
     expect(last?.thanks).toBeNull();
     expect(last?.line).toMatch(/: kills gained not known, might change 0\.$/);
+  });
+});
+
+describe("a member's own head (issue 914, D142)", () => {
+  it("shows only the link's own uid, with its own photo, figures and tracker time", async () => {
+    // Finch has a photo and the larger figures; Wren, the link's player, has no photo.
+    await event("Saturday Event 2026-11-28", "2026-11-28T14:00:00Z", 1_000_000, 1_700_000);
+    await db
+      .update(memberSnapshots)
+      .set({ avatarUrl: "https://avatar.invalid/finch.png" })
+      .where(eq(memberSnapshots.uid, FINCH));
+
+    const view = await ownView();
+    expect(view.left ? null : view.head).toEqual({
+      uid: WREN,
+      might: "900K",
+      kills: "0",
+      quests: "120",
+      // Server time (UTC−2 here); the date's space is a no-break one.
+      asOf: expect.stringMatching(/^As of Dec\s6, 11:30 ST$/u),
+    });
+    expect(await ownPhoto(db, ME)).toEqual({ hasAvatar: false, frameId: null });
+    expect(JSON.stringify(view)).not.toMatch(/2\.56M|777|Finch|102/);
   });
 });

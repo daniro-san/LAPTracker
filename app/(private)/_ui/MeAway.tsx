@@ -3,6 +3,7 @@
 // "Days you are away" on a member's own page (issue 829, D154 amended): their first and last day away
 // (server days), saved as their own report and cleared any time. The roll call and Follow-up leave them out
 // on those days; nothing here is a status an officer set. A saved range shows as one line with Clear.
+// Issue 914: it is the content of its row's sheet (MeSheetRow), whose title names it.
 // Every control is 44 px or more; never in replay (ph-no-capture).
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -12,6 +13,8 @@ import { FIELD } from "@/lib/brand/components/controls";
 import type { SelfReportWords } from "@/lib/private/dictionary.self-report";
 import type { OwnAway } from "@/lib/private/self-report";
 import { fill } from "@/lib/words";
+
+import { useSheetDirty } from "./MeSheetRow";
 
 type Line = { text: string; alert: boolean } | null;
 type Done = "self.away.saved" | "self.away.cleared";
@@ -60,7 +63,8 @@ function useAway(props: Props) {
     if (res?.status === 403 || res?.status === 409) return router.refresh();
     setLine({ text: w[REFUSALS[error?.code ?? ""] ?? "self.failed"], alert: true });
   };
-  return { from, setFrom, until, setUntil, busy, line, post };
+  const dirty = from !== (props.away?.from ?? props.today) || until !== (props.away?.until ?? "");
+  return { from, setFrom, until, setUntil, busy, line, post, dirty };
 }
 
 function DayInput(props: {
@@ -87,17 +91,12 @@ function DayInput(props: {
 
 export function MeAway(props: Props) {
   const { words: w } = props;
-  const { from, setFrom, until, setUntil, busy, line, post } = useAway(props);
+  const { from, setFrom, until, setUntil, busy, line, post, dirty } = useAway(props);
+  useSheetDirty(dirty);
   const bad = from !== "" && until !== "" && from > until;
   return (
-    <section
-      aria-labelledby="me-away"
-      className="ph-no-capture drawn-card mt-4 px-4 py-4 first:mt-0"
-    >
-      <h2 id="me-away" className="font-subhead text-display-sm">
-        {w["self.away.head"]}
-      </h2>
-      <p className="mt-1 text-body-sm">{w["self.away.lead"]}</p>
+    <div className="ph-no-capture">
+      <p className="text-body-sm">{w["self.away.lead"]}</p>
       <p role="status" className="mt-2 text-body-sm font-semibold">
         {props.shown ? fill(w["self.away.state"], props.shown) : w["self.away.none"]}
       </p>
@@ -131,7 +130,7 @@ export function MeAway(props: Props) {
         />
       </p>
       <Answer line={line} />
-    </section>
+    </div>
   );
 }
 

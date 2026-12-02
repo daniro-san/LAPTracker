@@ -21,8 +21,9 @@ import {
 import { live } from "./trash";
 import { usable } from "./workspace-rosters";
 
-/** How many of the alliance's newest usable rosters are read: 30 days with room for a missed day. */
-export const OWN_ROWS = 40;
+/** How many of the alliance's newest usable rosters are read: the 90-day chart (issue 914) with room for
+ * missed days. */
+export const OWN_ROWS = 100;
 
 /** One usable roster of the alliance, as it concerns one member. */
 export interface OwnDay {
@@ -33,6 +34,8 @@ export interface OwnDay {
   name: string | null;
   power: number | null;
   kills: number | null;
+  /** The tracker's time of the roster's data (`source_updated_at`), for the page's "as of" line (issue 914). */
+  at: Date | null;
   /** The member's daily fields as sent (D127), on rows from `dailyFrom` that kept raw_json; else null. */
   daily: { active: unknown; daily_honor: unknown; daily_tech: unknown } | null;
 }
@@ -55,6 +58,7 @@ export async function ownDays(
       // As text: Drizzle reads a null bigint element as 0, and a null stays null (D15).
       power: sql<string | null>`((${dailyRosters.memberPower})[${i}])::text`,
       kills: sql<string | null>`((${dailyRosters.memberKills})[${i}])::text`,
+      at: dailyRosters.sourceUpdatedAt,
       daily: sql<
         OwnDay["daily"]
       >`case when ${i} is not null and ${dailyRosters.readDay} >= ${dailyFrom} then (select jsonb_build_object('active', m->'active', 'daily_honor', m->'daily_honor', 'daily_tech', m->'daily_tech') from jsonb_array_elements(${dailyRosters.rawJson}->'members') with ordinality e(m, n) where m->>'uid' = ${String(uid)} order by n limit 1) end`,
