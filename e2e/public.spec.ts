@@ -527,7 +527,8 @@ async function seesSplit(scope: Locator, b: ReturnType<typeof busiestInterval>) 
   expect(b.leftOut).toHaveLength(FILLERS.length);
   await sees(scope, `${b.parts.length} of ${b.parts.length + b.leftOut.length} alliances counted`);
   const out = b.leftOut.map((x) => `[${x.tag}] ${x.name}`).join(", ");
-  await sees(scope, `No update at both times for: ${out}.`);
+  // D173: an alliance left out is not in the total; the fillers have no member lists (issue 1124).
+  await sees(scope, `Alliances with missing or unknown figures, not counted here: ${out}`);
 }
 
 /** The path over the server pulse's interval split, naming the interval. */

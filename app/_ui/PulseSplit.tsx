@@ -4,12 +4,14 @@
 // gains, the kills written beside it, most first, the row a link to that alliance's members by kills when
 // `href` is given. The parts are the ones `serverPulse` added up for the interval (`PulseSlot.parts`), so the
 // total is the interval's own figure; the lines under the list say how many of the event's alliances it
-// counts, name the ones it leaves out (no fresh update at both times, or no known event total), and say when the
-// fight clock counted a loss as 0. An event with several windows has no shares (D69): each bar is drawn
+// counts, name the ones it leaves out (no fresh update at both times, or no known event total; on D173's figures,
+// missing or unknown figures: an alliance not in the total from the Start is in no interval, issue 1124), and say
+// when the fight clock counted a loss as 0. An event with several windows has no shares (D69): each bar is drawn
 // against the biggest gain. Server-rendered, every number in HTML (D68).
 import Link from "next/link";
 
 import type { Dictionary } from "@/lib/copy";
+import { D173_FIGURES_ON } from "@/lib/kills-switch";
 import type { AlliancePart } from "@/lib/live";
 import { fill } from "@/lib/words";
 
@@ -66,6 +68,11 @@ function SplitNotes({ counted, notes }: { counted: string; notes: (string | fals
     </>
   );
 }
+
+/** With several windows, or on D173's figures, an alliance left out can have been read: its kills are unknown
+ * here (D15), or it is not in the total the bars are parts of (issue 1124). */
+const leftOutLine = (l: Dictionary["ledger"], several: boolean) =>
+  several || D173_FIGURES_ON ? l.noTotal : l.splitLeftOut;
 
 export function PulseSplit({
   parts,
@@ -148,8 +155,7 @@ export function PulseSplit({
       <SplitNotes
         counted={fill(l.splitCounted, { n: parts.length, total: all.size })}
         notes={[
-          // With several windows an alliance left out can have been read: its kills are unknown (D15).
-          out !== "" && fill(several ? l.noTotal : l.splitLeftOut, { list: out, names: out }),
+          out !== "" && fill(leftOutLine(l, several), { list: out, names: out }),
           !several && lost.length > 0 && fill(l.splitLossPart, { names: lost.join(", ") }),
           sum !== kills && l.splitLoss,
         ]}

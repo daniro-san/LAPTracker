@@ -76,7 +76,8 @@ export interface EventProgress {
   noTotal?: number[];
   /** The event is configured with several windows: no shares (D69), and the windows note. */
   several?: true;
-  /** Null before 4 intervals are compared; its share is null unless `pulseOf` allows one (issue 963). */
+  /** Null before 4 intervals are compared; its share is null unless `pulseOf` allows one (issue 963), or on
+   * D173's figures `shareTotal` does (issue 1124). */
   busiest: Busiest | null;
   /** The interval between samples, in minutes. */
   everyMin: number;

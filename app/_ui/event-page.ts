@@ -23,13 +23,7 @@ import {
   type RowsOf,
 } from "@/lib/queries/fight-clock";
 import { slotKey } from "@/lib/queries/kills-range";
-import {
-  eventProgressOf,
-  progressPlan,
-  progressRows,
-  pulsePairs,
-  readingKey,
-} from "@/lib/queries/live";
+import { eventProgressOf, progressPlan, progressRows, readingKey } from "@/lib/queries/live";
 import { withGaps } from "@/lib/queries/window-gaps";
 
 import { loadEventGains, loadPulseGains, loadRangeGains } from "./event-gains";
@@ -140,8 +134,8 @@ export async function loadProgress(
     : await loadEventGains(detail.id);
   if (gains === undefined) return progress;
   // D173: the live strip, the standings, the pulse and the alliance page's figures so far take the same gains.
-  const totals = await loadPulseGains(detail.id, pulsePairs(progress.pulse, progress.startAt));
-  return progressWithGains(progress, gains, totals ?? []);
+  const pulse = await loadPulseGains(detail.id, progress.pulse, progress.startAt);
+  return progressWithGains(progress, gains, pulse);
 }
 
 /** The key of the event's newest finished reading, for the pages' poll; null for no such (public) event or no
