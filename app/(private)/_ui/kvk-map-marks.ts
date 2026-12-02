@@ -69,6 +69,13 @@ export function castleBox(cam: Camera, size: Size, castle: { x: number; y: numbe
   return { x: c.cx - w / 2, y: c.cy - h / 2, w, h };
 }
 
+/** The grid's sheet on the plot, in pixels: where a moved mark may stand. */
+function sheetOf(cam: Camera, size: Size): Box {
+  const g = gridBox(cam, size);
+  const [x, y] = [Math.max(0, g.x), Math.max(0, g.y)];
+  return { x, y, w: Math.min(size.w, g.x + g.w) - x, h: Math.min(size.h, g.y + g.h) - y };
+}
+
 /** A mark while it is placed: `home` is its member's place, `called` whether it was set off the castle (then
  * it has a callout back to `home`). */
 type Placed = Point & { members: number[]; side: boolean; home: Point; called?: boolean };
@@ -278,14 +285,13 @@ export function marksOf(data: SceneData, cam: Camera, size: Size, filters: Filte
       const d = data.dots[i] as SceneDot;
       return Math.max(Math.abs(d.x - data.castle.x), Math.abs(d.y - data.castle.y)) <= CASTLE_HALF;
     });
-  const g = gridBox(cam, size);
-  const sheet = {
-    x: Math.max(0, g.x),
-    y: Math.max(0, g.y),
-    w: Math.min(size.w, g.x + g.w) - Math.max(0, g.x),
-    h: Math.min(size.h, g.y + g.h) - Math.max(0, g.y),
-  };
-  const kept = offCastle(placed, castleBox(cam, size, data.castle), sheet, inCastle, pos);
+  const kept = offCastle(
+    placed,
+    castleBox(cam, size, data.castle),
+    sheetOf(cam, size),
+    inCastle,
+    pos,
+  );
   const m = (RING / 2) * PX;
   // Only a ring set off the castle has a callout: a nudge at the mud's edge is at most a tap target.
   return kept
@@ -296,6 +302,54 @@ export function marksOf(data: SceneData, cam: Camera, size: Size, filters: Filte
       ...(called ? { place: home } : {}),
     }))
     .filter((k) => k.cx >= -m && k.cx <= size.w + m && k.cy >= -m && k.cy <= size.h + m);
+}
+
+/** How far an other alliance's mark may move off its centre, in tiles, at most (panel, round 1 of #1081). */
+export const OTHER_MOVE_TILES = 70;
+
+/**
+ * The other alliances at a view, each centre's mark a tap target from every member's mark and from the
+ * alliances placed before it (issue 1081): kept at its centre when that is free, else moved to the nearest
+ * free spot at most a tap target and OTHER_MOVE_TILES from it, its whole mark inside the sheet's edge with a
+ * few pixels to spare; with no such spot, left at its centre (true place wins over spacing), drawn over the
+ * marks with a paper outline. Members' marks never move. Returned in tiles, so the marks and their tags are
+ * drawn where they stand.
+ */
+export function othersAt(
+  clusters: SceneData["clusters"],
+  marks: Point[],
+  cam: Camera,
+  size: Size,
+): SceneData["clusters"] {
+  const to = projectIn(cam, size);
+  const limit = Math.min(HIT_PX, OTHER_MOVE_TILES * cam.s);
+  const sheet = sheetOf(cam, size);
+  const m = ENGRAVED.extent.cluster.reach * PX + 3;
+  const inside = (q: Point) =>
+    q.cx >= sheet.x + m &&
+    q.cx <= sheet.x + sheet.w - m &&
+    q.cy >= sheet.y + m &&
+    q.cy <= sheet.y + sheet.h - m;
+  const kept: Point[] = [];
+  return clusters.map((c) => {
+    const p = to(c.x, c.y);
+    // Every eighth of the limit out to it, every 10°, nearest first.
+    const spots = Array.from({ length: 8 }, (_, k) =>
+      Array.from({ length: 36 }, (_, n) => {
+        const [r, a] = [((k + 1) * limit) / 8, (n * Math.PI) / 18];
+        return { cx: p.cx + r * Math.cos(a), cy: p.cy + r * Math.sin(a) };
+      }),
+    ).flat();
+    const free = (q: Point) => [...marks, ...kept].every((o) => far(o, q) >= HIT_PX);
+    const at = [p, ...spots.filter(inside)].find(free) ?? p;
+    kept.push(at);
+    if (at === p) return c;
+    return {
+      ...c,
+      x: cam.cx + (at.cx - size.w / 2) / cam.s,
+      y: cam.cy - (at.cy - size.h / 2) / cam.s,
+    };
+  });
 }
 
 /** How much of the plot an opened group's members fill, on the side that fills first. */

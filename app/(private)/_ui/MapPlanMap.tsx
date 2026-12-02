@@ -22,6 +22,7 @@ import { chip, FIELD } from "@/lib/brand/components/controls";
 import { canPlace, type Blocked } from "@/lib/private/map-plan-rules";
 import { fill } from "@/lib/words";
 
+import { othersAt } from "./kvk-map-marks";
 import type { Tags } from "./kvk-map-others";
 import {
   clampCam,
@@ -101,9 +102,10 @@ type MapProps = {
   onPlace: (uid: number, at: { x: number; y: number }) => void;
 };
 
-/** The spots as shown (the dragged one on the tile under it), their marks and every tag at the view. The
- * dragged piece, the selected one and each the game refuses stand alone. */
-function layerOf(props: MapProps, drag: Drag | null, view: View | null) {
+/** The spots as shown (the dragged one on the tile under it), their marks, the other alliances spaced from
+ * them as on the desk's map (issue 1081), and every tag at the view. The dragged piece, the selected one and
+ * each the game refuses stand alone. */
+export function layerOf(props: MapProps, drag: Drag | null, view: View | null) {
   const { spots, selected, framed } = props;
   const shown = drag
     ? spots.map((s, j) => (j === drag.i ? { ...s, x: drag.x, y: drag.y } : s))
@@ -113,7 +115,8 @@ function layerOf(props: MapProps, drag: Drag | null, view: View | null) {
   if (drag) alone.add(drag.i);
   const marks = view ? planMarks(shown, alone, view, framed.castle) : [];
   const names = new Map(props.members.map((m) => [m.uid, m.name]));
-  const clusters = props.others?.clusters ?? null;
+  const raw = props.others?.clusters ?? null;
+  const clusters = raw && view ? othersAt(raw, marks, view.cam, view.size) : raw;
   const tags = view
     ? planTags(shown, marks, selected, (uid) => names.get(uid), clusters ?? [], view, framed.castle)
     : NO_TAGS;

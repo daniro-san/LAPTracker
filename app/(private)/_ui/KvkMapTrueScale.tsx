@@ -27,7 +27,7 @@ import { useReadoutAt, useReadoutGo } from "@/app/_ui/charts/Readout";
 import { fill, plural } from "@/lib/words";
 
 import { Caret } from "./InsightsSets";
-import { marksOf, openedAt } from "./kvk-map-marks";
+import { marksOf, openedAt, othersAt } from "./kvk-map-marks";
 import {
   castleAway,
   edgesIn,
@@ -80,16 +80,22 @@ function CastleLine({ data, words, view }: Pick<Props, "data" | "words"> & { vie
   );
 }
 
-/** The marks' tags at the view, round the readout's chosen member: one computation for the plot and the
- * line under it. */
+/** The marks' tags at the view, round the readout's chosen member, with the other alliances spaced from the
+ * marks (issue 1081): one computation for the plot and the line under it. */
 function useTags(data: SceneData, state: SceneState, view: View | null, marks: Marker[]) {
   const at = useReadoutAt();
   const isChosen = (m: Marker) => at !== null && m.members.includes(at);
-  const ctx: Ctx | null = view && { data, state, view, marks, isChosen };
+  const ctx: Ctx | null = view && {
+    data: { ...data, clusters: othersAt(data.clusters, marks, view.cam, view.size) },
+    state,
+    view,
+    marks,
+    isChosen,
+  };
   return { ctx, tags: ctx && tagsOf(ctx) };
 }
 
-/** "Other alliances in view: BRK 88, TIN 91": those on the plot with no room for even their tag. The desk's
+/** "Other alliances in view: BRK 88, TIN 91": those on the plot with no room for "TAG · n". The desk's
  * maps and the planner's (issue 1093). */
 export function Others({ tags, text }: { tags: Tags | null; text: string }) {
   const list = tags?.unlabelled ?? [];

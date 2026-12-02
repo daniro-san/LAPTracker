@@ -77,7 +77,9 @@ export const LABEL = `text-label font-semibold uppercase tracking-[0.04em] ${MUT
 
 /** `shared`: the row's Details control sits on this metric's line below 640 px (see MoreBar), so the
  * metric takes one of the card's two columns; otherwise it spans both. */
-/** `+3 joined · −2 left`; each count a link over the row's own link, with a 44 px target (`-my-3`). */
+/** `+3 joined · −2 left`; each count a link over the row's own link, with a 44 px target (`-my-3`). From 640 px,
+ * in a figure column narrow enough to wrap the two counts (the ledger spread, issue 905), each line is the full
+ * 44 px instead, so the second count's target never covers the first. */
 function RosterNote({
   roster,
   page,
@@ -95,7 +97,7 @@ function RosterNote({
         surface="ledger"
         kind={show}
         count={roster[show]}
-        className="text-link relative z-10 -my-3 inline-flex min-h-11 items-center"
+        className="text-link relative z-10 -my-3 inline-flex min-h-11 items-center sm:my-0"
       >
         {text}
       </DrilldownLink>

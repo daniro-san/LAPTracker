@@ -180,9 +180,11 @@ export const ChosenRing = () => {
   );
 };
 
-/** Another alliance, at the centre of its members' places: a flat dotted mark, never a building. */
+/** Another alliance, at the centre of its members' places: a flat dotted mark, never a building, with a
+ * paper outline that keeps it apart from a member's mark it is drawn over (issue 1081). */
 export const Other = () => (
   <g data-cluster="">
+    <path d={DIAMOND} className="fill-none stroke-(--map-sheet)" strokeWidth={1.6} />
     <path
       d={DIAMOND}
       className={`${SHEET} stroke-ink`}

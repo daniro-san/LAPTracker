@@ -5,6 +5,7 @@
 // alliance's own page, labelled "Ranks board", and this page links there.
 import type { ReactNode } from "react";
 
+import { Spread } from "@/lib/brand/components/layout/Spread";
 import { TextLink } from "@/lib/brand/components/TextLink";
 import { type Dictionary } from "@/lib/copy";
 import { getEnv } from "@/lib/env";
@@ -50,7 +51,7 @@ import {
 } from "./kills-context";
 import { kvkLead } from "./kills-range-choice";
 import { KvkMud } from "./KvkMud";
-import { fresh, sinceLast, toStatRow } from "./LedgerRow";
+import { sinceLast, toStatRow } from "./LedgerRow";
 import { LivePage } from "./LivePage";
 import { LiveSections, LiveStrip } from "./LiveProgress";
 import type { PulseDrill } from "./LivePulse";
@@ -59,14 +60,14 @@ import { Matchup } from "./Matchup";
 import { MissingWindows } from "./MissingWindows";
 import { allianceScope, memberScope } from "./mover-lists";
 import { Movers } from "./Movers";
-import { MyAllianceJump } from "./MyAlliance";
+import { pageMain } from "./page-frame";
 import { sharedAllianceList } from "./public-reads";
 import { SiteFooter } from "./SiteFooter";
 import { SiteHeader } from "./SiteHeader";
 import { Basis, nextAhead } from "./SoFar";
 import { StatTable } from "./StatTable";
-import { Legend, NextUpdate, worstOf } from "./Status";
-import { TopStatus } from "./TopStatus";
+import { NextUpdate } from "./Status";
+import { LedgerMargin } from "./TopStatus";
 import { WarSections } from "./WarSections";
 import { WindowsNote } from "./WindowsNote";
 
@@ -385,9 +386,9 @@ export async function EventView({ events, homeId, drill, belowMovers, ...page }:
   const results = resultsOf(page, moverView.scopes, progress);
   return (
     <>
-      <SiteHeader {...{ events, homeId, clock, copy }} currentId={detail.id} section={section} />
+      <SiteHeader {...{ events, homeId, clock, copy, section }} currentId={detail.id} wide />
       <KeepPlace version={now.getTime()} />
-      <main id="main" className="scroll-mt-header mx-auto max-w-[960px] px-4 py-4 sm:px-6">
+      <main id="main" className={pageMain(true)}>
         {section === "events" && <Breadcrumbs crumbs={eventCrumbs(detail, clock, copy)} />}
         <TitleBand copy={copy} />
         <EventHead detail={detail} events={events} clock={clock} copy={copy} />
@@ -400,40 +401,40 @@ export async function EventView({ events, homeId, drill, belowMovers, ...page }:
           ends={[liveProps.endAt !== null]}
         />
         <EventResults eventId={detail.id} has={results} copy={copy} />
-        <TopStatus
-          worst={rows.map((r) => worstOf(fresh(r.before), fresh(r.after)))}
-          live={progress?.live === true}
-          {...{ detail, now, clock, copy }}
+        <Spread
+          marginFirst
+          wideMain
+          margin={
+            <LedgerMargin live={progress?.live === true} {...{ rows, detail, now, clock, copy }} />
+          }
+          main={
+            <>
+              <LivePlaces
+                key={detail.id}
+                live={soFar !== null}
+                sections={progress && <LiveSections {...liveProps} progress={progress} />}
+              >
+                <Basis {...basis} note={copy.ledger.soFarRanks} />
+                <WindowsNote several={detail.several && liveProps.endAt !== null} copy={copy} />
+                <Ledger {...{ page, rows, newest, clock, copy }} />
+                <AllAlliancesLink copy={copy} />
+                <NextUpdate
+                  at={nextAt(detail, progress, now)}
+                  manual={detail.manual}
+                  clock={clock}
+                  copy={copy}
+                />
+                {matchup && <Matchup data={matchup} endAt={detail.afterAt} event={detail} />}
+                <KvkMud detail={detail} order={rows.map((r) => r.unionId)} />
+                <Movers {...moverView} several={detail.several} note={<Basis {...basis} />} />
+                {belowMovers}
+              </LivePlaces>
+              <WarSections {...{ page, basis, newest }} ended={liveProps.endAt !== null} />
+            </>
+          }
         />
-        <Legend
-          memberMark={rows.some((r) => r.metrics.some((m) => m.memberMark || m.split))}
-          split={rows.some((r) => r.metrics.some((m) => m.split))}
-          copy={copy}
-        />
-        <MyAllianceJump tags={Object.fromEntries(rows.map((r) => [r.unionId, r.tag]))} />
-        <LivePlaces
-          key={detail.id}
-          live={soFar !== null}
-          sections={progress && <LiveSections {...liveProps} progress={progress} />}
-        >
-          <Basis {...basis} note={copy.ledger.soFarRanks} />
-          <WindowsNote several={detail.several && liveProps.endAt !== null} copy={copy} />
-          <Ledger {...{ page, rows, newest, clock, copy }} />
-          <AllAlliancesLink copy={copy} />
-          <NextUpdate
-            at={nextAt(detail, progress, now)}
-            manual={detail.manual}
-            clock={clock}
-            copy={copy}
-          />
-          {matchup && <Matchup data={matchup} endAt={detail.afterAt} event={detail} />}
-          <KvkMud detail={detail} order={rows.map((r) => r.unionId)} />
-          <Movers {...moverView} several={detail.several} note={<Basis {...basis} />} />
-          {belowMovers}
-        </LivePlaces>
-        <WarSections {...{ page, basis, newest }} ended={liveProps.endAt !== null} />
       </main>
-      <SiteFooter copy={copy} />
+      <SiteFooter copy={copy} wide />
     </>
   );
 }

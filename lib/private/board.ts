@@ -4,11 +4,11 @@
 // passed (title, end day, text per language, its picture's address (D119); no author), and Start here.
 // Nothing about any person, except the weekly thank-you an officer chose to put there (D114, amending D105):
 // its text per language, its week and the officer's name as its signature; never a value, a ranking or who
-// was left out. A viewer with an approved link (D142) also gets their own name when the card names them.
+// was left out. A viewer with a link (D142) also gets their own linked player's name, for the way to their own
+// page (issue 988) and, once approved, for the card when it names them.
 // The alliance link (D177) gets the week and the notices only, through `linkView`.
 import type { Db } from "../db";
 import { calendarRows } from "../repo/calendar";
-import { ownName } from "../repo/me";
 import { pictureFacts } from "../repo/notice-pictures";
 import { newestNoticeValues } from "../repo/notices";
 import { readStartHere } from "../repo/start-here";
@@ -19,6 +19,7 @@ import type { LinkAccess } from "./alliance-link";
 import { layOut, type EntryRow } from "./calendar-model";
 import { addDays, mondayOf } from "./calendar-time";
 import { featureOn, type WithFeatures } from "./features";
+import { linkedName } from "./me-link";
 import { pictureView, type PictureView } from "./notice-picture-rules";
 import { NOTICE_LANGUAGES, staleOf, type NoticeLanguage } from "./notice-rules";
 
@@ -58,15 +59,25 @@ export interface BoardView {
    * (meAccess, D142), from the newest roster's public names; null otherwise.
    */
   thanked: string | null;
+  /** Issue 988: the way to the viewer's own page. */
+  own: OwnPage;
+}
+
+/**
+ * Issue 988 (D142): the board's way to the viewer's own page, from their own link only. "open" with an
+ * approved link, "pending" while an officer has to confirm it, "pick" with none. The name is their linked
+ * player's in the newest roster (null when it does not list them), never anyone else's.
+ */
+export type OwnPage = { state: "open" | "pending"; name: string | null } | { state: "pick" };
+
+async function ownPage(db: Db, access: BoardAccess): Promise<OwnPage> {
+  if (!access.player) return { state: "pick" };
+  return { state: meAccess(access) ? "open" : "pending", name: await linkedName(db, access) };
 }
 
 /** The viewer's own name, when their approved link's player is one of the card's names. */
-async function thankedName(db: Db, access: BoardAccess, thanks: BoardThanksRow | null) {
-  const me = meAccess(access);
-  if (!thanks || !me) return null;
-  const name = await ownName(db, me.unionId, me.uid);
-  return name !== null && thanks.names.includes(name) ? name : null;
-}
+const thankedName = (own: OwnPage, thanks: BoardThanksRow | null) =>
+  own.state === "open" && own.name !== null && thanks?.names.includes(own.name) ? own.name : null;
 
 /** The notices the board shows: marked for members, end day not before `today`; newest change first. */
 async function shownNotices(db: Db, workspaceId: number, today: string) {
@@ -168,16 +179,18 @@ async function weekAndNotices(db: Db, ws: WithFeatures, today: string) {
 
 /** Everything the board shows, from `today` (a server day) through the six days after it. */
 export async function boardView(db: Db, access: BoardAccess, today: string): Promise<BoardView> {
-  const [shown, record, thanks] = await Promise.all([
+  const [shown, record, thanks, own] = await Promise.all([
     weekAndNotices(db, access, today),
     readStartHere(db, access.workspaceId),
     boardThanks(db, access.workspaceId),
+    ownPage(db, access),
   ]);
   return {
     ...shown,
     startHere: record?.texts ?? {},
     thanks,
-    thanked: await thankedName(db, access, thanks),
+    thanked: thankedName(own, thanks),
+    own,
   };
 }
 

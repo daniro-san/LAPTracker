@@ -32,6 +32,7 @@ import { GrowthCard, type GrowthSeries } from "@/app/_ui/GrowthCard";
 import { loadLaterStarts } from "@/app/_ui/kills-context";
 import { alliancePageCard, cardText } from "@/app/_ui/link-card-facts";
 import { notFoundTitle, requestClock, requestCopy, requestLocale } from "@/app/_ui/locale";
+import { pageMain } from "@/app/_ui/page-frame";
 import { AllianceBadge } from "@/app/_ui/Pictures";
 import { cardPreview } from "@/app/_ui/preview";
 import { sharedAlliancePage, sharedEvents, sharedRead } from "@/app/_ui/public-reads";
@@ -40,6 +41,7 @@ import { SiteHeader } from "@/app/_ui/SiteHeader";
 import { thisKvkOf, ThisKvkLine } from "@/app/_ui/ThisKvk";
 import { loadWeekKills } from "@/app/_ui/week-kills";
 import { WeekKillsCard } from "@/app/_ui/WeekKills";
+import { Spread } from "@/lib/brand/components/layout/Spread";
 import type { Dictionary } from "@/lib/copy";
 import { DataUnavailableError } from "@/lib/data-unavailable";
 import { getEnv } from "@/lib/env";
@@ -113,7 +115,9 @@ const unionIdOf = async (params: Params) => {
 };
 
 /** The label from the newest roster, else the board's row. */
-const labelOf = (data: NonNullable<Awaited<ReturnType<typeof load>>>, unionId: number) => ({
+type Loaded = NonNullable<Awaited<ReturnType<typeof load>>>;
+
+const labelOf = (data: Loaded, unionId: number) => ({
   label: alliancePageLabel(data.page, data.board, unionId),
   badgeId: (data.page ?? data.board)?.badgeId ?? null,
 });
@@ -195,6 +199,46 @@ function HeadActions({
   );
 }
 
+/** The spread's margin column (D122, issue 905; beside the members from 1024): the joining note, growth and
+ * where the week's kills came from. A phone reads it first, as before the spread. */
+function Margin({
+  data,
+  growth,
+  unionId,
+  range,
+  tab,
+  filter,
+  clock,
+  locale,
+  copy,
+}: {
+  data: Loaded;
+  growth: GrowthPoint[];
+  unionId: number;
+  range: ReturnType<typeof rangeOf>;
+  tab: Tab;
+  filter: MoveFilter;
+  clock: Clock;
+  locale: string;
+  copy: Dictionary;
+}) {
+  return (
+    <>
+      <AllianceStatementCard {...{ statement: data.statement, clock, locale, copy }} />
+      {growth.length > 0 && (
+        <GrowthCard
+          series={growthSeries(growth, locale, copy)}
+          range={range}
+          hrefOf={(r) => pageHref(unionId, r, tab, filter)}
+          clock={clock}
+          copy={copy}
+        />
+      )}
+      <WeekKillsCard week={data.week} clock={clock} copy={copy} />
+    </>
+  );
+}
+
 export default async function AlliancePublicPage({
   params,
   searchParams,
@@ -218,8 +262,8 @@ export default async function AlliancePublicPage({
   const [tab, range, filter] = [tabOf(sp.tab), rangeOf(sp.range), moveFilterOf(sp.show)];
   return (
     <>
-      <SiteHeader {...{ events, homeId, clock, copy }} currentId={null} section="alliances" />
-      <main id="main" className="scroll-mt-header mx-auto max-w-[960px] px-4 py-4 sm:px-6">
+      <SiteHeader {...{ events, homeId, clock, copy }} currentId={null} section="alliances" wide />
+      <main id="main" className={pageMain(true)}>
         <Breadcrumbs
           crumbs={[
             { key: "ledger", href: "/", label: copy.site.home },
@@ -236,39 +280,40 @@ export default async function AlliancePublicPage({
         <AsOf className="mt-1" text={headAsOf(page, clock, copy)} />
         <ThisKvkLine {...data.thisKvk} {...{ unionId, clock, copy }} />
         <Details {...{ details: data.details, unionId, clock, copy }} />
-        <AllianceStatementCard {...{ statement: data.statement, clock, locale, copy }} />
-        {growth.length > 0 && (
-          <GrowthCard
-            series={growthSeries(growth, locale, copy)}
-            range={range}
-            hrefOf={(r) => pageHref(unionId, r, tab, filter)}
-            clock={clock}
-            copy={copy}
-          />
-        )}
-        <WeekKillsCard week={data.week} clock={clock} copy={copy} />
-        <AllianceTabs
-          unionId={unionId}
-          members={page?.roster.length ?? 0}
-          net={netOf(data.moves.week)}
-          current={tab}
-          copy={copy}
+        {/* D122's spread (issue 905): from 1024 the members in the main column, the alliance's joining note,
+            growth and the week's kills beside them; a phone reads the same order as before. */}
+        <Spread
+          marginFirst
+          margin={
+            <Margin {...{ data, growth, unionId, range, tab, filter, clock, locale, copy }} />
+          }
+          main={
+            <>
+              <AllianceTabs
+                unionId={unionId}
+                members={page?.roster.length ?? 0}
+                net={netOf(data.moves.week)}
+                current={tab}
+                copy={copy}
+              />
+              {tab === "moves" ? (
+                <AllianceMovesView
+                  data={data.moves}
+                  filter={filter}
+                  hrefOf={(f) => pageHref(unionId, range, "moves", f)}
+                  clock={clock}
+                  copy={copy}
+                />
+              ) : page ? (
+                <AllianceMembers page={page} clock={clock} copy={copy} />
+              ) : (
+                <EmptyState>{copy.alliances.noRoster}</EmptyState>
+              )}
+            </>
+          }
         />
-        {tab === "moves" ? (
-          <AllianceMovesView
-            data={data.moves}
-            filter={filter}
-            hrefOf={(f) => pageHref(unionId, range, "moves", f)}
-            clock={clock}
-            copy={copy}
-          />
-        ) : page ? (
-          <AllianceMembers page={page} clock={clock} copy={copy} />
-        ) : (
-          <EmptyState>{copy.alliances.noRoster}</EmptyState>
-        )}
       </main>
-      <SiteFooter copy={copy} />
+      <SiteFooter copy={copy} wide />
     </>
   );
 }

@@ -17,6 +17,7 @@ import type { Dictionary } from "@/lib/copy";
 import { Disclosure } from "./Disclosure";
 import { EventLabel, eventTitle, ManualMark, type LabeledEvent } from "./EventLabel";
 import type { Clock } from "./format";
+import { frameWidth } from "./page-frame";
 import { FIGHT_CLOCK_PATH } from "./PulseStrip";
 import { ViewerSettings } from "./ViewerSettings";
 
@@ -38,10 +39,12 @@ export type Section = "ledger" | "events" | "alliances" | "players" | "fightCloc
 function PublicNav({
   section,
   fightClock,
+  wide,
   copy,
 }: {
   section: Section | undefined;
   fightClock: boolean;
+  wide: boolean;
   copy: Dictionary;
 }) {
   const items: [Section, string, string][] = [
@@ -55,7 +58,7 @@ function PublicNav({
   ];
   return (
     <nav aria-label={copy.site.nav} className="border-b border-rule bg-paper">
-      <ul className="mx-auto flex max-w-[960px] flex-wrap gap-x-1 px-2 sm:px-4">
+      <ul className={`mx-auto flex ${frameWidth(wide)} flex-wrap gap-x-1 px-2 sm:px-4`}>
         {items.map(([key, href, label]) => (
           <li key={key}>
             <Link
@@ -173,6 +176,8 @@ interface HeaderProps {
   publicPage?: boolean;
   /** False on /admin (issue 521): each run watch refresh would prefetch `/` and `/players` again. */
   prefetch?: boolean;
+  /** The page is laid out at 1200 px (`page-frame.ts`, issue 905): the bar and the navigation line up with it. */
+  wide?: boolean;
 }
 
 /** The sticky bar: the skip link, the plum row and the lace. */
@@ -185,10 +190,12 @@ function HeaderBar({
   copy,
   publicPage,
   prefetch,
-}: Omit<HeaderProps, "section" | "publicPage" | "prefetch"> & {
+  wide,
+}: Omit<HeaderProps, "section" | "publicPage" | "prefetch" | "wide"> & {
   marked: Section | undefined;
   publicPage: boolean;
   prefetch: boolean;
+  wide: boolean;
 }) {
   return (
     <header className="sticky top-0 z-30 text-masthead">
@@ -201,7 +208,9 @@ function HeaderBar({
         </a>
       )}
       <div className="bg-masthead pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] text-wax-paper">
-        <div className="mx-auto flex max-w-[960px] items-center justify-between gap-1 px-3 py-1 sm:gap-2 sm:px-6">
+        <div
+          className={`mx-auto flex ${frameWidth(wide)} items-center justify-between gap-1 px-3 py-1 sm:gap-2 sm:px-6`}
+        >
           <Link
             href="/"
             prefetch={prefetch ? null : false}
@@ -251,14 +260,25 @@ function HeaderBar({
   );
 }
 
-export function SiteHeader({ section, publicPage = true, prefetch = true, ...bar }: HeaderProps) {
+export function SiteHeader({
+  section,
+  publicPage = true,
+  prefetch = true,
+  wide = false,
+  ...bar
+}: HeaderProps) {
   const { events, currentId, copy } = bar;
   const marked = section ?? (currentId === null ? undefined : "events");
   return (
     <>
-      <HeaderBar {...bar} marked={marked} publicPage={publicPage} prefetch={prefetch} />
+      <HeaderBar {...bar} marked={marked} publicPage={publicPage} prefetch={prefetch} wide={wide} />
       {publicPage && (
-        <PublicNav section={marked} fightClock={events.some((e) => e.sampled)} copy={copy} />
+        <PublicNav
+          section={marked}
+          fightClock={events.some((e) => e.sampled)}
+          wide={wide}
+          copy={copy}
+        />
       )}
     </>
   );
