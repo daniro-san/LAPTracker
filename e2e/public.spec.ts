@@ -820,6 +820,8 @@ test("the bars outside a page, the banner and the cookie bar, take the page's fr
 }) => {
   for (const path of ["/", "/events"]) {
     await leave(guards, () => page.goto(path));
+    // Let the page's link prefetches finish before the next visit, or the privacy guard reads them cut off.
+    await page.waitForLoadState("networkidle");
     const [frame, bars] = await page.evaluate(() => [
       getComputedStyle(document.querySelector("main") as Element).maxWidth,
       getComputedStyle(document.documentElement).getPropertyValue("--frame-max").trim(),
