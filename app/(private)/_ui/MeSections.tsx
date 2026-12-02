@@ -64,10 +64,12 @@ interface ChartFormats {
 export function MeHead({
   view,
   photo,
+  t,
   language,
 }: {
   view: Shown;
   photo: Photo;
+  t: WorkspaceDictionary;
   language: WorkspaceLanguage;
 }) {
   const copy = chartCopy(language);
@@ -81,7 +83,7 @@ export function MeHead({
         facts={[
           { key: "might", label: copy.ledger.might, value: head.might },
           { key: "kills", label: copy.ledger.kills, value: head.kills },
-          { key: "quest", label: copy.alliancePage.active, value: head.quests },
+          { key: "quest", label: t["me.head.quests"], value: head.quests },
         ]}
       />
       <AsOf className="mt-1" text={head.asOf} />

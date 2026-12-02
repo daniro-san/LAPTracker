@@ -41,7 +41,7 @@ export function MeSheetRow(props: {
           <span className="block font-semibold text-plum">{props.head}</span>
           <span className="block text-body-sm text-ink/75">{props.summary}</span>
         </span>
-        <span aria-hidden="true" className="text-plum">
+        <span aria-hidden="true" className="text-2xl leading-none text-plum">
           ›
         </span>
       </button>

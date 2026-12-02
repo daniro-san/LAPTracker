@@ -35,7 +35,9 @@ export function DossierHead({
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <div className="flex min-w-0 items-center gap-3">
           {picture}
-          <Title className="min-w-0 break-words font-display text-display-lg leading-tight">
+          <Title
+            className={`min-w-0 break-words font-display leading-tight ${level === 1 ? "text-display-lg" : "text-display-md"}`}
+          >
             {title}
           </Title>
         </div>

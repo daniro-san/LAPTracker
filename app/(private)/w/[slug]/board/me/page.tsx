@@ -256,7 +256,7 @@ function Body(props: {
   const f = cardFormats(language, zone, new Date());
   return (
     <>
-      <MeHead view={view} photo={shown.photo} language={language} />
+      <MeHead view={view} photo={shown.photo} t={t} language={language} />
       <Spread
         marginFirst
         main={
