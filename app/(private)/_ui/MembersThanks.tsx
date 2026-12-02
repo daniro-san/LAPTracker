@@ -170,7 +170,10 @@ export function MembersThanks(props: {
   const n = thanked(view, props.share);
   if (n === 0) return null;
   return (
-    <section aria-labelledby="thanks" className="margin-note px-4 lg:px-0 [&>details]:border-t-0">
+    <section
+      aria-labelledby="thanks"
+      className="margin-note mt-3 px-4 lg:mt-0 lg:px-0 [&>details]:border-t-0"
+    >
       <Fold
         wide
         summary={<span id="thanks">{`${t["thanks.head"]} · ${people(n, total, t, f)}`}</span>}
