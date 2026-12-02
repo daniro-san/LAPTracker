@@ -29,7 +29,7 @@ Issue #1124: on D173's figures the busiest time's share was "—" on every event
     - unknown total (data times apart at the last reading);
     - bars above the total (a row whose tracker time goes back);
     - several windows.
-  - lib/queries/kills.test.ts: the 100-event property test also checks `killsTotals(…, within)` against `gainsWithin` on the pure results for every pair.
+  - lib/queries/kills.test.ts: the 100-event property test also checks `killsTotals(…, within)` against `gainsWithin` on the pure results for every pair. It also checks that the whole range under itself keeps its own figures: `gainsWithin(r, r)` gives `r`'s gains, and its `server.gain` equals both the unrestricted `killsTotals` and `eventKills` (review should-fix 1).
   - app/_ui/PulseSplit.test.ts: one line updated.
   - e2e/public.spec.ts: `seesSplit` expects the `noTotal` line.
 
@@ -55,8 +55,10 @@ Issue #1124: on D173's figures the busiest time's share was "—" on every event
   6. `gainsWithin` ignoring the range's members: the leaver test fails.
   7. The split note reverted: the PulseSplit test fails.
   8. The several-windows check off on the page, then on the clock: the several-windows test fails each time.
-- `pnpm vitest related --run <changed source files>` (heavy.sh): exit 0. 271 files, 2,256 tests passed.
-- `pnpm check` (heavy.sh): exit 0. 562 files, 3,841 tests passed; drift and i18n clean.
+  9. The `within` join without its uid match: the property test fails on the new whole-range assertion (`expected 105 to be 57`).
+- `pnpm vitest related --run <changed source files>` (heavy.sh): exit 0. 271 files, 2,256 tests passed. After the review's should-fixes, `pnpm vitest related --run lib/kills-rules.ts lib/queries/kills.ts lib/queries/kills-rows.ts`: exit 0, 269 files, 2,253 tests passed.
+- `pnpm check` (heavy.sh), on the final code: exit 0. 562 files, 3,841 tests passed; drift and i18n clean.
+- The independent data-trust review approved with no blockers. Its three should-fixes are applied: the property-test assertion, the `unresolved` note on `gainsWithin`, and the D86 amendment.
 - `e2e/public.spec.ts --project=phone` (heavy.sh, own cluster and ports): exit 0, 26 passed. The server log shows one `DataUnavailableError` from a background refresh of `progress:3` before the first test, while global setup recreated the database. It comes from the harness; no test failed.
 - DB cost on the e2e seed, production build, own Postgres with `pg_stat_statements`, document GET only. The figures are statements / rows returned / buffers, cold then warm. Before: origin/dev `63cd86ac`. After: `92160fc3`. The later commits change no query.
 
@@ -74,7 +76,6 @@ The pair query runs once per pulse, as before. The range adds one pair and no li
 
 - The production check (lib/kills-check-run.ts) does not compare `killsTotals` with `within`. The property test covers it, on invented data only.
 - If the live result's newest reading is not the pulse's last reading (a reading arriving between the two cached reads), the event page shows "—" for that view while the fight clock shows a share. No wrong figure is shown.
-- D86 still says the shares of the moved slots sum to 1. On D173's figures they sum to at most 1. D86 is a record, and D69's amendment states the current rule.
 
 ## Next
 
@@ -83,6 +84,7 @@ The pair query runs once per pulse, as before. The range adds one pair and no li
 
 Docs corrected under "Docs stay true":
 - docs/decisions/D69-event-samples.md: dated amendment 2026-12-02;
+- docs/decisions/D86-the-server-fight-clock-on-the-samples.md: dated amendment 2026-12-02 (the slot shares sum to at most 1, against the D173 total);
 - docs/DESIGN.md: the `server-pulse` line;
 - code comments in lib/live.ts, lib/fight-clock.ts and lib/queries/live.ts that still described the "—" share.
 
