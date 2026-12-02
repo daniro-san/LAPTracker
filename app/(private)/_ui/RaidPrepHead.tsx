@@ -249,6 +249,8 @@ export function RemindBar(props: {
   rows: MarkRowView[];
   /** The grid chips' counts, live: the one count says them. */
   counts: Record<"todo" | "yes" | "no" | "all", number>;
+  /** A raid gone by: "Remind n" is a plain chip, no longer the page's one action. */
+  ended: boolean;
   language: string;
   when: "reset" | "kvk";
   wall: boolean;
@@ -289,7 +291,9 @@ export function RemindBar(props: {
         <button
           type="button"
           onClick={() => void copy("message")}
-          className={buttonClass("primary", "mt-2 w-full sm:w-auto")}
+          className={
+            props.ended ? `${chip()} mt-2` : buttonClass("primary", "mt-2 w-full sm:w-auto")
+          }
         >
           {copied === "message" ? said.message : fill(words["roll.prep.remindAll"], { n })}
         </button>

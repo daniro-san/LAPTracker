@@ -175,6 +175,8 @@ type PageProps = TileProps & {
   /** The chip the page opens on (`?filter=`), and the one a Roll call card's count opened it on, if any. */
   filter: GridFilter;
   opened: RollCallSet | null;
+  /** The raid has gone by: "Remind n" steps back from the page's one action (issue 910). */
+  ended: boolean;
 };
 
 /**
@@ -258,10 +260,10 @@ export function RaidPrepMarks(props: PageProps) {
     <>
       {/* The answer first, while the check is on (issue 585, first glance). */}
       <TrackerBar page={props} sets={p} m={m} onShow={show} />
-      {/* One count and one action (issue 910): the count says "n of m marked" for the whole page. */}
       <RemindBar
         rows={remind}
         counts={g.counts}
+        ended={props.ended}
         language={props.language}
         when={props.head.when}
         wall={showWall}

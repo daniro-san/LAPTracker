@@ -129,6 +129,9 @@ function Marks(props: {
         {...common}
         prep={prepRows(view.prep, t, page.zone, language)}
         head={prepHead(view.prep, t, page.zone)}
+        ended={
+          raidHead(view.prep.friday, { t, language, zone: page.zone, today: page.today }).ended
+        }
       />
       {/* Issue 861: this raid's opponent and its result, below the marks. */}
       {view.raid && (

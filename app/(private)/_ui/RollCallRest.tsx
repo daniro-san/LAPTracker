@@ -86,14 +86,6 @@ function countLine(
 const offered = (marks: MarkWords, rest: number, offer: boolean | undefined) =>
   marks.rest && rest > 0 && offer !== false ? marks.rest.button : null;
 
-/**
- * The sticky bar: above the bottom tabs below 768, at the window's foot from 768, where the tabs are a rail
- * (D122; until then it floated 60 px up the list, issue 412 UX pass). It spans the content's width on solid
- * paper with a 2 px ink rule on top, so the rows that pass under it end at a clear edge. It is one line
- * (issue 585): below 640 the button alone, its counts kept for screen readers (the chips and "n of m
- * marked" above show them), from 640 the counts beside it. `data-rest-bar` gives the page its
- * scroll-padding, so a focused control never hides under the bar (globals.css).
- */
 /** The bar over the grid, above the bottom nav (D103), or after the grid (Raid prep, issue 910). */
 const BAR = {
   sticky: {
@@ -116,6 +108,15 @@ const barGone = (
   r: ReturnType<typeof useRest>,
 ) => !(r.fresh && r.text) && (left === 0 || (!!inFlow && !button));
 
+/**
+ * The sticky bar: above the bottom tabs below 768, at the window's foot from 768, where the tabs are a rail
+ * (D122; until then it floated 60 px up the list, issue 412 UX pass). It spans the content's width on solid
+ * paper with a 2 px ink rule on top, so the rows that pass under it end at a clear edge. It is one line
+ * (issue 585): below 640 the button alone, its counts kept for screen readers (the chips and "n of m
+ * marked" above show them), from 640 the counts beside it. `data-rest-bar` gives the page its
+ * scroll-padding, so a focused control never hides under the bar (globals.css). Raid prep's sits after the
+ * grid instead (`inFlow`, issue 910).
+ */
 export function RestBar(props: {
   left: number;
   /** D137: how many "the rest" marks, when fewer than `left` (Raid prep leaves out the not-seen). */
