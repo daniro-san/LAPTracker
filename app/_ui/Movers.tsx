@@ -142,11 +142,17 @@ export function tabAfter(key: string, i: number, n: number): number | null {
   return null;
 }
 
-type Props = { scopes: MoverScope[]; several?: boolean | undefined; note?: ReactNode };
+type Props = {
+  scopes: MoverScope[];
+  several?: boolean | undefined;
+  note?: ReactNode;
+  title?: string;
+};
 
-/** `several`: the event has several windows (`WindowsNote`). `note`: the line over the card while the event
- * has no End (`SoFarLine`). */
-export function Movers({ scopes, several, note = null }: Props) {
+/** `several`: the event has several windows (`WindowsNote`). `note`: the line over the card (`SoFarLine` while
+ * the event has no End; the event's link on /players). `title`: the heading, "Biggest changes in this event"
+ * by default. */
+export function Movers({ scopes, several, note = null, title }: Props) {
   const copy = useCopy();
   const id = useId();
   const tabs = MOVER_TABS.filter((t) => scopes.some((s) => t.lists.some((k) => s.lists[k])));
@@ -175,7 +181,7 @@ export function Movers({ scopes, several, note = null }: Props) {
     <section id={MOVERS_ID} aria-labelledby={`${id}-h`} className="mt-8 scroll-mt-20">
       <h2 id={`${id}-h`} className="mb-2 flex items-center gap-2 font-subhead text-display-md">
         <LookMark className="size-6 shrink-0 text-plum" />
-        {copy.ledger.movers}
+        {title ?? copy.ledger.movers}
       </h2>
       {note}
       <WindowsNote several={several} copy={copy} />

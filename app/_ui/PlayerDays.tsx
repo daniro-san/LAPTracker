@@ -2,8 +2,9 @@
 // Start or End) against the one before it, newest first, 14 a page: when and what was read, the alliance,
 // Might and Kills with their change, a rename, a move to another alliance, and the days with no reading
 // the change spans. A change that would read as the result of an event with several windows is not shown
-// when it can count the time between them (`spansWindows`, D160). Built from the same readings as the growth card, so the page has one history. The same
-// list at every width; the two figures sit side by side from 360 px.
+// when it can count the time between them (`spansWindows`, D160). Built from the same readings as the growth card, so the page has one history. Below
+// 640 px each line is a small card, the two figures side by side; from 640 px a compact row under one head
+// (issue 906): when and what, then Might and Kills, each with its change beside it.
 import { TextLink } from "@/lib/brand/components/TextLink";
 import type { Dictionary } from "@/lib/copy";
 import type { ProgressStep } from "@/lib/queries";
@@ -17,6 +18,8 @@ import { WindowsNote } from "./WindowsNote";
 
 const MUTED = "text-ink/70";
 const PAGE = 14;
+/** From 640 px: when and what, Might, Kills; shared by the head and every row so the columns line up. */
+const ROW = "sm:grid sm:grid-cols-[minmax(0,1.4fr)_repeat(2,minmax(0,1fr))] sm:gap-x-3";
 
 const tagOf = (a: { unionId: number; tag: string | null }) =>
   allianceLabel(a.tag ?? String(a.unionId), null);
@@ -57,7 +60,7 @@ function Line({
   const l = copy.ledger;
   const h = copy.history;
   return (
-    <li className="border-b border-rule py-2 last:border-0">
+    <li className={`border-b border-rule py-2 last:border-0 sm:items-baseline sm:py-1.5 ${ROW}`}>
       <p className="flex flex-wrap gap-x-2 text-sm">
         <span className="whitespace-nowrap font-medium">
           {clock.day(r.at)}, {clock.hhmm(r.at)}
@@ -66,15 +69,18 @@ function Line({
           <Kind r={r} clock={clock} copy={copy} /> · {tagOf(r)}
         </span>
       </p>
-      <dl className="mt-1 grid max-w-md grid-cols-2 gap-x-3 tabular-nums">
+      <dl className="mt-1 grid max-w-md grid-cols-2 gap-x-3 tabular-nums sm:col-span-2 sm:mt-0 sm:max-w-none">
         {(
           [
             ["power", l.might],
             ["kills", l.kills],
           ] as const
         ).map(([key, label]) => (
-          <div key={key} className="min-w-0">
-            <dt className={LABEL}>{label}</dt>
+          <div
+            key={key}
+            className="min-w-0 sm:flex sm:flex-wrap sm:items-baseline sm:justify-end sm:gap-x-2"
+          >
+            <dt className={`${LABEL} sm:sr-only`}>{label}</dt>
             <dd className="font-medium">
               <Num n={r[key]} />
             </dd>
@@ -86,21 +92,23 @@ function Line({
           </div>
         ))}
       </dl>
-      <WindowsNote several={note} copy={copy} className="mt-1" />
+      <WindowsNote several={note} copy={copy} className="mt-1 sm:col-span-full" />
       {step.movedFrom && (
-        <p className="mt-1 text-sm">
+        <p className="mt-1 text-sm sm:col-span-full">
           {fill(h.moved, { tag: tagOf(r), from: tagOf(step.movedFrom) })}
         </p>
       )}
       {step.renamedFrom && (
-        <p className="mt-1 break-words text-sm">
+        <p className="mt-1 break-words text-sm sm:col-span-full">
           {h.renamed} · <bdi>{fill(l.was, { name: step.renamedFrom })}</bdi>
         </p>
       )}
       {p && step.gap && (
-        <p className={`mt-1 text-sm ${MUTED}`}>{fill(h.gap, { date: clock.day(p.at) })}</p>
+        <p className={`mt-1 text-sm sm:col-span-full ${MUTED}`}>
+          {fill(h.gap, { date: clock.day(p.at) })}
+        </p>
       )}
-      {!p && <p className={`mt-1 text-sm ${MUTED}`}>{h.first}</p>}
+      {!p && <p className={`mt-1 text-sm sm:col-span-full ${MUTED}`}>{h.first}</p>}
     </li>
   );
 }
@@ -139,19 +147,29 @@ export function PlayerDays({
       {page.length === 0 ? (
         <p className={`text-sm ${MUTED}`}>{h.none}</p>
       ) : (
-        <ul className="drawn-card px-3">
-          {page.map((s, i) => (
-            <Line
-              key={`${s.reading.at.getTime()}|${s.reading.unionId}`}
-              step={s}
-              hidden={hidden[i] === true}
-              // Once for the lines of one event, which follow each other.
-              note={hidden[i] === true && hidden[i - 1] !== true}
-              clock={clock}
-              copy={copy}
-            />
-          ))}
-        </ul>
+        <div className="drawn-card px-3">
+          <div
+            aria-hidden="true"
+            className={`hidden border-b border-rule pt-2 pb-1 ${ROW} ${LABEL}`}
+          >
+            <span />
+            <span className="text-right">{copy.ledger.might}</span>
+            <span className="text-right">{copy.ledger.kills}</span>
+          </div>
+          <ul>
+            {page.map((s, i) => (
+              <Line
+                key={`${s.reading.at.getTime()}|${s.reading.unionId}`}
+                step={s}
+                hidden={hidden[i] === true}
+                // Once for the lines of one event, which follow each other.
+                note={hidden[i] === true && hidden[i - 1] !== true}
+                clock={clock}
+                copy={copy}
+              />
+            ))}
+          </ul>
+        </div>
       )}
       <nav className="mt-2 flex flex-wrap justify-between gap-2">
         {before && (

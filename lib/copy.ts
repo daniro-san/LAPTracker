@@ -228,7 +228,7 @@ export const en = {
     /** The event page's link and the picker's button. */
     action: "Compare",
     /** The compare page's way out: back to the event, alliance or player the comparison was opened from. */
-    stop: "Stop comparing",
+    stop: "Back to the ledger",
     first: "First event",
     second: "Second event",
     swap: "Swap the events",
@@ -463,6 +463,9 @@ export const en = {
     /** Under the empty search field. */
     hint: "Type part of a player's name. Earlier names are found too.",
     pending: "Grandma is searching the ledger…",
+    /** Under the empty search field (issue 906): the latest event's biggest member changes, the event linked
+     * under it. */
+    movers: "Biggest changes in the latest event",
   },
   errors: errorsCopy,
   empty: {

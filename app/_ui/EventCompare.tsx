@@ -1,7 +1,8 @@
 // Event vs event (D57, issue 177): the player page's `history-row` turned on alliances. One card per alliance
 // (per member in one alliance's view), a line per event: the event's date and ledger rank on the left,
 // then each figure's change during that event (Before → After). Details holds the reference values from
-// the first event to the second. Below 640 px a card; from 640 px a table row whose name spans both lines.
+// the first event to the second. Below 640 px a card holding a table with a column per event (D158 rule 6);
+// from 640 px a table row whose name spans both lines.
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 
@@ -59,16 +60,59 @@ interface Line {
   key: string;
   head: ReactNode;
   cells: ReactNode[];
-  /** The difference line (UX review N8): set off by a hairline; `label` heads it on a row of its own
-   * below 640 px, where the head column has no room for two dates. */
+  /** The difference line (UX review N8): set off by a hairline; below 640 px `label` heads its column in
+   * place of `head`. */
   label?: string;
-  /** Below 640 px a row of its own above the line (the player's alliance, issue 199); the head column
-   * has no room for it there. From 640 px the caller puts it in `head`. */
+  /** Below 640 px under the line's column head (the player's alliance, issue 199). From 640 px the caller
+   * puts it in `head`. */
   above?: ReactNode;
 }
 
-/** One card / row: the name, column heads inside the card below 640 px, then one line per event.
- * From 640 px the name cell spans every line (issue 233), so each line starts in the head column. */
+/** Below 640 px (D158 rule 6): one row per figure and one column per line, so the two events' changes and
+ * their difference sit side by side. The difference column is set off by a hairline. */
+function LinesTable({ columns, lines }: { columns: string[]; lines: Line[] }) {
+  const rule = (l: Line) => (l.label ? "border-l border-rule" : "");
+  return (
+    <table className="col-span-full w-full table-fixed border-collapse text-sm tabular-nums sm:hidden">
+      <thead>
+        <tr className="border-b border-rule">
+          <td className="w-[22%]" />
+          {lines.map((l) => (
+            <th
+              key={l.key}
+              scope="col"
+              className={`py-1 pl-2 text-right align-bottom text-xs font-normal ${MUTED} ${rule(l)}`}
+            >
+              {l.label ?? l.head}
+              {l.above && (
+                <span className="mt-0.5 flex min-w-0 items-center justify-end gap-1">
+                  {l.above}
+                </span>
+              )}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {columns.map((c, row) => (
+          <tr key={c} className="border-b border-rule last:border-0">
+            <th scope="row" className={`py-1 text-left align-top ${LABEL}`}>
+              {c}
+            </th>
+            {lines.map((l) => (
+              <td key={l.key} className={`py-1 pl-2 text-right align-top ${rule(l)}`}>
+                {l.cells[row]}
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+/** One card / row: the name, then below 640 px a table with a column per event (`LinesTable`); from 640 px
+ * one line per event, and the name cell spans every line (issue 233), so each line starts in the head column. */
 export function CompareCard({
   name,
   columns,
@@ -83,43 +127,21 @@ export function CompareCard({
   return (
     <li
       style={gridOf(columns.length)}
-      className={`stat-card relative mb-3 grid items-baseline gap-x-3 gap-y-1 border border-rule p-3 sm:mb-0 sm:grid-cols-[var(--cols)] sm:border-0 sm:border-b sm:py-2 ${columns.length === 3 ? "grid-cols-[auto_repeat(3,minmax(0,1fr))]" : "grid-cols-[auto_repeat(2,minmax(0,1fr))]"}`}
+      className="stat-card relative mb-3 grid grid-cols-1 items-baseline gap-x-3 gap-y-1 border border-rule p-3 sm:mb-0 sm:grid-cols-[var(--cols)] sm:border-0 sm:border-b sm:py-2"
     >
       <div
-        className={`col-span-full mb-1 flex items-center gap-2 border-b border-rule pb-2 sm:col-span-1 sm:mb-0 sm:border-0 sm:pb-0 ${lines.length === 3 ? "sm:row-span-3" : "sm:row-span-2"}`}
+        className={`mb-1 flex items-center gap-2 border-b border-rule pb-2 sm:mb-0 sm:border-0 sm:pb-0 ${lines.length === 3 ? "sm:row-span-3" : "sm:row-span-2"}`}
       >
         {name}
       </div>
-      <span className="sm:hidden" />
-      {columns.map((h) => (
-        <span key={h} className={`${LABEL} text-right sm:hidden`}>
-          {h}
-        </span>
-      ))}
+      <LinesTable columns={columns} lines={lines} />
       {lines.map((l) => {
-        const rule = l.label ? "border-t border-rule pt-1" : "";
+        const rule = l.label ? "sm:border-t sm:border-rule sm:pt-1" : "";
         return (
-          <div key={l.key} className="contents">
-            {l.above && (
-              <span className="col-span-full mt-1 flex min-w-0 items-center gap-2 text-sm sm:hidden">
-                {l.above}
-              </span>
-            )}
-            {l.label && (
-              <span className={`col-span-full mt-1 text-xs sm:hidden ${MUTED} ${rule}`}>
-                {l.label}
-              </span>
-            )}
-            <span
-              className={`text-xs tabular-nums ${MUTED} ${l.label ? "sm:border-t sm:border-rule sm:pt-1" : ""}`}
-            >
-              {l.head}
-            </span>
+          <div key={l.key} className="hidden sm:contents">
+            <span className={`text-xs tabular-nums ${MUTED} ${rule}`}>{l.head}</span>
             {l.cells.map((c, i) => (
-              <span
-                key={i}
-                className={`text-right text-sm tabular-nums ${l.label ? "sm:border-t sm:border-rule sm:pt-1" : ""}`}
-              >
+              <span key={i} className={`text-right text-sm tabular-nums ${rule}`}>
                 {c}
               </span>
             ))}
