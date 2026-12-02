@@ -8,7 +8,10 @@
 // (issue 412 UX pass). `marginLabelledBy` names that pane by its notes' heads. `wideMain` (the public ledger,
 // issue 905): the main column holds a table of five columns that 2/3 of 1024 cannot hold without wrapping its
 // names, so the spread starts at 1280 with a 16rem margin column for a few short notes; one column below 1280.
-// Not with `stickyMargin`.
+// Not with `stickyMargin`. With `wideMain`, `beside` is read in the margin column under its notes, beside the
+// main column's end, and `after` continues the main column under both; a phone reads main, beside, after (the
+// ledger's KvK matchup, issue 1172). The grid's middle row takes the free height, so `beside` starts right under
+// the notes and the main column has no gap.
 import type { ReactNode } from "react";
 
 import { MarginPane } from "./MarginPane";
@@ -20,6 +23,8 @@ export function Spread({
   stickyMargin = false,
   even = false,
   wideMain = false,
+  beside,
+  after,
   marginLabelledBy,
 }: {
   main: ReactNode;
@@ -28,14 +33,19 @@ export function Spread({
   stickyMargin?: boolean;
   even?: boolean;
   wideMain?: boolean;
+  /** With `wideMain`: a block for the margin column, after `main` in the HTML. */
+  beside?: ReactNode;
+  /** With `wideMain`: the rest of the main column, after `beside` in the HTML. */
+  after?: ReactNode;
   /** The ids of the margin notes' heads (a sticky margin that scrolls is a region they name). */
   marginLabelledBy?: string;
 }) {
+  const rule = "xl:border-l-2 xl:border-ink xl:pl-6";
   const [columns, mainArea, marginArea] = wideMain
     ? [
-        "xl:grid-cols-[minmax(0,1fr)_16rem] xl:gap-6 xl:[grid-template-areas:'main_margin']",
+        "xl:grid-cols-[minmax(0,1fr)_16rem] xl:grid-rows-[auto_1fr_auto] xl:gap-x-6 xl:gap-y-0 xl:[grid-template-areas:'main_margin'_'main_beside'_'after_beside']",
         "xl:[grid-area:main]",
-        "xl:border-l-2 xl:border-ink xl:pl-6 xl:[grid-area:margin]",
+        `${rule} xl:[grid-area:margin]`,
       ]
     : [
         "lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:gap-6 lg:[grid-template-areas:'main_margin']",
@@ -52,17 +62,16 @@ export function Spread({
     <div
       className={`grid grid-cols-[minmax(0,1fr)] gap-4 ${columns} ${even ? "md:grid-cols-2" : ""}`}
     >
-      {marginFirst ? (
+      {marginFirst && marginBox}
+      {mainBox}
+      {wideMain && (
         <>
-          {marginBox}
-          {mainBox}
-        </>
-      ) : (
-        <>
-          {mainBox}
-          {marginBox}
+          {/* On a phone they join `main` with no gap, as one column read straight down. */}
+          <div className={`-mt-4 min-w-0 xl:mt-0 ${rule} xl:[grid-area:beside]`}>{beside}</div>
+          <div className="-mt-4 min-w-0 xl:mt-0 xl:[grid-area:after]">{after}</div>
         </>
       )}
+      {!marginFirst && marginBox}
     </div>
   );
 }

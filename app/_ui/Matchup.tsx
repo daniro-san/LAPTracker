@@ -1,7 +1,8 @@
 // The event page's KvK matchup (D152, issue 306): our top n alliances and the opponent's at the Start, side by
 // side, and from Start to End over the members in both readings. Alliance-level figures only, the same neutral
-// colours for both sides, no chart (D68). Below 640 px each part is one table, a row per measure and a column
-// per server, so the two figures sit side by side (D158); from 640 px the two cards stand side by side.
+// colours for both sides, no chart (D68). In a column narrower than 36rem (a phone, or the ledger's margin column
+// from 1280 px, issue 1172) each part is one table, a row per measure and a column per server, so the two
+// figures sit side by side (D158); in a wider one the two cards stand side by side.
 import type { ReactNode } from "react";
 
 import { SERVER } from "@/config/alliances";
@@ -36,11 +37,11 @@ interface PairRow {
   values: [string, string];
 }
 
-/** Below 640 px: a row per measure, a column per server; `heads` hold each side's name and its note. */
+/** In a narrow column: a row per measure, a column per server; `heads` hold each side's name and its note. */
 function PairTable(props: { caption: string; heads: [ReactNode, ReactNode]; rows: PairRow[] }) {
   const cell = "py-1 pl-2 text-right align-top";
   return (
-    <table className="mt-2 w-full border-collapse text-body-sm tabular-nums sm:hidden">
+    <table className="mt-2 w-full border-collapse text-body-sm tabular-nums @xl:hidden">
       <caption className="sr-only">{props.caption}</caption>
       <thead>
         <tr className="border-b border-rule">
@@ -73,7 +74,7 @@ function PairTable(props: { caption: string; heads: [ReactNode, ReactNode]; rows
 /** A side's name over its column, with its note (its tracker time, how many were read or counted) under it. */
 const head = (k: Words, server: number, note: string) => (
   <>
-    {fill(k.side, { server })}
+    <span className="whitespace-nowrap">{fill(k.side, { server })}</span>
     <span className="block font-normal text-ink/70">{note}</span>
   </>
 );
@@ -187,7 +188,7 @@ interface Shown {
   note: string | null;
 }
 
-/** Both sides at the Start in one table, below 640 px. */
+/** Both sides at the Start in one table, in a narrow column. */
 function StartTable(props: { sides: Sides; locale: string; k: Words }) {
   const { sides, k, locale } = props;
   const both = (f: (side: Side) => string): [string, string] => [
@@ -219,7 +220,7 @@ function StartTable(props: { sides: Sides; locale: string; k: Words }) {
   );
 }
 
-/** Both sides from Start to End in one table, below 640 px; a side with nothing counted reads "—". */
+/** Both sides from Start to End in one table, in a narrow column; a side with nothing counted reads "—". */
 function ChangeTable(props: { sides: Sides; n: number; locale: string; k: Words }) {
   const { sides, k, locale } = props;
   const both = (f: (c: NonNullable<Side["change"]>) => string): [string, string] =>
@@ -282,7 +283,7 @@ export async function Matchup(props: {
     { server: data.server, side: them, asOf: asOf(them), note: coverage },
   ];
   return (
-    <section aria-labelledby="matchup-h" className="mt-8">
+    <section aria-labelledby="matchup-h" className="@container mt-8">
       <h2 id="matchup-h" className="font-subhead text-display-md">
         {k.title}
       </h2>
@@ -291,7 +292,7 @@ export async function Matchup(props: {
         {failed > 0 && ` · ${coverage}`}
       </p>
       <StartTable sides={sides} locale={locale} k={k} />
-      <div className="mt-2 hidden max-w-3xl gap-3 sm:grid sm:grid-cols-2">
+      <div className="mt-2 hidden max-w-3xl gap-3 @xl:grid @xl:grid-cols-2">
         {sides.map((s) => (
           <StartCard key={s.server} {...s} locale={locale} k={k} />
         ))}
@@ -301,7 +302,7 @@ export async function Matchup(props: {
       {data.ended ? (
         <>
           <ChangeTable sides={sides} n={n} locale={locale} k={k} />
-          <div className="mt-2 hidden max-w-3xl gap-3 sm:grid sm:grid-cols-2">
+          <div className="mt-2 hidden max-w-3xl gap-3 @xl:grid @xl:grid-cols-2">
             {sides.map((s) => (
               <ChangeCard key={s.server} {...s} n={n} locale={locale} k={k} />
             ))}
@@ -328,7 +329,7 @@ export async function Matchup(props: {
             </span>
           </span>
         </summary>
-        <div className="mt-2 grid gap-4 sm:grid-cols-2">
+        <div className="mt-2 grid gap-4 @xl:grid-cols-2">
           {sides.map((s) => (
             <AllianceList
               key={s.server}
