@@ -2162,6 +2162,7 @@ export const ru: WorkspaceDictionary = {
   "insights.map.castle.views.other": "Замок: экранов карты отсюда: {n}",
   "insights.map.zoomHint":
     "Масштаб: Ctrl или ⌘ с колесом мыши, или два пальца. Обычное колесо или один палец прокручивает страницу.",
+  "insights.map.how": "Как пользоваться картой",
   "insights.map.tap":
     "«Вписать» центрирует карту на замке. Нажмите на дом, чтобы увидеть, чей он, или на число, чтобы выбрать из участников там. Используйте +, два пальца или «Найти», чтобы приблизить.",
   "insights.map.legend.none": "Убийств не получено",
@@ -2446,6 +2447,10 @@ export const ru: WorkspaceDictionary = {
   "insights.pulse.techOf": "медиана по {n} из {of} участников, кто жертвовал",
   "insights.pulse.lastRead": "{date}: {value}",
   "insights.pulse.weeks": "По неделям",
+  "insights.pulse.col.week": "Неделя",
+  "insights.pulse.col.quests": "Задания",
+  "insights.pulse.col.coins": "Лимит",
+  "insights.pulse.col.tech": "Пожертв.",
   "insights.pulse.week": "Неделя с {date}",
   "insights.pulse.thisWeek": "Эта неделя",
   "insights.pulse.days.one": "{n} ежедневное обновление",

@@ -1,7 +1,8 @@
 // The desk map's Now view in words (issue 1088): a place is never live, a repeat is "the same place as the
 // last read", members with no place are listed, the trail is cut to the chosen days with the newest place
-// kept; a name tapped in a debrief list chooses that member on the map (MapPick.tsx); and the chosen
-// member's place tags never cover a mark or each other.
+// kept; a name tapped in a debrief list chooses that member on the map (MapPick.tsx); the chosen
+// member's place tags never cover a mark or each other; how to use the map is behind one fold, and a pressed
+// toggle shows its ✓ (issue 913).
 import { createElement, isValidElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -9,9 +10,11 @@ import { describe, expect, it } from "vitest";
 import { WORKSPACE_DICTIONARIES } from "@/lib/private/dictionary";
 import type { MapNow, NowStop } from "@/lib/private/map-now";
 
+import { HowTo } from "./KvkMapBody";
 import { placeFollowTags } from "./KvkMapFollowTags";
 import { nowModel } from "./map-now-data";
 import { MapPickName, onMapPick } from "./MapPick";
+import { Toggle } from "./MapToggle";
 import { trailsIn } from "./NowMapBody";
 
 const NOW = new Date("2026-11-30T12:00:00Z");
@@ -72,6 +75,28 @@ describe("the Now view's words", () => {
     expect(places(3)).toEqual([300]);
     const old = { ...model, stops: { 1: [ago(10), ago(9), ago(8)].map((d) => d.getTime()) } };
     expect(trailsIn(old, 3)[1]?.trail.map((p) => p.x)).toEqual([300]);
+  });
+});
+
+describe("how to use the map and its toggles (issue 913)", () => {
+  it("keeps how to use the map behind one fold under it, not among the lines there", () => {
+    expect(model.below).not.toContain(t["insights.map.tap"]);
+    const html = renderToStaticMarkup(
+      createElement(HowTo, { words: model.words, trueScale: true }),
+    );
+    expect(html).toMatch(/^<details data-how=""[^>]*><summary[^>]*>How to use the map/);
+    expect(html).not.toContain(" open");
+    expect(html).toContain(t["insights.map.tap"]);
+    expect(html).toContain(t["insights.map.zoomHint"]);
+  });
+
+  it("shows a ✓ on a pressed toggle and none on one that is not", () => {
+    const of = (on: boolean) =>
+      renderToStaticMarkup(createElement(Toggle, { on, children: "Names" }));
+    expect(of(true)).toBe(
+      '<button type="button" aria-pressed="true"><span aria-hidden="true">✓</span>Names</button>',
+    );
+    expect(of(false)).toBe('<button type="button" aria-pressed="false">Names</button>');
   });
 });
 

@@ -359,7 +359,7 @@ describe("moving the map", () => {
       for (const { data: scene } of [before, after]) {
         const html = render(cedar, scene);
         expect(html).toMatch(/data-level="city"[^]*<dialog[^]*Cedar/);
-        expect(html).toMatch(/aria-pressed="true"[^>]*>More than/);
+        expect(html).toMatch(/aria-pressed="true"[^>]*><span[^>]*>✓<\/span>More than/);
       }
       // At one place, so only the names and bands change.
       const [one, then] = [before, after].map(({ data: scene }) => ({

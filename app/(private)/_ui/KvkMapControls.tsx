@@ -30,6 +30,7 @@ import {
 import type { FrameWords } from "./KvkMapFrame";
 import { MemberTimeline } from "./KvkMapTimeline";
 import type { ExpandWords } from "./MapExpand";
+import { Toggle } from "./MapToggle";
 
 export const BUTTON_LOOK =
   "tint-button inline-flex min-h-11 min-w-11 items-center justify-center text-body-sm font-semibold disabled:opacity-40";
@@ -56,6 +57,8 @@ export interface SceneWords {
   castleViews: { one: string; other: string };
   /** How to zoom the true-scale plot. */
   zoomHint: string;
+  /** The fold under the map with how to use it (issue 913): its head, and Fit's and a tap's line. */
+  how: { head: string; tap: string };
   /** The engraved true-scale plot's own legend rows (issues 928 and 1044). */
   legend: Record<
     | "footprint"
@@ -198,21 +201,21 @@ function Find({ data, words, dispatch }: Pick<Props, "data" | "words" | "dispatc
   );
 }
 
-/** A layer's on/off chip; `dense` with less room on its sides. */
+/** A layer's on/off chip; `dense` with less room on its sides and by its ✓, so Names stays in the true-scale row at
+ * 360 px in every language (issue 913). */
 function LayerChip(
   props: Pick<Props, "words" | "state" | "dispatch"> & { layer: keyof Layers; dense?: boolean },
 ) {
   const { words, state, dispatch, layer, dense = false } = props;
   return (
-    <button
-      type="button"
-      aria-pressed={state.layers[layer]}
+    <Toggle
+      on={state.layers[layer]}
       data-layer={layer}
-      className={`${chip(state.layers[layer])} ${dense ? "px-2!" : ""}`}
+      className={`${chip(state.layers[layer])} ${dense ? "gap-1! px-1.5!" : ""}`}
       onClick={() => dispatch({ type: "layer", key: layer })}
     >
       {words.layers[layer]}
-    </button>
+    </Toggle>
   );
 }
 
@@ -343,15 +346,14 @@ export function Filters({ data, words, state, dispatch }: Props) {
         {values.map((v) => {
           const on = (state.filters[type] as string[]).includes(v);
           return (
-            <button
+            <Toggle
               key={v}
-              type="button"
-              aria-pressed={on}
+              on={on}
               className={chip(on)}
               onClick={() => dispatch({ type, value: v } as SceneAction)}
             >
               {label[v]}
-            </button>
+            </Toggle>
           );
         })}
       </div>

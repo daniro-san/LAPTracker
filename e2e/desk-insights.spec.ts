@@ -334,15 +334,19 @@ test("Insights: a week of the pulse opens its days in the card, which add up to 
   await expect(page.getByRole("heading", { level: 1, name: "Insights" })).toBeVisible();
   await deskFrame(page, A);
   const card = page.getByRole("region", { name: "The week’s pulse" });
-  // One row per metric names the week; each opens the same days.
-  const rows = card.getByRole("link", { name: new RegExp(`^${weekOf(monday)} `) });
-  await expect(rows).toHaveCount(3);
-  const coins = rows.nth(1);
-  await hydrated(coins);
-  expect((await coins.boundingBox())?.height).toBeGreaterThanOrEqual(44);
-  await coins.scrollIntoViewIfNeeded();
+  // One weeks table (issue 913): the week's row names it once, with a column per metric, and opens its days.
+  const named = { name: new RegExp(`^${weekOf(monday)} `) };
+  const rows = card.getByRole("link", named);
+  await expect(rows).toHaveCount(1);
+  const week = rows.first();
+  await hydrated(week);
+  expect((await week.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  // `has` is looked for inside each row, so it starts from the page.
+  const row = card.getByRole("row").filter({ has: page.getByRole("link", named) });
+  await expect(row.getByRole("cell")).toHaveCount(3);
+  await week.scrollIntoViewIfNeeded();
   const y = await scrollOf(page);
-  await coins.click();
+  await week.click();
   await expect(page).toHaveURL(`${desk}/insights?pulse=${monday}#insights-pulse`);
   const path = card.getByRole("navigation", { name: "Where you are in this chart" });
   await sees(path, "The week’s pulse");
@@ -365,7 +369,7 @@ test("Insights: a week of the pulse opens its days in the card, which add up to 
   await answered(page, guards, `${desk}/insights`, () => back.click());
   await expect(page).toHaveURL(`${desk}/insights#insights-pulse`);
   await expect(path).toHaveCount(0);
-  await expect(rows).toHaveCount(3);
+  await expect(rows).toHaveCount(1);
   await stays(page, y);
   // The address keeps the level: a link to it opens the days.
   await leave(guards, () => page.goto(`${desk}/insights?pulse=${monday}`));

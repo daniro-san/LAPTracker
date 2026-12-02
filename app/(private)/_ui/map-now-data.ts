@@ -174,14 +174,13 @@ function aboveOf(now: MapNow, ctx: Ctx): string[] {
   ];
 }
 
-/** Under the map: the other alliances' line and how to use it. */
+/** Under the map: the other alliances' line. How to use it is in its fold (issue 913). */
 function belowOf(now: MapNow, ctx: Ctx): string[] {
   const { t, language, zone } = ctx;
   return [
     ...(now.clusters.length > 0 && now.clustersAt
       ? [fill(t["insights.map.clusters"], whenIn(zone, language, now.clustersAt))]
       : []),
-    t["insights.map.tap"],
   ];
 }
 
