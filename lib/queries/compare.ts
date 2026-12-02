@@ -17,7 +17,13 @@ import type { Db } from "../db";
 import type { KillsResult } from "../kills";
 import { allianceSnapshots, memberSnapshots } from "../schema";
 import { addable, allianceGain, compareGains, personGain, withGain } from "./compare-gains";
-import { getEventDetail, homeEvent, listEvents, type EventSummary } from "./events";
+import {
+  getEventDetail,
+  homeEvent,
+  listEventsAt,
+  type EventSummary,
+  type ListedEvent,
+} from "./events";
 import { type Photo, photoColumns } from "./photo";
 import { eventRanks, type Ranks } from "./ranks";
 
@@ -399,15 +405,21 @@ export type EventComparison = NonNullable<Awaited<ReturnType<typeof compareEvent
 export const comparable = (e: Pick<EventSummary, "snapshots">) =>
   e.snapshots.some((s) => s.status === "complete" || s.status === "partial");
 
+/** Reads shared between requests: the page passes the public cache (D143), under a key of the resolved event
+ * ids, the alliance or player, and D173's pause. By default each reads at once. */
+export type CompareShared = <T>(
+  key: readonly (number | boolean | null)[],
+  load: (db: Db) => Promise<T>,
+) => Promise<T>;
+
 /** The events the picker can pick, then A and B: B defaults to the home event, A to the newest event
  * with data before B. Shared by the alliance view and the player view (issue 199). `windowMin` is
- * SNAPSHOT_WINDOW_MIN, for `homeEvent`. */
-export async function comparePicks(
-  db: Db,
+ * SNAPSHOT_WINDOW_MIN, for `homeEvent`, which runs per request (it depends on `now`). */
+export function comparePicks(
+  events: ListedEvent[],
   ids: { a: number | null; b: number | null },
   windowMin: number,
 ) {
-  const events = await listEvents(db);
   const homeId = homeEvent(events, new Date(), windowMin)?.id ?? null;
   const b = ids.b ?? homeId;
   const bAt = events.find((e) => e.id === b)?.eventAtUtc;
@@ -420,17 +432,23 @@ export async function comparePicks(
 
 /**
  * The compare page's data (D57). `comparison` is null when A and B are the same or there is no A;
- * `found` is false when an id given is not a public event (or the alliance is in neither).
+ * `found` is false when an id given is not a public event (or the alliance is in neither). `listed`: the
+ * event list (the page passes the shared one, D143); `shared`: see CompareShared.
  */
 export async function getComparePage(
   db: Db,
   ids: { a: number | null; b: number | null; unionId: number | null },
   windowMin: number,
   paused = false,
+  listed: () => Promise<ListedEvent[]> = () => listEventsAt(db, new Date(), windowMin),
+  shared: CompareShared = (_key, load) => load(db),
 ) {
-  const base = await comparePicks(db, ids, windowMin);
+  const base = comparePicks(await listed(), ids, windowMin);
   const { a, b } = base;
   if (a === null || b === null || a === b) return { ...base, found: true, comparison: null };
-  const comparison = await compareEvents(db, a, b, ids.unionId ?? undefined, paused);
+  const { unionId } = ids;
+  const comparison = await shared([a, b, unionId, paused], (own) =>
+    compareEvents(own, a, b, unionId ?? undefined, paused),
+  );
   return { ...base, found: comparison !== null, comparison };
 }
