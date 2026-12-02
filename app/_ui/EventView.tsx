@@ -403,7 +403,7 @@ export async function EventView({ events, homeId, drill, belowMovers, ...page }:
         <EventResults eventId={detail.id} has={results} copy={copy} />
         <Spread
           marginFirst
-          stickyMargin
+          wideMain
           margin={
             <LedgerMargin live={progress?.live === true} {...{ rows, detail, now, clock, copy }} />
           }

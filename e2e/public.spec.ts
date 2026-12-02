@@ -685,7 +685,7 @@ const tapsAcross = (row: Locator, fractions: number[]) =>
     );
   }, fractions);
 
-test("the ledger and alliance pages put a margin column beside the main one from 1024, first on a phone (#905)", async ({
+test("the ledger and alliance pages put a margin column beside the main one on a wide screen, first on a phone (#905)", async ({
   page,
   guards,
 }) => {
