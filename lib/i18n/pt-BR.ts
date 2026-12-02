@@ -575,6 +575,7 @@ export const ptBR = {
     killsOther: "Membros com ganho desconhecido",
   },
   killsContext: {
+    perMember: "Kills por membro",
     might: "Might {change}",
     kvkFrom: "{gain} desde {time}, quando o KvK abriu",
     kvkNoReading: "Sem leitura às {time}, quando o KvK abriu: só o total",

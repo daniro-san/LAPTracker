@@ -586,6 +586,7 @@ export const fr = {
     killsOther: "Membres au gain inconnu",
   },
   killsContext: {
+    perMember: "Kills par membre",
     might: "Might {change}",
     kvkFrom: "{gain} depuis {time}, à l’ouverture du KvK",
     kvkNoReading: "Pas de relevé à {time}, à l’ouverture du KvK : total seulement",

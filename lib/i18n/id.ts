@@ -582,6 +582,7 @@ export const idID = {
     killsOther: "Anggota dengan perolehan tak diketahui",
   },
   killsContext: {
+    perMember: "Kills per Member",
     might: "Might {change}",
     kvkFrom: "{gain} dari {time}, saat KvK dibuka",
     kvkNoReading: "Tidak ada pembacaan pada {time}, saat KvK dibuka: hanya total",

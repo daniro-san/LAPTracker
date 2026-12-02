@@ -553,6 +553,7 @@ export const th = {
     killsOther: "สมาชิกที่ไม่ทราบส่วนที่เพิ่ม",
   },
   killsContext: {
+    perMember: "Kills ราย Member",
     might: "Might {change}",
     kvkFrom: "{gain} ตั้งแต่ {time} ตอนที่ KvK เปิด",
     kvkNoReading: "ไม่มีการอ่านเมื่อ {time} ตอนที่ KvK เปิด: มีเฉพาะยอดรวม",

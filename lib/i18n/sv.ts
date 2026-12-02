@@ -510,6 +510,7 @@ export const sv = {
     membersTap: "Inkluderar medlemsbyten: tryck på * för fördelningen",
   },
   killsContext: {
+    perMember: "Kills per Member",
     might: "Might {change}",
     kvkFrom: "{gain} från {time}, när KvK öppnade",
     kvkNoReading: "Ingen avläsning vid {time}, när KvK öppnade: bara totalen",

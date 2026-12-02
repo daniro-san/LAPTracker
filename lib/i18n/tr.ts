@@ -244,6 +244,7 @@ export const tr = {
     next: "Sonraki",
   },
   killsContext: {
+    perMember: "Member başına Kills",
     might: "Might {change}",
     kvkFrom: "{time} sonrası {gain}, KvK açıldığında",
     kvkNoReading: "KvK açıldığında ({time}) okuma yok: yalnızca toplam",

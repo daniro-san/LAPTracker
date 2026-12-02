@@ -572,6 +572,7 @@ export const ru = {
     killsOther: "Участники с неизвестным приростом",
   },
   killsContext: {
+    perMember: "Убийства по участникам",
     might: "Мощь {change}",
     kvkFrom: "{gain} с {time}, когда открылся KvK",
     kvkNoReading: "Нет чтения на {time}, когда открылся KvK: только общее",
