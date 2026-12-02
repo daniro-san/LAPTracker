@@ -51,9 +51,9 @@ Part of #905 ("Public: D122 layout spread and full-row links"). Both points of t
 - Deliberate breaks, both in one build, then restored with `git checkout`; shasum matched:
   - the ledger's `<main>` back to `pageMain()` (960 px): the spread test fails on wide ("Expected > 1100, Received 960");
   - `z-index: 1` removed from the stretch: the full-row test fails on wide at `/events/2/alliances/900101` (two of the three tap points hit no link).
-- `pnpm vitest related --run <changed files>`: exit 0 (no unit test imports these files).
-- `e2e/public.spec.ts` (phone and wide): 42 passed, exit 0, before the ledger's `wideMain` change. Results after that change are in the agent's report.
-- `pnpm check`: exit 0 before the ledger's `wideMain` change. Results after that change are in the agent's report.
+- `pnpm vitest related --run <changed files>` on the final code: exit 0, 7 test files, 101 tests passed.
+- `e2e/public.spec.ts` (phone and wide) on a fresh build of the final code: 42 passed, exit 0. A run before the `sm:my-0` fix failed one test ("tapping a ledger row's joined count…", wide): its tap on "+1 joined" was taken by "−1 left".
+- `pnpm check` on the final code: exit 0 (Vitest 3822 passed, 27 skipped; i18n: 17 languages up to date).
 - Persona review (a phone visitor, a designer, an adversarial reviewer) on 360/768/1024/1280/1440, light, plus dark at 360 and 1280, in `wt/_shots/905/`. Verdict: pass with changes. The two alliance pages passed. The ledger's must-fix items (names, percents and counts wrapping in the 2/3 column) were fixed by `wideMain`. I checked the result on new 1280 shots myself: one line each. The panel did not review it again.
 
 ## Open issues
