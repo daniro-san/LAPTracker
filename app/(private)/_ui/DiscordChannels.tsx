@@ -3,7 +3,9 @@
 // Alliance settings → Discord, step 3 (D129, issue 451): the leaders' and members' channels that "Publish to
 // Discord" posts to, and the Raid Shield summary's own channel (D147). Each takes a webhook URL (a password field: it is sent once and never comes back), the
 // channel's name and whether it is a forum. The server checks the webhook with Discord before saving. Then
-// "Send a test message", Replace and Remove. One request id per open form (D100).
+// "Send a test message", Replace and Remove. One request id per open form (D100). Each channel is one closed
+// row, "Leaders’ channel · Not set · Set up", that opens on a tap (issue 916), and the line about the
+// webhook's name and picture is said once under the rows.
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
@@ -16,6 +18,7 @@ import { fill } from "@/lib/words";
 
 import { AskSheet } from "./AskSheet";
 import { postDiscord, type Note, NoteLine } from "./discord-send";
+import { Fold } from "./Fold";
 import { HowTo } from "./HowTo";
 import { newRequestId } from "./request-id";
 
@@ -36,11 +39,37 @@ const REFUSALS: Record<string, keyof WorkspaceDictionary> = {
   not_set_up: "discord.hook.notSetUp",
 };
 
-function stateLine(c: ChannelProps, t: WorkspaceDictionary) {
+/** The closed row's state, in a few words. */
+function rowLine(c: ChannelProps, t: WorkspaceDictionary) {
   if (c.state === "set") return fill(t["discord.hook.set"], { name: c.name ?? "" });
-  if (c.state === "site") return fill(t["discord.hook.site"], { name: c.name ?? "" });
-  if (c.state === "reenter") return t["discord.hook.reenter"];
-  return t[c.channel === "shield" ? "discord.hook.noneShield" : "discord.hook.none"];
+  if (c.state === "site") return fill(t["discord.row.site"], { name: c.name ?? "" });
+  if (c.state === "reenter") return t["discord.row.reenter"];
+  return t["discord.row.none"];
+}
+
+/** The closed row: the channel, its state (sage once it posts, seal when it must be pasted again), and what a
+ * tap does (Set up, or Manage once it posts). */
+function ChannelRow({ c, t }: { c: ChannelProps; t: WorkspaceDictionary }) {
+  const usable = c.state === "set" || c.state === "site";
+  return (
+    <span className="flex items-center justify-between gap-3 py-2">
+      <span className="min-w-0">
+        <span
+          id={`hook-row-${c.channel}`}
+          className="flex flex-wrap items-baseline gap-x-3 text-ink"
+        >
+          {t[`discord.channel.${c.channel}`]}
+          {c.channel === "shield" && <Tag tone="attention">{t["discord.channel.leadersOnly"]}</Tag>}
+        </span>
+        <span
+          className={`block ${c.state === "reenter" ? "text-seal" : usable ? "font-normal text-sage" : "font-normal text-ink/80"}`}
+        >
+          <bdi>{rowLine(c, t)}</bdi>
+        </span>
+      </span>
+      <span className="shrink-0">{t[usable ? "discord.row.manage" : "discord.row.setUp"]}</span>
+    </span>
+  );
 }
 
 /** The webhook form: URL, channel name, forum, then Check and save (and Cancel when one is set). */
@@ -180,7 +209,24 @@ function HookActions(props: {
   );
 }
 
-/** One channel: its state, then Send a test message, Replace and Remove, or the form. */
+/** Inside the row, first: what the row's few words leave out. */
+function ChannelLines({ c, t }: { c: ChannelProps; t: WorkspaceDictionary }) {
+  return (
+    <>
+      {/* It names members without a shield seen (D147): the first line inside, at full ink. */}
+      {c.channel === "shield" && <p className="mb-1">{t["discord.channel.shieldHelp"]}</p>}
+      {/* The site's channel, and why a webhook must be pasted again. */}
+      {c.state === "site" && (
+        <p className="text-ink/80">
+          <bdi>{fill(t["discord.hook.site"], { name: c.name ?? "" })}</bdi>
+        </p>
+      )}
+      {c.state === "reenter" && <p className="text-ink/80">{t["discord.hook.reenter"]}</p>}
+    </>
+  );
+}
+
+/** One channel: its closed row, then Send a test message, Replace and Remove, or the form. */
 function ChannelCard(props: {
   slug: string;
   c: ChannelProps;
@@ -226,40 +272,33 @@ function ChannelCard(props: {
       setEditing(true);
   };
   return (
-    <div className="drawn-frame-soft px-3 py-3">
-      <h4 className="flex flex-wrap items-baseline gap-x-3 font-semibold">
-        {t[`discord.channel.${c.channel}`]}
-        {c.channel === "shield" && <Tag tone="attention">{t["discord.channel.leadersOnly"]}</Tag>}
-      </h4>
-      {/* It names members without a shield seen (D147): the card's most important line, at full ink. */}
-      {c.channel === "shield" && <p className="mb-1">{t["discord.channel.shieldHelp"]}</p>}
-      <p className={c.state === "reenter" ? "font-semibold text-seal" : "text-ink/80"}>
-        <bdi>{stateLine(c, t)}</bdi>
-      </p>
-      <p className="text-body-sm text-ink/70">{t["discord.channel.look"]}</p>
-      {usable && !editing && (
-        <HookActions
-          c={c}
-          t={t}
-          saving={props.saving}
-          busy={busy}
-          onTest={() => void send("test", { action: "test" }, t["discord.hook.tested"])}
-          onReplace={() => (setEditing(true), setNote(null))}
-          onRemove={remove}
-        />
-      )}
-      {editing && props.saving && (
-        <HookForm
-          c={c}
-          t={t}
-          busy={busy === "save"}
-          onSave={save}
-          onCancel={usable ? () => (setEditing(false), setNote(null)) : null}
-        />
-      )}
-      {editing && !props.saving && <p className="mt-2 font-semibold">{t["discord.hook.off"]}</p>}
-      <NoteLine note={note} />
-    </div>
+    <Fold wide labelledBy={`hook-row-${c.channel}`} summary={<ChannelRow c={c} t={t} />}>
+      <div className="pb-3">
+        <ChannelLines c={c} t={t} />
+        {usable && !editing && (
+          <HookActions
+            c={c}
+            t={t}
+            saving={props.saving}
+            busy={busy}
+            onTest={() => void send("test", { action: "test" }, t["discord.hook.tested"])}
+            onReplace={() => (setEditing(true), setNote(null))}
+            onRemove={remove}
+          />
+        )}
+        {editing && props.saving && (
+          <HookForm
+            c={c}
+            t={t}
+            busy={busy === "save"}
+            onSave={save}
+            onCancel={usable ? () => (setEditing(false), setNote(null)) : null}
+          />
+        )}
+        {editing && !props.saving && <p className="mt-2 font-semibold">{t["discord.hook.off"]}</p>}
+        <NoteLine note={note} />
+      </div>
+    </Fold>
   );
 }
 
@@ -284,11 +323,12 @@ export function DiscordChannels(props: {
       <HowTo summary={t["discord.hooks.howSummary"]} open={unset}>
         <p className="text-body-sm">{t["discord.hooks.how"]}</p>
       </HowTo>
-      <div className="mt-3 grid gap-3">
+      <div className="mt-3 border-b border-rule">
         {props.channels.map((c) => (
           <ChannelCard key={c.channel} slug={props.slug} c={c} t={t} saving={props.saving} />
         ))}
       </div>
+      <p className="mt-2 text-body-sm text-ink/70">{t["discord.hooks.look"]}</p>
     </section>
   );
 }
