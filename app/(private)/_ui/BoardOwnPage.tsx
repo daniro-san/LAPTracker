@@ -23,7 +23,7 @@ export function BoardOwnPage({
     <section aria-labelledby="board-own" className="drawn-card mt-4 px-4 py-3">
       {open && own.name !== null && <p className="text-label text-ink/75">{t["me.title"]}</p>}
       <h2 id="board-own" className="font-subhead text-display-sm">
-        {open ? (own.name ?? t["me.title"]) : t["me.title"]}
+        {open && own.name !== null ? <bdi translate="no">{own.name}</bdi> : t["me.title"]}
       </h2>
       {own.state === "pending" ? (
         <p role="status" className="mt-1">
