@@ -380,8 +380,9 @@ export async function ServerKillsByTime({
       <h2 id={KILLS_BY_TIME_ID} className="mb-2 mt-8 scroll-mt-header font-subhead text-display-md">
         {c.serverTitle}
       </h2>
-      {/* The card takes the ledger's main column (issue 1172); its two forms keep a form's width. */}
-      <div className="drawn-card px-3 py-3 sm:px-4">
+      {/* From 1280 the card takes the ledger's main column, beside the matchup (issue 1172); its two forms keep
+          a form's width. */}
+      <div className="drawn-card max-w-2xl px-3 py-3 sm:px-4 xl:max-w-none">
         <p className="mb-2 max-w-(--measure) text-sm">{c.intro}</p>
         <Measure form>
           <RangeForm

@@ -3,8 +3,6 @@
 // colours for both sides, no chart (D68). In a column narrower than 36rem (a phone, or the ledger's margin column
 // from 1280 px, issue 1172) each part is one table, a row per measure and a column per server, so the two
 // figures sit side by side (D158); in a wider one the two cards stand side by side.
-import type { ReactNode } from "react";
-
 import { SERVER } from "@/config/alliances";
 import { type Dictionary } from "@/lib/copy";
 import type { Side, SideAlliance } from "@/lib/kvk";
@@ -37,47 +35,63 @@ interface PairRow {
   values: [string, string];
 }
 
-/** In a narrow column: a row per measure, a column per server; `heads` hold each side's name and its note. */
-function PairTable(props: { caption: string; heads: [ReactNode, ReactNode]; rows: PairRow[] }) {
+/** In a narrow column: a row per measure, a column per server named in its head; each side's note (its tracker
+ * time, how many were read or counted) on a line under the table, so the heads stay one line (issue 1172). */
+function PairTable(props: {
+  caption: string;
+  heads: [string, string];
+  notes: string[];
+  rows: PairRow[];
+}) {
   const cell = "py-1 pl-2 text-right align-top";
   return (
-    <table className="mt-2 w-full border-collapse text-body-sm tabular-nums @xl:hidden">
-      <caption className="sr-only">{props.caption}</caption>
-      <thead>
-        <tr className="border-b border-rule">
-          <td />
-          {props.heads.map((h, i) => (
-            <th key={i} scope="col" className={`${cell} font-semibold`}>
-              {h}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {props.rows.map((r) => (
-          <tr key={r.label} className="border-b border-rule last:border-0">
-            <th scope="row" className="py-1 text-left align-top font-normal text-ink/80">
-              {r.label}
-            </th>
-            {r.values.map((v, i) => (
-              <td key={i} className={`${cell} font-semibold`}>
-                {v}
-              </td>
+    <div className="@xl:hidden">
+      <table className="mt-2 w-full border-collapse text-body-sm tabular-nums">
+        <caption className="sr-only">{props.caption}</caption>
+        <thead>
+          <tr className="border-b border-rule">
+            <td />
+            {props.heads.map((h, i) => (
+              <th key={i} scope="col" className={`${cell} whitespace-nowrap font-semibold`}>
+                {h}
+              </th>
             ))}
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {props.rows.map((r) => (
+            <tr key={r.label} className="border-b border-rule last:border-0">
+              <th scope="row" className="py-1 text-left align-top font-normal text-ink/80">
+                {r.label}
+              </th>
+              {r.values.map((v, i) => (
+                <td key={i} className={`${cell} font-semibold`}>
+                  {v}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {props.notes.map((note) => (
+        <p key={note} className="text-body-sm text-ink/70">
+          {note}
+        </p>
+      ))}
+    </div>
   );
 }
 
-/** A side's name over its column, with its note (its tracker time, how many were read or counted) under it. */
-const head = (k: Words, server: number, note: string) => (
-  <>
-    <span className="whitespace-nowrap">{fill(k.side, { server })}</span>
-    <span className="block font-normal text-ink/70">{note}</span>
-  </>
-);
+/** Each side's name over its column. */
+const headsOf = (k: Words, sides: Sides) =>
+  sides.map((s) => fill(k.side, { server: s.server })) as [string, string];
+
+/** `Server 326: As of 10:01 server time · 2 of 2 alliances read`; none for a side with nothing to say. */
+const notesOf = (k: Words, sides: Sides, noteOf: (s: Shown) => string) =>
+  sides.flatMap((s) => {
+    const note = noteOf(s);
+    return note ? [`${fill(k.side, { server: s.server })}: ${note}`] : [];
+  });
 
 /** One side at the Start: its four figures. */
 function StartCard(props: {
@@ -198,12 +212,8 @@ function StartTable(props: { sides: Sides; locale: string; k: Words }) {
   return (
     <PairTable
       caption={k.title}
-      heads={
-        [0, 1].map((i) => {
-          const s = sides[i as 0 | 1];
-          return head(k, s.server, [s.asOf, s.note].filter(Boolean).join(" · "));
-        }) as [ReactNode, ReactNode]
-      }
+      heads={headsOf(k, sides)}
+      notes={notesOf(k, sides, (s) => [s.asOf, s.note].filter(Boolean).join(" · "))}
       rows={[
         { label: k.might, values: both((s) => compact(s.might, locale)) },
         { label: k.kills, values: both((s) => compact(s.kills, locale)) },
@@ -231,16 +241,12 @@ function ChangeTable(props: { sides: Sides; n: number; locale: string; k: Words 
   return (
     <PairTable
       caption={k.change}
-      heads={
-        [0, 1].map((i) => {
-          const s = sides[i as 0 | 1];
-          const c = s.side.change;
-          const note = c
-            ? `${fill(k.counted, { c: c.counted, n: props.n })} · ${fill(k.overMembers, { m: compact(c.members, locale) })}`
-            : "";
-          return head(k, s.server, note);
-        }) as [ReactNode, ReactNode]
-      }
+      heads={headsOf(k, sides)}
+      notes={notesOf(k, sides, ({ side: { change: c } }) =>
+        c
+          ? `${fill(k.counted, { c: c.counted, n: props.n })} · ${fill(k.overMembers, { m: compact(c.members, locale) })}`
+          : "",
+      )}
       rows={[
         { label: k.mightChange, values: both((c) => signed(c.might, locale)) },
         { label: k.killsGained, values: both((c) => gained(c.kills, locale)) },
