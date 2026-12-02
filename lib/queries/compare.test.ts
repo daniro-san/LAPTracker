@@ -1,11 +1,13 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
+import { memoryPublicCache } from "../app-context.test-helpers";
 import type { Db } from "../db";
 import { openTestDb } from "../db.test-helpers";
 import { allianceSnapshots, events, memberSnapshots, snapshots } from "../schema";
 import { findBlockedKeys } from "./blocked-keys";
-import { compareEvents, getComparePage } from "./compare";
+import { compareEvents, getComparePage, type CompareShared } from "./compare";
 import { comparePlayer } from "./compare-player";
+import { listEventsAt } from "./events";
 import { playerHistory } from "./players";
 
 // This file covers the rule kept behind D173's switch while it is off (lib/kills-switch.ts). Its fixtures carry
@@ -122,6 +124,22 @@ describe("compareEvents (D57)", () => {
     const page = await getComparePage(db, { a: null, b: null, unionId: null }, 45);
     expect([page.a, page.b]).toEqual([eventA, eventB]);
     expect(page.comparison).not.toBeNull();
+  });
+
+  it("reads nothing on a second view: the event list and the comparison are shared (D143, issue 1141)", async () => {
+    const cache = memoryPublicCache();
+    const list = await listEventsAt(db, new Date(), 45);
+    const shared: CompareShared = (key, load) => cache.read("compare", key, () => load(db));
+    const view = () =>
+      getComparePage(db, { a: null, b: null, unionId: 1 }, 45, false, async () => list, shared);
+    const first = await view();
+    const selects = vi.spyOn(db, "select");
+
+    const second = await view();
+    expect(selects).not.toHaveBeenCalled();
+    expect(second).toEqual(first);
+    expect(second.comparison?.members?.length).toBeGreaterThan(0);
+    selects.mockRestore();
   });
 });
 

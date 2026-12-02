@@ -7,6 +7,7 @@ import type { Db } from "@/lib/db";
 import { killsGainsPaused } from "@/lib/flags";
 import { withOwnDb } from "@/lib/page";
 import {
+  allianceStanding,
   alliancePage,
   killsRange,
   listEvents,
@@ -89,6 +90,16 @@ export const sharedRecruiting = (today: string) =>
 /** /alliances' "Race to #1" (issue 285). The daily read and the details lookup write `daily_rosters` and
  * invalidate `reads`; the tracked set is written by the same tick. */
 export const sharedRace = () => sharedRead("race", [], racePace);
+
+/** The event's alliance page's "Standing over time" (D90): the same for every alliance. Keyed by the UTC day,
+ * which sets its 90 days (`dailyAlliances`); "no standing" is kept too. The daily read writes `daily_rosters`
+ * and invalidates `reads`. */
+export const sharedStanding = async (now: Date) =>
+  (
+    await sharedRead("standing", [now.toISOString().slice(0, 10)], async (db) => ({
+      standing: await allianceStanding(db, now),
+    }))
+  ).standing;
 
 /** The alliances an event read: which list rows link into it. */
 export const sharedEventAllianceIds = (eventId: number) =>

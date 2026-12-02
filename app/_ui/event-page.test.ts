@@ -49,6 +49,8 @@ vi.mock("@/lib/queries/live", async (original) => {
 });
 
 const { loadAlliance } = await import("./alliance-page");
+const { loadLaterStarts } = await import("./kills-context");
+const { sharedStanding } = await import("./public-reads");
 const { loadEventPage, loadProgress } = await import("./event-page");
 const { LivePage } = await import("./LivePage");
 const { readingKey } = await import("@/lib/queries/live");
@@ -152,6 +154,30 @@ describe("loadEventPage through the public cache (D143, issue 538)", () => {
 
     expect((await loadEventPage(id + 1000)).page).toBeNull();
     expect(selects).not.toHaveBeenCalled();
+    selects.mockRestore();
+  });
+});
+
+describe("the event's alliance page through the public cache (D143, issue 1141)", () => {
+  it("reads its rows once for two views, and the first view after a sample shows it", async () => {
+    const { t, id } = await ticked(["12:00", "12:15"]);
+    const unionId = (await detailOf(id)).snapshots[0]?.alliances[0]?.unionId ?? 0;
+    // What a view of the page reads: its rows, "Standing over time" and the later windows' Starts.
+    const view = () =>
+      Promise.all([loadAlliance(id, unionId), sharedStanding(t.clock.now), loadLaterStarts(id)]);
+    const selects = vi.spyOn(db, "select");
+    const [first] = await view();
+    selects.mockClear();
+
+    const [second] = await view();
+    expect(selects).not.toHaveBeenCalled();
+    expect(second).toEqual(first);
+    expect(second?.detail.rolesBefore).toBeInstanceOf(Map);
+    expect(first?.soFar?.at).toEqual(utc("12:15"));
+
+    t.clock.now = new Date(utc("12:30").getTime() + 20_000);
+    expect((await runTick(t.ctx, db, "https://laptracker.test")).kind).toBe("sample");
+    expect((await loadAlliance(id, unionId))?.soFar?.at).toEqual(utc("12:30"));
     selects.mockRestore();
   });
 });

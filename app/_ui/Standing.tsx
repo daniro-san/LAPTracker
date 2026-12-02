@@ -5,8 +5,7 @@
 // `chart-details` flag is on (D91). Alliance totals only, public. The page's own alliance and the viewer's ("My alliance") are marked.
 import { type Dictionary } from "@/lib/copy";
 import { isOn } from "@/lib/flags";
-import { withPageDb } from "@/lib/page";
-import { allianceStanding, type Standing as Figures } from "@/lib/queries";
+import { type Standing as Figures } from "@/lib/queries";
 import type { StandingRow } from "@/lib/standing";
 import { fill } from "@/lib/words";
 
@@ -15,6 +14,7 @@ import { requestLocale } from "./locale";
 import { MineMark } from "./MyAlliance";
 import { Num, Rank } from "./Num";
 import { AllianceBadge } from "./Pictures";
+import { sharedStanding } from "./public-reads";
 import { StandingList } from "./StandingList";
 
 const MUTED = "text-ink/70";
@@ -245,7 +245,7 @@ export function StandingBody({
   );
 }
 
-/** The section for the alliance page: reads every alliance's daily totals apart from the page's own read. */
+/** The section for the alliance page: every alliance's daily totals, apart from the page's own read. */
 export async function AllianceStanding({
   unionId,
   clock,
@@ -256,7 +256,7 @@ export async function AllianceStanding({
   copy: Dictionary;
 }) {
   const [standing, locale, details] = await Promise.all([
-    withPageDb((db) => allianceStanding(db, new Date())),
+    sharedStanding(new Date()),
     requestLocale(),
     isOn("chart-details"),
   ]);
