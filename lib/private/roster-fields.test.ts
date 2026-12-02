@@ -150,7 +150,7 @@ const reexportsReactCache = (source: string) =>
 /** The modules `source` (at `file`) imports, as repo paths without extension. */
 function importsOf(file: string, source: string): string[] {
   const specs = [...source.matchAll(/(?:from|import|require)\s*\(?\s*["']([^"']+)["']/g)].map(
-    (m) => m[1],
+    (m) => m[1] ?? "",
   );
   return specs.flatMap((s) => {
     if (s.startsWith("@/")) return [stem(s.slice(2))];
