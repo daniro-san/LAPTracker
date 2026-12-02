@@ -164,6 +164,19 @@ function Absent({ title, members }: CardModel["absent"][number]) {
   );
 }
 
+/** How to use the map, behind one fold under it (issue 913): Fit's and a tap's line, and at true scale how to
+ * zoom. */
+const HowTo = ({ words, trueScale }: { words: MapModel["words"]; trueScale: boolean }) => (
+  <details data-how="" className="group/set mt-1 text-body-sm leading-snug">
+    <summary className="tint-button flex min-h-11 cursor-pointer list-none items-center font-semibold text-plum [&::-webkit-details-marker]:hidden">
+      {words.how.head}
+      <Caret />
+    </summary>
+    <p>{words.how.tap}</p>
+    {trueScale && <p className="mt-1">{words.zoomHint}</p>}
+  </details>
+);
+
 /** The legend's callout: a "+" where the line ends. */
 const CALLOUT_PLUS = "M11 12h4M13 10v4";
 
@@ -378,6 +391,7 @@ export function MapShown({
         {trueScale ? <MapExpand words={model.words.expand}>{readout}</MapExpand> : readout}
       </figure>
       <Lines lines={model.below} />
+      <HowTo words={model.words} trueScale={trueScale} />
       {model.absent.map((group) => (
         <Absent key={group.why} {...group} />
       ))}

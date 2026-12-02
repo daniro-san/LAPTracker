@@ -49,6 +49,7 @@ export const insightsMapEn = {
   "insights.map.castle.views.other": "Castle: {n} map views away",
   "insights.map.zoomHint":
     "Zoom: Ctrl or ⌘ with the wheel, or two fingers. A plain wheel or one finger scrolls the page.",
+  "insights.map.how": "How to use the map",
   "insights.map.tap":
     "Fit centres the map on the castle. Tap a house to see whose it is, or a number to choose from the members there. Use +, two fingers or Find to go close up.",
   "insights.map.legend.none": "No kills gained",
@@ -245,6 +246,7 @@ export const insightsMapPt: MapWords = {
   "insights.map.castle.views.other": "Castelo: a {n} vistas do mapa",
   "insights.map.zoomHint":
     "Zoom: Ctrl ou ⌘ com a roda do mouse, ou dois dedos. A roda sozinha ou um dedo rola a página.",
+  "insights.map.how": "Como usar o mapa",
   "insights.map.tap":
     "Ver tudo centraliza o mapa no castelo. Toque numa casa para ver de quem é, ou num número para escolher entre os membros ali. Use +, dois dedos ou Buscar para chegar perto.",
   "insights.map.legend.none": "Nenhum abate ganho",
@@ -441,6 +443,7 @@ export const insightsMapFr: MapWords = {
   "insights.map.castle.views.other": "Château : à {n} vues de carte",
   "insights.map.zoomHint":
     "Zoom : Ctrl ou ⌘ avec la molette, ou deux doigts. La molette seule ou un doigt fait défiler la page.",
+  "insights.map.how": "Comment utiliser la carte",
   "insights.map.tap":
     "Tout voir centre la carte sur le château. Touchez une maison pour voir à qui elle est, ou un nombre pour choisir parmi les membres. Utilisez +, deux doigts ou Chercher pour vous approcher.",
   "insights.map.legend.none": "Aucune élimination gagnée",

@@ -8,6 +8,7 @@ import { useMemo, useState } from "react";
 
 import { MapShown } from "./KvkMapBody";
 import type { NowModel } from "./map-now-data";
+import { Toggle } from "./MapToggle";
 
 const DAY_MS = 86_400_000;
 
@@ -26,21 +27,20 @@ export function trailsIn(model: Pick<NowModel, "scene" | "stops" | "at">, days: 
 
 const NO_CHECK = { check: () => undefined, checking: false, version: "" };
 
-/** The trail's range: one 44 px button per choice, the chosen one pressed. */
+/** The trail's range: one 44 px button per choice, the chosen one pressed, with its ✓. */
 function Range({ model, days, set }: { model: NowModel; days: number; set: (n: number) => void }) {
   return (
     <div role="group" aria-label={model.days.label} className="mt-1 flex items-center gap-1">
       <span className="me-1 text-body-sm text-ink/70">{model.days.label}</span>
       {model.days.options.map((o) => (
-        <button
+        <Toggle
           key={o.days}
-          type="button"
-          aria-pressed={o.days === days}
-          className="tint-button inline-flex min-h-11 items-center px-3 text-body-sm font-semibold aria-pressed:bg-plum aria-pressed:text-paper"
+          on={o.days === days}
+          className="tint-button inline-flex min-h-11 items-center gap-1 px-3 text-body-sm font-semibold aria-pressed:bg-plum aria-pressed:text-paper"
           onClick={() => set(o.days)}
         >
           {o.label}
-        </button>
+        </Toggle>
       ))}
     </div>
   );

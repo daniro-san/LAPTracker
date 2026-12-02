@@ -231,6 +231,7 @@ export function sceneWordsOf(
       other: t["insights.map.castle.views.other"],
     },
     zoomHint: t["insights.map.zoomHint"],
+    how: { head: t["insights.map.how"], tap: t["insights.map.tap"] },
     legend: legendWordsOf(t),
     ghost: {
       label: t["insights.map.ghost.label"],
