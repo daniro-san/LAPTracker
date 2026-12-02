@@ -78,7 +78,7 @@ export const idID = {
     killsEmpty: {
       unknown: "Kills didapat Members tidak diketahui untuk pembacaan ini.",
       none: "Tidak ada Member yang mendapat Kills di antara pembacaan ini.",
-      tied: "Terlalu banyak Members berbagi peringkat teratas untuk dicantumkan.",
+      tied: "Terlalu banyak Members berbagi peringkat teratas untuk ditampilkan di sini.",
     },
     killsTimesApart: "Tidak ada peringkat atau total: data aliansinya dari waktu yang berbeda.",
     killsOverlap:

@@ -78,7 +78,7 @@ export const fr = {
     killsEmpty: {
       unknown: "Les Kills gagnés des membres ne sont pas connus pour ces relevés.",
       none: "Aucun membre n’a gagné de Kills entre ces relevés.",
-      tied: "Trop de membres partagent les premières places pour les lister.",
+      tied: "Trop de membres partagent les premières places pour les montrer ici.",
     },
     killsTimesApart:
       "Ni places ni total : les données des alliances ne datent pas de la même heure.",

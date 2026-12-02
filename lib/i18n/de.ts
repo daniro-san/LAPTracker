@@ -78,7 +78,7 @@ export const de = {
     killsEmpty: {
       unknown: "Die gewonnenen Kills der Members sind für diese Messungen unbekannt.",
       none: "Kein Member hat zwischen diesen Messungen Kills gewonnen.",
-      tied: "Zu viele Members teilen sich die oberen Ränge, um sie aufzulisten.",
+      tied: "Zu viele Members teilen sich die oberen Ränge, um sie hier zu zeigen.",
     },
     killsTimesApart:
       "Weder Ränge noch Gesamt: Die Daten der Allianzen stammen aus verschiedenen Zeiten.",

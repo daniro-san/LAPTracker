@@ -77,7 +77,7 @@ export const zhCN = {
     killsEmpty: {
       unknown: "这些读取中成员获得的 Kills 未知。",
       none: "这些读取之间没有成员获得 Kills。",
-      tied: "并列前几名的成员太多，无法列出。",
+      tied: "并列前几名的成员太多，无法在此列出。",
     },
     killsTimesApart: "没有排名和合计：各联盟的数据来自不同时间。",
     killsOverlap: "没有排名和合计：各联盟的数据没有覆盖足够多的相同时段。",

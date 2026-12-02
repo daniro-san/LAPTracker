@@ -78,7 +78,7 @@ export const itIT = {
     killsEmpty: {
       unknown: "Le Kills guadagnate dei membri non sono note per queste letture.",
       none: "Nessun membro ha guadagnato Kills tra queste letture.",
-      tied: "Troppi membri condividono le prime posizioni per elencarli.",
+      tied: "Troppi membri condividono le prime posizioni per mostrarli qui.",
     },
     killsTimesApart: "Né posizioni né totale: i dati delle alleanze sono di orari diversi.",
     killsOverlap:

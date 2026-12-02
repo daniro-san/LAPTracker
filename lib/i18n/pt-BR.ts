@@ -77,7 +77,7 @@ export const ptBR = {
     killsEmpty: {
       unknown: "Os Kills ganhos dos membros não são conhecidos nessas leituras.",
       none: "Nenhum membro ganhou Kills entre essas leituras.",
-      tied: "Membros demais dividem as primeiras posições para listá-los.",
+      tied: "Membros demais dividem as primeiras posições para mostrá-los aqui.",
     },
     killsTimesApart: "Sem posições nem total: os dados das alianças são de horários diferentes.",
     killsOverlap:

@@ -77,7 +77,7 @@ export const ja = {
     killsEmpty: {
       unknown: "これらの読み取りでは、メンバーの獲得 Kills は不明です。",
       none: "これらの読み取りのあいだに Kills を獲得したメンバーはいません。",
-      tied: "上位の順位を分け合うメンバーが多すぎて、一覧にできません。",
+      tied: "上位の順位を分け合うメンバーが多すぎて、ここには表示できません。",
     },
     progressMight: "あなた：{date} から {change}。",
     progressMightToDaily: "あなた：{date} から {change}、直近の毎日の更新まで。",

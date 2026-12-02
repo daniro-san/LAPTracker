@@ -77,7 +77,7 @@ export const es = {
     killsEmpty: {
       unknown: "Los Kills ganados de los Members no se conocen en estas lecturas.",
       none: "Ningún Member ganó Kills entre estas lecturas.",
-      tied: "Demasiados Members comparten los primeros lugares para listarlos.",
+      tied: "Demasiados Members comparten los primeros lugares para mostrarlos aquí.",
     },
     killsTimesApart: "Sin lugares ni total: los datos de las alianzas son de momentos distintos.",
     killsOverlap:

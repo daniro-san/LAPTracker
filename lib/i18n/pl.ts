@@ -77,7 +77,7 @@ export const pl = {
     killsEmpty: {
       unknown: "Zdobyte Kills członków są nieznane dla tych odczytów.",
       none: "Żaden członek nie zdobył Kills między tymi odczytami.",
-      tied: "Zbyt wielu członków dzieli najwyższe miejsca, by ich wypisać.",
+      tied: "Zbyt wielu członków dzieli najwyższe miejsca, by ich tu pokazać.",
     },
     killsTimesApart: "Brak miejsc i sumy: dane sojuszy pochodzą z różnych godzin.",
     killsOverlap: "Brak miejsc i sumy: dane sojuszy nie obejmują wystarczająco tego samego czasu.",

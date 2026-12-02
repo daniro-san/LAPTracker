@@ -77,7 +77,7 @@ export const nl = {
     killsEmpty: {
       unknown: "De gewonnen Kills van leden zijn voor deze metingen onbekend.",
       none: "Geen lid heeft tussen deze metingen Kills gewonnen.",
-      tied: "Te veel leden delen de bovenste plaatsen om ze te tonen.",
+      tied: "Te veel leden delen de bovenste plaatsen om ze hier te tonen.",
     },
     killsTimesApart:
       "Geen plaatsen of totaal: de gegevens van de allianties zijn van verschillende tijdstippen.",

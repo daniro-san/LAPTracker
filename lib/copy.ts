@@ -129,7 +129,7 @@ export const en = {
     killsEmpty: {
       unknown: "Members' kills gained are not known for these readings.",
       none: "No member gained kills between these readings.",
-      tied: "Too many members share the top places to list them.",
+      tied: "Too many members share the top places to show here.",
     },
     /** Over a kills list when the alliances' data times in one reading are more than 5 minutes apart (D173
      * point 3, `times_apart`): each alliance's own figure still shows. */

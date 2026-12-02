@@ -78,7 +78,7 @@ export const tr = {
     killsEmpty: {
       unknown: "Members’ın kazanılan Kills’i bu okumalar için bilinmiyor.",
       none: "Bu okumalar arasında hiçbir Member Kills kazanmadı.",
-      tied: "Üst sıraları paylaşan Members listelenemeyecek kadar çok.",
+      tied: "Üst sıraları paylaşan Members burada gösterilemeyecek kadar çok.",
     },
     killsTimesApart: "Sıra ve toplam yok: ittifakların verileri farklı zamanlara ait.",
     killsOverlap: "Sıra ve toplam yok: ittifakların verileri yeterince ortak zamanı kapsamıyor.",

@@ -78,7 +78,7 @@ export const sv = {
     killsEmpty: {
       unknown: "Members vunna Kills är okända för de här avläsningarna.",
       none: "Ingen Member vann Kills mellan de här avläsningarna.",
-      tied: "För många Members delar de översta placeringarna för att listas.",
+      tied: "För många Members delar de översta placeringarna för att visas här.",
     },
     killsTimesApart: "Inga placeringar eller summa: allianserna har data från olika tider.",
     killsOverlap:

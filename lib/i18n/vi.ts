@@ -77,7 +77,7 @@ export const vi = {
     killsEmpty: {
       unknown: "Chưa rõ tiêu diệt tăng của thành viên ở các lần đọc này.",
       none: "Không thành viên nào tăng tiêu diệt giữa các lần đọc này.",
-      tied: "Quá nhiều thành viên cùng chia hạng đầu nên không thể liệt kê.",
+      tied: "Quá nhiều thành viên cùng chia hạng đầu nên không thể hiển thị ở đây.",
     },
     killsTimesApart:
       "Không có hạng hay tổng: số liệu của các liên minh là từ những thời điểm khác nhau.",
