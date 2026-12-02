@@ -32,7 +32,8 @@
 - Deliberate breaks, one per rule, each failing its test, with files restored by hash: window off by a day; paused ignored; Thanks figures swapped; every KvK linked to the debrief.
 - 360 px and 1280 px shots, light and dark, EN/PT-BR/FR/RU, on the e2e seed: `wt/_shots/912/`.
 - Lean panel (designer, officer on a phone, adversarial): approved. One should-fix, folding the phone index, was applied and re-approved.
-- `pnpm check` and the desk, desk-insights and isolation e2e specs: see the report for exit codes.
+- `pnpm check` (heavy.sh): exit 0, 557 test files and 3794 tests passed, with the desk i18n check green after the translators kept the PT-BR, FR and RU values and `i18n:stamp`. An earlier run exited 1 only on those 3 unstamped keys.
+- e2e `desk`, `desk-insights` and `isolation` on phone and wide (heavy.sh): exit 0, 64 passed and 1 skipped. The first run failed one wide test, the Time zones card's list of the headings after it. The margin's new "On this page" heading is intended from 1024, so `e2e/desk-insights.spec.ts` now expects it at that width. That spec change was linted and formatted; `pnpm check` ran before it.
 
 ## Open issues
 
