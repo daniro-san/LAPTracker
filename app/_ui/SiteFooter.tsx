@@ -8,20 +8,24 @@ import { YarnCorner } from "@/lib/brand/components/YarnCorner";
 import type { Dictionary } from "@/lib/copy";
 
 import { AnalyticsChoices } from "./AnalyticsChoices";
+import { frameWidth } from "./page-frame";
 
 export function SiteFooter({
   ornament = "yarn",
   copy,
   choices = true,
+  wide = false,
 }: {
   ornament?: "yarn" | "granny";
   copy: Dictionary;
   /** "Cookie settings" (D115); false on /admin, which never asks the question. */
   choices?: boolean;
+  /** As the page's frame (`page-frame.ts`, issue 905). */
+  wide?: boolean;
 }) {
   return (
     <footer
-      className={`relative mx-auto mt-8 max-w-[960px] px-4 text-plum sm:px-6 ${ornament === "granny" ? "min-h-36 pb-28 sm:pb-0" : "min-h-28 pb-20 sm:pb-0"}`}
+      className={`relative mx-auto mt-8 ${frameWidth(wide)} px-4 text-plum sm:px-6 ${ornament === "granny" ? "min-h-36 pb-28 sm:pb-0" : "min-h-28 pb-20 sm:pb-0"}`}
     >
       <hr className="drawn-rule mb-4 text-plum/40" />
       <p className="text-right text-body-sm text-ink/70">
