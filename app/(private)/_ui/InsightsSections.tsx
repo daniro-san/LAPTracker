@@ -2,8 +2,10 @@
 // what it rests on, then HTML bars (D68: hand-built, the label and the number in HTML beside every bar,
 // token colours, nothing hover-only). A missing number is the NoData mark, never 0 (D75). A count that
 // stands for a set of members opens its names (issue 678), in name order with nothing beside a name. A week row
-// of the pulse or the flow opens that week's days in the chart's place (D158 rule 7 (b), InsightsDays.tsx).
+// of the pulse or the flow opens that week's days in the chart's place (D158 rule 7 (b), InsightsDays.tsx). The
+// pulse's weeks are one table, a column per metric (issue 913).
 // The effort card is in InsightsEffort.tsx.
+import { Bar } from "@/app/_ui/charts/Bar";
 import type { WorkspaceDictionary } from "@/lib/private/dictionary";
 import {
   levelHref,
@@ -80,15 +82,110 @@ export function PulseCard({
               <h3 className="font-semibold">{m.label}</h3>
               <p className="text-body-sm tabular-nums">{withNoData(m.latest, noData)}</p>
               <Days days={m.days} noData={noData} />
-              <p className="mt-2 text-[12px] font-semibold text-ink/70 uppercase">
-                {t["insights.pulse.weeks"]}
-              </p>
-              <Bars rows={m.weeks} noData={noData} drill={nav} />
             </div>
           ))}
+          <PulseWeeks pulse={pulse} nav={nav} t={t} noData={noData} />
         </>
       )}
     </Card>
+  );
+}
+
+/** A pulse week's label and how many daily updates it rests on. */
+const WeekLabel = ({ w, drill }: { w: PulseWeek; drill: boolean }) => (
+  <>
+    <span className="block">
+      {w.label}
+      {drill && (
+        <span aria-hidden="true" className="ml-1 text-plum">
+          ›
+        </span>
+      )}
+    </span>
+    <span className="block text-[12px] leading-4 font-normal text-ink/70">{w.note}</span>
+  </>
+);
+
+type PulseWeek = NonNullable<InsightsWords["pulse"]>["weeks"][number];
+
+/**
+ * The pulse's weeks in one table (issue 913): a row per week, a column per metric, each number with its bar
+ * under it. A week with no daily update has one NoData mark across its columns. An earlier week's label
+ * opens its days in the card's place (D158 rule 7 (b)).
+ */
+function PulseWeeks(props: {
+  pulse: NonNullable<InsightsWords["pulse"]>;
+  nav: LevelNav;
+  t: WorkspaceDictionary;
+  noData: string;
+}) {
+  const { pulse, nav, t, noData } = props;
+  const { columns } = pulse;
+  return (
+    <table className="mt-3 w-full table-fixed border-t-2 border-rule text-body-sm">
+      <caption className="pt-2 text-left text-[12px] font-semibold text-ink/70 uppercase">
+        {t["insights.pulse.weeks"]}
+      </caption>
+      <colgroup>
+        <col className="w-[38%]" />
+      </colgroup>
+      <thead>
+        <tr className="text-[12px] leading-4 text-ink/70">
+          <th scope="col" className="py-1 text-left font-semibold">
+            {columns.week}
+          </th>
+          {columns.metrics.map((m) => (
+            <th
+              key={m.full}
+              scope="col"
+              className="py-1 ps-2 text-right align-bottom font-semibold"
+            >
+              <span aria-hidden="true">{m.short}</span>
+              <span className="sr-only">{m.full}</span>
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {pulse.weeks.map((w) => (
+          <tr key={w.label} className={`border-t border-rule ${w.current ? "font-semibold" : ""}`}>
+            <th scope="row" className={`text-left ${w.current ? "" : "font-normal"}`}>
+              {w.drill ? (
+                <InsightsDrillLink
+                  href={levelHref(nav.base, nav.levels, { pulse: w.drill.key }, PULSE_CARD)}
+                  kind="pulse_days"
+                  count={w.drill.count}
+                  className="tint-button flex min-h-11 flex-col justify-center py-1"
+                >
+                  <WeekLabel w={w} drill />
+                </InsightsDrillLink>
+              ) : (
+                <span className="flex min-h-11 flex-col justify-center py-1">
+                  <WeekLabel w={w} drill={false} />
+                </span>
+              )}
+            </th>
+            {w.cells.every((c) => c.share === null) ? (
+              <td colSpan={w.cells.length} className="text-center">
+                {withNoData(w.cells[0]?.value ?? "", noData)}
+              </td>
+            ) : (
+              w.cells.map((c, i) => (
+                <td key={i} className="ps-2 text-right tabular-nums">
+                  {withNoData(c.value, noData)}
+                  <Bar
+                    axis="row"
+                    share={c.share}
+                    tone="bg-plum/60"
+                    className="mt-1 h-1.5 w-full bg-ink/10"
+                  />
+                </td>
+              ))
+            )}
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 
