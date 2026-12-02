@@ -23,7 +23,7 @@ import { asOfText } from "@/lib/tracker-time";
 import { publicAsOf } from "./AsOf";
 import type { Clock } from "./format";
 import { kvkOf } from "./kills-range-choice";
-import { sharedEvents } from "./public-reads";
+import { sharedEvents, sharedRead } from "./public-reads";
 
 /** A KvK's kills gained from its own time to `end` (the End, or the newest sample while there is none). */
 export interface KvkGains {
@@ -57,9 +57,10 @@ export interface KillsContext {
   late: string | null;
 }
 
-/** Each alliance's Start tracker time in the event's later windows (issue 1123); none with one window. */
+/** Each alliance's Start tracker time in the event's later windows (issue 1123); none with one window. Shared
+ * until the next write (D143): a Start's run invalidates `reads`. */
 export const loadLaterStarts = cache((eventId: number): Promise<LaterStart[]> =>
-  withOwnDb((db) => laterWindowStarts(db, eventId)),
+  sharedRead("later-starts", [eventId], (db) => laterWindowStarts(db, eventId)),
 );
 
 /** The late-Start lines (lib/late-start.ts) in the page's words, for each window's Start tracker time. */

@@ -6,9 +6,9 @@ import { and, desc, eq, inArray } from "drizzle-orm";
 import { delta, pickRosterRow, windowedStart, type Change, type Measured } from "../compute";
 import type { Db } from "../db";
 import { allianceSnapshots, events, memberSnapshots, snapshots } from "../schema";
-import { comparePicks, eventOf, sidesOf, usable, type Detail } from "./compare";
+import { comparePicks, eventOf, sidesOf, usable, type CompareShared, type Detail } from "./compare";
 import { compareGains, personGain, withGain } from "./compare-gains";
-import { getEventDetail } from "./events";
+import { getEventDetail, listEventsAt, type ListedEvent } from "./events";
 import { type Photo, photoColumns } from "./photo";
 import { peerRank } from "./players";
 import { chainEvent } from "./visibility";
@@ -159,16 +159,22 @@ export async function comparePlayer(db: Db, aId: number, bId: number, uid: numbe
 
 export type PlayerComparison = NonNullable<Awaited<ReturnType<typeof comparePlayer>>>;
 
-/** The compare page's player view (issue 199): the same picks as the alliance view, then the player. */
+/** The compare page's player view (issue 199): the same picks as the alliance view, then the player. `listed`
+ * and `shared` as getComparePage's. */
 export async function getComparePlayerPage(
   db: Db,
   ids: { a: number | null; b: number | null; uid: number },
   windowMin: number,
   paused = false,
+  listed: () => Promise<ListedEvent[]> = () => listEventsAt(db, new Date(), windowMin),
+  shared: CompareShared = (_key, load) => load(db),
 ) {
-  const base = await comparePicks(db, ids, windowMin);
+  const base = comparePicks(await listed(), ids, windowMin);
   const { a, b } = base;
   if (a === null || b === null || a === b) return { ...base, found: true, comparison: null };
-  const comparison = await comparePlayer(db, a, b, ids.uid, paused);
+  const { uid } = ids;
+  const comparison = await shared([a, b, uid, paused], (own) =>
+    comparePlayer(own, a, b, uid, paused),
+  );
   return { ...base, found: comparison !== null, comparison };
 }

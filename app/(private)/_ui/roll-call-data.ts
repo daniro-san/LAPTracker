@@ -72,6 +72,16 @@ export interface RollCard {
   registration: string | null;
   markHref: string;
   teamHref: string | null;
+  /** Members are still to mark (Not set above zero); a team nobody is on has none. */
+  toMark: boolean;
+}
+
+/** The roll call's fold of earlier days (issue 911): "Earlier this week (n)", with "· m to mark" while m of
+ * its roll calls still have members to mark. */
+export function earlierSummary(earlier: RollCard[], t: WorkspaceDictionary) {
+  const m = earlier.filter((c) => c.toMark).length;
+  const n = earlier.length;
+  return m > 0 ? fill(t["roll.earlierToMark"], { n, m }) : fill(t["calendar.earlier"], { n });
 }
 
 /** A card's count, and the marking page on the chip that shows exactly those members (null: none does). */
@@ -122,6 +132,7 @@ export function rollCard(item: WeekItem, slug: string, today: string, ctx: Ctx):
     registration: team?.registration ?? null,
     markHref,
     teamHref: team && item.placed ? `/w/${slug}/roll-call/team?${query}` : null,
+    toMark: item.team !== 0 && item.tally.notSet > 0,
   };
 }
 

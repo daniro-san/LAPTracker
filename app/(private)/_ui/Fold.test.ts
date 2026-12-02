@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { textOf } from "@/lib/html.test-helpers";
 import { WORKSPACE_DICTIONARIES } from "@/lib/private/dictionary";
 
-import { FirstThenFold } from "./Fold";
+import { FirstThenFold, TodayThenEarlier } from "./Fold";
 
 const t = WORKSPACE_DICTIONARIES.en;
 const html = (n: number) =>
@@ -31,5 +31,24 @@ describe("FirstThenFold (#975)", () => {
 
     expect(html(3)).not.toContain("<details");
     expect(textOf(html(3))).toBe("Row 1 Row 2 Row 3");
+  });
+});
+
+describe("TodayThenEarlier (issue 911)", () => {
+  it("an empty today says so first, above the week's earlier rows in a closed Earlier this week (n)", () => {
+    const html = renderToStaticMarkup(
+      createElement(TodayThenEarlier, {
+        ahead: [],
+        earlier: ["Monday", "Tuesday"].map((d) => createElement("li", { key: d }, d)),
+        summary: "Earlier this week (2)",
+        none: createElement("p", null, t["roll.noneAhead"]),
+      }),
+    );
+    const [shown = "", fold = ""] = html.split("<details");
+    expect(textOf(shown)).toBe("No roll call today or later this week.");
+    expect(fold).not.toMatch(/^[^>]* open/);
+    expect(textOf(fold.slice(fold.indexOf("<summary")))).toBe(
+      "Earlier this week (2) ▾ Monday Tuesday",
+    );
   });
 });

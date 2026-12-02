@@ -1,7 +1,8 @@
 // The desk's one fold (issue 489, #975): a native <details>, closed at first and never opened by React, so it
 // works with JavaScript off, find in page and a link to something inside it open it, and what it holds stays
 // mounted while closed. Its summary is at least 44 px and says what is inside; the ▾ turns when open and is
-// hidden from screen readers. `FirstThenFold` (#975) is the same fold under a long list's first rows.
+// hidden from screen readers. `FirstThenFold` (#975) is the same fold under a long list's first rows,
+// and `TodayThenEarlier` (#911) under the week's today and later.
 import type { ReactNode } from "react";
 
 import type { WorkspaceDictionary } from "@/lib/private/dictionary";
@@ -65,6 +66,32 @@ export function FirstThenFold(props: {
           }
         >
           <ul className={className}>{rest}</ul>
+        </Fold>
+      )}
+    </>
+  );
+}
+
+/** Today first (issue 911): the week's rows of today and later, then its earlier rows, in the same order, in a
+ * closed fold "Earlier this week (n)". When nothing is today or later, `none` says so above the fold. */
+export function TodayThenEarlier(props: {
+  ahead: ReactNode[];
+  earlier: ReactNode[];
+  /** "Earlier this week (n)", filled. */
+  summary: string;
+  none?: ReactNode;
+  /** The list's element and classes, on both parts. */
+  list?: "ul" | "ol";
+  className?: string;
+}) {
+  const { ahead, earlier, className } = props;
+  const List = props.list ?? "ul";
+  return (
+    <>
+      {ahead.length > 0 ? <List className={className}>{ahead}</List> : props.none}
+      {earlier.length > 0 && (
+        <Fold summary={props.summary} className="mt-4">
+          <List className={className}>{earlier}</List>
         </Fold>
       )}
     </>

@@ -45,6 +45,8 @@ export const rollPt: RollWords = {
   "roll.away": "Ausente",
   "roll.count": "{word} {n}",
   "roll.none": "Nenhuma KvK, Undead Siege, Cheese Trap ou Elixir Scramble na Agenda nesta semana.",
+  "roll.noneAhead": "Nenhuma chamada hoje nem no resto da semana.",
+  "roll.earlierToMark": "Antes nesta semana ({n}) · {m} a marcar",
   "roll.add": "Adicionar uma chamada",
   "roll.add.title": "Nova chamada",
   "roll.add.kind": "O quê",
