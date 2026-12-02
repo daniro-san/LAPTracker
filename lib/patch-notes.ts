@@ -255,6 +255,53 @@ export const ownerTodo: OwnerTodo[] = [
 
 export const patchNotes: PatchNote[] = [
   {
+    version: "v5.95.0",
+    date: "2026-12-02",
+    title:
+      "Wider pages on big screens, a Your page card for members, and other alliances' marks clear of yours",
+    changes: [
+      "Public pages: the ledger and the alliance pages widen to 1200 px on big screens, with a side column (the ledger's from 1280 px, so its table never wraps). Tapping anywhere on a row now opens its page, in the alliance list, members, joins and leaves, Kills by time, member history and the ledger's figures.",
+      "Members' board: a Your page card leads each member to their own page, asks a member with no player yet to pick one, and lets a member whose pick is waiting pick again. It only ever links to the member's own page.",
+      "Desk maps and the planner: other alliances' marks keep clear of your members' marks, never moving far from where that alliance really is; when there is no room, the mark stays at its true place with an outline. Alliances whose label lost its count are listed with their headcount under the map.",
+      "Admin: an index of the page's sections, done to-dos folded, and every date written the same way with ST.",
+    ],
+    prs: [1170, 1173, 1174, 1175],
+    officer: [
+      {
+        title: {
+          en: "Members find their own page",
+          "pt-BR": "Os membros acham a própria página",
+          fr: "Les membres trouvent leur propre page",
+          ru: "Участники находят свою страницу",
+        },
+        text: {
+          en: "The members' board now opens with a Your page card: one button to the member's own page, or to pick their player if they haven't yet.",
+          "pt-BR":
+            "O members' board agora abre com um card Your page: um botão para a própria página do membro, ou para escolher o jogador se ainda não escolheu.",
+          fr: "Le tableau des membres s'ouvre maintenant sur une carte Votre page : un bouton vers la page du membre, ou pour choisir son joueur s'il ne l'a pas encore fait.",
+          ru: "Доска участников теперь начинается с карточки «Ваша страница»: одна кнопка на личную страницу или выбор своего игрока, если он ещё не выбран.",
+        },
+        needs: ["board"],
+      },
+      {
+        title: {
+          en: "Clearer maps",
+          "pt-BR": "Mapas mais claros",
+          fr: "Des cartes plus lisibles",
+          ru: "Карты стали понятнее",
+        },
+        text: {
+          en: "Other alliances' marks on the desk maps and the planner now keep clear of your members, and never move far from where that alliance really is.",
+          "pt-BR":
+            "As marcas das outras alianças nos mapas do desk e no planner agora ficam afastadas dos seus membros, e nunca vão para longe de onde a aliança realmente está.",
+          fr: "Les marques des autres alliances sur les cartes du bureau et le planificateur s'écartent maintenant de vos membres, sans jamais s'éloigner de l'endroit où se trouve vraiment l'alliance.",
+          ru: "Метки других альянсов на картах и в планировщике теперь не перекрывают ваших участников и никогда не уходят далеко от реального места альянса.",
+        },
+        needs: ["insights"],
+      },
+    ],
+  },
+  {
     version: "v5.94.0",
     date: "2026-12-02",
     title:
