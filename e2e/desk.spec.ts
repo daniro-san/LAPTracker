@@ -37,6 +37,7 @@ import {
   hydrated,
   isolated,
   labelled,
+  openEarlier,
   sees,
   showMoreUntil,
   signIn,
@@ -336,6 +337,7 @@ test("Roll call: a mark shows at once, is kept after a reload and in the list, t
   };
 
   await page.goto(`${desk}/roll-call`);
+  await openEarlier(page);
   await expect(page.getByRole("heading", { level: 1, name: "Roll call" })).toBeVisible();
   await deskFrame(page, A);
   await sees(listed, summary(0));
@@ -359,6 +361,7 @@ test("Roll call: a mark shows at once, is kept after a reload and in the list, t
   await openAll();
   await sees(tile, "Took part");
   await page.goto(`${desk}/roll-call`);
+  await openEarlier(page);
   await sees(listed, summary(1));
 
   // A second tap clears it again, on screen, after a reload and in the list.
@@ -371,6 +374,7 @@ test("Roll call: a mark shows at once, is kept after a reload and in the list, t
   await sees(main, `0 of ${ROSTER} marked`);
   await expect(page.getByRole("button", { name: `To mark ${ROSTER}` })).toBeVisible();
   await page.goto(`${desk}/roll-call`);
+  await openEarlier(page);
   await sees(listed, summary(0));
 });
 

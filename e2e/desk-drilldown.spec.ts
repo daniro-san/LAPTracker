@@ -22,7 +22,16 @@ import {
   SHIELD_PREP_ID,
   SHIELD_READINGS,
 } from "./fixtures/seed";
-import { deskFrame, expect, hydrated, sees, showMoreUntil, signIn, test } from "./fixtures/test";
+import {
+  deskFrame,
+  expect,
+  hydrated,
+  openEarlier,
+  sees,
+  showMoreUntil,
+  signIn,
+  test,
+} from "./fixtures/test";
 
 const A = ALLIANCES.a;
 const desk = `/w/${A.slug}`;
@@ -124,6 +133,7 @@ test("Roll call list: Raid prep's ✗ and Not set counts open its page on that c
   const open = async (link: string) => {
     await page.goto(`${desk}/roll-call?week=${cal.raid.week}`);
     await expect(page.getByRole("heading", { level: 1, name: "Roll call" })).toBeVisible();
+    await openEarlier(page);
     await sees(card, `${SHIELD_MARKED.length} of ${ROSTER} marked`);
     await card.getByRole("link", { name: link, exact: true }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Raid prep" })).toBeVisible();

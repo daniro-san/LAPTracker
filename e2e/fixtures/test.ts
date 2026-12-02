@@ -299,6 +299,13 @@ export async function deskFrame(page: Page, a: { tag: string }) {
   await noError(page);
 }
 
+/** Opens the week's "Earlier this week (n)" fold (issue 911) when the page has one: what it holds depends
+ * on the run's weekday. */
+export async function openEarlier(page: Page) {
+  const fold = page.locator("summary").filter({ hasText: /^Earlier this week/ });
+  if ((await fold.count()) > 0) await fold.click();
+}
+
 /**
  * Waits until React has hydrated `target` (it then carries React's props key): a tap on a server-drawn button
  * before hydration does nothing. Not `networkidle`: the desk's read status bar polls (D141).
