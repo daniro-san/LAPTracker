@@ -129,6 +129,9 @@ function Marks(props: {
         {...common}
         prep={prepRows(view.prep, t, page.zone, language)}
         head={prepHead(view.prep, t, page.zone)}
+        ended={
+          raidHead(view.prep.friday, { t, language, zone: page.zone, today: page.today }).ended
+        }
       />
       {/* Issue 861: this raid's opponent and its result, below the marks. */}
       {view.raid && (
@@ -181,7 +184,7 @@ export default async function MarkPage({
         title={title}
         archived={!!o.call?.archivedAt}
         day={o.day}
-        {...(raid ?? head)}
+        {...(raid ? { ...raid, today: page.today } : head)}
         steps={
           elixir
             ? {

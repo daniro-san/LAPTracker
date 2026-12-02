@@ -86,13 +86,36 @@ function countLine(
 const offered = (marks: MarkWords, rest: number, offer: boolean | undefined) =>
   marks.rest && rest > 0 && offer !== false ? marks.rest.button : null;
 
+/** The bar over the grid, above the bottom nav (D103), or after the grid (Raid prep, issue 910). */
+const BAR = {
+  sticky: {
+    // `data-rest-bar` gives the page its scroll-padding-bottom (globals.css).
+    "data-rest-bar": "",
+    className:
+      "sticky bottom-[calc(3.5rem+4px+env(safe-area-inset-bottom))] z-10 shadow-[0_4px_0_0_var(--paper)] md:shadow-none -mx-4 mt-4 border-t-2 border-ink bg-paper px-4 py-2 md:-mx-6 md:px-6 md:bottom-0 md:pb-[max(0.5rem,env(safe-area-inset-bottom))]",
+  },
+  inFlow: { className: "mt-4 border-t border-rule py-2" },
+};
+
+/**
+ * "All marked" sits by the counts at the top (issue 412), so with nothing left the bar goes; in flow, it goes
+ * with only the count too (issue 910). A fresh "Marked n" line stays for its undo.
+ */
+const barGone = (
+  left: number,
+  button: boolean,
+  inFlow: boolean | undefined,
+  r: ReturnType<typeof useRest>,
+) => !(r.fresh && r.text) && (left === 0 || (!!inFlow && !button));
+
 /**
  * The sticky bar: above the bottom tabs below 768, at the window's foot from 768, where the tabs are a rail
  * (D122; until then it floated 60 px up the list, issue 412 UX pass). It spans the content's width on solid
  * paper with a 2 px ink rule on top, so the rows that pass under it end at a clear edge. It is one line
  * (issue 585): below 640 the button alone, its counts kept for screen readers (the chips and "n of m
  * marked" above show them), from 640 the counts beside it. `data-rest-bar` gives the page its
- * scroll-padding, so a focused control never hides under the bar (globals.css).
+ * scroll-padding, so a focused control never hides under the bar (globals.css). Raid prep's sits after the
+ * grid instead (`inFlow`, issue 910).
  */
 export function RestBar(props: {
   left: number;
@@ -106,6 +129,11 @@ export function RestBar(props: {
    * page offers one button for them; the count line stays.
    */
   offer?: boolean;
+  /**
+   * Raid prep (issue 910): the bar sits after the grid instead of over it, and goes when it holds only the
+   * count, which the page's one count already says.
+   */
+  inFlow?: boolean;
   words: RollSheetWords;
   language: string;
   marks: MarkWords;
@@ -119,14 +147,10 @@ export function RestBar(props: {
     words,
     props.language,
   );
-  // "All marked" sits by the counts at the top (issue 412), so with nothing left the bar goes.
-  if (left === 0 && !(r.fresh && r.text)) return null;
   const button = offered(marks, rest, props.offer);
+  if (barGone(left, !!button, props.inFlow, r)) return null;
   return (
-    <div
-      data-rest-bar
-      className="sticky bottom-[calc(3.5rem+4px+env(safe-area-inset-bottom))] z-10 shadow-[0_4px_0_0_var(--paper)] md:shadow-none -mx-4 mt-4 border-t-2 border-ink bg-paper px-4 py-2 md:-mx-6 md:px-6 md:bottom-0 md:pb-[max(0.5rem,env(safe-area-inset-bottom))]"
-    >
+    <div {...BAR[props.inFlow ? "inFlow" : "sticky"]}>
       {r.fresh && r.text ? (
         <p role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <span>{r.text}</span>

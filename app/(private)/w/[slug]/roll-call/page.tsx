@@ -27,6 +27,7 @@ import {
   type RollCount,
 } from "../../../_ui/roll-call-data";
 import { openRollCall } from "../../../_ui/roll-call-page";
+import { DayState } from "../../../_ui/RollCallHead";
 import { RollCallDeletedLine } from "../../../_ui/RollCallManage";
 import { Times } from "../../../_ui/YourTime";
 
@@ -63,9 +64,11 @@ function Card(props: { c: RollCard; words: CalendarSheetWords; mark: string; tod
       <p className="text-body-sm">
         {c.dayLabel}
         {/* Issue 911: which roll call is today, at a glance, as on the Calendar's day card. */}
-        {props.today && (
-          <span className="font-semibold text-plum">{` · ${words["calendar.today"]}`}</span>
-        )}
+        <DayState
+          today={props.today}
+          ended={c.ended}
+          words={{ today: words["calendar.today"], ended: words["calendar.ended"] }}
+        />
         {c.st && c.at !== null && (
           <>
             {" · "}

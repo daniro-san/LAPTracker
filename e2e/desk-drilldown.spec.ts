@@ -1,5 +1,5 @@
 // Drilldown on Raid prep and the Roll call list (2026-11-22): a tap on a count shows exactly the members it
-// names. Raid prep's "Show the n" beside "To remind: n", and the Roll call card's ✗ and "Not set" counts,
+// names. Raid prep's "Show the n" under More, beside "Remind n" (issue 910), and the Roll call card's ✗ and "Not set" counts,
 // which open the marking page on that chip. Read only: this week's seeded Raid prep, which no test marks.
 // Home (batch C): a new-members line opens its names, and "n already noted" opens Follow-up's Noted card.
 // Issue 726: Moss Hollow's Raid prep of the last raid, with the Raid Shield check on, shows "To check by hand"
@@ -59,7 +59,7 @@ async function tilesAre(page: Page, names: string[]) {
   for (const name of names) await expect(prepTiles(page).filter({ hasText: name })).toHaveCount(1);
 }
 
-test("Raid prep: Show the n beside To remind puts exactly those members in the grid", async ({
+test("Raid prep: Remind n, and Show the n under More puts exactly those members in the grid", async ({
   page,
 }) => {
   await page.goto(`${desk}/roll-call/mark?entry=${KVK_ENTRY}&week=${cal.raid.week}`);
@@ -68,8 +68,12 @@ test("Raid prep: Show the n beside To remind puts exactly those members in the g
   // The Raid Shield check is off in the seed, so nobody is seen with a shield: all but the ✓ are to remind.
   const remind = asked.filter((name) => !up.includes(name));
   const main = page.locator("main");
-  await sees(main, `To remind: ${remind.length}`);
+  await expect(
+    page.getByRole("button", { name: `Remind ${remind.length}`, exact: true }),
+  ).toBeVisible();
   const show = page.getByRole("button", { name: `Show the ${remind.length}`, exact: true });
+  await expect(show).toBeHidden();
+  await page.locator("summary").filter({ hasText: /^More/ }).click();
   await hydrated(show);
   await show.click();
   await sees(main, `The ${remind.length} to remind`);
@@ -103,6 +107,8 @@ test("Raid prep: To check by hand shows exactly its members, each map with its d
   await page.goto(`/w/${B.slug}/roll-call/mark?id=${SHIELD_PREP_ID}`);
   await expect(page.getByRole("heading", { level: 1, name: "Raid prep" })).toBeVisible();
   await deskFrame(page, B);
+  // The last raid: its day line says Ended, as Me does (issue 910).
+  await sees(page.locator("main"), "raid at the reset · Ended");
   const card = page.getByRole("region", { name: "Shield" });
   const hand = HAND_CHECK.map((k) => B.names[k] as string);
   await sees(card, `To check by hand: ${hand.length}`);

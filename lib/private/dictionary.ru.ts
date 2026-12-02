@@ -330,7 +330,6 @@ export const ru: WorkspaceDictionary = {
   "roll.prep.notSeenLeft": "Ещё не видно: {n}, не учитываем",
   "roll.prep.notSeenLeft.one": "Ещё не видно: {n}, не учитываем",
   "roll.prep.raid": "KvK {date} · налёт при сбросе",
-  "roll.prep.raid.past": "Прошедший налёт · KvK {date}",
   "roll.prep.status.night":
     "Щит виден на {on} из {read} карт пока; карты обновляются после сброса (ночная проверка, {time} ST)",
   "roll.prep.status.morning":
@@ -338,12 +337,10 @@ export const ru: WorkspaceDictionary = {
   "roll.prep.status.none": "Щиты для этого налёта: ещё не читали",
   "roll.prep.status.noRead": "Щиты для этого налёта: нет чтения",
   "roll.prep.next.morning": "Утренняя проверка: в субботу с {time} ST.",
-  "roll.prep.marks":
-    "Отметки щитов: {marked} из {total} · ✓ {yes} · ✗ {no} · осталось отметить: {todo}",
-  "roll.prep.marks.done": "Отметки щитов: все {total} · ✓ {yes} · ✗ {no}",
+  "roll.prep.count": "Без отметки: {todo} · без щита: {no} · со щитом: {yes}",
   "roll.prep.scan": "карта с {time} ST",
-  "roll.prep.remind": "Напомнить: {n}",
-  "roll.prep.remind.none": "Некого напоминать",
+  "roll.prep.remindAll": "Напомнить: {n}",
+  "roll.prep.remindLeftOut": "«Напомнить» не включает тех, кого трекер видел со щитом: {k}.",
   "roll.prep.filterBy": "Фильтр по отметке щита",
   "roll.prep.left": "осталось отметить: {n}",
   "roll.prep.leftAway": "осталось отметить: {n} · {away} в отъезде, не учитываем",
@@ -445,12 +442,11 @@ export const ru: WorkspaceDictionary = {
   "roll.prep.allSet": "Всё готово",
   "roll.prep.copyNames": "Копировать имена: {n}",
   "roll.prep.copyNames.one": "Копировать 1 имя",
-  "roll.prep.copyMessage": "Скопировать одно сообщение",
   "roll.prep.copiedNames": "Скопировано имён: {n}",
   "roll.prep.copiedNames.one": "Скопировано 1 имя",
   "roll.prep.copiedMessage": "Сообщение скопировано",
   "roll.prep.copyHelp":
-    "«Скопировать имена» и «Скопировать одно сообщение» — для участников со щитом ✗ или без отметки, у которых трекер щит не видел; отсутствующие не учитываются. Только имена, для вставки в Discord. Никого не упоминают.",
+    "«Напомнить» копирует одно сообщение, а «Копировать имена» — только имена; оба — для участников со щитом ✗ или без отметки, у которых трекер щит не видел; отсутствующие не учитываются. Оба вставляются в Discord, и никого не упоминают.",
   "roll.prep.discord.posted": "Сводка в Discord опубликована · обновлено {time} ST",
   "roll.prep.discord.waiting": "Сводка в Discord: публикуется после ночной проверки.",
   "roll.prep.discord.unset": "Сводки в Discord нет: её не настроили.",

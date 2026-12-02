@@ -5,7 +5,6 @@
 // words.
 export const glanceEn = {
   "roll.prep.raid": "KvK {date} · raid at the reset",
-  "roll.prep.raid.past": "Past raid · KvK {date}",
   "roll.prep.status.night":
     "Shield seen on {on} of {read} maps so far; maps refresh after the reset (night check, {time} ST)",
   "roll.prep.status.morning":
@@ -13,11 +12,11 @@ export const glanceEn = {
   "roll.prep.status.none": "Shields for this raid: not read yet",
   "roll.prep.status.noRead": "Shields for this raid: no reading",
   "roll.prep.next.morning": "Morning check: Saturday from {time} ST.",
-  "roll.prep.marks": "Shield marks: {marked} of {total} · ✓ {yes} · ✗ {no} · {todo} to mark",
-  "roll.prep.marks.done": "Shield marks: all {total} · ✓ {yes} · ✗ {no}",
+  // Issue 910: one count that adds up, the grid's own chips' counts, and one action, "Remind n".
+  "roll.prep.count": "{todo} not marked · {no} without a shield · {yes} shielded",
   "roll.prep.scan": "map from {time} ST",
-  "roll.prep.remind": "To remind: {n}",
-  "roll.prep.remind.none": "Nobody to remind",
+  "roll.prep.remindAll": "Remind {n}",
+  "roll.prep.remindLeftOut": "Remind leaves out {k} the tracker saw shielded.",
   "roll.prep.filterBy": "Filter by Shield mark",
   // The sticky bar counts in the card's words, "to mark", not "not set" (read as "no shield", issue 585).
   "roll.prep.left": "{n} to mark",
@@ -36,7 +35,6 @@ type GlanceWords = Record<keyof typeof glanceEn, string>;
 
 export const glancePt: GlanceWords = {
   "roll.prep.raid": "KvK {date} · raid no reset",
-  "roll.prep.raid.past": "Raid passado · KvK {date}",
   "roll.prep.status.night":
     "Escudo visto em {on} de {read} mapas até agora; os mapas atualizam depois do reset (conferência da noite, {time} ST)",
   "roll.prep.status.morning":
@@ -44,12 +42,10 @@ export const glancePt: GlanceWords = {
   "roll.prep.status.none": "Escudos para este raid: ainda sem leitura",
   "roll.prep.status.noRead": "Escudos para este raid: nenhuma leitura",
   "roll.prep.next.morning": "Conferência da manhã: sábado a partir das {time} ST.",
-  "roll.prep.marks":
-    "Marcas do Escudo: {marked} de {total} · ✓ {yes} · ✗ {no} · {todo} para marcar",
-  "roll.prep.marks.done": "Marcas do Escudo: todos os {total} · ✓ {yes} · ✗ {no}",
+  "roll.prep.count": "{todo} sem marca · {no} sem escudo · {yes} com escudo",
   "roll.prep.scan": "mapa das {time} ST",
-  "roll.prep.remind": "Para lembrar: {n}",
-  "roll.prep.remind.none": "Ninguém para lembrar",
+  "roll.prep.remindAll": "Lembrar {n}",
+  "roll.prep.remindLeftOut": "Lembrar deixa de fora quem o tracker viu com escudo: {k}.",
   "roll.prep.filterBy": "Filtrar pela marca do Escudo",
   "roll.prep.left": "{n} para marcar",
   "roll.prep.leftAway": "{n} para marcar · {away} ausentes, fora da chamada",
@@ -64,7 +60,6 @@ export const glancePt: GlanceWords = {
 
 export const glanceFr: GlanceWords = {
   "roll.prep.raid": "KvK {date} · raid au reset",
-  "roll.prep.raid.past": "Raid passé · KvK {date}",
   "roll.prep.status.night":
     "Bouclier vu sur {on} cartes sur {read} pour l’instant ; les cartes se mettent à jour après le reset (vérification du soir, {time} ST)",
   "roll.prep.status.morning":
@@ -72,12 +67,11 @@ export const glanceFr: GlanceWords = {
   "roll.prep.status.none": "Boucliers pour ce raid : pas encore lus",
   "roll.prep.status.noRead": "Boucliers pour ce raid : aucune lecture",
   "roll.prep.next.morning": "Vérification du matin : samedi à partir de {time} ST.",
-  "roll.prep.marks":
-    "Marques du Bouclier : {marked} sur {total} · ✓ {yes} · ✗ {no} · {todo} à marquer",
-  "roll.prep.marks.done": "Marques du Bouclier : les {total} · ✓ {yes} · ✗ {no}",
+  "roll.prep.count": "{todo} non marqués · {no} sans bouclier · {yes} avec bouclier",
   "roll.prep.scan": "carte de {time} ST",
-  "roll.prep.remind": "À relancer : {n}",
-  "roll.prep.remind.none": "Personne à relancer",
+  "roll.prep.remindAll": "Relancer {n}",
+  "roll.prep.remindLeftOut":
+    "Relancer laisse de côté ceux que le tracker a vus avec un bouclier : {k}.",
   "roll.prep.filterBy": "Filtrer par marque du Bouclier",
   "roll.prep.left": "{n} à marquer",
   "roll.prep.leftAway": "{n} à marquer · {away} absents, hors de l’appel",

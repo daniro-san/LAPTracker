@@ -280,6 +280,10 @@ export async function noError(page: Page) {
   await expect(page.getByText(ERROR_SCREENS)).toHaveCount(0);
 }
 
+/** Raid prep's one count (issue 910): its Shield marks not marked, ✗ and ✓, as the page says them. */
+export const prepCount = (todo: number, no: number, yes: number) =>
+  `${todo} not marked · ${no} without a shield · ${yes} shielded`;
+
 /** The header's account button (issue 907): its name starts with "Account". */
 export const accountButton = (page: Page) =>
   page.getByRole("banner").getByRole("button", { name: /^Account, / });
