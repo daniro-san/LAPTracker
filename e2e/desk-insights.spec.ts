@@ -335,12 +335,14 @@ test("Insights: a week of the pulse opens its days in the card, which add up to 
   await deskFrame(page, A);
   const card = page.getByRole("region", { name: "The week’s pulse" });
   // One weeks table (issue 913): the week's row names it once, with a column per metric, and opens its days.
-  const rows = card.getByRole("link", { name: new RegExp(`^${weekOf(monday)} `) });
+  const named = { name: new RegExp(`^${weekOf(monday)} `) };
+  const rows = card.getByRole("link", named);
   await expect(rows).toHaveCount(1);
   const week = rows.first();
   await hydrated(week);
   expect((await week.boundingBox())?.height).toBeGreaterThanOrEqual(44);
-  const row = card.getByRole("row").filter({ has: week });
+  // `has` is looked for inside each row, so it starts from the page.
+  const row = card.getByRole("row").filter({ has: page.getByRole("link", named) });
   await expect(row.getByRole("cell")).toHaveCount(3);
   await week.scrollIntoViewIfNeeded();
   const y = await scrollOf(page);
