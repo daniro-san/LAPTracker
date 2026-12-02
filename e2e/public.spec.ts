@@ -152,6 +152,34 @@ test("the results row's sections land clear of the sticky header (#900)", async 
   }
 });
 
+test("Jump to my alliance lands the row clear of the header and the ledger's column names (#1161)", async ({
+  page,
+}) => {
+  const mine = FILLERS.at(-1)?.unionId ?? 0;
+  await page.addInitScript((id) => localStorage.setItem("lap.myAlliance", String(id)), mine);
+  await page.goto("/");
+  const jump = page.getByRole("link", { name: /^↓?\s*My alliance/ });
+  await hydrated(jump);
+  await jump.click();
+  const row = page.locator(`#alliance-${mine}`);
+  await expect(row).toBeInViewport();
+  // Once the scroll has settled, the row's top against the lowest edge of what stays on top: the site header
+  // and, from 640 px, the column names over the rows.
+  const gap = await row.evaluate(async (el) => {
+    for (let y = -1; y !== window.scrollY;) {
+      y = window.scrollY;
+      await new Promise((done) => setTimeout(done, 150));
+    }
+    const covers = [document.querySelector("header"), el.closest("ul")?.previousElementSibling]
+      .map((c) => c?.getBoundingClientRect())
+      .filter((r) => r && r.height > 0)
+      .map((r) => r?.bottom ?? 0);
+    return { scrolled: window.scrollY, gap: el.getBoundingClientRect().top - Math.max(...covers) };
+  });
+  expect(gap.scrolled).toBeGreaterThan(0);
+  expect(gap.gap).toBeGreaterThanOrEqual(0);
+});
+
 test("on a KvK, Biggest changes opens on Kills ▲, its word shown at every width (#900)", async ({
   page,
 }) => {
