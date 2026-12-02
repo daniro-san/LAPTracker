@@ -29,7 +29,7 @@
 - e2e `board.spec.ts`, `self-report.spec.ts` and `isolation.spec.ts` (phone and wide): exit 0, 44 passed, 1 skipped (self-report runs on phone only by design).
 - 360 px shots of the real board (production build, seeded e2e data) in `wt/_shots/988/before`, `after-round1` and `after`. They cover EN light and dark, PT-BR, FR and RU, a linked member, a pending one, one with no link, and an officer's preview. The week strip's top is at 348–452 px for a member and 536 px in the officer's preview, on a 780 px screen. Both buttons are 44 px tall. No sideways scroll.
 - Panel: designer APPROVE (round 2), member on a phone APPROVE, adversarial privacy APPROVE.
-- `pnpm check`: see the final report for its exit code.
+- `pnpm check` on the final code: exit 0.
 
 ## Open issues
 - None blocking.
