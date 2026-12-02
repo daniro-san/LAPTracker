@@ -21,7 +21,9 @@ Part of #916 ("Alliance settings: a shorter Discord card").
 ## Verified
 - Heights at 360 px (e2e production build, seed workspace, officer): Channels block 2,100 px (nothing set) / 1,799 px (leaders set) → 586 px; whole Discord card 2,615 → 1,101 px; settings page 9,013 → 7,499 px.
 - Deliberate breaks, one per test, each failing only its own test, file restored and hash-checked: the help line put back inside each row; the row always saying "Set up"; the re-paste explanation dropped from inside the row.
-- Checks: see the agent report for `pnpm vitest related`, `pnpm check` and the e2e runs with their exit codes.
+- `pnpm vitest related --run` on the changed files: exit 0, 152 files, 1,060 tests passed.
+- `pnpm check`: exit 0 (Vitest 3,822 passed, 27 skipped; i18n up to date in every language).
+- e2e `desk-account.spec.ts` and `isolation.spec.ts`, phone and wide, on a fresh production build with my own Postgres 18: exit 0, 57 passed. The isolation sweep includes `/w/lnk/settings`.
 - Review panel (designer, officer on a phone, adversarial) on 360 px before/after shots, light and dark, EN/FR/RU/PT-BR, including the re-paste and site's-channel states.
 
 ## Open issues
