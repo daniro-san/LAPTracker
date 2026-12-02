@@ -166,7 +166,7 @@ function Absent({ title, members }: CardModel["absent"][number]) {
 
 /** How to use the map, behind one fold under it (issue 913): Fit's and a tap's line, and at true scale how to
  * zoom. */
-const HowTo = ({ words, trueScale }: { words: MapModel["words"]; trueScale: boolean }) => (
+export const HowTo = ({ words, trueScale }: { words: MapModel["words"]; trueScale: boolean }) => (
   <details data-how="" className="group/set mt-1 text-body-sm leading-snug">
     <summary className="tint-button flex min-h-11 cursor-pointer list-none items-center font-semibold text-plum [&::-webkit-details-marker]:hidden">
       {words.how.head}

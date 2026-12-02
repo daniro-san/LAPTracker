@@ -330,6 +330,36 @@ describe("the Insights read (issue 489)", () => {
     ).toBeNull();
   });
 
+  it("shows the pulse's weeks as one table: a row per week, a column per metric (issue 913)", async () => {
+    const access = await officer();
+    await roster("2026-11-09", OURS, [101, 102], true);
+    await roster("2026-11-10", OURS, [101, 102], true);
+    await roster("2026-11-16", OURS, [101, 102], true);
+
+    const view = await insightsView(db, access, NOW, ZONE);
+    const pulse = insightsWords(view, WORKSPACE_DICTIONARIES.en, "en").pulse;
+    expect(pulse?.columns.metrics.map((m) => m.short)).toEqual(["Quests", "Coin cap", "Donations"]);
+    const weeks = pulse?.weeks ?? [];
+    expect(weeks).toHaveLength(view.pulse?.weeks.length ?? -1);
+    // A week with no daily update: no figure and no bar in any column, and nothing to open.
+    expect(weeks.at(-3)).toMatchObject({ note: "no daily update", current: false });
+    expect(weeks.at(-3)?.cells.map((c) => c.share)).toEqual([null, null, null]);
+    expect(weeks.at(-3)?.drill).toBeUndefined();
+    // An earlier week opens its days; this week's are drawn above the table.
+    expect(weeks.at(-2)?.label.replace(/\s/g, " ")).toBe("Week of Nov 9");
+    expect(weeks.at(-2)).toMatchObject({
+      note: "2 daily updates",
+      drill: { key: "2026-11-09", count: 2 },
+    });
+    expect(weeks.at(-2)?.cells.map((c) => c.value)).toEqual(["50%", "100%", "4.00K"]);
+    expect(weeks.at(-1)).toMatchObject({ label: "This week", current: true });
+    expect(weeks.at(-1)?.drill).toBeUndefined();
+    // The metrics above keep their days but no weeks of their own.
+    expect(pulse?.metrics.map((m) => Object.keys(m))).toEqual(
+      Array(3).fill(["label", "latest", "days"]),
+    );
+  });
+
   it("shows a flow week none of whose days can show a change as “—”, and dates the card from one daily update (D75)", async () => {
     const access = await officer();
     // The first read is Sunday Nov 15, alone in its week: the week of Nov 9 has nothing to compare. The
