@@ -247,7 +247,7 @@ export const es = {
     title: "Evento contra evento",
     versus: "{a} contra {b}",
     action: "Comparar",
-    stop: "Dejar de comparar",
+    stop: "Volver al registro",
     first: "Primer evento",
     second: "Segundo evento",
     swap: "Intercambiar los eventos",
@@ -669,6 +669,7 @@ export const es = {
     results: "Resultados: {n}",
     hint: "Escribe parte del nombre de un jugador. También aparecen los nombres anteriores.",
     pending: "La abuela está buscando en el registro…",
+    movers: "Lo que más cambió en el evento más reciente",
   },
   errors: {
     notFound: {

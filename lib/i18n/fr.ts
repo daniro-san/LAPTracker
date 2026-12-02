@@ -253,7 +253,7 @@ export const fr = {
     title: "Événement contre événement",
     versus: "{a} vs {b}",
     action: "Comparer",
-    stop: "Arrêter de comparer",
+    stop: "Retour au registre",
     first: "Premier événement",
     second: "Deuxième événement",
     swap: "Inverser les événements",
@@ -675,6 +675,7 @@ export const fr = {
     results: "Résultats : {n}",
     hint: "Tapez une partie du nom du joueur. Les anciens noms sont aussi trouvés.",
     pending: "Mamie cherche dans le registre…",
+    movers: "Plus fortes évolutions du dernier événement",
   },
   errors: {
     notFound: {

@@ -241,7 +241,7 @@ export const ja = {
     title: "イベント比較",
     versus: "{a} 対 {b}",
     action: "比較",
-    stop: "比較をやめる",
+    stop: "台帳に戻る",
     first: "1つ目のイベント",
     second: "2つ目のイベント",
     swap: "イベントを入れ替える",
@@ -656,6 +656,7 @@ export const ja = {
     results: "結果：{n} 件",
     hint: "プレイヤー名の一部を入力してください。以前の名前でも見つかります。",
     pending: "おばあちゃんが台帳を探しています…",
+    movers: "最新のイベントの最も大きな変化",
   },
   errors: {
     notFound: {

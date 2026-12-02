@@ -271,7 +271,7 @@ export const tr = {
     title: "Etkinlik karşılaştırma",
     versus: "{a} vs {b}",
     action: "Karşılaştır",
-    stop: "Karşılaştırmayı bitir",
+    stop: "Deftere dön",
     first: "İlk etkinlik",
     second: "İkinci etkinlik",
     swap: "Etkinlikleri değiştir",
@@ -666,6 +666,7 @@ export const tr = {
     results: "Sonuç: {n}",
     hint: "Oyuncu adının bir parçasını yaz. Eski adlar da bulunur.",
     pending: "Nine defterde arıyor…",
+    movers: "Son etkinlikteki en büyük değişimler",
   },
   errors: {
     notFound: {

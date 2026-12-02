@@ -245,7 +245,7 @@ export const vi = {
     title: "Sự kiện so với sự kiện",
     versus: "{a} vs {b}",
     action: "So sánh",
-    stop: "Thoát so sánh",
+    stop: "Về sổ",
     first: "Sự kiện đầu",
     second: "Sự kiện sau",
     swap: "Đổi chỗ hai sự kiện",
@@ -667,6 +667,7 @@ export const vi = {
     results: "Kết quả: {n}",
     hint: "Gõ một phần tên người chơi. Tên cũ cũng được tìm thấy.",
     pending: "Bà đang tìm trong sổ…",
+    movers: "Thay đổi lớn nhất trong sự kiện mới nhất",
   },
   errors: {
     notFound: {

@@ -244,7 +244,7 @@ export const ptBR = {
     title: "Evento contra evento",
     versus: "{a} vs {b}",
     action: "Comparar",
-    stop: "Parar de comparar",
+    stop: "Voltar ao registro",
     first: "Primeiro evento",
     second: "Segundo evento",
     swap: "Trocar os eventos",
@@ -664,6 +664,7 @@ export const ptBR = {
     results: "Resultados: {n}",
     hint: "Digite parte do nome de um jogador. Nomes anteriores também são encontrados.",
     pending: "A vovó está procurando no registro…",
+    movers: "Maiores mudanças no evento mais recente",
   },
   errors: {
     notFound: {

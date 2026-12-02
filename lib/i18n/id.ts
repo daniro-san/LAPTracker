@@ -249,7 +249,7 @@ export const idID = {
     title: "Event vs event",
     versus: "{a} vs {b}",
     action: "Bandingkan",
-    stop: "Berhenti membandingkan",
+    stop: "Kembali ke buku",
     first: "Event pertama",
     second: "Event kedua",
     swap: "Tukar event",
@@ -671,6 +671,7 @@ export const idID = {
     results: "Hasil: {n}",
     hint: "Ketik sebagian nama pemain. Nama lama juga ditemukan.",
     pending: "Nenek sedang mencari di buku…",
+    movers: "Perubahan terbesar di event terbaru",
   },
   errors: {
     notFound: {

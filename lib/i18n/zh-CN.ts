@@ -245,7 +245,7 @@ export const zhCN = {
     title: "活动对比",
     versus: "{a} 对 {b}",
     action: "对比",
-    stop: "停止对比",
+    stop: "返回账本",
     first: "第一个活动",
     second: "第二个活动",
     swap: "互换两个活动",
@@ -623,6 +623,7 @@ export const zhCN = {
     results: "结果：{n}",
     hint: "输入玩家名字的一部分。以前用过的名字也能搜到。",
     pending: "奶奶正在账本里查找…",
+    movers: "最近一场活动的最大变化",
   },
   errors: {
     notFound: {

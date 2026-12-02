@@ -248,7 +248,7 @@ export const nl = {
     title: "Event tegen event",
     versus: "{a} tegen {b}",
     action: "Vergelijk",
-    stop: "Stop met vergelijken",
+    stop: "Terug naar het logboek",
     first: "Eerste event",
     second: "Tweede event",
     swap: "Verwissel de events",
@@ -669,6 +669,7 @@ export const nl = {
     results: "Resultaten: {n}",
     hint: "Typ een deel van de naam van een speler. Eerdere namen worden ook gevonden.",
     pending: "Oma zoekt in het logboek…",
+    movers: "Grootste veranderingen in het nieuwste event",
   },
   errors: {
     notFound: {

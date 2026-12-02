@@ -249,7 +249,7 @@ export const itIT = {
     title: "Confronto tra eventi",
     versus: "{a} vs {b}",
     action: "Confronta",
-    stop: "Esci dal confronto",
+    stop: "Torna al registro",
     first: "Primo evento",
     second: "Secondo evento",
     swap: "Scambia gli eventi",
@@ -671,6 +671,7 @@ export const itIT = {
     results: "Risultati: {n}",
     hint: "Scrivi una parte del nome del giocatore. Si trovano anche i nomi precedenti.",
     pending: "La nonna sta cercando nel registro…",
+    movers: "Variazioni maggiori dell’ultimo evento",
   },
   errors: {
     notFound: {

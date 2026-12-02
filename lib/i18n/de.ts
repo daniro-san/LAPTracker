@@ -251,7 +251,7 @@ export const de = {
     title: "Event gegen Event",
     versus: "{a} vs {b}",
     action: "Vergleichen",
-    stop: "Vergleich beenden",
+    stop: "Zurück zur Chronik",
     first: "Erstes Event",
     second: "Zweites Event",
     swap: "Events tauschen",
@@ -672,6 +672,7 @@ export const de = {
     results: "Treffer: {n}",
     hint: "Tippe einen Teil des Spielernamens. Frühere Namen werden auch gefunden.",
     pending: "Oma sucht in der Chronik…",
+    movers: "Größte Änderungen im neuesten Event",
   },
   errors: {
     notFound: {

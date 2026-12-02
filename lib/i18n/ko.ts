@@ -240,7 +240,7 @@ export const ko = {
     title: "이벤트 비교",
     versus: "{a} 대 {b}",
     action: "비교",
-    stop: "비교 중지",
+    stop: "장부로 돌아가기",
     first: "첫 번째 이벤트",
     second: "두 번째 이벤트",
     swap: "이벤트 바꾸기",
@@ -653,6 +653,7 @@ export const ko = {
     results: "결과: {n}",
     hint: "플레이어 이름의 일부를 입력하세요. 이전 이름으로도 찾을 수 있어요.",
     pending: "할머니가 장부에서 찾고 있어요…",
+    movers: "최신 이벤트의 가장 큰 변화",
   },
   errors: {
     notFound: {

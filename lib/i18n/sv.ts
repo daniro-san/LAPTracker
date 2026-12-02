@@ -246,7 +246,7 @@ export const sv = {
     title: "Event mot event",
     versus: "{a} mot {b}",
     action: "Jämför",
-    stop: "Sluta jämföra",
+    stop: "Tillbaka till loggen",
     first: "Första eventet",
     second: "Andra eventet",
     swap: "Byt plats på eventen",
@@ -611,6 +611,7 @@ export const sv = {
     results: "Resultat: {n}",
     hint: "Skriv en del av spelarens namn. Tidigare namn hittas också.",
     pending: "Mormor letar i loggen…",
+    movers: "Största förändringarna i senaste eventet",
   },
   errors: {
     notFound: {
