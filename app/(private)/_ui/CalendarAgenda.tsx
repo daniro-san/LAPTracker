@@ -5,7 +5,7 @@
 // with "Add an event" and "Today ↓" in its head row (owner, issue 412 UX pass); only an address that names a
 // day (#d-<day>) or an Undo line scrolls. An entry whose time has come carries "Started", then "Ended", at
 // full contrast (issue 585; it was greyed). In this week, today's day card comes first and the earlier days
-// fold into "Earlier this week (n)", n their entries (issue 911); a #d-<day> address opens the fold. The
+// that hold an entry fold into "Earlier this week (n)", n their entries (issue 911). The
 // page reads again when it comes back into view (owner rule, issue 293: freshness without realtime).
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
@@ -236,18 +236,22 @@ function Day(props: {
   );
 }
 
-/** The week's day cards: in this week today's first, the earlier days folded with their entries' count
- * (issue 911). */
+/** The week's day cards: in this week today's first, then the earlier days that hold an entry (or the
+ * Undo line) folded with their entries' count (issue 911). */
 function Week(props: {
   days: AgendaDay[];
   today: string | undefined;
+  /** The day of the Undo line, kept even once its last entry is deleted. */
+  undoDay: string | undefined;
   words: CalendarSheetWords;
   day: (d: AgendaDay) => ReactNode;
 }) {
   const { today } = props;
-  const { ahead, earlier } = today
+  const split = today
     ? todayFirst(props.days, mondayOf(today), today)
     : { ahead: props.days, earlier: [] };
+  const { ahead } = split;
+  const earlier = split.earlier.filter((d) => d.items.length > 0 || d.day === props.undoDay);
   return (
     <TodayThenEarlier
       list="ol"
@@ -337,7 +341,7 @@ export function CalendarAgenda(props: AgendaProps) {
           />
         </ul>
       )}
-      <Week days={props.days} today={today} words={words} day={day} />
+      <Week days={props.days} today={today} undoDay={deleted?.day} words={words} day={day} />
       {open && (
         <EntryForm
           words={words}

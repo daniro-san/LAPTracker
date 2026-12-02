@@ -242,7 +242,7 @@ export default async function RollCallPage({
       )}
       <ArchivedHint slug={slug} n={page.data.archivedHere} t={t} language={language} />
       {!archived && (
-        <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
+        <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2">
           <AddRollCall slug={slug} day={day} words={words} />
           <a href={`/w/${slug}/calendar?week=${monday}`} className={LINK}>
             {t["tab.days"]}
