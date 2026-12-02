@@ -181,11 +181,12 @@ export async function detailsState(
   cfg: ScheduleConfig & { WORKSPACE_KEYS_SECRET?: string | undefined },
 ): Promise<DetailsState> {
   const day = serverDay(now, cfg);
-  const [daily, lookup, today] = await Promise.all([
+  const [daily, today] = await Promise.all([
     dailyIds(db, day, cfg.WORKSPACE_KEYS_SECRET, now),
-    lookupOf(db, unionId, day),
     lookupsOn(db, day),
   ]);
+  // The day's claims hold this alliance's, if any (one per alliance and day).
+  const lookup = today.find((l) => l.unionId === unionId) ?? null;
   return {
     daily: daily.includes(unionId),
     lookup: lookup && { status: shownStatus(lookup, now), at: lookupAt(lookup) },

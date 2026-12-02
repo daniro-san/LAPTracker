@@ -25,7 +25,7 @@ import { notFoundTitle, requestClock, requestCopy, requestLocale } from "@/app/_
 import { MemberCompareCard } from "@/app/_ui/MemberCompare";
 import { MissingWindows } from "@/app/_ui/MissingWindows";
 import { PlayerCompareCard, PlayerCompareTitle } from "@/app/_ui/PlayerCompare";
-import { sharedEvents } from "@/app/_ui/public-reads";
+import { sharedEvents, sharedRead } from "@/app/_ui/public-reads";
 import { ShowFirst } from "@/app/_ui/ShowFirst";
 import { SiteFooter } from "@/app/_ui/SiteFooter";
 import { SiteHeader } from "@/app/_ui/SiteHeader";
@@ -62,17 +62,32 @@ const uidOf = (raw: string | string[] | undefined) => {
   return typeof raw === "string" && /^\d{1,15}$/.test(raw) ? Number(raw) : undefined;
 };
 
+// The header's event list, and the comparison under its resolved events, shared until the next write (D143).
 const load = cache(async (a: number | null, b: number | null, unionId: number | null) => {
   const paused = await killsGainsPaused();
   return withPageDb((db) =>
-    getComparePage(db, { a, b, unionId }, getEnv().SNAPSHOT_WINDOW_MIN, paused),
+    getComparePage(
+      db,
+      { a, b, unionId },
+      getEnv().SNAPSHOT_WINDOW_MIN,
+      paused,
+      sharedEvents,
+      (key, read) => sharedRead("compare", key, read),
+    ),
   );
 });
 
 const loadPlayer = cache(async (a: number | null, b: number | null, uid: number) => {
   const paused = await killsGainsPaused();
   return withPageDb((db) =>
-    getComparePlayerPage(db, { a, b, uid }, getEnv().SNAPSHOT_WINDOW_MIN, paused),
+    getComparePlayerPage(
+      db,
+      { a, b, uid },
+      getEnv().SNAPSHOT_WINDOW_MIN,
+      paused,
+      sharedEvents,
+      (key, read) => sharedRead("compare-player", key, read),
+    ),
   );
 });
 
