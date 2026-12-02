@@ -304,13 +304,16 @@ export function marksOf(data: SceneData, cam: Camera, size: Size, filters: Filte
     .filter((k) => k.cx >= -m && k.cx <= size.w + m && k.cy >= -m && k.cy <= size.h + m);
 }
 
+/** How far an other alliance's mark may move off its centre, in tiles, at most (panel, round 1 of #1081). */
+export const OTHER_MOVE_TILES = 70;
+
 /**
  * The other alliances at a view, each centre's mark a tap target from every member's mark and from the
  * alliances placed before it (issue 1081): kept at its centre when that is free, else moved to the nearest
- * free spot within a tap target of it and, when its centre is on the grid's sheet, on the sheet (never
- * on the frame beyond the game's map); with no free spot there, to the one with the most room. It is drawn
- * over the marks either way and named in its tag or in the line under the map. Members' marks never move.
- * Returned in tiles, so the marks and their tags are drawn where they stand.
+ * free spot at most a tap target and OTHER_MOVE_TILES from it, its whole mark inside the sheet's edge with a
+ * few pixels to spare; with no such spot, left at its centre (true place wins over spacing), drawn over the
+ * marks with a paper outline. Members' marks never move. Returned in tiles, so the marks and their tags are
+ * drawn where they stand.
  */
 export function othersAt(
   clusters: SceneData["clusters"],
@@ -319,27 +322,28 @@ export function othersAt(
   size: Size,
 ): SceneData["clusters"] {
   const to = projectIn(cam, size);
+  const limit = Math.min(HIT_PX, OTHER_MOVE_TILES * cam.s);
   const sheet = sheetOf(cam, size);
-  const onSheet = (q: Point) => toBox(q, sheet) === 0;
+  const m = ENGRAVED.extent.cluster.reach * PX + 3;
+  const inside = (q: Point) =>
+    q.cx >= sheet.x + m &&
+    q.cx <= sheet.x + sheet.w - m &&
+    q.cy >= sheet.y + m &&
+    q.cy <= sheet.y + sheet.h - m;
   const kept: Point[] = [];
   return clusters.map((c) => {
     const p = to(c.x, c.y);
-    // Every eighth of a tap target out to one, every 10°, nearest first.
+    // Every eighth of the limit out to it, every 10°, nearest first.
     const spots = Array.from({ length: 8 }, (_, k) =>
       Array.from({ length: 36 }, (_, n) => {
-        const [r, a] = [((k + 1) * HIT_PX) / 8, (n * Math.PI) / 18];
+        const [r, a] = [((k + 1) * limit) / 8, (n * Math.PI) / 18];
         return { cx: p.cx + r * Math.cos(a), cy: p.cy + r * Math.sin(a) };
       }),
     ).flat();
-    const room = (q: Point) => Math.min(...[...marks, ...kept].map((o) => far(o, q)));
-    const may = [p, ...spots]
-      .filter((q) => !onSheet(p) || onSheet(q))
-      .map((q) => ({ q, room: room(q) }));
-    // With no free spot, the one with the most room, when that is an eighth of a tap target more than here.
-    const most = may.reduce((b, m) => (m.room > b.room ? m : b));
-    const at =
-      may.find((m) => m.room >= HIT_PX)?.q ?? (most.room >= room(p) + HIT_PX / 8 ? most.q : p);
+    const free = (q: Point) => [...marks, ...kept].every((o) => far(o, q) >= HIT_PX);
+    const at = [p, ...spots.filter(inside)].find(free) ?? p;
     kept.push(at);
+    if (at === p) return c;
     return {
       ...c,
       x: cam.cx + (at.cx - size.w / 2) / cam.s,

@@ -95,7 +95,7 @@ function useTags(data: SceneData, state: SceneState, view: View | null, marks: M
   return { ctx, tags: ctx && tagsOf(ctx) };
 }
 
-/** "Other alliances in view: BRK 88, TIN 91": those on the plot with no room for even their tag. The desk's
+/** "Other alliances in view: BRK 88, TIN 91": those on the plot with no room for "TAG · n". The desk's
  * maps and the planner's (issue 1093). */
 export function Others({ tags, text }: { tags: Tags | null; text: string }) {
   const list = tags?.unlabelled ?? [];

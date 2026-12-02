@@ -17,6 +17,7 @@ import {
   castleBox,
   MARK_BODY,
   marksOf,
+  OTHER_MOVE_TILES,
   othersAt,
   shortOf,
   toBox,
@@ -269,24 +270,56 @@ describe("other alliances' marks (issue 1081)", () => {
     });
   });
 
-  for (const [text, size] of [
-    ["360 px", PHONE],
-    ["360 px, 200 % text", LARGE_TEXT],
-  ] as const)
-    it(`many, ${text}: with no free spot, no alliance's mark touches a member's mark, and each stays on the sheet within a tap target of its centre`, () => {
+  it("never moves an alliance's mark more than a tap target or OTHER_MOVE_TILES, and a moved one stays whole inside the sheet's edge", () => {
+    for (const make of [saturday, many])
+      for (const size of [PHONE, LARGE_TEXT, DESKTOP])
+        for (const zoom of [1, 2, 4]) {
+          const d = make();
+          const { cam, marks } = atFit(d, size, zoom);
+          const to = projectIn(cam, size);
+          const g = gridBox(cam, size);
+          const edge = ENGRAVED.extent.cluster.reach * PX;
+          othersAt(d.clusters, marks, cam, size).forEach((o, i) => {
+            const c = d.clusters[i] as SceneData["clusters"][number];
+            const [a, p] = [to(o.x, o.y), to(c.x, c.y)];
+            const moved = far(a, p);
+            expect(moved, c.tag).toBeLessThanOrEqual(
+              Math.min(HIT_PX, OTHER_MOVE_TILES * cam.s) + 0.001,
+            );
+            if (moved === 0) return;
+            expect(a.cx - edge, c.tag).toBeGreaterThan(Math.max(0, g.x));
+            expect(a.cx + edge, c.tag).toBeLessThan(Math.min(size.w, g.x + g.w));
+            expect(a.cy - edge, c.tag).toBeGreaterThan(Math.max(0, g.y));
+            expect(a.cy + edge, c.tag).toBeLessThan(Math.min(size.h, g.y + g.h));
+          });
+        }
+  });
+
+  it("many, 360 px and 200 % text: with no free spot near, every alliance's mark stays at its centre", () => {
+    for (const size of [PHONE, LARGE_TEXT]) {
       const d = many();
-      const { cam, marks, at } = spaced(d, size);
-      const to = projectIn(cam, size);
-      const sheet = gridBox(cam, size);
-      const touch = (ENGRAVED.extent.group.reach + ENGRAVED.extent.cluster.reach) * PX;
-      at.forEach((a, i) => {
-        const c = d.clusters[i] as SceneData["clusters"][number];
-        for (const m of marks)
-          expect(far(a, m), `${c.tag}, ${m.members[0]}`).toBeGreaterThan(touch);
-        expect(toBox(a, sheet), c.tag).toBe(0);
-        expect(far(a, to(c.x, c.y)), c.tag).toBeLessThanOrEqual(HIT_PX + 0.001);
+      const { cam, marks } = atFit(d, size);
+      expect(othersAt(d.clusters, marks, cam, size)).toEqual(d.clusters);
+    }
+  });
+
+  it('names every alliance shown short of "TAG · n" with its count under the map', () => {
+    let short = 0;
+    for (const size of [PHONE, LARGE_TEXT, DESKTOP]) {
+      const d = many();
+      const { cam, marks } = atFit(d, size);
+      const view = { size, cam };
+      const shown = { ...d, clusters: othersAt(d.clusters, marks, cam, size) };
+      const tags = tagsOf({ data: shown, state: START, view, marks, isChosen: () => false });
+      shown.clusters.forEach((c, i) => {
+        const line = tags.lines[marks.length + i]?.[0];
+        if (line === c.label && tags.boxes[marks.length + i]) return;
+        short++;
+        expect(tags.unlabelled, c.tag).toContain(c);
       });
-    });
+    }
+    expect(short).toBeGreaterThan(0);
+  });
 
   it("moves only the alliance's mark, at most a tap target, and leaves one with room at its centre", () => {
     const d = data(
@@ -302,7 +335,7 @@ describe("other alliances' marks (issue 1081)", () => {
     const to = projectIn(cam, WIDE);
     const moved = far(to(near?.x ?? 0, near?.y ?? 0), to(301, 300));
     expect(moved).toBeGreaterThan(0);
-    expect(moved).toBeLessThanOrEqual(HIT_PX + 0.001);
+    expect(moved).toBeLessThanOrEqual(Math.min(HIT_PX, OTHER_MOVE_TILES * cam.s) + 0.001);
   });
 
   it("draws each alliance's mark where it was spaced to", () => {
@@ -321,6 +354,10 @@ describe("other alliances' marks (issue 1081)", () => {
       (m) => ({ cx: Number(m[1]), cy: Number(m[2]) }),
     );
     expect(drawn).toHaveLength(at.length);
+    // Each over a paper outline, so one left on a member's ring stays apart from it.
+    expect(
+      html.match(/<g data-cluster=""><path d="[^"]+" class="fill-none stroke-\(--map-sheet\)"/g),
+    ).toHaveLength(at.length);
     drawn.forEach((p, i) => expect(far(p, at[i] as typeof p)).toBeLessThan(0.01));
   });
 });
