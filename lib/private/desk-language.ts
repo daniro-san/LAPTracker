@@ -19,13 +19,16 @@ export const deskLanguageInput = z
   .strict();
 export type DeskLanguageInput = z.infer<typeof deskLanguageInput>;
 
+/** A saved default as a desk language; null for none or an unknown value. */
+export const deskLanguageOf = (saved: string | null): WorkspaceLanguage | null =>
+  WORKSPACE_LANGUAGES.find((l) => l === saved) ?? null;
+
 /** The workspace's saved default; null for none, an unknown value or a slug with no workspace. */
 export async function workspaceDefaultLanguage(
   db: Db,
   slug: string,
 ): Promise<WorkspaceLanguage | null> {
-  const saved = await defaultLanguageOf(db, slug);
-  return WORKSPACE_LANGUAGES.find((l) => l === saved) ?? null;
+  return deskLanguageOf(await defaultLanguageOf(db, slug));
 }
 
 export type DeskLanguageResult = { ok: true } | { ok: false; code: "rate_limited" };

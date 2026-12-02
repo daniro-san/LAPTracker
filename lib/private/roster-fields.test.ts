@@ -80,15 +80,21 @@ describe("roster fields kept for the workspace (D71)", () => {
   });
 
   it("are never kept in a cache shared between workspaces or viewers (issue 471)", () => {
-    // Next's data cache (unstable_cache, "use cache", tags) and React's cache serve one value to every
-    // request; the workspace reads each request's own rows instead.
-    const shared =
-      /["']next\/cache["']|unstable_cache|["']use cache["']|\bcacheTag\b|import\s*{[^}]*\bcache\b[^}]*}\s*from\s*["']react["']/;
+    // Next's data cache (unstable_cache, "use cache", tags) serves one value to every request; the workspace
+    // reads each request's own rows instead. React's `cache` lasts one server request, keyed by its
+    // arguments: it is allowed only in the desk's per-request read of its workspace row (issue 892, D141
+    // amendment 2026-12-02), and nowhere else here, so each new use is reviewed.
+    const shared = /["']next\/cache["']|unstable_cache|["']use cache["']|\bcacheTag\b/;
+    const reactCache = /import\s*{[^}]*\bcache\b[^}]*}\s*from\s*["']react["']/;
+    const perRequest = ["app/(private)/_ui/desk-workspace.ts"];
     const files = ["app/(private)", "lib/private", "lib/repo"].flatMap(sources);
     expect(files.length).toBeGreaterThan(100);
     expect(
-      files.filter((f) => shared.test(readFileSync(join(ROOT, f), "utf8"))),
-      "Issue 471: a cache shared between requests (next/cache, 'use cache', React cache) in app/(private), lib/private or lib/repo. Read the request's own rows from the database instead.",
+      files.filter((f) => {
+        const source = readFileSync(join(ROOT, f), "utf8");
+        return shared.test(source) || (reactCache.test(source) && !perRequest.includes(f));
+      }),
+      "Issue 471: a cache shared between requests (next/cache, 'use cache', cache tags) in app/(private), lib/private or lib/repo, or React cache outside app/(private)/_ui/desk-workspace.ts (issue 892). Read the request's own rows from the database instead.",
     ).toEqual([]);
   });
 });

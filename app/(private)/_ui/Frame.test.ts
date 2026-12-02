@@ -8,7 +8,7 @@ vi.mock("next/headers", () => ({
   headers: async () => new Headers({ "accept-language": "pt-BR" }),
 }));
 const read = vi.hoisted(() => vi.fn(async (_slug: string) => "fr" as string | null));
-vi.mock("./desk-default-language", () => ({ deskDefaultLanguage: read }));
+vi.mock("./desk-workspace", () => ({ deskDefaultLanguage: read }));
 
 const { workspaceWords } = await import("./Frame");
 

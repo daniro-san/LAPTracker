@@ -25,9 +25,7 @@ import { withPageDb } from "@/lib/page";
 import { requireWorkspace, type WorkspaceAccess } from "@/lib/private/access";
 import { allianceFeaturesView } from "@/lib/private/alliance-features";
 import { allianceLinkView, type AllianceLinkView } from "@/lib/private/alliance-link";
-import { workspaceBranding } from "@/lib/private/branding";
 import { agoText } from "@/lib/private/calendar-words";
-import { workspaceDefaultLanguage } from "@/lib/private/desk-language";
 import type { WorkspaceDictionary, WorkspaceLanguage } from "@/lib/private/dictionary";
 import { botView } from "@/lib/private/discord-setup";
 import { webhookViews } from "@/lib/private/discord-webhooks";
@@ -52,6 +50,7 @@ import { defaultTitle } from "@/lib/workspace-branding";
 import { AllianceFeatures } from "../../../_ui/AllianceFeatures";
 import { AllianceLinkCard } from "../../../_ui/AllianceLinkCard";
 import { BrandingCard } from "../../../_ui/BrandingCard";
+import { deskBranding, deskDefaultLanguage } from "../../../_ui/desk-workspace";
 import { DeskLanguageCard } from "../../../_ui/DeskLanguageCard";
 import { siteBotOff } from "../../../_ui/discord-step";
 import { DiscordSection } from "../../../_ui/DiscordSection";
@@ -174,8 +173,9 @@ async function readSettings(
     shieldRead.then((s) => calloutsView(db, access, ctx.t, s?.language ?? null)),
     channelsRead.then((c) => postsView(db, access, c, env, ctx.language)),
     glossaryView(db, access),
-    workspaceBranding(db, access.slug, ctx.t["app.name"]),
-    workspaceDefaultLanguage(db, access.slug),
+    // The frame's own read of the workspace row, shared for this request (issue 892).
+    deskBranding(access.slug, ctx.t["app.name"]),
+    deskDefaultLanguage(access.slug),
     Promise.all([keyRead, featuresRead]).then(([v, f]) =>
       headroomView(db, access, v, f.estimate, now),
     ),
