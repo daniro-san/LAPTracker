@@ -1,6 +1,7 @@
 // `/alliances/[unionId][?range=7d|30d|90d][&tab=moves[&show=joined|left]]`: one alliance's public page (issue
 // 822). The head (server, leader, might, members of capacity, server rank), the statement and joining card
-// (D128), the growth card and the member list with each member's public figures (D76 amendment 2026-11-28),
+// (D128), the "This KvK" line (issue 904), the growth card and the member list with each member's public
+// figures (D76 amendment 2026-11-28),
 // or its joins and leaves of the last 30 days (issue 823); History is the member history's page (D60). An alliance outside the daily read also gets "Get today's details" (D133). A union id with no
 // usable roster and on no ranks board is a 404.
 import type { Metadata } from "next";
@@ -16,23 +17,19 @@ import {
   headAsOf,
 } from "@/app/_ui/AllianceDossier";
 import { InEventLink } from "@/app/_ui/AllianceEventLinks";
-import {
-  AllianceMovesView,
-  moveFilterOf,
-  netOf,
-  signed,
-  type MoveFilter,
-} from "@/app/_ui/AllianceMoves";
+import { AllianceMovesView, moveFilterOf, netOf, type MoveFilter } from "@/app/_ui/AllianceMoves";
 import { detailsView } from "@/app/_ui/AllianceRows";
 import { AllianceStatementCard } from "@/app/_ui/AllianceStatement";
 import { AsOf } from "@/app/_ui/AsOf";
 import { Breadcrumbs } from "@/app/_ui/Breadcrumbs";
 import { DossierHead } from "@/app/_ui/DossierHead";
 import { EmptyState } from "@/app/_ui/EmptyState";
+import { loadEventGains } from "@/app/_ui/event-gains";
 import { ExactToggle } from "@/app/_ui/ExactToggle";
 import { compact, type Clock } from "@/app/_ui/format";
 import { rangeOf } from "@/app/_ui/growth";
 import { GrowthCard, type GrowthSeries } from "@/app/_ui/GrowthCard";
+import { loadLaterStarts } from "@/app/_ui/kills-context";
 import { alliancePageCard, cardText } from "@/app/_ui/link-card-facts";
 import { notFoundTitle, requestClock, requestCopy, requestLocale } from "@/app/_ui/locale";
 import { AllianceBadge } from "@/app/_ui/Pictures";
@@ -40,6 +37,7 @@ import { cardPreview } from "@/app/_ui/preview";
 import { sharedAlliancePage, sharedEvents, sharedRead } from "@/app/_ui/public-reads";
 import { SiteFooter } from "@/app/_ui/SiteFooter";
 import { SiteHeader } from "@/app/_ui/SiteHeader";
+import { thisKvkOf, ThisKvkLine } from "@/app/_ui/ThisKvk";
 import { loadWeekKills } from "@/app/_ui/week-kills";
 import { WeekKillsCard } from "@/app/_ui/WeekKills";
 import type { Dictionary } from "@/lib/copy";
@@ -91,6 +89,10 @@ const load = cache(async (unionId: number) => {
   if (!rows) return null;
   const homeId = homeEvent(events, now, env.SNAPSHOT_WINDOW_MIN)?.id ?? null;
   const newest = events.find((e) => e.id === eventId);
+  const kvk = thisKvkOf(events, homeId, eventId, env);
+  const [gains, later] = kvk
+    ? await Promise.all([loadEventGains(kvk.id), loadLaterStarts(kvk.id)])
+    : [undefined, []];
   return {
     ...rows,
     events,
@@ -101,6 +103,7 @@ const load = cache(async (unionId: number) => {
     statement,
     week,
     moves: moves ?? NO_MOVES,
+    thisKvk: { kvk, gains, later },
   };
 });
 
@@ -216,7 +219,7 @@ export default async function AlliancePublicPage({
   return (
     <>
       <SiteHeader {...{ events, homeId, clock, copy }} currentId={null} section="alliances" />
-      <main id="main" className="scroll-mt-20 mx-auto max-w-[960px] px-4 py-4 sm:px-6">
+      <main id="main" className="scroll-mt-header mx-auto max-w-[960px] px-4 py-4 sm:px-6">
         <Breadcrumbs
           crumbs={[
             { key: "ledger", href: "/", label: copy.site.home },
@@ -231,6 +234,7 @@ export default async function AlliancePublicPage({
           facts={allianceFacts(page, board, clock, locale, copy)}
         />
         <AsOf className="mt-1" text={headAsOf(page, clock, copy)} />
+        <ThisKvkLine {...data.thisKvk} {...{ unionId, clock, copy }} />
         <Details {...{ details: data.details, unionId, clock, copy }} />
         <AllianceStatementCard {...{ statement: data.statement, clock, locale, copy }} />
         {growth.length > 0 && (
@@ -246,7 +250,7 @@ export default async function AlliancePublicPage({
         <AllianceTabs
           unionId={unionId}
           members={page?.roster.length ?? 0}
-          net={signed(netOf(data.moves.week))}
+          net={netOf(data.moves.week)}
           current={tab}
           copy={copy}
         />

@@ -43,7 +43,7 @@ export default async function AlliancesPage({ searchParams }: { searchParams: Se
   return (
     <>
       <SiteHeader {...{ events, homeId, clock, copy }} currentId={null} section="alliances" />
-      <main id="main" className="scroll-mt-20 mx-auto max-w-[960px] px-4 py-4 sm:px-6">
+      <main id="main" className="scroll-mt-header mx-auto max-w-[960px] px-4 py-4 sm:px-6">
         <Breadcrumbs
           crumbs={[
             { key: "ledger", href: "/", label: copy.site.home },
@@ -84,7 +84,7 @@ export default async function AlliancesPage({ searchParams }: { searchParams: Se
               </section>
             )}
             {list.more.length > 0 && (
-              <section aria-labelledby="more-h" id="more" className="mt-8 scroll-mt-20">
+              <section aria-labelledby="more-h" id="more" className="mt-8 scroll-mt-header">
                 <h2 id="more-h" className="font-subhead text-display-md">
                   {a.more}{" "}
                   <span className="text-ink/70 tabular-nums">

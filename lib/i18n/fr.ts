@@ -75,6 +75,11 @@ export const fr = {
     killsBothLists:
       "Les places ne comptent que les membres présents dans cette alliance aux deux relevés.",
     killsSwitched: "changé d’alliance",
+    killsEmpty: {
+      unknown: "Les Kills gagnés des membres ne sont pas connus pour ces relevés.",
+      none: "Aucun membre n’a gagné de Kills entre ces relevés.",
+      tied: "Trop de membres partagent les premières places pour les montrer ici.",
+    },
     killsTimesApart:
       "Ni places ni total : les données des alliances ne datent pas de la même heure.",
     killsOverlap:
@@ -229,7 +234,7 @@ export const fr = {
     lastTwoHours: "2 dernières heures",
     wholeEvent: "Événement entier",
     kvk: "KvK",
-    preKvk: "Pré-KvK (depuis le Début)",
+    wholeKvk: "KvK entier (depuis le Début)",
     totalAt: "Total à {time}",
     unreadNote: "Leurs membres ne sont ni dans les totaux ni dans le classement.",
     unreadMembers: "{tag} · Members : {n}",
@@ -438,6 +443,9 @@ export const fr = {
     minHq: "HQ min. {level}",
   },
   alliancePage: {
+    thisKvk: "KvK : Kills gagnés {gain}",
+    thisKvkSoFar: "KvK jusqu’ici : Kills gagnés {gain}",
+    thisKvkNotKnown: "KvK : Kills gagnés inconnus",
     inEvent: "Dans {event}",
     alliancePage: "Page de l’alliance",
     server: "Serveur",
@@ -453,7 +461,9 @@ export const fr = {
     sections: "Sections de l’alliance",
     membersTab: "Membres ({n})",
     historyTab: "Historique",
-    movesTab: "Arrivées et départs ({n})",
+    movesTabOut: "Arrivées et départs ({n} net sortants)",
+    movesTabIn: "Arrivées et départs ({n} net entrants)",
+    movesTabEven: "Arrivées et départs",
     week: "7 derniers jours",
     month: "30 derniers jours",
     net: "net",
@@ -581,6 +591,7 @@ export const fr = {
     killsOther: "Membres au gain inconnu",
   },
   killsContext: {
+    perMember: "Kills par membre",
     might: "Might {change}",
     kvkFrom: "{gain} depuis {time}, à l’ouverture du KvK",
     kvkNoReading: "Pas de relevé à {time}, à l’ouverture du KvK : total seulement",

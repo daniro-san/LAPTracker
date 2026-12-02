@@ -104,7 +104,7 @@ export async function RacePace({
   // With no pace at all, "not enough weeks" already says it; only a membership change is named on its own.
   const notes = (race?.left ?? []).filter((l) => rows.length > 0 || l.reason === "moved");
   return (
-    <section aria-labelledby="race-h" id="race" className="mt-6 scroll-mt-20">
+    <section aria-labelledby="race-h" id="race" className="mt-6 scroll-mt-header">
       <h2 id="race-h" className="font-subhead text-display-md">
         {c.title}
       </h2>

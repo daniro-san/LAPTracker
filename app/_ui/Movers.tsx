@@ -6,7 +6,7 @@
 // change` (the place a plain numeral in the label style, so the two columns do not show the same `#`
 // twice). The event page shows alliances and members side by side from 640 px, and the Rank tab the
 // alliances that climbed and fell; the alliance page shows its members only, without a Rank tab. A list
-// with nobody in it reads `—`.
+// with nobody in it reads `—`, or, for D173's member Kills list, why it is empty (issue 1161).
 import Link from "next/link";
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
@@ -65,7 +65,8 @@ function Row({ m }: { m: MoverItem }) {
 const MARKS = { might: MightMark, kills: KillsMark, rank: RankMark };
 
 /** `MIGHT ▲`: the word as a label, the arrow in yarn or seal, the direction's word read out. With
- * `mark`, the tab's drawing leads and the word shows from 640 px only (it is still read out below). */
+ * `mark`, the tab's drawing leads; below 640 px the word takes its own line under the drawing and arrow
+ * (issue 900, D54 amendment), beside them from 640 px. */
 function Head({
   word,
   up,
@@ -82,7 +83,11 @@ function Head({
   return (
     <>
       {Mark && <Mark className="size-5 shrink-0 text-ink/80" />}
-      <span className={`${LABEL} ${Mark ? "sr-only sm:not-sr-only" : ""}`}>{word}</span>
+      <span
+        className={`${LABEL} ${Mark ? "order-last basis-full sm:order-none sm:basis-auto" : ""}`}
+      >
+        {word}
+      </span>
       {arrows.map((a) => (
         <span key={String(a)}>
           <span aria-hidden="true" className={a ? "text-yarn" : "text-seal"}>
@@ -101,6 +106,7 @@ function MoverList({
   up,
   items,
   note,
+  empty,
   copy,
 }: {
   title: string | null;
@@ -108,6 +114,8 @@ function MoverList({
   items: MoverItem[];
   /** A line under the list (`MoverScope.notes`). */
   note: string | undefined;
+  /** Said in place of `—` when the list is empty (`MoverScope.killsWhy`). */
+  empty: string | undefined;
   copy: Dictionary;
 }) {
   return (
@@ -120,7 +128,7 @@ function MoverList({
         title && <h3 className="mt-1 font-subhead text-display-sm">{title}</h3>
       )}
       {items.length === 0 ? (
-        <p className="flex min-h-11 items-center text-ink/70">—</p>
+        <p className="flex min-h-11 items-center text-ink/70">{empty ?? "—"}</p>
       ) : (
         <ol className="divide-y divide-rule">
           {items.map((m) => (
@@ -147,16 +155,17 @@ type Props = {
   several?: boolean | undefined;
   note?: ReactNode;
   title?: string;
+  lead?: MoverTab | undefined;
 };
 
 /** `several`: the event has several windows (`WindowsNote`). `note`: the line over the card (`SoFarLine` while
  * the event has no End; the event's link on /players). `title`: the heading, "Biggest changes in this event"
- * by default. */
-export function Movers({ scopes, several, note = null, title }: Props) {
+ * by default. `lead`: the tab to open on when it has a row (`firstTab`). */
+export function Movers({ scopes, several, note = null, title, lead }: Props) {
   const copy = useCopy();
   const id = useId();
   const tabs = MOVER_TABS.filter((t) => scopes.some((s) => t.lists.some((k) => s.lists[k])));
-  const [active, setActive] = useState<MoverTab>(() => firstTab(scopes));
+  const [active, setActive] = useState<MoverTab>(() => firstTab(scopes, lead));
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   const current = tabs.find((t) => t.key === active) ?? tabs[0];
   /** Arrow keys, Home and End move between the tabs (WAI-ARIA tabs pattern, automatic activation). */
@@ -174,11 +183,13 @@ export function Movers({ scopes, several, note = null, title }: Props) {
       const items = s.lists[k];
       if (!items) return [];
       const up = k === "rankUp" ? true : k === "rankDown" ? false : null;
-      return [{ key: `${s.key}-${k}`, title: s.title, up, items, note: s.notes?.[k] }];
+      const empty =
+        k === "killsGains" && s.killsWhy ? copy.ledger.killsEmpty[s.killsWhy] : undefined;
+      return [{ key: `${s.key}-${k}`, title: s.title, up, items, note: s.notes?.[k], empty }];
     }),
   );
   return (
-    <section id={MOVERS_ID} aria-labelledby={`${id}-h`} className="mt-8 scroll-mt-20">
+    <section id={MOVERS_ID} aria-labelledby={`${id}-h`} className="mt-8 scroll-mt-header">
       <h2 id={`${id}-h`} className="mb-2 flex items-center gap-2 font-subhead text-display-md">
         <LookMark className="size-6 shrink-0 text-plum" />
         {title ?? copy.ledger.movers}
@@ -219,11 +230,6 @@ export function Movers({ scopes, several, note = null, title }: Props) {
           // Two lists side by side from 640 px; one list (a members-only tab) takes the whole width.
           className={`grid grid-cols-1 gap-x-6 px-3 py-2 ${sections.length > 1 ? "sm:grid-cols-2" : ""}`}
         >
-          {current && current.up !== null && (
-            <p className="flex items-baseline gap-1 pt-1 sm:hidden">
-              <Head word={copy.ledger[current.word]} up={current.up} copy={copy} />
-            </p>
-          )}
           {sections.map(({ key, ...s }) => (
             <MoverList key={key} {...s} copy={copy} />
           ))}

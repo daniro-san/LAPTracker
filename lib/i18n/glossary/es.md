@@ -110,7 +110,7 @@ Words already used in `lib/i18n/es.ts`. Reuse them so the pages stay consistent;
 | Growth                                | Crecimiento                             | `alliancePage.growth` — the growth card, shared with the player page                                                              |
 | Quest points                          | Puntos de misión                        | `alliancePage.active`, `alliancePage.read` — a member's quest points since Monday                                                 |
 | Help coins                            | Monedas de ayuda                        | `alliancePage.coins`, `alliancePage.read` — the Alliance Help coins a member gave that day                                        |
-| Joins & leaves                        | Entradas/salidas                        | `alliancePage.movesTab` — the alliance's member moves; one person: Entró · desde {tag} / Salió · a {tag} (`joinedFrom`, `leftTo`) |
+| Joins & leaves                        | Entradas/salidas                        | `alliancePage.movesTab*` — an alliance's member moves; one person: Entró · desde {tag} / Salió · a {tag} (`joinedFrom`, `leftTo`) |
 | English                               | es                                      | Key and use                                                                                                                       |
 | -------------------------             | ----------------------------------      | -----------------------------------------------------------------------------------------                                         |
 | Server 325 · Event Ledger             | Servidor 325 · Registro de eventos      | `site.ledger` — the page title                                                                                                    |
@@ -192,7 +192,7 @@ None sourced yet: Might, Kills, Members and Level stay English.
 | event window                | ventana del evento                     | `killsRange.windows`, `gap` — one span of an event's readings (D160); a range can cross several                            |
 | Kills by time (range)       | Kills del servidor por tramo           | `killsRange.serverTitle` — the event's kills between two chosen readings                                                   |
 | Quick ranges                | Tramos rápidos                         | `killsRange.presets`, `lastHour`, `lastTwoHours`, `wholeEvent` — preset spans of an event's readings                       |
-| Pre-KvK (from Start)        | Pre-KvK (desde Inicio)                 | `killsRange.preKvk` — the event's whole span, Start to End, the leaders' fights before the KvK included                    |
+| Whole KvK (from Start)      | KvK completo (desde Inicio)            | `killsRange.wholeKvk` — a KvK's whole event, Start to End, the leaders' fights before the KvK opens included               |
 | Not counted                 | No contados                            | `killsRange.left` — the list heading of members left out of a range; "No contados (4)"                                     |
 | so far / latest reading     | hasta ahora / última lectura           | `ledger.soFar*`, `killsRange.ahead`, `members.joinedSoFar`, `leftSoFar`, `latestUnknown` — a running event, before its End |
 | usable reading              | lectura utilizable                     | `ledger.coverage` — a reading the ranking can count; "Sin lectura utilizable: {list}" lists the alliances without one      |

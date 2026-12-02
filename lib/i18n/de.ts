@@ -75,6 +75,11 @@ export const de = {
     killsBothLists:
       "Die Ränge zählen nur Members, die bei beiden Messungen in dieser Allianz waren.",
     killsSwitched: "Allianz gewechselt",
+    killsEmpty: {
+      unknown: "Die gewonnenen Kills der Members sind für diese Messungen unbekannt.",
+      none: "Kein Member hat zwischen diesen Messungen Kills gewonnen.",
+      tied: "Zu viele Members teilen sich die oberen Ränge, um sie hier zu zeigen.",
+    },
     killsTimesApart:
       "Weder Ränge noch Gesamt: Die Daten der Allianzen stammen aus verschiedenen Zeiten.",
     killsOverlap:
@@ -227,7 +232,7 @@ export const de = {
     lastTwoHours: "Letzte 2 Stunden",
     wholeEvent: "Ganzes Event",
     kvk: "KvK",
-    preKvk: "Vor KvK (ab Beginn)",
+    wholeKvk: "Ganzer KvK (ab Beginn)",
     totalAt: "Gesamt um {time}",
     unreadNote: "Ihre Members zählen weder in die Summen noch in die Rangliste.",
     unreadMembers: "{tag} · Members: {n}",
@@ -434,6 +439,9 @@ export const de = {
     next: "Nächste Allianz",
   },
   alliancePage: {
+    thisKvk: "Dieses KvK: {gain} Kills gewonnen",
+    thisKvkSoFar: "Dieses KvK bisher: {gain} Kills gewonnen",
+    thisKvkNotKnown: "Dieses KvK: gewonnene Kills unbekannt",
     inEvent: "In {event}",
     alliancePage: "Allianzseite",
     server: "Server",
@@ -449,7 +457,9 @@ export const de = {
     sections: "Abschnitte der Allianz",
     membersTab: "Members ({n})",
     historyTab: "Verlauf",
-    movesTab: "Zu- & Abgänge ({n})",
+    movesTabOut: "Zu- & Abgänge ({n} netto Abgang)",
+    movesTabIn: "Zu- & Abgänge ({n} netto Zugang)",
+    movesTabEven: "Zu- & Abgänge",
     week: "Letzte 7 Tage",
     month: "Letzte 30 Tage",
     net: "netto",
@@ -465,10 +475,10 @@ export const de = {
       "Aus den Tagesabrufen: Die Members jedes Tages werden Spieler für Spieler mit dem Tag davor verglichen.",
     movesNone: "In den letzten 30 Tagen ist niemand beigetreten oder ausgetreten.",
     movesFirst: "Beitritte und Austritte erscheinen ab dem zweiten Tagesabruf.",
-    read: "Abgerufen am {date}: Quest points seit Montag, dazu die Help coins und Tech donated dieses Tages.",
-    active: "Quest points",
-    coins: "Help coins",
-    tech: "Tech donated",
+    read: "Abgerufen am {date}: Questpunkte seit Montag, dazu die Hilfe-Münzen und die gespendete Technik dieses Tages.",
+    active: "Questpunkte",
+    coins: "Hilfe-Münzen",
+    tech: "Technik gespendet",
   },
   history: {
     title: "Mitgliederverlauf",
@@ -577,6 +587,7 @@ export const de = {
     killsOther: "Mitglieder mit unbekanntem Gewinn",
   },
   killsContext: {
+    perMember: "Kills je Member",
     might: "Might {change}",
     kvkFrom: "{gain} seit {time}, als das KvK begann",
     kvkNoReading: "Keine Messung um {time}, als das KvK begann: nur Gesamt",

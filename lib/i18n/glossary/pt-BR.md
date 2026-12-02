@@ -139,7 +139,7 @@ Words already used in `lib/i18n/pt-BR.ts`. Reuse them so the pages stay consiste
 | War turnout                     | Participação                                   | `ledger.fought`, `ledger.arrivedTurnout` — the War turnout row                                                               |
 | by alliance (an interval split) | por aliança                                    | `ledger.splitLink`, `ledger.splitSum`, `ledger.splitKey` — an interval's kills split by alliance                             |
 | Earlier · Later                 | Mais cedo · Mais tarde                         | `ledger.readoutEarlier`, `ledger.readoutLater` — the steps under a pulse or chart                                            |
-| joins & leaves                  | entradas/saídas                                | `alliancePage.movesTab`, `alliancePage.movesFirst` — members who joined or left an alliance                                  |
+| joins & leaves                  | entradas/saídas                                | `alliancePage.movesTab*`, `alliancePage.movesFirst` — members who joined or left an alliance                                 |
 | net (change)                    | saldo                                          | `alliancePage.net` — joined minus left, under a count                                                                        |
 | pace (typical weekly change)    | ritmo                                          | `race.*` — the middle of an alliance's last weekly changes, used to project its place                                        |
 | busiest N minutes               | pico de N min · os N minutos mais movimentados | `ledger.fightClockBusiestKey` (chip), `ledger.comparePulseHelp`, `ledger.liveBusiest` — the fullest span of an event's fight |
@@ -164,12 +164,12 @@ None sourced yet: Might, Kills, Members and Level stay English.
 
 ## Kills by time (#917)
 
-| English              | pt-BR                    | Key and use                                                                                           |
-| -------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------- |
-| not in both reads    | fora das duas leituras   | `killsRange.unpaired*` — a member missing from one of the two readings of a kills range               |
-| Whole event          | Evento inteiro           | `killsRange.wholeEvent` — the preset range from start to end of the event                             |
-| Pre-KvK (from Start) | Pré-KvK (desde o Início) | `killsRange.preKvk` — the whole event's preset, Start to End, with the leaders' fights before the KvK |
-| tracker data         | Dados do rastreador      | `killsRange.trackerSpan` — the time span of the tracker's readings under a kills range                |
+| English                | pt-BR                        | Key and use                                                                                         |
+| ---------------------- | ---------------------------- | --------------------------------------------------------------------------------------------------- |
+| not in both reads      | fora das duas leituras       | `killsRange.unpaired*` — a member missing from one of the two readings of a kills range             |
+| Whole event            | Evento inteiro               | `killsRange.wholeEvent` — the preset range from start to end of the event                           |
+| Whole KvK (from Start) | KvK inteiro (desde o Início) | `killsRange.wholeKvk` — a KvK's whole event, Start to End, the fights before the KvK opens included |
+| tracker data           | Dados do rastreador          | `killsRange.trackerSpan` — the time span of the tracker's readings under a kills range              |
 
 ## Fighting in the mud (KvK places)
 
@@ -178,6 +178,9 @@ None sourced yet: Might, Kills, Members and Level stay English.
 | in the mud       | em Fighting in the mud | `kvkMud.*` — the game's term stays English; "in the mud" reads as "em Fighting in the mud" |
 | fighting outside | lutando fora           | `kvkMud.row`, `kvkMud.rowUnknown` — a member with a place outside the mud who gained Kills |
 | fight readings   | leituras de luta       | `kvkMud.row`, `kvkMud.lead` — readings in which at least one member was in the mud         |
+| Quest points     | pontos de missão       | `alliancePage.active` ("Pontos de missão"), `alliancePage.read` — since Monday             |
+| Help coins       | moedas de ajuda        | `alliancePage.coins`; "moedas de Ajuda da Aliança" in `alliancePage.read`                  |
+| Tech donated     | tecnologia doada       | `alliancePage.tech`, `alliancePage.read` — what a member donated that day                  |
 
 ## Desk words
 

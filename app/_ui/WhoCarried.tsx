@@ -150,7 +150,7 @@ export function WhoCarried({
   const { totals } = carried;
   return (
     <section aria-labelledby={WHO_CARRIED_ID} className="mt-8">
-      <h2 id={WHO_CARRIED_ID} className="scroll-mt-20 font-subhead text-display-md">
+      <h2 id={WHO_CARRIED_ID} className="scroll-mt-header font-subhead text-display-md">
         {l.carried}
       </h2>
       <p className="text-body-sm text-ink/70">{l.carriedHelp}</p>

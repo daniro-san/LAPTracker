@@ -2,6 +2,13 @@
 // facts, the growth card (shared with the player page, issue 824) and the member list. Public: translated like
 // the rest of the public pages (lib/i18n).
 export const alliancePageCopy = {
+  /** The head's line on the site's current event when it is a KvK that read this alliance (issue 904): the
+   * alliance's kills gained, Start to End (D173). `{gain}`: the signed figure, `+1.2M`. */
+  thisKvk: "This KvK: kills gained {gain}",
+  /** The same while the KvK has no End yet: Start to the newest reading. */
+  thisKvkSoFar: "This KvK so far: kills gained {gain}",
+  /** The same when the gain is not known (no comparable reading, or the figures are paused): never 0. */
+  thisKvkNotKnown: "This KvK: kills gained not known",
   /** The head's link to this alliance's page for the newest event that read it. `{event}`: the event's label. */
   inEvent: "In {event}",
   /** The event's alliance page head's link to the alliance's own page. */
@@ -30,8 +37,12 @@ export const alliancePageCopy = {
   /** The member list's tab: `Members (97)`. */
   membersTab: "Members ({n})",
   historyTab: "History",
-  /** The joins and leaves tab with the net change of the last 7 days: `Joins & leaves (−2)`. */
-  movesTab: "Joins & leaves ({n})",
+  /** The joins and leaves tab with the net change of the last 7 days (issue 904). `{n}`: how many more
+   * left than joined, `Joins & leaves (2 net out)`; or joined than left. */
+  movesTabOut: "Joins & leaves ({n} net out)",
+  movesTabIn: "Joins & leaves ({n} net in)",
+  /** As many joined as left, or nobody moved. */
+  movesTabEven: "Joins & leaves",
   /** Its counts' headings. */
   week: "Last 7 days",
   month: "Last 30 days",

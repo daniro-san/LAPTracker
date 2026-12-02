@@ -141,7 +141,7 @@ export function PlayerDays({
   const hidden = page.map((s) => spansWindows(s, several));
   const older = rest.length > PAGE ? (page.at(-1)?.reading.at ?? null) : null;
   return (
-    <section id="days" className="mt-8 scroll-mt-20">
+    <section id="days" className="mt-8 scroll-mt-header">
       <h2 className="mb-1 font-subhead text-display-md">{h.playerTitle}</h2>
       <p className={`mb-3 text-body-sm ${MUTED}`}>{h.playerLead}</p>
       {page.length === 0 ? (

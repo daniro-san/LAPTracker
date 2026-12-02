@@ -74,6 +74,11 @@ export const nl = {
     movers: "Grootste veranderingen in dit event",
     killsBothLists: "Plaatsen tellen alleen leden die bij beide metingen in deze alliantie zaten.",
     killsSwitched: "alliantie gewisseld",
+    killsEmpty: {
+      unknown: "De gewonnen Kills van leden zijn voor deze metingen onbekend.",
+      none: "Geen lid heeft tussen deze metingen Kills gewonnen.",
+      tied: "Te veel leden delen de bovenste plaatsen om ze hier te tonen.",
+    },
     killsTimesApart:
       "Geen plaatsen of totaal: de gegevens van de allianties zijn van verschillende tijdstippen.",
     killsOverlap:
@@ -224,7 +229,7 @@ export const nl = {
     lastTwoHours: "Laatste 2 uur",
     wholeEvent: "Hele event",
     kvk: "KvK",
-    preKvk: "Pre-KvK (vanaf Begin)",
+    wholeKvk: "Hele KvK (vanaf Begin)",
     totalAt: "Totaal om {time}",
     unreadNote: "Hun Members tellen niet mee in de totalen of de ranglijst.",
     unreadMembers: "{tag} · Members: {n}",
@@ -431,6 +436,9 @@ export const nl = {
     next: "Volgende alliantie",
   },
   alliancePage: {
+    thisKvk: "Dit KvK: Kills gewonnen {gain}",
+    thisKvkSoFar: "Dit KvK tot nu toe: Kills gewonnen {gain}",
+    thisKvkNotKnown: "Dit KvK: Kills gewonnen onbekend",
     inEvent: "In {event}",
     alliancePage: "Alliantiepagina",
     server: "Server",
@@ -446,11 +454,13 @@ export const nl = {
     sections: "Onderdelen van de alliantie",
     membersTab: "Members ({n})",
     historyTab: "Geschiedenis",
+    movesTabOut: "Erbij & weg ({n} netto weg)",
+    movesTabIn: "Erbij & weg ({n} netto erbij)",
+    movesTabEven: "Erbij & weg",
     read: "Zoals gelezen op {date}: questpunten sinds maandag, en de Help-munten en het gedoneerde tech van die dag.",
     active: "Questpunten",
     coins: "Help-munten",
     tech: "Tech gedoneerd",
-    movesTab: "Erbij & weg ({n})",
     week: "Laatste 7 dagen",
     month: "Laatste 30 dagen",
     net: "netto",
@@ -574,6 +584,7 @@ export const nl = {
     killsOther: "Leden met onbekende winst",
   },
   killsContext: {
+    perMember: "Kills per lid",
     might: "Might {change}",
     kvkFrom: "{gain} vanaf {time}, toen de KvK begon",
     kvkNoReading: "Geen meting om {time}, toen de KvK begon: alleen het totaal",

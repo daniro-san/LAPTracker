@@ -306,7 +306,7 @@ export function Pulse({
   const split = splitOf(pulse, drill.interval);
   return (
     <section aria-labelledby={PULSE_ID} className="mb-6">
-      <h3 id={PULSE_ID} className="scroll-mt-20 font-subhead text-display-sm leading-tight">
+      <h3 id={PULSE_ID} className="scroll-mt-header font-subhead text-display-sm leading-tight">
         {copy.ledger.livePulse}
       </h3>
       <p className="text-body-sm text-ink/70">

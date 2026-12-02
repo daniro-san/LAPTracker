@@ -129,6 +129,81 @@ test("an event's results are one tap from the first screen (#939)", async ({ pag
   await expect(page.getByRole("heading", { name: "Server kills by time" })).toBeInViewport();
 });
 
+/** The target's top is below the sticky site header's bottom: the header does not cover it. */
+async function clearOfHeader(page: Page, target: Locator) {
+  const header = await page.getByRole("banner").boundingBox();
+  const box = await target.boundingBox();
+  expect(box?.y ?? -1).toBeGreaterThanOrEqual((header?.y ?? 0) + (header?.height ?? Infinity));
+}
+
+test("the results row's sections land clear of the sticky header (#900)", async ({ page }) => {
+  await page.goto("/");
+  const results = page.getByRole("navigation", { name: /^(KvK|Event) results$/ });
+  for (const [link, heading] of [
+    ["Kills by time", "Server kills by time"],
+    ["Biggest changes", "Biggest changes in this event"],
+  ] as const) {
+    const tap = results.getByRole("link", { name: link });
+    await hydrated(tap);
+    await tap.click();
+    const target = page.getByRole("heading", { name: heading });
+    await expect(target).toBeInViewport();
+    await clearOfHeader(page, target);
+  }
+});
+
+test("Jump to my alliance lands the row clear of the header and the ledger's column names (#1161)", async ({
+  page,
+}) => {
+  const mine = FILLERS.at(-1)?.unionId ?? 0;
+  await page.addInitScript((id) => localStorage.setItem("lap.myAlliance", String(id)), mine);
+  await page.goto("/");
+  const jump = page.getByRole("link", { name: /^↓?\s*My alliance/ });
+  await hydrated(jump);
+  await jump.click();
+  const row = page.locator(`#alliance-${mine}`);
+  await expect(row).toBeInViewport();
+  // Once the scroll has settled, the row's top against the lowest edge of what stays on top: the site header
+  // and, from 640 px, the column names over the rows.
+  const gap = await row.evaluate(async (el) => {
+    for (let y = -1; y !== window.scrollY;) {
+      y = window.scrollY;
+      await new Promise((done) => setTimeout(done, 150));
+    }
+    const covers = [document.querySelector("header"), el.closest("ul")?.previousElementSibling]
+      .map((c) => c?.getBoundingClientRect())
+      .filter((r) => r && r.height > 0)
+      .map((r) => r?.bottom ?? 0);
+    return { scrolled: window.scrollY, gap: el.getBoundingClientRect().top - Math.max(...covers) };
+  });
+  expect(gap.scrolled).toBeGreaterThan(0);
+  expect(gap.gap).toBeGreaterThanOrEqual(0);
+});
+
+test("on a KvK, Biggest changes opens on Kills ▲, its word shown at every width (#900)", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const kills = page.getByRole("tab", { name: /^Kills/ });
+  await expect(kills).toHaveAttribute("aria-selected", "true");
+  await expect(kills.getByText("Kills", { exact: true })).toBeVisible();
+});
+
+test("a ledger row's Per-member kills link opens that alliance's members by kills gained (#900)", async ({
+  page,
+  guards,
+}) => {
+  await page.goto("/");
+  const link = page.getByRole("link", { name: "Per-member kills" }).first();
+  await hydrated(link);
+  const path = new URL((await link.getAttribute("href")) ?? "", page.url()).pathname;
+  await answered(page, guards, path, () => link.click());
+  await expect.poll(() => new URL(page.url()).searchParams.get("sort")).toBe("killsDelta");
+  const members = page.getByRole("heading", { name: "Members", exact: true });
+  await expect(members).toBeInViewport();
+  await clearOfHeader(page, members);
+});
+
 test("Kills by time's name search changes the page in place, and the address is the link to share (#939)", async ({
   page,
   guards,

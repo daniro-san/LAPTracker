@@ -107,6 +107,7 @@ export {
   withMemberKills,
   type AllianceMover,
   type AllianceMoverLists,
+  type KillsEmptyWhy,
   type MemberMover,
   type MoverLists,
 } from "./movers";

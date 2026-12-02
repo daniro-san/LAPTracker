@@ -275,6 +275,9 @@ Words already used in `lib/i18n/ko.ts`. Reuse them so the pages stay consistent;
 | Darker columns (busiest minutes)   | 진한 칸                 | `ledger.comparePulseHelp` — the busiest minutes of each event, drawn darker                                                      |
 | Fighting in the mud (kept English) | Fighting in the mud     | `kvkMud.*` — the players' own term, never translated; "in the mud" and "Fighting in the mud" refer to it                         |
 | Fighting outside / Fight readings  | 밖에서 전투 / 전투 읽기 | `kvkMud.row*`, `kvkMud.lead` — a member outside the mud who gained Kills by the next reading; a reading with a member in the mud |
+| Quest points                       | 퀘스트 포인트           | `alliancePage.active`, `alliancePage.read` — a member's quest points since Monday                                                |
+| Help coins                         | 도움 코인               | `alliancePage.coins`, `alliancePage.read` — the day's Alliance Help coins                                                        |
+| Tech donated                       | 기술 기부               | `alliancePage.tech`, `alliancePage.read` — the day's tech donated                                                                |
 
 - Might, Kills, Members and Level: the word in "Game terms (from the game)" below, also inside labels (`± Might`); English where that section has none. Never coin one (D52).
 - Counts read `Label: {n}` so no plural forms are needed.
@@ -301,14 +304,14 @@ Level stays English: the game writes a level as `Lv.` before the number (`성당
 
 ## Kills by time (#917)
 
-| English              | ko                | Key and use                                                                                                  |
-| -------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------ |
-| Kills by time        | 시간별 처치       | `killsRange.serverTitle` — the server's kills gained between two readings of an event                        |
-| Not in both reads    | 한쪽만 있음       | `killsRange.unpaired`, `killsRange.unpairedCount` — a member present in only one of the two readings         |
-| Quick ranges         | 빠른 기간         | `killsRange.presets`, `killsRange.lastHour`, `killsRange.lastTwoHours` — the presets above the range selects |
-| Whole event          | 이벤트 전체       | `killsRange.wholeEvent` — the range from the event's Start to its End                                        |
-| Pre-KvK (from Start) | KvK 전 (시작부터) | `killsRange.preKvk` — the whole event from Start to End, the leaders' fights before the KvK opens included   |
-| Tracker data         | 추적 데이터       | `killsRange.trackerSpan` — the data times of a range's readings, shown in place of when a run read them      |
+| English                | ko                  | Key and use                                                                                                  |
+| ---------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Kills by time          | 시간별 처치         | `killsRange.serverTitle` — the server's kills gained between two readings of an event                        |
+| Not in both reads      | 한쪽만 있음         | `killsRange.unpaired`, `killsRange.unpairedCount` — a member present in only one of the two readings         |
+| Quick ranges           | 빠른 기간           | `killsRange.presets`, `killsRange.lastHour`, `killsRange.lastTwoHours` — the presets above the range selects |
+| Whole event            | 이벤트 전체         | `killsRange.wholeEvent` — the range from the event's Start to its End                                        |
+| Whole KvK (from Start) | KvK 전체 (시작부터) | `killsRange.wholeKvk` — a KvK's whole event, Start to End, the leaders' fights before the KvK opens included |
+| Tracker data           | 추적 데이터         | `killsRange.trackerSpan` — the data times of a range's readings, shown in place of when a run read them      |
 
 ## KvK week kills (#919)
 

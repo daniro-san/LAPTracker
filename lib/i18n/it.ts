@@ -75,6 +75,11 @@ export const itIT = {
     killsBothLists:
       "Le posizioni includono solo i membri di questa alleanza in entrambe le letture.",
     killsSwitched: "cambio alleanza",
+    killsEmpty: {
+      unknown: "Le Kills guadagnate dei membri non sono note per queste letture.",
+      none: "Nessun membro ha guadagnato Kills tra queste letture.",
+      tied: "Troppi membri condividono le prime posizioni per mostrarli qui.",
+    },
     killsTimesApart: "Né posizioni né totale: i dati delle alleanze sono di orari diversi.",
     killsOverlap:
       "Né posizioni né totale: i dati delle alleanze non coprono abbastanza lo stesso tempo.",
@@ -240,7 +245,7 @@ export const itIT = {
     lastTwoHours: "Ultime 2 ore",
     wholeEvent: "Tutto l’evento",
     kvk: "KvK",
-    preKvk: "Pre-KvK (da Inizio)",
+    wholeKvk: "Tutto il KvK (da Inizio)",
     totalAt: "Totale alle {time}",
     unreadNote: "I loro Members non entrano nei totali né nella classifica.",
     unreadMembers: "{tag} · Members: {n}",
@@ -432,6 +437,9 @@ export const itIT = {
     next: "Alleanza successiva",
   },
   alliancePage: {
+    thisKvk: "Questo KvK: Kills guadagnate {gain}",
+    thisKvkSoFar: "Questo KvK finora: Kills guadagnate {gain}",
+    thisKvkNotKnown: "Questo KvK: Kills guadagnate sconosciute",
     inEvent: "In {event}",
     alliancePage: "Pagina alleanza",
     server: "Server",
@@ -447,7 +455,9 @@ export const itIT = {
     sections: "Sezioni dell’alleanza",
     membersTab: "Members ({n})",
     historyTab: "Storico",
-    movesTab: "Entrati/usciti ({n})",
+    movesTabOut: "Entrati/usciti ({n} netto in uscita)",
+    movesTabIn: "Entrati/usciti ({n} netto in entrata)",
+    movesTabEven: "Entrati/usciti",
     week: "Ultimi 7 giorni",
     month: "Ultimi 30 giorni",
     net: "netto",
@@ -598,6 +608,7 @@ export const itIT = {
       "Le Kills contano ogni uccisione, chiunque sia il bersaglio. Contano solo i Members presenti nell’alleanza a Inizio e a Fine.",
   },
   killsContext: {
+    perMember: "Kills per Member",
     might: "Might {change}",
     kvkFrom: "{gain} dalle {time}, all’apertura del KvK",
     kvkNoReading: "Nessuna lettura alle {time}, all’apertura del KvK: solo il totale",

@@ -75,6 +75,11 @@ export const sv = {
     killsBothLists:
       "Placeringarna räknar bara Members som fanns i alliansen vid båda avläsningarna.",
     killsSwitched: "bytte allians",
+    killsEmpty: {
+      unknown: "Members vunna Kills är okända för de här avläsningarna.",
+      none: "Ingen Member vann Kills mellan de här avläsningarna.",
+      tied: "För många Members delar de översta placeringarna för att visas här.",
+    },
     killsTimesApart: "Inga placeringar eller summa: allianserna har data från olika tider.",
     killsOverlap:
       "Inga placeringar eller summa: allianserna har inte tillräckligt med gemensam tid.",
@@ -222,7 +227,7 @@ export const sv = {
     lastTwoHours: "Senaste 2 timmarna",
     wholeEvent: "Hela eventet",
     kvk: "KvK",
-    preKvk: "Före KvK (från Början)",
+    wholeKvk: "Hela KvK (från Början)",
     totalAt: "Totalt vid {time}",
     unreadNote: "Deras Members ingår inte i summorna eller rankningen.",
     unreadMembers: "{tag} · Members: {n}",
@@ -372,6 +377,9 @@ export const sv = {
     next: "Nästa allians",
   },
   alliancePage: {
+    thisKvk: "Det här KvK:t: Kills vunna {gain}",
+    thisKvkSoFar: "Det här KvK:t hittills: Kills vunna {gain}",
+    thisKvkNotKnown: "Det här KvK:t: Kills vunna okänt",
     inEvent: "I {event}",
     alliancePage: "Allianssida",
     server: "Server",
@@ -387,7 +395,9 @@ export const sv = {
     sections: "Allianssektioner",
     membersTab: "Medlemmar ({n})",
     historyTab: "Historik",
-    movesTab: "In & ut ({n})",
+    movesTabOut: "In & ut ({n} netto ut)",
+    movesTabIn: "In & ut ({n} netto in)",
+    movesTabEven: "In & ut",
     week: "Senaste 7 dagarna",
     month: "Senaste 30 dagarna",
     net: "netto",
@@ -505,6 +515,7 @@ export const sv = {
     membersTap: "Inkluderar medlemsbyten: tryck på * för fördelningen",
   },
   killsContext: {
+    perMember: "Kills per Member",
     might: "Might {change}",
     kvkFrom: "{gain} från {time}, när KvK öppnade",
     kvkNoReading: "Ingen avläsning vid {time}, när KvK öppnade: bara totalen",

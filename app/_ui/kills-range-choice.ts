@@ -107,6 +107,10 @@ export async function kvkOf(eventId: number): Promise<KvkTimes | null> {
   return e && !e.manual && isKvkDay(serverDay(e.eventAtUtc, env)) ? kvkTimes(e.eventAtUtc) : null;
 }
 
+/** The tab Biggest changes opens on (`firstTab`): a KvK's Kills ▲ (issue 900), else none. */
+export const kvkLead = async (eventId: number) =>
+  (await kvkOf(eventId)) ? ("killsGains" as const) : undefined;
+
 type Presets = RangeChoice["presets"];
 
 /** Where a quick range to the End links to: the End, or `end` while there is none, which moves on. */
@@ -161,7 +165,7 @@ function kvkPresets(
           ),
         ]
       : []),
-    range(c.preKvk, first, end),
+    range(c.wholeKvk, first, end),
   ];
 }
 

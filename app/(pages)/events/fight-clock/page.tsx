@@ -254,7 +254,7 @@ function SampledRow({ event, columns, v }: { event: FightClockEvent; columns: Co
   // Its own busiest slot is the top line: its kills are written there and draw full height.
   const peak = peakKills([own]);
   return (
-    <li id={rowId(event.id)} className="scroll-mt-20 border-b border-rule pb-1">
+    <li id={rowId(event.id)} className="scroll-mt-header border-b border-rule pb-1">
       <Link
         href={`/events/${event.id}#${LIVE_DURING_ID}`}
         className="tint-button block min-h-11 px-1 py-1"
@@ -383,7 +383,7 @@ export default async function FightClockPage({
         copy={copy}
       />
       <KeepPlace version={new Date().getTime()} />
-      <main id="main" className="scroll-mt-20 mx-auto max-w-[960px] px-4 py-4 sm:px-6">
+      <main id="main" className="scroll-mt-header mx-auto max-w-[960px] px-4 py-4 sm:px-6">
         <h1 className="mb-1 font-display text-display-lg leading-tight">{l.fightClock}</h1>
         <p className="mb-3 text-body-sm text-ink/70">{fill(l.fightClockLead, { min: everyMin })}</p>
         {clocks.length === 0 ? (

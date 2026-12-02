@@ -86,7 +86,8 @@ Words already used in `lib/i18n/fr.ts`. Reuse them so the pages stay consistent;
 | All intervals | Tous intervalles | `ledger.splitBack` — the path's Back step from an interval's split; two words, a label |
 | loss (noun) | perte | `ledger.splitLossPart` — an alliance whose Kills fell in an interval, counted as 0; the verb in `ledger.splitLoss` is `perdu` |
 | Day by day | Jour par jour | `history.playerTitle` — the player page's history section title |
-| Joins & leaves | Arrivées et départs | `alliancePage.movesTab` — the alliance page's tab; the filters reuse `Arrivés` / `Partis` (`members.joined`, `members.left`) |
+| Joins & leaves | Arrivées et départs | `alliancePage.movesTabEven` — the alliance page's tab; the filters reuse `Arrivés` / `Partis` (`members.joined`, `members.left`) |
+| net out · net in | net sortants · net entrants | `alliancePage.movesTabOut` / `movesTabIn` — the joins-and-leaves tab's count: more left than joined, or more joined than left; `net` reads as in `alliancePage.net` |
 | Alliance page | Page de l’alliance | `alliancePage.alliancePage` — the public alliance page's link; `alliancePage.inEvent` reads `Dans {event}` |
 | fighting outside · fight readings | combat à l’extérieur · relevés de combat | `kvkMud.*` — a member with a place outside the mud who gained Kills by the next reading; a reading with a member in the mud. `in the mud` stays English (the game's term family) |
 | older place | ancien lieu | `insights.map.ghost.*`, `insights.map.legend.ghost` — an earlier place a member's list was tapped to show; not where they are now |
@@ -107,15 +108,15 @@ None sourced yet: Might, Kills, Members and Level stay English.
 
 ## Kills by time (#917)
 
-| English                     | fr                        | Key and use                                                                                                                                                                   |
-| --------------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Event window                | fenêtre de l’événement    | `killsRange.windows`, `killsRange.gap` — one of an event's capture spans; the time between windows is not counted                                                             |
-| Quick ranges                | Plages rapides            | `killsRange.presets` — the shortcut group above the selects; its entries are `Dernière heure`, `2 dernières heures`, `Événement entier`                                       |
-| Pre-KvK (from Start)        | Pré-KvK (depuis le Début) | `killsRange.preKvk` — the quick range from Start to End, the leaders' fights before the KvK opens included; KvK stays English                                                 |
-| latest reading (no End yet) | dernier relevé            | `members.joinedSoFar`, `members.leftSoFar`, `ledger.soFar*` — the newest read of an event still running, standing in for the End; `Relevé inconnu` is `members.latestUnknown` |
-| usable reading              | relevé utilisable         | `ledger.coverage`, `ledger.coverageUnknown` — a reading an alliance's ranking can use; `Aucun relevé utilisable` lists the alliances without one                              |
-| Reset night                 | Nuit reset                | `weekKills.reset`, `weekKills.resetSpan` — the night between the Friday daily update and the KvK's Start; `reset` stays as the game's word, two words for a label             |
-| After KvK                   | Après KvK                 | `weekKills.after`, `weekKills.afterSpan` — the part from the KvK's End to Saturday's daily update; KvK stays English                                                          |
+| English                     | fr                           | Key and use                                                                                                                                                                   |
+| --------------------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Event window                | fenêtre de l’événement       | `killsRange.windows`, `killsRange.gap` — one of an event's capture spans; the time between windows is not counted                                                             |
+| Quick ranges                | Plages rapides               | `killsRange.presets` — the shortcut group above the selects; its entries are `Dernière heure`, `2 dernières heures`, `Événement entier`                                       |
+| Whole KvK (from Start)      | KvK entier (depuis le Début) | `killsRange.wholeKvk` — a KvK's whole event, Start to End, the fights before the KvK opens included                                                                           |
+| latest reading (no End yet) | dernier relevé               | `members.joinedSoFar`, `members.leftSoFar`, `ledger.soFar*` — the newest read of an event still running, standing in for the End; `Relevé inconnu` is `members.latestUnknown` |
+| usable reading              | relevé utilisable            | `ledger.coverage`, `ledger.coverageUnknown` — a reading an alliance's ranking can use; `Aucun relevé utilisable` lists the alliances without one                              |
+| Reset night                 | Nuit reset                   | `weekKills.reset`, `weekKills.resetSpan` — the night between the Friday daily update and the KvK's Start; `reset` stays as the game's word, two words for a label             |
+| After KvK                   | Après KvK                    | `weekKills.after`, `weekKills.afterSpan` — the part from the KvK's End to Saturday's daily update; KvK stays English                                                          |
 
 ## Desk words
 
