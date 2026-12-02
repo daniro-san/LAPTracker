@@ -124,6 +124,13 @@ export const en = {
     /** After a member's name in a Kills list when the two readings list them in different alliances (D173):
      * their own gain, which no alliance total counts. */
     killsSwitched: "changed alliance",
+    /** In place of `—` when a member Kills list (D173) is empty, by why (issue 1161): no member's gain is known
+     * with a place, nobody gained any, or too many tie for the top places to list. */
+    killsEmpty: {
+      unknown: "Members' kills gained are not known for these readings.",
+      none: "No member gained kills between these readings.",
+      tied: "Too many members share the top places to list them.",
+    },
     /** Over a kills list when the alliances' data times in one reading are more than 5 minutes apart (D173
      * point 3, `times_apart`): each alliance's own figure still shows. */
     killsTimesApart: "No places or total: the alliances' data is from different times.",

@@ -75,6 +75,11 @@ export const itIT = {
     killsBothLists:
       "Le posizioni includono solo i membri di questa alleanza in entrambe le letture.",
     killsSwitched: "cambio alleanza",
+    killsEmpty: {
+      unknown: "Le Kills guadagnate dei membri non sono note per queste letture.",
+      none: "Nessun membro ha guadagnato Kills tra queste letture.",
+      tied: "Troppi membri condividono le prime posizioni per elencarli.",
+    },
     killsTimesApart: "Né posizioni né totale: i dati delle alleanze sono di orari diversi.",
     killsOverlap:
       "Né posizioni né totale: i dati delle alleanze non coprono abbastanza lo stesso tempo.",

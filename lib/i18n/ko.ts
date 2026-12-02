@@ -75,6 +75,11 @@ export const ko = {
     movers: "이번 이벤트의 가장 큰 변화",
     killsBothLists: "순위에는 두 읽기 모두 이 연맹에 있던 멤버만 들어가요.",
     killsSwitched: "연맹 이동",
+    killsEmpty: {
+      unknown: "이 읽기들로는 멤버의 획득 처치를 알 수 없어요.",
+      none: "이 읽기들 사이에 처치를 획득한 멤버가 없어요.",
+      tied: "상위 순위를 함께 가진 멤버가 너무 많아 목록으로 보여 줄 수 없어요.",
+    },
     killsTimesApart: "순위와 합계가 없어요: 연맹들의 데이터 시각이 서로 달라요.",
     killsOverlap: "순위와 합계가 없어요: 연맹들의 데이터가 같은 시간을 충분히 다루지 않아요.",
     progressMight: "내 변화: {date} 이후 {change}.",

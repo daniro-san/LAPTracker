@@ -74,6 +74,11 @@ export const pl = {
     movers: "Największe zmiany w tym wydarzeniu",
     killsBothLists: "Miejsca obejmują tylko członków tego sojuszu z obu odczytów.",
     killsSwitched: "zmiana sojuszu",
+    killsEmpty: {
+      unknown: "Zdobyte Kills członków są nieznane dla tych odczytów.",
+      none: "Żaden członek nie zdobył Kills między tymi odczytami.",
+      tied: "Zbyt wielu członków dzieli najwyższe miejsca, by ich wypisać.",
+    },
     killsTimesApart: "Brak miejsc i sumy: dane sojuszy pochodzą z różnych godzin.",
     killsOverlap: "Brak miejsc i sumy: dane sojuszy nie obejmują wystarczająco tego samego czasu.",
     progressMight: "Ty: {change} od {date}.",

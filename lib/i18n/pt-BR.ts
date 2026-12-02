@@ -74,6 +74,11 @@ export const ptBR = {
     movers: "Maiores mudanças neste evento",
     killsBothLists: "As posições incluem só quem estava nesta aliança nas duas leituras.",
     killsSwitched: "trocou aliança",
+    killsEmpty: {
+      unknown: "Os Kills ganhos dos membros não são conhecidos nessas leituras.",
+      none: "Nenhum membro ganhou Kills entre essas leituras.",
+      tied: "Membros demais dividem as primeiras posições para listá-los.",
+    },
     killsTimesApart: "Sem posições nem total: os dados das alianças são de horários diferentes.",
     killsOverlap:
       "Sem posições nem total: os dados das alianças não cobrem uma parte suficiente do mesmo período.",

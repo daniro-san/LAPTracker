@@ -75,6 +75,11 @@ export const idID = {
     movers: "Perubahan terbesar di event ini",
     killsBothLists: "Peringkat hanya memuat Members yang ada di aliansi ini pada kedua pembacaan.",
     killsSwitched: "pindah aliansi",
+    killsEmpty: {
+      unknown: "Kills didapat Members tidak diketahui untuk pembacaan ini.",
+      none: "Tidak ada Member yang mendapat Kills di antara pembacaan ini.",
+      tied: "Terlalu banyak Members berbagi peringkat teratas untuk dicantumkan.",
+    },
     killsTimesApart: "Tidak ada peringkat atau total: data aliansinya dari waktu yang berbeda.",
     killsOverlap:
       "Tidak ada peringkat atau total: data aliansinya tidak cukup berada di waktu yang sama.",

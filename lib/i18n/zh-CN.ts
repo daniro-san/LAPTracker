@@ -74,6 +74,11 @@ export const zhCN = {
     movers: "本次活动的最大变化",
     killsBothLists: "排名只计入两次读取时都在本联盟的成员。",
     killsSwitched: "更换联盟",
+    killsEmpty: {
+      unknown: "这些读取中成员获得的 Kills 未知。",
+      none: "这些读取之间没有成员获得 Kills。",
+      tied: "并列前几名的成员太多，无法列出。",
+    },
     killsTimesApart: "没有排名和合计：各联盟的数据来自不同时间。",
     killsOverlap: "没有排名和合计：各联盟的数据没有覆盖足够多的相同时段。",
     progressMight: "你：自 {date} 以来 {change}。",

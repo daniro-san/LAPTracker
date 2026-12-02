@@ -74,6 +74,11 @@ export const ja = {
     movers: "このイベントの最も大きな変化",
     killsBothLists: "順位には、両方の読み取りでこの同盟にいたメンバーだけを含みます。",
     killsSwitched: "同盟移動",
+    killsEmpty: {
+      unknown: "これらの読み取りでは、メンバーの獲得 Kills は不明です。",
+      none: "これらの読み取りのあいだに Kills を獲得したメンバーはいません。",
+      tied: "上位の順位を分け合うメンバーが多すぎて、一覧にできません。",
+    },
     progressMight: "あなた：{date} から {change}。",
     progressMightToDaily: "あなた：{date} から {change}、直近の毎日の更新まで。",
     progressMedian: "{tag} の典型的なメンバー：{percent}。",

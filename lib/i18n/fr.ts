@@ -75,6 +75,11 @@ export const fr = {
     killsBothLists:
       "Les places ne comptent que les membres présents dans cette alliance aux deux relevés.",
     killsSwitched: "changé d’alliance",
+    killsEmpty: {
+      unknown: "Les Kills gagnés des membres ne sont pas connus pour ces relevés.",
+      none: "Aucun membre n’a gagné de Kills entre ces relevés.",
+      tied: "Trop de membres partagent les premières places pour les lister.",
+    },
     killsTimesApart:
       "Ni places ni total : les données des alliances ne datent pas de la même heure.",
     killsOverlap:

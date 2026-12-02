@@ -28,7 +28,13 @@ export interface MoverLists<R> {
   mightGains: Mover<R>[];
   mightLosses: Mover<R>[];
   killsGains: Mover<R>[];
+  /** D173's member Kills list only: why it is empty (`memberKills`). */
+  killsWhy?: KillsEmptyWhy;
 }
+
+/** Why D173's member Kills list is empty (issue 1161): no member's gain is known with a place, nobody gained
+ * any, or too many tie for the top places (`topOf`). */
+export type KillsEmptyWhy = "unknown" | "none" | "tied";
 
 export function moverLists<R extends MoverInput>(rows: readonly R[], n: number): MoverLists<R> {
   return {
@@ -314,10 +320,11 @@ export interface MemberKills {
 export function memberKills(
   result: KillsResult | null,
   unionId?: number,
-): { killsGains: MemberKills[]; covers: OwnList["covers"] } {
+): { killsGains: MemberKills[]; covers: OwnList["covers"]; why?: KillsEmptyWhy } {
   const own = result && unionId !== undefined ? ownMembers(result, unionId) : null;
   const tags = new Map(result?.alliances.map((a) => [a.unionId, a.tag]));
-  const killsGains = topOf(own?.members ?? result?.members ?? [], MEMBER_MOVERS).flatMap((m) => {
+  const rows = own?.members ?? result?.members ?? [];
+  const killsGains = topOf(rows, MEMBER_MOVERS).flatMap((m) => {
     const home = unionId ?? m.to[0] ?? m.from[0];
     if (!m.place || m.gain === null || home === undefined) return [];
     return [
@@ -340,16 +347,29 @@ export function memberKills(
     ];
   });
   const covers = own ? own.covers : result?.comparable ? "to_list" : null;
-  return { killsGains, covers };
+  return { killsGains, covers, ...(killsGains.length === 0 && { why: emptyWhy(rows) }) };
 }
 
-/** The member lists with D173's Kills list (`memberKills`); undefined `gains` keeps them as they are. */
+/** Why no member made the Kills list (`KillsEmptyWhy`). */
+function emptyWhy(rows: readonly { gain: number | null; place: Place | null }[]): KillsEmptyWhy {
+  const placed = rows.filter((m) => m.place !== null && m.gain !== null);
+  if (placed.length === 0) return "unknown";
+  return placed.some((m) => (m.gain ?? 0) > 0) ? "tied" : "none";
+}
+
+/** The member lists with D173's Kills list (`memberKills`) and, when it is empty, why; undefined `gains` keeps
+ * them as they are. */
 export function withMemberKills(
   lists: MoverLists<MemberMover> | null,
   gains: KillsResult | null | undefined,
   unionId?: number,
 ): MoverLists<MemberMover> | null {
   if (gains === undefined) return lists;
-  const { killsGains } = memberKills(gains, unionId);
-  return { mightGains: lists?.mightGains ?? [], mightLosses: lists?.mightLosses ?? [], killsGains };
+  const { killsGains, why } = memberKills(gains, unionId);
+  return {
+    mightGains: lists?.mightGains ?? [],
+    mightLosses: lists?.mightLosses ?? [],
+    killsGains,
+    ...(why && { killsWhy: why }),
+  };
 }

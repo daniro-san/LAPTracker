@@ -74,6 +74,11 @@ export const es = {
     movers: "Lo que más cambió en este evento",
     killsBothLists: "Los lugares incluyen solo a Members de esta alianza en las dos lecturas.",
     killsSwitched: "cambió de alianza",
+    killsEmpty: {
+      unknown: "Los Kills ganados de los Members no se conocen en estas lecturas.",
+      none: "Ningún Member ganó Kills entre estas lecturas.",
+      tied: "Demasiados Members comparten los primeros lugares para listarlos.",
+    },
     killsTimesApart: "Sin lugares ni total: los datos de las alianzas son de momentos distintos.",
     killsOverlap:
       "Sin lugares ni total: los datos de las alianzas no cubren suficiente del mismo tiempo.",

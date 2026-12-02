@@ -75,6 +75,11 @@ export const de = {
     killsBothLists:
       "Die Ränge zählen nur Members, die bei beiden Messungen in dieser Allianz waren.",
     killsSwitched: "Allianz gewechselt",
+    killsEmpty: {
+      unknown: "Die gewonnenen Kills der Members sind für diese Messungen unbekannt.",
+      none: "Kein Member hat zwischen diesen Messungen Kills gewonnen.",
+      tied: "Zu viele Members teilen sich die oberen Ränge, um sie aufzulisten.",
+    },
     killsTimesApart:
       "Weder Ränge noch Gesamt: Die Daten der Allianzen stammen aus verschiedenen Zeiten.",
     killsOverlap:

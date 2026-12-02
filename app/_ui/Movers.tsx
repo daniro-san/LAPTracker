@@ -6,7 +6,7 @@
 // change` (the place a plain numeral in the label style, so the two columns do not show the same `#`
 // twice). The event page shows alliances and members side by side from 640 px, and the Rank tab the
 // alliances that climbed and fell; the alliance page shows its members only, without a Rank tab. A list
-// with nobody in it reads `—`.
+// with nobody in it reads `—`, or, for D173's member Kills list, why it is empty (issue 1161).
 import Link from "next/link";
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
@@ -106,6 +106,7 @@ function MoverList({
   up,
   items,
   note,
+  empty,
   copy,
 }: {
   title: string | null;
@@ -113,6 +114,8 @@ function MoverList({
   items: MoverItem[];
   /** A line under the list (`MoverScope.notes`). */
   note: string | undefined;
+  /** Said in place of `—` when the list is empty (`MoverScope.killsWhy`). */
+  empty: string | undefined;
   copy: Dictionary;
 }) {
   return (
@@ -125,7 +128,7 @@ function MoverList({
         title && <h3 className="mt-1 font-subhead text-display-sm">{title}</h3>
       )}
       {items.length === 0 ? (
-        <p className="flex min-h-11 items-center text-ink/70">—</p>
+        <p className="flex min-h-11 items-center text-ink/70">{empty ?? "—"}</p>
       ) : (
         <ol className="divide-y divide-rule">
           {items.map((m) => (
@@ -180,7 +183,9 @@ export function Movers({ scopes, several, note = null, title, lead }: Props) {
       const items = s.lists[k];
       if (!items) return [];
       const up = k === "rankUp" ? true : k === "rankDown" ? false : null;
-      return [{ key: `${s.key}-${k}`, title: s.title, up, items, note: s.notes?.[k] }];
+      const empty =
+        k === "killsGains" && s.killsWhy ? copy.ledger.killsEmpty[s.killsWhy] : undefined;
+      return [{ key: `${s.key}-${k}`, title: s.title, up, items, note: s.notes?.[k], empty }];
     }),
   );
   return (
