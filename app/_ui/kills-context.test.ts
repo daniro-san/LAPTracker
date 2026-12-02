@@ -129,8 +129,11 @@ describe("the ledger row's Per-member kills link (issue 900)", () => {
         children: createElement(KillsContextLines, { context: linked, copy }),
       }),
     );
-    expect(textOf(html)).toContain("2 of 3 members gained kills · Per-member kills →");
+    expect(textOf(html)).toContain("2 of 3 members gained kills Per-member kills →");
     expect(html).toContain(`href="/events/7/alliances/${RED}?sort=killsDelta#members"`);
+    // From 640 px: on the one sub-line, after the turnout.
+    const wide = createElement(KillsContextLines, { context: linked, copy, inline: true });
+    expect(drawn(wide)).toContain(bare("2 of 3 members gained kills · Per-member kills →"));
     // While the event runs, the alliance page may have no change to sort by.
     expect(withPerMember(context, 7, RED, false)?.perMember).toBeUndefined();
     // An unknown gain (paused gains read as none) has no turnout, so no link stands in for a 0.

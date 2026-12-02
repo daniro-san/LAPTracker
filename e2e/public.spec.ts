@@ -170,7 +170,7 @@ test("a ledger row's Per-member kills link opens that alliance's members by kill
   await hydrated(link);
   const path = new URL((await link.getAttribute("href")) ?? "", page.url()).pathname;
   await answered(page, guards, path, () => link.click());
-  expect(new URL(page.url()).searchParams.get("sort")).toBe("killsDelta");
+  await expect.poll(() => new URL(page.url()).searchParams.get("sort")).toBe("killsDelta");
   const members = page.getByRole("heading", { name: "Members", exact: true });
   await expect(members).toBeInViewport();
   await clearOfHeader(page, members);
