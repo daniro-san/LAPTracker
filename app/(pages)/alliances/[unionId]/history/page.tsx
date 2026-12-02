@@ -20,6 +20,7 @@ import { notFoundTitle, requestClock, requestCopy, requestLocale } from "@/app/_
 import { HISTORY_FILTERS, matchesFilter, type HistoryFilter } from "@/app/_ui/member-history";
 import { HistoryCardView } from "@/app/_ui/MemberHistory";
 import { MissingWindows } from "@/app/_ui/MissingWindows";
+import { pageMain } from "@/app/_ui/page-frame";
 import { cardPreview } from "@/app/_ui/preview";
 import { sharedEventAllianceIds, sharedEvents, sharedRead } from "@/app/_ui/public-reads";
 import { SiteFooter } from "@/app/_ui/SiteFooter";
@@ -280,7 +281,7 @@ export default async function MemberHistoryPage({
   return (
     <>
       <SiteHeader {...{ events, homeId, clock, copy }} currentId={null} section="alliances" />
-      <main id="main" className="scroll-mt-header mx-auto max-w-[960px] px-4 py-4 sm:px-6">
+      <main id="main" className={pageMain()}>
         <Breadcrumbs
           crumbs={[
             { key: "ledger", href: "/", label: copy.site.home },

@@ -325,6 +325,14 @@ header .drawn-frame-soft:focus-visible {
 :root {
   --fig-min: 0px;
 }
+/* The page's frame width for the bars outside it (the upstream banner, the cookie bar; `barWidth` in
+   app/_ui/page-frame.ts): 960 px, or 1200 px while the page has a wide frame (`frame-wide`). */
+:root {
+  --frame-max: var(--legacy-max);
+}
+:root:has(.frame-wide) {
+  --frame-max: var(--page-max);
+}
 @media (min-width: 48rem) {
   :root {
     --fig-min: 6.75rem;

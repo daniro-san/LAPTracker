@@ -21,6 +21,7 @@ import { PulseLegend } from "@/app/_ui/LivePulse";
 import { requestClock, requestCopy, requestLocale } from "@/app/_ui/locale";
 import { drillHref } from "@/app/_ui/member-views";
 import { MissingWindows } from "@/app/_ui/MissingWindows";
+import { pageMain } from "@/app/_ui/page-frame";
 import { sharedEventAllianceLabels, sharedEvents } from "@/app/_ui/public-reads";
 import { PulseSplit } from "@/app/_ui/PulseSplit";
 import {
@@ -383,7 +384,7 @@ export default async function FightClockPage({
         copy={copy}
       />
       <KeepPlace version={new Date().getTime()} />
-      <main id="main" className="scroll-mt-header mx-auto max-w-[960px] px-4 py-4 sm:px-6">
+      <main id="main" className={pageMain()}>
         <h1 className="mb-1 font-display text-display-lg leading-tight">{l.fightClock}</h1>
         <p className="mb-3 text-body-sm text-ink/70">{fill(l.fightClockLead, { min: everyMin })}</p>
         {clocks.length === 0 ? (

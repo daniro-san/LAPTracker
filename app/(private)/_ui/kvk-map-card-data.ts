@@ -239,7 +239,7 @@ function baselineOf({ map, t, language, zone }: Ctx): string {
     : t["insights.map.baselineNoTime"];
 }
 
-/** Under the map: the kills', shields' and other alliances' lines, and how to use it. */
+/** Under the map: the kills', shields' and other alliances' lines. How to use it is in its fold (issue 913). */
 const belowOf = (ctx: Ctx): string[] => {
   const { map, t, language, zone } = ctx;
   return said([
@@ -248,7 +248,6 @@ const belowOf = (ctx: Ctx): string[] => {
     map.clusters.length > 0 && map.clustersAt
       ? fill(t["insights.map.clusters"], whenIn(zone, language, map.clustersAt))
       : null,
-    t["insights.map.tap"],
   ]);
 };
 

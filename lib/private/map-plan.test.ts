@@ -1,7 +1,8 @@
 // A map plan's reads (issue 1029, D176) against a real Postgres (PGlite): the editor's view names the own
 // alliance's members by public name and leaves a spot free once its member left the roster; it holds none of
 // the roster's private fields; another workspace reads no plan of this one, in the view or the list; other
-// alliances reach the view only as centres and sizes (issue 1093).
+// alliances reach the view only as centres and sizes (issue 1093). A plan saved before the spot counter
+// (issue 1135) reads its highest spot as the counter; a stored counter above its spots is kept.
 // Invented names only.
 import { randomUUID } from "node:crypto";
 
@@ -78,6 +79,26 @@ describe("map plan reads (issue 1029)", () => {
     await db.update(mapPlans).set({ items: items as never });
     const view = await mapPlanView(db, ana, id, DAY);
     expect(view?.spots.map((s) => s.n)).toEqual([3, 1, 2]);
+  });
+
+  it("reads a plan saved before the counter as its highest spot, and keeps a higher stored one (issue 1135)", async () => {
+    const ana = await officerOf("nse", 67109944);
+    const input = {
+      action: "create",
+      requestId: randomUUID(),
+      kind: "day",
+      name: "Old",
+      from: "empty",
+    } as const;
+    const { id } = (await createMapPlan(db, ana, input, NOW, TEST_ENV)) as { id: number };
+    const items = [
+      { x: 300, y: 520, uid: null, n: 1 },
+      { x: 506, y: 470, uid: null, n: 4 },
+    ];
+    await db.update(mapPlans).set({ items, topNumber: null });
+    expect((await mapPlanView(db, ana, id, DAY))?.top).toBe(4);
+    await db.update(mapPlans).set({ topNumber: 7 });
+    expect((await mapPlanView(db, ana, id, DAY))?.top).toBe(7);
   });
 
   it("gives another workspace's officer neither the plan nor a line in their list", async () => {

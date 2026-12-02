@@ -30,7 +30,6 @@ import { isUpcoming, kvkFought } from "./event-index";
 import { loadProgress } from "./event-page";
 import {
   comparisonRows,
-  emptyLine,
   nextUpdateAt,
   nextUpdateFrom,
   withKillsContext,
@@ -41,7 +40,7 @@ import { eventCrumbs, eventTitle, ManualMark } from "./EventLabel";
 import { EventResults } from "./EventResults";
 import { ExactToggle } from "./ExactToggle";
 import { type Clock } from "./format";
-import { KeepPlace, LivePlaces } from "./KeepPlace";
+import { KeepPlace, LivePlaces, LiveSlot } from "./KeepPlace";
 import {
   killsContextOf,
   lateStartOf,
@@ -51,7 +50,8 @@ import {
 } from "./kills-context";
 import { kvkLead } from "./kills-range-choice";
 import { KvkMud } from "./KvkMud";
-import { sinceLast, toStatRow } from "./LedgerRow";
+import { LedgerMain } from "./LedgerMain";
+import { sinceLast } from "./LedgerRow";
 import { LivePage } from "./LivePage";
 import { LiveSections, LiveStrip } from "./LiveProgress";
 import type { PulseDrill } from "./LivePulse";
@@ -61,15 +61,11 @@ import { MissingWindows } from "./MissingWindows";
 import { allianceScope, memberScope } from "./mover-lists";
 import { Movers } from "./Movers";
 import { pageMain } from "./page-frame";
-import { sharedAllianceList } from "./public-reads";
 import { SiteFooter } from "./SiteFooter";
 import { SiteHeader } from "./SiteHeader";
 import { Basis, nextAhead } from "./SoFar";
-import { StatTable } from "./StatTable";
-import { NextUpdate } from "./Status";
 import { LedgerMargin } from "./TopStatus";
 import { WarSections } from "./WarSections";
-import { WindowsNote } from "./WindowsNote";
 
 type Page = NonNullable<Awaited<ReturnType<typeof getEventPage>>["page"]>;
 type Movers = Page["movers"];
@@ -104,20 +100,6 @@ async function TitleActions({
       {(await isOn("server-balance")) && <BalanceLink copy={copy} />}
       <ExactToggle />
     </div>
-  );
-}
-
-/** Under the ledger: the way to every alliance on the server (D133); none before the first board. */
-async function AllAlliancesLink({ copy }: { copy: Dictionary }) {
-  const n = (await sharedAllianceList(1)).total;
-  if (n === 0) return null;
-  return (
-    <p className="mt-2">
-      <TextLink href="/alliances" className="inline-flex min-h-11 items-center text-sm font-medium">
-        {fill(copy.alliances.link, { n })}
-        <span aria-hidden="true">&nbsp;→</span>
-      </TextLink>
-    </p>
   );
 }
 
@@ -332,32 +314,6 @@ const resultsOf = (
   during: progress !== null && progress.ended && progress.readings > 0,
 });
 
-/** The ledger's table. */
-function Ledger({
-  page: { detail, names },
-  rows,
-  newest,
-  clock,
-  copy,
-}: {
-  page: Page;
-  rows: ComparisonRow[];
-  /** The newest reading while there is no End; null otherwise. */
-  newest: Date | null;
-  clock: Clock;
-  copy: Dictionary;
-}) {
-  return (
-    <StatTable
-      leadLabel={copy.ledger.alliance}
-      columns={[copy.ledger.might, copy.ledger.kills, copy.ledger.members]}
-      rows={rows.map((r) => toStatRow(detail.id, r, newest, names.get(r.unionId), clock, copy))}
-      empty={emptyLine(detail.manual, detail.snapshots.length, copy)}
-      copy={copy}
-    />
-  );
-}
-
 export async function EventView({ events, homeId, drill, belowMovers, ...page }: ViewProps) {
   const { detail, changes, movers, matchup } = page;
   const now = new Date();
@@ -401,38 +357,40 @@ export async function EventView({ events, homeId, drill, belowMovers, ...page }:
           ends={[liveProps.endAt !== null]}
         />
         <EventResults eventId={detail.id} has={results} copy={copy} />
-        <Spread
-          marginFirst
-          wideMain
-          margin={
-            <LedgerMargin live={progress?.live === true} {...{ rows, detail, now, clock, copy }} />
-          }
-          main={
-            <>
-              <LivePlaces
-                key={detail.id}
-                live={soFar !== null}
-                sections={progress && <LiveSections {...liveProps} progress={progress} />}
-              >
-                <Basis {...basis} note={copy.ledger.soFarRanks} />
-                <WindowsNote several={detail.several && liveProps.endAt !== null} copy={copy} />
-                <Ledger {...{ page, rows, newest, clock, copy }} />
-                <AllAlliancesLink copy={copy} />
-                <NextUpdate
-                  at={nextAt(detail, progress, now)}
-                  manual={detail.manual}
-                  clock={clock}
-                  copy={copy}
-                />
-                {matchup && <Matchup data={matchup} endAt={detail.afterAt} event={detail} />}
+        <LivePlaces
+          key={detail.id}
+          live={soFar !== null}
+          sections={progress && <LiveSections {...liveProps} progress={progress} />}
+        >
+          <Spread
+            marginFirst
+            wideMain
+            margin={
+              <LedgerMargin
+                live={progress?.live === true}
+                {...{ rows, detail, now, clock, copy }}
+              />
+            }
+            main={
+              <LedgerMain
+                {...{ page, rows, newest, basis }}
+                next={nextAt(detail, progress, now)}
+                ended={liveProps.endAt !== null}
+              />
+            }
+            // From 1280 the KvK matchup is read beside the ledger (issue 1172); on a phone it stays under it.
+            beside={matchup && <Matchup data={matchup} endAt={detail.afterAt} event={detail} />}
+            after={
+              <>
                 <KvkMud detail={detail} order={rows.map((r) => r.unionId)} />
                 <Movers {...moverView} several={detail.several} note={<Basis {...basis} />} />
                 {belowMovers}
-              </LivePlaces>
-              <WarSections {...{ page, basis, newest }} ended={liveProps.endAt !== null} />
-            </>
-          }
-        />
+                <LiveSlot at="below" />
+                <WarSections {...{ page, basis, newest }} ended={liveProps.endAt !== null} />
+              </>
+            }
+          />
+        </LivePlaces>
       </main>
       <SiteFooter copy={copy} wide />
     </>

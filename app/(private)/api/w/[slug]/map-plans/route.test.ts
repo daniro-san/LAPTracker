@@ -2,7 +2,8 @@
 // once per request id, saves its spots over a version (409 when stale), is refused a spot kept for someone not
 // on the roster or a spot the game refuses (two that overlap, one on the castle or a city: issue 1076), deletes
 // it and takes the delete back. Another workspace's officer cannot touch it, a member's session saves nothing,
-// and with the flag off the route is not there. Invented names only.
+// and with the flag off the route is not there. The highest spot number given is kept across saves, so a removed
+// one is never given again; a page from before it (no `top`) only raises it (issue 1135). Invented names only.
 import { randomUUID } from "node:crypto";
 
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -121,6 +122,23 @@ describe("POST /api/w/[slug]/map-plans (issue 1029)", () => {
     const res = await post({ action: "save", id, rev: 1, name: "A", items: twice });
     expect(await answer(res)).toEqual([400, { code: "bad_request" }]);
     expect((await stored())[0]?.items).toEqual([]);
+  });
+
+  it("keeps the highest number given; a page from before the counter only raises it (issue 1135)", async () => {
+    const id = await created();
+    const tops = async () => (await db.select().from(mapPlans)).map((p) => p.topNumber);
+    const three = [...spots, { x: 126, y: 340, uid: null, n: 3 }];
+    await post({ action: "save", id, rev: 1, name: "A", items: three, top: 3 });
+    // The highest spot removed: the counter stays at 3, with or without `top`.
+    await post({ action: "save", id, rev: 2, name: "A", items: spots, top: 3 });
+    expect(await tops()).toEqual([3]);
+    await post({ action: "save", id, rev: 3, name: "A", items: spots.slice(0, 1) });
+    expect(await tops()).toEqual([3]);
+    // An older page's new spot above the counter raises it; Renumber (a lower `top`) lowers it.
+    await post({ action: "save", id, rev: 4, name: "A", items: [{ ...spots[0], n: 5 }] });
+    expect(await tops()).toEqual([5]);
+    await post({ action: "save", id, rev: 5, name: "A", items: [{ ...spots[0], n: 1 }], top: 1 });
+    expect(await tops()).toEqual([1]);
   });
 
   it("deletes a plan, and the officer's Undo brings it back", async () => {

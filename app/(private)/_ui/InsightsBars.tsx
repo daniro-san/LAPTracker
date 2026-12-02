@@ -1,15 +1,14 @@
 // The Insights cards' shared parts (issue 489), server-rendered: the drawn card, its sub-heading, and its
 // horizontal bars (D68: the label and the number in HTML beside every bar, token colours, nothing
 // hover-only). A missing number is the NoData mark, never 0 (D75). A row with a set opens its names (issue
-// 678); a pulse week's row opens its days in the chart's place (D158 rule 7 (b)).
+// 678). The pulse's weeks table, whose rows open their days, is PulseWeeks (InsightsSections.tsx).
 import type { ReactNode } from "react";
 
 import { Bar } from "@/app/_ui/charts/Bar";
 import type { WorkspaceDictionary } from "@/lib/private/dictionary";
-import { levelHref, type InsightsLevels } from "@/lib/private/insights-days-words";
+import type { InsightsLevels } from "@/lib/private/insights-days-words";
 import type { BarRow } from "@/lib/private/insights-words";
 
-import { InsightsDrillLink } from "./InsightsDrillLink";
 import { Caret, SetRow } from "./InsightsSets";
 import { withNoData } from "./NoData";
 
@@ -61,14 +60,7 @@ export function RowBody(props: {
   return (
     <>
       <span className="flex flex-wrap items-baseline justify-between gap-x-3 text-body-sm">
-        <span className="min-w-0">
-          {r.label}
-          {r.drill && (
-            <span aria-hidden="true" className="ml-1 text-plum">
-              ›
-            </span>
-          )}
-        </span>
+        <span className="min-w-0">{r.label}</span>
         <span className="whitespace-nowrap tabular-nums">
           <span className={r.set ? "font-semibold text-plum" : undefined}>
             {withNoData(r.value, noData)}
@@ -96,33 +88,21 @@ export function Bars({
   noData,
   tone = "plum",
   sets,
-  drill,
 }: {
   rows: BarRow[];
   noData: string;
   tone?: "plum" | "ink";
   /** Where a row's set opens its names: the workspace's address and its words. */
   sets?: { slug: string; t: WorkspaceDictionary };
-  /** Where a row's week opens its days (D158 rule 7 (b)): the week's pulse. */
-  drill?: LevelNav;
 }) {
   return (
     <ul className="mt-1">
       {rows.map((r, i) => (
         <li
           key={i}
-          className={`border-t border-rule ${(r.set && sets) || (r.drill && drill) ? "" : "py-1.5"} ${r.current ? "font-semibold" : ""}`}
+          className={`border-t border-rule ${r.set && sets ? "" : "py-1.5"} ${r.current ? "font-semibold" : ""}`}
         >
-          {r.drill && drill ? (
-            <InsightsDrillLink
-              href={levelHref(drill.base, drill.levels, { pulse: r.drill.key }, PULSE_CARD)}
-              kind="pulse_days"
-              count={r.drill.count}
-              className="tint-button block min-h-11 py-1.5"
-            >
-              <RowBody r={r} noData={noData} tone={tone} />
-            </InsightsDrillLink>
-          ) : r.set && sets ? (
+          {r.set && sets ? (
             <SetRow
               set={r.set}
               slug={sets.slug}

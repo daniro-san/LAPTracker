@@ -255,7 +255,8 @@ describe("the scene's castle line", () => {
     expect(near).toContain('data-castle-tick="across"');
     expect(near).toContain('data-castle-tick="down"');
     expect(off).not.toContain("data-castle-tick=");
-    expect(off).toContain("Ctrl or ⌘ with the wheel, or two fingers");
+    // How to zoom is in the fold under the map (issue 913, KvkMapBody.tsx `HowTo`), not over the plot.
+    expect(off).not.toContain("Ctrl or ⌘ with the wheel, or two fingers");
   });
 });
 

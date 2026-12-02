@@ -35,11 +35,6 @@ export interface BarRow {
   current?: boolean;
   /** The members the row counts, opened by a tap (#678). */
   set?: MemberSet | null;
-  /**
-   * The week whose days a tap opens in the chart's place (D158 rule 7 (b)): its Monday, and what the row
-   * counts (daily updates, joins and leaves) for the drilldown's bucket.
-   */
-  drill?: { key: string; count: number };
 }
 
 /** One day of this week: the bar and the number under it; "later" days are blank. */
@@ -82,12 +77,29 @@ export interface PulseMetricWords {
   label: string;
   latest: string;
   days: DayBar[];
-  weeks: BarRow[];
+}
+
+/** One week of the pulse's one weeks table (issue 913): a cell per metric, in PULSE_METRICS order. */
+export interface PulseWeekRow {
+  label: string;
+  /** "5 daily updates", or "no daily update". */
+  note: string;
+  current: boolean;
+  cells: { value: string; share: number | null }[];
+  /** An earlier week with a daily update opens its days (D158 rule 7 (b)). */
+  drill?: { key: string; count: number };
 }
 
 export interface InsightsWords {
   /** `picks`: this week's days with a daily update, each opening who reached each measure that day. */
-  pulse: { based: string[]; metrics: PulseMetricWords[]; picks: DayPick[] } | null;
+  pulse: {
+    based: string[];
+    metrics: PulseMetricWords[];
+    /** The weeks table's column heads: the week, then each metric's short name and its full one. */
+    columns: { week: string; metrics: { short: string; full: string }[] };
+    weeks: PulseWeekRow[];
+    picks: DayPick[];
+  } | null;
   effort: {
     based: string[];
     /** "Left out: 3 new, 4 on a break": each kind with members, and who (#678). */
@@ -182,52 +194,64 @@ function pulseWords(v: NonNullable<InsightsView["pulse"]>, f: Formats): Insights
         ]
       : []),
   ];
-  const metrics = PULSE_METRICS.map((k) => {
+  const scales = PULSE_METRICS.map((k) => {
     const days = v.days.map((d) =>
       d.pulse && d.pulse !== "later" ? pulseValue(d.pulse, k, language) : null,
     );
     const weeks = v.weeks.map((w) => pulseValue(w, k, language));
+    // Each metric's days and weeks share one scale.
     const top = Math.max(0, ...[...days, ...weeks].map((x) => x?.x ?? 0));
-    return {
-      label: t[`insights.pulse.${k}`],
-      latest:
-        latest && latest.pulse !== null && latest.pulse !== "later"
-          ? fill(t["insights.pulse.lastRead"], {
-              date: dates.short(latest.day),
-              value: latestLine(latest.pulse, k, f),
-            })
-          : NONE,
-      days: v.days.map((d, i) => ({
-        weekday: dates.weekday(d.day),
-        value: d.pulse === "later" ? "" : (days[i]?.text ?? NONE),
-        share: scaled(days[i]?.x ?? null, k, top),
-        later: d.pulse === "later",
-      })),
-      weeks: v.weeks.map((w, i) => ({
-        label:
-          i === v.weeks.length - 1
-            ? t["insights.pulse.thisWeek"]
-            : fill(t["insights.pulse.week"], { date: dates.dayMonth(w.monday) }),
-        value: weeks[i]?.text ?? NONE,
-        share: scaled(weeks[i]?.x ?? null, k, top),
-        note:
-          w.reads > 0
-            ? fill(
-                plural(
-                  w.reads,
-                  { one: t["insights.pulse.days.one"], other: t["insights.pulse.days.other"] },
-                  language,
-                ),
-                { n: w.reads },
-              )
-            : t["insights.pulse.noReadWeek"],
-        current: i === v.weeks.length - 1,
-        // An earlier week with a daily update opens its days; this week's are drawn above its rows.
-        ...(i < v.weeks.length - 1 && w.reads > 0 && { drill: { key: w.monday, count: w.reads } }),
-      })),
-    };
+    return { k, days, weeks, top };
   });
-  return { based, metrics, picks: pulsePicks(v.days, f) };
+  const metrics = scales.map(({ k, days, top }) => ({
+    label: t[`insights.pulse.${k}`],
+    latest:
+      latest && latest.pulse !== null && latest.pulse !== "later"
+        ? fill(t["insights.pulse.lastRead"], {
+            date: dates.short(latest.day),
+            value: latestLine(latest.pulse, k, f),
+          })
+        : NONE,
+    days: v.days.map((d, i) => ({
+      weekday: dates.weekday(d.day),
+      value: d.pulse === "later" ? "" : (days[i]?.text ?? NONE),
+      share: scaled(days[i]?.x ?? null, k, top),
+      later: d.pulse === "later",
+    })),
+  }));
+  const last = v.weeks.length - 1;
+  const weeks = v.weeks.map((w, i) => ({
+    label:
+      i === last
+        ? t["insights.pulse.thisWeek"]
+        : fill(t["insights.pulse.week"], { date: dates.dayMonth(w.monday) }),
+    note:
+      w.reads > 0
+        ? fill(
+            plural(
+              w.reads,
+              { one: t["insights.pulse.days.one"], other: t["insights.pulse.days.other"] },
+              language,
+            ),
+            { n: w.reads },
+          )
+        : t["insights.pulse.noReadWeek"],
+    current: i === last,
+    cells: scales.map(({ k, weeks: values, top }) => ({
+      value: values[i]?.text ?? NONE,
+      share: scaled(values[i]?.x ?? null, k, top),
+    })),
+    // An earlier week with a daily update opens its days; this week's are drawn above the table.
+    ...(i < last && w.reads > 0 && { drill: { key: w.monday, count: w.reads } }),
+  }));
+  const columns = {
+    week: t["insights.pulse.col.week"],
+    metrics: PULSE_METRICS.map((k) => ({
+      short: t[`insights.pulse.col.${k}`],
+      full: t[`insights.pulse.${k}`],
+    })),
+  };
+  return { based, metrics, columns, weeks, picks: pulsePicks(v.days, f) };
 }
 
 /** "[TAG] Name", each part when known; "Not known" for id 0. */

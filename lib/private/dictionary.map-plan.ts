@@ -109,6 +109,9 @@ export const mapPlanEn = {
   "mapPlan.invalid":
     "A spot is kept for someone who is no longer in the alliance. Reload and check the spots.",
   "mapPlan.failed": "Couldn’t save. Try again.",
+  "mapPlan.outdated":
+    "This page is out of date: the app was updated after it opened, so it can’t save. Reload the page and make your changes again.",
+  "mapPlan.renumber.more": "{list} and {n} more",
   "mapPlan.export": "Export PNG",
   "mapPlan.exportHint":
     "A picture of the plan to post in the game: the spots, who each is kept for, the castle, and other alliances’ centres while they’re shown. A plan started from last known places shows where those members were then, next to their names.",
@@ -236,6 +239,9 @@ export const mapPlanPt: MapPlanWords = {
   "mapPlan.invalid":
     "Um lugar está reservado para alguém que não está mais na aliança. Recarregue e confira os lugares.",
   "mapPlan.failed": "Não foi possível salvar. Tente de novo.",
+  "mapPlan.outdated":
+    "Esta página está desatualizada: o app foi atualizado depois que ela abriu, então não consegue salvar. Recarregue a página e faça suas alterações de novo.",
+  "mapPlan.renumber.more": "{list} e mais {n}",
   "mapPlan.export": "Exportar PNG",
   "mapPlan.exportHint":
     "Uma imagem do plano para postar no jogo: os lugares, para quem cada um está reservado, o castelo e os centros das outras alianças enquanto estiverem visíveis. Um plano começado das últimas posições conhecidas mostra onde esses membros estavam, ao lado dos nomes.",
@@ -362,6 +368,9 @@ export const mapPlanFr: MapPlanWords = {
   "mapPlan.invalid":
     "Une place est réservée pour quelqu’un qui n’est plus dans l’alliance. Rechargez et vérifiez les places.",
   "mapPlan.failed": "Impossible d’enregistrer. Réessayez.",
+  "mapPlan.outdated":
+    "Cette page n’est plus à jour : l’application a été mise à jour après son ouverture, elle ne peut donc pas enregistrer. Rechargez la page et refaites vos modifications.",
+  "mapPlan.renumber.more": "{list} et {n} de plus",
   "mapPlan.export": "Exporter en PNG",
   "mapPlan.exportHint":
     "Une image du plan à publier dans le jeu : les places, pour qui chacune est réservée, le château, et les centres des autres alliances tant qu’ils sont affichés. Un plan démarré depuis les derniers lieux connus montre où ces membres se trouvaient alors, à côté de leur nom.",

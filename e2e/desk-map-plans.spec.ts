@@ -4,7 +4,9 @@
 // the first for a member, saves, sees it again after a reload, exports the PNG, deletes the plan and takes the
 // delete back; a plan started from last known places lists who has none until they are kept in a spot
 // (issue 1092; the seed has no tracker history, so no place names a server and the form asks before it starts,
-// issue 1099); and Expand (issue 1071) gives the map the whole window and gives it back as it was. Each window
+// issue 1099); and Expand (issue 1071) gives the map the whole window and gives it back as it was. Issue 1135: a
+// removed highest number is never given again after a reload, and a save from a page older than the app (its
+// spots with no number) says to reload. Each window
 // makes its own plans, so the two projects never share one.
 import type { Page } from "@playwright/test";
 
@@ -116,6 +118,44 @@ test("Map plans: make a KvK plan, place and keep spots, save, export, delete and
   await hydrated(undo);
   await answered(page, guards, api, () => undo.click());
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+});
+
+test("Map plans: a removed highest number is never given again, and an outdated page says to reload", async ({
+  page,
+  guards,
+}, info) => {
+  const name = `Numbers ${info.project.name} ${info.repeatEachIndex}`;
+  await makePlan(page, guards, name);
+  const plot = page.locator("[data-plan-plot]");
+  await hydrated(page.getByRole("button", { name: "Fit" }));
+  const box = await plot.boundingBox();
+  await plot.click({ position: { x: (box?.width ?? 0) * 0.2, y: (box?.height ?? 0) * 0.2 } });
+  const next = page.getByRole("button", { name: "Add a spot next to it" });
+  await next.click();
+  await expect(page.getByRole("heading", { name: /^2\. Spot at/ })).toBeVisible();
+  await page.getByRole("button", { name: "Remove spot" }).click();
+  const save = page.getByRole("button", { name: "Save plan" });
+  await answered(page, guards, api, () => save.click());
+  await expect(page.getByText("Saved.")).toBeVisible();
+  await leave(guards, () => page.reload());
+
+  // After the reload, spot 1's neighbour is 3: number 2 was given and removed.
+  await expect(page.locator("[data-plan-gaps]")).toContainText("Not in use: 2.");
+  await page.getByRole("heading", { level: 2, name: "Spots (1)" }).click();
+  await page.getByRole("list").filter({ hasText: "Free" }).getByRole("button").click();
+  await hydrated(next);
+  await next.click();
+  await expect(page.getByRole("heading", { name: /^3\. Spot at/ })).toBeVisible();
+
+  // A page from before issue 1118 sent spots with no number: the route refuses it, and the page says why.
+  await page.route(`**${api}`, (route) => {
+    const body = route.request().postDataJSON() as { items: object[] };
+    const items = body.items.map((s) => ({ ...s, n: undefined }));
+    return route.continue({ postData: JSON.stringify({ ...body, items }) });
+  });
+  await answered(page, guards, api, () => save.click());
+  await expect(page.getByText(/^This page is out of date/)).toBeVisible();
+  await page.unroute(`**${api}`);
 });
 
 test("Map plans: a plan started from last known places lists who has none until Add member places them", async ({

@@ -1,5 +1,6 @@
 // /brand — the brand guidelines: logo, colour, type, drawing style, components and voice, each shown
 // with the pieces the site uses. Static: it reads no database. Not indexed (owner, 2026-11-04).
+import { frameWidth } from "@/app/_ui/page-frame";
 import { LaceBorder } from "@/lib/brand/components/LaceBorder";
 import { Logo } from "@/lib/brand/components/Logo";
 import { ThemeSwitch } from "@/lib/brand/components/ThemeSwitch";
@@ -24,14 +25,16 @@ export default function BrandPage() {
     <div lang="en" className="min-h-screen bg-paper font-body text-ink">
       <header className="sticky top-0 z-30 text-plum">
         <div className="bg-plum pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] text-paper">
-          <div className="mx-auto flex max-w-[960px] items-center justify-between gap-2 px-4 py-1 sm:px-6">
+          <div
+            className={`mx-auto flex ${frameWidth()} items-center justify-between gap-2 px-4 py-1 sm:px-6`}
+          >
             <Logo name={copy.site.name} />
             <ThemeSwitch label={copy.site.darkMode} />
           </div>
         </div>
         <LaceBorder className="block" />
       </header>
-      <main id="main" className="scroll-mt-header mx-auto max-w-[960px] px-4 pt-6 pb-8 sm:px-6">
+      <main id="main" className={`scroll-mt-header mx-auto ${frameWidth()} px-4 pt-6 pb-8 sm:px-6`}>
         <h1 className="font-display text-display-lg">{t.title}</h1>
         <p className="mt-2 max-w-[60ch] text-ink/70">{t.intro}</p>
         <nav aria-label={t.nav.label} className="mt-6">
@@ -55,7 +58,7 @@ export default function BrandPage() {
         <ComponentsSection />
         <VoiceSection />
       </main>
-      <footer className="relative mx-auto h-32 max-w-[960px] px-4 text-plum sm:px-6">
+      <footer className={`relative mx-auto h-32 ${frameWidth()} px-4 text-plum sm:px-6`}>
         <hr className="drawn-rule mb-4" />
         <p className="text-right text-body-sm text-ink">
           {copy.site.ledger} · {copy.site.byline}

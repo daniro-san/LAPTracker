@@ -174,9 +174,6 @@ export function TrueSceneView({
       </MapFrame>
       {view && <FitMost {...parts} view={view} />}
       <Others tags={tags} text={words.a2.others} />
-      <p className="mt-1 text-body-sm text-ink/80 group-data-[map-expanded]/expand:hidden">
-        {words.zoomHint}
-      </p>
       <NoMatch {...props} />
       <p id={axes} className="sr-only">
         {view && fill(words.axes, edgesIn(view.cam, view.size))}

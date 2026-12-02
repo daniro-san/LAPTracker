@@ -87,10 +87,13 @@ export function Summary({
                 base={m.base ?? null}
                 stack
                 memberMark={m.memberMark === true}
+                mark={
+                  m.split &&
+                  m.delta !== null && (
+                    <SplitMark total={m.delta} split={m.split} name={m.label} page={page} />
+                  )
+                }
               />
-              {m.split && m.delta !== null && (
-                <SplitMark total={m.delta} split={m.split} name={m.label} page={page} />
-              )}
             </dd>
           </div>
         ))}

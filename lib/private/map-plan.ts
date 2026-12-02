@@ -2,7 +2,8 @@
 // the workspace's own plans, and only the own alliance's members (D71, D163): a spot is kept for a member of
 // the newest roster, by uid, and the view names them by their public name. A member who left the roster
 // leaves the spot free in the view. A plan saved before spots kept their numbers (issue 1118), or by an older
-// page, has spots with no number: the view numbers them in reading order, as they showed then. A plan may start from the members' current places (issue 1092,
+// page, has spots with no number: the view numbers them in reading order, as they showed then. The view also
+// gives the highest number the plan ever gave (issue 1135), so a new spot never takes a removed one's. A plan may start from the members' current places (issue 1092,
 // map-plan-start.ts), a copy taken then. The view also carries the other tracked alliances' centres and sizes
 // (issue 1093: `mapClusters`, the desk map's read, averaged in the database), never one of their members.
 // Every officer of the workspace sees and edits every plan. No history: a
@@ -11,7 +12,13 @@
 import { CASTLE } from "../../config/kvk-map";
 import type { Db } from "../db";
 import { mapClusters, type MapCluster } from "../repo/map-clusters";
-import { findMapPlan, insertMapPlan, listMapPlans, writeMapPlan } from "../repo/map-plans";
+import {
+  findMapPlan,
+  insertMapPlan,
+  listMapPlans,
+  topAtLeast,
+  writeMapPlan,
+} from "../repo/map-plans";
 import { softDelete, undoDelete } from "../repo/trash";
 import type { ScheduleConfig } from "../schedule";
 import {
@@ -22,7 +29,7 @@ import {
   type PlanServerBy,
 } from "../schema";
 import type { WorkspaceAccess } from "./access";
-import { numbered, type MapPlanInput } from "./map-plan-rules";
+import { numbered, topNumber, type MapPlanInput } from "./map-plan-rules";
 import { planFromPlaces, type ServerOption } from "./map-plan-start";
 import { rosterOf } from "./roll-call";
 
@@ -41,6 +48,8 @@ export interface MapPlanSummary {
 export interface MapPlanView extends Omit<MapPlanSummary, "spots"> {
   rev: number;
   spots: MapPlanSpot[];
+  /** The highest spot number the plan has given: a new spot takes the next one (issue 1135). */
+  top: number;
   /** The newest roster, in name order, public names only. */
   members: { uid: number; name: string }[];
   /** The castle's point, the same on every server (config/kvk-map.ts). */
@@ -88,6 +97,7 @@ export async function mapPlanView(
   ]);
   if (!found) return null;
   const { plan } = found;
+  const spots = numberedOnce(plan.items);
   const onRoster = new Set(roster.map((m) => m.uid));
   const names = new Map(roster.map((m) => [m.uid, m.name]));
   return {
@@ -97,10 +107,11 @@ export async function mapPlanView(
     rev: plan.rev,
     updatedAt: plan.updatedAt,
     updatedBy: found.updatedBy,
-    spots: numberedOnce(plan.items).map((s) => ({
+    spots: spots.map((s) => ({
       ...s,
       uid: s.uid !== null && onRoster.has(s.uid) ? s.uid : null,
     })),
+    top: topNumber(plan.topNumber, spots),
     members: roster.map((m) => ({ uid: m.uid, name: m.name })).sort(byName),
     castle: CASTLE,
     start: plan.start && {
@@ -145,7 +156,9 @@ export async function createMapPlan(
 export type MapPlanSave =
   { ok: true; rev: number } | { ok: false; code: "not_found" | "invalid" | "stale" };
 
-/** Saves the name and the spots over `rev`; each kept spot's uid must be on the newest roster. */
+/** Saves the name and the spots over `rev`; each kept spot's uid must be on the newest roster. The highest
+ * number given is the editor's `top` (lowered only by Renumber), never below a spot's number; a page from
+ * before issue 1135 sends none, and the stored one then only grows. */
 export async function saveMapPlan(
   db: Db,
   access: WorkspaceAccess,
@@ -157,7 +170,12 @@ export async function saveMapPlan(
     return { ok: false, code: "invalid" };
   }
   const key = { workspaceId: access.workspaceId, id: input.id };
-  const plan = { name: input.name, items: input.items };
+  const top = topNumber(input.top ?? null, input.items);
+  const plan = {
+    name: input.name,
+    items: input.items,
+    topNumber: input.top === undefined ? topAtLeast(top) : top,
+  };
   const row = await writeMapPlan(db, key, input.rev, plan, access.user.id, now);
   if (row) return { ok: true, rev: row.rev };
   const live = await findMapPlan(db, access.workspaceId, input.id);

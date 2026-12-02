@@ -7,7 +7,8 @@
 // on no spot in a new one near the view's centre. A member is kept in one spot at
 // most: keeping them in another frees the first. A spot keeps its number for the life of the plan (issue
 // 1118), the same on the screen, in the list and in the PNG: moving it renumbers nothing, a new spot takes the
-// number after the highest, a removed one leaves a gap, and Renumber closes the gaps in the numbers' order.
+// number after the highest the plan ever gave (issue 1135), so a removed one, the highest too, leaves a gap
+// that is never filled, and Renumber closes the gaps in the numbers' order.
 import { PLACE_TILES } from "@/config/kvk-map";
 import { canPlace, numbered, PLAN_SPOTS_MAX, type Blocked } from "@/lib/private/map-plan-rules";
 import type { MapPlanSpot } from "@/lib/schema-map-plans";
@@ -27,6 +28,9 @@ export interface Ghost extends Tile {
 export interface PlanState {
   name: string;
   spots: Spot[];
+  /** The highest number the plan has given (issue 1135): a new spot takes the next one; only Renumber lowers
+   * it. */
+  top: number;
   /** Each spot's key, by index in `spots`: a moved spot glides to its new tile, and only a new one is set down. */
   keys: number[];
   /** The selected spot, by index in `spots`. */
@@ -170,12 +174,11 @@ function added(s: PlanState, to: Tile, uid: number | null = null): PlanState {
   if (s.spots.length >= PLAN_SPOTS_MAX) return { ...s, notice: "full" };
   const why = canPlace(at, s.spots);
   if (why) return aim(s, at, why);
+  const n = Math.max(s.top, ...s.spots.map((p) => p.n)) + 1;
   return {
     ...s,
-    spots: [
-      ...kept(s.spots, -1, uid),
-      { ...at, uid, n: Math.max(0, ...s.spots.map((p) => p.n)) + 1 },
-    ],
+    spots: [...kept(s.spots, -1, uid), { ...at, uid, n }],
+    top: n,
     keys: [...s.keys, Math.max(-1, ...s.keys) + 1],
     selected: s.spots.length,
   };
@@ -242,7 +245,7 @@ export function planStep(state: PlanState, a: PlanAction): PlanState {
         selected: null,
       };
     case "renumber":
-      return { ...s, spots: numbered(s.spots, byNumber(s.spots)) };
+      return { ...s, spots: numbered(s.spots, byNumber(s.spots)), top: s.spots.length };
     case "adding":
       return { ...s, adding: a.on };
     case "name":
@@ -254,9 +257,12 @@ export function planStep(state: PlanState, a: PlanAction): PlanState {
 export const byNumber = (spots: Spot[]) =>
   spots.map((_, i) => i).sort((a, b) => (spots[a] as Spot).n - (spots[b] as Spot).n);
 
-/** The numbers missing between 1 and the highest: what Renumber closes. */
-export function gapsOf(spots: Spot[]) {
+/** The numbers from 1 to the highest the plan has given that no spot holds: what Renumber closes. */
+export function gapsOf(spots: Spot[], top: number) {
   const taken = new Set(spots.map((s) => s.n));
-  const top = Math.max(0, ...taken);
-  return Array.from({ length: top }, (_, k) => k + 1).filter((n) => !taken.has(n));
+  const last = Math.max(top, ...taken);
+  return Array.from({ length: last }, (_, k) => k + 1).filter((n) => !taken.has(n));
 }
+
+/** The unused-numbers line names this many at most; the rest are counted. */
+export const GAPS_SHOWN = 10;

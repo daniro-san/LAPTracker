@@ -19,9 +19,11 @@ export function EventLead({
 }) {
   return (
     <>
-      {clock.weekday(eventAt)}
+      <span className="whitespace-nowrap">{clock.weekday(eventAt)}</span>
+      {/* Under the day from 768, the same in every row of a narrow column; beside it on a phone's card. */}
+      {dataAt && " "}
       {dataAt && (
-        <span className="ml-2 font-body text-sm font-normal text-ink/70">
+        <span className="whitespace-nowrap font-body text-sm md:block font-normal text-ink/70">
           {trackerTime(dataAt, clock, withDay ? null : eventAt)}
         </span>
       )}

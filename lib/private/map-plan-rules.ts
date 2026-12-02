@@ -2,8 +2,9 @@
 // a 3 × 3 footprint centred on a tile of the 1–1000 grid, placed by the game's rules (issue 1076): its whole
 // footprint on the grid, off the castle's square with its turrets, off every 13 × 13 city and off every other
 // spot; touching is allowed, and so is the mud. A member is kept in one spot at most. Each spot keeps its
-// number for the life of the plan (issue 1118): no two spots share one, and a moved spot keeps its own. The
-// route's input is parsed here too, so the editor and the server follow one rule.
+// number for the life of the plan (issue 1118): no two spots share one, and a moved spot keeps its own; a new
+// spot takes the number after the highest the plan ever gave (issue 1135), so a removed one is never reused.
+// The route's input is parsed here too, so the editor and the server follow one rule.
 import { z } from "zod";
 
 import { CITIES, CITY_TILES } from "@/config/kvk-cities";
@@ -90,6 +91,12 @@ export function numbered<S extends Tile>(
   return spots.map((s, i) => ({ ...s, n: n[i] as number }));
 }
 
+/** The highest spot number a plan has given (issue 1135): the stored counter, but never below a number its
+ * spots hold. A plan saved before the counter existed, or by an older deploy that never writes it, reads as
+ * its highest spot. */
+export const topNumber = (stored: number | null, spots: readonly { n: number }[]) =>
+  Math.max(stored ?? 0, ...spots.map((s) => s.n));
+
 const id = z.number().int().positive();
 const tile = z.number().int().min(GRID.first).max(GRID.last);
 const name = z.string().trim().min(1).max(PLAN_NAME_MAX);
@@ -124,6 +131,9 @@ export const mapPlanInput = z.discriminatedUnion("action", [
         .refine((s) => blockedSpots(s).every((b) => b === null), "blocked")
         .refine((s) => new Set(kept(s)).size === kept(s).length, "kept_twice")
         .refine((s) => new Set(s.map((p) => p.n)).size === s.length, "numbered_twice"),
+      /** The highest number the editor has given (issue 1135); lower than before only after Renumber. A
+       * page from before then sends none, and the stored counter only grows. */
+      top: z.number().int().min(0).max(SPOT_NUMBER_MAX).optional(),
     })
     .strict(),
   z.object({ action: z.literal("delete"), id, requestId: z.uuid() }).strict(),

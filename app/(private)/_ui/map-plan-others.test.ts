@@ -112,7 +112,7 @@ describe("the planner's other alliances (issue 1093)", () => {
     const t = WORKSPACE_DICTIONARIES.en;
     const map = { frame: { locale: "en" } };
     const words = { ...planWordsOf(t), kind: "KvK", expand: {} as never, map };
-    const plan = { id: 1, name: "War", rev: 1, spots: [], castle: CASTLE };
+    const plan = { id: 1, name: "War", rev: 1, spots: [], top: 0, castle: CASTLE };
     const others = { clusters: [clusterAt("NSE", 88, 300, 300)], asOf: "", png: "" };
     const render = (o: typeof others | null) =>
       renderToStaticMarkup(

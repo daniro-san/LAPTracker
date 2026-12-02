@@ -22,6 +22,7 @@ import { cardText, playerCard } from "@/app/_ui/link-card-facts";
 import { LivePage } from "@/app/_ui/LivePage";
 import { notFoundTitle, requestClock, requestCopy, requestLocale } from "@/app/_ui/locale";
 import { MissingWindows } from "@/app/_ui/MissingWindows";
+import { pageMain } from "@/app/_ui/page-frame";
 import { AllianceBadge, PlayerAvatar } from "@/app/_ui/Pictures";
 import { PlayerAcrossEvents } from "@/app/_ui/PlayerAcrossEvents";
 import { PlayerDays } from "@/app/_ui/PlayerDays";
@@ -349,7 +350,7 @@ export default async function PlayerPage({
         copy={copy}
       />
       <KeepPlace version={new Date().getTime()} />
-      <main id="main" className="scroll-mt-header mx-auto max-w-[960px] px-4 py-4 sm:px-6">
+      <main id="main" className={pageMain()}>
         <Breadcrumbs
           crumbs={[
             { key: "ledger", href: "/", label: copy.site.home },
