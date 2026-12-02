@@ -144,7 +144,7 @@ export interface CurrentEventView {
   rowFromText: string | null;
 }
 
-/** A snapshot running now, in words: "Before snapshot", the event, "Thu, 19:14 server time". */
+/** A snapshot running now, in words: "Before snapshot", the event, "Thu, Nov 19, 19:14 ST". */
 export interface RunningView {
   phase: string;
   event: string;

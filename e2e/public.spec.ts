@@ -435,6 +435,22 @@ test("tapping a ledger row's joined count opens the alliance's member list with 
   expect(await sideways(page)).toBe(false);
 });
 
+test("an event's alliance page reads Biggest changes, Members, then Across events, with no empty section (#901)", async ({
+  page,
+}) => {
+  await page.goto(`/events/2/alliances/${A.unionId}`);
+  await expect(page.getByRole("heading", { level: 1, name: `[${A.tag}] ${A.name}` })).toBeVisible();
+  // The statement is on the alliance page; Standing over time has too few daily reads here, so it is hidden.
+  await expect(page.locator("main h2")).toHaveText([
+    "Biggest changes in this event",
+    "Members",
+    "Across events",
+  ]);
+  // Biggest changes leaves out the tag the title already shows.
+  await expect(page.locator(`#movers li`).first()).not.toContainText(`[${A.tag}]`);
+  expect(await sideways(page)).toBe(false);
+});
+
 test("the alliance page's split opens Joined again after the list went back to All", async ({
   page,
 }) => {

@@ -182,7 +182,7 @@ export const workspacesAdminCopy = {
     batchRunning: "A batch is running now.",
     progress:
       "Squads today: {read} of {members} read · {retrying} waiting to retry · {failed} not read · quota left {quota}",
-    nextTry: "Next try at {at} server time.",
+    nextTry: "Next try at {at} ST.",
     waitingLater: "{waiting} waiting to try again · next try at {at} ST",
     quotaUnknown: "unknown",
     lastBatch: "Last batch {ago}.",

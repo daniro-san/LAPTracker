@@ -245,7 +245,8 @@ export function StandingBody({
   );
 }
 
-/** The section for the alliance page: every alliance's daily totals, apart from the page's own read. */
+/** The section for the alliance page: every alliance's daily totals, apart from the page's own read; nothing
+ * while there are too few daily reads to compare (issue 901: an empty section is hidden). */
 export async function AllianceStanding({
   unionId,
   clock,
@@ -260,6 +261,7 @@ export async function AllianceStanding({
     requestLocale(),
     isOn("chart-details"),
   ]);
+  if (!standing) return null;
   return (
     <StandingBody
       standing={standing}

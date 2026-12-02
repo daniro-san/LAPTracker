@@ -9,7 +9,6 @@ import { ownMembers, type KillsResult, type OwnList } from "@/lib/kills";
 import {
   allianceHistory,
   allianceNames,
-  allianceStatement,
   eventBetweenIds,
   eventRanks,
   getAllianceDetail,
@@ -108,11 +107,10 @@ async function allianceReads(
   const detail = await getAllianceDetail(db, eventId, unionId);
   if (!detail) return null;
   const between = await eventBetweenIds(db, eventId);
-  const [history, names, ranks, statement, change] = await Promise.all([
+  const [history, names, ranks, change] = await Promise.all([
     allianceHistory(db, unionId, paused),
     allianceNames(db, [unionId]),
     eventRanks(db, eventId),
-    allianceStatement(db, unionId),
     changeOf(db, event, unionId, between),
   ]);
   const start = event.snapshots.find((s) => s.phase === "before");
@@ -125,7 +123,6 @@ async function allianceReads(
     history,
     names: names.get(unionId) ?? [],
     ledger: ranks.get(unionId),
-    statement,
     change,
     movers,
   };

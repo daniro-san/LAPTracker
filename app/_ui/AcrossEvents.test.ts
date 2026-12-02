@@ -42,6 +42,12 @@ const row: HistoryRow = {
 };
 
 describe("AcrossEvents", () => {
+  it("is hidden with no event to list (issue 901)", async () => {
+    expect(
+      await AcrossEvents({ unionId: 7, history: [], clock: makeClock("en", "Etc/GMT+2") }),
+    ).toBeNull();
+  });
+
   it("shows Might, Kills and Members, and no alliance level", async () => {
     const { prelude } = await prerender(
       await AcrossEvents({ unionId: 7, history: [row], clock: makeClock("en", "Etc/GMT+2") }),

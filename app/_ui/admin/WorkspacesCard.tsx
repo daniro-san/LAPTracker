@@ -14,6 +14,7 @@ import { fill } from "@/lib/words";
 import type { Allowance, OwnerSettings } from "@/lib/workspace-features";
 
 import { ConfirmSheet } from "./ConfirmSheet";
+import { utcDay } from "./dates";
 import { FeatureDefaults } from "./FeatureDefaults";
 import { Result } from "./outcome";
 import { forgetPin, PinSheet, savedPin } from "./PinSheet";
@@ -234,7 +235,7 @@ export function WorkspacesCard({
       ok: (a) =>
         action === "cancel"
           ? t.deletion.cancelled
-          : fill(t.deletion.asked, { date: String(a.purge_after ?? "").slice(0, 10) }),
+          : fill(t.deletion.asked, { date: utcDay(new Date(String(a.purge_after))) }),
     });
   };
   const signOut = (w: WorkspaceView, choice: SignOutChoice) => {

@@ -6,7 +6,6 @@
 // no children: the PIN card. App errors carries the count of the last 24 h (issue 585, F11).
 import { cache, type ReactNode } from "react";
 
-import { requestServerClock } from "@/app/_ui/locale";
 import { SiteFooter } from "@/app/_ui/SiteFooter";
 import { SiteHeader } from "@/app/_ui/SiteHeader";
 import { adminSession } from "@/lib/admin-session";
@@ -20,6 +19,7 @@ import { listDailyReads } from "@/lib/queries/daily-runs";
 import { pollFrom } from "@/lib/tick-gate";
 import { fill } from "@/lib/words";
 
+import { stClock } from "./dates";
 import { LogoutButton, PinGate } from "./PinGate";
 import { LiveNow, RunWatch } from "./RunWatch";
 import { watchViews } from "./words";
@@ -36,6 +36,9 @@ const NAV = [
 export type AdminNavHref = (typeof NAV)[number]["href"];
 
 const DAY_MS = 86_400_000;
+
+/** Every admin page's clock (issue 915): the glossary's date words in English, "ST" after a server time. */
+export const adminClock = cache(() => stClock(getEnv().SERVER_TZ));
 
 /**
  * app_errors rows in the last 24 h, read once per request: the nav and /admin's "Needs you" share it. One
@@ -116,7 +119,7 @@ async function Unlocked({
         hasPendingRehearsal(db, now, env.SNAPSHOT_WINDOW_MIN * 60_000),
       ]),
     ),
-    requestServerClock(),
+    adminClock(),
     errorsLastDay(),
   ]);
   const views = watchViews(running, last, daily, now, clock);

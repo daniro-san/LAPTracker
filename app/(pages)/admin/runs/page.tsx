@@ -1,7 +1,7 @@
 // /admin/runs: every snapshot run and every daily roster read (D60), newest first, rehearsals included
 // (#91: framed cards below 640 px, ruled rows above; each run titled by its event's name, its state as a
 // chip). `?show=events` keeps the snapshot runs, `?show=daily` the daily reads; none shows both.
-import { AdminShell } from "@/app/_ui/admin/AdminShell";
+import { adminClock, AdminShell } from "@/app/_ui/admin/AdminShell";
 import {
   DailyRunRow,
   RUN_FILTERS,
@@ -10,7 +10,6 @@ import {
   type DailyRun,
   type SnapshotRun,
 } from "@/app/_ui/admin/RunRows";
-import { requestServerClock } from "@/app/_ui/locale";
 import { isAdmin } from "@/lib/admin-session";
 import { copy } from "@/lib/copy";
 import { withPageDb } from "@/lib/page";
@@ -38,7 +37,7 @@ export default async function RunsPage({
         show === "events" ? [] : listDailyReads(db, LIMIT),
       ]),
     ),
-    requestServerClock(),
+    adminClock(),
   ]);
   const entries: Entry[] = [
     ...runs.map((run) => ({ kind: "snapshot" as const, run })),
