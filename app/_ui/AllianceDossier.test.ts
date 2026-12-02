@@ -112,7 +112,7 @@ describe("the alliance page's member list (issue 904)", () => {
       member(2, { active: null }),
       member(3, { active: 0 }),
     ];
-    const uids = (desc: boolean) => rosterOrder(roster, "active", desc).map((m) => m.uid);
+    const uids = (desc: boolean) => rosterOrder(roster, "quest", desc).map((m) => m.uid);
     expect(uids(true)).toEqual([1, 3, 2]);
     expect(uids(false)).toEqual([3, 1, 2]);
   });

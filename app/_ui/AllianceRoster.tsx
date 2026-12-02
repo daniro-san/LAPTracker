@@ -22,16 +22,24 @@ const MUTED = "text-ink/70";
 /** How many members show before "Show all". */
 export const FIRST = 20;
 
-export type RosterSort = "rank" | "power" | "active" | "dailyHonor" | "dailyTech" | "name";
+/** A figure's value per member; null: not sent. */
+const FIGURES = {
+  might: (m: AlliancePageMember) => m.power,
+  quest: (m: AlliancePageMember) => m.active,
+  coins: (m: AlliancePageMember) => m.dailyHonor,
+  tech: (m: AlliancePageMember) => m.dailyTech,
+};
+
+export type RosterSort = "rank" | keyof typeof FIGURES | "name";
 
 const sortsOf = (copy: Dictionary): SortOption<RosterSort>[] => {
   const p = copy.alliancePage;
   return [
     { key: "rank", label: copy.ledger.rank },
-    { key: "power", label: copy.ledger.might },
-    { key: "active", label: p.active },
-    { key: "dailyHonor", label: p.coins },
-    { key: "dailyTech", label: p.tech },
+    { key: "might", label: copy.ledger.might },
+    { key: "quest", label: p.active },
+    { key: "coins", label: p.coins },
+    { key: "tech", label: p.tech },
     { key: "name", label: copy.members.byName, up: true },
   ];
 };
@@ -49,7 +57,7 @@ export function rosterOrder(
   const sign = desc ? -1 : 1;
   if (sort === "name") return [...roster].sort((a, b) => sign * a.name.localeCompare(b.name));
   return [...roster].sort((a, b) => {
-    const [x, y] = [a[sort], b[sort]];
+    const [x, y] = [FIGURES[sort](a), FIGURES[sort](b)];
     if (x === null || y === null) return (x === null ? 1 : 0) - (y === null ? 1 : 0);
     return sign * (x - y);
   });
