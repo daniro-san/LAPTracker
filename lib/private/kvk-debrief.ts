@@ -16,6 +16,8 @@
 // gains made, and when the kills came (`kvkWhen`), all from the same Start and End as the Thanks list.
 // Where we fought (issue 941, D174): the side and server the owner set on /admin, never inferred.
 // Last KvKs (issue 1031): this KvK and the ones before it, alliance-level only (`lastKvks`).
+// The lead on Home and Insights (issue 912): this KvK's day and Thanks figures, the same D173 read, for
+// `LEAD_DAYS` days (`kvkDebriefLead`).
 import { KVK_EVENT_MIN } from "../../config/kvk-map";
 import { TURNOUT_MIN_GAINERS } from "../compute";
 import type { Db } from "../db";
@@ -38,7 +40,7 @@ import {
 import { isKvkDay, type ScheduleConfig } from "../schedule";
 import { raidOf } from "../shield-check";
 import type { WorkspaceAccess } from "./access";
-import { dayIn, mondayOf } from "./calendar-time";
+import { addDays, dayIn, mondayOf } from "./calendar-time";
 import { KVK_EVENTS, kvkOf, type KvkEvent } from "./insights-kvk";
 import { kvkWhen, type KvkWhenResult } from "./kvk-debrief-when";
 import { kvkMudView, type MudLine, type MudReading, type MudWho } from "./kvk-mud";
@@ -268,6 +270,34 @@ const idOf = (event: { id: number } | undefined) => event?.id ?? null;
  * The newest KvK's might lost per member, the debrief's might change turned around (a gain is below zero),
  * for the caravan suggestions (issue 1059); only members with both mights. Null with no KvK, as the debrief.
  */
+/** Home and Insights lead to the debrief for this many server days from its KvK's day (issue 912): the
+ * Saturday after its End, then up to the Friday before the next Saturday. */
+export const LEAD_DAYS = 7;
+
+/** The debrief's KvK day and its Thanks figures, for the lead on Home and Insights. */
+export type DebriefLead = Pick<KvkDebrief, "day" | "counted" | "gainers" | "gained">;
+
+/**
+ * The lead to the debrief (issue 912): the debrief's own KvK and its Thanks figures through the same
+ * `killsReader` and `thanksOf` (D173, null while `paused` or unknown, never 0), while that KvK is less than
+ * `LEAD_DAYS` server days old; null otherwise, or with no debrief.
+ */
+export async function kvkDebriefLead(
+  db: Db,
+  access: WorkspaceAccess,
+  now: Date,
+  { zone, paused }: { zone: string; paused: boolean },
+): Promise<DebriefLead | null> {
+  const kvk = await newestKvk(db, access, now, zone);
+  if (!kvk || addDays(kvk.day, LEAD_DAYS) <= dayIn(zone, now.getTime())) return null;
+  const event = (await foughtEvents(db, kvk.at, 1)).find(
+    (e) => e.at.getTime() === kvk.at.getTime(),
+  );
+  const result = event ? await killsReader(db, paused)(event.id) : null;
+  const { counted, gainers, gained } = thanksOf(result, access.unionId);
+  return { day: kvk.day, counted, gainers, gained };
+}
+
 export async function kvkMightLost(
   db: Db,
   access: WorkspaceAccess,

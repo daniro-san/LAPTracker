@@ -92,6 +92,8 @@ export const insightsDebriefEn = {
   "debrief.card.lead":
     "One picture of this debrief. It names only members who gained kills; the roll call and the map are counts.",
   "debrief.card.download": "Download the card",
+  // The lead to the debrief on Home and Insights in the days after the KvK (issue 912).
+  "debrief.lead.head": "KvK of {date}",
 };
 
 type DebriefWords = Record<keyof typeof insightsDebriefEn, string>;
@@ -188,6 +190,7 @@ export const insightsDebriefPt: DebriefWords = {
   "debrief.card.lead":
     "Uma imagem deste resumo. Ela só nomeia membros que ganharam kills; a chamada e o mapa são contagens.",
   "debrief.card.download": "Baixar o cartão",
+  "debrief.lead.head": "KvK de {date}",
 };
 
 export const insightsDebriefFr: DebriefWords = {
@@ -284,4 +287,5 @@ export const insightsDebriefFr: DebriefWords = {
   "debrief.card.lead":
     "Une image de ce bilan. Elle ne nomme que les membres qui ont gagné des Kills ; l’appel et la carte sont des nombres.",
   "debrief.card.download": "Télécharger la carte",
+  "debrief.lead.head": "KvK du {date}",
 };

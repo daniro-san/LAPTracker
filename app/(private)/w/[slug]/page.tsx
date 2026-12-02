@@ -8,7 +8,8 @@
 // beside them (recent activity with who is on the desk now, then members this week) in the margin column.
 // Issue 585 slice 4: the main column opens with Follow-up's two numbers and "1 waiting in To review ↓", and
 // "Send screenshots" is a card of its own after "To review". Issue 1030: on KvK day, the Opponent card
-// before today and tomorrow.
+// before today and tomorrow. Issue 912: in the days after a KvK, with Insights on, the lead to its debrief
+// (`DebriefLead`) comes next, and that KvK's line in Today links to the debrief.
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 
@@ -17,6 +18,7 @@ import { PageHead } from "@/lib/brand/components/layout/PageHead";
 import { Spread } from "@/lib/brand/components/layout/Spread";
 import { dateWords } from "@/lib/date-words";
 import { getEnv } from "@/lib/env";
+import { killsGainsPaused } from "@/lib/flags";
 import { withPageDb } from "@/lib/page";
 import { requireWorkspace, type WorkspaceAccess } from "@/lib/private/access";
 import { calendarDays } from "@/lib/private/calendar";
@@ -24,6 +26,7 @@ import { ACTIVITY_FIRST, activityPage, onDeskNow } from "@/lib/private/desk-acti
 import type { WorkspaceDictionary, WorkspaceLanguage } from "@/lib/private/dictionary";
 import { featureOn } from "@/lib/private/features";
 import { homeBadge, requestsCount, toReview, type ReviewItem } from "@/lib/private/import-view";
+import { kvkDebriefLead, type DebriefLead as Lead } from "@/lib/private/kvk-debrief";
 import { kvkOpponent, type OpponentView } from "@/lib/private/kvk-opponent";
 import { cardFormats } from "@/lib/private/member-card";
 import { membersWithProgress, type MembersView } from "@/lib/private/members";
@@ -36,6 +39,7 @@ import { isKvkDay, serverDay } from "@/lib/schedule";
 import { fill } from "@/lib/words";
 
 import { calendarWords, nextItems } from "../../_ui/calendar-data";
+import { DebriefLead } from "../../_ui/DebriefLead";
 import { Frame, SignedInFrame, workspaceWords } from "../../_ui/Frame";
 import { cards } from "../../_ui/home-cards";
 import { digestDays, type NextItem } from "../../_ui/home-digest";
@@ -62,6 +66,7 @@ const NONE = {
   reviews: [],
   nudge: false,
   opponent: undefined,
+  lead: null,
 };
 type SignInError = (typeof ERRORS)[number];
 
@@ -184,6 +189,8 @@ function Home(props: {
   waiting: number;
   /** On KvK day, the KvK's opponent (null: none saved); undefined on any other day (issue 1030). */
   opponent: OpponentView | null | undefined;
+  /** The lead to the KvK debrief in the days after a KvK (issue 912); null otherwise. */
+  lead: Lead | null;
 }) {
   const { t, language } = props;
   const slug = props.access.slug;
@@ -216,6 +223,7 @@ function Home(props: {
                 serverZone={getEnv().SERVER_TZ}
               />
             )}
+            {props.lead && <DebriefLead lead={props.lead} slug={slug} t={t} language={language} />}
             <NextUp slug={slug} t={t} items={props.next} />
             <PicturesDueCard slug={slug} t={t} language={language} items={props.desk.due} />
             <ToReview
@@ -259,7 +267,7 @@ async function readHome(slug: string, now: Date, zone: string, today: string) {
     // D106: a roster read since a new member was added may now list them, as on Members.
     const pending = await matchOnRead(db, access, now);
     const members = membersWithProgress(db, access, now, zone);
-    const [items, placed, view, names, activity, reviews, notes, nudge, requests, opponent] =
+    const [items, placed, view, names, activity, reviews, notes, nudge, requests, opponent, lead] =
       await Promise.all([
         toReview(db, access, now),
         calendarDays(db, access, days.from, days.to),
@@ -271,10 +279,15 @@ async function readHome(slug: string, now: Date, zone: string, today: string) {
         thanksNudge(db, access, today),
         requestsCount(db, access, now),
         isKvkDay(today) ? kvkOpponent(db, access, today, zone) : undefined,
+        // The debrief is under the Insights switch (D126).
+        featureOn(access, "insights")
+          ? kvkDebriefLead(db, access, now, { zone, paused: await killsGainsPaused() })
+          : null,
       ]);
     const desk = { names, activity, now, requests, ...notes };
     const unmatched = toMatch(pending, view.readAt).length;
-    return { access, items, placed, view, toMatch: unmatched, desk, reviews, nudge, opponent };
+    const home = { items, placed, view, toMatch: unmatched, desk, reviews, nudge, opponent, lead };
+    return { access, ...home };
   });
 }
 
@@ -300,6 +313,7 @@ export default async function WorkspacePage({
     reviews,
     nudge,
     opponent,
+    lead,
   } = await readHome(slug, now, zone, today);
   const query = await searchParams;
   const back = askedPage(slug, query);
@@ -335,7 +349,12 @@ export default async function WorkspacePage({
       <Home
         {...frame}
         items={items}
-        next={nextItems(placed, slug, { t, language, zone, endRead: getEnv().SNAPSHOT_AFTER })}
+        next={nextItems(
+          placed,
+          slug,
+          { t, language, zone, endRead: getEnv().SNAPSHOT_AFTER },
+          lead?.day ?? null,
+        )}
         view={view}
         toMatch={unmatched}
         desk={desk}
@@ -343,6 +362,7 @@ export default async function WorkspacePage({
         reviews={reviews}
         nudge={nudge}
         opponent={opponent}
+        lead={lead}
       />
     </SignedInFrame>
   );
