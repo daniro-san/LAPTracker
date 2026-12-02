@@ -10,6 +10,7 @@ import { EmptyState } from "@/app/_ui/EmptyState";
 import { ExactToggle } from "@/app/_ui/ExactToggle";
 import { dayDate } from "@/app/_ui/format";
 import { requestClock, requestCopy, requestLocale } from "@/app/_ui/locale";
+import { pageMain } from "@/app/_ui/page-frame";
 import { Pager } from "@/app/_ui/Pager";
 import { sharedAllianceList, sharedEvents } from "@/app/_ui/public-reads";
 import { RacePace } from "@/app/_ui/RacePace";
@@ -43,7 +44,7 @@ export default async function AlliancesPage({ searchParams }: { searchParams: Se
   return (
     <>
       <SiteHeader {...{ events, homeId, clock, copy }} currentId={null} section="alliances" />
-      <main id="main" className="scroll-mt-header mx-auto max-w-[960px] px-4 py-4 sm:px-6">
+      <main id="main" className={pageMain()}>
         <Breadcrumbs
           crumbs={[
             { key: "ledger", href: "/", label: copy.site.home },

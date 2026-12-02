@@ -24,6 +24,7 @@ import { loadKvkGains, loadLaterStarts, type KvkGains } from "@/app/_ui/kills-co
 import { notFoundTitle, requestClock, requestCopy, requestLocale } from "@/app/_ui/locale";
 import { MemberCompareCard } from "@/app/_ui/MemberCompare";
 import { MissingWindows } from "@/app/_ui/MissingWindows";
+import { pageMain } from "@/app/_ui/page-frame";
 import { PlayerCompareCard, PlayerCompareTitle } from "@/app/_ui/PlayerCompare";
 import { sharedEvents, sharedRead } from "@/app/_ui/public-reads";
 import { ShowFirst } from "@/app/_ui/ShowFirst";
@@ -312,7 +313,7 @@ export default async function ComparePage({ searchParams }: { searchParams: Sear
         clock={clock}
         copy={copy}
       />
-      <main id="main" className="scroll-mt-header mx-auto max-w-[960px] px-4 py-4 sm:px-6">
+      <main id="main" className={pageMain()}>
         {one && (
           <Breadcrumbs
             crumbs={[

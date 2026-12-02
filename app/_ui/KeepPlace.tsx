@@ -3,7 +3,7 @@
 // What an open page keeps while it updates itself (issue 931; PR 945, UX review item 3). `KeepPlace` holds the
 // row the person reads at its height on the screen. `LivePlaces` leaves the live sections where the page
 // opened with them.
-import { Component, useState, type ReactNode } from "react";
+import { Component, createContext, useContext, useState, type ReactNode } from "react";
 
 interface Spot {
   element: Element;
@@ -89,8 +89,14 @@ export class KeepPlace extends Component<{ version: number }> {
   }
 }
 
-/** The live sections above `children` on a page that opened while the event was live, else below them. They do
- * not change places when the End arrives, so their details stay open; a reload puts them below. */
+const Places = createContext<{ above: boolean; sections: ReactNode }>({
+  above: false,
+  sections: null,
+});
+
+/** Where the live sections go: the `LiveSlot` "above" on a page that opened while the event was live, else the
+ * one "below". They do not change places when the End arrives, so their details stay open; a reload puts them
+ * below. The sections are passed once, so the server renders them once. */
 export function LivePlaces({
   live,
   sections,
@@ -101,11 +107,11 @@ export function LivePlaces({
   children: ReactNode;
 }) {
   const [above] = useState(live);
-  return (
-    <>
-      {above && sections}
-      {children}
-      {!above && sections}
-    </>
-  );
+  return <Places.Provider value={{ above, sections }}>{children}</Places.Provider>;
+}
+
+/** One of the two places `LivePlaces` puts the live sections. */
+export function LiveSlot({ at }: { at: "above" | "below" }) {
+  const { above, sections } = useContext(Places);
+  return above === (at === "above") ? sections : null;
 }

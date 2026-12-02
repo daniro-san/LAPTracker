@@ -14,6 +14,7 @@ import { FLOW_PATH } from "@/app/_ui/FlowPicker";
 import { requestClock, requestCopy } from "@/app/_ui/locale";
 import { MergePicker } from "@/app/_ui/MergePicker";
 import { MergeResultView } from "@/app/_ui/MergeSimulator";
+import { pageMain } from "@/app/_ui/page-frame";
 import { sharedEvents } from "@/app/_ui/public-reads";
 import { SiteFooter } from "@/app/_ui/SiteFooter";
 import { SiteHeader } from "@/app/_ui/SiteHeader";
@@ -80,7 +81,7 @@ export default async function MergePage({ searchParams }: { searchParams: Search
   return (
     <>
       <SiteHeader {...{ events, homeId, clock, copy }} currentId={null} section="alliances" />
-      <main id="main" className="scroll-mt-header mx-auto max-w-[960px] px-4 py-4 sm:px-6">
+      <main id="main" className={pageMain()}>
         <Breadcrumbs
           crumbs={[
             { key: "ledger", href: "/", label: copy.site.home },

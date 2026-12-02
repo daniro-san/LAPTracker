@@ -77,9 +77,10 @@ export const percentText = (p: number, locale: string): string =>
 export const allianceLabel = (tag: string | null, name: string | null): string =>
   [tag !== null ? `[${tag}]` : null, name].filter(Boolean).join(" ");
 
-/** `+3 joined`, `−2 left`: the sign is a symbol, so it is not part of the copy. */
-export const joinedText = (n: number, copy: Dictionary) => `+${n} ${copy.ledger.joined}`;
-export const leftText = (n: number, copy: Dictionary) => `${MINUS}${n} ${copy.ledger.left}`;
+/** `+3 joined`, `−2 left`: the sign is a symbol, so it is not part of the copy. A no-break space keeps the
+ * count with its word (DESIGN.md "Nothing short wraps"). */
+export const joinedText = (n: number, copy: Dictionary) => `+${n}\u00a0${copy.ledger.joined}`;
+export const leftText = (n: number, copy: Dictionary) => `${MINUS}${n}\u00a0${copy.ledger.left}`;
 /** `−2 Members`: the kills note names the loss in the game's own word (persona test, 7b). */
 export const membersLostText = (n: number, copy: Dictionary) =>
   `${MINUS}${n} ${copy.ledger.members}`;

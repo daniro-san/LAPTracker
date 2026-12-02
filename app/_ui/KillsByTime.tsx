@@ -7,6 +7,7 @@
 import Link from "next/link";
 
 import { buttonClass } from "@/lib/brand/components/Button";
+import { Measure } from "@/lib/brand/components/layout/Measure";
 import type { Dictionary } from "@/lib/copy";
 import type { KillsResult } from "@/lib/kills";
 import { rangePlace, whyNotes } from "@/lib/kills-shown";
@@ -379,18 +380,24 @@ export async function ServerKillsByTime({
       <h2 id={KILLS_BY_TIME_ID} className="mb-2 mt-8 scroll-mt-header font-subhead text-display-md">
         {c.serverTitle}
       </h2>
-      <div className="drawn-card max-w-2xl px-3 py-3 sm:px-4">
-        <p className="mb-2 text-sm">{c.intro}</p>
-        <RangeForm
-          choice={choice}
-          action={`${path}#${KILLS_BY_TIME_ID}`}
-          said={saidOf(shown, [keys.from, keys.to, q, String(shown.page)], choice.span, copy)}
-          copy={copy}
-        />
+      {/* From 1280 the card takes the ledger's main column, beside the matchup (issue 1172); its two forms keep
+          a form's width. */}
+      <div className="drawn-card max-w-2xl px-3 py-3 sm:px-4 xl:max-w-none">
+        <p className="mb-2 text-sm xl:max-w-(--measure)">{c.intro}</p>
+        <Measure form>
+          <RangeForm
+            choice={choice}
+            action={`${path}#${KILLS_BY_TIME_ID}`}
+            said={saidOf(shown, [keys.from, keys.to, q, String(shown.page)], choice.span, copy)}
+            copy={copy}
+          />
+        </Measure>
         <Covered {...{ data, eventId, reads, range, path, labelOf, copy }} />
         <ServerFigures data={data} out={out} copy={copy} />
         <RangeNotes unpaired={0} isDefault={choice.isDefault} several={several} copy={copy} />
-        <NameSearch path={path} range={keys} q={q} copy={copy} />
+        <Measure form>
+          <NameSearch path={path} range={keys} q={q} copy={copy} />
+        </Measure>
         {q && (
           // The field above can already hold a newer search.
           <p className="mt-2 text-sm">

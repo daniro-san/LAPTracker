@@ -4,6 +4,8 @@
 // "Exact numbers" switch shows one or the other for the whole page with CSS only (globals.css). Every
 // change carries three channels (DESIGN.md): colour, an arrow and the signed number.
 
+import type { ReactNode } from "react";
+
 import { fill } from "@/lib/words";
 
 import { compact, exact, MEMBER_MARK, percent, percentText, ratioText, signOf } from "./format";
@@ -73,6 +75,7 @@ export function Delta({
   note,
   stack = false,
   memberMark = false,
+  mark,
 }: {
   delta: number | null;
   /** The value the percentage is relative to. */
@@ -82,6 +85,8 @@ export function Delta({
   stack?: boolean | "md";
   /** Adds the `*` mark (the total fell and members left). */
   memberMark?: boolean;
+  /** A control after the change (the split's tappable `*`), kept on the line of its last piece. */
+  mark?: ReactNode;
 }) {
   const locale = useLocale();
   if (delta === null) return <span className={MUTED}>—</span>;
@@ -98,6 +103,7 @@ export function Delta({
           {delta !== 0 && signOf(delta)}
           <Num n={Math.abs(delta)} />
           {!shown && memberMark && <MemberMark />}
+          {!shown && mark}
         </span>
         {shown && (
           <>
@@ -107,6 +113,7 @@ export function Delta({
               className={`whitespace-nowrap ${STACK[String(stack) as keyof typeof STACK]}`}
             >
               ({percentText(pct, locale)}){memberMark && <MemberMark />}
+              {mark}
             </span>
           </>
         )}

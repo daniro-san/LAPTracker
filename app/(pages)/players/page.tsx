@@ -7,6 +7,7 @@ import { loadEventPage } from "@/app/_ui/event-page";
 import { allianceLabel, type Clock } from "@/app/_ui/format";
 import { requestClock, requestCopy } from "@/app/_ui/locale";
 import { Num } from "@/app/_ui/Num";
+import { pageMain } from "@/app/_ui/page-frame";
 import { AllianceBadge, PlayerAvatar } from "@/app/_ui/Pictures";
 import { PlayerSearch } from "@/app/_ui/PlayerSearch";
 import { PlayerStartList } from "@/app/_ui/PlayerStartList";
@@ -104,7 +105,7 @@ export default async function PlayersPage({
         clock={clock}
         copy={copy}
       />
-      <main id="main" className="scroll-mt-header mx-auto max-w-[960px] px-4 py-4 sm:px-6">
+      <main id="main" className={pageMain()}>
         <h1 className="font-display text-display-lg leading-tight">{copy.search.title}</h1>
         <PlayerSearch q={q} maxLength={MAX_QUERY}>
           {q === "" && <p className="text-body-sm text-ink/70">{copy.search.hint}</p>}
