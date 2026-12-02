@@ -128,8 +128,8 @@ async function welcome(
 /**
  * The member role officers chose, given to the Discord user; "none" when no role is chosen. INVARIANT
  * discord.role-below-bot: the stored role is checked with Discord again first (`givableRoles`), so a role
- * that became a leadership role, gained a POWERFUL permission or moved above the bot since it was saved is
- * never given ("failed").
+ * that became a leadership role, gained a permission beyond an ordinary member's (D180) or moved above the
+ * bot since it was saved is never given ("failed").
  */
 async function role(
   db: Db,
