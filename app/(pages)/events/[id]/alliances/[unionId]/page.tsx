@@ -1,6 +1,7 @@
 // `/events/[id]/alliances/[unionId][?show=joined|left][&sort=<key>]`: one alliance in one event, then across
-// events (plan Phase 5c, 5e). The totals as one summary band, then the members (same row shape as the main
-// page), then one row per event. `show` and `sort` start the member list filtered or sorted: the drilldowns
+// events (plan Phase 5c, 5e). The head (title, results, the totals as one summary band), then Biggest
+// changes, the members (same row shape as the main page), one row per event, and last Standing over time
+// and Leadership, folded (issue 901). The statement is on the alliance page only. `show` and `sort` start the member list filtered or sorted: the drilldowns
 // from the ledger, the split, War turnout and Kill share land here, on `#members`; such a view is not indexed.
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -9,7 +10,6 @@ import { ACROSS_ID, AcrossEvents, NameTimeline, TITLE_ID } from "@/app/_ui/Acros
 import { loadAlliance } from "@/app/_ui/alliance-page";
 import { canChange, showsMemberMark, totalsMetrics } from "@/app/_ui/alliance-totals";
 import { AllianceLinks } from "@/app/_ui/AllianceLinks";
-import { AllianceStatementCard } from "@/app/_ui/AllianceStatement";
 import { Breadcrumbs } from "@/app/_ui/Breadcrumbs";
 import { DetailTable, figureRows, type RankPair } from "@/app/_ui/DetailLines";
 import { endOf } from "@/app/_ui/end-time";
@@ -360,17 +360,16 @@ export default async function AlliancePage({ params, searchParams }: Props) {
   const ids = await idsOf(params);
   if (!ids) notFound();
   const { eventId, unionId } = ids;
-  const [data, clock, copy, locale, kvk, later, lead] = await Promise.all([
+  const [data, clock, copy, kvk, later, lead] = await Promise.all([
     loadAlliance(eventId, unionId),
     requestClock(),
     requestCopy(),
-    requestLocale(),
     loadKvkGains(eventId),
     loadLaterStarts(eventId),
     kvkLead(eventId),
   ]);
   if (!data) notFound();
-  const { events, homeId, history, names, ledger, statement, movers } = data;
+  const { events, homeId, history, names, ledger, movers } = data;
   const event = events.find((e) => e.id === eventId);
   const late = lateStartOf(data.detail.before?.sourceUpdatedAt, event, later, unionId, clock, copy);
   const context = killsContextOf(data.gains, kvk, unionId, clock, copy, late);
@@ -414,8 +413,6 @@ export default async function AlliancePage({ params, searchParams }: Props) {
           clock={clock}
           copy={copy}
         />
-        <AllianceStatementCard statement={statement} clock={clock} locale={locale} copy={copy} />
-        <Leadership members={leadership(viewsOf(detail))} />
         <Movers
           scopes={[ownMemberScope(movers, data.killsCovers, copy)]}
           several={severalOf(detail)}
@@ -428,8 +425,9 @@ export default async function AlliancePage({ params, searchParams }: Props) {
           soFar={line}
           kills={data.ownKills}
         />
-        <AllianceStanding unionId={unionId} clock={clock} copy={copy} />
         <AcrossEvents unionId={unionId} history={history} clock={clock} />
+        <AllianceStanding unionId={unionId} clock={clock} copy={copy} />
+        <Leadership members={leadership(viewsOf(detail))} />
       </main>
       <SiteFooter copy={copy} />
     </>

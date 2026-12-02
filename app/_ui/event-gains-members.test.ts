@@ -134,9 +134,11 @@ describe("Biggest changes' Members tabs on D173's kills gained", () => {
     expect(own?.covers).toBe("to_list");
     expect(end?.killsCovers).toBe("to_list");
     expect(shown(end?.movers ?? null).rows).toEqual(topRows(own?.members ?? []));
-    // The page draws the switcher 21's mark, and no line on who the places are among.
+    // The page draws the switcher 21's mark without the page's own tag (issue 901), and no line on who the
+    // places are among.
     const text = end ? drawnKills(end) : "";
-    expect(text).toMatch(/P21 \[T1\] · changed alliance/);
+    expect(text).toMatch(/P21 · changed alliance/);
+    expect(text).not.toContain("[T1]");
     expect(text).not.toContain("Places include only");
   });
 

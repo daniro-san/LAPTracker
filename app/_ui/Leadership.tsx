@@ -1,7 +1,8 @@
-// The alliance page's Leadership section: the R5 leader centered on top, then each titled R4 officer
-// in a centered row below (2×2 from 640 px, one row from 1024 px), as cards (photo, name, role, Might,
-// Kills, Level) that stack to one column on a phone. Each card is one link to the player page. The
-// member list below is not changed by it (DESIGN.md `leadership`).
+// The event alliance page's Leadership section, folded under its title at the foot of the page (issue 901):
+// opened, the R5 leader centered on top, then each titled R4 officer in a centered row below (2×2 from
+// 640 px, one row from 1024 px), as cards (photo, name, role, Might, Kills, Level) that stack to one column
+// on a phone. Each card is one link to the player page. The member list is not changed by it (DESIGN.md
+// `leadership`).
 
 import { RoleMark } from "@/lib/brand/components/RoleMark";
 import { TextLink } from "@/lib/brand/components/TextLink";
@@ -26,11 +27,19 @@ export async function Leadership({ members }: { members: MemberView[] }) {
   const leaders = members.filter((m) => m.role?.kind === "leader");
   const officers = members.filter((m) => m.role?.kind === "officer");
   return (
-    <section aria-labelledby="leadership" className="mt-8">
-      <h2 id="leadership" className="mb-2 font-subhead text-display-md">
-        {copy.leadership.title}
-      </h2>
-      <div className="flex flex-col gap-3">
+    <details className="group/lead mt-8">
+      <summary className="text-button flex min-h-11 items-center gap-2 [&::-webkit-details-marker]:hidden">
+        <h2 id="leadership" className="font-subhead text-display-md">
+          {copy.leadership.title}
+        </h2>
+        <span
+          aria-hidden="true"
+          className="text-plum transition-transform duration-150 group-open/lead:rotate-180 motion-reduce:transition-none"
+        >
+          ▾
+        </span>
+      </summary>
+      <div className="mt-2 flex flex-col gap-3">
         {leaders.length > 0 && (
           <ul className={ROW}>
             {leaders.map((m) => (
@@ -46,7 +55,7 @@ export async function Leadership({ members }: { members: MemberView[] }) {
           </ul>
         )}
       </div>
-    </section>
+    </details>
   );
 }
 

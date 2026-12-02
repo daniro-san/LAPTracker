@@ -144,12 +144,14 @@ export function allianceScope(
 }
 
 /** `notes`: a line under a list (`MoverScope.notes`). D173's Kills rows show their place, a range such as `1–2`,
- * and whether the member changed alliance. */
+ * and whether the member changed alliance. `tagged`: false on one alliance's own page, where a member's tag
+ * repeats the title (issue 901). */
 export function memberScope(
   movers: MoverLists<MemberMover> | null,
   title: string | null,
   older?: OlderTime,
   notes?: MoverScope["notes"],
+  tagged = true,
 ): MoverScope {
   return {
     key: "members",
@@ -163,7 +165,7 @@ export function memberScope(
       ...(m.switched && { switched: true }),
       ...(m.might !== undefined && { might: m.might }),
       label: m.row.name,
-      tag: m.row.tag,
+      tag: tagged ? m.row.tag : null,
       delta: m.delta,
       base: m.base,
       mark: false,
@@ -173,14 +175,21 @@ export function memberScope(
 }
 
 /** The alliance page's Members tabs: D173's `both_lists` line under the Kills list when its places are only
- * among the members in the alliance at both readings (`OwnList.covers`). */
+ * among the members in the alliance at both readings (`OwnList.covers`). Every member is in the alliance after
+ * the event, so no row shows its tag (issue 901). */
 export const ownMemberScope = (
   movers: MoverLists<MemberMover> | null,
   covers: OwnList["covers"] | undefined,
   copy: Dictionary,
 ) => {
   const note = bothListsNote(covers, copy);
-  return memberScope(movers, null, undefined, note === null ? undefined : { killsGains: note });
+  return memberScope(
+    movers,
+    null,
+    undefined,
+    note === null ? undefined : { killsGains: note },
+    false,
+  );
 };
 
 /** The tab Biggest changes opens on: `lead` when it has a row (a KvK's Kills ▲, issue 900), else the first

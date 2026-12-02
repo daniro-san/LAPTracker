@@ -45,7 +45,8 @@ function Row({ m }: { m: MoverItem }) {
         {m.badgeId !== undefined && <AllianceBadge badgeId={m.badgeId} />}
         <span className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-2">
           <span className="min-w-0 max-w-full name-fit">
-            {m.label}
+            {/* The name reads as a link (DESIGN.md `text-link`; issue 901), the whole row is the target. */}
+            <span className="text-link">{m.label}</span>
             {m.tag && <span className="text-sm text-ink/70"> [{m.tag}]</span>}
             {m.at && <span className="text-sm tabular-nums text-ink/70"> · {m.at}</span>}
             {m.switched && (
