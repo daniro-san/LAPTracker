@@ -122,13 +122,10 @@ function PulseWeeks(props: {
   const { pulse, nav, t, noData } = props;
   const { columns } = pulse;
   return (
-    <table className="mt-3 w-full table-fixed border-t-2 border-rule text-body-sm">
+    <table className="mt-3 w-full border-t-2 border-rule text-body-sm">
       <caption className="pt-2 text-left text-[12px] font-semibold text-ink/70 uppercase">
         {t["insights.pulse.weeks"]}
       </caption>
-      <colgroup>
-        <col className="w-[38%]" />
-      </colgroup>
       <thead>
         <tr className="text-[12px] leading-4 text-ink/70">
           <th scope="col" className="py-1 text-left font-semibold">
@@ -138,7 +135,7 @@ function PulseWeeks(props: {
             <th
               key={m.full}
               scope="col"
-              className="py-1 ps-2 text-right align-bottom font-semibold"
+              className="py-1 ps-2 text-right align-bottom font-semibold hyphens-auto"
             >
               <span aria-hidden="true">{m.short}</span>
               <span className="sr-only">{m.full}</span>
@@ -171,7 +168,7 @@ function PulseWeeks(props: {
               </td>
             ) : (
               w.cells.map((c, i) => (
-                <td key={i} className="ps-2 text-right tabular-nums">
+                <td key={i} className="ps-2 text-right whitespace-nowrap tabular-nums">
                   {withNoData(c.value, noData)}
                   <Bar
                     axis="row"
