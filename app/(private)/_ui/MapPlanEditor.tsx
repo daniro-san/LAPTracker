@@ -7,7 +7,8 @@
 // from members' places (issue 1092) says when those places were seen, and lists who got no spot, with why,
 // until each is kept in a spot. "Other alliances" (issue 1093, on at first) shows their centres on the map
 // and in the PNG; they never block a spot. Save names the
-// version it started from (409: another officer saved first). Every control is 44 px or more and nothing is
+// version it started from (409: another officer saved first); a save the route can't read means the page is
+// older than the planner (a tab left open over a deploy, issue 1135), and says to reload. Every control is 44 px or more and nothing is
 // hover-only. The editor is inside ph-no-capture: names and spots never reach analytics.
 import { useRouter } from "next/navigation";
 import { useMemo, useReducer, useState, type Dispatch } from "react";
@@ -30,6 +31,7 @@ import type { SceneData } from "./kvk-map-view";
 import { postPlan } from "./map-plan-client";
 import {
   byNumber,
+  GAPS_SHOWN,
   gapsOf,
   planStep,
   type PlanAction,
@@ -52,6 +54,8 @@ type Plan = {
   name: string;
   rev: number;
   spots: Spot[];
+  /** The highest spot number the plan has given (issue 1135). */
+  top: number;
   castle: { x: number; y: number };
 };
 
@@ -59,20 +63,27 @@ type Plan = {
 const ERRORS = {
   stale: "mapPlan.stale",
   invalid: "mapPlan.invalid",
+  // The route reads the editor's own rules, so a save it can't read comes from a page older than the planner.
+  bad_request: "mapPlan.outdated",
   failed: "mapPlan.failed",
 } as const;
 type Saving = "idle" | "saving" | "saved" | keyof typeof ERRORS | typeof SIGNED_OUT;
 
 /** Save over the version the editor started from, and what the last save answered. */
 function useSave(slug: string, plan: Plan) {
-  const [saved, setSaved] = useState({ rev: plan.rev, name: plan.name, spots: plan.spots });
+  const [saved, setSaved] = useState({
+    rev: plan.rev,
+    name: plan.name,
+    spots: plan.spots,
+    top: plan.top,
+  });
   const [saving, setSaving] = useState<Saving>("idle");
-  const save = async (name: string, spots: Spot[]) => {
+  const save = async (name: string, spots: Spot[], top: number) => {
     setSaving("saving");
-    const body = { action: "save", id: plan.id, rev: saved.rev, name, items: spots };
+    const body = { action: "save", id: plan.id, rev: saved.rev, name, items: spots, top };
     const answer = await postPlan(slug, body);
     if ("rev" in answer && answer.rev) {
-      setSaved({ rev: answer.rev, name, spots });
+      setSaved({ rev: answer.rev, name, spots, top });
       setSaving("saved");
     } else if (answer.code === SIGNED_OUT || answer.code in ERRORS) {
       setSaving(answer.code as Saving);
@@ -104,7 +115,10 @@ function SaveRow(props: {
   const { state, refused, words: w } = props;
   const { saved, saving, save } = props.save;
   const name = state.name.trim();
-  const dirty = name !== saved.name || JSON.stringify(state.spots) !== JSON.stringify(saved.spots);
+  const dirty =
+    name !== saved.name ||
+    state.top !== saved.top ||
+    JSON.stringify(state.spots) !== JSON.stringify(saved.spots);
   const refusal =
     saving === SIGNED_OUT
       ? SIGNED_OUT
@@ -118,7 +132,7 @@ function SaveRow(props: {
           type="button"
           className={buttonClass()}
           disabled={saving === "saving" || name === "" || !dirty || refused > 0}
-          onClick={() => void save(name, state.spots)}
+          onClick={() => void save(name, state.spots, state.top)}
         >
           {saving === "saving" ? w["mapPlan.saving"] : w["mapPlan.save"]}
         </button>
@@ -172,6 +186,7 @@ function PlanDelete(props: { slug: string; id: number; name: string; words: Plan
 const startOf = (plan: Plan): PlanState => ({
   name: plan.name,
   spots: plan.spots,
+  top: plan.top,
   keys: plan.spots.map((_, i) => i),
   selected: null,
   adding: plan.spots.length === 0,
@@ -221,15 +236,18 @@ function StartLines({ start, spots, words: w }: { start: Start; spots: Spot[]; w
   );
 }
 
-/** Spot numbers stay with their spots (issue 1118): where numbers are missing, which, and Renumber, which
- * closes the gaps in the same order. */
-function Renumber(props: { spots: Spot[]; step: Dispatch<PlanAction>; words: PlanWords }) {
+/** Spot numbers stay with their spots (issue 1118): where numbers are missing, which (the first GAPS_SHOWN,
+ * then how many more: issue 1135), and Renumber, which closes the gaps in the same order. */
+function Renumber(props: { state: PlanState; step: Dispatch<PlanAction>; words: PlanWords }) {
   const { words: w } = props;
-  const gaps = gapsOf(props.spots);
+  const gaps = gapsOf(props.state.spots, props.state.top);
   if (gaps.length === 0) return null;
+  const shown = gaps.slice(0, GAPS_SHOWN).join(", ");
+  const more = gaps.length - GAPS_SHOWN;
+  const list = more > 0 ? fill(w["mapPlan.renumber.more"], { list: shown, n: more }) : shown;
   return (
     <div data-plan-gaps="" className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
-      <p className="text-body-sm">{fill(w["mapPlan.renumber.gaps"], { list: gaps.join(", ") })}</p>
+      <p className="text-body-sm">{fill(w["mapPlan.renumber.gaps"], { list })}</p>
       <button
         type="button"
         className={buttonClass("secondary")}
@@ -404,7 +422,7 @@ export function MapPlanEditor(props: {
           onSelect={(i) => step({ type: "select", i })}
         />
       </details>
-      <Renumber spots={state.spots} step={step} words={w} />
+      <Renumber state={state} step={step} words={w} />
       <SaveRow state={state} refused={refused} words={w} locale={w.map.frame.locale} save={save} />
       <ExportPng
         {...{ plan, state, refused, lineOf }}

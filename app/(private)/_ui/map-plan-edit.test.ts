@@ -3,8 +3,14 @@
 // reason; a nudge stops at a blocked edge; "next to it" takes the nearest free tile; a selected spot moves with
 // two taps on its new tile; a tap on a spot selects it; keeping a member in a spot frees the one they had;
 // a spot keeps its number (issue 1118). Issue 1113: a drag drops the piece on the tile under it, by the same
-// rule; "Add member" lists only those on no spot and places one near the view's centre. Invented values.
-import { describe, expect, it } from "vitest";
+// rule; "Add member" lists only those on no spot and places one near the view's centre. Issue 1135: a new spot
+// never takes a removed number, the highest included, and the unused-numbers line names ten at most.
+// Invented values.
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+
+import { WORKSPACE_DICTIONARIES } from "@/lib/private/dictionary";
 
 import {
   absentMembers,
@@ -16,10 +22,15 @@ import {
   tileAt,
   type PlanState,
 } from "./map-plan-edit";
+import { planWordsOf } from "./map-plan-words";
+import { MapPlanEditor } from "./MapPlanEditor";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: () => undefined }) }));
 
 const EMPTY: PlanState = {
   name: "Rows",
   spots: [],
+  top: 0,
   keys: [],
   selected: null,
   adding: true,
@@ -110,12 +121,15 @@ describe("map plan editing (issue 1029)", () => {
 
   it("keeps each spot's number when spots move, are removed or added; Renumber closes the gaps", () => {
     const row = [free(300, 300, 1), free(303, 300, 2), free(306, 300, 3)];
-    const state = { ...EMPTY, adding: false, spots: row, keys: [0, 1, 2] };
+    const state = { ...EMPTY, adding: false, spots: row, top: 3, keys: [0, 1, 2] };
     // Spot 1 moves below the row, where reading order would make it the last: it stays 1.
     const moved = planStep(state, { type: "move", i: 0, x: 300, y: 280 });
     expect(moved.spots.map((s) => s.n)).toEqual([1, 2, 3]);
     const removed = planStep(moved, { type: "remove", i: 1 });
-    expect([removed.spots.map((s) => s.n), gapsOf(removed.spots)]).toEqual([[1, 3], [2]]);
+    expect([removed.spots.map((s) => s.n), gapsOf(removed.spots, removed.top)]).toEqual([
+      [1, 3],
+      [2],
+    ]);
     const added = planStep(removed, { type: "add", at: { x: 320, y: 320 } });
     expect(added.spots.map((s) => s.n)).toEqual([1, 3, 4]);
     const renumbered = planStep(added, { type: "renumber" });
@@ -124,7 +138,40 @@ describe("map plan editing (issue 1029)", () => {
       [306, 300, 2],
       [320, 320, 3],
     ]);
-    expect(gapsOf(renumbered.spots)).toEqual([]);
+    expect(gapsOf(renumbered.spots, renumbered.top)).toEqual([]);
+  });
+
+  it("never gives a removed number again, the highest included, until Renumber (issue 1135)", () => {
+    const row = [free(300, 300, 1), free(303, 300, 2), free(306, 300, 3)];
+    const state = { ...EMPTY, adding: false, spots: row, top: 3, keys: [0, 1, 2] };
+    const removed = planStep(state, { type: "remove", i: 2 });
+    expect(gapsOf(removed.spots, removed.top)).toEqual([3]);
+    const added = planStep(removed, { type: "add", at: { x: 320, y: 320 } });
+    expect(added.spots.map((s) => s.n)).toEqual([1, 2, 4]);
+    // A plan opened with spot 3 already removed and saved: its stored counter, not its spots, gives 4.
+    const opened = { ...removed, spots: row.slice(0, 2), keys: [0, 1] };
+    expect(planStep(opened, { type: "add", at: { x: 320, y: 320 } }).spots.at(-1)?.n).toBe(4);
+    const renumbered = planStep(added, { type: "renumber" });
+    expect(renumbered.top).toBe(3);
+    expect(planStep(renumbered, { type: "add", at: { x: 330, y: 330 } }).spots.at(-1)?.n).toBe(4);
+  });
+
+  it("names ten unused numbers at most, then how many more (issue 1135)", () => {
+    const t = WORKSPACE_DICTIONARIES.en;
+    const map = { frame: { locale: "en" }, others: t["mapPlan.others"] };
+    const words = { ...planWordsOf(t), kind: "KvK", expand: {}, map };
+    const plan = { id: 1, name: "War", rev: 1, spots: [free(300, 300, 1)], top: 30 };
+    const html = renderToStaticMarkup(
+      createElement(MapPlanEditor, {
+        slug: "nse",
+        plan: { ...plan, castle: { x: 500, y: 500 } },
+        members: [],
+        start: null,
+        others: null,
+        words: words as never,
+      }),
+    );
+    expect(html).toContain("Not in use: 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 and 19 more.");
   });
 
   it("drops a dragged piece on the tile under it where the game allows it, else leaves it", () => {

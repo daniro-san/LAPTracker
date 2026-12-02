@@ -135,6 +135,7 @@ export default async function MapPlanPage({
           name: plan.name,
           rev: plan.rev,
           spots: plan.spots,
+          top: plan.top,
           castle: plan.castle,
         }}
         members={plan.members}

@@ -757,6 +757,13 @@
       "when": 1796161862914,
       "tag": "0107_caravan_asks",
       "breakpoints": true
+    },
+    {
+      "idx": 108,
+      "version": "7",
+      "when": 1796192865925,
+      "tag": "0108_map_plan_top_number",
+      "breakpoints": true
     }
   ]
 }
