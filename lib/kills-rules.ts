@@ -8,6 +8,7 @@ import {
   type KillsListing,
   type KillsMember,
   type KillsReading,
+  type KillsResult,
   type KillsRow,
   type NotComparable,
   type Place,
@@ -287,4 +288,31 @@ export function figuresOf(
     gainers: gains.filter((g) => g > 0).length,
     top5: sum(gains.toSorted((x, y) => y - x).slice(0, 5)),
   };
+}
+
+/**
+ * Each alliance's figures from `inner` counting only the members `outer` counts in that same alliance (issue
+ * 1124): members in it at `outer`'s readings as well as at `inner`'s. The parts of `outer` then add up to at most
+ * its gain (D173 point 3), so no share of its total is above 1. Both of one window, `inner` inside `outer`.
+ */
+export function gainsWithin(inner: KillsResult, outer: KillsResult) {
+  const home = new Map(
+    outer.members.flatMap((m) => (m.status === "counted" ? [[m.uid, m.from[0]] as const] : [])),
+  );
+  return inner.alliances.map(({ unionId, fromAt, toAt }) => {
+    const both = (m: KillsMember) => m.from.includes(unionId) && m.to.includes(unionId);
+    const own =
+      fromAt === null || toAt === null
+        ? []
+        : inner.members.filter((m) => home.get(m.uid) === unionId && both(m));
+    const gains = own.flatMap((m) => (m.status === "counted" ? (m.gain ?? []) : []));
+    return {
+      unionId,
+      fromAt,
+      toAt,
+      gain: gains.length === 0 ? null : sum(gains),
+      counted: gains.length,
+      unresolved: own.filter((m) => UNRESOLVED.has(m.status)).length,
+    };
+  });
 }

@@ -61,6 +61,13 @@ export interface IntervalGains {
   alliances: readonly { unionId: number; gain: number | null }[];
 }
 
+/** The pulse's D173 figures (`loadPulseGains`): each interval's, in `pulsePairs`' order, counting only the
+ * members the pulse's range counts (issue 1124), and that range's own total; null with none. */
+export interface PulseGains {
+  intervals: readonly (IntervalGains | null)[];
+  total: { from: string; to: string; gain: number | null } | null;
+}
+
 /**
  * The pulse on D173's figures (D173 point 3 and PR C's "D must"): each interval's kills are the server's known
  * gain between its two readings, and its parts each alliance's known gain. An interval today's pulse has as
@@ -84,9 +91,20 @@ export function pulseWithGains(
 }
 
 /**
+ * The total a share of the pulse divides by (issue 1124): `total`, the range's D173 gain whose members alone
+ * the bars count, once its bars add up to no more than it; else null, and no share. An unknown total, or one
+ * of no range (paused, several windows), gives none either.
+ */
+export function shareTotal(pulse: readonly PulseSlot[], total: number | null): number | null {
+  if (total === null) return null;
+  const bars = pulse.reduce((sum, s) => sum + Math.max(0, s.kills ?? 0), 0);
+  return bars <= total ? total : null;
+}
+
+/**
  * An event's progress on D173's figures: the standings' kills, the server's total only when the alliances'
- * times allow adding them (`ServerGain`), and the pulse's intervals (`pulseWithGains`). The busiest time has
- * no share: the total and the bars count different people (orchestrator, 2026-11-30, issue 929).
+ * times allow adding them (`ServerGain`), and the pulse's intervals (`pulseWithGains`). The busiest time's share
+ * divides by that total only when the pulse's range is the result's own, with the same total (`shareTotal`).
  */
 export function progressWithGains<
   P extends {
@@ -96,15 +114,21 @@ export function progressWithGains<
     noTotal?: number[] | undefined;
     busiest: unknown;
   },
->(progress: P, result: KillsResult | null, totals: readonly (IntervalGains | null)[]): P {
-  const pulse = pulseWithGains(progress.pulse, totals);
+>(progress: P, result: KillsResult | null, gains: PulseGains | undefined): P {
+  const pulse = pulseWithGains(progress.pulse, gains?.intervals ?? []);
+  const killsTotal = result?.server.gain ?? null;
+  const range = gains?.total;
+  const same = range && result?.from === range.from && result.to === range.to;
   return {
     ...progress,
     noTotal: undefined,
     standings: standingsWithGains(progress.standings, result),
-    killsTotal: result?.server.gain ?? null,
+    killsTotal,
     pulse,
-    busiest: busiestOf(pulse, null),
+    busiest: busiestOf(
+      pulse,
+      same && range.gain === killsTotal ? shareTotal(pulse, killsTotal) : null,
+    ),
   };
 }
 
