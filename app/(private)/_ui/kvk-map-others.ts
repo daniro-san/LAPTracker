@@ -1,8 +1,8 @@
 // Other alliances' tags on the engraved plot (A2, issue 928), one rule for the desk's KvK and Now maps and the
 // map planner (issue 1093): each alliance's "TAG · n" is placed with the marks' own tags, before them (after a
-// chosen mark), and never over a mark; with no room it tries its tag alone, and one with no room for that is
-// named in the "Other alliances in view" line under the map. Only centres and sizes: never a member of another
-// alliance (D163).
+// chosen mark), and never over a mark; with no room it tries its tag alone, and one shown by its tag alone or
+// with no room for that is named with its count in the "Other alliances in view" line under the map. Only
+// centres and sizes: never a member of another alliance (D163).
 import { ENGRAVED } from "./kvk-map-art-size";
 import { measured, TAG_PAD, textScale } from "./kvk-map-measure";
 import { labelRoom } from "./kvk-map-sheet";
@@ -21,7 +21,8 @@ import {
 export interface Tags {
   lines: string[][];
   boxes: (LabelBox | null)[];
-  /** Other alliances on the plot with no room for even their tag: named in a line under the map. */
+  /** Other alliances on the plot with no room for "TAG · n": named with their count in a line under the map,
+   * so the count is never lost (issue 1081). */
   unlabelled: SceneData["clusters"];
 }
 
@@ -66,14 +67,16 @@ export function withOthers(
   const room = tagRoomOf(cam, size);
   const at = to(castle.x, castle.y);
   // An alliance's label never covers a member's mark (labelsOf keeps every label off the other marks); one
-  // with no room for "TAG · n" tries its tag alone, and one with no room for that is named under the map.
+  // with no room for "TAG · n" tries its tag alone; either way short of "TAG · n", it is named under the map.
   let all = labelsOf(lines, places, at, first, room);
   if (all.slice(0, n).some((b) => b === null)) {
     clusters.forEach((c, i) => void (all[i] === null && (lines[i] = [c.tag])));
     all = labelsOf(lines, places, at, first, room);
   }
   const unlabelled = clusters.filter(
-    (_, i) => all[i] === null && onPlot(points[i] as { cx: number; cy: number }, size),
+    (c, i) =>
+      (all[i] === null || lines[i]?.[0] !== c.label) &&
+      onPlot(points[i] as { cx: number; cy: number }, size),
   );
   return {
     lines: [...lines.slice(n), ...lines.slice(0, n)],

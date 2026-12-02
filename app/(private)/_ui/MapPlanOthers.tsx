@@ -1,4 +1,5 @@
-// The map planner's other alliances (issue 1093): each tracked alliance's centre as A2's dotted mark (KvkMapEngraved.tsx's
+// The map planner's other alliances (issue 1093): each tracked alliance's centre, spaced from the spots' marks
+// by the desk map's rule (MapPlanMap.tsx's `layerOf`, issue 1081), as A2's dotted mark (KvkMapEngraved.tsx's
 // `Other`). Their "TAG · n" tags are placed with the spots' name tags by the desk map's one rule
 // (map-plan-marks.ts's `planTags`: a tag never covers a spot, falls back to the tag alone, then to the "Other
 // alliances in view" line) and drawn with them (MapPlanPieces.tsx). Drawn under the plan's pieces, so no spot

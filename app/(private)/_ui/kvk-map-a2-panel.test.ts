@@ -13,10 +13,19 @@ import { readingOf } from "@/lib/private/kvk-reading.test-helpers";
 
 import { many, saturday } from "./kvk-map-a2-cases.test-helpers";
 import { ENGRAVED } from "./kvk-map-art-size";
-import { castleBox, MARK_BODY, marksOf, shortOf, toBox, toSegment } from "./kvk-map-marks";
+import {
+  castleBox,
+  MARK_BODY,
+  marksOf,
+  OTHER_MOVE_TILES,
+  othersAt,
+  shortOf,
+  toBox,
+  toSegment,
+} from "./kvk-map-marks";
 import { sceneWordsOf } from "./kvk-map-scene-data";
-import { fitOf, HIT_PX, projectIn, PX, type Size } from "./kvk-map-true-scale";
-import { clusterAt, data, dot } from "./kvk-map-true-scale.test-helpers";
+import { fitOf, gridBox, HIT_PX, projectIn, PX, type Size } from "./kvk-map-true-scale";
+import { clusterAt, data, dot, WIDE } from "./kvk-map-true-scale.test-helpers";
 import { START, type Marker, type SceneData } from "./kvk-map-view";
 import { tagsOf } from "./KvkMapMarks";
 import { TrueSceneView } from "./KvkMapTrueScale";
@@ -35,6 +44,24 @@ const farAlliance = () =>
     ],
     [clusterAt("FAR", 70, 960, 40)],
   );
+
+/** The desk's English words for the scene. */
+const words = (() => {
+  const through = throughOf(
+    [
+      readingOf("start", new Date("2026-11-21T12:00:00Z"), [
+        { uid: 1, name: "Alder", x: 420, y: 610, kills: null, power: 1 },
+      ]),
+    ],
+    null,
+  );
+  if (!through) throw new Error("no reading");
+  return sceneWordsOf(
+    kvkMapOf({ id: 354, at: new Date("2026-11-21T14:00:00Z"), live: false }, through),
+    WORKSPACE_DICTIONARIES.en,
+    "en",
+  );
+})();
 
 const atFit = (d: SceneData, size: Size, zoom = 1) => {
   const fit = fitOf(d, size);
@@ -128,7 +155,6 @@ describe("a ring set off the castle (panel, round 3)", () => {
     // Eight buildings on a circle 62 px round the castle, between the ring's direction and its neighbours, each
     // more than a tap target from the ring's members: no spot within the cap, nor against the castle's edge,
     // is a tap target from all of them, so the ring stays and never goes further out.
-    const WIDE = { w: 1200, h: 600 };
     const ONE = { cx: 500, cy: 500, s: 1 };
     const round = Array.from({ length: 8 }, (_, n) => {
       const a = ((n + 0.5) * Math.PI) / 4;
@@ -159,23 +185,6 @@ describe("a ring's callout (panel, round 3)", () => {
 });
 
 describe("other alliances' labels (panel, round 3)", () => {
-  const words = (() => {
-    const through = throughOf(
-      [
-        readingOf("start", new Date("2026-11-21T12:00:00Z"), [
-          { uid: 1, name: "Alder", x: 420, y: 610, kills: null, power: 1 },
-        ]),
-      ],
-      null,
-    );
-    if (!through) throw new Error("no reading");
-    return sceneWordsOf(
-      kvkMapOf({ id: 354, at: new Date("2026-11-21T14:00:00Z"), live: false }, through),
-      WORKSPACE_DICTIONARIES.en,
-      "en",
-    );
-  })();
-
   for (const [name, make] of [
     ["faralliance", farAlliance],
     ["many", many],
@@ -241,5 +250,114 @@ describe("other alliances' labels (panel, round 3)", () => {
       }),
     );
     expect(html).toContain("Other alliances in view: ZZZ 9");
+  });
+});
+
+describe("other alliances' marks (issue 1081)", () => {
+  const DESKTOP: Size = { w: 1130, h: 660 };
+  const spaced = (d: SceneData, size: Size) => {
+    const { cam, marks } = atFit(d, size);
+    const to = projectIn(cam, size);
+    return { cam, marks, at: othersAt(d.clusters, marks, cam, size).map((c) => to(c.x, c.y)) };
+  };
+
+  it("many, 1280 px: every alliance's mark stands a tap target from every member's mark and from each other", () => {
+    const { marks, at } = spaced(many(), DESKTOP);
+    at.forEach((a, i) => {
+      for (const m of marks)
+        expect(far(a, m), `alliance ${i}, mark ${m.members[0]}`).toBeGreaterThanOrEqual(HIT_PX);
+      for (const b of at.slice(i + 1)) expect(far(a, b)).toBeGreaterThanOrEqual(HIT_PX);
+    });
+  });
+
+  it("never moves an alliance's mark more than a tap target or OTHER_MOVE_TILES, and a moved one stays whole inside the sheet's edge", () => {
+    for (const make of [saturday, many])
+      for (const size of [PHONE, LARGE_TEXT, DESKTOP])
+        for (const zoom of [1, 2, 4]) {
+          const d = make();
+          const { cam, marks } = atFit(d, size, zoom);
+          const to = projectIn(cam, size);
+          const g = gridBox(cam, size);
+          const edge = ENGRAVED.extent.cluster.reach * PX;
+          othersAt(d.clusters, marks, cam, size).forEach((o, i) => {
+            const c = d.clusters[i] as SceneData["clusters"][number];
+            const [a, p] = [to(o.x, o.y), to(c.x, c.y)];
+            const moved = far(a, p);
+            expect(moved, c.tag).toBeLessThanOrEqual(
+              Math.min(HIT_PX, OTHER_MOVE_TILES * cam.s) + 0.001,
+            );
+            if (moved === 0) return;
+            expect(a.cx - edge, c.tag).toBeGreaterThan(Math.max(0, g.x));
+            expect(a.cx + edge, c.tag).toBeLessThan(Math.min(size.w, g.x + g.w));
+            expect(a.cy - edge, c.tag).toBeGreaterThan(Math.max(0, g.y));
+            expect(a.cy + edge, c.tag).toBeLessThan(Math.min(size.h, g.y + g.h));
+          });
+        }
+  });
+
+  it("many, 360 px and 200 % text: with no free spot near, every alliance's mark stays at its centre", () => {
+    for (const size of [PHONE, LARGE_TEXT]) {
+      const d = many();
+      const { cam, marks } = atFit(d, size);
+      expect(othersAt(d.clusters, marks, cam, size)).toEqual(d.clusters);
+    }
+  });
+
+  it('names every alliance shown short of "TAG · n" with its count under the map', () => {
+    let short = 0;
+    for (const size of [PHONE, LARGE_TEXT, DESKTOP]) {
+      const d = many();
+      const { cam, marks } = atFit(d, size);
+      const view = { size, cam };
+      const shown = { ...d, clusters: othersAt(d.clusters, marks, cam, size) };
+      const tags = tagsOf({ data: shown, state: START, view, marks, isChosen: () => false });
+      shown.clusters.forEach((c, i) => {
+        const line = tags.lines[marks.length + i]?.[0];
+        if (line === c.label && tags.boxes[marks.length + i]) return;
+        short++;
+        expect(tags.unlabelled, c.tag).toContain(c);
+      });
+    }
+    expect(short).toBeGreaterThan(0);
+  });
+
+  it("moves only the alliance's mark, at most a tap target, and leaves one with room at its centre", () => {
+    const d = data(
+      [dot(1, 300, 300), dot(2, 700, 700)],
+      [clusterAt("NEA", 9, 301, 300), clusterAt("FAR", 9, 500, 900)],
+    );
+    const cam = { cx: 500, cy: 500, s: 1 };
+    const marks = marksOf(d, cam, WIDE, none);
+    const before = structuredClone(marks);
+    const [near, away] = othersAt(d.clusters, marks, cam, WIDE);
+    expect(marks).toEqual(before);
+    expect(away).toEqual(d.clusters[1]);
+    const to = projectIn(cam, WIDE);
+    const moved = far(to(near?.x ?? 0, near?.y ?? 0), to(301, 300));
+    expect(moved).toBeGreaterThan(0);
+    expect(moved).toBeLessThanOrEqual(Math.min(HIT_PX, OTHER_MOVE_TILES * cam.s) + 0.001);
+  });
+
+  it("draws each alliance's mark where it was spaced to", () => {
+    const d = many();
+    const { cam, at } = spaced(d, PHONE);
+    const html = renderToStaticMarkup(
+      createElement(TrueSceneView, {
+        data: d,
+        words,
+        state: START,
+        dispatch: () => undefined,
+        view: { size: PHONE, cam },
+      }),
+    );
+    const drawn = [...html.matchAll(/translate\(([-\d.]+) ([-\d.]+)\)[^>]*><g data-cluster/g)].map(
+      (m) => ({ cx: Number(m[1]), cy: Number(m[2]) }),
+    );
+    expect(drawn).toHaveLength(at.length);
+    // Each over a paper outline, so one left on a member's ring stays apart from it.
+    expect(
+      html.match(/<g data-cluster=""><path d="[^"]+" class="fill-none stroke-\(--map-sheet\)"/g),
+    ).toHaveLength(at.length);
+    drawn.forEach((p, i) => expect(far(p, at[i] as typeof p)).toBeLessThan(0.01));
   });
 });
