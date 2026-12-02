@@ -1,7 +1,6 @@
 // The event page's status strip: the last-update chip (not while live) and the capture window. The links to
 // the page's sections are above it (ResultLinks, issue 939). `LedgerMargin`: the strip, the legend and "Jump
 // to my alliance" as the ledger spread's margin column (D122, issue 905).
-import { MarginNote } from "@/lib/brand/components/layout/MarginNote";
 import type { Dictionary } from "@/lib/copy";
 import type { getEventDetail } from "@/lib/queries";
 
@@ -24,10 +23,6 @@ type StatusProps = {
   clock: Clock;
   copy: Dictionary;
 };
-
-const [STATUS_HEAD, LEGEND_HEAD] = ["ledger-status", "ledger-legend"];
-/** The heads of the ledger's margin notes; the sticky margin is named by them (`Spread`'s `marginLabelledBy`). */
-export const LEDGER_MARGIN_HEADS = `${STATUS_HEAD} ${LEGEND_HEAD}`;
 
 /** The status strip and the capture window (UX review S1, S3). */
 export function TopStatus({ detail, worst, live, now, clock, copy }: StatusProps) {
@@ -65,17 +60,12 @@ export function LedgerMargin({
   const marks = rows.flatMap((r) => r.metrics);
   return (
     <>
-      <MarginNote bare id={STATUS_HEAD} title={status.copy.status.label}>
-        <TopStatus {...status} worst={rows.map((r) => worstOf(fresh(r.before), fresh(r.after)))} />
-      </MarginNote>
-      <MarginNote bare id={LEGEND_HEAD} title={status.copy.legend.label}>
-        <Legend
-          memberMark={marks.some((m) => m.memberMark || m.split)}
-          split={marks.some((m) => m.split)}
-          inMargin
-          copy={status.copy}
-        />
-      </MarginNote>
+      <TopStatus {...status} worst={rows.map((r) => worstOf(fresh(r.before), fresh(r.after)))} />
+      <Legend
+        memberMark={marks.some((m) => m.memberMark || m.split)}
+        split={marks.some((m) => m.split)}
+        copy={status.copy}
+      />
       <MyAllianceJump tags={Object.fromEntries(rows.map((r) => [r.unionId, r.tag]))} />
     </>
   );

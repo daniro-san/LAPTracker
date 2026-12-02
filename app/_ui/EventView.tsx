@@ -67,7 +67,7 @@ import { SiteHeader } from "./SiteHeader";
 import { Basis, nextAhead } from "./SoFar";
 import { StatTable } from "./StatTable";
 import { NextUpdate } from "./Status";
-import { LEDGER_MARGIN_HEADS, LedgerMargin } from "./TopStatus";
+import { LedgerMargin } from "./TopStatus";
 import { WarSections } from "./WarSections";
 import { WindowsNote } from "./WindowsNote";
 
@@ -404,7 +404,6 @@ export async function EventView({ events, homeId, drill, belowMovers, ...page }:
         <Spread
           marginFirst
           stickyMargin
-          marginLabelledBy={LEDGER_MARGIN_HEADS}
           margin={
             <LedgerMargin live={progress?.live === true} {...{ rows, detail, now, clock, copy }} />
           }

@@ -290,13 +290,10 @@ export function SideHead({
 export function Legend({
   memberMark = false,
   split = false,
-  inMargin = false,
   copy,
 }: {
   memberMark?: boolean;
   split?: boolean;
-  /** In a spread's margin note (issue 905): from 1024 the note's ruled head replaces the legend's own rules. */
-  inMargin?: boolean;
   copy: Dictionary;
 }) {
   const l = copy.legend;
@@ -314,7 +311,7 @@ export function Legend({
   return (
     <ul
       aria-label={l.label}
-      className={`my-3 flex flex-wrap gap-x-4 gap-y-1 border-y border-rule py-2 text-xs text-ink/70 ${inMargin ? "lg:my-0 lg:border-y-0" : ""}`}
+      className="my-3 flex flex-wrap gap-x-4 gap-y-1 border-y border-rule py-2 text-xs text-ink/70"
     >
       {items.map(([symbol, word, tone], i) => (
         <li key={i} className="inline-flex items-center gap-1">

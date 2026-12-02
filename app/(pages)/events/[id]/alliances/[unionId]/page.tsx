@@ -48,15 +48,10 @@ import { notInNewest, soFarText } from "@/app/_ui/SoFar";
 import { SoFarLine } from "@/app/_ui/SoFarLine";
 import { AllianceStanding } from "@/app/_ui/Standing";
 import { CaptureWindow, Legend } from "@/app/_ui/Status";
-import { MarginNote } from "@/lib/brand/components/layout/MarginNote";
 import { Spread } from "@/lib/brand/components/layout/Spread";
 import type { Dictionary } from "@/lib/copy";
 
 import { severalOf, Summary } from "./AllianceSummary";
-
-/** The heads of the margin notes (D122 spread, issue 905). */
-const STATUS_HEAD = "alliance-status";
-const LEGEND_HEAD = "alliance-legend";
 
 type Params = Promise<{ id: string; unionId: string }>;
 type Search = Promise<Record<string, string | string[] | undefined>>;
@@ -265,12 +260,8 @@ function Margin({
   const { history, names, ledger, movers } = data;
   return (
     <>
-      <MarginNote bare id={STATUS_HEAD} title={copy.status.label}>
-        <div>
-          <Window {...{ data, eventId, clock, copy }} />
-          {line}
-        </div>
-      </MarginNote>
+      <Window {...{ data, eventId, clock, copy }} />
+      {line}
       {data.live && (
         <LivePage
           {...{ eventId, progress: data.live.progress, keys: [data.key] }}
@@ -282,14 +273,11 @@ function Margin({
         {...{ ...ids, page, movers, copy }}
         compared={canDelta && canCompare(detail.membersBefore, detail.membersAfter)}
       />
-      <MarginNote bare id={LEGEND_HEAD} title={copy.legend.label}>
-        <Legend
-          memberMark={showsMemberMark(metrics, history)}
-          split={metrics.some((m) => m.split)}
-          inMargin
-          copy={copy}
-        />
-      </MarginNote>
+      <Legend
+        memberMark={showsMemberMark(metrics, history)}
+        split={metrics.some((m) => m.split)}
+        copy={copy}
+      />
       <NameTimeline names={names} clock={clock} copy={copy} />
       <Summary {...{ detail, metrics, ledger, canDelta, page, clock, copy }} />
       <Movers
