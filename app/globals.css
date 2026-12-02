@@ -677,7 +677,9 @@ body {
      visited looks the same. Hover: the underline at full colour, 2 px. Press: ink and 1 px down, like
      the buttons. `position: relative; top` because transforms do not move an inline link inside a
      sentence. A stretched link (`.text-link-stretch`, `TextLink stretch`) covers its whole card with
-     ::after, so it is not moved on press: that would shrink the card's hit area under the pointer. */
+     ::after, so it is not moved on press: that would shrink the card's hit area under the pointer. The
+     ::after sits one layer up, so a positioned box in the row (a figure cell that anchors a popover) does not
+     cut a hole in it; a control of its own in the row stays above it with `relative z-10` (issue 905). */
   .text-link {
     color: var(--plum);
     text-decoration-line: underline;
@@ -689,6 +691,7 @@ body {
     content: "";
     position: absolute;
     inset: 0;
+    z-index: 1;
   }
   .text-link[data-state="hover"] {
     text-decoration-color: currentColor;

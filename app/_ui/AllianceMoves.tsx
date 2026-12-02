@@ -120,9 +120,10 @@ export function AllianceMovesView({
               {moves.map((m) => (
                 <li
                   key={`${m.kind}-${m.uid}`}
-                  className="flex flex-wrap items-center gap-x-3 px-3 py-1"
+                  className="relative flex flex-wrap items-center gap-x-3 px-3 py-1"
                 >
                   <TextLink
+                    stretch
                     href={`/players/${m.uid}`}
                     className="inline-flex min-h-11 min-w-0 items-center break-words font-medium"
                   >

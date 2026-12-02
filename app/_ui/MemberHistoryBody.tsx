@@ -25,8 +25,9 @@ const CHANGE_COLS =
 /** Members whose figures changed, shown before "Show all". */
 const FIRST_CHANGES = 10;
 
-const player = (m: { uid: number; name: string }) => (
-  <Link href={`/players/${m.uid}`} className={PLAYER}>
+/** `stretch`: the link covers its row (a `relative` row, issue 905). */
+const player = (m: { uid: number; name: string }, stretch = false) => (
+  <Link href={`/players/${m.uid}`} className={`${PLAYER} ${stretch ? "text-link-stretch" : ""}`}>
     <bdi className="min-w-0 name-fit">{m.name}</bdi>
   </Link>
 );
@@ -60,8 +61,8 @@ function Figure({ value, change }: { value: number | null; change: number | null
 
 function Changes({ body, copy }: { body: HistoryCardBody; copy: Dictionary }) {
   const row = (m: HistoryCardBody["changed"][number]) => (
-    <li key={m.uid} className={`${CHANGE_COLS} items-center text-sm tabular-nums`}>
-      {player(m)}
+    <li key={m.uid} className={`relative ${CHANGE_COLS} items-center text-sm tabular-nums`}>
+      {player(m, true)}
       <Figure value={m.kills} change={m.killsChange} />
       <Figure value={m.power} change={m.powerChange} />
     </li>
