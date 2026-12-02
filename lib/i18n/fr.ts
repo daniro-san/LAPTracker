@@ -253,11 +253,11 @@ export const fr = {
     title: "Événement contre événement",
     versus: "{a} vs {b}",
     action: "Comparer",
-    stop: "Arrêter de comparer",
+    stop: "Retour au registre",
     first: "Premier événement",
     second: "Deuxième événement",
     swap: "Inverser les événements",
-    lead: "Chaque ligne est l’évolution pendant cet événement, de Début à Fin. La dernière ligne est l’évolution du deuxième événement moins celle du premier et, quand elles vont dans le même sens, combien de fois la première.",
+    lead: "Les chiffres de chaque événement sont son évolution de Début à Fin. Les chiffres sous « vs » sont l’évolution du deuxième événement moins celle du premier et, quand elles vont dans le même sens, combien de fois celle du premier.",
     ratio: "{ratio} de la première",
     allAlliances: "Toutes alliances",
     counted:
@@ -675,6 +675,7 @@ export const fr = {
     results: "Résultats : {n}",
     hint: "Tapez une partie du nom du joueur. Les anciens noms sont aussi trouvés.",
     pending: "Mamie cherche dans le registre…",
+    movers: "Plus fortes évolutions du dernier événement",
   },
   errors: {
     notFound: {

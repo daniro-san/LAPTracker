@@ -251,11 +251,11 @@ export const de = {
     title: "Event gegen Event",
     versus: "{a} vs {b}",
     action: "Vergleichen",
-    stop: "Vergleich beenden",
+    stop: "Zurück zur Chronik",
     first: "Erstes Event",
     second: "Zweites Event",
     swap: "Events tauschen",
-    lead: "Jede Zeile zeigt die Änderung während des Events, von Beginn bis Ende. Die letzte Zeile ist die Änderung des zweiten Events minus die des ersten. Gingen beide in dieselbe Richtung, steht außerdem das Vielfache der ersten Änderung dabei.",
+    lead: "Die Zahlen jedes Events sind seine Änderung von Beginn bis Ende. Die Zahlen unter „vs“ sind die Änderung des zweiten Events minus die des ersten und, wenn beide in dieselbe Richtung gingen, das Vielfache der ersten Änderung.",
     ratio: "{ratio} der ersten",
     allAlliances: "Alle Allianzen",
     counted: "{n} von {total} Allianzen, nur die mit brauchbaren Daten in beiden Events",
@@ -672,6 +672,7 @@ export const de = {
     results: "Treffer: {n}",
     hint: "Tippe einen Teil des Spielernamens. Frühere Namen werden auch gefunden.",
     pending: "Oma sucht in der Chronik…",
+    movers: "Größte Änderungen im neuesten Event",
   },
   errors: {
     notFound: {

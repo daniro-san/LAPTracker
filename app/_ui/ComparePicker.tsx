@@ -170,7 +170,7 @@ export function PlayerCompareLink({
 }
 
 /**
- * The compare page's "✕ Stop comparing": back to the page the comparison was opened from. The player
+ * The compare page's "← Back to the ledger": back to the page the comparison was opened from. The player
  * page; else the alliance's page in event B (A when B has no row for it); else event B; home without one.
  */
 export function StopCompareLink({
@@ -195,7 +195,7 @@ export function StopCompareLink({
         : alliance
           ? `/events/${event}/alliances/${alliance.unionId}`
           : `/events/${event}`;
-  return <ActionLink href={href} icon="✕" label={copy.compare.stop} />;
+  return <ActionLink href={href} icon="←" label={copy.compare.stop} />;
 }
 
 /** The title row's link to the server balance page (D85). */

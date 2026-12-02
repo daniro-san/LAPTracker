@@ -271,11 +271,11 @@ export const tr = {
     title: "Etkinlik karşılaştırma",
     versus: "{a} vs {b}",
     action: "Karşılaştır",
-    stop: "Karşılaştırmayı bitir",
+    stop: "Deftere dön",
     first: "İlk etkinlik",
     second: "İkinci etkinlik",
     swap: "Etkinlikleri değiştir",
-    lead: "Her satır, o etkinlikteki değişimi Başlangıç’tan Bitiş’e gösterir. Son satır, ikinci etkinliğin değişiminden ilkinin değişimini çıkarır; ikisi aynı yöne gittiyse, ikincinin ilkine oranını da verir.",
+    lead: "Her etkinliğin rakamları, Başlangıç’tan Bitiş’e değişimidir. “vs” altındaki rakamlar, ikinci etkinliğin değişiminden ilkinin değişimini çıkarır; ikisi aynı yöne gittiyse, ikincinin ilkine oranını da verir.",
     ratio: "{ratio} ilkinin",
     allAlliances: "Tüm ittifaklar",
     counted: "{total} ittifaktan {n} tanesi, iki etkinlikte de kullanılabilir verisi olanlar",
@@ -666,6 +666,7 @@ export const tr = {
     results: "Sonuç: {n}",
     hint: "Oyuncu adının bir parçasını yaz. Eski adlar da bulunur.",
     pending: "Nine defterde arıyor…",
+    movers: "Son etkinlikteki en büyük değişimler",
   },
   errors: {
     notFound: {

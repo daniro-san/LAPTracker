@@ -244,11 +244,11 @@ export const ptBR = {
     title: "Evento contra evento",
     versus: "{a} vs {b}",
     action: "Comparar",
-    stop: "Parar de comparar",
+    stop: "Voltar ao registro",
     first: "Primeiro evento",
     second: "Segundo evento",
     swap: "Trocar os eventos",
-    lead: "Cada linha é a mudança durante aquele evento, de Início a Fim. A última linha é a mudança do segundo evento menos a do primeiro e, quando as duas foram no mesmo sentido, quantas vezes a do primeiro ela foi.",
+    lead: 'Os números de cada evento são a mudança do Início ao Fim. Os números sob "vs" são a mudança do segundo evento menos a do primeiro e, quando as duas foram no mesmo sentido, quantas vezes a do primeiro ela foi.',
     ratio: "{ratio} do primeiro",
     allAlliances: "Geral",
     counted: "{n} de {total} alianças, as que têm dados úteis nos dois eventos",
@@ -664,6 +664,7 @@ export const ptBR = {
     results: "Resultados: {n}",
     hint: "Digite parte do nome de um jogador. Nomes anteriores também são encontrados.",
     pending: "A vovó está procurando no registro…",
+    movers: "Maiores mudanças no evento mais recente",
   },
   errors: {
     notFound: {
