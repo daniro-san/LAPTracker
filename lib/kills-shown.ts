@@ -104,7 +104,8 @@ export function shareTotal(pulse: readonly PulseSlot[], total: number | null): n
 /**
  * An event's progress on D173's figures: the standings' kills, the server's total only when the alliances'
  * times allow adding them (`ServerGain`), and the pulse's intervals (`pulseWithGains`). The busiest time's share
- * divides by that total only when the pulse's range is the result's own, with the same total (`shareTotal`).
+ * divides by that total only when the pulse's range is the result's own, with the same total (`shareTotal`), and
+ * never in an event with several windows (D69).
  */
 export function progressWithGains<
   P extends {
@@ -112,13 +113,15 @@ export function progressWithGains<
     killsTotal: number | null;
     pulse: PulseSlot[];
     noTotal?: number[] | undefined;
+    several?: true | undefined;
     busiest: unknown;
   },
 >(progress: P, result: KillsResult | null, gains: PulseGains | undefined): P {
   const pulse = pulseWithGains(progress.pulse, gains?.intervals ?? []);
   const killsTotal = result?.server.gain ?? null;
   const range = gains?.total;
-  const same = range && result?.from === range.from && result.to === range.to;
+  // An event with several windows has no share (D69), even while only its first has readings.
+  const same = !progress.several && range && result?.from === range.from && result.to === range.to;
   return {
     ...progress,
     noTotal: undefined,

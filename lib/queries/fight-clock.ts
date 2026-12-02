@@ -89,18 +89,18 @@ export interface EventPulse {
 type Today = Omit<ReturnType<typeof pulseOf>, "noTotal"> & { noTotal?: number[] | undefined };
 
 /** The event's pulse on D173's figures (`pulseWithGains`), as the event page's: the shares of the pulse's
- * range's total (`shareTotal`, issue 1124), and no alliance left out of the slots. Today's while `pulseGains`
- * gives nothing. */
+ * range's total (`shareTotal`, issue 1124), none with several windows (D69), and no alliance left out of the
+ * slots. Today's while `pulseGains` gives nothing. */
 async function onGains(
   today: Today,
   eventId: number,
-  start: Slice | undefined,
+  { start, several }: { start: Slice | undefined; several: boolean },
   pulseGains: PulseOptions["pulseGains"],
 ): Promise<Today> {
   const gains = start && (await pulseGains?.(eventId, today.pulse, start.at));
   if (!gains) return today;
   const pulse = pulseWithGains(today.pulse, gains.intervals);
-  const total = shareTotal(pulse, gains.total?.gain ?? null);
+  const total = several ? null : shareTotal(pulse, gains.total?.gain ?? null);
   return { ...today, noTotal: undefined, pulse, total: total ?? 0, shares: total !== null };
 }
 
@@ -131,7 +131,7 @@ export async function eventPulses(
     const today = start
       ? pulseOf(start, read, everyMin)
       : { pulse: [], total: 0, noTotal: undefined, shares: false, rank: [] };
-    const { pulse, total, noTotal, shares, rank } = await onGains(today, id, start, pulseGains);
+    const { pulse, total, noTotal, shares, rank } = await onGains(today, id, read, pulseGains);
     const coverage = coverageOf(lists.get(id) ?? null, comparedIn(rank));
     out.push({
       id,

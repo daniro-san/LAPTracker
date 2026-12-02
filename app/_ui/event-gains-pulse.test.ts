@@ -16,7 +16,7 @@ import { eventPulses } from "@/lib/queries/fight-clock";
 import { killsTotals } from "@/lib/queries/kills";
 import { storeEvent, storeRow } from "@/lib/queries/kills.test-helpers";
 import { pulsePairs } from "@/lib/queries/live";
-import { snapshots } from "@/lib/schema";
+import { eventWindows, snapshots } from "@/lib/schema";
 
 import { at, DAY, READINGS, row, slot, T0 } from "./event-gains.test-helpers";
 import { makeClock } from "./format";
@@ -338,6 +338,23 @@ describe("the busiest time's share on D173's kills gained (issues 963, 1124)", (
     expect(v.total).toBe(500);
     expect(sum(v.bars)).toBeGreaterThan(500);
     expect(v.page).toMatchObject({ share: null });
+    expect(v.clock).toEqual(v.page);
+    expect(v.slotShares.every((s) => s === null)).toBe(true);
+  });
+
+  it("is — in an event with several windows, even while only its first has readings (D69)", async () => {
+    const { eventId } = await storeLeft();
+    await db.insert(eventWindows).values(
+      [0, 600].map((m, i) => ({
+        eventId,
+        n: i + 1,
+        beforeAt: new Date(at(m)),
+        afterAt: new Date(at(m + 120)),
+      })),
+    );
+    const v = await busiestViews(eventId, false, at(95));
+    expect(v.bars).toEqual([85, 85, 85, 85, 85, 85]);
+    expect(v.page).toEqual({ kills: 170, share: null });
     expect(v.clock).toEqual(v.page);
     expect(v.slotShares.every((s) => s === null)).toBe(true);
   });
