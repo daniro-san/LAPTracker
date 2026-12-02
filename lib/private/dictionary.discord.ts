@@ -47,13 +47,17 @@ export const discordEn = {
   "discord.channel.shield": "Raid Shield channel",
   "discord.channel.shieldHelp":
     "For the Raid Shield check’s summary. It names the members without a shield seen, so use a channel that only leaders and officers can see. Without this channel, no summary is posted.",
-  "discord.channel.look":
-    "Posts show this webhook’s name and picture. Change them in Discord: Server Settings → Integrations → Webhooks.",
+  "discord.hooks.look":
+    "Posts show each webhook’s name and picture. Change them in Discord: Server Settings → Integrations → Webhooks.",
   "discord.hook.set": "Set · #{name}",
+  // Issue 916: each channel's closed row, "Leaders’ channel · Not set yet. · Set up".
+  "discord.row.site": "Site’s channel · #{name}",
+  "discord.row.reenter": "Paste it again",
+  "discord.row.setUp": "Set up",
+  "discord.row.manage": "Manage",
   "discord.hook.site":
     "Using a channel the site set up (#{name}). Add your alliance’s own webhook to post to your channel instead.",
   "discord.hook.none": "Not set yet.",
-  "discord.hook.noneShield": "Not set yet. No Raid Shield summary is posted until you set one.",
   "discord.hook.reenter":
     "This webhook needs to be pasted again. The site’s security setting changed, so the saved one can no longer be read.",
   "discord.hook.url": "Webhook URL",
@@ -148,14 +152,16 @@ export const discordPt: typeof discordEn = {
   "discord.channel.shield": "Canal do Escudo de raid",
   "discord.channel.shieldHelp":
     "Para o resumo da conferência do Escudo de raid. Ele cita os membros sem escudo visto, então use um canal que só os líderes e os oficiais veem. Sem este canal, nenhum resumo é postado.",
-  "discord.channel.look":
-    "As postagens mostram o nome e a imagem deste webhook. Mude-os no Discord: Configurações do servidor → Integrações → Webhooks.",
+  "discord.hooks.look":
+    "As postagens mostram o nome e a imagem de cada webhook. Mude-os no Discord: Configurações do servidor → Integrações → Webhooks.",
   "discord.hook.set": "Configurado · #{name}",
+  "discord.row.site": "Canal do site · #{name}",
+  "discord.row.reenter": "Cole de novo",
+  "discord.row.setUp": "Configurar",
+  "discord.row.manage": "Gerenciar",
   "discord.hook.site":
     "Usando um canal configurado pelo site (#{name}). Adicione o webhook da sua aliança para postar no seu canal.",
   "discord.hook.none": "Ainda não configurado.",
-  "discord.hook.noneShield":
-    "Ainda não configurado. Nenhum resumo do Escudo de raid é postado até você configurar um.",
   "discord.hook.reenter":
     "Este webhook precisa ser colado de novo. A configuração de segurança do site mudou, então o salvo não pode mais ser lido.",
   "discord.hook.url": "URL do webhook",

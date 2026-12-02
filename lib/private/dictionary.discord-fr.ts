@@ -48,14 +48,16 @@ export const discordFr: typeof discordEn = {
   "discord.channel.shield": "Salon du Bouclier de raid",
   "discord.channel.shieldHelp":
     "Pour le résumé de la vérification du Bouclier de raid. Il cite les membres sans bouclier vu, alors choisissez un salon que seuls les chefs et les officiers voient. Sans ce salon, aucun résumé n’est publié.",
-  "discord.channel.look":
-    "Les messages affichent le nom et l’image de ce webhook. Modifiez-les sur Discord : Paramètres du serveur → Intégrations → Webhooks.",
+  "discord.hooks.look":
+    "Les messages affichent le nom et l’image de chaque webhook. Modifiez-les sur Discord : Paramètres du serveur → Intégrations → Webhooks.",
   "discord.hook.set": "Configuré · #{name}",
+  "discord.row.site": "Salon du site · #{name}",
+  "discord.row.reenter": "À coller à nouveau",
+  "discord.row.setUp": "Configurer",
+  "discord.row.manage": "Gérer",
   "discord.hook.site":
     "Utilise un salon configuré par le site (#{name}). Ajoutez le webhook de votre alliance pour publier dans votre salon.",
   "discord.hook.none": "Pas encore configuré.",
-  "discord.hook.noneShield":
-    "Pas encore configuré. Aucun résumé du Bouclier de raid n’est publié tant qu’aucun n’est configuré.",
   "discord.hook.reenter":
     "Ce webhook doit être collé à nouveau. Le réglage de sécurité du site a changé, celui enregistré ne peut plus être lu.",
   "discord.hook.url": "URL du webhook",
