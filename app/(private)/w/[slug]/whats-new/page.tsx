@@ -7,7 +7,7 @@ import { notFound, redirect } from "next/navigation";
 import { dateWords } from "@/lib/date-words";
 import { getEnv } from "@/lib/env";
 import { withPageDb } from "@/lib/page";
-import { requireWorkspace } from "@/lib/private/access";
+import { pageReader, requireWorkspace } from "@/lib/private/access";
 import { NO_WAITING, toReviewCount } from "@/lib/private/import-view";
 import { RENEW_MS } from "@/lib/private/session";
 import { SLUG } from "@/lib/private/sign-in";
@@ -22,7 +22,7 @@ const LINK =
 export default async function WhatsNewPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   if (!SLUG.test(slug)) notFound();
-  const jar = await cookies();
+  const jar = pageReader(await cookies());
   const now = new Date();
   const { language, t } = await workspaceWords(slug);
   // INVARIANT workspace.access-first: nothing private is read before this check.

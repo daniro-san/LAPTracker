@@ -13,7 +13,7 @@ import type { ReactNode } from "react";
 import { PageHead } from "@/lib/brand/components/layout/PageHead";
 import { getEnv } from "@/lib/env";
 import { withPageDb } from "@/lib/page";
-import { requireWorkspace, type WorkspaceAccess } from "@/lib/private/access";
+import { pageReader, requireWorkspace, type WorkspaceAccess } from "@/lib/private/access";
 import { deskAsOf, deskTimeWords } from "@/lib/private/as-of";
 import { clockIn } from "@/lib/private/calendar-time";
 import type { WorkspaceDictionary, WorkspaceLanguage } from "@/lib/private/dictionary";
@@ -261,7 +261,7 @@ export default async function MembersPage({
 }) {
   const { slug } = await params;
   if (!SLUG.test(slug)) notFound();
-  const jar = await cookies();
+  const jar = pageReader(await cookies());
   const now = new Date();
   const env = getEnv();
   const search = plainSearch(await searchParams);

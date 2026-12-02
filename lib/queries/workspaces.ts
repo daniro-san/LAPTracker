@@ -1,7 +1,7 @@
 // /admin's Workspaces card (D71, D73): each workspace's settings, its allowlist and how many sessions are
 // open, and who holds them (for "Sign out users", D105), and whether its own tracker key is set and its
 // status (D124: never the key, its last 4 characters or its quota). Owner only (PIN); no roster data.
-import { and, asc, count, desc, eq, getTableColumns, gt, max, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, getTableColumns, gt, max, or, sql } from "drizzle-orm";
 
 import type { Db } from "../db";
 import { allDiscordStates, allWebhookChannels } from "../repo/workspace-discord";
@@ -19,8 +19,15 @@ export interface AdminWorkspace {
   /** The members' board roles (D105, amended 2026-11-17); empty: the board is closed. */
   memberRoleIds: string[];
   openSessions: number;
-  allowlist: { discordUserId: string; expiresAt: Date | null }[];
-  /** Each person with an open session: officer if any of their open sessions is an officer's. */
+  /**
+   * The allowlist's entries and the blocked accounts (issue 1004): the seat each opens (D180), until when,
+   * and the name of their last sign-in, if any.
+   */
+  allowlist: AllowlistEntry[];
+  /**
+   * Each person with an open session: officer if any of their open sessions is an officer's, else read-only
+   * if one is a read-only seat's (D180).
+   */
   signedIn: SignedInPerson[];
   /**
    * The workspace's own tracker key (D124): set or not, its last status and when, and which master key
@@ -39,11 +46,19 @@ export interface AdminWorkspace {
   discord: { botSeen: boolean; commands: string[] | null; webhooks: string[] };
 }
 
+export interface AllowlistEntry {
+  discordUserId: string;
+  name: string | null;
+  expiresAt: Date | null;
+  seat: "officer" | "read_only";
+  blocked: boolean;
+}
+
 export interface SignedInPerson {
   userId: number;
   /** The name they chose, else Discord's display name; null when neither is known. */
   name: string | null;
-  tier: "officer" | "member";
+  tier: "officer" | "read_only" | "member";
   /** The latest sign-in or Discord renewal of their open sessions (`checked_at`). */
   lastSeen: Date;
 }
@@ -76,6 +91,23 @@ function discordOf(
   };
 }
 
+/** Every workspace's allowlist entries and blocked accounts (issue 1004), oldest first. */
+const allowlistRows = (db: Db) =>
+  db
+    .select({
+      workspaceId: workspaceUsers.workspaceId,
+      discordUserId: workspaceUsers.discordUserId,
+      name: sql<
+        string | null
+      >`coalesce(${workspaceUsers.chosenName}, ${workspaceUsers.displayName})`,
+      expiresAt: workspaceUsers.allowlistExpiresAt,
+      seat: workspaceUsers.allowlistSeat,
+      blocked: workspaceUsers.blocked,
+    })
+    .from(workspaceUsers)
+    .where(or(eq(workspaceUsers.allowlisted, true), eq(workspaceUsers.blocked, true)))
+    .orderBy(asc(workspaceUsers.id));
+
 export async function listWorkspaces(db: Db, now: Date): Promise<AdminWorkspace[]> {
   const [rows, sessions, allowed, people, keys, discord, hooks] = await Promise.all([
     db
@@ -90,15 +122,7 @@ export async function listWorkspaces(db: Db, now: Date): Promise<AdminWorkspace[
       .from(workspaceSessions)
       .where(gt(workspaceSessions.expiresAt, now))
       .groupBy(workspaceSessions.workspaceId),
-    db
-      .select({
-        workspaceId: workspaceUsers.workspaceId,
-        discordUserId: workspaceUsers.discordUserId,
-        expiresAt: workspaceUsers.allowlistExpiresAt,
-      })
-      .from(workspaceUsers)
-      .where(eq(workspaceUsers.allowlisted, true))
-      .orderBy(asc(workspaceUsers.id)),
+    allowlistRows(db),
     db
       .select({
         workspaceId: workspaceSessions.workspaceId,
@@ -107,6 +131,7 @@ export async function listWorkspaces(db: Db, now: Date): Promise<AdminWorkspace[
           string | null
         >`coalesce(${workspaceUsers.chosenName}, ${workspaceUsers.displayName})`,
         officer: sql<boolean>`bool_or(${workspaceSessions.tier} = 'officer')`,
+        readOnly: sql<boolean>`bool_or(${workspaceSessions.tier} = 'read_only')`,
         lastSeen: max(workspaceSessions.checkedAt),
       })
       .from(workspaceSessions)
@@ -134,13 +159,17 @@ export async function listWorkspaces(db: Db, now: Date): Promise<AdminWorkspace[
     openSessions: sessions.find((s) => s.workspaceId === w.id)?.n ?? 0,
     allowlist: allowed
       .filter((a) => a.workspaceId === w.id)
-      .map(({ discordUserId, expiresAt }) => ({ discordUserId, expiresAt })),
+      .map(({ workspaceId: _, ...entry }) => entry),
     signedIn: people
       .filter((p) => p.workspaceId === w.id)
       .map((p) => ({
         userId: p.userId,
         name: p.name,
-        tier: p.officer ? ("officer" as const) : ("member" as const),
+        tier: p.officer
+          ? ("officer" as const)
+          : p.readOnly
+            ? ("read_only" as const)
+            : ("member" as const),
         lastSeen: new Date(p.lastSeen ?? 0),
       })),
     trackerKey: {

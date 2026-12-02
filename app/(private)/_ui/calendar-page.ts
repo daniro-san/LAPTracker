@@ -6,7 +6,7 @@ import { notFound, redirect } from "next/navigation";
 import type { Db } from "@/lib/db";
 import { getEnv } from "@/lib/env";
 import { withPageDb } from "@/lib/page";
-import { requireWorkspace, type WorkspaceAccess } from "@/lib/private/access";
+import { pageReader, requireWorkspace, type WorkspaceAccess } from "@/lib/private/access";
 import { isDay, mondayOf, offsetLabel } from "@/lib/private/calendar-time";
 import { featureOn } from "@/lib/private/features";
 import { NO_WAITING, toReviewCount } from "@/lib/private/import-view";
@@ -31,7 +31,7 @@ export async function openCalendar<T>(
 ) {
   const { slug } = await params;
   if (!SLUG.test(slug)) notFound();
-  const jar = await cookies();
+  const jar = pageReader(await cookies());
   const now = new Date();
   const env = getEnv();
   const today = serverDay(now, env);

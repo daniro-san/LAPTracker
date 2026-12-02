@@ -22,7 +22,7 @@ import { Spread } from "@/lib/brand/components/layout/Spread";
 import type { Db } from "@/lib/db";
 import { getEnv, type Env } from "@/lib/env";
 import { withPageDb } from "@/lib/page";
-import { requireWorkspace, type WorkspaceAccess } from "@/lib/private/access";
+import { pageReader, requireWorkspace, type WorkspaceAccess } from "@/lib/private/access";
 import { allianceFeaturesView } from "@/lib/private/alliance-features";
 import { allianceLinkView, type AllianceLinkView } from "@/lib/private/alliance-link";
 import { agoText } from "@/lib/private/calendar-words";
@@ -268,7 +268,7 @@ function indexInput(
 export default async function SettingsPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   if (!SLUG.test(slug)) notFound();
-  const jar = await cookies();
+  const jar = pageReader(await cookies());
   const now = new Date();
   const { env } = getAppContext();
   const { language, t } = await workspaceWords(slug);

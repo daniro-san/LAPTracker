@@ -2,6 +2,8 @@
 // (the Discord command, after its signature and officer checks) are the only makers of a WorkspaceAccess,
 // through `grant`. Every private query takes one, so the workspace id never comes from a request. A member's
 // session never gets one: `requireBoard` gives it a BoardAccess, which opens only the members' board.
+// A read-only seat (D180) passes both doors only for a page's render or one of SEAT_READS; any other request
+// is refused here, before its route does anything.
 import type { Db } from "../db";
 import { endpointHash } from "../push";
 import { allianceLabelOf, type AllianceLabel } from "../repo/alliances";
@@ -13,6 +15,7 @@ import {
   touchSession,
   type WorkspaceRow,
 } from "../repo/workspaces";
+import { Refused } from "../route";
 import type { WorkspaceFeatures } from "../workspace-features";
 import { featuresBySlug } from "./features";
 import {
@@ -44,6 +47,8 @@ export type WorkspaceAccess = {
   readonly features: WorkspaceFeatures;
   /** The alliance's newest tag and name (D133: from the ranks board); null when nothing names it yet. */
   readonly alliance: AllianceLabel | null;
+  /** D180: a read-only seat's session, on a page's render or one of SEAT_READS: the page hides its controls. */
+  readonly readOnly: boolean;
   readonly [accessBrand]: true;
 };
 
@@ -91,9 +96,58 @@ export type BoardAccess = {
   readonly [boardBrand]: true;
 };
 
-/** What Next's `cookies()` returns, reduced to the one call made here. */
+/**
+ * What a request asks for, for the read-only seat (D180): a page's render (`pageReader`), or an API
+ * request's method and path (`requestCookies`).
+ */
+export type Asks = { readonly method: string; readonly path: string } | "page";
+
+/** What Next's `cookies()` returns, reduced to the one call made here, and what the request asks for. */
 export interface CookieReader {
   get(name: string): { value: string } | undefined;
+  /** Unset: treated as a write, so a read-only seat is refused. */
+  readonly asks?: Asks;
+}
+
+/** A page's jar (Next's `cookies()`), for the doors: a page's render only reads (the desk has no Server Actions). */
+export const pageReader = (jar: CookieReader): CookieReader => ({
+  get: (name) => jar.get(name),
+  asks: "page",
+});
+
+/**
+ * INVARIANT workspace.read-only-reads: the only API requests a read-only seat is served (D180), by method and
+ * path below `/api/w/<slug>`. Each changes nothing, spends nothing and exports nothing. Every other request,
+ * a route added later included, is refused until it is listed here.
+ */
+const SEAT_READS: readonly (readonly ["GET" | "POST", RegExp])[] = [
+  ["GET", /^\/activity$/],
+  ["GET", /^\/members\/-?\d+$/],
+  ["GET", /^\/read-status$/],
+  ["GET", /^\/profile$/],
+  ["GET", /^\/thefts$/],
+  ["GET", /^\/insights\/kvk-map$/],
+  // One member's timeline on the KvK map: a read, sent as a POST so the uid is never in an address.
+  ["POST", /^\/insights\/kvk-map$/],
+];
+
+/** Whether a read-only seat may make this request of workspace `slug` (D180): a page, or one of SEAT_READS. */
+export function seatMay(asks: Asks | undefined, slug: string): boolean {
+  if (asks === "page") return true;
+  if (!asks) return false;
+  const method = asks.method === "HEAD" ? "GET" : asks.method;
+  // A notice's picture, shown on the pages the seat may open.
+  if (method === "GET" && /^\/img\/notice\/\d+$/.test(asks.path)) return true;
+  const base = `/api/w/${slug}/`;
+  if (!asks.path.startsWith(base)) return false;
+  const rest = asks.path.slice(base.length - 1);
+  return SEAT_READS.some(([m, path]) => m === method && path.test(rest));
+}
+
+/** The read-only seat's refusal (D180): thrown, so no route answers it as anything else; 403 read_only. */
+function seatCheck(tier: string, cookies: CookieReader, slug: string): void {
+  // INVARIANT workspace.read-only-seat: a read-only seat changes nothing and exports nothing (D180).
+  if (tier === "read_only" && !seatMay(cookies.asks, slug)) throw new Refused(403, "read_only");
 }
 
 type Session = NonNullable<Awaited<ReturnType<typeof findSession>>>;
@@ -163,11 +217,12 @@ export async function requireWorkspace(
   const found = await openSession(db, slug, cookies);
   if ("ok" in found) return found;
   const { workspace, session, features, alliance } = found;
-  // INVARIANT workspace.member-board-only: only an officer's session opens an officer page, route or API;
-  // a member's, or any other tier, does not (D105).
-  if (session.tier !== "officer") return refuse("member");
+  // INVARIANT workspace.member-board-only: only an officer's session (or a read-only seat's, D180) opens an
+  // officer page, route or API; a member's, or any other tier, does not (D105).
+  if (session.tier !== "officer" && session.tier !== "read_only") return refuse("member");
   const refusal = await servedOrNot(db, workspace, session, now, checkWithin);
   if (refusal) return refusal;
+  seatCheck(session.tier, cookies, slug);
   // "On the desk now" (D108): an officer's request marks the session seen, at most once a minute.
   const since = new Date(now.getTime() - SEEN_EVERY_MS);
   if (!session.seenAt || session.seenAt < since) {
@@ -182,6 +237,7 @@ export async function requireWorkspace(
     },
     features,
     alliance,
+    session.tier === "read_only",
   );
 }
 
@@ -201,13 +257,15 @@ export async function requireBoard(
   const found = await openSession(db, slug, cookies);
   if ("ok" in found) return found;
   const { workspace, session, features, alliance } = found;
-  const officer = session.tier === "officer";
+  // A read-only seat looks at the board as an officer does, and writes nothing there either (D180).
+  const officer = session.tier !== "member";
   // INVARIANT workspace.member-recheck: a member's role is confirmed again at least once a day, and no
   // member's session is served while the workspace has no member role.
   const closed = !officer && workspace.memberRoleIds.length === 0;
   const within = officer ? RENEW_MS : closed ? 0 : CHECK_MS;
   const refusal = await servedOrNot(db, workspace, session, now, within);
   if (refusal) return refusal;
+  seatCheck(session.tier, cookies, slug);
   const fields: Omit<BoardAccess, typeof boardBrand> = {
     ok: true,
     workspaceId: workspace.id,
@@ -252,7 +310,10 @@ export function meAccess(board: BoardAccess): MeAccess | null {
   return fields as MeAccess;
 }
 
-type Granted = Omit<WorkspaceAccess, "ok" | "user" | "features" | "alliance" | typeof accessBrand>;
+type Granted = Omit<
+  WorkspaceAccess,
+  "ok" | "user" | "features" | "alliance" | "readOnly" | typeof accessBrand
+>;
 
 /** The one place the brand is set: a workspace, the person who passed its door, and its features. */
 function grant(
@@ -260,8 +321,10 @@ function grant(
   user: WorkspaceAccess["user"],
   features: WorkspaceFeatures,
   alliance: AllianceLabel | null,
+  readOnly = false,
 ): WorkspaceAccess {
-  const fields: Granted & Pick<WorkspaceAccess, "ok" | "user" | "features" | "alliance"> = {
+  const fields: Granted &
+    Pick<WorkspaceAccess, "ok" | "user" | "features" | "alliance" | "readOnly"> = {
     ok: true,
     workspaceId: workspace.id,
     unionId: workspace.unionId,
@@ -270,6 +333,7 @@ function grant(
     user,
     features,
     alliance,
+    readOnly,
   };
   return fields as WorkspaceAccess;
 }

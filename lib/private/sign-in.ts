@@ -292,6 +292,17 @@ export function refusalOf(
 
 export type Admission = { why: null; endsBy: Date | null; viaRole: boolean; tier: SessionTier };
 
+/**
+ * D180: the desk a person who passed gets. A leadership role gives the officer's, whatever the allowlist
+ * says; an allowlist entry gives its seat: the officer's desk, or the read-only seat.
+ */
+export function deskTier(
+  known: WorkspaceUserRow | null,
+  viaRole: boolean,
+): "officer" | "read_only" {
+  return !viaRole && known?.allowlistSeat === "read_only" ? "read_only" : "officer";
+}
+
 /** Whether the member's roles (null: not in the server) include one of `ids`. */
 const holdsAny = (roles: string[] | null, ids: string[]) =>
   roles?.some((r) => ids.includes(r)) ?? false;
@@ -316,7 +327,7 @@ export async function refusalFor(
   if (why) return { why };
   // INVARIANT workspace.allowlist-cap: let in only by the allowlist, the session ends with the entry.
   const endsBy = viaRole ? null : (known?.allowlistExpiresAt ?? null);
-  return { why: null, endsBy, viaRole, tier: "officer" };
+  return { why: null, endsBy, viaRole, tier: deskTier(known, viaRole) };
 }
 
 /**

@@ -18,7 +18,7 @@ const SEARCH_FROM = 8;
 export interface SignOutPerson {
   id: number;
   name: string;
-  tier: "officer" | "member";
+  tier: "officer" | "read_only" | "member";
   /** "last seen 3 hours ago" */
   seen: string;
 }
@@ -29,7 +29,8 @@ export type SignOutChoice =
 type Scope = SignOutChoice["scope"];
 
 function counts(people: SignOutPerson[]) {
-  const officers = people.filter((p) => p.tier === "officer").length;
+  // Officers only: every desk session, read-only seats (D180) included.
+  const officers = people.filter((p) => p.tier !== "member").length;
   return { all: people.length, officers, members: people.length - officers };
 }
 

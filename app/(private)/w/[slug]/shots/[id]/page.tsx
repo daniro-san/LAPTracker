@@ -9,7 +9,7 @@ import { buttonClass } from "@/lib/brand/components/Button";
 import { isolate } from "@/lib/copy";
 import { dateWords } from "@/lib/date-words";
 import { withPageDb } from "@/lib/page";
-import { requireWorkspace } from "@/lib/private/access";
+import { pageReader, requireWorkspace } from "@/lib/private/access";
 import type { WorkspaceDictionary, WorkspaceLanguage } from "@/lib/private/dictionary";
 import { featureOn } from "@/lib/private/features";
 import type { ImportKind } from "@/lib/private/import-kinds";
@@ -81,7 +81,7 @@ export default async function DraftPage({
 }) {
   const { slug, id } = await params;
   if (!SLUG.test(slug) || !/^\d{1,9}$/.test(id)) notFound();
-  const jar = await cookies();
+  const jar = pageReader(await cookies());
   const now = new Date();
   // INVARIANT workspace.access-first: nothing private is read before this check.
   const { access, view, open, waiting } = await withPageDb(async (db) => {

@@ -9,7 +9,7 @@ import { SERVER } from "@/config/alliances";
 import { dateWords } from "@/lib/date-words";
 import { getEnv } from "@/lib/env";
 import { withPageDb } from "@/lib/page";
-import { requireWorkspace } from "@/lib/private/access";
+import { pageReader, requireWorkspace } from "@/lib/private/access";
 import type { WorkspaceLanguage } from "@/lib/private/dictionary";
 import { featureOn } from "@/lib/private/features";
 import { NO_WAITING, toReviewCount } from "@/lib/private/import-view";
@@ -50,7 +50,7 @@ function formats(
 export default async function TheftsPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   if (!SLUG.test(slug)) notFound();
-  const jar = await cookies();
+  const jar = pageReader(await cookies());
   const now = new Date();
   const zone = getEnv().SERVER_TZ;
   // INVARIANT workspace.access-first: nothing private is read before this check.

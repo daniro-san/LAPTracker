@@ -1,6 +1,8 @@
 // What every workspace response and write shares (D71): no caching anywhere, and writes only from our own
 // pages. A write needs Origin equal to the app's origin, Sec-Fetch-Site same-origin when the browser sends
 // it, and a JSON body, which a cross-site form cannot send without a CORS preflight.
+import type { CookieReader } from "./access";
+
 export const NO_STORE = { "Cache-Control": "private, no-store" } as const;
 
 // The JSON rule's one copy, shared with the public routes (issue 509).
@@ -64,10 +66,11 @@ export function redirectWith(location: string, cookies: readonly string[]): Resp
   return new Response(null, { status: 303, headers });
 }
 
-/** The request's cookies by name, as `requireWorkspace` reads them. */
-export function requestCookies(request: Request): {
-  get(name: string): { value: string } | undefined;
-} {
+/**
+ * The request's cookies by name, as `requireWorkspace` reads them, with the request's method and path, which
+ * the doors read for the read-only seat (D180).
+ */
+export function requestCookies(request: Request): CookieReader {
   const jar = new Map<string, string>();
   for (const part of (request.headers.get("cookie") ?? "").split(";")) {
     const at = part.indexOf("=");
@@ -78,5 +81,6 @@ export function requestCookies(request: Request): {
       const value = jar.get(name);
       return value === undefined ? undefined : { value };
     },
+    asks: { method: request.method, path: new URL(request.url).pathname },
   };
 }

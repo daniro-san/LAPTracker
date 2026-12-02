@@ -1,9 +1,9 @@
 "use client";
 
 // /admin's Workspaces card (D71, D73, D105): each workspace with its member roles (or "Members' board is
-// off"), its allowlist and one "Sign out users"
+// off"), its allowlist with Remove and Block on each entry (issue 1004) and one "Sign out users"
 // button (a sheet picks everyone, officers, members or one person, then asks), the add-or-edit form
-// (WorkspaceForm.tsx), and a form that adds an allowlist entry. Each press sends the PIN as
+// (WorkspaceForm.tsx), and a form that adds an allowlist entry with its seat (D180). Each press sends the PIN as
 // x-edit-pin, like the run buttons, and shows the outcome in words.
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -35,7 +35,8 @@ const t = copy.admin.workspaces;
 export interface WorkspaceView extends WorkspaceSettings {
   alliance: string;
   sessions: number;
-  allowlist: string[];
+  /** Each allowlist entry or blocked account: the Discord id, who it is, and its seat and date in words. */
+  allowlist: AllowlistRow[];
   /** "Tracker key: set · invalid (2 hours ago)" or "Tracker key: not set" (D124). */
   trackerKey: string;
   /** "Discord: bot in server · commands: … · leaders' webhook: set · … · Raid Shield webhook: …" (D129, D147). */
@@ -47,6 +48,16 @@ export interface WorkspaceView extends WorkspaceSettings {
   /** D126: its feature switches, daily caps and today's use. */
   features: FeaturesView;
 }
+
+export interface AllowlistRow {
+  user: string;
+  who: string;
+  blocked: boolean;
+  line: string;
+}
+
+/** A Remove or Block asked on one entry, waiting for its confirmation. */
+type Ending = { w: WorkspaceView; row: AllowlistRow; block: boolean };
 
 function usePinCall() {
   const router = useRouter();
@@ -103,10 +114,80 @@ function fields(e: React.FormEvent<HTMLFormElement>): Record<string, string> {
 
 type Deletion = { w: WorkspaceView; action: "ask" | "cancel" };
 
+/** The allowlist of one workspace, an entry per line with Remove and Block (issue 1004). */
+function Allowlist({ w, onEnd }: { w: WorkspaceView; onEnd: (e: Ending) => void }) {
+  if (w.allowlist.length === 0) {
+    return (
+      <p className="text-body-sm text-ink/80">
+        {t.allowlist}: {t.allowlistNone}
+      </p>
+    );
+  }
+  return (
+    <div className="text-body-sm text-ink/80">
+      <p>{t.allowlist}:</p>
+      <ul className="grid gap-2">
+        {w.allowlist.map((row) => (
+          <li key={row.user} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="break-words">
+              <bdi>{row.who}</bdi> · {row.line}
+            </span>
+            <span className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => onEnd({ w, row, block: false })}
+                className={buttonClass("secondary")}
+              >
+                {row.blocked ? t.entry.unblock : t.entry.remove}
+              </button>
+              {!row.blocked && (
+                <button
+                  type="button"
+                  onClick={() => onEnd({ w, row, block: true })}
+                  className={buttonClass("secondary", "text-seal")}
+                >
+                  {t.entry.block}
+                </button>
+              )}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+const endConfirm = ({ w, row, block }: Ending) =>
+  fill(
+    block ? t.entry.blockConfirm : row.blocked ? t.entry.unblockConfirm : t.entry.removeConfirm,
+    { who: row.who, slug: w.slug },
+  );
+
+/** Remove or Block on an entry: asked, confirmed in a sheet, then sent behind the PIN (issue 1004). */
+function useEnding(run: Run) {
+  const [ending, setEnding] = useState<Ending | null>(null);
+  const end = ({ w, row, block }: Ending) => {
+    setEnding(null);
+    run({
+      url: "/api/admin/workspaces/allowlist/remove",
+      body: { workspace_id: w.id, discord_user_id: row.user, block },
+      ok: () => (block ? t.entry.blockedDone : row.blocked ? t.entry.unblocked : t.entry.removed),
+    });
+  };
+  const sheet = ending && (
+    <ConfirmSheet
+      text={endConfirm(ending)}
+      onAnswer={(yes) => (yes ? end(ending) : setEnding(null))}
+    />
+  );
+  return { ask: setEnding, sheet };
+}
+
 function WorkspaceList({
   workspaces,
   onSignOut,
   onDeletion,
+  onEnd,
   paused,
   run,
   busy,
@@ -114,6 +195,7 @@ function WorkspaceList({
   workspaces: WorkspaceView[];
   onSignOut: (w: WorkspaceView) => void;
   onDeletion: (d: Deletion) => void;
+  onEnd: (e: Ending) => void;
   paused: Allowance[];
   run: Run;
   busy: boolean;
@@ -141,9 +223,7 @@ function WorkspaceList({
               {t.memberRoles}: {w.memberRoles}
             </p>
           )}
-          <p className="text-body-sm break-words text-ink/80">
-            {t.allowlist}: {w.allowlist.length === 0 ? t.allowlistNone : w.allowlist.join(", ")}
-          </p>
+          <Allowlist w={w} onEnd={onEnd} />
           <p className="text-body-sm break-words text-ink/80">{w.trackerKey}</p>
           <p className="text-body-sm break-words text-ink/80">{w.discord}</p>
           {w.deletion && <p className="text-body-sm font-semibold text-seal">{w.deletion}</p>}
@@ -182,6 +262,7 @@ function AllowForm({ workspaces, run }: { workspaces: WorkspaceView[]; run: Run 
         workspace_id: Number(f.workspace_id),
         discord_user_id: (f.user ?? "").trim(),
         expires_on: f.until,
+        seat: f.seat,
       },
     });
   };
@@ -203,6 +284,12 @@ function AllowForm({ workspaces, run }: { workspaces: WorkspaceView[]; run: Run 
       </Field>
       <Field label={t.allowUntil}>
         <input name="until" type="date" required className={FIELD} />
+      </Field>
+      <Field label={t.allowSeat}>
+        <select name="seat" defaultValue="officer" className={FIELD}>
+          <option value="officer">{t.allowSeatOfficer}</option>
+          <option value="read_only">{t.allowSeatReadOnly}</option>
+        </select>
       </Field>
       <button type="submit" className={buttonClass("primary", "font-semibold")}>
         {t.allowSave}
@@ -227,6 +314,7 @@ export function WorkspacesCard({
   const { run, message, sheet, busy } = usePinCall();
   const [signingOut, setSigningOut] = useState<WorkspaceView | null>(null);
   const [deleting, setDeleting] = useState<Deletion | null>(null);
+  const ending = useEnding(run);
   const deletion = ({ w, action }: Deletion) => {
     setDeleting(null);
     run({
@@ -258,6 +346,7 @@ export function WorkspacesCard({
         workspaces={workspaces}
         onSignOut={setSigningOut}
         onDeletion={setDeleting}
+        onEnd={ending.ask}
         paused={paused}
         run={run}
         busy={busy}
@@ -272,6 +361,7 @@ export function WorkspacesCard({
           onConfirm={(choice) => signOut(signingOut, choice)}
         />
       )}
+      {ending.sheet}
       {deleting && (
         <ConfirmSheet
           text={fill(deleting.action === "ask" ? t.deletion.askConfirm : t.deletion.cancelConfirm, {
