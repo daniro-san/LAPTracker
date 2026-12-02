@@ -65,7 +65,7 @@ import { MembersHead } from "../../../_ui/MembersHead";
 import type { ListSet } from "../../../_ui/MembersListParts";
 import { MembersRoster } from "../../../_ui/MembersRoster";
 import { MembersSource } from "../../../_ui/MembersSource";
-import { MembersThanks } from "../../../_ui/MembersThanks";
+import { MembersThanks, thanked } from "../../../_ui/MembersThanks";
 import { NoData } from "../../../_ui/NoData";
 import { ActionButton, PageActions } from "../../../_ui/PageActions";
 import { PasteUpdates } from "../../../_ui/PasteUpdates";
@@ -335,7 +335,7 @@ export default async function MembersPage({
   );
 }
 
-/** The read's source and week, the thanks, the check-in line, the legend and the list. */
+/** The thanks line (issue 909), the read's source and week, the check-in line, the legend and the list. */
 function Roster(props: {
   slug: string;
   view: MembersView;
@@ -377,7 +377,6 @@ function Roster(props: {
         {fill(t["members.week"], { from: f.date(from), to: f.date(to) })}
       </p>
       <AllianceWeekLine parts={allianceWeek} className="mt-1 max-w-(--measure)" />
-      <MembersThanks view={view} t={t} f={f} share={share} />
       {/* Before the first end-of-day read nothing is computed, so nothing is said about check-ins. */}
       <CheckInLine
         check={checkInLink(slug, view, props.followUp, t, f)}
@@ -390,6 +389,9 @@ function Roster(props: {
   return (
     <MembersRoster
       lead={lead}
+      margin={
+        thanked(view, share) > 0 ? <MembersThanks view={view} t={t} f={f} share={share} /> : null
+      }
       pending={props.pending}
       editor={props.editor}
       foot={props.foot}

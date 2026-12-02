@@ -285,6 +285,7 @@ export const ru: WorkspaceDictionary = {
   "thanks.improvedWhy": "Минимум на 10% больше очков на прошлой неделе, чем неделей раньше.",
   "thanks.peopleOne": "{n} человек",
   "thanks.people": "Людей: {n}",
+  "thanks.everyone": "Все ({n})",
   "thanks.inThanks": "Кого благодарим на этой неделе · {n}",
   "updates.open": "Вставить обновления",
   "updates.help":

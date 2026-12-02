@@ -181,7 +181,10 @@ function Parts({
           onClose={c.close}
         />
       )}
-      <div className={bodyClass(framed, props.primary !== undefined || c.asking)}>
+      {/* In a pane the body grows, so the bar sits at the pane's foot under a short card (issue 909). */}
+      <div
+        className={`${bodyClass(framed, props.primary !== undefined || c.asking)} ${stack ? "grow" : ""}`}
+      >
         {props.children}
       </div>
       <Bar
@@ -202,8 +205,9 @@ function Parts({
 /**
  * The frame as a pane: the title row and the bar stick inside it while its content scrolls. It is at most
  * the window's height less its 8 px from the top and the page's 20 px bottom padding (with room to spare),
- * so at the end of a list the sticky pane is never pushed up past its title. The drawn frame is on the
- * outer box: inside a scroller it would scroll away with the content.
+ * so at the end of a list the sticky pane is never pushed up past its title; it fills a parent of set height
+ * (MasterDetail's, issue 909). The drawn frame is on the outer box: inside a scroller it would scroll away
+ * with the content.
  */
 function Pane(props: SheetProps) {
   const c = useClose(props.dirty ?? false, props.onCancel);
@@ -211,11 +215,11 @@ function Pane(props: SheetProps) {
     <section
       aria-labelledby={props.labelledBy}
       aria-describedby={props.describedBy}
-      className="drawn-card bg-paper"
+      className="drawn-card flex h-full max-h-[calc(100dvh-2.5rem)] flex-col bg-paper"
     >
       <div
         data-sheet-pane
-        className={`max-h-[calc(100dvh-2.5rem)] overflow-x-hidden overflow-y-auto overscroll-contain wrap-anywhere ${props.primary ? BAR_CLEARANCE : ""}`}
+        className={`flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto overscroll-contain wrap-anywhere ${props.primary ? BAR_CLEARANCE : ""}`}
       >
         <Parts props={props} c={c} stack />
       </div>
