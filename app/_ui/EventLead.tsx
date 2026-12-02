@@ -20,8 +20,10 @@ export function EventLead({
   return (
     <>
       <span className="whitespace-nowrap">{clock.weekday(eventAt)}</span>
+      {/* A space, not a margin: where the row is narrow the whole time goes under the day, with no indent. */}
+      {dataAt && " "}
       {dataAt && (
-        <span className="ml-2 whitespace-nowrap font-body text-sm font-normal text-ink/70">
+        <span className="whitespace-nowrap font-body text-sm font-normal text-ink/70">
           {trackerTime(dataAt, clock, withDay ? null : eventAt)}
         </span>
       )}

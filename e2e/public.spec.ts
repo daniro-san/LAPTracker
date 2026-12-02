@@ -763,3 +763,101 @@ test("a name link in a list opens its page from anywhere on its row (#905)", asy
     expect(await tapsAcross(row, at), path).toEqual(at.map(() => name));
   }
 });
+
+/** Whether `text` sits on one line wherever it shows inside `scope` (a Range over it has one box; a hidden
+ * copy has none). */
+const onOneLine = (scope: Locator, text: string) =>
+  scope.evaluate((root, t) => {
+    const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const boxes: number[] = [];
+    for (let node = walk.nextNode(); node; node = walk.nextNode()) {
+      const at = node.textContent?.indexOf(t) ?? -1;
+      if (at < 0) continue;
+      const range = document.createRange();
+      range.setStart(node, at);
+      range.setEnd(node, at + t.length);
+      const n = range.getClientRects().length;
+      if (n > 0) boxes.push(n);
+    }
+    if (boxes.length === 0) throw new Error(`"${t}" is not shown`);
+    return boxes.every((n) => n === 1);
+  }, text);
+
+const eventAlliance = `/events/2/alliances/${A.unionId}`;
+
+test("the event alliance page's totals keep the split's * on its percent's line (#1172)", async ({
+  page,
+  guards,
+}) => {
+  await leave(guards, () => page.goto(eventAlliance));
+  const band = page.getByRole("region", { name: "Alliance", exact: true });
+  const mark = band.locator("details.group\\/split > summary").first();
+  const percent = band.getByText(/^\(−\d+\.\d%\)/).first();
+  const [m, p] = await Promise.all([mark.boundingBox(), percent.boundingBox()]);
+  if (!m || !p) throw new Error("the split mark or its percent is missing");
+  expect(Math.abs(m.y + m.height / 2 - (p.y + p.height / 2))).toBeLessThan(12);
+});
+
+test("Across events keeps a tracker time and a left count on one line (#1172)", async ({
+  page,
+  guards,
+}) => {
+  await leave(guards, () => page.goto(eventAlliance));
+  const across = page.locator("#across-events");
+  await expect(across).toBeVisible();
+  for (const text of ["14:00 server time", `${MINUS}1\u00a0left`]) {
+    expect(await onOneLine(across, text), text).toBe(true);
+  }
+});
+
+test("the bars outside a page, the banner and the cookie bar, take the page's frame width (#1172)", async ({
+  page,
+  guards,
+}) => {
+  for (const path of ["/", "/events"]) {
+    await leave(guards, () => page.goto(path));
+    const [frame, bars] = await page.evaluate(() => [
+      getComputedStyle(document.querySelector("main") as Element).maxWidth,
+      getComputedStyle(document.documentElement).getPropertyValue("--frame-max").trim(),
+    ]);
+    expect(bars, path).toBe(frame);
+  }
+});
+
+test("the ledger reads the KvK matchup beside it on a wide screen, under it on a phone (#1172)", async ({
+  page,
+  guards,
+}) => {
+  await leave(guards, () => page.goto("/"));
+  const box = async (l: Locator) => {
+    const b = await l.first().boundingBox();
+    if (!b) throw new Error("a block is missing");
+    return b;
+  };
+  const [row, matchup, next, movers] = await Promise.all([
+    box(ledgerRow(page, A)),
+    box(page.getByRole("heading", { name: "KvK matchup" })),
+    box(page.getByText(/^Next update/)),
+    box(page.getByRole("heading", { name: "Biggest changes in this event" })),
+  ]);
+  if ((page.viewportSize()?.width ?? 0) >= 1280) {
+    expect(matchup.x, "the matchup is right of the ledger").toBeGreaterThanOrEqual(
+      row.x + row.width,
+    );
+    expect(matchup.y, "and starts beside it, not under it").toBeLessThan(next.y);
+  } else {
+    expect(matchup.y, "a phone reads it after Next update").toBeGreaterThan(next.y);
+    expect(matchup.y, "and before Biggest changes, as before").toBeLessThan(movers.y);
+  }
+  expect(await sideways(page)).toBe(false);
+});
+
+test("Kills by time's card takes the ledger's width (#1172)", async ({ page, guards }) => {
+  await leave(guards, () => page.goto("/"));
+  const [card, ledger] = await Promise.all([
+    page.getByRole("region", { name: "Server kills by time" }).locator(".drawn-card").boundingBox(),
+    ledgerRow(page, A).first().boundingBox(),
+  ]);
+  if (!card || !ledger) throw new Error("a block is missing");
+  expect(Math.abs(card.width - ledger.width)).toBeLessThan(8);
+});
