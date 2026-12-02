@@ -221,7 +221,7 @@ export const zhCN = {
     lastTwoHours: "最近 2 小时",
     wholeEvent: "整场活动",
     kvk: "KvK",
-    preKvk: "KvK 前（自开始）",
+    wholeKvk: "整场 KvK（自开始）",
     totalAt: "{time} 时合计",
     unreadNote: "他们的 Members 不计入合计，也不参与排名。",
     unreadMembers: "{tag} · Members: {n}",

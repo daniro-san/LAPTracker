@@ -221,7 +221,7 @@ export const vi = {
     lastTwoHours: "2 giờ qua",
     wholeEvent: "Cả sự kiện",
     kvk: "KvK",
-    preKvk: "Trước KvK (từ Bắt đầu)",
+    wholeKvk: "Cả KvK (từ Bắt đầu)",
     totalAt: "Tổng lúc {time}",
     unreadNote: "Thành viên của các liên minh này không được tính vào tổng hay bảng xếp hạng.",
     unreadMembers: "{tag} · Thành viên: {n}",

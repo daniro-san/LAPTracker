@@ -222,7 +222,7 @@ export const sv = {
     lastTwoHours: "Senaste 2 timmarna",
     wholeEvent: "Hela eventet",
     kvk: "KvK",
-    preKvk: "Före KvK (från Början)",
+    wholeKvk: "Hela KvK (från Början)",
     totalAt: "Totalt vid {time}",
     unreadNote: "Deras Members ingår inte i summorna eller rankningen.",
     unreadMembers: "{tag} · Members: {n}",

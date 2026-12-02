@@ -217,7 +217,7 @@ export const ja = {
     lastTwoHours: "直近2時間",
     wholeEvent: "イベント全体",
     kvk: "KvK",
-    preKvk: "Pre-KvK（開始から）",
+    wholeKvk: "KvK全体（開始から）",
     totalAt: "{time} 時点の合計",
     unreadNote: "その同盟のメンバーは、合計にもランキングにも入りません。",
     unreadMembers: "{tag} · Members：{n}",

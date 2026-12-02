@@ -224,7 +224,7 @@ export const nl = {
     lastTwoHours: "Laatste 2 uur",
     wholeEvent: "Hele event",
     kvk: "KvK",
-    preKvk: "Pre-KvK (vanaf Begin)",
+    wholeKvk: "Hele KvK (vanaf Begin)",
     totalAt: "Totaal om {time}",
     unreadNote: "Hun Members tellen niet mee in de totalen of de ranglijst.",
     unreadMembers: "{tag} · Members: {n}",

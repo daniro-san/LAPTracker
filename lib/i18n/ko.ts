@@ -216,7 +216,7 @@ export const ko = {
     lastTwoHours: "지난 2시간",
     wholeEvent: "이벤트 전체",
     kvk: "KvK",
-    preKvk: "KvK 전 (시작부터)",
+    wholeKvk: "KvK 전체 (시작부터)",
     totalAt: "{time} 누적 처치",
     unreadNote: "그 연맹의 멤버는 합계와 순위에 들어가지 않아요.",
     unreadMembers: "{tag} · 인원: {n}",

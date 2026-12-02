@@ -225,7 +225,7 @@ export const idID = {
     lastTwoHours: "2 jam terakhir",
     wholeEvent: "Seluruh event",
     kvk: "KvK",
-    preKvk: "Pra-KvK (dari Awal)",
+    wholeKvk: "Seluruh KvK (dari Awal)",
     totalAt: "Total pada {time}",
     unreadNote: "Members mereka tidak masuk ke total atau peringkat.",
     unreadMembers: "{tag} · Members: {n}",

@@ -238,7 +238,7 @@ export const es = {
     lastTwoHours: "Últimas 2 horas",
     wholeEvent: "Evento completo",
     kvk: "KvK",
-    preKvk: "Pre-KvK (desde Inicio)",
+    wholeKvk: "KvK completo (desde Inicio)",
     totalAt: "Total a las {time}",
     unreadNote: "Sus Members no están en los totales ni en el ranking.",
     unreadMembers: "{tag} · Members: {n}",

@@ -240,7 +240,7 @@ export const itIT = {
     lastTwoHours: "Ultime 2 ore",
     wholeEvent: "Tutto l’evento",
     kvk: "KvK",
-    preKvk: "Pre-KvK (da Inizio)",
+    wholeKvk: "Tutto il KvK (da Inizio)",
     totalAt: "Totale alle {time}",
     unreadNote: "I loro Members non entrano nei totali né nella classifica.",
     unreadMembers: "{tag} · Members: {n}",

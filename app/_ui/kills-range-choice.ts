@@ -165,7 +165,7 @@ function kvkPresets(
           ),
         ]
       : []),
-    range(c.preKvk, first, end),
+    range(c.wholeKvk, first, end),
   ];
 }
 

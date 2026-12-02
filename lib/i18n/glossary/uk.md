@@ -106,7 +106,7 @@ None sourced yet: Might, Kills, Members and Level stay English.
 | English                                  | uk                           | Key and use                                                                                                                            |
 | ---------------------------------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | event window                             | вікно події                  | `killsRange.windows`, `killsRange.gap` — one of an event's time windows; the time between windows is not counted                       |
-| Pre-KvK                                  | Перед KvK                    | `killsRange.preKvk` — the range from Start to the KvK's own time                                                                       |
+| Whole KvK (from Start)                   | Увесь KvK (від Початку)      | `killsRange.wholeKvk` — a KvK's whole event, Start to End, the leaders' fights before the KvK opens included                           |
 | Quick ranges / Whole event               | Швидкі діапазони / Уся подія | `killsRange.presets`, `killsRange.lastHour`, `killsRange.lastTwoHours`, `killsRange.wholeEvent` — preset time ranges for kills by time |
 | fight readings                           | знімки боїв                  | `kvkMud.row`, `kvkMud.lead` — readings with at least one of an alliance's members in the mud                                           |
 | fighting outside                         | б’ються ззовні               | `kvkMud.row`, `kvkMud.rowUnknown`, `kvkMud.lead` — a member whose place is outside the mud and who gained Kills by the next reading    |

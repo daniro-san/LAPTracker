@@ -220,7 +220,7 @@ export const ptBR = {
     lastTwoHours: "Últimas 2 horas",
     wholeEvent: "Evento inteiro",
     kvk: "KvK",
-    preKvk: "Pré-KvK (desde o Início)",
+    wholeKvk: "KvK inteiro (desde o Início)",
     totalAt: "Total às {time}",
     unreadNote: "Os membros delas não entram nos totais nem no ranking.",
     unreadMembers: "{tag} · Members: {n}",

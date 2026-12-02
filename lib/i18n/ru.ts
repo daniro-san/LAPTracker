@@ -221,7 +221,7 @@ export const ru = {
     lastTwoHours: "Последние 2 часа",
     wholeEvent: "Всё событие",
     kvk: "KvK",
-    preKvk: "До KvK (с начала)",
+    wholeKvk: "Весь KvK (с начала)",
     totalAt: "Всего в {time}",
     unreadNote: "Их участники не входят в итоги и рейтинг.",
     unreadMembers: "{tag} · Участники: {n}",

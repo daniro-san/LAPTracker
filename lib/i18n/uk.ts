@@ -233,7 +233,7 @@ export const uk = {
     lastTwoHours: "Останні 2 години",
     wholeEvent: "Уся подія",
     kvk: "KvK",
-    preKvk: "Перед KvK (від Початку)",
+    wholeKvk: "Увесь KvK (від Початку)",
     totalAt: "Разом о {time}",
     unreadNote: "Їхні Members не входять до підсумків і рейтингу.",
     unreadMembers: "{tag} · Members: {n}",

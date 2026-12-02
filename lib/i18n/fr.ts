@@ -229,7 +229,7 @@ export const fr = {
     lastTwoHours: "2 dernières heures",
     wholeEvent: "Événement entier",
     kvk: "KvK",
-    preKvk: "Pré-KvK (depuis le Début)",
+    wholeKvk: "KvK entier (depuis le Début)",
     totalAt: "Total à {time}",
     unreadNote: "Leurs membres ne sont ni dans les totaux ni dans le classement.",
     unreadMembers: "{tag} · Members : {n}",

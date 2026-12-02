@@ -185,8 +185,9 @@ export const en = {
     wholeEvent: "Whole event",
     /** A KvK's quick range from its first sample at the KvK's own time to the End: `KvK (12:00 → End)`. */
     kvk: "KvK",
-    /** A KvK's whole event, Start to End: the leaders' fights before the KvK opens included. */
-    preKvk: "Pre-KvK (from Start)",
+    /** A KvK's whole event, Start to End: the leaders' fights before the KvK opens included. Never "Pre-KvK",
+     * which a war lead reads as "before the war" (issue 1161). */
+    wholeKvk: "Whole KvK (from Start)",
     /** The compact rows' head over each member's kills at the later reading: `Total at 14:00`. */
     totalAt: "Total at {time}",
     /** Under "Alliances not read at that time". */

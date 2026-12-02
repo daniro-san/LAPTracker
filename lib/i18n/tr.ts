@@ -223,7 +223,7 @@ export const tr = {
     lastTwoHours: "Son 2 saat",
     wholeEvent: "Tüm etkinlik",
     kvk: "KvK",
-    preKvk: "KvK öncesi (Başlangıç’tan)",
+    wholeKvk: "Tüm KvK (Başlangıç’tan)",
     totalAt: "{time} itibarıyla toplam",
     unreadNote: "Bu ittifakların Members’ı toplamlarda ve sıralamada yok.",
     unreadMembers: "{tag} · Members: {n}",

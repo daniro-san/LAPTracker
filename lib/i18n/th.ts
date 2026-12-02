@@ -207,7 +207,7 @@ export const th = {
     lastTwoHours: "2 ชั่วโมงล่าสุด",
     wholeEvent: "ทั้งกิจกรรม",
     kvk: "KvK",
-    preKvk: "ก่อน KvK (จาก เริ่ม)",
+    wholeKvk: "ทั้ง KvK (จาก เริ่ม)",
     totalAt: "รวม ณ {time}",
     unreadNote: "สมาชิกของพวกเขาไม่อยู่ในยอดรวมหรืออันดับ",
     unreadMembers: "{tag} · Members: {n}",

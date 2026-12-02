@@ -227,7 +227,7 @@ export const de = {
     lastTwoHours: "Letzte 2 Stunden",
     wholeEvent: "Ganzes Event",
     kvk: "KvK",
-    preKvk: "Vor KvK (ab Beginn)",
+    wholeKvk: "Ganzer KvK (ab Beginn)",
     totalAt: "Gesamt um {time}",
     unreadNote: "Ihre Members zählen weder in die Summen noch in die Rangliste.",
     unreadMembers: "{tag} · Members: {n}",
