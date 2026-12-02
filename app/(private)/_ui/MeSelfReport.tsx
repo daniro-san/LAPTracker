@@ -5,6 +5,7 @@
 // sent, each with the version the page showed; an emptied field takes back what was sent. Under each field,
 // when it was sent and whether an officer has seen it, never whether it was used. One request id per send
 // (D100), kept for a retry after a failure. Every control is 44 px or more; never in replay (ph-no-capture).
+// Issue 914: it is the content of its row's sheet (MeSheetRow), whose title names it.
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 
@@ -17,6 +18,7 @@ import type { OwnReport, OwnReports } from "@/lib/private/self-report";
 import { fill, plural } from "@/lib/words";
 
 import { percentOf, type EditorWords } from "./facts-form";
+import { useSheetDirty } from "./MeSheetRow";
 import { SuffixInput } from "./SuffixInput";
 import { TimeZonePicker } from "./TimeZonePicker";
 
@@ -111,19 +113,14 @@ function useSend(props: Props) {
 export function MeSelfReport(props: Props) {
   const { words: w } = props;
   const { reports, form, setForm, busy, line, send, changes } = useSend(props);
+  useSheetDirty(changes > 0);
   const adBad = percentOf(form.adTech) === undefined;
   const state = (field: Field) => (
     <FieldState report={reports[field]} day={props.days[field]} w={w} />
   );
   return (
-    <section
-      aria-labelledby="me-self"
-      className="ph-no-capture drawn-card mt-4 px-4 py-4 first:mt-0"
-    >
-      <h2 id="me-self" className="font-subhead text-display-sm">
-        {w["self.head"]}
-      </h2>
-      <p className="mt-1 text-body-sm">{w["self.lead"]}</p>
+    <div className="ph-no-capture">
+      <p className="text-body-sm">{w["self.lead"]}</p>
       <p className="mt-1 text-body-sm text-ink/75">{w["self.empty"]}</p>
       <p className="mt-1 text-body-sm text-ink/75">{w["self.takeBack"]}</p>
       <Row id="self-adTech" label={w["self.adTech"]} state={state("adTech")}>
@@ -161,7 +158,7 @@ export function MeSelfReport(props: Props) {
         line={line}
         onSend={() => void send()}
       />
-    </section>
+    </div>
   );
 }
 
@@ -180,7 +177,7 @@ function SendBar(props: {
 }) {
   const { w, changes, line } = props;
   return (
-    <div className="sticky bottom-0 z-10 -mx-4 mt-3 border-t border-rule bg-paper px-4 py-3">
+    <div className="sticky bottom-0 z-10 -mx-4 mt-3 border-t border-rule bg-paper px-4 py-3 sm:-mx-6 sm:px-6">
       {changes > 0 && !props.busy && (
         <p className="mb-2 text-body-sm font-semibold text-yarn">
           {fill(w["self.notSent"], {

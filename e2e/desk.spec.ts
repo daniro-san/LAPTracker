@@ -4,7 +4,7 @@
 // pages' formatter (`big`); none depends on the day the suite runs, except the dates, which follow it.
 import { randomUUID } from "node:crypto";
 
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 import { toLookOf } from "./fixtures/follow-up-list";
 import {
@@ -38,6 +38,7 @@ import {
   isolated,
   labelled,
   openEarlier,
+  prepCount,
   sees,
   showMoreUntil,
   signIn,
@@ -212,6 +213,21 @@ test("Members: a card opens from the list and stays closed once closed, after a 
       ? page.getByRole("dialog", { name })
       : page.locator("main");
   await expect(card.getByRole("heading", { name, level: 2 })).toBeVisible();
+  // Issue 909: from 1024 px the thanks line is beside the list, the open member's pane is the window's height
+  // less 8 px above and 32 px below, and a row of the table is at least 44 px tall.
+  const wide = page.viewportSize();
+  if (wide && wide.width >= 1024) {
+    // A missing box reads as 0 × 0 at the origin, which fails every check below.
+    const at = async (l: Locator) => (await l.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
+    const [pane, line, thanks] = await Promise.all([
+      at(page.getByRole("complementary", { name })),
+      at(row),
+      at(page.getByRole("region", { name: /^Top this week · / })),
+    ]);
+    expect(Math.round(pane.height)).toBe(wide.height - 40);
+    expect(line.height).toBeGreaterThanOrEqual(44);
+    expect(thanks.x).toBeGreaterThan(line.x + line.width);
+  }
   await sees(card, `Might ${big(now.might)}`);
   await sees(card, `Kills ${big(now.kills)}`);
   // Overview: the last 7 days' averages and the might change over them.
@@ -391,7 +407,9 @@ test("Raid prep: To mark counts the members with no Shield mark", async ({ page 
   const toMark = ROSTER - SHIELD_MARKED.length;
   await expect(page.getByRole("button", { name: `To mark ${toMark}` })).toBeVisible();
   await expect(page.getByRole("button", { name: `All ${ROSTER}` })).toBeVisible();
-  await sees(page.locator("main"), `${SHIELD_MARKED.length} of ${ROSTER} marked`);
+  // One of the seeded Shield marks is ✗ (the linked member's).
+  const marked = SHIELD_MARKED.length;
+  await sees(page.locator("main"), prepCount(ROSTER - marked, 1, marked - 1));
   // Under "To mark": the two wall-only members, with no Shield mark yet; the four marked are folded away.
   for (const k of WALL_ONLY) {
     const name = A.names[k] as string;
@@ -425,17 +443,17 @@ test("Raid prep: a Shield mark moves To mark at once and is kept after a reload"
   await expect(page.getByRole("button", { name: `To mark ${ROSTER - marked}` })).toBeVisible();
   await tapAndSave(page, shieldUp);
   await expect(page.getByRole("button", { name: `To mark ${ROSTER - marked - 1}` })).toBeVisible();
-  await sees(main, `${marked + 1} of ${ROSTER} marked`);
+  await sees(main, prepCount(ROSTER - marked - 1, 1, marked));
   await page.reload();
   await expect(page.getByRole("button", { name: `To mark ${ROSTER - marked - 1}` })).toBeVisible();
-  await sees(main, `${marked + 1} of ${ROSTER} marked`);
+  await sees(main, prepCount(ROSTER - marked - 1, 1, marked));
   // Tapped again, the mark clears, and stays cleared after a reload.
   const all = page.getByRole("button", { name: `All ${ROSTER}` });
   await hydrated(all);
   await all.click();
   await tapAndSave(page, shieldUp);
-  await sees(main, `${marked} of ${ROSTER} marked`);
+  await sees(main, prepCount(ROSTER - marked, 1, marked - 1));
   await page.reload();
   await expect(page.getByRole("button", { name: `To mark ${ROSTER - marked}` })).toBeVisible();
-  await sees(main, `${marked} of ${ROSTER} marked`);
+  await sees(main, prepCount(ROSTER - marked, 1, marked - 1));
 });

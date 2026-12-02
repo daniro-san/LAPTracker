@@ -141,6 +141,7 @@ const renderPrep = (p: Awaited<ReturnType<typeof raidPrep>>, asked: unknown) =>
   renderToStaticMarkup(
     createElement(RaidPrepMarks, {
       slug: "ogs",
+      ended: false,
       occasion: p.occasion,
       rows: p.rows,
       words: rollWords(t),

@@ -40,4 +40,25 @@ describe("the roll call's sticky bar", () => {
     expect(html).toContain("Shield: 6 to mark · 2 away, left out · 1 not seen yet, left out");
     expect(html).not.toContain("not set");
   });
+
+  it("sits after Raid prep's grid, not over it, and goes when it holds only the count (issue 910)", () => {
+    const bar = (offer: boolean) =>
+      renderToStaticMarkup(
+        createElement(RestBar, {
+          left: 6,
+          part: t["roll.prep.shield"],
+          away: 0,
+          offer,
+          inFlow: true,
+          words: rollWords(t),
+          language: "en",
+          marks: markWords("shield", t),
+          r: idle,
+          onRest: () => {},
+        }),
+      );
+    expect(bar(false)).toBe("");
+    expect(bar(true)).toContain("Mark the other 6 as “No problem seen”");
+    expect(bar(true)).not.toContain("sticky");
+  });
 });

@@ -17,7 +17,12 @@ export function MemberLastDays({ days }: { days: DaysCard }) {
     <section className="mt-3">
       {days.head && <h3 className="text-body-sm font-semibold">{days.head}</h3>}
       {/* A tap on a day, or ‹ ›, names its values against their caps under the rows (D158 rule 7 (a)). */}
-      <Readout id="days" items={days.readout} initial={days.readout.length - 1} words={days.steps}>
+      <Readout
+        id="days"
+        items={days.readout}
+        initial={days.initial ?? days.readout.length - 1}
+        words={days.steps}
+      >
         {/* The days once, over the three rows; each bar also says its own date to screen readers. */}
         <ol
           aria-hidden="true"

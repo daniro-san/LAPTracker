@@ -246,11 +246,11 @@ export const pl = {
     title: "Wydarzenie vs wydarzenie",
     versus: "{a} vs {b}",
     action: "Porównaj",
-    stop: "Zakończ porównanie",
+    stop: "Wróć do księgi",
     first: "Pierwsze wydarzenie",
     second: "Drugie wydarzenie",
     swap: "Zamień miejscami",
-    lead: "Każda linia to zmiana w trakcie wydarzenia, od Początku do Końca. Ostatnia linia to zmiana drugiego wydarzenia minus zmiana pierwszego. Gdy obie poszły w tę samą stronę, podaje też, ile razy zmiana drugiego to zmiana pierwszego.",
+    lead: "Liczby każdego wydarzenia to jego zmiana od Początku do Końca. Liczby pod „vs” to zmiana drugiego wydarzenia minus zmiana pierwszego oraz, gdy obie poszły w tę samą stronę, ile razy zmiana drugiego to zmiana pierwszego.",
     ratio: "{ratio} zmiany pierwszego",
     allAlliances: "Wszystkie sojusze",
     counted: "{n} z {total} sojuszy, tych z danymi do użytku w obu wydarzeniach",
@@ -667,6 +667,7 @@ export const pl = {
     results: "Wyniki: {n}",
     hint: "Wpisz część nazwy gracza. Znajdziemy też dawne nazwy.",
     pending: "Babcia szuka w księdze…",
+    movers: "Największe zmiany w najnowszym wydarzeniu",
   },
   errors: {
     notFound: {

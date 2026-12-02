@@ -37,15 +37,18 @@ describe("the Roll call list's cards", () => {
     });
   });
 
-  it("says a Raid prep whose KvK Saturday has gone by is a past raid, with no time", () => {
+  it("says a Raid prep whose KvK Saturday has gone by is Ended, with no time (issue 910)", () => {
     // Read from the Archived list on Wednesday, Nov 25, the week after.
     const card = rollCard(item, "wrens", "2026-11-25", ctx);
     expect(card).toMatchObject({
-      dayLabel: "Past raid · KvK Sat, Nov 21",
+      dayLabel: "KvK Sat, Nov 21 · raid at the reset",
       st: null,
       at: null,
       day: "2026-11-21",
+      ended: true,
     });
+    // On the KvK Saturday itself it is not ended: the page and the card say "· Today".
+    expect(rollCard(item, "wrens", "2026-11-21", ctx).ended).toBe(false);
   });
 });
 

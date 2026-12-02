@@ -29,13 +29,17 @@ import type { GridFilter } from "./roll-call-grid";
 import type { SHEET_KEYS } from "./sheet-words";
 
 export type RollSheetWords = RollWords &
-  Pick<WorkspaceDictionary, (typeof SHEET_KEYS)[number] | "status.break">;
+  Pick<WorkspaceDictionary, (typeof SHEET_KEYS)[number] | "status.break" | "desk.more">;
 
 /** Only the roll call's own words and the sheet frame's, for client components. */
 export const rollWords = (t: WorkspaceDictionary): RollSheetWords =>
   Object.fromEntries(
     Object.entries(t).filter(
-      ([k]) => k.startsWith("roll.") || k.startsWith("sheet.") || k === "status.break",
+      ([k]) =>
+        k.startsWith("roll.") ||
+        k.startsWith("sheet.") ||
+        k === "status.break" ||
+        k === "desk.more",
     ),
   ) as RollSheetWords;
 
@@ -61,6 +65,8 @@ export interface RollCard {
   st: string | null;
   at: number | null;
   day: string;
+  /** A Raid prep whose raid has gone by ("· Ended", issue 910). */
+  ended: boolean;
   /**
    * Each count on its own ("2 of 58 marked", "Shield up 1" …), with the marking page on its chip for those
    * a chip shows; null for a team nobody is on yet.
@@ -126,7 +132,7 @@ export function rollCard(item: WeekItem, slug: string, today: string, ctx: Ctx):
     title: callTitle(item, t),
     ...(item.kind === "shield"
       ? raidHead(fridayOf(item.day), { ...ctx, today })
-      : { ...headerOf(item, ctx), day: item.day }),
+      : { ...headerOf(item, ctx), day: item.day, ended: false }),
     counts: item.team === 0 ? null : countsOf(tallyParts(item.tally, item.kind, t), markHref),
     team: team?.team ?? null,
     registration: team?.registration ?? null,
@@ -248,19 +254,22 @@ export function teamRows(
 /**
  * Raid prep's day line names the raid it serves, not the day the roll call was added (issue 585, first
  * glance: "Wednesday, November 18" read as an old roll call): that week's KvK Saturday, the one its
- * Raid Shield check reads for, and the reset the raid starts at. A week whose KvK day has gone by says so.
+ * Raid Shield check reads for, and the reset the raid starts at. A week whose KvK day has gone by is
+ * `ended` ("· Ended", issue 910).
  * `friday` is the roll call's `fridayOf` (lib/raid-prep-fill.ts), as Raid prep's own view reads it.
  */
 export function raidHead(friday: string, { t, language, zone, today }: Ctx & { today: string }) {
   const kvk = addDays(friday, 1);
   const date = calendarDates(language).short(kvk);
-  if (kvk < today)
-    return { dayLabel: fill(t["roll.prep.raid.past"], { date }), st: null, at: null, day: kvk };
+  const dayLabel = fill(t["roll.prep.raid"], { date });
+  // Issue 910: a raid gone by says "· Ended" after its day, as Me does, and needs no time.
+  if (kvk < today) return { dayLabel, st: null, at: null, day: kvk, ended: true };
   return {
-    dayLabel: fill(t["roll.prep.raid"], { date }),
+    dayLabel,
     st: fill(t["calendar.st"], { time: hhmm(0) }),
     at: zonedInstant(kvk, 0, zone),
     day: kvk,
+    ended: false,
   };
 }
 

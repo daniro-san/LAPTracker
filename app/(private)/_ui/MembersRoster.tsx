@@ -1,7 +1,8 @@
 "use client";
 
-// The Members view laid out as list and detail (D122): the page's lead (the read, the thanks, the
-// check-in line, the legend), the new members and the list on the left; from 1024 the open member beside
+// The Members view laid out as list and detail (D122): the thanks line first (issue 909: on the right from
+// 1024, above the open member), then the page's lead (the read, the check-in line, the legend), the new
+// members and the list on the left; from 1024 the open member beside
 // them, sticky, with the open row marked. The open member is in the address (`?m=`), so a link opens them
 // and back goes to the one before. Below 1024 the same member opens in the bottom sheet, as before: one
 // component, two containers. A new member (D106) opens the same way.
@@ -18,6 +19,8 @@ import type { Removed } from "./PendingRemove";
 
 export function MembersRoster(props: {
   lead: ReactNode;
+  /** The thanks line (issue 909): first on a phone, beside the list from 1024; null with no one to thank. */
+  margin: ReactNode;
   /** After the list, in its column. */
   foot: ReactNode;
   list: MembersListProps;
@@ -50,6 +53,7 @@ export function MembersRoster(props: {
   return (
     <>
       <MasterDetail
+        margin={props.margin}
         list={list}
         detail={
           at.wide && name !== undefined ? (

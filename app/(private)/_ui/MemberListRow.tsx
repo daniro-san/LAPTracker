@@ -106,11 +106,15 @@ export function MemberListRow(props: RowProps) {
   );
 }
 
-/** The table's name cell from 640: its press reaches the row, which opens the member. The name wraps. */
+/** The table's name cell from 640: its press reaches the row, which opens the member. The name wraps; the
+ * cell is at least 44 px tall (issue 909). */
 export function MemberCell(props: RowProps) {
   const { row } = props;
   return (
-    <button {...rowButton(props)} className="flex w-full items-center gap-2 py-0.5 text-left">
+    <button
+      {...rowButton(props)}
+      className="flex min-h-11 w-full items-center gap-2 py-0.5 text-left"
+    >
       <Photo row={row} />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="flex items-baseline gap-2">

@@ -248,11 +248,11 @@ export const nl = {
     title: "Event tegen event",
     versus: "{a} tegen {b}",
     action: "Vergelijk",
-    stop: "Stop met vergelijken",
+    stop: "Terug naar het logboek",
     first: "Eerste event",
     second: "Tweede event",
     swap: "Verwissel de events",
-    lead: "Elke regel is de verandering tijdens dat event, van Begin naar Einde. De laatste regel is de verandering van het tweede event min die van het eerste en, als beide dezelfde kant op gingen, hoeveel keer de eerste het was.",
+    lead: "De cijfers van elk event zijn de verandering van Begin naar Einde. De cijfers onder ‘tegen’ zijn de verandering van het tweede event min die van het eerste en, als beide dezelfde kant op gingen, hoeveel keer de eerste het was.",
     ratio: "{ratio} van de eerste",
     allAlliances: "Alle allianties",
     counted: "{n} van {total} allianties, die in beide events bruikbare gegevens hebben",
@@ -669,6 +669,7 @@ export const nl = {
     results: "Resultaten: {n}",
     hint: "Typ een deel van de naam van een speler. Eerdere namen worden ook gevonden.",
     pending: "Oma zoekt in het logboek…",
+    movers: "Grootste veranderingen in het nieuwste event",
   },
   errors: {
     notFound: {

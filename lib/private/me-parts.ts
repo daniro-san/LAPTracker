@@ -4,6 +4,7 @@
 // a day with no read is "No reading" and never counts (D127); "none" is a read that lists them with nothing
 // that day. A day's quest points come from the week's running total (`questDay`, #739). Their own last KvK
 // (issues 793, 1035): D173's kills gained and their might change, with a thanks for kills gained.
+import { inRange, type GrowthRange } from "../growth-range";
 import type { OwnDay } from "../repo/me";
 import { KVK_MINUTE, raidOf } from "../shield-check";
 import { fill } from "../words";
@@ -25,7 +26,7 @@ import type { Mark, RollKind } from "./roll-call-rules";
 import { callTitle, markWord } from "./roll-call-words";
 
 const FIELD = { coins: "daily_honor", donations: "daily_tech" } as const;
-/** The might and kills chart covers this many days up to the newest read. */
+/** "Before KvK" and "Your last KvK" look back this many days for a KvK. */
 export const PROGRESS_DAYS = 30;
 
 const numberOf = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
@@ -67,8 +68,11 @@ export function weekCard(
     DAY_METRICS.map((m) => [m, cells(m, week).map((c) => (c === "later" ? null : c))]),
   ) as Record<DayMetric, DayCell[]>;
   const card = daysCard({ days: week, rows, might: null }, t, f);
+  // Issue 914: the readout opens on the newest day a read listed them, else on today, never an empty Sunday.
+  const read = week.findLastIndex((_, i) => DAY_METRICS.some((m) => rows[m][i] !== null));
   return {
     ...card,
+    initial: read >= 0 ? read : weekdayIndex(today),
     head: t["me.week.head"],
     noData: t["me.week.noRead"],
     rows: card.rows.map((row) => {
@@ -100,19 +104,20 @@ export interface Series {
   points: { day: string; value: number }[];
 }
 
-/** Might or kills on each read of the last PROGRESS_DAYS days that lists the member; null under 2 reads. */
+/** Might or kills on each read of the `range` days up to the newest read that lists the member (the public
+ * growth card's `inRange`, issue 914); null under 2 reads. */
 export function seriesOf(
   days: readonly OwnDay[],
   key: "power" | "kills",
   t: WorkspaceDictionary,
   f: Pick<DaysFormats, "compact" | "date">,
+  range: GrowthRange,
 ): Series | null {
   const newest = days.at(-1)?.day;
   if (!newest) return null;
-  const from = addDays(newest, -(PROGRESS_DAYS - 1));
-  const points = days.flatMap((d) => {
+  const points = inRange([...days], range).flatMap((d) => {
     const value = d[key];
-    return d.listed && d.day >= from && value !== null ? [{ day: d.day, value }] : [];
+    return d.listed && value !== null ? [{ day: d.day, value }] : [];
   });
   const [first, last] = [points[0], points.at(-1)];
   if (!first || !last || first === last) return null;

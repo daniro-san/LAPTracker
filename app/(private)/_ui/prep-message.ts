@@ -31,7 +31,7 @@ export function prepMessage(
 /**
  * Still to remind (issue 585), in the rows' order: the Shield ✗, or not set and not seen with a shield by
  * the tracker. Those it saw did the job; "Mark ✓ the n seen with a shield" is for them. The caller passes the
- * members asked, so away members are never in it. "To remind: n", the names copied and the members "Show
+ * members asked, so away members are never in it. "Remind n" (issue 910), the names copied and the members "Show
  * the n ›" puts in the grid are this one list.
  */
 export const toRemind = <R extends { uid: number }>(

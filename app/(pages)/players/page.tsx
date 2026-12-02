@@ -1,11 +1,15 @@
 // `/players?q=`: search by current or earlier name (plan Phase 5d, §3.8). Every match is listed, names that
-// start with the text first, each with its might and level, in a card grid from 768 px (issue 473).
+// start with the text first, each with its might and level, in a card grid from 768 px (issue 473). With no
+// text, the home event's biggest member changes are a starting list (issue 906), read from the home page's own
+// shared entry (`loadEventPage(null)`), so the page adds no read of its own.
 
+import { loadEventPage } from "@/app/_ui/event-page";
 import { allianceLabel, type Clock } from "@/app/_ui/format";
 import { requestClock, requestCopy } from "@/app/_ui/locale";
 import { Num } from "@/app/_ui/Num";
 import { AllianceBadge, PlayerAvatar } from "@/app/_ui/Pictures";
 import { PlayerSearch } from "@/app/_ui/PlayerSearch";
+import { PlayerStartList } from "@/app/_ui/PlayerStartList";
 import { sharedEvents } from "@/app/_ui/public-reads";
 import { SiteFooter } from "@/app/_ui/SiteFooter";
 import { SiteHeader } from "@/app/_ui/SiteHeader";
@@ -21,6 +25,13 @@ import { SEARCH_LIMIT, searchPlayers, type PlayerMatch } from "@/lib/queries/pla
 import { fill } from "@/lib/words";
 
 const MAX_QUERY = 64;
+
+/** With a search, only the header's events and the home event's id. */
+const homeOf = (events: Awaited<ReturnType<typeof sharedEvents>>) => ({
+  events,
+  homeId: homeEvent(events, new Date(), getEnv().SNAPSHOT_WINDOW_MIN)?.id ?? null,
+  page: null,
+});
 
 export async function generateMetadata() {
   const copy = await requestCopy();
@@ -76,8 +87,8 @@ export default async function PlayersPage({
 }) {
   const { q: raw } = await searchParams;
   const q = (Array.isArray(raw) ? raw[0] : raw)?.trim().slice(0, MAX_QUERY) ?? "";
-  const [events, matches, clock, copy] = await Promise.all([
-    sharedEvents(),
+  const [{ events, homeId, page }, matches, clock, copy] = await Promise.all([
+    q === "" ? loadEventPage(null) : sharedEvents().then(homeOf),
     // Not a shared read: a key holds ids, days and fixed names only (D143).
     q === "" ? [] : withPageDb((db) => searchPlayers(db, q)),
     requestClock(),
@@ -88,7 +99,7 @@ export default async function PlayersPage({
       <SiteHeader
         events={events}
         currentId={null}
-        homeId={homeEvent(events, new Date(), getEnv().SNAPSHOT_WINDOW_MIN)?.id ?? null}
+        homeId={homeId}
         section="players"
         clock={clock}
         copy={copy}
@@ -97,6 +108,15 @@ export default async function PlayersPage({
         <h1 className="font-display text-display-lg leading-tight">{copy.search.title}</h1>
         <PlayerSearch q={q} maxLength={MAX_QUERY}>
           {q === "" && <p className="text-body-sm text-ink/70">{copy.search.hint}</p>}
+          {page && (
+            <PlayerStartList
+              event={page.detail}
+              movers={page.movers.members}
+              coverage={page.coverage}
+              clock={clock}
+              copy={copy}
+            />
+          )}
           {matches.length > 0 && (
             <p className="mb-3 text-body-sm text-ink/70">
               {matches.length === SEARCH_LIMIT

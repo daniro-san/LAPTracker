@@ -247,11 +247,11 @@ export const es = {
     title: "Evento contra evento",
     versus: "{a} contra {b}",
     action: "Comparar",
-    stop: "Dejar de comparar",
+    stop: "Volver al registro",
     first: "Primer evento",
     second: "Segundo evento",
     swap: "Intercambiar los eventos",
-    lead: "Cada línea es el cambio durante ese evento, de Inicio a Fin. La última línea es el cambio del segundo evento menos el del primero y, si ambos fueron en el mismo sentido, cuántas veces el del primero.",
+    lead: 'Las cifras de cada evento son su cambio de Inicio a Fin. Las cifras bajo "contra" son el cambio del segundo evento menos el del primero y, si ambos fueron en el mismo sentido, cuántas veces el del primero.',
     ratio: "{ratio} del primero",
     allAlliances: "Todas las alianzas",
     counted: "{n} de {total} alianzas, las que tienen datos útiles en ambos eventos",
@@ -669,6 +669,7 @@ export const es = {
     results: "Resultados: {n}",
     hint: "Escribe parte del nombre de un jugador. También aparecen los nombres anteriores.",
     pending: "La abuela está buscando en el registro…",
+    movers: "Lo que más cambió en el evento más reciente",
   },
   errors: {
     notFound: {

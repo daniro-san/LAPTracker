@@ -4,6 +4,7 @@
 // which a reload keeps. Phone only, on the repeat's own filler workspace
 // (selfReportOf), so no other test's card or Home shows it. Put back: the member takes it back and the
 // officer marks that seen. The languages stay on the card: the slot, like the others, is sized for 3 repeats.
+// Issue 914: the form opens in a sheet from its row, which says in one line what was sent.
 import type { Page } from "@playwright/test";
 
 import { daysAgo, selfReportOf, usDay } from "./fixtures/seed";
@@ -33,14 +34,21 @@ test("a member's time zone and languages sent from Me show on their card as self
   // The browser's zone (playwright.config.ts: Europe/London), as the card writes it in November.
   const zone = "Europe/London · UTC+0";
 
-  /** The member, on their own page: the form's region. */
+  /** The member's "Tell your officers" row: opens the form's sheet. */
+  const row = () => page.getByRole("button", { name: /^Tell your officers/ });
+  const openForm = async () => {
+    await hydrated(row());
+    await row().click();
+    return page.getByRole("dialog", { name: "Tell your officers" });
+  };
+  /** The member, on their own page: the form's sheet. */
   const asMember = async () => {
     await context.clearCookies();
     await signIn(context, "a", "member", cookie, m.token);
     await leave(guards, () => page.goto(me));
     await expect(page.getByRole("heading", { level: 1, name: "Your page" })).toBeVisible();
     await noError(page);
-    return page.getByRole("region", { name: "Tell your officers" });
+    return openForm();
   };
   /** The officer, on the member's card (a sheet at 360 px). */
   const asOfficer = async () => {
@@ -86,6 +94,8 @@ test("a member's time zone and languages sent from Me show on their card as self
   await sees(form.getByRole("status"), "Sent. Your officers see it on your member card.");
   await sees(form, `You sent this on ${today} · not seen yet`);
   await leave(guards, () => page.reload());
+  await sees(row(), "Sent: time zone and languages");
+  form = await openForm();
   await sees(form, `You sent this on ${today} · not seen yet`);
 
   // The officer sees both said by the member, apart from the card's own value; puts the languages on the

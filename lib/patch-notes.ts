@@ -255,6 +255,35 @@ export const ownerTodo: OwnerTodo[] = [
 
 export const patchNotes: PatchNote[] = [
   {
+    version: "v5.92.0",
+    date: "2026-12-02",
+    title:
+      "Today first in the Calendar and roll call, a lighter Members page, and Raid prep in one line",
+    changes: [
+      'Calendar and roll call: this week opens at today. Earlier days fold into "Earlier this week (n)", and the roll call\'s fold says how many still have members to mark.',
+      "Members: Top this week is one closed line you can open, the open member's panel fills the window with its buttons at the bottom, and rows are easier to tap.",
+      "Raid prep: one sentence with the counts, and one Remind button that copies the Discord message; the rest is under More. With the tracker check on, a line says how many Remind leaves out because the tracker saw them shielded, so the numbers add up. The date says Today or Ended, and the bottom bar no longer covers the grid.",
+    ],
+    prs: [1149, 1151, 1152],
+    officer: [
+      {
+        title: {
+          en: "Today first, and Raid prep in one line",
+          "pt-BR": "Hoje primeiro, e o Raid prep numa linha",
+          fr: "Aujourd'hui d'abord, et la préparation du raid en une ligne",
+          ru: "Сначала сегодня, и подготовка к рейду в одну строку",
+        },
+        text: {
+          en: "The Calendar and roll call open at today, with earlier days folded. Raid prep shows one line of counts and one Remind button; it also says how many Remind leaves out because the tracker saw them shielded.",
+          "pt-BR":
+            "O Calendário e a chamada abrem em hoje, com os dias anteriores recolhidos. O Raid prep mostra uma linha com as contagens e um botão Remind; ele também diz quantos o Remind deixa de fora porque o tracker os viu com escudo.",
+          fr: "Le calendrier et l'appel s'ouvrent sur aujourd'hui, les jours précédents repliés. La préparation du raid montre une ligne de comptes et un bouton Rappeler ; elle dit aussi combien Rappeler laisse de côté parce que le tracker les a vus avec un bouclier.",
+          ru: "Календарь и перекличка открываются на сегодняшнем дне, прошедшие дни свёрнуты. Подготовка к рейду показывает одну строку с числами и одну кнопку напоминания; там же сказано, скольких напоминание пропускает, потому что трекер видел их со щитом.",
+        },
+      },
+    ],
+  },
+  {
     version: "v5.91.0",
     date: "2026-12-02",
     title: "A shorter KvK debrief on phones, and public pages that barely touch the database",

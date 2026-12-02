@@ -160,6 +160,8 @@ export interface DaysCard {
   scale: string | null;
   /** Each day under the rows, a tap or a step away (D158 rule 7 (a)): its date and each row's value. */
   readout: { label: string; line: string }[];
+  /** The day the readout opens on; the newest when absent. */
+  initial?: number;
   /** The readout's ‹ › names. */
   steps: { earlier: string; later: string };
 }

@@ -46,6 +46,7 @@ const at = {
   language: "en" as const,
   t,
   paused: false,
+  range: 30 as const,
 };
 
 let db: Db;
@@ -177,7 +178,7 @@ async function shown(who: string, now = T0) {
   const board = await requireBoard(db, "alpha", { get: () => ({ value: tokens[who] ?? "" }) }, T0);
   if (!board.ok) throw new Error(board.reason);
   const me = meAccess(board);
-  return me && meView(db, me, { ...at, now });
+  return me && meView(db, me, { ...at, now, range: 30 });
 }
 
 /** A member claims `uid`; an officer approves it (D142: every member's link waits for an officer). */
@@ -392,11 +393,8 @@ describe("a member's own page (D142, issue 471)", () => {
     // A pending link shows nothing personal, the thanks included.
     await post("me", "alpha:Ana Invented", { action: "claim", uid: 101 });
     expect(await shown("alpha:Ana Invented")).toBeNull();
-    await post("member-links", "alpha:Rook", {
-      action: "approve",
-      user: users["alpha:Ana Invented"],
-      uid: 101,
-    });
+    const approve = { action: "approve", user: users["alpha:Ana Invented"], uid: 101 };
+    await post("member-links", "alpha:Rook", approve);
     const view = await shown("alpha:Ana Invented");
     expect(view).toMatchObject({
       progress: {

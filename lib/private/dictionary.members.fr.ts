@@ -104,6 +104,7 @@ export const membersFr: MembersWords = {
     "Au moins 10 % de points en plus la semaine dernière que la semaine d’avant.",
   "thanks.peopleOne": "{n} personne",
   "thanks.people": "{n} personnes",
+  "thanks.everyone": "Tout le monde ({n})",
   "thanks.inThanks": "Personnes dans les remerciements de la semaine · {n}",
   "thanks.both": "a terminé l’AD Tech et fait grandir son escouade principale",
   "thanks.help": "Ont aidé l’alliance tous les jours cette semaine",

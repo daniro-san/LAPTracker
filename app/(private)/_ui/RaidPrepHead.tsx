@@ -1,18 +1,22 @@
 "use client";
 
 // Raid prep's head above the tiles (issue 474, D137; issue 585): the summary card (the answer from the
-// newest check, the Shield marks' counts, the Discord summary's state, "Mark ✓ the n seen with a shield"),
-// then "To remind: n", "Copy n names" and "Copy one message" for those still to remind, and the switch that shows the optional Squads off the wall pair on
-// every tile. Beside each of the two counts of people, "Show the n ›" puts exactly them in the grid (drilldown,
-// 2026-11-22). Counts, times and names only; nothing here is sent anywhere by the page.
+// newest check, "To check by hand", the Discord summary's state, "Mark ✓ the n seen with a shield"), then
+// one count that adds up and one action (issue 910): "7 not marked · 1 without a shield · 3 shielded" and
+// "Remind n", which copies one message for those still to remind. Under More: "Show the n ›", "Copy n names"
+// and the switch that shows the optional Squads off the wall pair on every tile. "Show the n ›" puts exactly
+// a count's members in the grid (drilldown, 2026-11-22). Counts, times and names only; nothing here is sent
+// anywhere by the page.
 import { useRef, useState } from "react";
 
 import { track, type RaidPrepSet } from "@/lib/analytics/events";
+import { buttonClass } from "@/lib/brand/components/Button";
 import { chip } from "@/lib/brand/components/controls";
 import { deskLanguageOr } from "@/lib/desk-languages";
 import { PREP_MESSAGE } from "@/lib/private/dictionary.raidprep";
 import { fill, plural } from "@/lib/words";
 
+import { Fold } from "./Fold";
 import type { PrepHeadView } from "./prep-data";
 import { remindAll, remindNames } from "./prep-message";
 import type { MarkRowView, RollSheetWords } from "./roll-call-data";
@@ -22,13 +26,13 @@ const LINK =
   "inline-flex min-h-11 items-center font-semibold text-plum underline underline-offset-4";
 
 /**
- * The Shield marks in numbers that add up, the chips' own counts: "Shield marks: 98 of 99 · ✓ 86 · ✗ 12 ·
- * 1 to mark" (issue 585, first glance).
+ * The page's one count (issue 910): the Shield marks in numbers that add up, the grid chips' own counts, "7 not
+ * marked · 1 without a shield · 3 shielded". Not marked is only that (D75).
  */
-function marksLine(c: Record<"todo" | "yes" | "no" | "all", number>, words: RollSheetWords) {
-  const n = { marked: c.all - c.todo, total: c.all, yes: c.yes, no: c.no, todo: c.todo };
-  return fill(words[c.todo === 0 ? "roll.prep.marks.done" : "roll.prep.marks"], n);
-}
+export const prepCount = (
+  c: Record<"todo" | "yes" | "no" | "all", number>,
+  words: Pick<RollSheetWords, "roll.prep.count">,
+) => fill(words["roll.prep.count"], { todo: c.todo, no: c.no, yes: c.yes });
 
 /** Sets the grid's members: the set, the line above it ("The 21 to remind") and which set it is. */
 export type ShowSet = (rows: readonly MarkRowView[], label: string, kind: RaidPrepSet) => void;
@@ -102,7 +106,6 @@ export function TrackerBar(props: {
     /** "Check by hand" (issue 726), live; null before any reading. */
     hand: MarkRowView[] | null;
   };
-  counts: Record<"todo" | "yes" | "no" | "all", number>;
   m: ReturnType<typeof useMarks>;
   onShow: ShowSet;
 }) {
@@ -120,11 +123,10 @@ export function TrackerBar(props: {
     setDone(fill(words["roll.prep.accepted"], { n: written.length }));
   };
   return (
-    // The answer to "are our shields recorded for this raid?" leads; the marks' counts follow it.
+    // The answer to "are our shields recorded for this raid?" leads; the one count follows the card.
     <section aria-label={words["roll.prep.shield"]} className="drawn-card mt-3 px-3 py-2">
       <p className="font-semibold tabular-nums">{head.answer}</p>
       {head.next && <p className="text-body-sm">{head.next}</p>}
-      <p className="text-body-sm tabular-nums">{marksLine(props.counts, words)}</p>
       {props.sets.hand && (
         <HandLine rows={props.sets.hand} words={words} language={language} onShow={props.onShow} />
       )}
@@ -191,14 +193,69 @@ function useCopied(key: string) {
   return { copied: copied?.key === key ? copied.what : null, done };
 }
 
+/** Under More (issue 910): "Show the n ›" and "Copy n names" for those to remind, and the wall switch. */
+function MoreActions(props: {
+  rows: MarkRowView[];
+  language: string;
+  wall: boolean;
+  onWall: () => void;
+  onShow: ShowSet;
+  words: RollSheetWords;
+  /** "Copy n names", or what it just copied, and the copy. */
+  names: { label: string; copy: () => void };
+}) {
+  const { words } = props;
+  return (
+    <Fold summary={words["desk.more"]} className="mt-2">
+      <p className="flex flex-wrap items-center gap-2 pb-2">
+        {props.rows.length > 0 && (
+          <>
+            <ShowChip
+              kind="remind"
+              rows={props.rows}
+              line={{
+                one: words["roll.prep.remind.shown.one"],
+                other: words["roll.prep.remind.shown"],
+              }}
+              words={words}
+              language={props.language}
+              onShow={props.onShow}
+            />
+            <button type="button" onClick={props.names.copy} className={chip()}>
+              {props.names.label}
+            </button>
+          </>
+        )}
+        <button
+          type="button"
+          aria-pressed={props.wall}
+          onClick={props.onWall}
+          className={chip(props.wall)}
+        >
+          {words["roll.prep.wall.toggle"]}
+        </button>
+      </p>
+    </Fold>
+  );
+}
+
 /**
- * "Copy n names" and "Copy one message" for those still to remind, plain text for Discord: names only,
- * never a reading or a mark. The message is in the officers' language. Then the switch that shows the
- * optional Squads off the wall pair on every tile.
+ * The one count and the one action (issue 910): "Remind n" copies one message for those still to remind, in
+ * the officers' language, plain text for Discord: names only, never a reading or a mark. Under More: "Show
+ * the n ›", "Copy n names" and the switch that shows the optional Squads off the wall on every tile.
  */
 export function RemindBar(props: {
-  /** Still to remind (`toRemind`): the count, the copies and "Show the n ›" read this one list. */
+  /** Still to remind (`toRemind`): "Remind n", the copies and "Show the n ›" read this one list. */
   rows: MarkRowView[];
+  /** The grid chips' counts, live: the one count says them. */
+  counts: Record<"todo" | "yes" | "no" | "all", number>;
+  /** A raid gone by: "Remind n" is a plain chip, no longer the page's one action. */
+  ended: boolean;
+  /**
+   * Not marked and seen with a shield by the tracker: `toRemind` leaves them out, and the line under "Remind
+   * n" says how many, so the counts add up (issue 910). 0 while the check is off.
+   */
+  seenLeftOut: number;
   language: string;
   when: "reset" | "kvk";
   wall: boolean;
@@ -233,40 +290,36 @@ export function RemindBar(props: {
     lang,
   );
   return (
-    <div className="mt-3 flex flex-wrap items-center gap-2">
-      {/* The count those copies hold, said before them (issue 585, first glance). */}
-      <span className="text-body-sm font-semibold tabular-nums">
-        {n === 0 ? words["roll.prep.remind.none"] : fill(words["roll.prep.remind"], { n })}
-      </span>
+    <div className="mt-3">
+      <p className="font-semibold tabular-nums">{prepCount(props.counts, words)}</p>
       {n > 0 && (
-        <>
-          <ShowChip
-            kind="remind"
-            rows={props.rows}
-            line={{
-              one: words["roll.prep.remind.shown.one"],
-              other: words["roll.prep.remind.shown"],
-            }}
-            words={words}
-            language={props.language}
-            onShow={props.onShow}
-          />
-          <button type="button" onClick={() => void copy("names")} className={chip()}>
-            {copied === "names" ? said.names : namesLabel}
-          </button>
-          <button type="button" onClick={() => void copy("message")} className={chip()}>
-            {copied === "message" ? said.message : words["roll.prep.copyMessage"]}
-          </button>
-        </>
+        <button
+          type="button"
+          onClick={() => void copy("message")}
+          className={
+            props.ended ? `${chip()} mt-2` : buttonClass("primary", "mt-2 w-full sm:w-auto")
+          }
+        >
+          {copied === "message" ? said.message : fill(words["roll.prep.remindAll"], { n })}
+        </button>
       )}
-      <button
-        type="button"
-        aria-pressed={props.wall}
-        onClick={props.onWall}
-        className={chip(props.wall)}
-      >
-        {words["roll.prep.wall.toggle"]}
-      </button>
+      {props.seenLeftOut > 0 && (
+        <p className="mt-1 text-body-sm text-ink/80">
+          {fill(words["roll.prep.remindLeftOut"], { k: props.seenLeftOut })}
+        </p>
+      )}
+      <MoreActions
+        rows={props.rows}
+        language={lang}
+        wall={props.wall}
+        onWall={props.onWall}
+        onShow={props.onShow}
+        words={words}
+        names={{
+          label: copied === "names" ? said.names : namesLabel,
+          copy: () => void copy("names"),
+        }}
+      />
       <span role="status" className="sr-only">
         {copied ? said[copied] : ""}
       </span>

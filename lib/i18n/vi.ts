@@ -245,11 +245,11 @@ export const vi = {
     title: "Sự kiện so với sự kiện",
     versus: "{a} vs {b}",
     action: "So sánh",
-    stop: "Thoát so sánh",
+    stop: "Về sổ",
     first: "Sự kiện đầu",
     second: "Sự kiện sau",
     swap: "Đổi chỗ hai sự kiện",
-    lead: "Mỗi dòng là thay đổi trong sự kiện đó, từ Bắt đầu đến Kết thúc. Dòng cuối là thay đổi của sự kiện sau trừ thay đổi của sự kiện đầu, và khi cả hai cùng chiều, cho biết thay đổi sau gấp bao nhiêu lần sự kiện đầu.",
+    lead: "Số liệu của mỗi sự kiện là thay đổi của nó từ Bắt đầu đến Kết thúc. Các số dưới “vs” là thay đổi của sự kiện sau trừ thay đổi của sự kiện đầu, và khi cả hai cùng chiều, cho biết thay đổi sau gấp bao nhiêu lần sự kiện đầu.",
     ratio: "{ratio} so với sự kiện đầu",
     allAlliances: "Tất cả liên minh",
     counted: "{n} trong {total} liên minh có dữ liệu dùng được ở cả hai sự kiện",
@@ -667,6 +667,7 @@ export const vi = {
     results: "Kết quả: {n}",
     hint: "Gõ một phần tên người chơi. Tên cũ cũng được tìm thấy.",
     pending: "Bà đang tìm trong sổ…",
+    movers: "Thay đổi lớn nhất trong sự kiện mới nhất",
   },
   errors: {
     notFound: {
