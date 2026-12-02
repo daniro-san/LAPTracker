@@ -58,7 +58,7 @@ Closes #1172 ("Wide layout follow-ups: wrapped totals, a fuller ledger side colu
   Each matching test failed on wide (7 failures over both projects; the matchup and Kills by time breaks change nothing on a phone, so those tests passed there). The files were then restored with `git checkout` and their shasums matched.
 - `pnpm vitest related --run <changed files>`: exit 0, 77 test files, 524 tests passed.
 - `e2e/public.spec.ts`, phone and wide, on a fresh build of the final code: 52 passed, exit 0.
-- `pnpm check` on the final commit: see the report.
+- `pnpm check` on the final code: exit 0 (Vitest 3830 passed, 27 skipped; i18n: 17 languages up to date).
 - Panel (designer, war lead, adversarial):
   - Round 1: CHANGES. The must-fix was Kills by time widening at 1024. The should-fix items were the matchup heads' notes and Across events' rhythm.
   - Round 2: APPROVE. Its nice-to-have, "2 of 2" splitting in a note, is fixed.
