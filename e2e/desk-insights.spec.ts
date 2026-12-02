@@ -147,10 +147,13 @@ test("Time zones: the largest group and its reset, the groups west to east, and 
     card,
     `Time zone recorded for ${e.known} of the ${e.members} members in the newest daily update.`,
   );
-  // Second to last card (only "Usual hours in game" and the margin's "How this page counts" come after it), its rows behind the fold.
+  // Second to last card (only "Usual hours in game" and the margin's notes come after it), its rows behind the
+  // fold. From 1024 the margin opens with the page index, "On this page" (issue 912); a phone folds it in the main column.
   const heads = await page.getByRole("main").getByRole("heading", { level: 2 }).allTextContents();
+  const margin = (page.viewportSize()?.width ?? 0) >= 1024 ? ["On this page"] : [];
   expect(heads.slice(heads.indexOf("Time zones") + 1)).toEqual([
     "Usual hours in game",
+    ...margin,
     "How this page counts",
   ]);
   await expect(card.getByText("Not recorded yet")).toBeHidden();
