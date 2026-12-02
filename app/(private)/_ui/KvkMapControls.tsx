@@ -211,7 +211,7 @@ function LayerChip(
     <Toggle
       on={state.layers[layer]}
       data-layer={layer}
-      className={`${chip(state.layers[layer])} ${dense ? "gap-0.5! px-1.5!" : ""}`}
+      className={`${chip(state.layers[layer])} ${dense ? "gap-1! px-1.5!" : ""}`}
       onClick={() => dispatch({ type: "layer", key: layer })}
     >
       {words.layers[layer]}

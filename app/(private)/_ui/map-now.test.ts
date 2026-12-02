@@ -91,7 +91,8 @@ describe("how to use the map and its toggles (issue 913)", () => {
   });
 
   it("shows a ✓ on a pressed toggle and none on one that is not", () => {
-    const of = (on: boolean) => renderToStaticMarkup(createElement(Toggle, { on }, "Names"));
+    const of = (on: boolean) =>
+      renderToStaticMarkup(createElement(Toggle, { on, children: "Names" }));
     expect(of(true)).toBe(
       '<button type="button" aria-pressed="true"><span aria-hidden="true">✓</span>Names</button>',
     );

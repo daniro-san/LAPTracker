@@ -110,8 +110,9 @@ type PulseWeek = NonNullable<InsightsWords["pulse"]>["weeks"][number];
 
 /**
  * The pulse's weeks in one table (issue 913): a row per week, a column per metric, each number with its bar
- * under it. A week with no daily update has one NoData mark across its columns. An earlier week's label
- * opens its days in the card's place (D158 rule 7 (b)).
+ * under it; a week with no daily update has the NoData mark in each column. An earlier week's label opens its
+ * days in the card's place (D158 rule 7 (b)). Words break only between words; where larger text leaves no
+ * room, the table scrolls sideways inside the card rather than split a word or a number (review, issue 913).
  */
 function PulseWeeks(props: {
   pulse: NonNullable<InsightsWords["pulse"]>;
@@ -122,52 +123,51 @@ function PulseWeeks(props: {
   const { pulse, nav, t, noData } = props;
   const { columns } = pulse;
   return (
-    <table className="mt-3 w-full border-t-2 border-rule text-body-sm">
-      <caption className="pt-2 text-left text-[12px] font-semibold text-ink/70 uppercase">
-        {t["insights.pulse.weeks"]}
-      </caption>
-      <thead>
-        <tr className="text-[12px] leading-4 text-ink/70">
-          <th scope="col" className="py-1 text-left font-semibold">
-            {columns.week}
-          </th>
-          {columns.metrics.map((m) => (
-            <th
-              key={m.full}
-              scope="col"
-              className="py-1 ps-2 text-right align-bottom font-semibold hyphens-auto"
+    <div className="mt-3 overflow-x-auto">
+      <table className="w-full border-t-2 border-rule text-body-sm [overflow-wrap:normal]">
+        <caption className="pt-2 text-left text-[12px] font-semibold text-ink/70 uppercase">
+          {t["insights.pulse.weeks"]}
+        </caption>
+        <thead>
+          <tr className="text-[12px] leading-4 text-ink/70">
+            <th scope="col" className="py-1 text-left font-semibold">
+              {columns.week}
+            </th>
+            {columns.metrics.map((m) => (
+              <th
+                key={m.full}
+                scope="col"
+                className="py-1 ps-2 text-right align-bottom font-semibold"
+              >
+                <span aria-hidden="true">{m.short}</span>
+                <span className="sr-only">{m.full}</span>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {pulse.weeks.map((w) => (
+            <tr
+              key={w.label}
+              className={`border-t border-rule ${w.current ? "font-semibold" : ""}`}
             >
-              <span aria-hidden="true">{m.short}</span>
-              <span className="sr-only">{m.full}</span>
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {pulse.weeks.map((w) => (
-          <tr key={w.label} className={`border-t border-rule ${w.current ? "font-semibold" : ""}`}>
-            <th scope="row" className={`text-left ${w.current ? "" : "font-normal"}`}>
-              {w.drill ? (
-                <InsightsDrillLink
-                  href={levelHref(nav.base, nav.levels, { pulse: w.drill.key }, PULSE_CARD)}
-                  kind="pulse_days"
-                  count={w.drill.count}
-                  className="tint-button flex min-h-11 flex-col justify-center py-1"
-                >
-                  <WeekLabel w={w} drill />
-                </InsightsDrillLink>
-              ) : (
-                <span className="flex min-h-11 flex-col justify-center py-1">
-                  <WeekLabel w={w} drill={false} />
-                </span>
-              )}
-            </th>
-            {w.cells.every((c) => c.share === null) ? (
-              <td colSpan={w.cells.length} className="text-center">
-                {withNoData(w.cells[0]?.value ?? "", noData)}
-              </td>
-            ) : (
-              w.cells.map((c, i) => (
+              <th scope="row" className={`text-left ${w.current ? "" : "font-normal"}`}>
+                {w.drill ? (
+                  <InsightsDrillLink
+                    href={levelHref(nav.base, nav.levels, { pulse: w.drill.key }, PULSE_CARD)}
+                    kind="pulse_days"
+                    count={w.drill.count}
+                    className="tint-button flex min-h-11 flex-col justify-center py-1"
+                  >
+                    <WeekLabel w={w} drill />
+                  </InsightsDrillLink>
+                ) : (
+                  <span className="flex min-h-11 flex-col justify-center py-1">
+                    <WeekLabel w={w} drill={false} />
+                  </span>
+                )}
+              </th>
+              {w.cells.map((c, i) => (
                 <td key={i} className="ps-2 text-right whitespace-nowrap tabular-nums">
                   {withNoData(c.value, noData)}
                   <Bar
@@ -177,12 +177,12 @@ function PulseWeeks(props: {
                     className="mt-1 h-1.5 w-full bg-ink/10"
                   />
                 </td>
-              ))
-            )}
-          </tr>
-        ))}
-      </tbody>
-    </table>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 

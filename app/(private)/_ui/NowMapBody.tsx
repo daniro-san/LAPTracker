@@ -30,7 +30,11 @@ const NO_CHECK = { check: () => undefined, checking: false, version: "" };
 /** The trail's range: one 44 px button per choice, the chosen one pressed, with its ✓. */
 function Range({ model, days, set }: { model: NowModel; days: number; set: (n: number) => void }) {
   return (
-    <div role="group" aria-label={model.days.label} className="mt-1 flex items-center gap-1">
+    <div
+      role="group"
+      aria-label={model.days.label}
+      className="mt-1 flex flex-wrap items-center gap-1"
+    >
       <span className="me-1 text-body-sm text-ink/70">{model.days.label}</span>
       {model.days.options.map((o) => (
         <Toggle
