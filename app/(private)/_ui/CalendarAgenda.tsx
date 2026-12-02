@@ -4,14 +4,15 @@
 // own time, its tags, Edit and Delete; "Add an event" opens the same sheet empty. The page opens at the top,
 // with "Add an event" and "Today ↓" in its head row (owner, issue 412 UX pass); only an address that names a
 // day (#d-<day>) or an Undo line scrolls. An entry whose time has come carries "Started", then "Ended", at
-// full contrast (issue 585; it was greyed). The page reads again when it comes back into view (owner rule,
-// issue 293: freshness without realtime).
+// full contrast (issue 585; it was greyed). In this week, today's day card comes first and the earlier days
+// fold into "Earlier this week (n)", n their entries (issue 911); a #d-<day> address opens the fold. The
+// page reads again when it comes back into view (owner rule, issue 293: freshness without realtime).
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
 import { chip } from "@/lib/brand/components/controls";
 import { Tag } from "@/lib/brand/components/Tag";
-import { mondayOf } from "@/lib/private/calendar-time";
+import { mondayOf, todayFirst } from "@/lib/private/calendar-time";
 import { FROM_CALENDAR } from "@/lib/private/roll-call-rules";
 import { fill } from "@/lib/words";
 import type { Feature } from "@/lib/workspace-features";
@@ -21,6 +22,7 @@ import { HeadRow } from "./CalendarHead";
 import { DeleteArea, EntryUndoLine, type DeletedEntry } from "./DeleteArea";
 import { Ended } from "./Ended";
 import { EntryForm, type FormProps } from "./EntryForm";
+import { TodayThenEarlier } from "./Fold";
 import { Times } from "./YourTime";
 
 /** Reads the page again when the officer comes back to it (another app, another tab). */
@@ -234,6 +236,31 @@ function Day(props: {
   );
 }
 
+/** The week's day cards: in this week today's first, the earlier days folded with their entries' count
+ * (issue 911). */
+function Week(props: {
+  days: AgendaDay[];
+  today: string | undefined;
+  words: CalendarSheetWords;
+  day: (d: AgendaDay) => ReactNode;
+}) {
+  const { today } = props;
+  const { ahead, earlier } = today
+    ? todayFirst(props.days, mondayOf(today), today)
+    : { ahead: props.days, earlier: [] };
+  return (
+    <TodayThenEarlier
+      list="ol"
+      className="mt-4"
+      ahead={ahead.map(props.day)}
+      earlier={earlier.map(props.day)}
+      summary={fill(props.words["calendar.earlier"], {
+        n: earlier.reduce((n, d) => n + d.items.length, 0),
+      })}
+    />
+  );
+}
+
 interface AgendaProps {
   days: AgendaDay[];
   theme: AgendaItem | null;
@@ -278,6 +305,17 @@ export function CalendarAgenda(props: AgendaProps) {
     onDeleted: (entry: DeletedEntry) => setDeleted({ entry, day }),
     onDone: () => router.refresh(),
   });
+  const day = (d: AgendaDay) => (
+    <Day
+      key={d.day}
+      d={d}
+      words={words}
+      slug={props.slug}
+      onEdit={(item) => setOpen({ add: false, item })}
+      {...fromCard(d.day)}
+      undo={deleted?.day === d.day && undo}
+    />
+  );
   return (
     <Off.Provider value={props.off}>
       <HeadRow
@@ -299,19 +337,7 @@ export function CalendarAgenda(props: AgendaProps) {
           />
         </ul>
       )}
-      <ol className="mt-4">
-        {props.days.map((d) => (
-          <Day
-            key={d.day}
-            d={d}
-            words={words}
-            slug={props.slug}
-            onEdit={(item) => setOpen({ add: false, item })}
-            {...fromCard(d.day)}
-            undo={deleted?.day === d.day && undo}
-          />
-        ))}
-      </ol>
+      <Week days={props.days} today={today} words={words} day={day} />
       {open && (
         <EntryForm
           words={words}

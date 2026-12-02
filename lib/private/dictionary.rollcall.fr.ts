@@ -47,6 +47,7 @@ export const rollFr: RollWords = {
   "roll.count": "{word} {n}",
   "roll.none":
     "Pas de KvK, d’Undead Siege, de Cheese Trap ni d’Elixir Scramble dans l’agenda cette semaine.",
+  "roll.noneAhead": "Pas d’appel aujourd’hui ni plus tard cette semaine.",
   "roll.add": "Ajouter un appel",
   "roll.add.title": "Nouvel appel",
   "roll.add.kind": "Quoi",

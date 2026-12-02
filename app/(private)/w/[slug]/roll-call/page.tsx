@@ -3,11 +3,13 @@
 // its counts, where "not set" is only that (D75), and opens the marking page; an Elixir Scramble card also
 // opens its team. `?week=` takes any day of the week shown, as on the Calendar. An archived roll call
 // leaves the week and shows under `?archived=1`, the newest first; after a delete the week says "Roll call
-// deleted." with Undo (D120). Its "Not set", ✓ and ✗ counts open the marking page on that chip.
+// deleted." with Undo (D120). Its "Not set", ✓ and ✗ counts open the marking page on that chip. This week
+// lists today's and later roll calls first, today's marked so; earlier days' fold into "Earlier this week
+// (n)" (issue 911).
 import { chip } from "@/lib/brand/components/controls";
 import type { Db } from "@/lib/db";
 import type { WorkspaceAccess } from "@/lib/private/access";
-import { isDay, mondayOf, offsetLabel } from "@/lib/private/calendar-time";
+import { isDay, mondayOf, offsetLabel, todayFirst } from "@/lib/private/calendar-time";
 import type { WorkspaceDictionary } from "@/lib/private/dictionary";
 import { archivedInWeek, archivedItems, weekItems } from "@/lib/private/roll-call-view";
 import { fill, plural } from "@/lib/words";
@@ -15,6 +17,7 @@ import { fill, plural } from "@/lib/words";
 import { AddRollCall } from "../../../_ui/AddRollCall";
 import { calendarWords, type CalendarSheetWords } from "../../../_ui/calendar-data";
 import { CalendarWeekBar } from "../../../_ui/CalendarWeekBar";
+import { TodayThenEarlier } from "../../../_ui/Fold";
 import { SignedInFrame } from "../../../_ui/Frame";
 import { rollCard, rollWords, type RollCard, type RollCount } from "../../../_ui/roll-call-data";
 import { openRollCall } from "../../../_ui/roll-call-page";
@@ -47,11 +50,16 @@ function Counts({ parts }: { parts: RollCount[] }) {
 }
 
 /** A card's link to its marking page reads "Mark ›" here, on a page titled Roll call (issue 585). */
-function Card({ c, words, mark }: { c: RollCard; words: CalendarSheetWords; mark: string }) {
+function Card(props: { c: RollCard; words: CalendarSheetWords; mark: string; today: boolean }) {
+  const { c, words, mark } = props;
   return (
     <li className="drawn-card mt-4 px-4 py-3">
       <p className="text-body-sm">
         {c.dayLabel}
+        {/* Issue 911: which roll call is today, at a glance, as on the Calendar's day card. */}
+        {props.today && (
+          <span className="font-semibold text-plum">{` · ${words["calendar.today"]}`}</span>
+        )}
         {c.st && c.at !== null && (
           <>
             {" · "}
@@ -197,6 +205,13 @@ export default async function RollCallPage({
   const words = rollWords(t);
   const times = calendarWords(t);
   const day = monday === mondayOf(today) ? today : monday;
+  // Issue 911: this week's today and later first; the Archived list keeps its own order.
+  const { ahead, earlier } = archived
+    ? { ahead: cards, earlier: [] }
+    : todayFirst(cards, monday, today);
+  const card = (c: RollCard) => (
+    <Card key={c.key} c={c} words={times} mark={t["roll.open"]} today={c.day === today} />
+  );
   return (
     <SignedInFrame access={access} language={language} t={t} current="mark" waiting={page.waiting}>
       <h1 className="font-display text-display-lg">{t["tab.mark"]}</h1>
@@ -218,11 +233,12 @@ export default async function RollCallPage({
           {t[archived ? "roll.archived.none" : "roll.none"]}
         </p>
       ) : (
-        <ul>
-          {cards.map((c) => (
-            <Card key={c.key} c={c} words={times} mark={t["roll.open"]} />
-          ))}
-        </ul>
+        <TodayThenEarlier
+          ahead={ahead.map(card)}
+          earlier={earlier.map(card)}
+          summary={fill(t["calendar.earlier"], { n: earlier.length })}
+          none={<p className="drawn-card mt-4 px-4 py-3">{t["roll.noneAhead"]}</p>}
+        />
       )}
       <ArchivedHint slug={slug} n={page.data.archivedHere} t={t} language={language} />
       {!archived && (
