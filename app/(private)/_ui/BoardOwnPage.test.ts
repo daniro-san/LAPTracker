@@ -89,9 +89,11 @@ describe("the board's way to the viewer's own page (issue 988)", () => {
     }
   });
 
-  it("gives a pending link the waiting line with their own claim and no link at all", async () => {
+  it("gives a pending link the waiting line with their own claim and only their own page's way to pick again", async () => {
     const { html, hrefs } = await card("claimant", "member", { uid: 502, state: "pending" });
-    expect(hrefs).toEqual([]);
+    expect(hrefs).toEqual([OWN]);
+    expect(html).toContain("Wrong player? Pick again");
+    expect(html).not.toContain("Open your page");
     expect(html).toContain(`Waiting for an officer to confirm that you are ${isolate("Fern")}.`);
     expect(html).not.toContain("Bramble");
   });

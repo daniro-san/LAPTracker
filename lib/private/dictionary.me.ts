@@ -19,6 +19,7 @@ export const meEn = {
   "me.pending":
     "Waiting for an officer to confirm that you are {name}. Your page opens once they do.",
   "me.pending.cancel": "Pick another player",
+  "me.pending.again": "Wrong player? Pick again",
   "me.taken": "Already linked — ask an officer.",
   "me.notInAlliance": "That player is not in the alliance’s newest roster.",
   "me.failed": "Could not save. Try again.",
@@ -128,6 +129,7 @@ export const mePt: MeWords = {
   "me.pending":
     "Esperando um oficial confirmar que você é {name}. Sua página abre assim que confirmarem.",
   "me.pending.cancel": "Escolher outro jogador",
+  "me.pending.again": "Jogador errado? Escolha de novo",
   "me.taken": "Já vinculado — fale com um oficial.",
   "me.notInAlliance": "Esse jogador não está na lista mais recente da aliança.",
   "me.failed": "Não deu para salvar. Tente de novo.",
@@ -217,6 +219,7 @@ export const meFr: MeWords = {
   "me.pending":
     "En attente qu’un officier confirme que vous êtes {name}. Votre page s’ouvre dès que c’est fait.",
   "me.pending.cancel": "Choisir un autre joueur",
+  "me.pending.again": "Mauvais joueur ? Choisissez à nouveau",
   "me.taken": "Déjà lié — demandez à un officier.",
   "me.notInAlliance": "Ce joueur n’est pas dans la liste la plus récente de l’alliance.",
   "me.failed": "Impossible d’enregistrer. Réessayez.",
