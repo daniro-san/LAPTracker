@@ -36,7 +36,8 @@
 ## Verified
 
 - `pnpm vitest related --run <12 changed files>`: exit 0, 268 files, 2006 tests passed.
-- `pnpm check` and `e2e/public.spec.ts`: results are in the agent report.
+- `pnpm check`: exit 0 (559 test files passed and 5 skipped; 3817 tests passed and 27 skipped; the i18n check passed for 17 languages).
+- `e2e/public.spec.ts` on a fresh production build, phone and wide: exit 0, 28 passed.
 - One deliberate break per behaviour; every one failed a test, and each file was restored with its hash checked:
   - the first 20 changed to 30;
   - an unknown figure sorted as 0 (checked again after the accessor change);
