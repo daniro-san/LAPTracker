@@ -73,8 +73,8 @@ function PairTable(props: {
           ))}
         </tbody>
       </table>
-      {props.notes.map((note) => (
-        <p key={note} className="text-body-sm text-ink/70">
+      {props.notes.map((note, i) => (
+        <p key={note} className={`text-body-sm text-ink/70 ${i === 0 ? "mt-1" : ""}`}>
           {note}
         </p>
       ))}
@@ -154,6 +154,16 @@ function ChangeCard(props: { server: number; side: Side; n: number; locale: stri
   );
 }
 
+/** A line of `label value · label value` parts: a part never splits, a narrow column breaks between them. */
+function Parts({ text }: { text: string }) {
+  return text.split(" · ").map((part, i) => (
+    <span key={part}>
+      {i > 0 && " · "}
+      <span className="whitespace-nowrap">{part}</span>
+    </span>
+  ));
+}
+
 /** One side's alliances, ranked by might at the Start, with their Start to End once the End has run. */
 function AllianceList(props: {
   server: number;
@@ -174,16 +184,22 @@ function AllianceList(props: {
               <bdi className="min-w-0 flex-1 truncate">{allianceLabel(a.tag, a.name)}</bdi>
             </span>
             <span className="block pl-8 tabular-nums text-ink/80">
-              {k.might} {compact(a.might, locale)} · {k.kills} {compact(a.kills, locale)}
+              <Parts
+                text={`${k.might} ${compact(a.might, locale)} · ${k.kills} ${compact(a.kills, locale)}`}
+              />
             </span>
             {props.ended && (
               <span className="block pl-8 tabular-nums text-ink/80">
-                {a.change
-                  ? fill(k.changeLine, {
+                {a.change ? (
+                  <Parts
+                    text={fill(k.changeLine, {
                       might: signed(a.change.might, locale),
                       kills: gained(a.change.kills, locale),
-                    })
-                  : k.noChange}
+                    })}
+                  />
+                ) : (
+                  k.noChange
+                )}
               </span>
             )}
           </li>

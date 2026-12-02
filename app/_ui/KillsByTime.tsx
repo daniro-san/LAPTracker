@@ -383,7 +383,7 @@ export async function ServerKillsByTime({
       {/* From 1280 the card takes the ledger's main column, beside the matchup (issue 1172); its two forms keep
           a form's width. */}
       <div className="drawn-card max-w-2xl px-3 py-3 sm:px-4 xl:max-w-none">
-        <p className="mb-2 max-w-(--measure) text-sm">{c.intro}</p>
+        <p className="mb-2 text-sm xl:max-w-(--measure)">{c.intro}</p>
         <Measure form>
           <RangeForm
             choice={choice}
