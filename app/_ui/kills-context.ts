@@ -23,6 +23,7 @@ import { asOfText } from "@/lib/tracker-time";
 import { publicAsOf } from "./AsOf";
 import type { Clock } from "./format";
 import { kvkOf } from "./kills-range-choice";
+import { drillHref } from "./member-views";
 import { sharedEvents, sharedRead } from "./public-reads";
 
 /** A KvK's kills gained from its own time to `end` (the End, or the newest sample while there is none). */
@@ -55,6 +56,8 @@ export interface KillsContext {
   turnout: { gainers: number; counted: number } | null;
   /** The Start was read after the event began (issue 960): `lateStartText`'s line; null otherwise. */
   late: string | null;
+  /** The ledger row's link to the alliance's members by kills gained (issue 900), beside `turnout`. */
+  perMember?: string;
 }
 
 /** Each alliance's Start tracker time in the event's later windows (issue 1123); none with one window. Shared
@@ -143,3 +146,18 @@ export function killsContextOf(
     late,
   };
 }
+
+/** Once the event has an End, a kills gain with its turnout links to the alliance's members by kills gained
+ * (issue 900): while it runs, the alliance page may have no change to sort by, as War turnout's rows know. */
+export const withPerMember = (
+  context: KillsContext | null,
+  eventId: number,
+  unionId: number,
+  ended: boolean,
+): KillsContext | null =>
+  context?.turnout && ended
+    ? {
+        ...context,
+        perMember: drillHref(`/events/${eventId}/alliances/${unionId}`, { sort: "killsDelta" }),
+      }
+    : context;

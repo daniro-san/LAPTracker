@@ -179,7 +179,11 @@ export const ownMemberScope = (
   return memberScope(movers, null, undefined, note === null ? undefined : { killsGains: note });
 };
 
-/** The tab Biggest changes opens on: the first with a row, so it does not open on empty lists. */
-export const firstTab = (scopes: readonly MoverScope[]): MoverTab =>
-  MOVER_TABS.find((t) => scopes.some((s) => t.lists.some((k) => s.lists[k]?.length)))?.key ??
-  "mightGains";
+/** The tab Biggest changes opens on: `lead` when it has a row (a KvK's Kills ▲, issue 900), else the first
+ * with a row, so it does not open on empty lists. */
+export const firstTab = (scopes: readonly MoverScope[], lead?: MoverTab): MoverTab => {
+  const filled = MOVER_TABS.filter((t) =>
+    scopes.some((s) => t.lists.some((k) => s.lists[k]?.length)),
+  );
+  return (filled.find((t) => t.key === lead) ?? filled[0])?.key ?? "mightGains";
+};

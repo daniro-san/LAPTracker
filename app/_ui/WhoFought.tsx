@@ -183,7 +183,7 @@ export function WhoFought({
   });
   return (
     <section aria-labelledby={WHO_FOUGHT_ID} className="mt-8">
-      <h2 id={WHO_FOUGHT_ID} className="scroll-mt-20 font-subhead text-display-md">
+      <h2 id={WHO_FOUGHT_ID} className="scroll-mt-header font-subhead text-display-md">
         {lists.soFar ? l.foughtSoFar : l.fought}
       </h2>
       <p className="mb-2 text-body-sm text-ink/70">

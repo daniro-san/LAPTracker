@@ -376,7 +376,7 @@ export async function ServerKillsByTime({
     rangeHref(path, keys, { ...(q && { [SEARCH]: q }), [PAGE]: String(n) }, KILLS_BY_TIME_ID);
   return (
     <section aria-labelledby={KILLS_BY_TIME_ID}>
-      <h2 id={KILLS_BY_TIME_ID} className="mb-2 mt-8 scroll-mt-20 font-subhead text-display-md">
+      <h2 id={KILLS_BY_TIME_ID} className="mb-2 mt-8 scroll-mt-header font-subhead text-display-md">
         {c.serverTitle}
       </h2>
       <div className="drawn-card max-w-2xl px-3 py-3 sm:px-4">

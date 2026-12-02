@@ -41,7 +41,14 @@ import { EventResults } from "./EventResults";
 import { ExactToggle } from "./ExactToggle";
 import { type Clock } from "./format";
 import { KeepPlace, LivePlaces } from "./KeepPlace";
-import { killsContextOf, lateStartOf, loadKvkGains, loadLaterStarts } from "./kills-context";
+import {
+  killsContextOf,
+  lateStartOf,
+  loadKvkGains,
+  loadLaterStarts,
+  withPerMember,
+} from "./kills-context";
+import { kvkLead } from "./kills-range-choice";
 import { KvkMud } from "./KvkMud";
 import { fresh, sinceLast, toStatRow } from "./LedgerRow";
 import { LivePage } from "./LivePage";
@@ -230,13 +237,18 @@ async function rowsOf(
       metrics: withKillsContext(
         r.metrics,
         copy.ledger.kills,
-        killsContextOf(
-          gains,
-          kvk,
+        withPerMember(
+          killsContextOf(
+            gains,
+            kvk,
+            r.unionId,
+            clock,
+            copy,
+            lateStartOf(r.before?.sourceUpdatedAt, detail, later, r.unionId, clock, copy),
+          ),
+          detail.id,
           r.unionId,
-          clock,
-          copy,
-          lateStartOf(r.before?.sourceUpdatedAt, detail, later, r.unionId, clock, copy),
+          soFar === null,
         ),
       ),
     }));
@@ -270,6 +282,11 @@ function moverScopesOf(
     allianceScope(movers.alliances, eventId, changes, copy),
     memberScope(movers.members, copy.ledger.members),
   ];
+}
+
+/** Biggest changes' lists, and the tab it opens on (`kvkLead`). */
+async function moversOf(...args: Parameters<typeof moverScopesOf>) {
+  return { scopes: moverScopesOf(...args), lead: await kvkLead(args[3]) };
 }
 
 /**
@@ -355,7 +372,7 @@ export async function EventView({ events, homeId, drill, belowMovers, ...page }:
   const soFar = soFarView(progress);
   const newest = soFar?.at ?? null;
   const rows = await rowsOf(page, soFar, clock, copy, gains);
-  const moverScopes = moverScopesOf(movers, rows, soFar, detail.id, changes, clock, copy, gains);
+  const moverView = await moversOf(movers, rows, soFar, detail.id, changes, clock, copy, gains);
   const tags = tagsOf(rows, page.names);
   const basis = { soFar, coverage: page.coverage, tags, clock, copy };
   const liveProps = {
@@ -365,12 +382,12 @@ export async function EventView({ events, homeId, drill, belowMovers, ...page }:
     endAt: endTime(detail),
     ...{ clock, copy, locale, drill },
   };
-  const results = resultsOf(page, moverScopes, progress);
+  const results = resultsOf(page, moverView.scopes, progress);
   return (
     <>
       <SiteHeader {...{ events, homeId, clock, copy }} currentId={detail.id} section={section} />
       <KeepPlace version={now.getTime()} />
-      <main id="main" className="scroll-mt-20 mx-auto max-w-[960px] px-4 py-4 sm:px-6">
+      <main id="main" className="scroll-mt-header mx-auto max-w-[960px] px-4 py-4 sm:px-6">
         {section === "events" && <Breadcrumbs crumbs={eventCrumbs(detail, clock, copy)} />}
         <TitleBand copy={copy} />
         <EventHead detail={detail} events={events} clock={clock} copy={copy} />
@@ -411,7 +428,7 @@ export async function EventView({ events, homeId, drill, belowMovers, ...page }:
           />
           {matchup && <Matchup data={matchup} endAt={detail.afterAt} event={detail} />}
           <KvkMud detail={detail} order={rows.map((r) => r.unionId)} />
-          <Movers scopes={moverScopes} several={detail.several} note={<Basis {...basis} />} />
+          <Movers {...moverView} several={detail.several} note={<Basis {...basis} />} />
           {belowMovers}
         </LivePlaces>
         <WarSections {...{ page, basis, newest }} ended={liveProps.endAt !== null} />

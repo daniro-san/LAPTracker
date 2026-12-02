@@ -7,7 +7,7 @@ import { copy } from "@/lib/copy";
 
 export function Section(props: { id: string; title: string; lede: string; children: ReactNode }) {
   return (
-    <section id={props.id} aria-labelledby={`${props.id}-title`} className="scroll-mt-20 py-8">
+    <section id={props.id} aria-labelledby={`${props.id}-title`} className="scroll-mt-header py-8">
       <hr className="drawn-rule mb-8 text-plum/40" />
       <h2 id={`${props.id}-title`} className="font-subhead text-display-md">
         {props.title}

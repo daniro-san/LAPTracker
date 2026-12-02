@@ -28,6 +28,7 @@ import {
   loadLaterStarts,
   type KillsContext,
 } from "@/app/_ui/kills-context";
+import { kvkLead } from "@/app/_ui/kills-range-choice";
 import { killsRangeIn } from "@/app/_ui/KillsByTime";
 import { KillsContextLines } from "@/app/_ui/KillsContext";
 import { Leadership } from "@/app/_ui/Leadership";
@@ -332,7 +333,7 @@ function Title({
   return (
     <div
       id={TITLE_ID}
-      className="flex scroll-mt-20 flex-wrap items-center justify-between gap-x-3 gap-y-2"
+      className="flex scroll-mt-header flex-wrap items-center justify-between gap-x-3 gap-y-2"
     >
       <div className="flex min-w-0 items-center gap-3">
         <AllianceBadge badgeId={badgeId} size="md" />
@@ -359,13 +360,14 @@ export default async function AlliancePage({ params, searchParams }: Props) {
   const ids = await idsOf(params);
   if (!ids) notFound();
   const { eventId, unionId } = ids;
-  const [data, clock, copy, locale, kvk, later] = await Promise.all([
+  const [data, clock, copy, locale, kvk, later, lead] = await Promise.all([
     loadAlliance(eventId, unionId),
     requestClock(),
     requestCopy(),
     requestLocale(),
     loadKvkGains(eventId),
     loadLaterStarts(eventId),
+    kvkLead(eventId),
   ]);
   if (!data) notFound();
   const { events, homeId, history, names, ledger, statement, movers } = data;
@@ -381,7 +383,7 @@ export default async function AlliancePage({ params, searchParams }: Props) {
     <>
       <SiteHeader events={events} currentId={eventId} homeId={homeId} clock={clock} copy={copy} />
       <KeepPlace version={new Date().getTime()} />
-      <main id="main" className="scroll-mt-20 mx-auto max-w-[960px] px-4 py-4 sm:px-6">
+      <main id="main" className="scroll-mt-header mx-auto max-w-[960px] px-4 py-4 sm:px-6">
         <Breadcrumbs crumbs={crumbsFor(data, eventId, label, clock, copy)} />
         <Title {...{ data, label, unionId, copy }} badgeId={now?.badgeId} />
         <Window {...{ data, eventId, clock, copy }} />
@@ -418,6 +420,7 @@ export default async function AlliancePage({ params, searchParams }: Props) {
           scopes={[ownMemberScope(movers, data.killsCovers, copy)]}
           several={severalOf(detail)}
           note={line}
+          lead={lead}
         />
         <EventMembers
           {...{ detail, canDelta, clock, page, ...ids }}
