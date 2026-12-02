@@ -18,6 +18,8 @@ import { withPostHog } from "@/lib/analytics/events";
 import { areaOf } from "@/lib/analytics/sanitise";
 import { buttonClass } from "@/lib/brand/components/Button";
 
+import { barWidth } from "./page-frame";
+
 /** Kept at once; applied to PostHog when its chunk has loaded (it waits for it). */
 function answer(consent: Consent) {
   storeConsent(consent);
@@ -52,7 +54,9 @@ export function AnalyticsConsent() {
       aria-label={copy.label}
       className="fixed inset-x-0 bottom-0 z-30 border-t border-rule bg-paper pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] text-ink shadow-[0_-8px_24px_var(--sheet-shadow)]"
     >
-      <div className="mx-auto flex max-w-[960px] flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:gap-4 sm:px-6">
+      <div
+        className={`mx-auto flex ${barWidth} flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:gap-4 sm:px-6`}
+      >
         <p className="text-body-sm sm:flex-1">{copy.body}</p>
         <div className="flex gap-2 sm:shrink-0">
           <button

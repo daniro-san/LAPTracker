@@ -9,6 +9,7 @@ import { EmptyEvents } from "@/app/_ui/EmptyEvents";
 import { eventIndexPage, kvkFought } from "@/app/_ui/event-index";
 import { eventTitle, ManualMark } from "@/app/_ui/EventLabel";
 import { requestClock, requestCopy } from "@/app/_ui/locale";
+import { pageMain } from "@/app/_ui/page-frame";
 import { Pager } from "@/app/_ui/Pager";
 import { sharedEvents } from "@/app/_ui/public-reads";
 import { SiteFooter } from "@/app/_ui/SiteFooter";
@@ -46,7 +47,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Searc
         clock={clock}
         copy={copy}
       />
-      <main id="main" className="scroll-mt-header mx-auto max-w-[960px] px-4 py-4 sm:px-6">
+      <main id="main" className={pageMain()}>
         <h1 className="font-display text-display-lg leading-tight">{copy.site.events}</h1>
         <p className="mt-1 max-w-[65ch] text-body-sm text-ink/70">{copy.eventIndex.lead}</p>
         <ul className="mt-3 border-t border-rule">

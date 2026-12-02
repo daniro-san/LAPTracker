@@ -4,6 +4,7 @@ import { DroppedStitch } from "@/lib/brand/components/StatusIcons";
 import { upstreamStatusOf } from "@/lib/queries";
 
 import { requestClock, requestCopy } from "./locale";
+import { barWidth } from "./page-frame";
 import { sharedUpstreamRows } from "./public-reads";
 
 export async function UpstreamBanner() {
@@ -21,7 +22,7 @@ export async function UpstreamBanner() {
       data-upstream-banner
       className="border-b border-seal/40 bg-seal/10 pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] text-ink"
     >
-      <div className="mx-auto flex max-w-[960px] items-start gap-2 px-4 py-2 text-body-sm sm:px-6">
+      <div className={`mx-auto flex ${barWidth} items-start gap-2 px-4 py-2 text-body-sm sm:px-6`}>
         <span className="mt-0.5 text-seal">
           <DroppedStitch />
         </span>
