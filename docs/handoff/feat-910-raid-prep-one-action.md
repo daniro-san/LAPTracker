@@ -5,6 +5,7 @@ Part of #910 (Raid prep: one count and one action).
 ## Built
 - One count. `RemindBar` (`app/(private)/_ui/RaidPrepHead.tsx`) opens with one sentence from the grid chips' own counts: "7 not marked · 1 without a shield · 3 shielded" (`prepCount`, key `roll.prep.count`). It replaces "n of m marked" (Intro's progress line, now off on Raid prep), "To remind: n", and the tracker card's "Shield marks: 0 of 8 · ✓ 0 · ✗ 0 · 8 to mark" line.
 - One action. "Remind n" (`roll.prep.remindAll`) copies the one ready message for the members to remind (the old "Copy one message"; same list, `toRemind`). It is the primary, full-width button below 640 px. After a tap it reads "Message copied" for 3 s. On a raid that has gone by, it is a plain chip.
+- Remind's left-out line. When the tracker check is on, Remind leaves out the members who are not marked and whom the newest reading saw with a shield (`toRemind`). One plain line under Remind now says how many: "Remind leaves out {k} the tracker saw shielded." (`roll.prep.remindLeftOut`). Nothing shows at 0. The count comes from rows the page already has: `notSet` filtered by the same `seenOn` rule `toRemind` uses, so not marked = Remind's not-marked part + k. This was added on the panel's request after review.
 - More. A `Fold` (the desk's shared `<details>`) with the summary "More" (`desk.more`, now passed through `rollWords`) holds "Show the n ›", "Copy n names" and "Show squads off the wall" (`MoreActions`).
 - Day line. `raidHead` (`roll-call-data.ts`) now always returns "KvK {date} · raid at the reset", plus `ended`. `DayState` (`RollCallHead.tsx`) adds "· Today" in plum on the raid's day, or "· Ended" in muted ink after it, with the Calendar's words (`calendar.today`, `calendar.ended`). The Roll call list card uses the same `DayState`. The key `roll.prep.raid.past` ("Past raid · KvK {date}") is gone.
 - Bottom bar. `RestBar` gets `inFlow`. Raid prep's bar now sits after the grid instead of sticking over it. It is gone when it would hold only the count, which removes the empty band at 1280. Other roll calls are unchanged.
@@ -13,6 +14,7 @@ Part of #910 (Raid prep: one count and one action).
   - `RaidPrepHead.test.ts` (new):
     - the sentence, Remind n, and the actions under More;
     - Remind n as a chip once the raid has ended.
+  - `check-by-hand.test.ts` (PGlite, the page as the marking page builds it): "5 not marked", "Remind 2" and "Remind leaves out 4 the tracker saw shielded.".
   - `RollCallRest.test.ts`: the in-flow bar sits after the grid and goes when it holds only the count.
   - `roll-call-data.test.ts`: a past raid is `ended`, with no time.
   - e2e: `desk.spec.ts`, `desk-drilldown.spec.ts` and `isolation.spec.ts` read the new count, Remind n, More and "· Ended". The shared `prepCount` helper is in `e2e/fixtures/test.ts`.
@@ -28,9 +30,10 @@ Part of #910 (Raid prep: one count and one action).
 - None from the issue beyond the "›" above.
 
 ## Verified
-- Through heavy.sh on 0ad2dc0b:
-  - `pnpm vitest related --run` on the 16 changed source files: exit 0, 153 files, 1056 tests passed.
-  - `pnpm check`: exit 0, with 3799 tests passed and 27 skipped, and i18n up to date (desk 3 languages).
+- Through heavy.sh on ca343333:
+  - `pnpm vitest related --run` on the 16 changed source files: exit 0, 153 files, 1057 tests passed.
+  - `pnpm check`: exit 0, with 3800 tests passed and 27 skipped, and i18n up to date (desk 3 languages).
+- The e2e below ran on 0ad2dc0b, before the left-out line. No e2e spec reads that line, so the e2e was not rerun.
   - e2e on a fresh build, using my own Postgres 18 and ports 3910/3911/54911: `desk.spec.ts`, `desk-drilldown.spec.ts` and `isolation.spec.ts`, filtered to Raid prep, the Roll call list and isolation. Exit 0, 46 passed, 1 skipped (the phone-only marking test on wide, by design).
 - Deliberate breaks, one per behaviour. Each test failed, and each file was restored to its hash:
   - count fields swapped;
@@ -38,15 +41,16 @@ Part of #910 (Raid prep: one count and one action).
   - Remind kept primary when ended;
   - raidHead `ended` false;
   - the count-only bar kept;
-  - a sticky class in flow.
+  - a sticky class in flow;
+  - the left-out count taken from the members not seen with a shield (the page test fails);
+  - the line shown at 0 (the RemindBar test fails).
 - Before and after shots at 360 and 1280, light and dark: `/Users/danilordasilva/orca/workspaces/LAPTracker/wt/_shots/910/`.
 - Panel (designer, officer on a phone, adversarial): APPROVED with no must-fix. Two should-fixes were applied: Remind becomes a chip on an ended raid, and RestBar's doc comment was moved back above it.
 
 ## Open issues
-- When the tracker check is on, the counts do not obviously add up. For example, "8 not marked", "To check by hand: 5", "Mark ✓ the 3 seen" and "Remind 2". Remind leaves out the members the tracker saw with a shield, and nothing on the page says so. This was already true before this change (it showed "To remind: 2").
+- None. The panel's concern that the tracker-on counts did not add up is now answered by the left-out line. The refreshed `after-moss-check-on-phone-light-top.png` reads "8 not marked", "Remind 2" and "Remind leaves out 6 the tracker saw shielded.".
 
 ## Next
-- Explain the remind count next to the tracker card, or make it add up with "To check by hand" (panel follow-up).
 - Optional: leave out zero parts of the sentence ("0 without a shield · 0 shielded"). Consider "Copy reminder for n" if officers read "Remind" as a ping.
 - Docs corrected: `docs/analytics/tracking-plan.md` (`remind` is "Show the n" under More, not beside "To remind: n"; the event is unchanged).
 
