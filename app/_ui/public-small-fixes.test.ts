@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { en } from "@/lib/copy";
 import { textOf } from "@/lib/html.test-helpers";
 import type { MemberMover, MoverLists, ProgressReading } from "@/lib/queries";
+import type { Coverage } from "@/lib/queries/coverage";
 import { progressSteps } from "@/lib/queries/player-progress";
 
 import { StopCompareLink } from "./ComparePicker";
@@ -73,12 +74,15 @@ const event = (phases: string[]) => ({
   snapshots: phases.map((phase) => ({ phase })),
 });
 
+const full: Coverage = { expected: 1, covered: [1], missing: [] };
+
 describe("/players' starting list (issue 906)", () => {
-  it("lists the latest event's biggest member changes once it has its End, linked to each player and the event", () => {
+  it("lists the latest event's biggest member changes once it has its End for every alliance, linked to each player and the event", () => {
     const out = html(
       createElement(PlayerStartList, {
         event: event(["before", "after"]),
         movers,
+        coverage: full,
         clock,
         copy: en,
       }),
@@ -86,9 +90,10 @@ describe("/players' starting list (issue 906)", () => {
     expect(textOf(out)).toContain(en.search.movers);
     expect(out).toContain('href="/players/11"');
     expect(out).toContain('href="/events/7"');
-    expect(
-      html(createElement(PlayerStartList, { event: event(["before"]), movers, clock, copy: en })),
-    ).toBe("");
+    const none = (e: string[], coverage: Coverage) =>
+      html(createElement(PlayerStartList, { event: event(e), movers, coverage, clock, copy: en }));
+    expect(none(["before"], full)).toBe("");
+    expect(none(["before", "after"], { expected: 2, covered: [1], missing: [2] })).toBe("");
   });
 });
 

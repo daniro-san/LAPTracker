@@ -216,7 +216,8 @@ export function Movers({ scopes, several, note = null, title }: Props) {
           id={`${id}-panel`}
           role="tabpanel"
           aria-labelledby={`${id}-${current?.key}`}
-          className="grid grid-cols-1 gap-x-6 px-3 py-2 sm:grid-cols-2"
+          // Two lists side by side from 640 px; one list (a members-only tab) takes the whole width.
+          className={`grid grid-cols-1 gap-x-6 px-3 py-2 ${sections.length > 1 ? "sm:grid-cols-2" : ""}`}
         >
           {current && current.up !== null && (
             <p className="flex items-baseline gap-1 pt-1 sm:hidden">

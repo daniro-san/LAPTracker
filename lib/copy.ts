@@ -232,8 +232,8 @@ export const en = {
     first: "First event",
     second: "Second event",
     swap: "Swap the events",
-    /** Under the title: what each line's numbers are. */
-    lead: "Each line is the change during that event, from Start to End. The last line is the second event's change minus the first's, and, when both went the same way, how many times the first it was.",
+    /** Under the title: what each event's numbers are; a line from 640 px, a column below it (issue 906). */
+    lead: "Each event's figures are its change from Start to End. The figures under \"vs\" are the second event's change minus the first's, and, when both went the same way, how many times the first it was.",
     /** Under the difference: the second change as a multiple of the first (`1.1×`), both the same way. */
     ratio: "{ratio} the first",
     allAlliances: "All alliances",

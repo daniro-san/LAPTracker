@@ -81,14 +81,11 @@ function LinesTable({ columns, lines }: { columns: string[]; lines: Line[] }) {
             <th
               key={l.key}
               scope="col"
-              className={`py-1 pl-2 text-right align-bottom text-xs font-normal ${MUTED} ${rule(l)}`}
+              // `*:items-end`: a head that stacks the date and the rank keeps both on the column's right edge.
+              className={`py-1 pl-2 text-right align-bottom text-xs font-normal *:items-end ${MUTED} ${rule(l)}`}
             >
               {l.label ?? l.head}
-              {l.above && (
-                <span className="mt-0.5 flex min-w-0 items-center justify-end gap-1">
-                  {l.above}
-                </span>
-              )}
+              {l.above && <span className="mt-1 flex min-w-0 flex-col gap-0.5">{l.above}</span>}
             </th>
           ))}
         </tr>

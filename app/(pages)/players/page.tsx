@@ -112,6 +112,7 @@ export default async function PlayersPage({
             <PlayerStartList
               event={page.detail}
               movers={page.movers.members}
+              coverage={page.coverage}
               clock={clock}
               copy={copy}
             />
