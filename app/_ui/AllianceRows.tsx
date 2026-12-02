@@ -30,7 +30,7 @@ export function AllianceRows({
   return (
     <ol className="divide-y divide-rule border-y border-rule">
       {rows.map((a) => (
-        <li key={a.unionId} className="py-1 sm:flex sm:items-center sm:gap-6">
+        <li key={a.unionId} className="relative py-1 sm:flex sm:items-center sm:gap-6">
           <div className="flex min-w-0 items-center gap-2 sm:flex-1">
             <span className="w-10 shrink-0 font-semibold tabular-nums">
               {a.powerRank === null ? "#—" : `#${a.powerRank}`}
@@ -38,7 +38,7 @@ export function AllianceRows({
             <AllianceBadge badgeId={a.badgeId} />
             <Link
               href={href(a.unionId)}
-              className="flex min-h-11 min-w-0 flex-1 items-center font-medium text-plum underline-offset-2 hover:underline"
+              className="text-link-stretch flex min-h-11 min-w-0 flex-1 items-center font-medium text-plum underline-offset-2 hover:underline"
             >
               <bdi className="min-w-0 name-fit">
                 {allianceLabel(a.tag ?? String(a.unionId), a.name)}

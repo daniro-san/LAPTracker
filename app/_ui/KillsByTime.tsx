@@ -84,7 +84,7 @@ function ServerRows({
   return (
     <ol className="mt-2 divide-y divide-rule">
       {rows.map((m) => (
-        <li key={m.uid} className="flex min-h-11 items-center gap-2 py-1">
+        <li key={m.uid} className="relative flex min-h-11 items-center gap-2 py-1">
           <span
             className={`${m.places === undefined ? "w-9" : "min-w-9 whitespace-nowrap"} shrink-0 tabular-nums ${LABEL}`}
           >
@@ -94,7 +94,7 @@ function ServerRows({
             <Link
               prefetch={false}
               href={`/players/${m.uid}`}
-              className="text-link name-fit min-w-0 max-w-full py-3"
+              className="text-link text-link-stretch name-fit min-w-0 max-w-full py-3"
             >
               {m.name}
             </Link>
@@ -102,7 +102,7 @@ function ServerRows({
               <Link
                 prefetch={false}
                 href={allianceHref(eventId, m.unionId, range)}
-                className="text-link inline-flex min-h-11 items-center px-2 text-sm"
+                className="text-link relative z-10 inline-flex min-h-11 items-center px-2 text-sm"
               >
                 [{m.tag}]
               </Link>
@@ -182,11 +182,11 @@ function Unpaired({
       </summary>
       <ul className="divide-y divide-rule">
         {data.unpaired.map((m) => (
-          <li key={m.uid} className="flex items-center justify-between gap-2">
+          <li key={m.uid} className="relative flex items-center justify-between gap-2">
             <Link
               prefetch={false}
               href={`/players/${m.uid}`}
-              className="text-link name-fit min-w-0 py-3"
+              className="text-link text-link-stretch name-fit min-w-0 py-3"
             >
               {m.name}
             </Link>

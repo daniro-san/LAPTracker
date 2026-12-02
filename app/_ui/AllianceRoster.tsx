@@ -75,7 +75,7 @@ function Chip({ label, n }: { label: string; n: number | null }) {
 function MemberRow({ m, copy }: { m: AlliancePageMember; copy: Dictionary }) {
   const p = copy.alliancePage;
   return (
-    <li className="flex items-start justify-between gap-3 px-3 py-2">
+    <li className="relative flex items-start justify-between gap-3 px-3 py-2">
       <div className="min-w-0">
         <p className="flex flex-wrap items-center gap-x-2">
           {m.rank !== null && <span className={`text-sm tabular-nums ${MUTED}`}>R{m.rank}</span>}
@@ -86,6 +86,7 @@ function MemberRow({ m, copy }: { m: AlliancePageMember; copy: Dictionary }) {
             </span>
           )}
           <TextLink
+            stretch
             href={`/players/${m.uid}`}
             className="inline-flex min-h-11 min-w-0 items-center break-words font-medium"
           >

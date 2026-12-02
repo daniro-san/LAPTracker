@@ -5,13 +5,13 @@
 // from the ledger, the split, War turnout and Kill share land here, on `#members`; such a view is not indexed.
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import type { ReactNode } from "react";
 
 import { ACROSS_ID, AcrossEvents, NameTimeline, TITLE_ID } from "@/app/_ui/AcrossEvents";
 import { loadAlliance } from "@/app/_ui/alliance-page";
 import { canChange, showsMemberMark, totalsMetrics } from "@/app/_ui/alliance-totals";
 import { AllianceLinks } from "@/app/_ui/AllianceLinks";
 import { Breadcrumbs } from "@/app/_ui/Breadcrumbs";
-import { DetailTable, figureRows, type RankPair } from "@/app/_ui/DetailLines";
 import { endOf } from "@/app/_ui/end-time";
 import { eventAllianceCard } from "@/app/_ui/event-page";
 import { killsOf, withKillsContext } from "@/app/_ui/event-rows";
@@ -30,7 +30,6 @@ import {
 } from "@/app/_ui/kills-context";
 import { kvkLead } from "@/app/_ui/kills-range-choice";
 import { killsRangeIn } from "@/app/_ui/KillsByTime";
-import { KillsContextLines } from "@/app/_ui/KillsContext";
 import { Leadership } from "@/app/_ui/Leadership";
 import { cardText } from "@/app/_ui/link-card-facts";
 import { LivePage } from "@/app/_ui/LivePage";
@@ -40,140 +39,19 @@ import { MissingWindows } from "@/app/_ui/MissingWindows";
 import { ownMemberScope } from "@/app/_ui/mover-lists";
 import { Movers } from "@/app/_ui/Movers";
 import { MyAllianceToggle } from "@/app/_ui/MyAlliance";
-import { Delta, Num, Rank } from "@/app/_ui/Num";
+import { pageMain } from "@/app/_ui/page-frame";
 import { AllianceBadge } from "@/app/_ui/Pictures";
 import { cardPreview } from "@/app/_ui/preview";
 import { SiteFooter } from "@/app/_ui/SiteFooter";
 import { SiteHeader } from "@/app/_ui/SiteHeader";
 import { notInNewest, soFarText } from "@/app/_ui/SoFar";
 import { SoFarLine } from "@/app/_ui/SoFarLine";
-import { SplitMark } from "@/app/_ui/SplitMark";
 import { AllianceStanding } from "@/app/_ui/Standing";
-import { LABEL, type StatMetric } from "@/app/_ui/StatTable";
-import { CaptureWindow, FreshDots, Legend, SideHead, type FreshState } from "@/app/_ui/Status";
-import { WindowsNote } from "@/app/_ui/WindowsNote";
-import { rankDelta } from "@/lib/compute";
+import { CaptureWindow, Legend } from "@/app/_ui/Status";
+import { Spread } from "@/lib/brand/components/layout/Spread";
 import type { Dictionary } from "@/lib/copy";
-import type { AllianceRow, getAllianceDetail, Ranks } from "@/lib/queries";
 
-const fresh = (a: AllianceRow | null): FreshState | null =>
-  a ? { isFresh: a.isFresh, updatedAt: a.sourceUpdatedAt, failed: a.failed } : null;
-
-type Detail = NonNullable<Awaited<ReturnType<typeof getAllianceDetail>>>;
-type Ledger = Partial<Record<"before" | "after", Ranks>> | undefined;
-
-function rankPairs(detail: Detail, ledger: Ledger, canMove: boolean) {
-  const pair = (before: number | null | undefined, after: number | null | undefined): RankPair => ({
-    before: before ?? null,
-    after: after ?? null,
-    move: canMove ? rankDelta(before, after) : null,
-  });
-  return {
-    might: pair(ledger?.before?.might, ledger?.after?.might),
-    kills: pair(ledger?.before?.kills, ledger?.after?.kills),
-    server: pair(detail.before?.serverRank, detail.after?.serverRank),
-  };
-}
-
-const severalOf = (detail: Detail) => (detail.windows ?? 1) > 1;
-
-/** The lines under the kills gain (issue 924), across the band: a third of a phone is too narrow for them. */
-function KillsLines({ metrics, copy }: { metrics: StatMetric[]; copy: Dictionary }) {
-  const m = metrics.find((x) => x.context);
-  if (!m?.context) return null;
-  return (
-    <p className="border-t border-rule px-2 py-2 sm:px-4">
-      <span className={LABEL}>{m.label}</span>
-      <KillsContextLines context={m.context} copy={copy} className="sm:hidden" />
-      <KillsContextLines
-        context={m.context}
-        copy={copy}
-        inline
-        className="hidden sm:ml-2 sm:inline"
-      />
-    </p>
-  );
-}
-
-/** The alliance's totals as one band (no second title): three figures, then rank, marks and Details. */
-function Summary({
-  detail,
-  metrics,
-  ledger,
-  canDelta,
-  page,
-  clock,
-  copy,
-}: {
-  detail: Detail;
-  metrics: StatMetric[];
-  ledger: Ledger;
-  canDelta: boolean;
-  /** This page's path: the split's joiners and leavers open its member list. */
-  page: string;
-  clock: Clock;
-  copy: Dictionary;
-}) {
-  const { before, after } = detail;
-  const ranks = rankPairs(detail, ledger, canDelta);
-  return (
-    <section aria-label={copy.ledger.alliance} className="drawn-card">
-      <dl className="grid grid-cols-3 divide-x divide-rule">
-        {metrics.map((m) => (
-          <div key={m.label} className="min-w-0 px-2 py-2 sm:px-4">
-            <dt className={LABEL}>{m.label}</dt>
-            <dd className="text-xl font-medium tabular-nums">
-              <Num n={m.value} />
-            </dd>
-            <dd className="text-sm tabular-nums">
-              <Delta
-                delta={m.delta}
-                base={m.base ?? null}
-                stack
-                memberMark={m.memberMark === true}
-              />
-              {m.split && m.delta !== null && (
-                <SplitMark total={m.delta} split={m.split} name={m.label} page={page} />
-              )}
-            </dd>
-          </div>
-        ))}
-      </dl>
-      <KillsLines metrics={metrics} copy={copy} />
-      <WindowsNote
-        several={severalOf(detail)}
-        copy={copy}
-        className="border-t border-rule px-2 py-2 sm:px-4"
-      />
-      <details className="group/more border-t border-rule px-2 sm:px-4">
-        <summary className="details-bar flex min-h-11 items-center gap-3 text-sm [&::-webkit-details-marker]:hidden">
-          <span className="inline-flex items-baseline gap-2 text-base">
-            <span className={LABEL}>{copy.ledger.rank}</span>
-            <Rank n={ranks.might.after ?? ranks.might.before} move={ranks.might.move} />
-          </span>
-          <FreshDots before={fresh(before)} after={fresh(after)} copy={copy} />
-          <span className="drawn-frame-soft tint-button ml-auto inline-flex min-h-11 items-center gap-1 px-3 font-medium text-plum group-open/more:bg-plum/10">
-            {copy.ledger.details}
-            <span
-              aria-hidden="true"
-              className="transition-transform duration-150 group-open/more:rotate-180 motion-reduce:transition-none"
-            >
-              ▾
-            </span>
-          </span>
-        </summary>
-        <div className="border-t border-rule pb-2 pt-2 text-sm">
-          <DetailTable
-            corner={clock.zone}
-            from={<SideHead s={fresh(before)} clock={clock} copy={copy} />}
-            to={after && <SideHead s={fresh(after)} clock={clock} copy={copy} />}
-            rows={figureRows(metrics, ranks, copy.ledger.ranking)}
-          />
-        </div>
-      </details>
-    </section>
-  );
-}
+import { severalOf, Summary } from "./AllianceSummary";
 
 type Params = Promise<{ id: string; unionId: string }>;
 type Search = Promise<Record<string, string | string[] | undefined>>;
@@ -356,6 +234,62 @@ function Title({
   );
 }
 
+/** The spread's margin column (D122, issue 905; beside the members from 1024): the capture window and the so
+ * far line, the results' links, the legend, the names, the totals band and Biggest changes. A phone reads it
+ * first, in the order the page had before the spread. */
+function Margin({
+  data,
+  ids,
+  shown: { detail, canDelta, metrics },
+  line,
+  lead,
+  page,
+  clock,
+  copy,
+}: {
+  data: Loaded;
+  ids: { eventId: number; unionId: number };
+  shown: ReturnType<typeof shownOf>;
+  line: ReactNode;
+  lead: Awaited<ReturnType<typeof kvkLead>>;
+  page: string;
+  clock: Clock;
+  copy: Dictionary;
+}) {
+  const { eventId } = ids;
+  const { history, names, ledger, movers } = data;
+  return (
+    <>
+      <Window {...{ data, eventId, clock, copy }} />
+      {line}
+      {data.live && (
+        <LivePage
+          {...{ eventId, progress: data.live.progress, keys: [data.key] }}
+          // The event list, which has no End while `live` is there, and the stored figures.
+          ends={[false, data.detail.after !== null]}
+        />
+      )}
+      <AllianceResults
+        {...{ ...ids, page, movers, copy }}
+        compared={canDelta && canCompare(detail.membersBefore, detail.membersAfter)}
+      />
+      <Legend
+        memberMark={showsMemberMark(metrics, history)}
+        split={metrics.some((m) => m.split)}
+        copy={copy}
+      />
+      <NameTimeline names={names} clock={clock} copy={copy} />
+      <Summary {...{ detail, metrics, ledger, canDelta, page, clock, copy }} />
+      <Movers
+        scopes={[ownMemberScope(movers, data.killsCovers, copy)]}
+        several={severalOf(detail)}
+        note={line}
+        lead={lead}
+      />
+    </>
+  );
+}
+
 export default async function AlliancePage({ params, searchParams }: Props) {
   const ids = await idsOf(params);
   if (!ids) notFound();
@@ -369,7 +303,7 @@ export default async function AlliancePage({ params, searchParams }: Props) {
     kvkLead(eventId),
   ]);
   if (!data) notFound();
-  const { events, homeId, history, names, ledger, movers } = data;
+  const { events, homeId, history } = data;
   const event = events.find((e) => e.id === eventId);
   const late = lateStartOf(data.detail.before?.sourceUpdatedAt, event, later, unionId, clock, copy);
   const context = killsContextOf(data.gains, kvk, unionId, clock, copy, late);
@@ -380,56 +314,37 @@ export default async function AlliancePage({ params, searchParams }: Props) {
   const page = `/events/${eventId}/alliances/${unionId}`;
   return (
     <>
-      <SiteHeader events={events} currentId={eventId} homeId={homeId} clock={clock} copy={copy} />
+      <SiteHeader {...{ events, homeId, clock, copy }} currentId={eventId} wide />
       <KeepPlace version={new Date().getTime()} />
-      <main id="main" className="scroll-mt-header mx-auto max-w-[960px] px-4 py-4 sm:px-6">
+      <main id="main" className={pageMain(true)}>
         <Breadcrumbs crumbs={crumbsFor(data, eventId, label, clock, copy)} />
         <Title {...{ data, label, unionId, copy }} badgeId={now?.badgeId} />
-        <Window {...{ data, eventId, clock, copy }} />
-        {line}
-        {data.live && (
-          <LivePage
-            {...{ eventId, progress: data.live.progress, keys: [data.key] }}
-            // The event list, which has no End while `live` is there, and the stored figures.
-            ends={[false, data.detail.after !== null]}
-          />
-        )}
-        <AllianceResults
-          {...{ ...ids, page, movers, copy }}
-          compared={canDelta && canCompare(detail.membersBefore, detail.membersAfter)}
+        {/* D122's spread (issue 905): from 1024 the members and their history in the main column, the
+            alliance's figures and biggest changes beside them; a phone reads the same order as before. */}
+        <Spread
+          marginFirst
+          margin={
+            <Margin
+              {...{ data, ids, line, lead, page, clock, copy }}
+              shown={{ detail, canDelta, metrics }}
+            />
+          }
+          main={
+            <>
+              <EventMembers
+                {...{ detail, canDelta, clock, page, ...ids }}
+                search={searchParams}
+                soFar={line}
+                kills={data.ownKills}
+              />
+              <AcrossEvents unionId={unionId} history={history} clock={clock} />
+              <AllianceStanding unionId={unionId} clock={clock} copy={copy} />
+              <Leadership members={leadership(viewsOf(detail))} />
+            </>
+          }
         />
-        <Legend
-          memberMark={showsMemberMark(metrics, history)}
-          split={metrics.some((m) => m.split)}
-          copy={copy}
-        />
-        <NameTimeline names={names} clock={clock} copy={copy} />
-        <Summary
-          detail={detail}
-          metrics={metrics}
-          ledger={ledger}
-          canDelta={canDelta}
-          page={page}
-          clock={clock}
-          copy={copy}
-        />
-        <Movers
-          scopes={[ownMemberScope(movers, data.killsCovers, copy)]}
-          several={severalOf(detail)}
-          note={line}
-          lead={lead}
-        />
-        <EventMembers
-          {...{ detail, canDelta, clock, page, ...ids }}
-          search={searchParams}
-          soFar={line}
-          kills={data.ownKills}
-        />
-        <AcrossEvents unionId={unionId} history={history} clock={clock} />
-        <AllianceStanding unionId={unionId} clock={clock} copy={copy} />
-        <Leadership members={leadership(viewsOf(detail))} />
       </main>
-      <SiteFooter copy={copy} />
+      <SiteFooter copy={copy} wide />
     </>
   );
 }
