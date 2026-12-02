@@ -181,7 +181,7 @@ export default async function MarkPage({
         title={title}
         archived={!!o.call?.archivedAt}
         day={o.day}
-        {...(raid ?? head)}
+        {...(raid ? { ...raid, today: page.today } : head)}
         steps={
           elixir
             ? {

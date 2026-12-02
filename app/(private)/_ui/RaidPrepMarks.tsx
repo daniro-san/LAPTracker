@@ -2,11 +2,13 @@
 
 // Raid prep (issue 474, D137): the Raid Shield roll call with two marks per member, Shield and Squads off
 // the wall. Above the rows, the answer first ("Shields for this raid: 86 of 97 seen at the morning check
-// (10:04 ST)") and the Shield marks' counts that add up (issue 585, first glance), the Discord summary's state, and "Mark ✓ the n seen with a shield", which marks ✓ Shield up for
-// those the tracker saw with a shield and nobody marked yet. Then "Copy n names" and "Copy one message" for
-// the members whose Shield is not set or ✗, to paste into Discord, and the switch that shows the optional
-// Squads off the wall pair on every tile (issue 585). "Show the n ›" beside "Mark ✓ the n" and "To remind: n"
-// puts exactly those members in the grid, from the same list as the count (drilldown, 2026-11-22). Everything else is the roll call's own: the grid of
+// (10:04 ST)", issue 585), the Discord summary's state, and "Mark ✓ the n seen with a shield", which marks ✓
+// Shield up for those the tracker saw with a shield and nobody marked yet. Then one count and one action
+// (issue 910): "7 not marked · 1 without a shield · 3 shielded" and "Remind n", one message to paste into
+// Discord for the members whose Shield is not set or ✗; under More, "Show the n ›", "Copy n names" and the
+// switch that shows the optional Squads off the wall pair on every tile. "Show the n ›" puts exactly a
+// count's members in the grid, from the same list as the count (drilldown, 2026-11-22). Everything else is
+// the roll call's own: the grid of
 // tiles counted by the Shield only, as "n of m marked" is (issue 585), with "Marked (n)" (RollCallGrid.tsx),
 // tiles keep their order, "the rest" is "no problem seen" for the Shield, away members are apart
 // (RollCallMarks.tsx). Not set never counts (D75). After each reading the tick marks the Shield as the
@@ -254,21 +256,12 @@ export function RaidPrepMarks(props: PageProps) {
   const error = m.error ?? w.error;
   return (
     <>
-      {/* The answer first; its card holds "n of m marked" while the check is on (issue 585, first glance). */}
-      <TrackerBar page={props} sets={p} counts={g.counts} m={m} onShow={show} />
-      <Intro
-        marked={asked.length - notSet.length}
-        total={asked.length}
-        progress={props.head.answer === null}
-        words={words}
-        marks={marks}
-        shield
-        undo={r.undoable && !r.fresh ? () => void r.undo() : null}
-        more={prepNotes(props.head, words)}
-      />
-      <TrackerCheck n={toCheck(asked, m, w, props)} page={props} />
+      {/* The answer first, while the check is on (issue 585, first glance). */}
+      <TrackerBar page={props} sets={p} m={m} onShow={show} />
+      {/* One count and one action (issue 910): the count says "n of m marked" for the whole page. */}
       <RemindBar
         rows={remind}
+        counts={g.counts}
         language={props.language}
         when={props.head.when}
         wall={showWall}
@@ -276,6 +269,17 @@ export function RaidPrepMarks(props: PageProps) {
         onShow={show}
         words={words}
       />
+      <Intro
+        marked={asked.length - notSet.length}
+        total={asked.length}
+        progress={false}
+        words={words}
+        marks={marks}
+        shield
+        undo={r.undoable && !r.fresh ? () => void r.undo() : null}
+        more={prepNotes(props.head, words)}
+      />
+      <TrackerCheck n={toCheck(asked, m, w, props)} page={props} />
       <SearchBar q={q} words={words} onQ={setQ} onAway={() => setAway("pick")} />
       {found && !asked.some(found) && (
         <p className="py-3">{fill(words["roll.noMatch"], { q: q.trim() })}</p>
@@ -298,6 +302,7 @@ export function RaidPrepMarks(props: PageProps) {
         part={words["roll.prep.shield"]}
         away={awayRows.length}
         offer={offerRest}
+        inFlow
         words={words}
         language={props.language}
         marks={marks}
