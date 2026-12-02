@@ -8,8 +8,10 @@ Part of #892. Branch cut from `origin/dev` at `bc28b0db`.
 - `lib/repo/workspace-branding.ts`: `brandingBySlug` also selects `default_language`. `workspaceBranding` is split into `brandingRead`, which does the two queries, and `brandingOf`, which fills in the defaults. A request can then cache the read and still give each caller its own fallback title (the reader's language). `workspaceBranding` keeps its signature for the manifest, `/img/desk`, the webhook look and the save.
 - `lib/private/desk-language.ts`: `deskLanguageOf(saved)` is the one check that a saved value is a desk language. `workspaceDefaultLanguage` uses it.
 - Issue-471 guard (`lib/private/roster-fields.test.ts`): React `cache` is allowed in `app/(private)/_ui/desk-workspace.ts` only. `next/cache`, `unstable_cache`, `'use cache'` and `cacheTag` stay banned in every file under `app/(private)`, `lib/private` and `lib/repo`, including that one.
+- Guard closed after the isolation review (should-fix items). Each of these forms of React's `cache` is now refused in the guarded folders: a named import, `React.cache` on a default or namespace import, `require("react").cache`, a destructured `require`, and an import of a module elsewhere in `app`, `lib`, `config` or `scripts` that re-exports `cache`. Comments are stripped before the scan. `desk-workspace.ts` may hold exactly one `cache(` call; a second one fails the guard. A new `describe` block has one test per pattern (`the issue 471 cache fence`). These bypasses predate this branch.
 - Decisions: D141 amendment 2026-12-02 (mechanism, guard, numbers) and D168 amendment 2026-12-02 (the language is read with the branding).
 - Test: `app/(private)/_ui/desk-workspace.test.ts`. One test checks one read per request for four callers. One checks isolation and staleness: workspace A's row never serves B, and the next request reads a saved change.
+- The unit test stubs React `cache` with a memo per simulated request, keyed by the argument. That the real memo lasts one request rests on React's and Next's documented scope, the same as `lib/page.ts` (D141); the measurement and the live probe below check it on a production build.
 
 ## Decisions
 
@@ -41,6 +43,7 @@ Statements in the Postgres log (`log_statement=all`), on my own cluster, product
   - A module-level memo (a cross-request, cross-workspace cache) fails the isolation test (`expected 'Alpha desk' to be 'Beta desk'`).
   - React `cache` imported in `lib/private/desk-language.ts` fails the guard.
   - `next/cache` imported in `desk-workspace.ts` fails the guard.
+  - After the review, on real files: `React.cache` on a namespace import, on a default import, `require("react").cache`, and a new `lib/` module re-exporting `cache` imported from `lib/private/desk-language.ts` each fail the guard. A second `cache(` call in `desk-workspace.ts` fails it with "2 React cache calls (one allowed)".
 - No route handler, server action or client component imports `desk-workspace.ts` or the frame.
 - Checks: `pnpm vitest related --run` on the changed files, `pnpm check`, and the desk and isolation e2e specs. Exit codes are in the report.
 

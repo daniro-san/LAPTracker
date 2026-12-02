@@ -80,21 +80,131 @@ describe("roster fields kept for the workspace (D71)", () => {
   });
 
   it("are never kept in a cache shared between workspaces or viewers (issue 471)", () => {
-    // Next's data cache (unstable_cache, "use cache", tags) serves one value to every request; the workspace
-    // reads each request's own rows instead. React's `cache` lasts one server request, keyed by its
-    // arguments: it is allowed only in the desk's per-request read of its workspace row (issue 892, D141
-    // amendment 2026-12-02), and nowhere else here, so each new use is reviewed.
-    const shared = /["']next\/cache["']|unstable_cache|["']use cache["']|\bcacheTag\b/;
-    const reactCache = /import\s*{[^}]*\bcache\b[^}]*}\s*from\s*["']react["']/;
-    const perRequest = ["app/(private)/_ui/desk-workspace.ts"];
-    const files = ["app/(private)", "lib/private", "lib/repo"].flatMap(sources);
+    const reexporters = new Set(
+      ["app", "lib", "config", "scripts"]
+        .flatMap(sources)
+        .filter((f) => !GUARDED.some((g) => f.startsWith(`${g}/`)))
+        .filter((f) => reexportsReactCache(code(f)))
+        .map(stem),
+    );
+    const files = GUARDED.flatMap(sources);
     expect(files.length).toBeGreaterThan(100);
     expect(
-      files.filter((f) => {
-        const source = readFileSync(join(ROOT, f), "utf8");
-        return shared.test(source) || (reactCache.test(source) && !perRequest.includes(f));
+      files.flatMap((f) => {
+        const why = cacheOffence(f, code(f), reexporters);
+        return why ? [`${f}: ${why}`] : [];
       }),
-      "Issue 471: a cache shared between requests (next/cache, 'use cache', cache tags) in app/(private), lib/private or lib/repo, or React cache outside app/(private)/_ui/desk-workspace.ts (issue 892). Read the request's own rows from the database instead.",
+      "Issue 471: a cache shared between requests (next/cache, 'use cache', cache tags) in app/(private), lib/private or lib/repo, or React cache outside app/(private)/_ui/desk-workspace.ts's one call (issue 892). Read the request's own rows from the database instead.",
     ).toEqual([]);
+  });
+});
+
+// Issue 471's cache fence. Next's data cache (unstable_cache, "use cache", tags) serves one value to every
+// request; the workspace reads each request's own rows instead. React's `cache` lasts one server request,
+// keyed by its arguments: it is allowed only for the desk's per-request read of its workspace row, one call in
+// one file (issue 892, D141 amendment 2026-12-02), so each new use is reviewed. React's cache is caught in
+// every form a file can reach it: a named import, `React.cache` on a default or namespace import,
+// `require("react")`, and a module elsewhere that re-exports it.
+const GUARDED = ["app/(private)", "lib/private", "lib/repo"];
+const PER_REQUEST = "app/(private)/_ui/desk-workspace.ts";
+const NEXT_CACHE = /["']next\/cache["']|unstable_cache|["']use cache["']|\bcacheTag\b/;
+const REACT = String.raw`["']react["']`;
+const REQUIRE_REACT = String.raw`require\(\s*${REACT}\s*\)`;
+const NAMED_REACT_CACHE = [
+  new RegExp(String.raw`(?:import|export)\s*{[^}]*\bcache\b[^}]*}\s*from\s*${REACT}`),
+  new RegExp(String.raw`export\s*\*\s*from\s*${REACT}`),
+  new RegExp(String.raw`${REQUIRE_REACT}\s*\.\s*cache\b`),
+  new RegExp(String.raw`{[^}]*\bcache\b[^}]*}\s*=\s*${REQUIRE_REACT}`),
+];
+
+/** A file's code without its comments, so a comment that names `React.cache(` is no use. */
+const code = (f: string) =>
+  readFileSync(join(ROOT, f), "utf8")
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/^\s*\/\/.*$/gm, "");
+
+/** A module path without its extension or `/index`, as an import names it. */
+const stem = (f: string) => f.replace(/\.(ts|tsx|mjs)$/, "").replace(/\/index$/, "");
+
+/** Whether `source` reaches React's `cache` in any form. */
+function usesReactCache(source: string): boolean {
+  if (NAMED_REACT_CACHE.some((r) => r.test(source))) return true;
+  const bound = [
+    ...source.matchAll(
+      new RegExp(String.raw`import\s+(?:\*\s*as\s+)?(\w+)[^;]*?from\s*${REACT}`, "g"),
+    ),
+    ...source.matchAll(
+      new RegExp(String.raw`(?:const|let|var)\s+(\w+)\s*=\s*${REQUIRE_REACT}`, "g"),
+    ),
+  ].map((m) => m[1]);
+  return bound.some((name) => new RegExp(String.raw`\b${name}\s*\.\s*cache\b`).test(source));
+}
+
+/** A module that hands React's `cache` on to whoever imports it. */
+const reexportsReactCache = (source: string) =>
+  usesReactCache(source) &&
+  /export\s*\*\s*from|export\s*{[^}]*\bcache\b[^}]*}|export\s+(?:const|function|let)\s+cache\b/.test(
+    source,
+  );
+
+/** The modules `source` (at `file`) imports, as repo paths without extension. */
+function importsOf(file: string, source: string): string[] {
+  const specs = [...source.matchAll(/(?:from|import|require)\s*\(?\s*["']([^"']+)["']/g)].map(
+    (m) => m[1],
+  );
+  return specs.flatMap((s) => {
+    if (s.startsWith("@/")) return [stem(s.slice(2))];
+    if (s.startsWith(".")) return [stem(relative(ROOT, join(ROOT, file, "..", s)))];
+    return [];
+  });
+}
+
+/** Why a guarded file breaks the fence, or null. */
+function cacheOffence(file: string, source: string, reexporters: Set<string>): string | null {
+  if (NEXT_CACHE.test(source)) return "Next's cache";
+  if (importsOf(file, source).some((m) => reexporters.has(m))) return "React cache re-exported";
+  if (!usesReactCache(source)) return null;
+  if (file !== PER_REQUEST) return "React cache";
+  const calls = source.match(/\bcache\s*\(/g)?.length ?? 0;
+  return calls === 1 ? null : `${calls} React cache calls (one allowed)`;
+}
+
+describe("the issue 471 cache fence", () => {
+  const offence = (source: string, file = "lib/private/x.ts", reexporters = new Set<string>()) =>
+    cacheOffence(file, source, reexporters);
+
+  it.each([
+    ['import { cache } from "react";\nconst r = cache(read);'],
+    ['import * as React from "react";\nconst r = React.cache(read);'],
+    ['import React from "react";\nconst r = React.cache(read);'],
+    ['import React, { useState } from "react";\nconst r = React.cache(read);'],
+    ['const r = require("react").cache(read);'],
+    ['const { cache } = require("react");'],
+    ['const R = require("react");\nconst r = R.cache(read);'],
+    ['export { cache } from "react";'],
+    ['import { unstable_cache } from "next/cache";'],
+    ['"use cache";'],
+  ])("refuses %j in a guarded folder", (source) => {
+    expect(offence(source)).not.toBeNull();
+  });
+
+  it("refuses a guarded import of a module elsewhere that re-exports React's cache", () => {
+    expect(reexportsReactCache('export { cache } from "react";')).toBe(true);
+    expect(reexportsReactCache('import { cache } from "react";\nexport { cache };')).toBe(true);
+    // lib/page.ts uses React's cache but does not hand it on.
+    expect(reexportsReactCache('import { cache } from "react";\nexport const f = cache(g);')).toBe(
+      false,
+    );
+    const reexporters = new Set(["lib/memo"]);
+    expect(offence('import { cache } from "@/lib/memo";', undefined, reexporters)).not.toBeNull();
+    expect(offence('import { cache } from "../memo";', undefined, reexporters)).not.toBeNull();
+  });
+
+  it("allows one React cache call in the desk's workspace read, and only there", () => {
+    const one = 'import { cache } from "react";\nconst r = cache(read);';
+    expect(offence(one, PER_REQUEST)).toBeNull();
+    expect(offence(`${one}\nconst s = cache(other);`, PER_REQUEST)).toMatch(/one allowed/);
+    expect(offence(one)).toBe("React cache");
+    expect(offence('import { useState } from "react";\nconst cached = memo.cache;')).toBeNull();
   });
 });
