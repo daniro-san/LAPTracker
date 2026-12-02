@@ -1,7 +1,8 @@
 // /w/[slug]/board, the members' board (D105, issue 331): read-only, for a member's session and for an officer
 // looking at what members see. The access check first (requireBoard: never a WorkspaceAccess), then this
 // week's member-marked Calendar entries on the viewer's own clock with server time beside them, the notices
-// marked for members with their end day, and Start here. Nothing about any person.
+// marked for members with their end day, and Start here. Nothing about any person but the viewer's own linked
+// player's name, on the way to their own page (issue 988).
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
@@ -17,6 +18,7 @@ import { SLUG } from "@/lib/private/sign-in";
 import { serverDay } from "@/lib/schedule";
 
 import { boardFrame, BoardPerson } from "../../../_ui/BoardAccount";
+import { BoardOwnPage } from "../../../_ui/BoardOwnPage";
 import { ReachLine } from "../../../_ui/BoardReach";
 import { LINK, Notices, StartHere, Week } from "../../../_ui/BoardSections";
 import { BoardSectionsSeen } from "../../../_ui/BoardSectionsSeen";
@@ -117,11 +119,7 @@ export default async function BoardPage({ params }: { params: Promise<{ slug: st
         </a>
       </p>
       {access.officer && <p className="text-body-sm text-ink/75">{t["board.preview.only"]}</p>}
-      <p>
-        <a href={`/w/${slug}/board/me`} className={LINK}>
-          {t["me.open"]}
-        </a>
-      </p>
+      <BoardOwnPage slug={slug} own={view.own} t={t} />
       <Week {...{ t, language, today, now: now.getTime() }} {...view} />
       <Notices t={t} language={language} notices={view.notices} linked={linked} />
       <StartHere

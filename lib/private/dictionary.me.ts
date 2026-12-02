@@ -3,7 +3,10 @@
 // People first (D75): the member's own numbers only, never a rank, a comparison with others or a score.
 // French puts a no-break space before : ; ! and ?.
 export const meEn = {
-  "me.open": "Your own page: your progress, your week, your squads and where you’re needed",
+  "me.open": "Your progress, your week, your squads and where you’re needed.",
+  "me.go": "Open your page",
+  "me.pick": "To open your own page, pick your player. An officer confirms it is you.",
+  "me.pick.go": "Pick your player",
   "me.title": "Your page",
   "me.lead": "Only your own numbers, squads and plans. Nobody else’s are here.",
   "me.back": "Back to the members’ board",
@@ -109,7 +112,10 @@ export const linkWords = (t: MeWords): LinkWords =>
   Object.fromEntries(LINK_KEYS.map((k) => [k, t[k]])) as LinkWords;
 
 export const mePt: MeWords = {
-  "me.open": "Sua página: seu progresso, sua semana, seus esquadrões e onde precisam de você",
+  "me.open": "Seu progresso, sua semana, seus esquadrões e onde precisam de você.",
+  "me.go": "Abrir sua página",
+  "me.pick": "Para abrir sua página, escolha seu jogador. Um oficial confirma que é você.",
+  "me.pick.go": "Escolher seu jogador",
   "me.title": "Sua página",
   "me.lead": "Só os seus números, esquadrões e planos. Os de mais ninguém aparecem aqui.",
   "me.back": "Voltar ao mural dos membros",
@@ -193,8 +199,11 @@ export const mePt: MeWords = {
 };
 
 export const meFr: MeWords = {
-  "me.open":
-    "Votre page : votre progression, votre semaine, vos escouades et là où on a besoin de vous",
+  "me.open": "Votre progression, votre semaine, vos escouades et là où on a besoin de vous.",
+  "me.go": "Ouvrir votre page",
+  "me.pick":
+    "Pour ouvrir votre page, choisissez votre joueur. Un officier confirme que c’est bien vous.",
+  "me.pick.go": "Choisir votre joueur",
   "me.title": "Votre page",
   "me.lead":
     "Seulement vos propres chiffres, vos escouades et vos plans. Ceux des autres n’y sont pas.",
