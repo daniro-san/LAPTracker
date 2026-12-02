@@ -16,6 +16,7 @@ export const glanceEn = {
   "roll.prep.count": "{todo} not marked · {no} without a shield · {yes} shielded",
   "roll.prep.scan": "map from {time} ST",
   "roll.prep.remindAll": "Remind {n}",
+  "roll.prep.remindLeftOut": "Remind leaves out {k} the tracker saw shielded.",
   "roll.prep.filterBy": "Filter by Shield mark",
   // The sticky bar counts in the card's words, "to mark", not "not set" (read as "no shield", issue 585).
   "roll.prep.left": "{n} to mark",
@@ -44,6 +45,7 @@ export const glancePt: GlanceWords = {
   "roll.prep.count": "{todo} sem marca · {no} sem escudo · {yes} com escudo",
   "roll.prep.scan": "mapa das {time} ST",
   "roll.prep.remindAll": "Lembrar {n}",
+  "roll.prep.remindLeftOut": "Lembrar deixa de fora quem o tracker viu com escudo: {k}.",
   "roll.prep.filterBy": "Filtrar pela marca do Escudo",
   "roll.prep.left": "{n} para marcar",
   "roll.prep.leftAway": "{n} para marcar · {away} ausentes, fora da chamada",
@@ -68,6 +70,8 @@ export const glanceFr: GlanceWords = {
   "roll.prep.count": "{todo} non marqués · {no} sans bouclier · {yes} avec bouclier",
   "roll.prep.scan": "carte de {time} ST",
   "roll.prep.remindAll": "Relancer {n}",
+  "roll.prep.remindLeftOut":
+    "Relancer laisse de côté ceux que le tracker a vus avec un bouclier : {k}.",
   "roll.prep.filterBy": "Filtrer par marque du Bouclier",
   "roll.prep.left": "{n} à marquer",
   "roll.prep.leftAway": "{n} à marquer · {away} absents, hors de l’appel",

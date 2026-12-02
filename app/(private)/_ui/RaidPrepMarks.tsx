@@ -213,6 +213,8 @@ function usePrep(props: PageProps) {
   // no map near the reset vouches for (issue 726).
   const rest = notSet.filter((row) => prep[row.uid]?.tracker?.on !== false && !reasoned(row.uid));
   const seen = new Set(props.head.seen);
+  // Seen with a shield by the tracker's newest reading: Remind leaves these out (D137).
+  const seenOn = (uid: number) => prep[uid]?.tracker?.on === true;
   // The chips count the Shield only, as "n of m marked" does: the wall part is optional (issue 585).
   const g = useGrid(asked, (uid) => m.shown(uid).mark, props.filter, props.opened);
   return {
@@ -235,12 +237,10 @@ function usePrep(props: PageProps) {
     rest,
     // "Mark ✓ the n seen with a shield" covers every one of them: one button, not two (issue 585).
     offerRest: !rest.every((row) => seen.has(row.uid)),
+    // Not marked and seen with a shield: "Remind n" leaves them out, and says how many (issue 910).
+    seenLeftOut: notSet.filter((row) => seenOn(row.uid)).length,
     // The asked rows only: away members are never reminded.
-    remind: toRemind(
-      asked,
-      (uid) => m.shown(uid).mark,
-      (uid) => prep[uid]?.tracker?.on === true,
-    ),
+    remind: toRemind(asked, (uid) => m.shown(uid).mark, seenOn),
   };
 }
 
@@ -258,12 +258,12 @@ export function RaidPrepMarks(props: PageProps) {
   const error = m.error ?? w.error;
   return (
     <>
-      {/* The answer first, while the check is on (issue 585, first glance). */}
       <TrackerBar page={props} sets={p} m={m} onShow={show} />
       <RemindBar
         rows={remind}
         counts={g.counts}
         ended={props.ended}
+        seenLeftOut={p.seenLeftOut}
         language={props.language}
         when={props.head.when}
         wall={showWall}

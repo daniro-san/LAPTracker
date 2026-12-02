@@ -19,6 +19,7 @@ const bar = (ended: boolean) =>
       rows: Array.from({ length: 8 }, (_, i) => row(i + 1, `Member ${i + 1}`)),
       counts: { todo: 7, no: 1, yes: 3, all: 11 },
       ended,
+      seenLeftOut: 0,
       language: "en",
       when: "reset",
       wall: false,
@@ -39,6 +40,8 @@ describe("Raid prep's one count and one action", () => {
     expect(folded).toContain("Show the 8");
     expect(folded).toContain("Copy 8 names");
     expect(folded).toContain("Show squads off the wall");
+    // Nobody seen with a shield is left out of Remind: no line about it (issue 910).
+    expect(html).not.toContain("leaves out");
   });
 
   it("keeps Remind n as a plain chip once the raid has gone by", () => {

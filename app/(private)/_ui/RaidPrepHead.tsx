@@ -251,6 +251,11 @@ export function RemindBar(props: {
   counts: Record<"todo" | "yes" | "no" | "all", number>;
   /** A raid gone by: "Remind n" is a plain chip, no longer the page's one action. */
   ended: boolean;
+  /**
+   * Not marked and seen with a shield by the tracker: `toRemind` leaves them out, and the line under "Remind
+   * n" says how many, so the counts add up (issue 910). 0 while the check is off.
+   */
+  seenLeftOut: number;
   language: string;
   when: "reset" | "kvk";
   wall: boolean;
@@ -297,6 +302,11 @@ export function RemindBar(props: {
         >
           {copied === "message" ? said.message : fill(words["roll.prep.remindAll"], { n })}
         </button>
+      )}
+      {props.seenLeftOut > 0 && (
+        <p className="mt-1 text-body-sm text-ink/80">
+          {fill(words["roll.prep.remindLeftOut"], { k: props.seenLeftOut })}
+        </p>
       )}
       <MoreActions
         rows={props.rows}

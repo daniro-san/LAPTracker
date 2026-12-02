@@ -198,6 +198,15 @@ describe("Raid prep: To check by hand (issue 726)", () => {
     expect(html).toContain(">Mark ✓ the 1 seen with a shield</button>");
   });
 
+  it("says how many Remind leaves out because the tracker saw them shielded (issue 910)", async () => {
+    // Not marked: 101, 102, 103, 104 and 106 (107 is ✗, 105 away). The newest reading saw a shield on all but
+    // 104, so Remind holds 104 and the ✗, and its line names the 4 it leaves out: 5 not marked = 4 + 1.
+    const html = render(await raidPrep({ 107: "no" }));
+    expect(html).toContain("5 not marked · 1 without a shield · 0 shielded");
+    expect(html).toContain(">Remind 2<");
+    expect(html).toContain(">Remind leaves out 4 the tracker saw shielded.<");
+  });
+
   it("keeps a member whose reading has no map time on the list: no map near the reset", async () => {
     // Fri 23:31 ST, a shield seen but no map time: the read's own time is no map.
     await db.insert(playerReads).values({

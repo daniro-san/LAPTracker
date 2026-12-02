@@ -340,6 +340,7 @@ export const ru: WorkspaceDictionary = {
   "roll.prep.count": "Без отметки: {todo} · без щита: {no} · со щитом: {yes}",
   "roll.prep.scan": "карта с {time} ST",
   "roll.prep.remindAll": "Напомнить: {n}",
+  "roll.prep.remindLeftOut": "«Напомнить» не включает тех, кого трекер видел со щитом: {k}.",
   "roll.prep.filterBy": "Фильтр по отметке щита",
   "roll.prep.left": "осталось отметить: {n}",
   "roll.prep.leftAway": "осталось отметить: {n} · {away} в отъезде, не учитываем",
