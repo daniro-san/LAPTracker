@@ -381,27 +381,25 @@ function unusualMembers(histories: ReadonlyMap<number, KillsHistory>, window: nu
   return out;
 }
 
-/** The readings two keys name, and with `within` only when they are inside that range. */
-function rangeWithin(index: Index, pair: { from: string; to: string }, within?: Range) {
-  const range = rangeIn(index, pair.from, pair.to);
-  if (!range || within === undefined) return range;
-  const at = (r: Found) => index.readings.indexOf(r);
-  const inside =
-    within !== null &&
-    range.from.window === within.from.window &&
-    at(range.from) >= at(within.from) &&
-    at(range.to) <= at(within.to);
-  return inside ? range : null;
-}
+type Range = NonNullable<ReturnType<typeof rangeIn>>;
 
-type Range = ReturnType<typeof rangeIn>;
+/** Whether `range` is inside `outer`: in its window, from its first reading to its last. */
+function isInside(index: Index, range: Range, outer: Range) {
+  const at = (r: Found) => index.readings.indexOf(r);
+  return (
+    range.from.window === outer.from.window &&
+    at(range.from) >= at(outer.from) &&
+    at(range.to) <= at(outer.to)
+  );
+}
 
 /**
  * Each alliance's `eventKills` totals for several ranges, in the order given, without moving their members out
  * of the database; a range that isn't one is null, and the whole answer when the event is not public. SQL adds
  * the members outside every history. lib/kills.ts does the rest, and says which rows are readings. With
- * `within`, each range counts only the members `within` counts in the same alliance (`gainsWithin`, issue
- * 1124), and a range not inside it is null. Three selects.
+ * `within`, each range inside it counts only the members `within` counts in the same alliance (`gainsWithin`,
+ * issue 1124); one outside it, or every one when `within` is no range (two windows), counts all of its own.
+ * Three selects.
  */
 export const killsTotals = (
   db: Db,
@@ -413,13 +411,14 @@ export const killsTotals = (
     const index = await readIndex(tx, eventId);
     if (!index) return null;
     const outer = within && rangeIn(index, within.from, within.to);
-    const ranges = pairs.map((p) => rangeWithin(index, p, outer));
+    const ranges = pairs.map((p) => rangeIn(index, p.from, p.to));
+    const inside = ranges.map((r) => Boolean(r && outer && isInside(index, r, outer)));
     const windows = new Set([...ranges, outer].flatMap((r) => r?.from.window ?? []));
     const histories = await readHistory(
       tx,
       index.readings.filter((r) => windows.has(r.window)),
     );
-    const between = (range: NonNullable<Range>) => {
+    const between = (range: Range) => {
       const unusual = unusualMembers(histories, range.from.window);
       const membersOf = (key: string) => (row: Head) => unusual.get(`${key}:${row.unionId}`) ?? [];
       return killsBetween({
@@ -437,8 +436,8 @@ export const killsTotals = (
     const idAt = (r: Found | undefined, unionId: number) =>
       r?.rows.find((row) => row.unionId === unionId)?.id;
     // With `within`, an alliance's members count only when it was read at both of its readings too.
-    const keptRows = (unionId: number): readonly [number, number] | null | undefined => {
-      if (!outer || !kept) return undefined;
+    const keptRows = (i: number, unionId: number): readonly [number, number] | null | undefined => {
+      if (!outer || !kept || !inside[i]) return undefined;
       const a = kept.alliances.find((x) => x.unionId === unionId);
       const [from, to] = [idAt(outer.from, unionId), idAt(outer.to, unionId)];
       const read =
@@ -448,7 +447,7 @@ export const killsTotals = (
     const rowPairs = results.flatMap((result, i) =>
       (result?.alliances ?? []).flatMap(({ unionId, fromAt, toAt }) => {
         const [from, to] = [idAt(ranges[i]?.from, unionId), idAt(ranges[i]?.to, unionId)];
-        const within = keptRows(unionId);
+        const within = keptRows(i, unionId);
         const read = fromAt !== null && toAt !== null && from !== undefined && to !== undefined;
         if (!read || within === null) return [];
         return [{ key: `${i}:${unionId}`, from, to, ...(within && { within }) }];
@@ -458,7 +457,7 @@ export const killsTotals = (
     const ordinary = new Map(rowPairs.map((p, n) => [p.key, sums.get(n)]));
     return results.map((result, i) => {
       if (!result) return null;
-      const figures = kept ? gainsWithin(result, kept) : result.alliances;
+      const figures = kept && inside[i] ? gainsWithin(result, kept) : result.alliances;
       const alliances = figures.map(({ unionId, fromAt, toAt, gain, counted, unresolved }) => {
         const more = ordinary.get(`${i}:${unionId}`);
         return {

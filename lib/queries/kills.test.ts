@@ -6,7 +6,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { memoryPublicCache } from "../app-context.test-helpers";
 import type { Db } from "../db";
 import { openTestDb, truncateAll } from "../db.test-helpers";
-import { playerSteps, type KillsReading } from "../kills";
+import { gainsWithin, playerSteps, serverGain, type KillsReading } from "../kills";
 import { packKills } from "../kills-pack";
 import { world } from "../kills-worlds.test-helpers";
 import {
@@ -101,6 +101,9 @@ describe("the reader and the pure module", () => {
         });
         const pairs = pairsOf(readings);
         const totals = found(await killsTotals(db, eventId, pairs));
+        // Issue 1124: each range counting only the members the whole window's counts.
+        const whole = between(asStored(readings), expected, "start", "w1-end");
+        const kept = found(await killsTotals(db, eventId, pairs, { from: "start", to: "w1-end" }));
         const info = found(await killsReadings(db, eventId));
         expect(info.complete.filter((k) => keys.includes(k))).toEqual(
           completeOf(readings, expected),
@@ -124,6 +127,14 @@ describe("the reader and the pure module", () => {
               .toSorted((a, b) => a.unionId - b.unionId),
           );
           expect(found(totals[i])).toMatchObject({ why: pure.why, server: pure.server });
+          const within = gainsWithin(pure, whole).toSorted((a, b) => a.unionId - b.unionId);
+          expect(found(kept[i]).alliances).toEqual(within);
+          expect(found(kept[i]).server).toEqual(
+            serverGain(
+              pure.why,
+              within.map((a) => a.gain),
+            ),
+          );
           for (const m of pure.members) statuses.add(m.status);
         }
         // Every player, each on two ranges, and all ranges in turn.

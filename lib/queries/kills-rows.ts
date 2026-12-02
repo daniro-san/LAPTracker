@@ -253,7 +253,8 @@ export async function readOrdinary(
   );
   const ids = [...new Set(pairs.flatMap((p) => [p.from, p.to, ...(p.within ?? [])]))];
   const within = pairs.some((p) => p.within);
-  const keep = (i: 0 | 1) => list(pairs.map((p) => p.within?.[i] ?? 0));
+  // A pair with no `within` keeps its own two rows, so the joins leave it as it is.
+  const keep = (i: 0 | 1) => list(pairs.map((p) => p.within?.[i] ?? (i === 0 ? p.from : p.to)));
   const { rows } = await tx.execute<{ n: number } & Sum>(sql`
     with pairs as (
       select * from unnest(
