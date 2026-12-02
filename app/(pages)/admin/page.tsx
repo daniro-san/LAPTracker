@@ -1,11 +1,11 @@
 // /admin (plan Phase 4, #91): "Needs you" first (issue 585, F11: what waits on the owner, with counts and
 // where each is done), then Status, facts only (quota, what runs, the next scheduled run, the last result);
 // "Run something now" holds every action with its cost; the last rehearsal; the schedule as read-only
-// reference; the workspaces. Dates through the request's clock like the public
-// pages (07c S3a): the viewer's locale, server time with the word, no UTC twin.
+// reference; the workspaces. Under "Needs you", a page index of every section (issue 915). Dates in the
+// glossary's date words, English (D48), "ST" after each server time (issue 915), no UTC twin.
 
 import { AdminActions } from "@/app/_ui/admin/AdminActions";
-import { AdminShell, errorsLastDay } from "@/app/_ui/admin/AdminShell";
+import { adminClock, AdminShell, errorsLastDay } from "@/app/_ui/admin/AdminShell";
 import { FoughtCard } from "@/app/_ui/admin/FoughtCard";
 import { KvkCard } from "@/app/_ui/admin/KvkCard";
 import { needsYou } from "@/app/_ui/admin/needs-you";
@@ -27,10 +27,10 @@ import {
 } from "@/app/_ui/admin/words";
 import { alliancesOf, readWorkspaces, Workspaces } from "@/app/_ui/admin/Workspaces";
 import type { Clock } from "@/app/_ui/format";
-import { requestServerClock, requestLocale } from "@/app/_ui/locale";
 import { isAdmin } from "@/lib/admin-session";
 import { Chip } from "@/lib/brand/components/Chip";
 import { FactList } from "@/lib/brand/components/FactList";
+import { PageIndex } from "@/lib/brand/components/layout/PageIndex";
 import { TextLink } from "@/lib/brand/components/TextLink";
 import { offsetLabel } from "@/lib/calendar-time";
 import { copy } from "@/lib/copy";
@@ -48,9 +48,9 @@ import { fill } from "@/lib/words";
 const t = copy.admin;
 const st = t.status;
 
-/** "every Friday, 20:00 server time" for each "fri 20:00" slot of a weekly env value. */
-async function weekly(slots: string, env: Env, clock: Clock): Promise<string> {
-  const dayName = new Intl.DateTimeFormat(await requestLocale(), {
+/** "every Friday, 20:00 ST" for each "fri 20:00" slot of a weekly env value. */
+function weekly(slots: string, env: Env, clock: Clock): string {
+  const dayName = new Intl.DateTimeFormat("en", {
     weekday: "long",
     timeZone: env.SERVER_TZ,
   });
@@ -61,7 +61,7 @@ async function weekly(slots: string, env: Env, clock: Clock): Promise<string> {
       const at = lastOccurrence(slot, new Date(), env);
       return fill(t.schedule.weekly, {
         day: dayName.format(at),
-        time: `${clock.hhmm(at)} ${copy.time.serverTime}`,
+        time: clock.time(at),
       });
     })
     .join(" · ");
@@ -156,7 +156,7 @@ function LastRunNote({ id, durations }: { id: number; durations: string[] }) {
 }
 
 /** The effective schedule, as read from the environment: reference, not controls. */
-async function Schedule({
+function Schedule({
   env,
   next,
   clock,
@@ -178,25 +178,51 @@ async function Schedule({
           // The offset, never the IANA id: "Etc/GMT+2" reads as the opposite sign (issue 585 batch 4).
           {
             label: s.timeZone,
-            value: `${offsetLabel(env.SERVER_TZ, next.eventAtUtc.getTime())} (${copy.time.serverTime})`,
+            value: fill(t.time.offset, {
+              offset: offsetLabel(env.SERVER_TZ, next.eventAtUtc.getTime()),
+            }),
           },
           { label: s.nextEvent, value: clock.stamp(next.eventAtUtc) },
           { label: phaseWord("before"), value: clock.stamp(next.beforeAt) },
           { label: phaseWord("after"), value: clock.stamp(next.afterAt) },
           { label: s.grace, value: fill(s.graceValue, { min: env.SNAPSHOT_WINDOW_MIN }) },
-          { label: s.quotaCheck, value: await weekly(env.QUOTA_CHECK_AT, env, clock) },
+          { label: s.quotaCheck, value: weekly(env.QUOTA_CHECK_AT, env, clock) },
           {
             label: s.rehearsals,
             value:
               env.REHEARSAL_AT === ""
                 ? s.rehearsalsOff
                 : fill(s.rehearsalsValue, {
-                    at: await weekly(env.REHEARSAL_AT, env, clock),
+                    at: weekly(env.REHEARSAL_AT, env, clock),
                     keep: env.REHEARSAL_KEEP,
                   }),
           },
         ]}
       />
+    </AdminSection>
+  );
+}
+
+/** /admin's sections under the index, in page order (issue 915); Activity sits under Alliances. */
+const SECTIONS = [
+  { id: "status", label: st.title },
+  { id: "run", label: t.run.title },
+  { id: "rehearsal", label: t.rehearsal.title },
+  { id: "kvk", label: t.kvk.title },
+  { id: "fought", label: t.fought.title },
+  { id: "tracked", label: t.tracked.title },
+  { id: "schedule", label: t.schedule.title },
+  { id: "alliances", label: t.workspaces.alliances.title },
+  { id: "workspaces", label: t.workspaces.title },
+  { id: "new-alliances", label: t.invites.title },
+  { id: "squads", label: t.workspaces.squads.title },
+  { id: "discord", label: t.workspaces.command.title },
+];
+
+function OnThisPage() {
+  return (
+    <AdminSection id="on-this-page" title={t.index}>
+      <PageIndex items={SECTIONS} attentionWord={t.needs.attention} />
     </AdminSection>
   );
 }
@@ -226,7 +252,7 @@ export default async function AdminPage() {
     kvkNoTags,
   ] = await Promise.all([
     withPageDb((db) => loadAdminPage(db, now, env)),
-    requestServerClock(),
+    adminClock(),
     readWorkspaces(now),
     withPageDb(countWaitingRequests),
     errorsLastDay(),
@@ -259,6 +285,7 @@ export default async function AdminPage() {
   return (
     <AdminShell section="/admin" title={t.title}>
       <NeedsYou rows={needs} />
+      <OnThisPage />
       <Status
         quota={quota.newest}
         running={views.running}

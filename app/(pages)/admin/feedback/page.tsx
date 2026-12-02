@@ -3,9 +3,8 @@
 // English only (D48). Session first (issue 218): locked, the PIN card and no database read. A send's picture
 // shows under its text, from the PIN-gated /admin/feedback/picture/[id] (a plain img: next/image's optimiser
 // would fetch it without the owner's session).
-import { AdminShell } from "@/app/_ui/admin/AdminShell";
+import { adminClock, AdminShell } from "@/app/_ui/admin/AdminShell";
 import { FeedbackStatus } from "@/app/_ui/admin/FeedbackStatus";
-import { requestServerClock } from "@/app/_ui/locale";
 import { isAdmin } from "@/lib/admin-session";
 import { Chip } from "@/lib/brand/components/Chip";
 import { TextLink } from "@/lib/brand/components/TextLink";
@@ -74,7 +73,7 @@ export default async function FeedbackPage({
   const filter = feedbackFilter(await searchParams);
   const [items, clock] = await Promise.all([
     withPageDb((db) => listFeedback(db, filter)),
-    requestServerClock(),
+    adminClock(),
   ]);
   return (
     <AdminShell section="/admin/feedback" title={t.title}>

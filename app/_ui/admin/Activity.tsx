@@ -16,6 +16,7 @@ import {
 import { SETUP_STEPS, type AllianceUsage, type StepTime } from "@/lib/queries/admin-alliances";
 import { fill } from "@/lib/words";
 
+import { utcDay } from "./dates";
 import { AdminSection } from "./parts";
 
 const t = copy.admin.workspaces.alliances.activity;
@@ -29,11 +30,11 @@ const total = (k: ActivityTotal, n: number | null) =>
       ? fill(t.atLeast, { n: n.toLocaleString("en") })
       : n.toLocaleString("en");
 
-/** The step's UTC date, with "day 2" counted from Created; "done" when no table keeps when; "not yet". */
+/** The step's UTC date in date words, with "day 2" counted from Created; "done" when no table keeps when; "not yet". */
 function stepText(at: StepTime, created: StepTime): string {
   if (at === null) return t.notYet;
   if (at === "done") return t.done;
-  const date = at.toISOString().slice(0, 10);
+  const date = utcDay(at);
   if (!(created instanceof Date)) return date;
   const n = Math.max(0, Math.floor((at.getTime() - created.getTime()) / DAY_MS));
   return `${date} · ${fill(t.day, { n })}`;

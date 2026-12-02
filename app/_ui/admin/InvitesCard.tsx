@@ -14,6 +14,7 @@ import { copy } from "@/lib/copy";
 import { fill } from "@/lib/words";
 
 import { ConfirmSheet } from "./ConfirmSheet";
+import { utcDay } from "./dates";
 import { Result } from "./outcome";
 import { forgetPin, PinSheet, savedPin } from "./PinSheet";
 import { Field, FIELD } from "./WorkspaceForm";
@@ -40,10 +41,7 @@ export interface RequestRowView {
 type Answer = Record<string, unknown>;
 type Call = { body: unknown; alliance: string; done?: (a: Answer) => void };
 
-const dateText = (iso: string) =>
-  new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }).format(
-    new Date(iso),
-  );
+const dateText = (iso: string) => utcDay(new Date(iso));
 
 function usePinPost() {
   const router = useRouter();

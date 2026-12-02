@@ -1,9 +1,8 @@
 // /admin/errors: app_errors grouped by digest, newest first (#91: framed like the runs list, the count
 // as a seal chip), each with the workspace addresses it happened under; `?w=<slug>` keeps that workspace's
 // only (F34), the Alliances row's "Page errors" link.
-import { AdminShell } from "@/app/_ui/admin/AdminShell";
+import { adminClock, AdminShell } from "@/app/_ui/admin/AdminShell";
 import { AppErrorDetails, GuideNote } from "@/app/_ui/admin/ErrorDetail";
-import { requestServerClock } from "@/app/_ui/locale";
 import { isAdmin } from "@/lib/admin-session";
 import { Chip } from "@/lib/brand/components/Chip";
 import { DroppedStitch } from "@/lib/brand/components/StatusIcons";
@@ -25,7 +24,7 @@ export default async function ErrorsPage({
   const slug = errorsSlug((await searchParams).w);
   const [groups, clock] = await Promise.all([
     withPageDb((db) => listErrorGroups(db, slug)),
-    requestServerClock(),
+    adminClock(),
   ]);
   return (
     <AdminShell section="/admin/errors" title={t.title}>

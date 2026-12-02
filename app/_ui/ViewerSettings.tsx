@@ -184,23 +184,26 @@ function Panel({ publicPage }: { publicPage: boolean }) {
           />
         </Group>
       )}
-      <label className="grid gap-1">
-        <span className={LABEL}>{t.dates}</span>
-        <select
-          value={date ?? ""}
-          onChange={(e) => pickDate(parseDateFormat(e.target.value))}
-          className="drawn-field min-h-11 w-full px-3"
-        >
-          <option value="">
-            {t.auto} · {makeClock(locale, "UTC").day(SAMPLE)}
-          </option>
-          {DATE_FORMATS.map((id) => (
-            <option key={id} value={id}>
-              {makeClock(locale, "UTC", { own: false, date: id }).day(SAMPLE)}
+      {/* /admin writes the glossary's date words (issue 915): no order to pick there. */}
+      {publicPage && (
+        <label className="grid gap-1">
+          <span className={LABEL}>{t.dates}</span>
+          <select
+            value={date ?? ""}
+            onChange={(e) => pickDate(parseDateFormat(e.target.value))}
+            className="drawn-field min-h-11 w-full px-3"
+          >
+            <option value="">
+              {t.auto} · {makeClock(locale, "UTC").day(SAMPLE)}
             </option>
-          ))}
-        </select>
-      </label>
+            {DATE_FORMATS.map((id) => (
+              <option key={id} value={id}>
+                {makeClock(locale, "UTC", { own: false, date: id }).day(SAMPLE)}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       {publicPage && <SignInRow label={requestCopy.site.signInFooter} />}
     </div>
   );

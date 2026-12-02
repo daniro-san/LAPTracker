@@ -13,6 +13,8 @@ import { adminCopy } from "@/lib/copy-admin";
 import type { Db } from "@/lib/db";
 import { openTestDb, truncateAll } from "@/lib/db.test-helpers";
 import type { Env } from "@/lib/env";
+import { textOf } from "@/lib/html.test-helpers";
+import { ownerTodo } from "@/lib/patch-notes";
 import { appErrors, workspaces } from "@/lib/schema";
 import { feedback } from "@/lib/schema-feedback";
 import { accessRequests } from "@/lib/schema-invites";
@@ -57,6 +59,7 @@ const { default: ErrorsPage } = await import("./errors/page");
 const { default: FeedbackPage } = await import("./feedback/page");
 const { default: RunPage } = await import("./runs/[id]/page");
 const { default: DailyRunPage } = await import("./runs/daily/[day]/page");
+const { default: ChangesPage } = await import("./changes/page");
 
 const run = (id: string) => RunPage({ params: Promise.resolve({ id }) });
 /** The page as the browser gets it. */
@@ -171,6 +174,33 @@ describe("/admin pages, unlocked", () => {
     expect(shown).toContain(", 1 in the last 24 h");
     // The Alliances row's page errors open that workspace's errors, not its settings (F34).
     expect(shown).toContain('href="/admin/errors?w=amber"');
+  });
+
+  it("/admin's page index, under Needs you, links every section below it in page order (issue 915)", async () => {
+    await signedInWithAmber();
+    const shown = await html(await AdminPage());
+    const head = shown.indexOf(">On this page</h2>");
+    expect(head).toBeGreaterThan(shown.indexOf(">Needs you</h2>"));
+    const index = shown.slice(head, shown.indexOf("</ol>", head));
+    const ids = [...index.matchAll(/href="#([^"]+)"/g)].map((m) => m[1]);
+    expect(ids).toHaveLength(12);
+    const at = ids.map((id) => shown.indexOf(`<h2 id="${id}"`));
+    expect(at.every((i) => i > 0)).toBe(true);
+    expect(at).toEqual([...at].sort((a, b) => a - b));
+  });
+
+  it("/admin/changes keeps the open to-dos in view and the done ones in a closed Done (n) fold (issue 915)", async () => {
+    await signedInWithAmber();
+    const shown = await html(await ChangesPage());
+    const open = ownerTodo.find((x) => !x.done);
+    const done = ownerTodo.filter((x) => x.done);
+    const todo = shown.slice(shown.indexOf(">Your to-do</h2>"), shown.indexOf(">Releases</h2>"));
+    const at = todo.indexOf("<details");
+    const fold = todo.slice(at, todo.indexOf("</details>"));
+    expect(fold).not.toMatch(/^<details[^>]* open/);
+    expect(textOf(fold)).toContain(`Done (${done.length})`);
+    for (const x of done) expect(textOf(fold)).toContain(x.text);
+    if (open) expect(textOf(todo.slice(0, at))).toContain(open.text);
   });
 
   it("/admin/feedback lists what was sent, newest first, and a kind filter keeps only that kind (D157)", async () => {
