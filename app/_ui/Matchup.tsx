@@ -75,7 +75,7 @@ function PairTable(props: {
       </table>
       {props.notes.map((note, i) => (
         <p key={note} className={`text-body-sm text-ink/70 ${i === 0 ? "mt-1" : ""}`}>
-          {note}
+          <Parts text={note} />
         </p>
       ))}
     </div>
