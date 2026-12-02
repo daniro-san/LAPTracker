@@ -255,6 +255,36 @@ export const ownerTodo: OwnerTodo[] = [
 
 export const patchNotes: PatchNote[] = [
   {
+    version: "v5.96.0",
+    date: "2026-12-02",
+    title:
+      "The KvK matchup beside the ledger, a shorter Insights pulse, and planner numbers that never come back",
+    changes: [
+      'Ledger: from 1280 px the KvK matchup sits in the side column beside the ledger, and Kills by time takes the ledger\'s width, so the page is about 15% shorter. Totals, "−1 left" and the times in Across events no longer break across lines, and every public page shares one frame, the banner and cookie bar included.',
+      "Insights (desk): the pulse shows one weeks table for all three figures instead of one per figure, a pressed map toggle shows a ✓, and the map's how-to sits in a fold under the map.",
+      "Map planner: a removed spot's number is never given to a new spot until you Renumber, so an order like \"spot 24\" can't point to someone else. The unused numbers line lists at most 10, and a tab left open across an update says to reload instead of failing quietly.",
+    ],
+    prs: [1177, 1179, 1180],
+    officer: [
+      {
+        title: {
+          en: "A shorter Insights pulse",
+          "pt-BR": "Um pulse mais curto nos Insights",
+          fr: "Un pouls plus court dans les Insights",
+          ru: "Короче пульс в аналитике",
+        },
+        text: {
+          en: "Insights shows one weeks table for all three figures, map toggles show a ✓ when on, and the map's how-to is folded under the map. In the planner, a removed spot's number is never reused until you Renumber.",
+          "pt-BR":
+            "Os Insights mostram uma tabela de semanas para as três métricas, os botões do mapa mostram um ✓ quando ligados e as instruções do mapa ficam recolhidas abaixo dele. No planner, o número de um spot removido não é reaproveitado até você usar Renumerar lugares.",
+          fr: "Les Insights montrent un seul tableau des semaines pour les trois chiffres, les boutons de la carte affichent un ✓ quand ils sont actifs, et le mode d'emploi de la carte est replié sous la carte. Dans le planificateur, le numéro d'une place retirée n'est jamais réutilisé avant Renuméroter.",
+          ru: "В аналитике одна таблица недель для всех трёх показателей, включённые кнопки карты отмечены ✓, а подсказка к карте свёрнута под ней. В планировщике номер удалённого места не используется снова, пока вы не нажмёте «Перенумеровать точки».",
+        },
+        needs: ["insights"],
+      },
+    ],
+  },
+  {
     version: "v5.95.0",
     date: "2026-12-02",
     title:
