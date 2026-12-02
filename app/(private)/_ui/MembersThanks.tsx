@@ -1,7 +1,9 @@
 // The Members page's thanks box (issues 296, 347, 404, 465), rendered on the server: top donors, then who
 // helped and did quests every day this week (names only), then progress this week in name order, not a
-// ranking (D109), with "Share the thanks" under it (D114). Each list says how many people it holds; one of
-// more than 12 starts as a fold (#975, owner's choice A), on phones and computers, whose summary is its
+// ranking (D109), with "Share the thanks" under it (D114). Issue 909: the whole box is one closed fold, one
+// line that says how many people it thanks, so the member list is near the top on a phone; from 1024 it is
+// the page's margin column (MasterDetail), under a 2 px ink rule like a margin note's head. Each list says how many people it holds, "Everyone (n)" when it
+// names every member; one of more than 12 starts as a fold (#975, owner's choice A), whose summary is its
 // heading, its reason and that count, so the next list and Share stay near. Every name is one tap away, the
 // fold never picks some names to show, and nothing says who is missing.
 import type { ReactNode } from "react";
@@ -18,8 +20,9 @@ import { ShareThanks } from "./ShareThanks";
 /** A list of more than this many people starts closed (#975). */
 export const THANKS_FOLD_OVER = 12;
 
-/** "99 people", in the officer's language. */
-function people(n: number, t: WorkspaceDictionary, f: CardFormats) {
+/** "99 people", in the officer's language; "Everyone (99)" when a list names all `total` members. */
+function people(n: number, total: number, t: WorkspaceDictionary, f: CardFormats) {
+  if (n === total) return fill(t["thanks.everyone"], { n: f.number(n) });
   const forms = { one: t["thanks.peopleOne"], other: t["thanks.people"] };
   return fill(plural(n, forms, f.language), { n: f.number(n) });
 }
@@ -60,13 +63,15 @@ function NameGroup(props: {
   title: string;
   why: string;
   names: string[];
+  /** The roster's size, for "Everyone (n)". */
+  total: number;
   t: WorkspaceDictionary;
   f: CardFormats;
 }) {
   const last = props.names.length - 1;
   return (
     <ThanksList
-      title={`${props.title} · ${people(props.names.length, props.t, props.f)}`}
+      title={`${props.title} · ${people(props.names.length, props.total, props.t, props.f)}`}
       why={props.why}
       n={props.names.length}
     >
@@ -107,6 +112,49 @@ function Donors(props: { title: string; donors: MembersView["thanks"]["donors"];
   );
 }
 
+/** D109's progress in name order, then "Share the thanks" (D114), outside the list's fold. */
+function SayThanks(props: {
+  view: MembersView;
+  t: WorkspaceDictionary;
+  f: CardFormats;
+  share: ShareThanksProps;
+}) {
+  const { t, f } = props;
+  const progress = props.view.thanks.progress;
+  return (
+    <>
+      {progress.length > 0 && (
+        <ThanksList
+          title={`${t["thanks.progress"]} · ${people(progress.length, props.view.members.length, t, f)}`}
+          n={progress.length}
+        >
+          <ul className="text-body-sm">
+            {progress.map((p) => (
+              <li key={p.uid}>
+                <bdi translate="no" className="font-semibold">
+                  {p.name}
+                </bdi>{" "}
+                {progressText(p, t)}
+              </li>
+            ))}
+          </ul>
+        </ThanksList>
+      )}
+      <div className={progress.length > 0 ? "" : "mt-4 border-t-2 border-rule pt-2"}>
+        <ShareThanks {...props.share} />
+      </div>
+    </>
+  );
+}
+
+/** Everyone the box thanks, each once: the top donors, the week's people (D114) and the most improved. By name,
+ * since the most improved are names only. */
+export function thanked(view: MembersView, share: ShareThanksProps): number {
+  const { donors, improved } = view.thanks;
+  return new Set([...donors.map((x) => x.name), ...share.people.map((p) => p.name), ...improved])
+    .size;
+}
+
 export function MembersThanks(props: {
   view: MembersView;
   t: WorkspaceDictionary;
@@ -118,72 +166,59 @@ export function MembersThanks(props: {
   const { help, quests } = view.thanks.steady;
   const improved = view.thanks.improved;
   const sharing = props.share.people;
-  const progress = view.thanks.progress;
-  if (donors.length + help.length + quests.length + sharing.length + improved.length === 0)
-    return null;
+  const total = view.members.length;
+  const n = thanked(view, props.share);
+  if (n === 0) return null;
   return (
-    <section aria-labelledby="thanks" className="drawn-card mt-4 px-4 py-3">
-      <h2 id="thanks" className="font-subhead text-display-sm">
-        {t["thanks.head"]}
-      </h2>
-      {donors.length + help.length + quests.length + improved.length > 0 && (
-        <p className="text-body-sm">{t["thanks.intro"]}</p>
-      )}
-      {donors.length > 0 && <Donors title={t["thanks.donors"]} donors={donors} f={f} />}
-      {/* Issue 465: every day with a read, in name order, not a ranking; days with no read never count. */}
-      {help.length > 0 && (
-        <NameGroup
-          title={t["thanks.help"]}
-          why={t["thanks.helpWhy"]}
-          names={help.map((x) => x.name)}
-          t={t}
-          f={f}
-        />
-      )}
-      {quests.length > 0 && (
-        <NameGroup
-          title={t["thanks.quests"]}
-          why={t["thanks.questsWhy"]}
-          names={quests.map((x) => x.name)}
-          t={t}
-          f={f}
-        />
-      )}
-      {/* Issue 467: who improved in Alliance Duel, in name order, not a ranking; never who did not. */}
-      {improved.length > 0 && (
-        <NameGroup
-          title={t["thanks.improved"]}
-          why={t["thanks.improvedWhy"]}
-          names={improved}
-          t={t}
-          f={f}
-        />
-      )}
-      {/* D114: its own block under the top lists, with the share button, which stays outside the fold. */}
-      {sharing.length > 0 && (
-        <>
-          {progress.length > 0 && (
-            <ThanksList
-              title={`${t["thanks.progress"]} · ${people(progress.length, t, f)}`}
-              n={progress.length}
-            >
-              <ul className="text-body-sm">
-                {progress.map((p) => (
-                  <li key={p.uid}>
-                    <bdi translate="no" className="font-semibold">
-                      {p.name}
-                    </bdi>{" "}
-                    {progressText(p, t)}
-                  </li>
-                ))}
-              </ul>
-            </ThanksList>
+    <section
+      aria-labelledby="thanks"
+      className="margin-note mt-4 px-4 lg:mt-0 lg:px-0 [&>details]:border-t-0 lg:[&>details]:border-t-2 lg:[&>details]:border-ink"
+    >
+      <Fold
+        wide
+        summary={<span id="thanks">{`${t["thanks.head"]} · ${people(n, Infinity, t, f)}`}</span>}
+      >
+        <div className="pb-3">
+          {donors.length + help.length + quests.length + improved.length > 0 && (
+            <p className="text-body-sm">{t["thanks.intro"]}</p>
           )}
-          <div className={progress.length > 0 ? "" : "mt-4 border-t-2 border-rule pt-2"}>
-            <ShareThanks {...props.share} />
-          </div>
-        </>
-      )}
+          {donors.length > 0 && <Donors title={t["thanks.donors"]} donors={donors} f={f} />}
+          {/* Issue 465: every day with a read, in name order, not a ranking; days with no read never count. */}
+          {help.length > 0 && (
+            <NameGroup
+              title={t["thanks.help"]}
+              why={t["thanks.helpWhy"]}
+              names={help.map((x) => x.name)}
+              total={total}
+              t={t}
+              f={f}
+            />
+          )}
+          {quests.length > 0 && (
+            <NameGroup
+              title={t["thanks.quests"]}
+              why={t["thanks.questsWhy"]}
+              names={quests.map((x) => x.name)}
+              total={total}
+              t={t}
+              f={f}
+            />
+          )}
+          {/* Issue 467: who improved in Alliance Duel, in name order, not a ranking; never who did not. */}
+          {improved.length > 0 && (
+            <NameGroup
+              title={t["thanks.improved"]}
+              why={t["thanks.improvedWhy"]}
+              names={improved}
+              total={total}
+              t={t}
+              f={f}
+            />
+          )}
+          {/* D114: its own block under the top lists, with the share button, which stays outside the list folds. */}
+          {sharing.length > 0 && <SayThanks view={view} t={t} f={f} share={props.share} />}
+        </div>
+      </Fold>
     </section>
   );
 }

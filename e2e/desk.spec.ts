@@ -4,7 +4,7 @@
 // pages' formatter (`big`); none depends on the day the suite runs, except the dates, which follow it.
 import { randomUUID } from "node:crypto";
 
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 import { toLookOf } from "./fixtures/follow-up-list";
 import {
@@ -212,6 +212,21 @@ test("Members: a card opens from the list and stays closed once closed, after a 
       ? page.getByRole("dialog", { name })
       : page.locator("main");
   await expect(card.getByRole("heading", { name, level: 2 })).toBeVisible();
+  // Issue 909: from 1024 px the thanks line is beside the list, the open member's pane is the window's height
+  // less 8 px above and 32 px below, and a row of the table is at least 44 px tall.
+  const wide = page.viewportSize();
+  if (wide && wide.width >= 1024) {
+    // A missing box reads as 0 × 0 at the origin, which fails every check below.
+    const at = async (l: Locator) => (await l.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
+    const [pane, line, thanks] = await Promise.all([
+      at(page.getByRole("complementary", { name })),
+      at(row),
+      at(page.getByRole("region", { name: /^Top this week · / })),
+    ]);
+    expect(Math.round(pane.height)).toBe(wide.height - 40);
+    expect(line.height).toBeGreaterThanOrEqual(44);
+    expect(thanks.x).toBeGreaterThan(line.x + line.width);
+  }
   await sees(card, `Might ${big(now.might)}`);
   await sees(card, `Kills ${big(now.kills)}`);
   // Overview: the last 7 days' averages and the might change over them.

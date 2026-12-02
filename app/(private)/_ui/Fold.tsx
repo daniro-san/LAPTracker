@@ -1,8 +1,9 @@
 // The desk's one fold (issue 489, #975): a native <details>, closed at first and never opened by React, so it
 // works with JavaScript off, find in page and a link to something inside it open it, and what it holds stays
-// mounted while closed. Its summary is at least 44 px and says what is inside; the ▾ turns when open and is
-// hidden from screen readers. `FirstThenFold` (#975) is the same fold under a long list's first rows,
-// and `TodayThenEarlier` (#911) under the week's today and later.
+// mounted while closed. Its summary is at least 44 px and says what is inside; the ▾ turns when its own fold
+// is open (a fold inside another keeps its own, issue 909) and is hidden from screen readers. `FirstThenFold`
+// (#975) is the same fold under a long list's first rows, and `TodayThenEarlier` (#911) under the week's today
+// and later.
 import type { ReactNode } from "react";
 
 import type { WorkspaceDictionary } from "@/lib/private/dictionary";
@@ -31,7 +32,10 @@ export function Fold(props: {
     >
       <summary className={SUMMARY}>
         <span className={props.wide ? "min-w-0 flex-1" : "min-w-0"}>{props.summary}</span>
-        <span aria-hidden="true" className="ml-1 transition-transform group-open/fold:rotate-180">
+        <span
+          aria-hidden="true"
+          className="ml-1 transition-transform [details[open]>summary>&]:rotate-180"
+        >
           ▾
         </span>
       </summary>
