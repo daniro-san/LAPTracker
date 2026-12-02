@@ -28,7 +28,10 @@ Part of #910 (Raid prep: one count and one action).
 - None from the issue beyond the "›" above.
 
 ## Verified
-- `pnpm vitest related --run` on the changed files, `pnpm check` and the e2e: exit codes and counts are in the PR report (run through heavy.sh on the final commit).
+- Through heavy.sh on 0ad2dc0b:
+  - `pnpm vitest related --run` on the 16 changed source files: exit 0, 153 files, 1056 tests passed.
+  - `pnpm check`: exit 0, with 3799 tests passed and 27 skipped, and i18n up to date (desk 3 languages).
+  - e2e on a fresh build, using my own Postgres 18 and ports 3910/3911/54911: `desk.spec.ts`, `desk-drilldown.spec.ts` and `isolation.spec.ts`, filtered to Raid prep, the Roll call list and isolation. Exit 0, 46 passed, 1 skipped (the phone-only marking test on wide, by design).
 - Deliberate breaks, one per behaviour. Each test failed, and each file was restored to its hash:
   - count fields swapped;
   - an action left outside More;
