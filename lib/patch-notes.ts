@@ -255,6 +255,34 @@ export const ownerTodo: OwnerTodo[] = [
 
 export const patchNotes: PatchNote[] = [
   {
+    version: "v5.91.0",
+    date: "2026-12-02",
+    title: "A shorter KvK debrief on phones, and public pages that barely touch the database",
+    changes: [
+      'KvK debrief (desk): long lists show their first rows, then "Show all (n)" in the same order: the first 8 in Thanks (still in name order), the 2 newest Last KvKs and the first 8 mud readings. On a phone the page is about a third as long.',
+      "Public pages: a warm load of the ledger or an event page now runs no database queries, down from about 115. Most came from the browser preparing the links on the page; the event's alliance page, Event vs event, Standing and the late-Start lines now read through the shared public cache, cleared on each new reading.",
+    ],
+    prs: [1144, 1146],
+    officer: [
+      {
+        title: {
+          en: "A shorter debrief on your phone",
+          "pt-BR": "Um debrief mais curto no celular",
+          fr: "Un bilan plus court sur téléphone",
+          ru: "Короче разбор на телефоне",
+        },
+        text: {
+          en: 'Long lists in the KvK debrief now show their first rows and a "Show all" button, in the same order. Nothing is removed.',
+          "pt-BR":
+            'As listas longas do debrief da KvK agora mostram as primeiras linhas e um botão "Mostrar tudo", na mesma ordem. Nada foi removido.',
+          fr: "Les longues listes du bilan de la KvK montrent maintenant leurs premières lignes et un bouton « Tout afficher », dans le même ordre. Rien n'est retiré.",
+          ru: "Длинные списки в разборе KvK теперь показывают первые строки и кнопку «Показать все», в том же порядке. Ничего не удалено.",
+        },
+        needs: ["insights"],
+      },
+    ],
+  },
+  {
     version: "v5.90.0",
     date: "2026-12-01",
     title:
