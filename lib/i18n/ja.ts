@@ -115,6 +115,13 @@ export const ja = {
     soFarNotIn: "{time} の読み取りに載っていません。",
     liveStale: "接続できません。このページは古いかもしれません。",
     soFarRanks: "順位は終了まで開始時のままです。",
+    resultsKvk: "KvK 結果",
+    resultsEvent: "イベント結果",
+    resultsKvkSoFar: "KvK ここまで",
+    resultsEventSoFar: "イベント ここまで",
+    resultsKills: "時間別 Kills",
+    resultsChanges: "大きな変化",
+    resultsCarried: "Kills の割合",
     liveLast: "直近{min}分：{last}（ピーク {peak}）",
     liveDone:
       "開始からの変化は {time} の読み取り時点のものです。上の表は終了時点（{end}）の値を使っています。",

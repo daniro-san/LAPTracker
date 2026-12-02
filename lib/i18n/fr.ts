@@ -116,6 +116,13 @@ export const fr = {
     soFarRanks: "Les rangs restent ceux du Début jusqu’à la Fin.",
     endNotRead: "la Fin n’a pas été relevée",
     endReload: "rechargez la page pour vérifier à nouveau",
+    resultsKvk: "Résultats KvK",
+    resultsEvent: "Résultats événement",
+    resultsKvkSoFar: "KvK jusqu’ici",
+    resultsEventSoFar: "Événement jusqu’ici",
+    resultsKills: "Kills par heure",
+    resultsChanges: "Fortes évolutions",
+    resultsCarried: "Part des Kills",
     liveLast: "Dernières {min} min : {last} (pic {peak})",
     liveDone:
       "Évolution depuis Début, au relevé de {time}. Le tableau ci-dessus utilise la Fin à {end}.",

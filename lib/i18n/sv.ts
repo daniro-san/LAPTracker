@@ -112,6 +112,13 @@ export const sv = {
     soFarMissing: "Ingen avläsning sedan Början: {list}",
     soFarNotIn: "Inte med i avläsningen {time}.",
     soFarRanks: "Placeringarna är från Början och uppdateras inte förrän Slut sparas.",
+    resultsKvk: "KvK-resultat",
+    resultsEvent: "Eventresultat",
+    resultsKvkSoFar: "KvK hittills",
+    resultsEventSoFar: "Event hittills",
+    resultsKills: "Kills efter tid",
+    resultsChanges: "Största förändringarna",
+    resultsCarried: "Kills-andel",
     liveLast: "Senaste {min} min: {last} (topp {peak})",
     liveDone:
       "Förändring sedan Början vid avläsningen {time}. Tabellen ovan använder Slut vid {end}.",

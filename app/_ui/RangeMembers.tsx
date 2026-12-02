@@ -48,7 +48,11 @@ function NotCounted({ unpaired, title }: { unpaired: Data["unpaired"]; title: st
       <ul className="mt-1 divide-y divide-rule">
         {unpaired.map((m) => (
           <li key={m.uid} className="flex min-h-11 items-center justify-between gap-2">
-            <Link href={`/players/${m.uid}`} className="text-link name-fit min-w-0 py-3">
+            <Link
+              prefetch={false}
+              href={`/players/${m.uid}`}
+              className="text-link name-fit min-w-0 py-3"
+            >
               {m.name}
             </Link>
             <span className="text-ink/70">—</span>
@@ -108,7 +112,11 @@ export function RangeMembers({
           {rows.map((m) => (
             <li key={m.uid} className="flex min-h-11 items-center gap-2 py-1 tabular-nums">
               <span className={`${placeWidth(data)} shrink-0 ${LABEL}`}>{m.shown}</span>
-              <Link href={`/players/${m.uid}`} className="text-link name-fit min-w-0 flex-1 py-3">
+              <Link
+                prefetch={false}
+                href={`/players/${m.uid}`}
+                className="text-link name-fit min-w-0 flex-1 py-3"
+              >
                 {m.name}
               </Link>
               {m.switched && (

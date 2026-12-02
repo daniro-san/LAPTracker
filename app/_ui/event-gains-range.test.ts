@@ -49,6 +49,8 @@ vi.mock("next/server", async (original) => ({
   ...(await original<typeof import("next/server")>()),
   after: () => undefined,
 }));
+// The filters change the page in place (issue 939); nothing is tapped here.
+vi.mock("next/navigation", () => ({ useRouter: () => ({}) }));
 
 const { ServerKillsByTime } = await import("./KillsByTime");
 const { memberRange } = await import("./member-range");

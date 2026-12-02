@@ -15,6 +15,7 @@ import type { Dictionary } from "@/lib/copy";
 
 import { useCopy } from "./LocaleProvider";
 import {
+  firstTab,
   MOVER_TABS,
   MOVERS_ID,
   type MoverItem,
@@ -149,7 +150,7 @@ export function Movers({ scopes, several, note = null }: Props) {
   const copy = useCopy();
   const id = useId();
   const tabs = MOVER_TABS.filter((t) => scopes.some((s) => t.lists.some((k) => s.lists[k])));
-  const [active, setActive] = useState<MoverTab>("mightGains");
+  const [active, setActive] = useState<MoverTab>(() => firstTab(scopes));
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   const current = tabs.find((t) => t.key === active) ?? tabs[0];
   /** Arrow keys, Home and End move between the tabs (WAI-ARIA tabs pattern, automatic activation). */

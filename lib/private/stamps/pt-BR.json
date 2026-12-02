@@ -722,6 +722,8 @@
   "members.checkinHelp": "5c7165d4",
   "members.nodataHelp": "772cde52",
   "nodata.mark": "3b41ba9c",
+  "fold.showAll": "2285422d",
+  "fold.showLess": "94ea9b1d",
   "members.checkinCount.one": "dbd1506a",
   "members.checkinCount.other": "8c99e004",
   "members.checkinNone": "e7d1f7e6",
@@ -2635,7 +2637,7 @@
   "mapPlan.start": "e4bb9f1e",
   "mapPlan.start.empty": "c0adcac6",
   "mapPlan.start.places": "e108ac6d",
-  "mapPlan.start.placesHint": "a3c1e2b2",
+  "mapPlan.start.placesHint": "3a5c390c",
   "mapPlan.start.line": "18ca5db3",
   "mapPlan.start.none": "cb66d1de",
   "mapPlan.left": "a47f3a96",
@@ -3467,5 +3469,14 @@
   "howto.link.body": "17a81e0a",
   "howto.link.never": "39a877ef",
   "howto.link.when": "dbc8c60a",
-  "howto.link.open": "03e6e7c7"
+  "howto.link.open": "03e6e7c7",
+  "mapPlan.start.noneOn": "732b6189",
+  "mapPlan.start.server.set": "fcdd0e09",
+  "mapPlan.start.server.most": "97ef36be",
+  "mapPlan.start.server.chosen": "1c0b8c62",
+  "mapPlan.start.server.unnamed": "99e814bf",
+  "mapPlan.server.tie": "c6b80131",
+  "mapPlan.server.option": "e0cb1b1d",
+  "mapPlan.server.unnamed": "dd3fdd52",
+  "mapPlan.server.startAnyway": "a5f9fa96"
 }

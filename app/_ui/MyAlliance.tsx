@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import { CheckField } from "@/lib/brand/components/CheckField";
 
 import { rowAnchor } from "./format";
+import { JumpLink } from "./JumpLink";
 import { useCopy } from "./LocaleProvider";
 
 const KEY = "lap.myAlliance";
@@ -72,14 +73,14 @@ export function MyAllianceJump({ tags }: { tags: Record<number, string> }) {
   }, [tags]);
   if (mine === null) return null;
   return (
-    <a
-      href={`#${rowAnchor(mine)}`}
+    <JumpLink
+      id={rowAnchor(mine)}
       className="drawn-frame-soft tint-button mb-3 inline-flex min-h-11 items-center gap-2 bg-yarn/15 px-3 text-body-sm font-medium text-plum"
     >
       <span aria-hidden="true">↓</span>
       {copy.ledger.myAlliance}
       <span className="font-semibold text-ink">[{tags[mine]}]</span>
-    </a>
+    </JumpLink>
   );
 }
 

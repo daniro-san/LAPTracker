@@ -48,13 +48,11 @@ function topThree(progress: Progress, rows: ComparisonRow[], clock: Clock, local
 }
 
 /** "● Live · So far, as of 12:30 server time · next reading 12:45" (before the first reading "No readings
- * yet · …"; while the End is read "Updating now"), the readings count beside it, who leads under it and the
- * way to Kills by time (`killsHref`). */
+ * yet · …"; while the End is read "Updating now"), the readings count beside it and who leads under it. */
 export function LiveStrip({
   progress,
   rows,
   tags,
-  killsHref,
   clock,
   copy,
   locale,
@@ -62,7 +60,6 @@ export function LiveStrip({
   progress: Progress;
   rows: ComparisonRow[];
   tags: ReadonlyMap<number, string>;
-  killsHref: string;
   clock: Clock;
   copy: Dictionary;
   locale: string;
@@ -99,15 +96,6 @@ export function LiveStrip({
           </p>
           <WindowsNote several={progress.several} copy={copy} />
         </>
-      )}
-      {progress.readings > 0 && (
-        <a
-          href={killsHref}
-          className="text-link inline-flex min-h-11 items-center text-sm font-medium"
-        >
-          {copy.killsRange.serverTitle}
-          <span aria-hidden="true">&nbsp;›</span>
-        </a>
       )}
     </div>
   );

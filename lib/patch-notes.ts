@@ -255,6 +255,35 @@ export const ownerTodo: OwnerTodo[] = [
 
 export const patchNotes: PatchNote[] = [
   {
+    version: "v5.90.0",
+    date: "2026-12-01",
+    title:
+      "Event results one tap from the top, filters that don't reload, and the planner on away weeks",
+    changes: [
+      'Event pages: a row near the top ("KvK results", or "KvK so far" while it runs) jumps straight to Kills by time, Biggest changes, War turnout, Kill share and Server pulse. The alliance page has the same row, and the player page links to Through the event.',
+      "Ranges, name search, paging, Compare, Merge and Member flow now update the page in place instead of reloading it. The address still changes, so shared links and Back keep working.",
+      'Map planner: on an away week, "Start from last known places" copies one server and says which and why: the server the owner set for the KvK, or else the server where most members are. On a tie it asks instead of guessing.',
+    ],
+    prs: [1140, 1142],
+    officer: [
+      {
+        title: {
+          en: "The planner on away weeks",
+          "pt-BR": "O planner nas semanas fora",
+          fr: "Le planificateur les semaines à l'extérieur",
+          ru: "Планировщик в выездные недели",
+        },
+        text: {
+          en: "Starting a plan from last known places now copies one server: the one set for the KvK, or where most members are. It names the server, and on a tie it lets you choose.",
+          "pt-BR":
+            "Começar um plano pelas últimas posições conhecidas agora copia um servidor só: o definido para a KvK, ou onde está a maioria dos membros. Ele mostra qual é, e num empate deixa você escolher.",
+          fr: "Démarrer un plan depuis les dernières places connues copie maintenant un seul serveur : celui défini pour la KvK, ou celui où se trouvent la plupart des membres. Il le nomme et, en cas d'égalité, vous laisse choisir.",
+          ru: "План с последних известных мест теперь копирует один сервер: заданный для KvK или тот, где большинство участников. Он называет сервер, а при равенстве даёт выбрать.",
+        },
+      },
+    ],
+  },
+  {
     version: "v5.89.0",
     date: "2026-12-01",
     title: "Members can ask for a caravan role, a steadier planner, and two read fixes",

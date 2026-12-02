@@ -34,12 +34,20 @@ export interface MapPlanSpot {
  * place, a place on another server, or one the game's placement rules refuse (`Blocked`). */
 export type PlanLeftWhy = "none" | "away" | "spot" | "castle" | "city" | "off";
 
+/** How the one server a plan copies was picked (issue 1099): set by the owner for the next KvK (D174), the
+ * server where most members' newest places are, or chosen by the officer when those tie or name none. */
+export type PlanServerBy = "set" | "most" | "chosen";
+
 /** A plan started from members' places (issue 1092): the oldest and newest tracker time of the places copied
- * (ISO; null when none was), and who was not placed, with why. Null for a plan started empty. */
+ * (ISO; null when none was), and who was not placed, with why. Null for a plan started empty. Since issue
+ * 1099 it also names the one server copied and how it was picked; a plan from before then has neither, and
+ * `server` is null when the officer started with no server named. */
 export interface MapPlanStart {
   oldest: string | null;
   newest: string | null;
   left: { uid: number; why: PlanLeftWhy }[];
+  server?: number | null;
+  by?: PlanServerBy;
 }
 
 /** The plan types (owner, #1029): day-to-day placement and KvK placement. A new type is a value here, in the

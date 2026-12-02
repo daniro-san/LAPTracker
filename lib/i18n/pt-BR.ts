@@ -113,6 +113,13 @@ export const ptBR = {
     soFarRanks: "As posições seguem as do Início até o Fim.",
     endNotRead: "o Fim ainda não foi lido",
     endReload: "recarregue a página para conferir de novo",
+    resultsKvk: "Resultados KvK",
+    resultsEvent: "Resultados do evento",
+    resultsKvkSoFar: "KvK até agora",
+    resultsEventSoFar: "Evento até agora",
+    resultsKills: "Kills por horário",
+    resultsChanges: "Maiores mudanças",
+    resultsCarried: "Fatia de kills",
     liveLast: "Últimos {min} min: {last} (pico {peak})",
     liveDone: "Mudança desde o Início, na leitura de {time}. A tabela acima usa o Fim às {end}.",
     coverage:

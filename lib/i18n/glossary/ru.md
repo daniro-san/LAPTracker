@@ -86,6 +86,7 @@ Words already used in `lib/i18n/ru.ts`. Reuse them so the pages stay consistent;
 | So far / latest reading       | пока / последнее чтение        | `ledger.soFar*`, `killsRange.ahead`, `members.joinedSoFar`, `members.leftSoFar`, `members.latestUnknown` — a running event's figures as of its latest reading, before its End |
 | Fight readings                | чтения боёв                    | `kvkMud.row`, `kvkMud.lead` — readings with at least one member in the mud                                                                                                    |
 | Tracker data                  | данные трекера                 | `killsRange.trackerSpan` — the tracker's own data times of a range's readings                                                                                                 |
+| Results                       | Результаты                     | `ledger.results*` — the links near the top of an event's pages to its results sections                                                                                        |
 
 - Might, Kills, Members and Level: the word in "Game terms (from the game)" below, also inside labels (`± Might`); English where that section has none. Never coin one (D52).
 - Counts read `Label: {n}` so no plural forms are needed.

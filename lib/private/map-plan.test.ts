@@ -7,6 +7,7 @@ import { randomUUID } from "node:crypto";
 
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
+import { TEST_ENV } from "../app-context.test-helpers";
 import type { Db } from "../db";
 import { openTestDb, truncateAll } from "../db.test-helpers";
 import { dailyRosters, mapPlans } from "../schema";
@@ -46,7 +47,7 @@ describe("map plan reads (issue 1029)", () => {
       name: "War",
       from: "empty",
     } as const;
-    const id = await createMapPlan(db, ana, input, NOW);
+    const { id } = (await createMapPlan(db, ana, input, NOW, TEST_ENV)) as { id: number };
     const items = [
       { x: 500, y: 470, uid: 101, n: 1 },
       { x: 503, y: 470, uid: 777, n: 2 },
@@ -68,7 +69,7 @@ describe("map plan reads (issue 1029)", () => {
       name: "Old",
       from: "empty",
     } as const;
-    const id = await createMapPlan(db, ana, input, NOW);
+    const { id } = (await createMapPlan(db, ana, input, NOW, TEST_ENV)) as { id: number };
     const items = [
       { x: 506, y: 497, uid: null },
       { x: 300, y: 520, uid: null },
@@ -89,7 +90,7 @@ describe("map plan reads (issue 1029)", () => {
       name: "Home",
       from: "empty",
     } as const;
-    const id = await createMapPlan(db, ana, input, NOW);
+    const { id } = (await createMapPlan(db, ana, input, NOW, TEST_ENV)) as { id: number };
     expect(await mapPlanView(db, zed, id, DAY)).toBeNull();
     expect(await mapPlanList(db, zed)).toEqual([]);
     expect((await mapPlanList(db, ana)).map((p) => p.name)).toEqual(["Home"]);
@@ -118,7 +119,7 @@ describe("map plan reads (issue 1029)", () => {
       name: "Home",
       from: "empty",
     } as const;
-    const id = await createMapPlan(db, ana, input, NOW);
+    const { id } = (await createMapPlan(db, ana, input, NOW, TEST_ENV)) as { id: number };
     const view = await mapPlanView(db, ana, id, DAY);
     expect(view?.clusters).toEqual([{ tag: "TRI", members: 3, x: 633, y: 244 }]);
     expect(view?.clustersAt).toEqual(NOW);

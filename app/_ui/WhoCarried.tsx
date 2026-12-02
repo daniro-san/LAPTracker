@@ -24,6 +24,7 @@ import {
 } from "./format";
 import { useCopy, useLocale } from "./LocaleProvider";
 import { drillHref } from "./member-views";
+import { WHO_CARRIED_ID } from "./mover-lists";
 import { useMyAlliance } from "./MyAlliance";
 import { AllianceBadge } from "./Pictures";
 import { ShowAllButton } from "./ShowFirst";
@@ -148,8 +149,8 @@ export function WhoCarried({
   const axis = gapAxis(carried.rows);
   const { totals } = carried;
   return (
-    <section aria-labelledby="who-carried-h" className="mt-8">
-      <h2 id="who-carried-h" className="font-subhead text-display-md">
+    <section aria-labelledby={WHO_CARRIED_ID} className="mt-8">
+      <h2 id={WHO_CARRIED_ID} className="scroll-mt-20 font-subhead text-display-md">
         {l.carried}
       </h2>
       <p className="text-body-sm text-ink/70">{l.carriedHelp}</p>

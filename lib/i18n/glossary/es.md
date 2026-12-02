@@ -187,14 +187,16 @@ None sourced yet: Might, Kills, Members and Level stay English.
 
 ## Kills by time (#917)
 
-| English                 | es                           | Key and use                                                                                                                |
-| ----------------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| event window            | ventana del evento           | `killsRange.windows`, `gap` — one span of an event's readings (D160); a range can cross several                            |
-| Kills by time (range)   | Kills del servidor por tramo | `killsRange.serverTitle` — the event's kills between two chosen readings                                                   |
-| Quick ranges            | Tramos rápidos               | `killsRange.presets`, `lastHour`, `lastTwoHours`, `wholeEvent` — preset spans of an event's readings                       |
-| Pre-KvK (from Start)    | Pre-KvK (desde Inicio)       | `killsRange.preKvk` — the event's whole span, Start to End, the leaders' fights before the KvK included                    |
-| Not counted             | No contados                  | `killsRange.left` — the list heading of members left out of a range; "No contados (4)"                                     |
-| so far / latest reading | hasta ahora / última lectura | `ledger.soFar*`, `killsRange.ahead`, `members.joinedSoFar`, `leftSoFar`, `latestUnknown` — a running event, before its End |
-| usable reading          | lectura utilizable           | `ledger.coverage` — a reading the ranking can count; "Sin lectura utilizable: {list}" lists the alliances without one      |
-| Tracker data            | datos del tracker            | `killsRange.trackerSpan` — the times of an alliance's readings under a chosen range; "Datos del tracker: {from} a {to}"    |
-| Reset night             | Noche de reinicio            | `weekKills.reset` — the KvK week's part from Friday's daily read to the KvK's Start                                        |
+| English                     | es                                     | Key and use                                                                                                                |
+| --------------------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| event window                | ventana del evento                     | `killsRange.windows`, `gap` — one span of an event's readings (D160); a range can cross several                            |
+| Kills by time (range)       | Kills del servidor por tramo           | `killsRange.serverTitle` — the event's kills between two chosen readings                                                   |
+| Quick ranges                | Tramos rápidos                         | `killsRange.presets`, `lastHour`, `lastTwoHours`, `wholeEvent` — preset spans of an event's readings                       |
+| Pre-KvK (from Start)        | Pre-KvK (desde Inicio)                 | `killsRange.preKvk` — the event's whole span, Start to End, the leaders' fights before the KvK included                    |
+| Not counted                 | No contados                            | `killsRange.left` — the list heading of members left out of a range; "No contados (4)"                                     |
+| so far / latest reading     | hasta ahora / última lectura           | `ledger.soFar*`, `killsRange.ahead`, `members.joinedSoFar`, `leftSoFar`, `latestUnknown` — a running event, before its End |
+| usable reading              | lectura utilizable                     | `ledger.coverage` — a reading the ranking can count; "Sin lectura utilizable: {list}" lists the alliances without one      |
+| Tracker data                | datos del tracker                      | `killsRange.trackerSpan` — the times of an alliance's readings under a chosen range; "Datos del tracker: {from} a {to}"    |
+| Reset night                 | Noche de reinicio                      | `weekKills.reset` — the KvK week's part from Friday's daily read to the KvK's Start                                        |
+| KvK results / Event results | Resultados KvK / Resultados del evento | `ledger.resultsKvk`, `resultsEvent` — the links to an event's results                                                      |
+| KvK so far / Event so far   | KvK parcial / Evento parcial           | `ledger.resultsKvkSoFar`, `resultsEventSoFar` — the same links while the event has no End (short labels)                   |

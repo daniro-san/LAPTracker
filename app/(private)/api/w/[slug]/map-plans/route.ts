@@ -1,8 +1,10 @@
 // POST /api/w/[slug]/map-plans — the desk's map plans (issue 1029, D176). Officers only (401 signed_out, D99;
 // a member's session too, D105); then the `map-planner` flag (off: 404) and the Insights switch (D126); same
 // origin and JSON (D71). Another workspace's plan is 404, as one that does not exist.
-//   {action: "create", requestId, kind, name, from}: a plan, empty or (from "places", issue 1092) with a spot
-//     kept for each member at their newest last known place; answers its id, the same for a retry (D100).
+//   {action: "create", requestId, kind, name, from, server?}: a plan, empty or (from "places", issue 1092) with
+//     a spot kept for each member at their newest last known place on one server (issue 1099); answers its id,
+//     the same for a retry (D100). When the rule picks no server, it makes nothing and answers `choose`, the
+//     servers to offer (empty when no place names one); the officer's pick comes back as `server`.
 //   {action: "save", id, rev, name, items}: the name and the spots over version `rev`; 409 stale when another
 //     officer saved first, 400 invalid when a spot is kept for someone not on the newest roster.
 //   {action: "delete" | "undo", id, requestId}: the soft delete (D123), or the officer's own Undo of it.
@@ -44,8 +46,11 @@ export async function POST(
     if (!featureOn(access, "insights")) return privateError(403, "turned_off");
     const ok = (body: object) => Response.json({ ok: true, ...body }, { headers: NO_STORE });
     if (input.action === "create") {
-      const id = await privately("map_plan.create", () => createMapPlan(db, access, input, now));
-      return withActionEvent(ctx, access, "map_plan", "create", ok({ id }));
+      const made = await privately("map_plan.create", () =>
+        createMapPlan(db, access, input, now, ctx.env),
+      );
+      if ("choose" in made) return ok(made);
+      return withActionEvent(ctx, access, "map_plan", "create", ok(made));
     }
     if (input.action === "save") {
       const saved = await privately("map_plan.save", () => saveMapPlan(db, access, input, now));

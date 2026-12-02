@@ -121,6 +121,13 @@ export const de = {
     coverageUnknown:
       "Wie viele Allianzen dieses Event hat, ist nicht bekannt; diese Rangliste ist daher womöglich unvollständig.",
     coverageLatest: "Nimm {from} → {to}, den letzten Bereich mit allen Allianzen",
+    resultsKvk: "KvK-Ergebnisse",
+    resultsEvent: "Event-Ergebnisse",
+    resultsKvkSoFar: "KvK bisher",
+    resultsEventSoFar: "Event bisher",
+    resultsKills: "Kills nach Zeit",
+    resultsChanges: "Größte Änderungen",
+    resultsCarried: "Kills-Anteil",
     liveLast: "Letzte {min} Min.: {last} (Spitze {peak})",
     liveDone:
       "Änderung seit Beginn bei der Messung um {time}. Die Tabelle oben rechnet mit dem Ende um {end}.",

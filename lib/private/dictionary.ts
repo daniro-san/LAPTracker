@@ -175,6 +175,9 @@ const en = {
   "members.checkinHelp": "Check in: ask how they are. You decide what to do.",
   "members.nodataHelp": "No data yet. Missing data never counts against anyone.",
   "nodata.mark": "No data",
+  // A long list's fold (#975): every row's count, then its open state.
+  "fold.showAll": "Show all ({n})",
+  "fold.showLess": "Show less",
   "members.checkinCount.one": "{n} person to check in with or help",
   "members.checkinCount.other": "{n} people to check in with or help",
   "members.checkinNone": "Everyone looks fine this week.",
