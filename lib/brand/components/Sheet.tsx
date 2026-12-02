@@ -205,8 +205,8 @@ function Parts({
 /**
  * The frame as a pane: the title row and the bar stick inside it while its content scrolls. It is at most
  * the window's height less its 8 px from the top and the page's 20 px bottom padding (with room to spare),
- * so at the end of a list the sticky pane is never pushed up past its title; it fills a parent of set height
- * (MasterDetail's, issue 909). The drawn frame is on the outer box: inside a scroller it would scroll away
+ * and it fills a parent of set height (MasterDetail's, issue 909). Below the list the desk's Feedback footer
+ * still pushes a sticky pane up by about 80 px at the very end of the page. The drawn frame is on the outer box: inside a scroller it would scroll away
  * with the content.
  */
 function Pane(props: SheetProps) {

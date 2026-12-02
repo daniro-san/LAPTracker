@@ -1,7 +1,7 @@
 // Members' thanks box (#975, owner's choice A): every list says how many people it holds; a list of more than
 // 12 starts as a closed fold whose summary is its heading, reason and count, with every name inside in name
 // order; a shorter list stays open; Share stays outside every list fold. Never who is missing. Issue 909: the
-// whole box is one closed line that says how many it thanks, "Everyone (n)" when a list names every member.
+// whole box is one closed line that says how many it thanks; a list that names every member says "Everyone (n)".
 // Invented names only.
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -100,7 +100,8 @@ describe("Members' thanks line (issue 909)", () => {
       members: all,
       thanks: { ...view.thanks, steady: { help: all, quests: named(["Fern 01"]) } },
     } as MembersView);
-    expect(line(html)).toBe("Top this week · Everyone (13) ▾");
+    // The line counts people; only a list says Everyone.
+    expect(line(html)).toBe("Top this week · 13 people ▾");
     expect(textOf(html)).toContain("Helped the alliance every day this week · Everyone (13)");
     expect(textOf(html)).toContain("Quests every day this week · 1 person");
   });

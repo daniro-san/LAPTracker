@@ -2,7 +2,7 @@
 // helped and did quests every day this week (names only), then progress this week in name order, not a
 // ranking (D109), with "Share the thanks" under it (D114). Issue 909: the whole box is one closed fold, one
 // line that says how many people it thanks, so the member list is near the top on a phone; from 1024 it is
-// the page's margin column (MasterDetail). Each list says how many people it holds, "Everyone (n)" when it
+// the page's margin column (MasterDetail), under a 2 px ink rule like a margin note's head. Each list says how many people it holds, "Everyone (n)" when it
 // names every member; one of more than 12 starts as a fold (#975, owner's choice A), whose summary is its
 // heading, its reason and that count, so the next list and Share stay near. Every name is one tap away, the
 // fold never picks some names to show, and nothing says who is missing.
@@ -20,7 +20,7 @@ import { ShareThanks } from "./ShareThanks";
 /** A list of more than this many people starts closed (#975). */
 export const THANKS_FOLD_OVER = 12;
 
-/** "99 people", in the officer's language; "Everyone (99)" when they are all `total` members. */
+/** "99 people", in the officer's language; "Everyone (99)" when a list names all `total` members. */
 function people(n: number, total: number, t: WorkspaceDictionary, f: CardFormats) {
   if (n === total) return fill(t["thanks.everyone"], { n: f.number(n) });
   const forms = { one: t["thanks.peopleOne"], other: t["thanks.people"] };
@@ -172,11 +172,11 @@ export function MembersThanks(props: {
   return (
     <section
       aria-labelledby="thanks"
-      className="margin-note mt-3 px-4 lg:mt-0 lg:px-0 [&>details]:border-t-0"
+      className="margin-note mt-4 px-4 lg:mt-0 lg:px-0 [&>details]:border-t-0 lg:[&>details]:border-t-2 lg:[&>details]:border-ink"
     >
       <Fold
         wide
-        summary={<span id="thanks">{`${t["thanks.head"]} · ${people(n, total, t, f)}`}</span>}
+        summary={<span id="thanks">{`${t["thanks.head"]} · ${people(n, Infinity, t, f)}`}</span>}
       >
         <div className="pb-3">
           {donors.length + help.length + quests.length + improved.length > 0 && (
