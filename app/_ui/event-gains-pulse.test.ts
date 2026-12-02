@@ -271,16 +271,30 @@ describe("the busiest time's share on D173's kills gained (issues 963, 1124)", (
   });
 
   it("leaves out of the bars, as out of the total, someone who gained kills and left", async () => {
-    const { eventId } = await storeLeft();
+    // 11's kills are unknown at 12:30, so lib/kills.ts, not SQL, decides about them (`gainsWithin`).
+    const readings = LEFT_WITH_KILLS.map((r, i) =>
+      i === 2
+        ? {
+            ...r,
+            rows: [
+              row(1, 29, [
+                [11, null],
+                [12, 370],
+              ]),
+            ],
+          }
+        : r,
+    );
+    const { eventId } = await storeEvent(db, { day: DAY, expected: [1], readings });
     const pairs = [
       { from: "start", to: slot(15) },
       { from: slot(15), to: slot(30) },
     ];
-    // Each interval by itself counts 11's 1,525; inside the range from the Start to 13:30, only 12's 85.
-    expect((await truthOf(eventId, pairs))?.map(([kills]) => kills)).toEqual([1610, 1610]);
+    // The first interval by itself counts 11's 1,525; inside the range from the Start to 13:30, only 12's 85.
+    expect((await truthOf(eventId, pairs))?.map(([kills]) => kills)).toEqual([1610, 85]);
     const v = await busiestViews(eventId, false, at(95));
-    expect(v.bars.slice(0, 2)).toEqual([85, 85]);
-    expect(v.total).toBe(6 * 85);
+    expect(v.bars).toEqual([85, 85, 85, 85, 85, 85]);
+    expect(v.total).toBe(510);
   });
 
   it("is — with every gain unknown while the gains are paused", async () => {
