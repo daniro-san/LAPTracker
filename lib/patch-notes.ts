@@ -255,6 +255,35 @@ export const ownerTodo: OwnerTodo[] = [
 
 export const patchNotes: PatchNote[] = [
   {
+    version: "v5.94.0",
+    date: "2026-12-02",
+    title:
+      "Clearer KvK ranges, an event alliance page that leads with what changed, and a shorter Discord card",
+    changes: [
+      'Event pages: the KvK range that starts at the Start is now called "Whole KvK (from Start)", not "Pre-KvK". An empty member Kills list in Biggest changes says why: not known, nobody gained kills, or too many tie for the top. Jump to my alliance no longer lands under the sticky column names.',
+      "An event's alliance page now leads with Biggest changes and Members, then Across events. Empty sections are hidden, Leadership is folded at the foot, and the alliance's statement stays on the alliance page.",
+      "Alliance settings (desk): the Discord card shows one closed row per channel with its state, so on a phone it is less than half as long. Setting up, testing, replacing and removing work as before.",
+    ],
+    prs: [1165, 1167, 1168],
+    officer: [
+      {
+        title: {
+          en: "A shorter Discord card",
+          "pt-BR": "Um card do Discord mais curto",
+          fr: "Une carte Discord plus courte",
+          ru: "Карточка Discord короче",
+        },
+        text: {
+          en: "In Alliance settings, each Discord channel is now one row that shows whether it is set. Tap Set up or Manage to open it.",
+          "pt-BR":
+            "Nas configurações da aliança, cada canal do Discord agora é uma linha que mostra se está configurado. Toque em Configurar ou Gerenciar para abrir.",
+          fr: "Dans les réglages de l'alliance, chaque salon Discord est maintenant une ligne qui indique s'il est configuré. Touchez Configurer ou Gérer pour l'ouvrir.",
+          ru: "В настройках альянса каждый канал Discord теперь одна строка, где видно, настроен ли он. Нажмите «Настроить» или «Управлять», чтобы открыть.",
+        },
+      },
+    ],
+  },
+  {
     version: "v5.93.0",
     date: "2026-12-02",
     title:
