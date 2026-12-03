@@ -24,7 +24,7 @@ const card = (ours: OpponentView["ours"], on?: Date) =>
     renderToStaticMarkup(
       createElement(KvkOpponent, {
         view: { server: 324, board: { top: [{ tag: "ZED", power: 12e9 }] }, ours, results: [] },
-        on,
+        ...(on && { on }),
         t,
         language: "en",
         serverZone: "UTC",
