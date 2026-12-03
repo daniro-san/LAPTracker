@@ -57,11 +57,11 @@ export function groupsOf(spots: Spot[]): number[][] {
   return groups.sort((a, b) => b.length - a.length);
 }
 
-/** Cuts `idx` along one axis into runs of whole rows (or columns) at most `most` tiles across with their
+/** Cuts `idx` across (columns) or `down` (rows) into runs of whole rows (or columns) at most `most` tiles across with their
  * margin: as few runs as `most` allows, as even as the rows allow. */
-function cut(spots: Spot[], idx: number[], key: "x" | "y", most: number): number[][] {
+function cut(spots: Spot[], idx: number[], down: boolean, most: number): number[][] {
   // Rows from the top of the map (the highest Y) and columns from the left.
-  const at = (i: number) => (key === "y" ? -(spots[i] as Spot).y : (spots[i] as Spot).x);
+  const at = (i: number) => (down ? -(spots[i] as Spot).y : (spots[i] as Spot).x);
   const sorted = [...idx].sort((a, b) => at(a) - at(b));
   const runsAt = (limit: number) => {
     const runs: number[][] = [];
@@ -101,11 +101,11 @@ export function sheetsOf(spots: Spot[]): { sheets: Sheet[]; far: number[] } {
   const drawn = groups.filter((g, n) => n === 0 || g.length > FAR_MAX);
   const far = groups.filter((g) => !drawn.includes(g)).flat();
   const sheets = drawn.flatMap((group) => {
-    const columns = cut(spots, group, "x", Math.floor(MAP_W / TILE_MIN));
+    const columns = cut(spots, group, false, Math.floor(MAP_W / TILE_MIN));
     const widest = Math.max(...columns.map((c) => frameOf(spots, c)).map((f) => f.x2 - f.x1));
     const tile = Math.max(TILE_MIN, Math.min(TILE_MAX, Math.floor(MAP_W / widest)));
     return columns.flatMap((column) =>
-      cut(spots, column, "y", Math.floor(MAP_H / tile)).map((run) => ({
+      cut(spots, column, true, Math.floor(MAP_H / tile)).map((run) => ({
         spots: inOrder(spots, run),
         frame: frameOf(spots, run),
         tile,
