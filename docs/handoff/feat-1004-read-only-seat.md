@@ -14,7 +14,8 @@
 - D180 (new). The rule lives in the doors, keyed on the request's method and path, default deny; a new route is refused to the seat until it is listed in `SEAT_READS`.
 - Refused to the seat although they write nothing on the desk: AI drafts (Translate, thanks draft), screenshot reading, recruit check (they spend), push subscription, "Send feedback", own profile rename. Reason: "changes nothing" read literally, and spend is a change.
 - The read-only seat's Alliance settings shows only "Who can open the desk": every other card there is a setting to change.
-- Block = Remove + `blocked = true`; "Lift the block" is Remove on a blocked row (no separate Unblock route).
+- Block = Remove + `blocked = true`; "Lift the block" is Remove on a blocked row (no separate Unblock route). Remove resets the seat to officer, so a removed person added back with "Keep" comes back as officer (the Keep option says a new entry is officer).
+- Saving an allowlist entry with no seat keeps the stored seat (security review).
 
 ## Deviations
 
@@ -23,12 +24,12 @@
 
 ## Verified
 
-See the report numbers in the PR; summary of what ran on the final commit:
-- `pnpm vitest related --run <changed files>` through heavy.sh.
-- `pnpm check` through heavy.sh.
-- `pnpm exec playwright test e2e/desk.spec.ts e2e/isolation.spec.ts` through heavy.sh, own Postgres cluster and ports.
-- Deliberate breaks, each restored and hash-checked: the door's seat check removed (48 route checks failed); the read-only mark forced to Officer (the list test failed); the hiding CSS rule removed (the e2e saw 2 visible `data-write` controls).
-- Reviews: an adversarial security review and an officer persona review (verdicts in the report).
+All through `orchestrator-tools/heavy.sh`, on the code of the final commit (only this handoff changed after):
+- `pnpm vitest related --run <changed files>`: exit 0, 565 files passed, 5 skipped; 3,853 tests passed, 27 skipped.
+- `pnpm check`: exit 0 (same counts).
+- `pnpm exec playwright test e2e/desk.spec.ts e2e/isolation.spec.ts` (fresh build, own Postgres cluster and ports): exit 0, 47 passed, 2 skipped (the read-only test runs on phone only).
+- Deliberate breaks, each restored and checked by hash: door seat check removed (48 route checks failed); read-only mark forced to Officer (the list test failed); hiding CSS rule removed (the e2e saw 2 visible `data-write` controls); seat-keeping removed (the seat test failed).
+- Reviews. Adversarial security review: APPROVE after one fix (moving an entry's date reset a read-only seat to officer; fixed in 3710995e and re-checked). Officer persona review: APPROVE; wording, the "who removes access" line and the list order were applied in 421fe729.
 
 ## Open issues
 
@@ -36,6 +37,8 @@ See the report numbers in the PR; summary of what ran on the final commit:
 - A control that writes and was missed by the `data-write` pass shows to the seat and fails with 403 (no change happens). The e2e checks Home, Members, Calendar, Notices, Roll call and Insights only.
 - The read-only seat is not shown in "On the desk now" (officer sessions only). The persona review found it acceptable because the seat is in "Who can open the desk".
 - The members' board, opened by a read-only seat, still shows its own "Send feedback", which answers 403.
+- The share target answers a read-only seat with `403` JSON, not the usual redirect home (security review note).
+- The seat can use the workspace's KvK timeline rate limit (kvk-map POST is an allowed read); any officer can too.
 
 ## Next
 
