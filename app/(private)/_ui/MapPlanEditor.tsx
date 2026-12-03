@@ -320,28 +320,33 @@ function PlanMapArea(props: {
   );
 }
 
-/** Export PNG, with the other alliances' centres while they are shown. */
+/** Export PNG, with the line naming the other alliances while they are shown. */
 function ExportPng(props: {
   plan: Plan;
   state: PlanState;
   refused: number;
   others: Others;
-  lineOf: (s: Spot) => string;
   nameOf: (s: Spot) => string | undefined;
   words: PlanWords;
 }) {
   const { plan, state, refused, others, words: w } = props;
   const save = () => {
-    const title = `${state.name.trim()} · ${w.kind}`;
     const list = others?.clusters.map((c) => c.label).join(", ") ?? "";
-    const shown = others && { clusters: others.clusters, line: fill(others.png, { list }) };
     const png = {
-      title,
+      title: `${state.name.trim()} · ${w.kind}`,
       spots: state.spots,
       castle: plan.castle,
-      lineOf: props.lineOf,
+      placeOf: (s: { x: number; y: number }) => fill(w["mapPlan.spots.item"], { x: s.x, y: s.y }),
       nameOf: props.nameOf,
-      others: shown,
+      words: {
+        free: w["mapPlan.spots.free"],
+        part: w["mapPlan.png.part"],
+        castle: w["mapPlan.png.castle"],
+        far: w["mapPlan.png.far"],
+        byName: w["mapPlan.png.byName"],
+        locale: w.map.frame.locale,
+      },
+      others: others && fill(others.png, { list }),
     };
     exportPng(png, `map-plan-${plan.id}`);
   };
@@ -386,8 +391,6 @@ export function MapPlanEditor(props: {
   const names = useMemo(() => new Map(props.members.map((m) => [m.uid, m.name])), [props.members]);
   const order = byNumber(state.spots);
   const numbers = state.spots.map((s) => s.n);
-  const who = (s: Spot) => (s.uid === null ? w["mapPlan.spots.free"] : (names.get(s.uid) ?? ""));
-  const lineOf = (s: Spot) => `${fill(w["mapPlan.spots.item"], { x: s.x, y: s.y })} · ${who(s)}`;
   return (
     <div className="ph-no-capture">
       <Labeled id="map-plan-name" label={w["mapPlan.name"]}>
@@ -428,7 +431,7 @@ export function MapPlanEditor(props: {
       <Renumber state={state} step={step} words={w} />
       <SaveRow state={state} refused={refused} words={w} locale={w.map.frame.locale} save={save} />
       <ExportPng
-        {...{ plan, state, refused, lineOf }}
+        {...{ plan, state, refused }}
         nameOf={(s) => (s.uid === null ? undefined : names.get(s.uid))}
         others={showOthers ? props.others : null}
         words={w}

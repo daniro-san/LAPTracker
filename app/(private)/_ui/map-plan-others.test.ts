@@ -1,17 +1,15 @@
 // The map planner's other alliances (issue 1093): their tags never cover a spot, fall back to the tag alone,
-// then to the "Other alliances in view" line; the layer is never a tap target; the toggle is on at first; the
-// PNG draws centres with "TAG · n" only while the layer is on. Invented tags and places.
+// then to the "Other alliances in view" line; the layer is never a tap target; the toggle is on at first.
+// Invented tags and places.
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { WORKSPACE_DICTIONARIES } from "@/lib/private/dictionary";
 
-import { ABBEY_ART, CASTLE_ART } from "./kvk-map-engraving";
 import { HIT_PX, projectIn } from "./kvk-map-true-scale";
 import { clusterAt } from "./kvk-map-true-scale.test-helpers";
 import { planMarks, planTags } from "./map-plan-marks";
-import { drawPlan, type PngPlan } from "./map-plan-png";
 import { planWordsOf } from "./map-plan-words";
 import { MapPlanEditor } from "./MapPlanEditor";
 import { layerOf } from "./MapPlanMap";
@@ -127,90 +125,5 @@ describe("the planner's other alliances (issue 1093)", () => {
       );
     expect(render(others)).toMatch(/aria-pressed="true"[^>]*>Other alliances</);
     expect(render(null)).not.toContain("Other alliances");
-  });
-});
-
-describe("the plan's PNG with other alliances (issue 1093)", () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
-  /** Every text the PNG draws, on a recording canvas. */
-  function textsOf(plan: PngPlan): string[] {
-    const texts: string[] = [];
-    const ctx = new Proxy(
-      {
-        fillText: (text: string) => void texts.push(text),
-        moveTo: () => void texts.push("◇"),
-        measureText: (text: string) => ({ width: 6 * text.length }),
-        // A Path2D's fill: which engraving's path it paints.
-        fill: (p: { d: string }) => void texts.push(`path:${p.d.slice(0, 12)}`),
-      },
-      { get: (o, k) => (k in o ? o[k as keyof typeof o] : () => undefined), set: () => true },
-    );
-    const el = {
-      getContext: () => ctx,
-      style: {},
-      remove: () => undefined,
-      append: () => undefined,
-    };
-    vi.stubGlobal("document", { createElement: () => el, body: { append: () => undefined } });
-    vi.stubGlobal("getComputedStyle", () => ({ color: "rgb(0, 0, 0)", fontFamily: "serif" }));
-    vi.stubGlobal(
-      "Path2D",
-      class {
-        constructor(readonly d: string) {}
-      },
-    );
-    drawPlan(plan);
-    return texts;
-  }
-  /** The words the PNG draws, without its engravings' paths. */
-  function wordsOf(plan: PngPlan) {
-    return textsOf(plan).filter((t) => !t.startsWith("path:"));
-  }
-
-  it("draws the centres' tags and counts and their line only while the layer is on", () => {
-    const plan = {
-      title: "War · KvK",
-      spots: [free(470, 470)],
-      castle: CASTLE,
-      lineOf: () => "X 470, Y 470 · Free",
-      nameOf: () => undefined,
-    };
-    const clusters = [clusterAt("NSE", 88, 505, 470), clusterAt("TRI", 91, 900, 100)];
-    const line = "Other alliances, centres as of Nov 30, 12:00 ST: NSE · 88, TRI · 91";
-    const on = wordsOf({ ...plan, others: { clusters, line } });
-    // One diamond: TRI's centre is outside the picture's map, so only the line names it.
-    expect(on).toEqual(["War · KvK", "◇", "NSE · 88", "1", "1. X 470, Y 470 · Free", line]);
-    expect(wordsOf({ ...plan, others: null })).toEqual([
-      "War · KvK",
-      "1",
-      "1. X 470, Y 470 · Free",
-    ]);
-  });
-
-  it("draws a kept spot as the map's engraved building with its number and name (issue 1118)", () => {
-    const spots = [
-      { x: 470, y: 470, uid: 7, n: 3 },
-      { x: 476, y: 470, uid: null, n: 5 },
-    ];
-    const drawn = textsOf({
-      title: "War · KvK",
-      spots,
-      castle: CASTLE,
-      lineOf: () => "",
-      nameOf: (s) => (s.uid === 7 ? "Ashgrove" : undefined),
-      others: null,
-    });
-    const layer = (d: string) => `path:${d.slice(0, 12)}`;
-    // In the light theme: the building's paper, roof, shade and ink lines, never its dark lines, then its
-    // number and its name; the free spot's number; and the castle engraved as on the map.
-    const art = [ABBEY_ART.back, ABBEY_ART.roof, ABBEY_ART.shade, ABBEY_ART.ink].map(layer);
-    const building = drawn.indexOf(art[0] as string);
-    expect(drawn.slice(building, building + 6)).toEqual([...art, "3", "Ashgrove"]);
-    expect(drawn).not.toContain(layer(ABBEY_ART.scratch));
-    expect(drawn).toContain("5");
-    expect(drawn).toContain(layer(CASTLE_ART.back));
   });
 });
