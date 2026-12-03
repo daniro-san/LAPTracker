@@ -19,7 +19,7 @@ All e2e runs on my own Postgres 18 cluster (port 55958) and my own ports, throug
 - Deliberate break 1: `SignOutButton` signs out without asking (`tap = () => void signOut()`), rebuilt. Run C, same as run B: 2 failed (only this test, phone and wide), 88 passed, 8 skipped, exit 1.
 - Deliberate break 2: same app break, and the test shares the main session again (its own sign-in removed). Run D, same as run B: 64 failed in 8 desk files (desk-account 16, desk-insights 16, desk-map-plans 9, desk 9, desk-drilldown 6, desk-kvk 4, desk-flows 2, desk-nav 2), 26 passed, 8 skipped, exit 1.
 - Both files restored with `git checkout`; `shasum -c` matches the hashes taken before the break.
-- `pnpm vitest related --run` on the 3 changed files: 3 passed. `pnpm check`: see the report.
+- `pnpm vitest related --run` on the 3 changed files: 3 passed. `pnpm check` on 778d8779: exit 0.
 
 ## Open issues
 - Other shared sessions (not changed: none ends its session, so no trivial fix applies):
