@@ -174,11 +174,18 @@ export const LINK_SECRETS = {
 } as const;
 
 /**
- * A Lantern Keep officer's session that the sign-out test ends: one per project and repeat, so the
- * officer's main session (TOKENS.a.officer) and the other runs' sessions survive it.
+ * A Lantern Keep officer's session for a Sign out test, one per project and repeat, so the officer's main
+ * session (TOKENS.a.officer) and the other runs' sessions survive it: `ends` for the test that signs out,
+ * `asks` for the one that stops at the unsaved-text question (issue 958), which signs out if the question
+ * ever breaks.
  */
-export const signOutToken = (project: string, repeat: number) =>
-  `e2e-session-lnk-signout-token-${String(slotOf(project, repeat)).padStart(6, "0")}`;
+export const SIGN_OUT_FLOWS = ["ends", "asks"] as const;
+export const signOutToken = (
+  project: string,
+  repeat: number,
+  flow: (typeof SIGN_OUT_FLOWS)[number] = "ends",
+) =>
+  `e2e-session-lnk-sign${flow === "ends" ? "out" : "ask"}-token-${String(slotOf(project, repeat)).padStart(6, "0")}`;
 
 /**
  * The Moss Hollow members with no daily quest points and no donations on the last 3 end-of-day reads (the
