@@ -28,7 +28,13 @@ A lean panel decided, inline: an officer on a phone, a war lead and an adversari
 
 ## Verified
 
-See the agent report for the exit codes of `pnpm vitest related`, `pnpm check` and the desk and desk-kvk e2e.
+All checks ran through `orchestrator-tools/heavy.sh`.
+
+- `pnpm vitest related --run` on the 7 changed source files: exit 0, with 2829 tests passed in 385 files.
+- `pnpm check`: exit 0, with 3908 tests passed in 564 files. Desk i18n is up to date.
+  - The first run exited 1: the PT-BR, FR and RU `kvkOpp.headOn` were not stamped yet. They were stamped with `pnpm i18n:stamp` once all three were written.
+- The desk and desk-kvk e2e, phone project only: exit 0, 7 passed.
+  - The first attempt did not start: `next build` failed its type check on the new test helper (`exactOptionalPropertyTypes`). The helper was fixed in its own commit.
 
 - Deliberate breaks. Each was restored, and the file hash was checked after each one:
   - window from KvK day instead of the day before: 1 test failed;
