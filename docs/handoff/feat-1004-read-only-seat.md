@@ -11,6 +11,8 @@
 
 ## Decisions
 
+- Renumbered D180 to D181 after the rebase: #989 took D180 (`D180-member-role-allow-list.md`). Migration 0109 kept (origin/dev ends at 0108).
+
 - D181 (new). The rule lives in the doors, keyed on the request's method and path, default deny; a new route is refused to the seat until it is listed in `SEAT_READS`.
 - Refused to the seat although they write nothing on the desk: AI drafts (Translate, thanks draft), screenshot reading, recruit check (they spend), push subscription, "Send feedback", own profile rename. Reason: "changes nothing" read literally, and spend is a change.
 - The read-only seat's Alliance settings shows only "Who can open the desk": every other card there is a setting to change.
@@ -25,11 +27,11 @@
 ## Verified
 
 All through `orchestrator-tools/heavy.sh`, on the code of the final commit (only this handoff changed after):
-- `pnpm vitest related --run <changed files>`: exit 0, 565 files passed, 5 skipped; 3,853 tests passed, 27 skipped.
-- `pnpm check`: exit 0 (same counts).
+- `pnpm vitest related --run <changed files>`: exit 0, 567 files passed, 5 skipped; 3,913 tests passed, 27 skipped (after the rebase onto origin/dev).
+- `pnpm check`: exit 0 (same counts, after the rebase).
 - `pnpm exec playwright test e2e/desk.spec.ts e2e/isolation.spec.ts` (fresh build, own Postgres cluster and ports): exit 0, 47 passed, 2 skipped (the read-only test runs on phone only).
 - Deliberate breaks, each restored and checked by hash: door seat check removed (48 route checks failed); read-only mark forced to Officer (the list test failed); hiding CSS rule removed (the e2e saw 2 visible `data-write` controls); seat-keeping removed (the seat test failed).
-- Reviews. Adversarial security review: APPROVE after one fix (moving an entry's date reset a read-only seat to officer; fixed in 3710995e and re-checked). Officer persona review: APPROVE; wording, the "who removes access" line and the list order were applied in 421fe729.
+- Reviews. Adversarial security review: APPROVE after one fix (moving an entry's date reset a read-only seat to officer; fixed in 9ba20615 and re-checked). Officer persona review: APPROVE; wording, the "who removes access" line and the list order were applied in e199e387.
 
 ## Open issues
 
