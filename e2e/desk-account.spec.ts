@@ -4,7 +4,7 @@
 // not take the focus and a checked radio ignores Space.
 import type { Locator, Page, TestInfo } from "@playwright/test";
 
-import { ALLIANCES } from "./fixtures/seed";
+import { ALLIANCES, signOutToken } from "./fixtures/seed";
 import {
   accountButton,
   answered,
@@ -104,8 +104,18 @@ for (const way of ["Close", "Escape", "Back"] as const) {
 }
 
 test("Sign out asks first while a notice is not saved, and Stay signed in keeps the account sheet and the text, after a language change too", async ({
+  context,
   page,
-}) => {
+}, info) => {
+  // A session of its own (issue 958): if the question ever breaks, the tap signs out of this one only, not
+  // the officer's main session the other tests use.
+  await signIn(
+    context,
+    "a",
+    "officer",
+    undefined,
+    signOutToken(info.project.name, info.repeatEachIndex, "asks"),
+  );
   const path = `${desk}/notices/new`;
   await page.goto(path);
   await expect(heading(page, "New notice")).toBeVisible();
