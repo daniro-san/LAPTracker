@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { RUN_DEADLINE_MS } from "./compute";
 import {
   endsInServerDay,
+  homeOpponentKvk,
   inEventWindow,
   isKvkDay,
   nextEvent,
@@ -104,6 +105,40 @@ describe("the 4-week cycle", () => {
     expect(nextKvk(new Date("2026-12-04T12:00:00Z"), cfg).name).toBe("Saturday Event 2026-12-12");
     expect(nextKvk(new Date("2026-11-29T12:00:00Z"), cfg).name).toBe("Saturday Event 2026-12-12");
     expect(nextKvk(new Date("2026-11-27T12:00:00Z"), cfg).name).toBe("Saturday Event 2026-11-28");
+  });
+});
+
+// Server time is UTC−2: 00:00 ST is 02:00Z, and the End (14:00 ST) is 16:00Z. KvK Saturday 2026-12-12 follows
+// the Origin of the Curse week of Saturday 2026-12-05; KvK 2026-12-19 comes next (issue 1186).
+const opponentOn = (iso: string) => homeOpponentKvk(new Date(iso), cfg)?.name ?? null;
+
+describe("homeOpponentKvk", () => {
+  it("is the coming KvK from 00:00 ST on the Friday before it until its End", () => {
+    const shown = [
+      "2026-12-11T02:00:00Z",
+      "2026-12-11T20:00:00Z",
+      "2026-12-12T02:00:00Z",
+      "2026-12-12T15:59:00Z",
+    ];
+    expect(shown.map(opponentOn)).toEqual(Array(4).fill("Saturday Event 2026-12-12"));
+  });
+
+  it("is null on the other days of a KvK week: after the End, Sunday to Thursday 23:59 ST", () => {
+    const days = [
+      "2026-12-12T16:00:00Z",
+      "2026-12-13T12:00:00Z",
+      "2026-12-14T12:00:00Z",
+      "2026-12-15T12:00:00Z",
+    ];
+    const later = ["2026-12-16T12:00:00Z", "2026-12-17T12:00:00Z", "2026-12-18T01:59:00Z"];
+    expect([...days, ...later].map(opponentOn)).toEqual(Array(7).fill(null));
+  });
+
+  it("is null through an Origin of the Curse week, its Friday and Saturday included", () => {
+    const week = ["2026-11-29", "2026-12-01", "2026-12-03", "2026-12-04", "2026-12-05"];
+    expect(week.flatMap((d) => [`${d}T03:00:00Z`, `${d}T20:00:00Z`]).map(opponentOn)).toEqual(
+      Array(10).fill(null),
+    );
   });
 });
 

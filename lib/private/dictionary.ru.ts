@@ -3018,6 +3018,7 @@ export const ru: WorkspaceDictionary = {
   "mapPlan.undo": "Отменить",
   "mapPlan.undoFailed": "Не удалось вернуть план.",
   "kvkOpp.head": "Соперник",
+  "kvkOpp.headOn": "Соперник · KvK {day}",
   "kvkOpp.none": "Соперник ещё не сохранён.",
   "kvkOpp.server": "Сервер {server}",
   "kvkOpp.board": "Их сильнейшие альянсы на доске мест:",
