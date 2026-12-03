@@ -54,11 +54,11 @@ export const mapPlanEn = {
   "mapPlan.others": "Other alliances",
   "mapPlan.others.asOf":
     "Other alliances: the centre of their members’ last known places, newest tracker update {date}, {time} ST; some may be older. They never block a spot.",
-  "mapPlan.png.others": "Other alliances, centres as of {date}, {time} ST: {list}",
   "mapPlan.png.part": "Part {n} of {total}",
-  "mapPlan.png.castle": "Castle {place} · {n} tiles away",
+  "mapPlan.png.castle": "Castle {place} · about {n} tiles away",
   "mapPlan.png.far": "Far from the formation, not on the map",
   "mapPlan.png.byName": "Find your name",
+  "mapPlan.png.index": "Find your name: part {n}",
   "mapPlan.add": "Add spots",
   "mapPlan.addHint":
     "To move a building, tap it, then drag it to its new place, or tap its new place twice. Tap a numbered ring to zoom in. With Add spots on, a tap on the map places a free spot. Two fingers move and zoom the map; one finger scrolls the page.",
@@ -118,7 +118,7 @@ export const mapPlanEn = {
   "mapPlan.renumber.more": "{list} and {n} more",
   "mapPlan.export": "Export PNG",
   "mapPlan.exportHint":
-    "Pictures of the plan to post in the game, made to read on a phone: each spot’s number, who it is kept for, and its X and Y, on the map and in a list by number. A big plan is saved as several pictures, one part of the formation each, then the names in order: post them together. Spots far from the formation are listed, not drawn. While other alliances are shown, a line names them. A plan started from last known places shows where those members were then, next to their names.",
+    "Pictures of the plan to post in the game, made to read on a phone: each spot’s number, who it is kept for, and its X and Y, on the map and in a list by number. A big plan is saved as several pictures, one part of the formation each, then the names in order: post them together. Spots far from the formation are listed, not drawn. A plan started from last known places shows where those members were then, next to their names.",
   "mapPlan.delete": "Delete plan",
   "mapPlan.delete.ask": "Delete this plan?",
   "mapPlan.delete.confirm": "Delete",
@@ -188,11 +188,11 @@ export const mapPlanPt: MapPlanWords = {
   "mapPlan.others": "Outras alianças",
   "mapPlan.others.asOf":
     "Outras alianças: o centro das últimas posições conhecidas dos seus membros, com a atualização mais recente do rastreador em {date}, {time} ST; algumas podem ser mais antigas. Elas nunca bloqueiam um lugar.",
-  "mapPlan.png.others": "Outras alianças, centros em {date}, {time} ST: {list}",
   "mapPlan.png.part": "Parte {n} de {total}",
-  "mapPlan.png.castle": "Castelo {place} · a {n} casas",
+  "mapPlan.png.castle": "Castelo {place} · a cerca de {n} casas",
   "mapPlan.png.far": "Longe da formação, fora do mapa",
   "mapPlan.png.byName": "Ache seu nome",
+  "mapPlan.png.index": "Ache seu nome: parte {n}",
   "mapPlan.add": "Adicionar lugares",
   "mapPlan.addHint":
     "Para mover um santuário, toque nele e depois arraste até o novo lugar, ou toque duas vezes no novo lugar. Toque em um círculo numerado para aproximar. Com Adicionar lugares ativo, um toque no mapa coloca um lugar livre. Dois dedos movem e aproximam o mapa; um dedo rola a página.",
@@ -252,7 +252,7 @@ export const mapPlanPt: MapPlanWords = {
   "mapPlan.renumber.more": "{list} e mais {n}",
   "mapPlan.export": "Exportar PNG",
   "mapPlan.exportHint":
-    "Imagens do plano para postar no jogo, feitas para ler no celular: o número de cada lugar, para quem está reservado e seu X e Y, no mapa e numa lista por número. Um plano grande é salvo em várias imagens, uma parte da formação em cada, e depois os nomes em ordem: poste todas juntas. Lugares longe da formação ficam na lista, fora do desenho. Enquanto as outras alianças estiverem visíveis, uma linha as cita. Um plano começado das últimas posições conhecidas mostra onde esses membros estavam, ao lado dos nomes.",
+    "Imagens do plano para postar no jogo, feitas para ler no celular: o número de cada lugar, para quem está reservado e seu X e Y, no mapa e numa lista por número. Um plano grande é salvo em várias imagens, uma parte da formação em cada, e depois os nomes em ordem: poste todas juntas. Lugares longe da formação ficam na lista, fora do desenho. Um plano começado das últimas posições conhecidas mostra onde esses membros estavam, ao lado dos nomes.",
   "mapPlan.delete": "Excluir plano",
   "mapPlan.delete.ask": "Excluir este plano?",
   "mapPlan.delete.confirm": "Excluir",
@@ -319,11 +319,11 @@ export const mapPlanFr: MapPlanWords = {
   "mapPlan.others": "Autres alliances",
   "mapPlan.others.asOf":
     "Autres alliances : le centre des derniers lieux connus de leurs membres, dernière mise à jour du suivi {date}, {time} ST ; certaines peuvent être plus anciennes. Elles ne bloquent jamais une place.",
-  "mapPlan.png.others": "Autres alliances, centres au {date}, {time} ST : {list}",
   "mapPlan.png.part": "Partie {n} sur {total}",
-  "mapPlan.png.castle": "Château {place} · à {n} cases",
+  "mapPlan.png.castle": "Château {place} · à environ {n} cases",
   "mapPlan.png.far": "Loin de la formation, hors de la carte",
   "mapPlan.png.byName": "Trouvez votre nom",
+  "mapPlan.png.index": "Trouvez votre nom : partie {n}",
   "mapPlan.add": "Ajouter des places",
   "mapPlan.addHint":
     "Pour déplacer un sanctuaire, touchez-le, puis faites-le glisser vers sa nouvelle place, ou touchez deux fois sa nouvelle place. Touchez un anneau numéroté pour zoomer. Avec Ajouter des places activé, un toucher sur la carte pose une place libre. Deux doigts déplacent et zooment la carte ; un doigt fait défiler la page.",
@@ -385,7 +385,7 @@ export const mapPlanFr: MapPlanWords = {
   "mapPlan.renumber.more": "{list} et {n} de plus",
   "mapPlan.export": "Exporter en PNG",
   "mapPlan.exportHint":
-    "Des images du plan à publier dans le jeu, faites pour se lire sur un téléphone : le numéro de chaque place, pour qui elle est réservée, et son X et son Y, sur la carte et dans une liste par numéro. Un grand plan est enregistré en plusieurs images, une partie de la formation chacune, puis les noms dans l’ordre : publiez-les ensemble. Les places loin de la formation sont listées, pas dessinées. Tant que les autres alliances sont affichées, une ligne les nomme. Un plan démarré depuis les derniers lieux connus montre où ces membres se trouvaient alors, à côté de leur nom.",
+    "Des images du plan à publier dans le jeu, faites pour se lire sur un téléphone : le numéro de chaque place, pour qui elle est réservée, et son X et son Y, sur la carte et dans une liste par numéro. Un grand plan est enregistré en plusieurs images, une partie de la formation chacune, puis les noms dans l’ordre : publiez-les ensemble. Les places loin de la formation sont listées, pas dessinées. Un plan démarré depuis les derniers lieux connus montre où ces membres se trouvaient alors, à côté de leur nom.",
   "mapPlan.delete": "Supprimer le plan",
   "mapPlan.delete.ask": "Supprimer ce plan ?",
   "mapPlan.delete.confirm": "Supprimer",

@@ -19,7 +19,7 @@ const formation: Spot[] = Array.from({ length: 96 }, (_, k) => ({
 }));
 const far: Spot = { x: 370, y: 830, uid: 99, n: 1 };
 
-const plan = (spots: Spot[], others: string | null = null): PngPlan => ({
+const plan = (spots: Spot[]): PngPlan => ({
   title: "Rows · Day-to-day",
   spots,
   castle: CASTLE,
@@ -31,9 +31,9 @@ const plan = (spots: Spot[], others: string | null = null): PngPlan => ({
     castle: "Castle {place} · {n} tiles away",
     far: "Far from the formation",
     byName: "Find your name",
+    index: "Find your name: part {n}",
     locale: "en",
   },
-  others,
 });
 
 afterEach(() => {
@@ -98,14 +98,13 @@ describe("the plan's PNG for a phone in Discord", () => {
     }
   });
 
-  it("never draws other alliances as spots: only the line names them", () => {
-    const line = "Other alliances, centres as of Nov 30, 12:00 ST: NSE · 88, TRI · 91";
-    const spots = formation.slice(0, 8);
-    const { drawn } = drawnOf(plan(spots, line));
-    const words = drawn.filter((d) => !d.text.startsWith("path:")).map((d) => d.text);
-    expect(words.filter((t) => t.includes("NSE"))).toEqual([line]);
-    const numbers = new Set(words.filter((t) => /^\d{1,2}$/.test(t)));
-    expect([...numbers].sort()).toEqual(spots.map((s) => String(s.n)).sort());
+  it("draws only the plan's own spots on the map: no other alliance, no far spot", () => {
+    const spots = [far, ...formation.slice(0, 8)];
+    const { drawn } = drawnOf(plan(spots));
+    const buildings = drawn.filter((d) => d.text === `path:${ABBEY_ART.back.slice(0, 12)}`);
+    expect(buildings.length).toBe(8);
+    // The far spot's member is named once, in the list under the map, never on it.
+    expect(drawn.filter((d) => d.text === "Member99").length).toBe(1);
   });
 
   it("lists each sheet's spots by number and ends a big plan with its names in alphabetical order", () => {
@@ -121,7 +120,9 @@ describe("the plan's PNG for a phone in Discord", () => {
     // 97 kept spots: three sheets of the map, then two pictures of names.
     const { drawn, pictures } = drawnOf(plan([far, ...formation]));
     expect(pictures.length).toBe(5);
-    expect(drawn.some((d) => d.text === "Part 4 of 5 · Find your name")).toBe(true);
+    const texts = drawn.map((d) => d.text);
+    expect(texts).toContain("Part 1 of 5 · Find your name: part 4");
+    expect(texts).toContain("Part 4 of 5 · Find your name");
   });
 
   it("draws a kept spot as the map's engraved building with its number and name, and the castle (issue 1118)", () => {

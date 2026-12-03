@@ -79,7 +79,7 @@ export function cut(ctx: Ctx, text: string, width: number) {
 export type Box = readonly [number, number, number];
 
 /** A spot's ground: a kept spot's in the map's footprint colours, a free one dashed. */
-export function drawGround(ctx: Ctx, look: Look, kept: boolean, [x, y, side]: Box) {
+function drawGround(ctx: Ctx, look: Look, kept: boolean, [x, y, side]: Box) {
   ctx.fillStyle = kept ? look.ground : (look.map["--map-sheet"] ?? look.paper);
   ctx.fillRect(x, y, side, side);
   ctx.strokeStyle = kept && !look.dark ? look.plum : look.ink;
@@ -108,7 +108,7 @@ export const numberPx = (side: number) =>
 
 /** A name at the foot of its ground in a boxed tag, cut to the ground's width (the map's up-close rule). */
 function drawName(ctx: Ctx, look: Look, [x, y, side]: Box, name: string) {
-  const size = Math.round(Math.max(15, Math.min(24, side / 5.5)));
+  const size = Math.round(Math.max(18, Math.min(26, side / 5.5)));
   ctx.font = `600 ${size}px ${look.font}`;
   const text = cut(ctx, name, side - 10);
   const h = size + 6;

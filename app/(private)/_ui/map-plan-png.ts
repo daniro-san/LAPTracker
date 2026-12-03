@@ -5,16 +5,14 @@
 // spots' X and Y along its edges, and under it its spots by number: number, name, X and Y. Far spots are listed
 // as text on the first sheet, never drawn. The castle and its turrets are drawn when the sheet frames them,
 // else the head points to them with their X, Y and distance. A big plan ends with its names in alphabetical
-// order. A kept spot is the map's own engraved building (issue 1118: the map's layer recipe, `layersOf`,
-// painted with Path2D). Other alliances are never drawn on the map; while the planner shows them, one line on
-// the first sheet names them with their time: tags and counts only, never one of their members (D163). The
+// order, and its first sheet says which part that is. A kept spot is the map's own engraved building (issue
+// 1118: the map's layer recipe, `layersOf`, painted with Path2D). Other alliances are not in the picture. The
 // colours are the page's theme.
 import { CASTLE_HALF, HALF } from "./kvk-map-true-scale";
 import type { Spot } from "./map-plan-edit";
 import {
   cut,
   drawCastle,
-  drawGround,
   drawSpot,
   lookOf,
   type At,
@@ -56,10 +54,10 @@ export interface PngPlan {
     castle: string;
     far: string;
     byName: string;
+    /** "Find your name: part {n}". */
+    index: string;
     locale: string;
   };
-  /** While the planner shows the other alliances: the line naming them with their time. */
-  others: string | null;
 }
 
 const fill = (text: string, values: Record<string, string | number>) =>
@@ -111,18 +109,6 @@ function drawRows(
   return perColumn * ROW;
 }
 
-/** `text` in lines of at most `width` pixels, broken at spaces. */
-function linesOf(ctx: Ctx, text: string, width: number) {
-  const lines: string[] = [];
-  for (const word of text.split(" ")) {
-    const last = lines.at(-1);
-    if (last !== undefined && ctx.measureText(`${last} ${word}`).width <= width)
-      lines[lines.length - 1] = `${last} ${word}`;
-    else lines.push(word);
-  }
-  return lines;
-}
-
 /** The title, and under it this sheet's part of the plan and, when the castle is off this sheet, an arrow to it
  * with its X, Y and how many tiles away it is from the sheet's middle. */
 function drawHead(ctx: Ctx, look: Look, plan: PngPlan, sub: string, castleFrom: Frame | null) {
@@ -164,16 +150,8 @@ function drawHead(ctx: Ctx, look: Look, plan: PngPlan, sub: string, castleFrom: 
 const meets = (f: Frame, x1: number, x2: number, y1: number, y2: number) =>
   x1 < f.x2 && f.x1 < x2 && y1 < f.y2 && f.y1 < y2;
 
-/** The map of one sheet from `top`: its frame's spots (the neighbouring sheets' faded), the castle where it
- * falls inside, and the X of each column of spots above and the Y of each row on the left. */
-function drawMap(
-  ctx: Ctx,
-  look: Look,
-  plan: PngPlan,
-  sheet: Sheet,
-  drawn: Set<number>,
-  top: number,
-) {
+/** The map of one sheet from `top`: its own spots, the castle where it falls inside, and the X of each column of spots above and the Y of each row on the left. */
+function drawMap(ctx: Ctx, look: Look, plan: PngPlan, sheet: Sheet, top: number) {
   const { frame: f, tile } = sheet;
   const [w, h] = [(f.x2 - f.x1) * tile, (f.y2 - f.y1) * tile];
   const left = LEFT + (MAP_W - w) / 2;
@@ -189,19 +167,12 @@ function drawMap(
   const reach = CASTLE_HALF;
   if (meets(f, c.x - reach, c.x + reach, c.y - reach, c.y + reach))
     drawCastle(ctx, look, at, c, tile);
-  const own = new Set(sheet.spots);
   const side = 2 * HALF * tile;
-  plan.spots.forEach((s, i) => {
-    if (!drawn.has(i) || !meets(f, s.x - HALF, s.x + HALF, s.y - HALF, s.y + HALF)) return;
+  for (const i of sheet.spots) {
+    const s = plan.spots[i] as Spot;
     const p = at(s.x - HALF, s.y + HALF);
-    // A neighbouring sheet's spot: its faded ground only, so the formation reads as going on.
-    if (own.has(i)) drawSpot(ctx, look, s, [p.px, p.py, side], plan.nameOf(s));
-    else {
-      ctx.globalAlpha = 0.35;
-      drawGround(ctx, look, s.uid !== null, [p.px, p.py, side]);
-      ctx.globalAlpha = 1;
-    }
-  });
+    drawSpot(ctx, look, s, [p.px, p.py, side], plan.nameOf(s));
+  }
   ctx.restore();
   ctx.strokeStyle = look.ink;
   ctx.lineWidth = 2;
@@ -244,12 +215,11 @@ function canvasOf(height: number) {
   return { canvas, ctx };
 }
 
-/** Draws the plan: one canvas a sheet, the far spots and the other alliances' line on the first, then the name
- * list when the plan keeps more than INDEX_FROM spots for members. */
+/** Draws the plan: one canvas a sheet, the far spots on the first, then the name list when the plan keeps more
+ * than INDEX_FROM spots for members. */
 export function drawPlan(plan: PngPlan): HTMLCanvasElement[] {
   const look = lookOf();
   const { sheets, far } = sheetsOf(plan.spots);
-  const drawn = new Set(sheets.flatMap((s) => s.spots));
   const named = byName(plan.spots, plan.nameOf, plan.words.locale);
   const index: number[][] = [];
   if (named.length > INDEX_FROM)
@@ -257,17 +227,14 @@ export function drawPlan(plan: PngPlan): HTMLCanvasElement[] {
       index.push(named.slice(k, k + 2 * INDEX_ROWS));
   const total = sheets.length + index.length;
   const partOf = (n: number) => (total > 1 ? fill(plan.words.part, { n, total }) : "");
+  const toIndex = index.length ? fill(plan.words.index, { n: sheets.length + 1 }) : "";
+  const subOf = (...parts: string[]) => parts.filter(Boolean).join(" · ");
   const pictures = sheets.map((sheet, k) => {
     const first = k === 0;
     const mapH = TOP + (sheet.frame.y2 - sheet.frame.y1) * sheet.tile;
     const rowsH = Math.ceil(sheet.spots.length / 2) * ROW;
     const farH = first && far.length ? ROW + Math.ceil(far.length / 2) * ROW + PAD : 0;
-    // Measured on a throwaway canvas: the other alliances' line, wrapped.
-    const probe = canvasOf(1).ctx;
-    probe.font = `400 22px ${look.font}`;
-    const others = first && plan.others ? linesOf(probe, plan.others, WIDTH - 2 * PAD) : [];
-    const othersH = others.length ? others.length * 30 + PAD : 0;
-    const { canvas, ctx } = canvasOf(HEAD + mapH + PAD + rowsH + farH + othersH + PAD);
+    const { canvas, ctx } = canvasOf(HEAD + mapH + PAD + rowsH + farH + PAD);
     ctx.fillStyle = look.paper;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     const c = plan.castle;
@@ -278,20 +245,16 @@ export function drawPlan(plan: PngPlan): HTMLCanvasElement[] {
       c.y - CASTLE_HALF,
       c.y + CASTLE_HALF,
     );
-    drawHead(ctx, look, plan, partOf(k + 1), castleIn ? null : sheet.frame);
-    let y = HEAD + drawMap(ctx, look, plan, sheet, drawn, HEAD) + PAD;
+    const sub = subOf(partOf(k + 1), first ? toIndex : "");
+    drawHead(ctx, look, plan, sub, castleIn ? null : sheet.frame);
+    let y = HEAD + drawMap(ctx, look, plan, sheet, HEAD) + PAD;
     y += drawRows(ctx, look, plan, sheet.spots, y);
     if (farH) {
       y += PAD;
       ctx.font = `700 ${ROW_PX}px ${look.font}`;
       ctx.textAlign = "left";
       ctx.fillText(plan.words.far, PAD, y + ROW / 2);
-      y += ROW + drawRows(ctx, look, plan, far, y + ROW);
-    }
-    if (others.length) {
-      ctx.font = `400 22px ${look.font}`;
-      ctx.textAlign = "left";
-      others.forEach((line, n) => ctx.fillText(line, PAD, y + PAD + n * 30 + 15));
+      drawRows(ctx, look, plan, far, y + ROW);
     }
     return canvas;
   });
@@ -299,13 +262,7 @@ export function drawPlan(plan: PngPlan): HTMLCanvasElement[] {
     const { canvas, ctx } = canvasOf(HEAD + Math.ceil(idx.length / 2) * ROW + 2 * PAD);
     ctx.fillStyle = look.paper;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    drawHead(
-      ctx,
-      look,
-      plan,
-      [partOf(sheets.length + k + 1), plan.words.byName].filter(Boolean).join(" · "),
-      null,
-    );
+    drawHead(ctx, look, plan, subOf(partOf(sheets.length + k + 1), plan.words.byName), null);
     drawRows(ctx, look, plan, idx, HEAD + PAD, true);
     return canvas;
   });

@@ -46,8 +46,8 @@ import { RefusalLine, SIGNED_OUT } from "./SignedOut";
 
 /** How the plan started from members' places, in words: the places' times, and who got no spot and why. */
 type Start = { line: string; left: { uid: number; name: string; why: string }[] } | null;
-/** The other alliances' centres, the line with their time, and the PNG's line with `{list}` to fill. */
-type Others = { clusters: SceneData["clusters"]; asOf: string; png: string } | null;
+/** The other alliances' centres and the line with their time. */
+type Others = { clusters: SceneData["clusters"]; asOf: string } | null;
 
 type Plan = {
   id: number;
@@ -320,18 +320,16 @@ function PlanMapArea(props: {
   );
 }
 
-/** Export PNG, with the line naming the other alliances while they are shown. */
+/** Export PNG: the plan as pictures to post in the game (map-plan-png.ts). */
 function ExportPng(props: {
   plan: Plan;
   state: PlanState;
   refused: number;
-  others: Others;
   nameOf: (s: Spot) => string | undefined;
   words: PlanWords;
 }) {
-  const { plan, state, refused, others, words: w } = props;
+  const { plan, state, refused, words: w } = props;
   const save = () => {
-    const list = others?.clusters.map((c) => c.label).join(", ") ?? "";
     const png = {
       title: `${state.name.trim()} · ${w.kind}`,
       spots: state.spots,
@@ -344,9 +342,9 @@ function ExportPng(props: {
         castle: w["mapPlan.png.castle"],
         far: w["mapPlan.png.far"],
         byName: w["mapPlan.png.byName"],
+        index: w["mapPlan.png.index"],
         locale: w.map.frame.locale,
       },
-      others: others && fill(others.png, { list }),
     };
     exportPng(png, `map-plan-${plan.id}`);
   };
@@ -433,7 +431,6 @@ export function MapPlanEditor(props: {
       <ExportPng
         {...{ plan, state, refused }}
         nameOf={(s) => (s.uid === null ? undefined : names.get(s.uid))}
-        others={showOthers ? props.others : null}
         words={w}
       />
       <PlanDelete slug={slug} id={plan.id} name={save.saved.name} words={w} />
