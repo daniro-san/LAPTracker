@@ -5,7 +5,7 @@
 // failed); 404 for an alliance we do not know; 429 rate_limited.
 import { z } from "zod";
 
-import { clientIp } from "@/lib/auth";
+import { clientIp } from "@/lib/client-ip";
 import { databaseDown } from "@/lib/data-unavailable";
 import { LOOKUP_IP_LIMIT, LOOKUP_IP_WINDOW_MS, lookupAlliance } from "@/lib/lookup";
 import { recordFailure } from "@/lib/repo/auth-attempts";

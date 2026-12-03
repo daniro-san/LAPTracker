@@ -9,7 +9,7 @@
   },
   "scripts": {
     "dev": "next dev",
-    "build": "next build && tsx scripts/sourcemaps.ts",
+    "build": "tsx scripts/badges.ts && next build && tsx scripts/sourcemaps.ts",
     "start": "next start",
     "lint": "eslint .",
     "format": "prettier --write .",

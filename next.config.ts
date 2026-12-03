@@ -2,6 +2,7 @@
 // `env` inlines the footer's live version at build time (D59).
 import type { NextConfig } from "next";
 
+import { BADGE_CACHE, badgeRewrite } from "./lib/badges";
 import { buildVersion } from "./lib/build-version";
 
 const securityHeaders = [
@@ -61,9 +62,21 @@ const nextConfig: NextConfig = {
       ["./lib/screenshot/tessdata/**", "./node_modules/tesseract.js/src/**", ...OCR_RUNTIME],
     ]),
   ),
+  // The preset badges the build wrote (scripts/badges.ts, lib/badges.ts): their address serves the file, with no
+  // function. An id without a file stays on its route.
+  async rewrites() {
+    const badges = badgeRewrite(process.cwd());
+    return badges ? [badges] : [];
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
+      // Only on the ids rewritten onto a file: the route sets its own, and its 404 must stay 5 minutes, not a year.
+      ...[badgeRewrite(process.cwd())].flatMap((badges) =>
+        badges
+          ? [{ source: badges.source, headers: [{ key: "Cache-Control", value: BADGE_CACHE }] }]
+          : [],
+      ),
       // D177: the alliance link's page carries its secret in the address, so no Referer ever leaves it, and
       // it is never indexed. Listed after the site's headers, so its Referrer-Policy wins.
       {

@@ -4,7 +4,7 @@
 // the page the officer came from (D99), the workspace, its sign-in page with a reason, or its no-access page.
 // A state starting `invite.` is a sign-in through a new alliance's invite link (D130), checked against the
 // invite itself, so it finishes in any browser; one starting `w.` is the sign-in chooser at /w (D131).
-import { clientIp } from "@/lib/auth";
+import { clientIp } from "@/lib/client-ip";
 import { CHOOSER_STATE_PREFIX, finishChooserSignIn } from "@/lib/private/chooser";
 import { privateError, redirectWith, requestCookies } from "@/lib/private/http";
 import { finishInviteSignIn, INVITE_STATE_PREFIX } from "@/lib/private/invite-sign-in";

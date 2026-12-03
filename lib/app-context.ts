@@ -5,6 +5,7 @@ import { captureServer, type EventWorkspace } from "./analytics/server";
 import { openDb, type Db, type PoolSize } from "./db";
 import { getEnv, type Env } from "./env";
 import { nextEventCache, type EventCache } from "./event-cache";
+import { nextImageCache, type ImageCache } from "./image-cache";
 import { nextPublicCache, type PublicCache } from "./public-cache";
 import { reporter, type Report } from "./report-error";
 import { internal, v1 } from "./sources";
@@ -26,6 +27,8 @@ export interface AppContext {
   publicCache: PublicCache;
   /** What the tick knows without the database between calls (D141). */
   wakeCache: WakeCache;
+  /** Drawn player photos, kept across deployments (D182). */
+  imageCache: ImageCache;
   /**
    * The notices' Translate and Improve writing (D81), for the workspace that asks (issue 452: its slug and
    * tag go on each `$ai_generation`; null when a Discord server's workspace is gone); null without GROQ_API_KEY.
@@ -69,6 +72,7 @@ export function getAppContext(): AppContext {
     eventCache: nextEventCache,
     publicCache: nextPublicCache,
     wakeCache: nextWakeCache,
+    imageCache: nextImageCache,
     ai: groqKey ? (where) => groqChat(groqKey, send, undefined, observeAi(env, send, where)) : null,
     report: reporter({ env, fetch: send }),
   };

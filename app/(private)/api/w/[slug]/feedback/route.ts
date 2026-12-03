@@ -7,7 +7,7 @@
 // An optional picture rides in the JSON as base64 (D157 amended 2026-11-22), so the same-origin JSON rule
 // still holds; a body without a Content-Length (411) or stating more than FEEDBACK_BODY_MAX (413) is refused
 // unread, and a refused picture answers D119's codes.
-import { clientIp } from "@/lib/auth";
+import { clientIp } from "@/lib/client-ip";
 import { requireBoard, requireWorkspace } from "@/lib/private/access";
 import { featureOn } from "@/lib/private/features";
 import {

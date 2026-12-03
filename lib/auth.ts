@@ -4,6 +4,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 
 import type { AppContext } from "./app-context";
+import { clientIp } from "./client-ip";
 import type { Db } from "./db";
 import { createNotifier, pinLockedMessage } from "./notify";
 import { currentCount, recordFailure, resetKey } from "./repo/auth-attempts";
@@ -22,16 +23,6 @@ export type AuthResult =
 export function secretEquals(given: string, expected: string): boolean {
   const digest = (s: string) => createHash("sha256").update(s, "utf8").digest();
   return timingSafeEqual(digest(given), digest(expected));
-}
-
-/**
- * Vercel overwrites x-real-ip and x-forwarded-for at its edge, so a client cannot choose its key:
- * verified on production on 2026-11-06 with forged headers on a no-PIN request (D42).
- */
-export function clientIp(headers: Headers): string {
-  const real = headers.get("x-real-ip")?.trim();
-  if (real) return real;
-  return headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
 }
 
 const unauthorized = { ok: false, status: 401, code: "unauthorized" } as const;
