@@ -50,10 +50,12 @@ export async function deskPeople(db: Db, workspaceId: number, now: Date): Promis
       ),
     )
     .orderBy(asc(workspaceUsers.id));
-  return rows.map((r) => ({
+  const people = rows.map((r) => ({
     name: r.name,
     // INVARIANT desk-people.read-only-mark: a read-only seat is never listed as an officer (D180).
     officer: r.officerSession || (r.entry && r.seat === "officer"),
     until: r.entry ? r.until : null,
   }));
+  // Officers first, then read-only seats, so the seats stand out (the stable sort keeps each group's order).
+  return people.sort((a, b) => Number(b.officer) - Number(a.officer));
 }

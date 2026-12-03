@@ -73,9 +73,9 @@ describe("who can open the desk (D180)", () => {
     if (!access.ok) throw new Error("no access");
     expect(await whoCanOpen(db, access, T0)).toEqual([
       { name: "Ana", officer: true, until: null },
+      { name: "Lia", officer: true, until: null },
       { name: "Wren", officer: false, until },
       { name: "Ivo", officer: false, until },
-      { name: "Lia", officer: true, until: null },
     ]);
   });
 });

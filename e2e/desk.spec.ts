@@ -339,7 +339,7 @@ test("a read-only seat sees the desk with no control that writes, copies or expo
   await signIn(context, "a", "officer", undefined, READ_ONLY.token);
   for (const path of ["", "/members", "/calendar", "/notices", "/roll-call", "/insights"]) {
     await page.goto(`${desk}${path}`);
-    await expect(page.getByText("Read-only seat.")).toBeVisible();
+    await expect(page.getByText("Read-only access.")).toBeVisible();
     await expect(page.locator("[data-write]:visible"), path).toHaveCount(0);
   }
   // The controls are on the page and hidden, not missing: Notices' "Write a notice" is one.

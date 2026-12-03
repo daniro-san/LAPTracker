@@ -212,15 +212,15 @@ html:has([data-map-expanded]) {
   scroll-margin-top: calc(var(--site-header) + 1rem);
 }
 
-/* A roll call's sticky "the rest" bar (RollCallRest.tsx) is on the page: a control that gets the focus
-   scrolls clear of it and of the bottom tabs, never under them (WCAG 2.4.11, issue 585). Below 768 the bar
-   sits on the tabs; from 768 the tabs are a rail and the bar is at the window's foot. */
 /* D180: a read-only seat's desk shows no control that changes, copies or exports anything. The line the
    frame shows that seat carries the mark; the server refuses those requests whatever the page shows. */
 html:has([data-seat="read-only"]) [data-write] {
   display: none !important;
 }
 
+/* A roll call's sticky "the rest" bar (RollCallRest.tsx) is on the page: a control that gets the focus
+   scrolls clear of it and of the bottom tabs, never under them (WCAG 2.4.11, issue 585). Below 768 the bar
+   sits on the tabs; from 768 the tabs are a rail and the bar is at the window's foot. */
 html:has([data-rest-bar]) {
   scroll-padding-bottom: calc(8.5rem + env(safe-area-inset-bottom));
 }

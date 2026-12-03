@@ -290,7 +290,7 @@ export function SignedInFrame({
 }
 
 /**
- * D180: a read-only seat's line under the page head. Its `data-seat` hides every control marked
+ * D180: a read-only seat's line at the top of every desk page. Its `data-seat` hides every control marked
  * `data-write` on the page, the header and its sheets included (app/globals.css); the server refuses them
  * whatever the page shows.
  */
