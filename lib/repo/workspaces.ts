@@ -6,8 +6,13 @@ import type { Db } from "../db";
 import { workspaces, workspaceSessions, workspaceUsers } from "../schema";
 
 export type WorkspaceRow = typeof workspaces.$inferSelect;
-/** "officer": the desk (D71). "member": the members' board only (D105). */
-export type SessionTier = "officer" | "member";
+/**
+ * "officer": the desk (D71). "read_only": the desk's reads only, no write and no export (D181). "member":
+ * the members' board only (D105).
+ */
+export type SessionTier = "officer" | "read_only" | "member";
+/** D181: what an allowlist entry opens. */
+export type Seat = "officer" | "read_only";
 
 /**
  * A workspace's address, /w/<slug>: lowercase letters, digits and dashes; "auth" is the callback's, "invite"
@@ -109,8 +114,8 @@ export async function insertFirstOfficer(
 }
 
 /**
- * /admin's allowlist entry: the account is let in until the end of `expiresOn` (a YYYY-MM-DD day, UTC).
- * A day already over is refused.
+ * /admin's allowlist entry: the account is let in until the end of `expiresOn` (a YYYY-MM-DD day, UTC), with
+ * its seat (D181). A day already over is refused.
  */
 export async function allowUserUntil(
   db: Db,
@@ -118,26 +123,39 @@ export async function allowUserUntil(
   discordUserId: string,
   expiresOn: string,
   now: Date,
+  seat?: Seat,
 ): Promise<"ok" | "not_found" | "expiry_past"> {
   const expiresAt = new Date(`${expiresOn}T23:59:59.999Z`);
   if (expiresAt.getTime() <= now.getTime()) return "expiry_past";
-  return allowUser(db, workspaceId, discordUserId, expiresAt, "admin");
+  return allowUser(db, workspaceId, discordUserId, expiresAt, "admin", seat);
 }
 
-/** Puts a Discord account on the allowlist until `expiresAt`, or moves its expiry. */
+/**
+ * Puts a Discord account on the allowlist until `expiresAt` with its seat, or moves its expiry and seat. No
+ * seat keeps the stored one (a new entry: officer), so moving a date never changes a seat. A changed seat
+ * ends the person's sessions here, so it holds from their next sign-in, not a week later (D181).
+ */
 export async function allowUser(
   db: Db,
   workspaceId: number,
   discordUserId: string,
   expiresAt: Date,
   addedBy: string,
+  asked?: Seat,
 ): Promise<"ok" | "not_found"> {
   const [ws] = await db
     .select({ id: workspaces.id })
     .from(workspaces)
     .where(eq(workspaces.id, workspaceId));
   if (!ws) return "not_found";
-  const entry = { allowlisted: true, allowlistAddedBy: addedBy, allowlistExpiresAt: expiresAt };
+  const before = await findWorkspaceUser(db, workspaceId, discordUserId);
+  const seat = asked ?? before?.allowlistSeat ?? "officer";
+  const entry = {
+    allowlisted: true,
+    allowlistAddedBy: addedBy,
+    allowlistExpiresAt: expiresAt,
+    allowlistSeat: seat,
+  };
   await db
     .insert(workspaceUsers)
     .values({ workspaceId, discordUserId, ...entry })
@@ -145,6 +163,42 @@ export async function allowUser(
       target: [workspaceUsers.workspaceId, workspaceUsers.discordUserId],
       set: entry,
     });
+  if (before && before.allowlistSeat !== seat) {
+    await signOutWorkspace(db, workspaceId, { scope: "user", userId: before.id });
+  }
+  return "ok";
+}
+
+/**
+ * /admin's Remove and Block on an allowlist entry (issue 1004): the entry goes, and so do the person's
+ * sessions here. Block also marks the account blocked, which refuses it even with a leadership role
+ * (`refusalOf`); Remove on a blocked account lifts the block. The row stays: it is the person's history.
+ */
+export async function endAllowlistEntry(
+  db: Db,
+  workspaceId: number,
+  discordUserId: string,
+  block: boolean,
+): Promise<"ok" | "not_found"> {
+  const [row] = await db
+    .update(workspaceUsers)
+    .set({
+      allowlisted: false,
+      allowlistAddedBy: null,
+      allowlistExpiresAt: null,
+      allowlistSeat: "officer",
+      blocked: block,
+    })
+    .where(
+      and(
+        eq(workspaceUsers.workspaceId, workspaceId),
+        eq(workspaceUsers.discordUserId, discordUserId),
+        or(eq(workspaceUsers.allowlisted, true), eq(workspaceUsers.blocked, true)),
+      ),
+    )
+    .returning({ id: workspaceUsers.id });
+  if (!row) return "not_found";
+  await signOutWorkspace(db, workspaceId, { scope: "user", userId: row.id });
   return "ok";
 }
 
@@ -359,7 +413,7 @@ export async function signOutWorkspace(
 ): Promise<number> {
   const only =
     who.scope === "officers"
-      ? eq(workspaceSessions.tier, "officer")
+      ? ne(workspaceSessions.tier, "member")
       : who.scope === "members"
         ? eq(workspaceSessions.tier, "member")
         : who.scope === "user"

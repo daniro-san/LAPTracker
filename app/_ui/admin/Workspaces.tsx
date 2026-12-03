@@ -269,10 +269,14 @@ export function Workspaces({
     roles: w.leaderRoleIds.join(", "),
     memberRoles: w.memberRoleIds.join(", "),
     sessions: w.openSessions,
-    allowlist: w.allowlist.map(
-      (a) =>
-        `${a.discordUserId}${a.expiresAt ? ` ${fill(t.until, { date: day(a.expiresAt) })}` : ""}`,
-    ),
+    allowlist: w.allowlist.map((a) => ({
+      user: a.discordUserId,
+      who: a.name ? `${a.name} (${a.discordUserId})` : a.discordUserId,
+      blocked: a.blocked,
+      line: a.blocked
+        ? t.entry.blocked
+        : `${t.entry.seat[a.seat]}${a.expiresAt ? ` · ${fill(t.until, { date: day(a.expiresAt) })}` : ""}`,
+    })),
     // D124: set or not and the status only; /admin cannot read, change or remove the key.
     trackerKey: w.trackerKey.set
       ? fill(t.key.set, {

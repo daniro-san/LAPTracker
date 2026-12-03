@@ -5,7 +5,7 @@ import { cookies, headers } from "next/headers";
 
 import { chip } from "@/lib/brand/components/controls";
 import { withPageDb } from "@/lib/page";
-import { requireWorkspace } from "@/lib/private/access";
+import { pageReader, requireWorkspace } from "@/lib/private/access";
 import { toReviewCount } from "@/lib/private/import-view";
 import { RENEW_MS } from "@/lib/private/session";
 import { SLUG } from "@/lib/private/sign-in";
@@ -16,7 +16,7 @@ import { SignedInFrame, workspaceWords } from "../../_ui/Frame";
 export default async function DeskNotFound() {
   const slug = (await headers()).get("x-pathname")?.match(/^\/w\/([^/]+)/)?.[1];
   if (!slug || !SLUG.test(slug)) return <PublicNotFound />;
-  const jar = await cookies();
+  const jar = pageReader(await cookies());
   const now = new Date();
   const page = await withPageDb(async (db) => {
     const access = await requireWorkspace(db, slug, jar, now, RENEW_MS);

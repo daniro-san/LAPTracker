@@ -63,7 +63,7 @@ function DoneLine(props: { done: Done | null; words: FollowUpWords; onUndo: () =
         </p>
       )}
       {done?.state === "saved" && (
-        <button type="button" onClick={props.onUndo} className={chip()}>
+        <button data-write type="button" onClick={props.onUndo} className={chip()}>
           {words["followup.undo"]}
         </button>
       )}
@@ -121,7 +121,13 @@ function Row(props: {
       </button>
       {/* One action per row (issue 585 S3); the other answers are in the panel, and the card one tap away. */}
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-        <button type="button" disabled={props.busy} onClick={props.onTalked} className={chip()}>
+        <button
+          data-write
+          type="button"
+          disabled={props.busy}
+          onClick={props.onTalked}
+          className={chip()}
+        >
           {words["followup.talkedNow"]}
         </button>
         <a

@@ -102,6 +102,7 @@ function ReuseForm(props: {
           ))}
         </select>
         <button
+          data-write
           type="button"
           disabled={props.busy || !target}
           onClick={copy}
@@ -185,14 +186,21 @@ function Item(props: {
     <li aria-labelledby={id} className="drawn-card px-4 py-3">
       <Heading slug={slug} t={t} language={props.language} item={item} id={id} />
       <div className="mt-2 flex flex-wrap gap-2">
-        <button type="button" disabled={busy || kept} onClick={keep} className={smallButton()}>
+        <button
+          data-write
+          type="button"
+          disabled={busy || kept}
+          onClick={keep}
+          className={smallButton()}
+        >
           {t["notices.pictures.keep"]}
         </button>
-        <a href={`${item.picture.src}&download=1`} download className={smallButton()}>
+        <a data-write href={`${item.picture.src}&download=1`} download className={smallButton()}>
           {t["notices.pictures.download"]}
         </a>
         {others.length > 0 && (
           <button
+            data-write
             type="button"
             disabled={busy}
             aria-expanded={choosing}

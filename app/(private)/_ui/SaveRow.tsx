@@ -43,7 +43,7 @@ export function SaveRow({
   );
   return (
     <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-      <Button disabled={busy || changes === 0 || blocked} onClick={onSave}>
+      <Button data-write disabled={busy || changes === 0 || blocked} onClick={onSave}>
         {busy ? t["save.saving"] : t["save.button"]}
       </Button>
       <p role="status" className="text-body-sm font-semibold">

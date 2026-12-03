@@ -160,6 +160,7 @@ export function NoticePublish(props: PublishProps) {
         </Notice>
       )}
       <button
+        data-write
         type="button"
         disabled={off}
         aria-describedby="notice-discord-where"

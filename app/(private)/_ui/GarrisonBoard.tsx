@@ -247,6 +247,7 @@ function Reset({ plan, data, words }: { plan: Plan; data: BoardData; words: Garr
   const router = useRouter();
   return (
     <button
+      data-write
       type="button"
       disabled={plan.state === "saving"}
       onClick={() => void plan.change(data.suggested).then(() => router.refresh())}

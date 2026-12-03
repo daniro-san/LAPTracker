@@ -94,6 +94,7 @@ export function LinkReviews(props: {
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
             <button
+              data-write
               type="button"
               disabled={busy}
               onClick={() => void answer("approve", r)}
@@ -102,6 +103,7 @@ export function LinkReviews(props: {
               {t["me.review.approve"]}
             </button>
             <button
+              data-write
               type="button"
               disabled={busy}
               onClick={() => void answer("unlink", r)}
@@ -146,6 +148,7 @@ export function CardLink(props: { slug: string; link: CardLinkData; words: Words
       <p className="mt-1 flex flex-wrap gap-2">
         {pending && (
           <button
+            data-write
             type="button"
             disabled={busy}
             onClick={() => void act("approve")}
@@ -155,6 +158,7 @@ export function CardLink(props: { slug: string; link: CardLinkData; words: Words
           </button>
         )}
         <button
+          data-write
           type="button"
           disabled={busy}
           onClick={() => (pending ? void act("unlink") : setAsking(true))}

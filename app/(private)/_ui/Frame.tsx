@@ -278,14 +278,42 @@ export function SignedInFrame({
           t={t}
           language={language}
         />
+        <ReadOnlyLine readOnly={access.readOnly} t={t} />
         <Suspense fallback={null}>
           <ReadStatusLine access={access} t={t} language={language} keyShown={keyShown} />
         </Suspense>
         {children}
-        <Feedback slug={access.slug} area="desk" language={language} t={t} />
+        <DeskFeedback access={access} language={language} t={t} />
       </Frame>
     </SignedOutProvider>
   );
+}
+
+/**
+ * D181: a read-only seat's line at the top of every desk page. Its `data-seat` hides every control marked
+ * `data-write` on the page, the header and its sheets included (app/globals.css); the server refuses them
+ * whatever the page shows.
+ */
+function ReadOnlyLine({ readOnly, t }: { readOnly: boolean; t: WorkspaceDictionary }) {
+  if (!readOnly) return null;
+  return (
+    <p
+      data-seat="read-only"
+      className="mb-4 border-l-4 border-plum bg-paper py-2 pl-3 text-body-sm"
+    >
+      <strong>{t["seat.banner.head"]}</strong> {t["seat.banner.body"]}
+    </p>
+  );
+}
+
+/** "Send feedback" (D157): not for a read-only seat, whose every write is refused (D181). */
+function DeskFeedback(props: {
+  access: WorkspaceAccess;
+  language: WorkspaceLanguage;
+  t: WorkspaceDictionary;
+}) {
+  if (props.access.readOnly) return null;
+  return <Feedback slug={props.access.slug} area="desk" language={props.language} t={props.t} />;
 }
 
 /**
@@ -347,7 +375,7 @@ function Account({
         who={fill(t["shell.signedIn"], { name: isolate(name) })}
         alliance={[alliance?.tag, alliance?.name].filter(Boolean).join(" · ")}
       >
-        <ProfileSheet slug={slug} t={t} language={language} name={name} />
+        {!access.readOnly && <ProfileSheet slug={slug} t={t} language={language} name={name} />}
         <AccountLink href={settings}>{t["settings.link"]}</AccountLink>
       </AccountSheet>
     </>

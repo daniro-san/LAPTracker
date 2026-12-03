@@ -80,6 +80,7 @@ export function Fill(props: {
     return (
       <div className={SECTION}>
         <button
+          data-write
           type="button"
           disabled={!ready}
           onClick={() => props.onOpen({ mode: "edit", focus: null })}
@@ -100,6 +101,7 @@ export function Fill(props: {
       <div className="mt-1 flex flex-wrap gap-2">
         {row.ask.map((a) => (
           <button
+            data-write
             key={a.field}
             type="button"
             disabled={!ready}
@@ -112,6 +114,7 @@ export function Fill(props: {
       </div>
       <div className="mt-2 flex flex-wrap gap-2">
         <button
+          data-write
           type="button"
           disabled={!ready}
           onClick={() => props.onOpen({ mode: "paste", focus: null })}
@@ -120,6 +123,7 @@ export function Fill(props: {
           {words["facts.paste"]}
         </button>
         <button
+          data-write
           type="button"
           disabled={!ready}
           onClick={() => props.onOpen({ mode: "edit", focus: null })}
@@ -170,7 +174,13 @@ export function ClearHelp(props: {
   };
   return (
     <div className="mt-2">
-      <button type="button" disabled={busy} onClick={() => void clear()} className={chip()}>
+      <button
+        data-write
+        type="button"
+        disabled={busy}
+        onClick={() => void clear()}
+        className={chip()}
+      >
         {words["followup.helpDone"]}
       </button>
       {failed && <RefusalLine text={failed} className="mt-1 text-seal" />}

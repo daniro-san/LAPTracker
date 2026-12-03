@@ -109,6 +109,7 @@ export function ReadScreenshot(props: {
         }}
       />
       <button
+        data-write
         type="button"
         disabled={busy}
         onClick={() => input.current?.click()}

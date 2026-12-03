@@ -63,6 +63,7 @@ export function DeletionBanner({
       {words.more && <p className="mt-1">{words.more}</p>}
       {officer && (
         <button
+          data-write
           type="button"
           disabled={busy}
           onClick={() => void cancel()}

@@ -54,7 +54,13 @@ export function KeptMark(props: {
           })}
         </span>
       </p>
-      <button type="button" disabled={busy} onClick={unkeep} className={`${smallButton()} mt-2`}>
+      <button
+        data-write
+        type="button"
+        disabled={busy}
+        onClick={unkeep}
+        className={`${smallButton()} mt-2`}
+      >
         {t["notices.picture.unkeep"]}
       </button>
       {failed && (

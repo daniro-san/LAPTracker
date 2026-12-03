@@ -21,13 +21,16 @@ export const workspaceSessions = pgTable(
     expiresAt: tstz("expires_at").notNull(),
     /** When Discord last confirmed the role (D99): at sign-in and at each renewal. */
     checkedAt: tstz("checked_at").notNull().defaultNow(),
-    /** "officer": the desk (D71). "member": the members' board only (D105). */
-    tier: text("tier").$type<"officer" | "member">().notNull().default("officer"),
+    /**
+     * "officer": the desk (D71). "read_only": the desk's reads only, no write and no export (D181).
+     * "member": the members' board only (D105).
+     */
+    tier: text("tier").$type<"officer" | "read_only" | "member">().notNull().default("officer"),
     /** The last request this session made on the desk, kept to the minute (D108): "On the desk now". */
     seenAt: tstz("seen_at"),
   },
   (t) => [
     index("workspace_sessions_workspace_idx").on(t.workspaceId),
-    check("workspace_sessions_tier_check", sql`${t.tier} in ('officer', 'member')`),
+    check("workspace_sessions_tier_check", sql`${t.tier} in ('officer', 'read_only', 'member')`),
   ],
 );

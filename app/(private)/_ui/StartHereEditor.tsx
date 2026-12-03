@@ -99,6 +99,7 @@ function Panel({ p, e }: { p: StartHereProps; e: Editor }) {
         <StaleLine t={t}>
           {p.ai && !p.aiOff?.includes("translate") && source && source !== language && (
             <button
+              data-write
               type="button"
               disabled={e.busy !== null}
               onClick={() => void e.translate(source, [language])}
@@ -107,7 +108,12 @@ function Panel({ p, e }: { p: StartHereProps; e: Editor }) {
               {fill(t["notices.updateFrom"], { lang: LANGUAGE_NAME[source] })}
             </button>
           )}
-          <button type="button" onClick={() => e.keep(language)} className={smallButton()}>
+          <button
+            data-write
+            type="button"
+            onClick={() => e.keep(language)}
+            className={smallButton()}
+          >
             {t["notices.keep"]}
           </button>
         </StaleLine>
@@ -224,6 +230,7 @@ export function StartHereEditor(p: StartHereProps) {
   const { saveState, dirty } = e;
   return (
     <form
+      data-write
       onSubmit={(ev) => {
         ev.preventDefault();
         void e.save();

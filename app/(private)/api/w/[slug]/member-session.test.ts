@@ -1,7 +1,8 @@
 // D105: a member's session opens the members' board only. Every officer handler under /api/w/[slug] gets a
 // minimal valid request (FIXTURES), so it passes its own checks (origin, body, query) and reaches the session
 // check. Then no session, a member's session and another workspace's officer's session (D71, issue 471) must
-// all get 401 signed_out, and an officer's must not.
+// all get 401 signed_out, and an officer's must not. D181: a read-only seat's gets 403 read_only from every
+// handler except the reads listed in SEAT_READS here, and from every write route the walk leaves out.
 // Routes are found by walking this folder: a new route without a fixture, or one that answers before its
 // session check, fails here.
 import { readdirSync } from "node:fs";
@@ -54,6 +55,13 @@ const EXCLUDED = new Set([
 ]);
 
 const ID = "00000000-0000-4000-8000-000000000001";
+const FEEDBACK = {
+  kind: "idea",
+  text: "Show the shield count on Home",
+  path: "/w/ogs/roll-call",
+  language: "en",
+  website: "",
+};
 const FIXTURES: Record<string, Partial<Record<Method, Fixture>>> = {
   "activity/route.ts": { GET: { query: "?before=1763640000000" } },
   "calendar/route.ts": {
@@ -166,8 +174,22 @@ const ROUTES = readdirSync(import.meta.dirname, { recursive: true, encoding: "ut
   .filter((f) => f.endsWith("route.ts") && !EXCLUDED.has(f))
   .sort();
 
+/**
+ * D181: the only handlers a read-only seat is served, written out here on their own so a change to the
+ * door's list (lib/private/access.ts) shows. Every other handler must answer it 403 read_only.
+ */
+const SEAT_READS = new Set([
+  "activity/route.ts GET",
+  "members/[uid]/route.ts GET",
+  "read-status/route.ts GET",
+  "profile/route.ts GET",
+  "thefts/route.ts GET",
+  "insights/kvk-map/route.ts GET",
+  "insights/kvk-map/route.ts POST",
+]);
+
 let db: Db;
-const tokens = { officer: "", member: "", other: "" };
+const tokens = { officer: "", member: "", other: "", readOnly: "" };
 beforeAll(async () => {
   db = await openTestDb();
 });
@@ -186,6 +208,7 @@ beforeEach(async () => {
     ["officer", ogs, "officer"],
     ["member", ogs, "member"],
     ["other", bravo, "officer"],
+    ["readOnly", ogs, "read_only"],
   ] as const) {
     const workspaceId = ws?.id ?? 0;
     const [user] = await db
@@ -196,14 +219,29 @@ beforeEach(async () => {
   }
 });
 
-function call(handler: Handler, method: Method, fixture: Fixture, token: string | null) {
+/** The route's own address, as the browser asks it: the door reads the path for the read-only seat (D181). */
+const pathOf = (file: string) =>
+  `/api/w/ogs/${file
+    .replace(/\/?route\.ts$/, "")
+    .replace("[uid]", "101")
+    .replace("[id]", "1")}`;
+
+function call(
+  handler: Handler,
+  method: Method,
+  fixture: Fixture,
+  token: string | null,
+  path = "/api/w/ogs/x",
+) {
   const headers = new Headers({ origin: ORIGIN, "sec-fetch-site": "same-origin" });
   headers.set("content-type", fixture.picture ? "image/png" : "application/json");
   // A picture is sent with its size, as a browser does (the notice picture route needs it, D119).
   if (fixture.picture) headers.set("content-length", "4");
+  else if (method !== "GET")
+    headers.set("content-length", String(JSON.stringify(fixture.body).length));
   if (token) headers.set("cookie", `${SESSION_COOKIE}=${token}`);
   const body = fixture.picture ? new Uint8Array([137, 80, 78, 71]) : JSON.stringify(fixture.body);
-  const request = new Request(`${ORIGIN}/api/w/ogs/x${fixture.query ?? ""}`, {
+  const request = new Request(`${ORIGIN}${path}${fixture.query ?? ""}`, {
     method,
     headers,
     ...(method === "GET" ? {} : { body }),
@@ -247,6 +285,20 @@ describe("a member's session on the officers' API (D105)", () => {
             `${file} ${method} ${who}: must answer 401 signed_out (D105, D71). Call requireWorkspace (officer tier) before any other answer.`,
           ).toEqual([401, { code: "signed_out" }]);
         }
+        // D181: a read-only seat is refused everything but the reads, at its own address.
+        const seat = await call(handler, method, fixture, tokens.readOnly, pathOf(file));
+        const body = (await seat.json().catch(() => null)) as unknown;
+        if (SEAT_READS.has(`${file} ${method}`)) {
+          expect(
+            [401, 403],
+            `${file} ${method} read-only: a read must be served (D181)`,
+          ).not.toContain(seat.status);
+        } else {
+          expect(
+            [seat.status, body],
+            `${file} ${method} read-only: must answer 403 read_only (D181). Every handler goes through requireWorkspace with requestCookies(request); a read is added to SEAT_READS in lib/private/access.ts and here.`,
+          ).toEqual([403, { code: "read_only" }]);
+        }
         // The same request passes the session check for an officer: the refusal above is the tier's.
         if (fixture.officer !== false) {
           const res = await call(handler, method, fixture, tokens.officer);
@@ -258,6 +310,46 @@ describe("a member's session on the officers' API (D105)", () => {
       }
     },
   );
+
+  it("refuses a read-only seat on the write routes the walk leaves out (D181)", async () => {
+    const ID_ = "00000000-0000-4000-8000-000000000002";
+    const writes: [string, unknown][] = [
+      ["me/route.ts", { action: "drop" }],
+      [
+        "me/facts/route.ts",
+        { requestId: ID_, changes: [{ field: "adTech", version: 0, value: 72 }] },
+      ],
+      ["me/away/route.ts", { clear: true }],
+      ["me/kvk/route.ts", { entry: 1, role: "Castle", action: "withdraw" }],
+      ["me/caravan/route.ts", { action: "withdraw" }],
+      ["feedback/route.ts", { ...FEEDBACK, area: "desk" }],
+      ["feedback/route.ts", { ...FEEDBACK, area: "board", path: "/w/ogs/board" }],
+    ];
+    for (const [file, body] of writes) {
+      const { POST } = (await import(/* @vite-ignore */ `./${file}`)) as { POST: Handler };
+      const res = await call(POST, "POST", { body }, tokens.readOnly, pathOf(file));
+      expect([res.status, await res.json()], `${file}`).toEqual([403, { code: "read_only" }]);
+    }
+    // The phone's share target (D110), outside this folder: a form the browser posts itself.
+    const { POST } = (await import("../../../w/[slug]/share/route")) as unknown as {
+      POST: Handler;
+    };
+    const form = new FormData();
+    form.append(
+      "shots",
+      new Blob([new Uint8Array([137, 80, 78, 71])], { type: "image/png" }),
+      "a.png",
+    );
+    const share = await POST(
+      new Request(`${ORIGIN}/w/ogs/share`, {
+        method: "POST",
+        headers: { "sec-fetch-site": "none", cookie: `${SESSION_COOKIE}=${tokens.readOnly}` },
+        body: form,
+      }),
+      { params: Promise.resolve({ slug: "ogs" }) },
+    );
+    expect([share.status, await share.json()]).toEqual([403, { code: "read_only" }]);
+  });
 
   it("refuses a member's Start here save that an officer's session saves", async () => {
     const { POST } = (await import("./start-here/route")) as { POST: Handler };

@@ -70,6 +70,7 @@ export function StaleLine({ t, children }: { t: WorkspaceDictionary; children: R
 export function OutOfDateTag({ label, onOpen }: { label: string; onOpen: () => void }) {
   return (
     <button
+      data-write
       type="button"
       onClick={onOpen}
       className="drawn-frame-soft inline-flex min-h-11 items-center px-3 text-body-sm font-semibold text-yarn"

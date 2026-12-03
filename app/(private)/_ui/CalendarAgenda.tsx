@@ -64,7 +64,7 @@ function Roles({
     return (
       <p className="flex flex-wrap gap-x-5">
         {roll && item.form.kind === "elixir" && (
-          <a href={`/w/${slug}/roll-call/team?${query}`} className={LINK}>
+          <a data-write href={`/w/${slug}/roll-call/team?${query}`} className={LINK}>
             {words["calendar.pickTeam"]}
           </a>
         )}
@@ -167,6 +167,7 @@ function Item(props: {
       </div>
       <div className="flex shrink-0 flex-col items-end gap-1">
         <button
+          data-write
           type="button"
           onClick={props.onEdit}
           aria-label={fill(words["calendar.editOf"], { title: item.title })}

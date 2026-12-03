@@ -147,6 +147,7 @@ export function ShareThanks(props: ShareThanksProps & { nudge?: boolean }) {
     <div className="mt-2">
       {props.nudge && <p className="text-body-sm font-semibold">{words["share.nudge"]}</p>}
       <button
+        data-write
         type="button"
         onClick={() => {
           setOpen(true);

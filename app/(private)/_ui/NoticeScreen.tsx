@@ -155,7 +155,13 @@ function LanguagePanel({
             title={p.fields.title.value}
             text={field.value}
           />
-          <button type="button" aria-haspopup="dialog" onClick={onAsk} className={`${chip()} mt-2`}>
+          <button
+            data-write
+            type="button"
+            aria-haspopup="dialog"
+            onClick={onAsk}
+            className={`${chip()} mt-2`}
+          >
             {t["notices.review.ask"]}
           </button>
         </>
@@ -251,6 +257,7 @@ export function NoticeScreen(p: ScreenProps) {
       <NoticeHead p={p} />
       {p.picture && <NoticeImage picture={p.picture} title={p.fields.title.value} t={t} />}
       <button
+        data-write
         type="button"
         onClick={() => setEditing(true)}
         className={buttonClass("secondary", "mt-4")}

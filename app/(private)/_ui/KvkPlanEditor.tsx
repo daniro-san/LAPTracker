@@ -71,6 +71,7 @@ function RoleCard(props: {
             return (
               <li key={uid}>
                 <button
+                  data-write
                   type="button"
                   className={chip()}
                   aria-label={fill(words["kvkPlan.removePerson"], { name, role: role.name })}
@@ -94,10 +95,15 @@ function RoleCard(props: {
         onAnswer={props.onAnswer}
       />
       <p className="mt-2 flex flex-wrap gap-x-5 gap-y-2">
-        <button type="button" className={buttonClass("secondary")} onClick={props.onPick}>
+        <button
+          data-write
+          type="button"
+          className={buttonClass("secondary")}
+          onClick={props.onPick}
+        >
           {words["kvkPlan.add"]}
         </button>
-        <button type="button" className={LINK} onClick={props.onRemove}>
+        <button data-write type="button" className={LINK} onClick={props.onRemove}>
           {words["kvkPlan.removeRole"]}
         </button>
       </p>
@@ -250,6 +256,7 @@ function PlanActions(props: {
   return (
     <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-rule pt-3">
       <button
+        data-write
         type="button"
         disabled={busy || props.unnamed || plan.pending || (!plan.dirty && plan.saved)}
         onClick={() => void plan.save()}
@@ -258,6 +265,7 @@ function PlanActions(props: {
         {words["kvkPlan.save"]}
       </button>
       <button
+        data-write
         type="button"
         disabled={busy || plan.dirty}
         onClick={() => void plan.make()}
@@ -336,6 +344,7 @@ export function KvkPlanEditor(props: Props) {
       {roles.length < ROLE_MAX && (
         <p className="border-t border-rule pt-3">
           <button
+            data-write
             type="button"
             className={buttonClass("secondary")}
             onClick={() => {

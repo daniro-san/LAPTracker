@@ -145,7 +145,7 @@ export function SendScreenshots(props: SendProps) {
   const { progress, busy, result, setResult, error, unsent, makeDrafts, run, send } =
     useSend(props);
   return (
-    <div className="mt-4">
+    <div data-write className="mt-4">
       <FilePicker
         label={props.button ?? w["shots.send"]}
         busy={busy}

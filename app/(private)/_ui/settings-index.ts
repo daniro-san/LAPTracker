@@ -34,9 +34,19 @@ export interface SettingsIndexInput {
   glossary: number | null;
   /** "Branding" (issue 462), always shown: the tab title as it is now. */
   branding: string;
+  /** "Who can open the desk" (D181), always shown: how many people. */
+  access: number;
   /** `download`: the data card is shown (D126); `deletionDate`: a deletion is asked, its date. */
   data: { download: boolean; deletionDate: string | null };
 }
+
+/** "Who can open the desk" (D181): the one row a read-only seat's index shows too. */
+const accessRow = (n: number, t: WorkspaceDictionary): IndexRow => ({
+  id: "desk-access",
+  label: t["access.head"],
+  state: fill(t["settings.state.access"], { n }),
+  attention: false,
+});
 
 const KEY_TROUBLE: ReadonlySet<KeyState> = new Set(["invalid", "out_of_quota", "reenter"]);
 
@@ -121,6 +131,7 @@ export function settingsIndex(input: SettingsIndexInput, t: WorkspaceDictionary)
     state: input.branding,
     attention: false,
   });
+  rows.push(accessRow(input.access, t));
   const deletion = input.data.deletionDate;
   rows.push({
     id: input.data.download ? "workspace-data" : "workspace-delete-head",

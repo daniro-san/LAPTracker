@@ -95,7 +95,7 @@ export function ElixirResult(props: {
         ) : (
           <span className="text-ink/75">{words["roll.result.hint"]}</span>
         )}
-        <Button type="button" variant="secondary" disabled={busy} onClick={() => void save()}>
+        <Button data-write variant="secondary" disabled={busy} onClick={() => void save()}>
           {words["roll.result.save"]}
         </Button>
       </p>

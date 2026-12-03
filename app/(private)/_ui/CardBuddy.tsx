@@ -115,7 +115,7 @@ export function CardBuddy(props: {
           {fill(w["card.buddy.line"], { name })}
         </p>
       )}
-      <div className="mt-2 flex flex-wrap gap-2">
+      <div data-write className="mt-2 flex flex-wrap gap-2">
         <button
           type="button"
           aria-expanded={picking}

@@ -185,7 +185,7 @@ export async function chooserView(db: Db, jar: CookieList, now: Date): Promise<C
     // cookie of before D131 counts only where the workspace has none of its own: the doors' own rule.
     if (sessionCookieFor((n) => names.has(n), r.slug) !== named.get(r.tokenHash)) return false;
     if (r.expiresAt.getTime() <= now.getTime() || r.blocked) return false;
-    return r.tier === "officer" || r.memberRoleIds.length > 0;
+    return r.tier !== "member" || r.memberRoleIds.length > 0;
   });
   const listed = await Promise.all(
     open.map(async (r) => ({

@@ -20,7 +20,7 @@ import { dateWords } from "@/lib/date-words";
 import { getEnv } from "@/lib/env";
 import { killsGainsPaused } from "@/lib/flags";
 import { withPageDb } from "@/lib/page";
-import { requireWorkspace, type WorkspaceAccess } from "@/lib/private/access";
+import { pageReader, requireWorkspace, type WorkspaceAccess } from "@/lib/private/access";
 import { calendarDays } from "@/lib/private/calendar";
 import { ACTIVITY_FIRST, activityPage, onDeskNow } from "@/lib/private/desk-activity";
 import type { WorkspaceDictionary, WorkspaceLanguage } from "@/lib/private/dictionary";
@@ -265,7 +265,7 @@ async function readHome(slug: string, now: Date, zone: string, today: string) {
   const days = digestDays(today);
   const kvk = homeOpponentKvk(now, getEnv());
   return withPageDb(async (db) => {
-    const access = await requireWorkspace(db, slug, await cookies(), now, RENEW_MS);
+    const access = await requireWorkspace(db, slug, pageReader(await cookies()), now, RENEW_MS);
     if (!access.ok) return { access, ...NONE };
     // D106: a roster read since a new member was added may now list them, as on Members.
     const pending = await matchOnRead(db, access, now);

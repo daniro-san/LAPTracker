@@ -19,6 +19,7 @@ import { membersFr } from "./dictionary.members.fr";
 import { noticesFr } from "./dictionary.notices";
 import { recruitFr } from "./dictionary.recruit";
 import { rollFr } from "./dictionary.rollcall.fr";
+import { seatFr } from "./dictionary.seat";
 import { settingsFr } from "./dictionary.settings";
 import { shareFr } from "./dictionary.share";
 import { shotsFr } from "./dictionary.shots.fr";
@@ -367,4 +368,5 @@ export const fr: WorkspaceDictionary = {
   "howto.link.when":
     "Utilisez-le pour les membres qui ne peuvent pas utiliser Discord. Si le lien atteint quelqu’un hors de l’alliance, ou si un membre part en mauvais termes, créez un nouveau lien : l’ancien cesse aussitôt.",
   "howto.link.open": "Ouvrir les Réglages de l’alliance",
+  ...seatFr,
 };

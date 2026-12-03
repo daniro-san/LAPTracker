@@ -3501,5 +3501,14 @@
   "howto.link.body": "17a81e0a",
   "howto.link.never": "39a877ef",
   "howto.link.when": "dbc8c60a",
-  "howto.link.open": "03e6e7c7"
+  "howto.link.open": "03e6e7c7",
+  "seat.banner.head": "14284bb9",
+  "seat.banner.body": "3da8626c",
+  "seat.settings": "5d00a65e",
+  "access.head": "91bcc1bc",
+  "access.lead": "f6ebca1c",
+  "access.officer": "192135a8",
+  "access.readOnly": "72bb9089",
+  "access.until": "30d81602",
+  "settings.state.access": "69db6c25"
 }

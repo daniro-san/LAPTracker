@@ -9,6 +9,19 @@ import type { Db } from "./db";
 export const errorResponse = (status: number, code: string): Response =>
   Response.json({ code }, { status });
 
+/**
+ * A refusal a guard throws below a handler (D181's read-only seat), so no handler can answer it as anything
+ * else: `withContext` answers it as its status and code, and records no error.
+ */
+export class Refused extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+  ) {
+    super(code);
+  }
+}
+
 type Handler = (ctx: AppContext, db: Db) => Promise<Response>;
 
 /** Under /api/w/[slug], `slug` puts the workspace on the error's PostHog event (issue 452). */
@@ -24,6 +37,7 @@ export async function withContext(
   try {
     return await handler(ctx, db);
   } catch (error) {
+    if (error instanceof Refused) return errorResponse(error.status, error.code);
     await recordAppError(ctx, {
       route,
       kind: "route",

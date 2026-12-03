@@ -98,7 +98,7 @@ function FollowUpForm({ card, slug, t }: Shared & { card: AttackerCard }) {
   };
   const id = `follow-${card.key}`;
   return (
-    <form onSubmit={(e) => void submit(e)} className="mt-3 border-t border-rule pt-3">
+    <form data-write onSubmit={(e) => void submit(e)} className="mt-3 border-t border-rule pt-3">
       <fieldset className="grid gap-1.5">
         <legend className="mb-1 font-semibold">{t["thefts.follow"]}</legend>
         {card.reopened && <p className="text-body-sm font-semibold text-yarn">{card.reopened}</p>}

@@ -267,15 +267,18 @@ function Sections(props: Props) {
       <RollCall {...props} />
       <Recovery {...props} />
       <Opponent {...props} />
-      <Card id="debrief-card" title={t["debrief.card.head"]} based={[t["debrief.card.lead"]]}>
-        <a
-          href={`/api/w/${slug}/insights/debrief/card`}
-          download
-          className="tint-button mt-2 inline-flex min-h-11 items-center px-4 font-semibold"
-        >
-          {t["debrief.card.download"]}
-        </a>
-      </Card>
+      {/* D181: an export, so a read-only seat does not see it (its route refuses the seat too). */}
+      <div data-write>
+        <Card id="debrief-card" title={t["debrief.card.head"]} based={[t["debrief.card.lead"]]}>
+          <a
+            href={`/api/w/${slug}/insights/debrief/card`}
+            download
+            className="tint-button mt-2 inline-flex min-h-11 items-center px-4 font-semibold"
+          >
+            {t["debrief.card.download"]}
+          </a>
+        </Card>
+      </div>
     </>
   );
 }

@@ -148,7 +148,11 @@ export function SendCard(props: {
   language: WorkspaceLanguage;
 }) {
   return (
-    <section aria-labelledby="home-send" className="drawn-card mt-4 px-4 py-4 first:mt-0">
+    <section
+      data-write
+      aria-labelledby="home-send"
+      className="drawn-card mt-4 px-4 py-4 first:mt-0"
+    >
       <h2 id="home-send" className="font-subhead text-display-sm">
         {props.t["shots.cardHead"]}
       </h2>

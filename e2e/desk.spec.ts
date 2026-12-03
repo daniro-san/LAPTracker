@@ -22,6 +22,7 @@ import {
   NOTED,
   lastRosterDay,
   raidOf,
+  READ_ONLY,
   rosterOf,
   seededAt,
   placeOf,
@@ -328,6 +329,39 @@ test("Members: a card opens from the list and stays closed once closed, after a 
   await reopen();
   await expect(card.getByText(fine)).toBeVisible();
   await expect(card.getByText(week)).toHaveCount(0);
+});
+
+test("a read-only seat sees the desk with no control that writes, copies or exports, and is refused a write (D181)", async ({
+  page,
+  context,
+}, info) => {
+  test.skip(info.project.name !== "phone", "nothing here depends on the window");
+  await signIn(context, "a", "officer", undefined, READ_ONLY.token);
+  for (const path of ["", "/members", "/calendar", "/notices", "/roll-call", "/insights"]) {
+    await page.goto(`${desk}${path}`);
+    await expect(page.getByText("Read-only access.")).toBeVisible();
+    await expect(page.locator("[data-write]:visible"), path).toHaveCount(0);
+  }
+  // The controls are on the page and hidden, not missing: Notices' "Write a notice" is one.
+  await page.goto(`${desk}/notices`);
+  await expect(page.locator("a[data-write]", { hasText: "Write a notice" })).toBeHidden();
+  await expect(page.locator("a[data-write]", { hasText: "Write a notice" })).toHaveCount(1);
+  // A write the page would send is refused at the door, so Home's activity has no line by the seat.
+  const sent = await page.request.post(`/api/w/${A.slug}/calendar`, {
+    headers: { origin: new URL(page.url()).origin },
+    data: { action: "delete", entry: 1, scope: "all", week: "2026-11-16", requestId: randomUUID() },
+  });
+  expect([sent.status(), await sent.json()]).toEqual([403, { code: "read_only" }]);
+  await page.goto(desk);
+  const activity = page.getByRole("region", { name: "Recent activity" }).first();
+  await expect(activity).toBeVisible();
+  await expect(activity.getByText(READ_ONLY.name)).toHaveCount(0);
+  // Alliance settings: who can open the desk, the seat marked read-only (owner, 2026-11-29).
+  await page.goto(`${desk}/settings`);
+  const access = page.getByRole("region", { name: "Who can open the desk" });
+  await expect(access.getByRole("listitem").filter({ hasText: READ_ONLY.name })).toContainText(
+    "Read-only",
+  );
 });
 
 test("Roll call: a mark shows at once, is kept after a reload and in the list, then clears", async ({
