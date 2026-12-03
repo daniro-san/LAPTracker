@@ -12,7 +12,7 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 
 import { captureServer, eventWorkspace, sendLater } from "@/lib/analytics/server";
-import { clientIp } from "@/lib/auth";
+import { clientIp } from "@/lib/client-ip";
 import { getEnv } from "@/lib/env";
 import { withPageDb } from "@/lib/page";
 import { requireLink } from "@/lib/private/alliance-link";

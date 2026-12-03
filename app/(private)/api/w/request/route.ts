@@ -2,7 +2,7 @@
 // JSON, at most 3 a day per address and 30 a day for the site. Sets the status cookie and answers the status
 // link and the roster match (`found` or `not_found`, for analytics only). The owner gets one line in the
 // admin Discord channel. 409 `has_desk`: the alliance already has a workspace.
-import { clientIp } from "@/lib/auth";
+import { clientIp } from "@/lib/client-ip";
 import { createNotifier } from "@/lib/notify";
 import { accessRequestMessage } from "@/lib/notify-request";
 import { requestInput, submitRequest } from "@/lib/private/access-request";

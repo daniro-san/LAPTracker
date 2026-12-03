@@ -2,18 +2,24 @@
 // (D30; tick.yml is a second path); it does at most one thing per call and answers 204 when nothing is
 // due. After its answer it also starts the next batch of the day's squads queue (D117, amendment
 // 2026-11-19; D132: on every tick). D141: a tick with nothing that can be due answers 204 before any query.
+// D182: the work's modules load only once the gate opens, so an idle tick on a cold instance loads no more.
 import { z } from "zod";
 
 import { authorize } from "@/lib/auth";
-import { scheduleKillsCheck } from "@/lib/kills-check";
-import { schedulePostsTick } from "@/lib/posts-tick";
-import { schedulePushTick } from "@/lib/push-tick";
 import { finishTick, startTick } from "@/lib/repo/ticks";
 import { errorResponse, parseQuery, withContext } from "@/lib/route";
 import { runResponse } from "@/lib/run-response";
-import { scheduleSquadsBatch } from "@/lib/squads-tick";
-import { runTick } from "@/lib/tick";
 import { tickMayBeDue } from "@/lib/tick-gate";
+
+/** What a tick that has work runs, loaded on the first such tick of an instance. */
+const work = () =>
+  Promise.all([
+    import("@/lib/tick"),
+    import("@/lib/squads-tick"),
+    import("@/lib/push-tick"),
+    import("@/lib/posts-tick"),
+    import("@/lib/kills-check"),
+  ]);
 
 /**
  * The tick's own work (at most RUN_DEADLINE_MS, 100 s, plus its writes) and, after the answer, a squads
@@ -32,6 +38,13 @@ export function POST(request: Request): Promise<Response> {
     // INVARIANT tick.clock-first (D141): the database wakes only when something can be due, so an idle tick
     // writes no heartbeat; one every 3 h always does (heartbeatSlot), for the watcher.
     if (!(await tickMayBeDue(ctx, db))) return new Response(null, { status: 204 });
+    const [
+      { runTick },
+      { scheduleSquadsBatch },
+      { schedulePushTick },
+      { schedulePostsTick },
+      { scheduleKillsCheck },
+    ] = await work();
     // INVARIANT tick.heartbeat-after-auth: a 401 is not a heartbeat (D45); the row goes in before
     // the work, so a killed function still leaves one, with no finished_at.
     const heartbeat = await startTick(db, ctx.now());

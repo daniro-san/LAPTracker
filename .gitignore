@@ -10,6 +10,9 @@ next-env.d.ts
 *.tsbuildinfo
 coverage/
 
+# the preset badges, made by scripts/badges.ts on each build (D182): the game's art is never committed
+public/img/badge/
+
 # e2e suite output (pnpm test:e2e)
 test-results/
 e2e-outbound.log

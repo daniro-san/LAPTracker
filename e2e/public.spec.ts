@@ -270,6 +270,34 @@ test("a player page's head shows the newest read's figures and links the allianc
   expect(await sideways(page)).toBe(false);
 });
 
+test("a preset badge is the build's file or the route's answer, and a photo's answer names no source (D182)", async ({
+  page,
+}) => {
+  // `pnpm build` writes the files (scripts/badges.ts); the suite's own `next build` does not, so a badge without a
+  // file falls back to its route, which cannot reach the tracker here: its bodyless 404, never Next's 404 page.
+  for (let id = 101; id <= 110; id++) {
+    const badge = await page.request.get(`/img/badge/${id}`);
+    if (badge.status() === 200) {
+      expect(badge.headers()["content-type"]).toBe("image/png");
+      expect(badge.headers()["cache-control"]).toBe(
+        "public, max-age=31536000, s-maxage=31536000, immutable",
+      );
+      // IHDR: the width is the big-endian word at byte 16.
+      expect((await badge.body()).readUInt32BE(16)).toBe(80);
+    } else {
+      expect(badge.status()).toBe(404);
+      expect(badge.headers()["cache-control"]).toBe("public, max-age=300");
+      expect((await badge.body()).byteLength).toBe(0);
+    }
+  }
+  expect((await page.request.get("/img/badge/111")).status()).toBe(404);
+
+  const photo = await page.request.get(`/img/avatar/${memberUid("a", 0)}`);
+  expect(photo.status()).toBe(200);
+  expect(photo.headers()["content-type"]).toMatch(/^image\//);
+  expect(Object.values(photo.headers()).join(" ")).not.toMatch(/globallap|https?:\/\//);
+});
+
 test("a player page's History tab keeps day by day under the growth card", async ({ page }) => {
   await page.goto(`/players/${memberUid("a", 0)}?range=7d`);
   await expect(page.getByRole("heading", { level: 2, name: "Growth" })).toBeVisible();

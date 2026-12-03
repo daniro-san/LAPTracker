@@ -1,11 +1,10 @@
 // Upstream images served from our own origin (docs/decisions/D22), so the page CSP keeps img-src 'self'.
 // Never an open proxy: the upstream URL is built from a preset id or read from our own table,
 // and only these two hosts are fetched.
+import { BADGE_CACHE, BADGE_IDS } from "./badges";
 import { NO_PHOTO_PATHS } from "./brand/components/Placeholders";
 import { tokenColor } from "./brand/palette";
 import { photoUrl, USER_AGENT } from "./sources/shared";
-
-const BADGE_IDS = { min: 101, max: 110 };
 
 const TIMEOUT_MS = 5_000;
 /** Badges are ~33 KB; well under Vercel's 4.5 MB response limit. */
@@ -13,14 +12,15 @@ const MAX_BYTES = 1024 * 1024;
 /** Raster only: an SVG served from our origin could carry script. */
 const TYPES = new Set(["image/png", "image/jpeg", "image/webp", "image/gif", "image/avif"]);
 
-export const BADGE_CACHE = "public, max-age=31536000, s-maxage=31536000, immutable";
 /** A frame id names one picture for good, like a badge id (D65). */
 export const FRAME_CACHE = BADGE_CACHE;
 export const AVATAR_CACHE = "public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800";
 
 /**
  * The badge file for a preset id, on the tracker site's origin (LAP_SITE_BASE_URL); null outside
- * 101–110. Confirmed 2026-11-04 with one plain GET: 300×300 PNGs, about 33 KB.
+ * 101–110. Confirmed 2026-11-04 with one plain GET: 300×300 PNGs, about 33 KB. Fetched by the build
+ * (scripts/badges.ts), whose files pages and previews get (lib/badges.ts); by /img/badge/[id] for an id the
+ * build has no file for; and by /img/desk/[slug] for a desk's icon.
  */
 export function badgeSource(id: number, siteBaseUrl: string): string | null {
   if (!Number.isInteger(id) || id < BADGE_IDS.min || id > BADGE_IDS.max) return null;

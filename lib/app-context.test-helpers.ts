@@ -5,6 +5,7 @@ import { ago, fakeInternal, fakeV1, minutes, roster, T0 } from "./collector.test
 import type { Db } from "./db";
 import { parseEnv } from "./env";
 import type { EventCache } from "./event-cache";
+import type { ImageCache } from "./image-cache";
 import { decode, encode, joins, type PublicCache } from "./public-cache";
 import { reporter } from "./report-error";
 import type { WakeCache } from "./wake-cache";
@@ -110,6 +111,20 @@ export function memoryWakeCache(): WakeCache {
   };
 }
 
+/** Next's image cache (lib/image-cache.ts) in memory: a thrown draw keeps nothing; nothing expires. `keys`: what
+ * is kept under, for the check that no URL is a key. */
+export function memoryImageCache(): ImageCache & { keys: () => string[] } {
+  const kept = new Map<string, Awaited<ReturnType<ImageCache["read"]>>>();
+  return {
+    async read(key, _maxAgeS, draw) {
+      const image = kept.get(key) ?? (await draw());
+      kept.set(key, image);
+      return image;
+    },
+    keys: () => [...kept.keys()],
+  };
+}
+
 export function testContext(db: Db, env = TEST_ENV) {
   const clock = { now: T0 };
   /** `file`: the name of the picture sent with the message (D58), as multipart `files[0]`. */
@@ -142,6 +157,7 @@ export function testContext(db: Db, env = TEST_ENV) {
     eventCache: memoryEventCache(),
     publicCache: memoryPublicCache(),
     wakeCache: memoryWakeCache(),
+    imageCache: memoryImageCache(),
     ai: null,
     // getAppContext's: PostHog through this fetch, only when `env` turns analytics on.
     report: (error, context) => reporter(ctx)(error, context),

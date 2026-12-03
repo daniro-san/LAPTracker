@@ -1,10 +1,20 @@
-import { readdirSync, readFileSync, realpathSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  writeFileSync,
+} from "node:fs";
 import { builtinModules, createRequire } from "node:module";
+import { tmpdir } from "node:os";
 import { dirname, join, matchesGlob, relative } from "node:path";
 
-import { describe, expect, it } from "vitest";
+import { getPathMatch } from "next/dist/shared/lib/router/utils/path-match";
+import { describe, expect, it, vi } from "vitest";
 
-import { OCR_ROUTES, OCR_RUNTIME } from "./next.config";
+import { BADGE_CACHE } from "./lib/badges";
+import nextConfig, { OCR_ROUTES, OCR_RUNTIME } from "./next.config";
 
 // Tracing does not follow Tesseract.js's worker thread, so next.config.ts lists what that thread
 // requires (OCR_RUNTIME). v5.8.1 shipped without bmp-js and the worker died at its first require.
@@ -54,5 +64,29 @@ describe("the routes that read pictures (next.config.ts)", () => {
         path,
       ).toBe(true);
     }
+  });
+});
+
+describe("the preset badges (next.config.ts, lib/badges.ts)", () => {
+  it("rewrites the built badges onto their files with a year's cache, and leaves the rest to the route's own", async () => {
+    const root = mkdtempSync(join(tmpdir(), "badges-"));
+    mkdirSync(join(root, "public/img/badge"), { recursive: true });
+    writeFileSync(join(root, "public/img/badge/101.png"), "png");
+    vi.spyOn(process, "cwd").mockReturnValue(root);
+
+    const rewrites = (await nextConfig.rewrites?.()) as { source: string }[];
+    expect(rewrites.map((r) => r.source)).toEqual(["/img/badge/:id(101)"]);
+    const badgeHeaders = (await nextConfig.headers?.())?.filter((h) =>
+      h.source.startsWith("/img/badge"),
+    );
+    expect(badgeHeaders).toEqual([
+      {
+        source: "/img/badge/:id(101)",
+        headers: [{ key: "Cache-Control", value: BADGE_CACHE }],
+      },
+    ]);
+    // 105 has no file: the route answers it, with its own cache (a 404 for 5 minutes, D22).
+    expect(getPathMatch(badgeHeaders?.[0]?.source ?? "")("/img/badge/105")).toBe(false);
+    vi.restoreAllMocks();
   });
 });

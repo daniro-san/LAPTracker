@@ -6,7 +6,7 @@
 // `x-forwarded-for`, which PostHog's cookieless mode needs for the daily hash, then drops; the project
 // discards IPs (D77). Desk and /admin events, replay batches and the remote config carry no IP.
 // Only the paths the SDK uses are forwarded, and a body over MAX_BODY_BYTES is refused.
-import { clientIp } from "../auth";
+import { clientIp } from "../client-ip";
 import { COOKIELESS_PREFIX, POSTHOG_ASSETS_HOST, POSTHOG_INGEST_HOST } from "./region";
 
 const PREFIX = "/ingest";
