@@ -19,11 +19,12 @@ import { RecruitEvents } from "./RecruitEvents";
 const t = WORKSPACE_DICTIONARIES.en;
 const AT = new Date("2026-11-28T14:01:00Z");
 const NBSP = String.fromCharCode(160);
-const card = (ours: OpponentView["ours"]) =>
+const card = (ours: OpponentView["ours"], on?: Date) =>
   textOf(
     renderToStaticMarkup(
       createElement(KvkOpponent, {
         view: { server: 324, board: { top: [{ tag: "ZED", power: 12e9 }] }, ours, results: [] },
+        ...(on && { on }),
         t,
         language: "en",
         serverZone: "UTC",
@@ -39,6 +40,11 @@ describe("the shared as-of line on the desk (issue 1034)", () => {
     const board = card({ power: 8_000_000_000, at: null });
     expect(board).toContain("Our might: 8.00B Might from");
     expect(board).not.toMatch(/As of|, read/);
+  });
+
+  it("names the KvK's day in the Opponent heading on Home, which shows it from the day before (issue 1186)", () => {
+    expect(card(null, AT)).toMatch(/^Opponent · KvK Sat, Nov 28 Server 324/);
+    expect(card(null)).toMatch(/^Opponent Server 324/);
   });
 
   it("gives the debrief and the member's last KvK the Start and End tracker times, or nothing", () => {

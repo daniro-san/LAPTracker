@@ -1,4 +1,5 @@
-// The Opponent card (issue 1030), rendered on the server, on a KvK plan and on Home on KvK day: the server saved
+// The Opponent card (issue 1030), rendered on the server, on a KvK plan and on Home from the day before a KvK
+// until its End (issue 1186), where its heading names the KvK's day (`on`): the server saved
 // on /admin, its top alliances' might from the ranks-board read, our own might with its tracker time (the shared
 // "as of" line, issue 1034; a board row has none), and earlier battle results against that server. Neutral words, both sides alike (D75). With an
 // opponent set, its coming on screen counts as `ws_opponent_card_viewed` (issue 1064).
@@ -15,6 +16,8 @@ import { Seen } from "./Seen";
 
 export function KvkOpponent(props: {
   view: OpponentView | null;
+  /** The KvK's time, named in the heading (Home); omitted on the KvK plan, which names its day itself. */
+  on?: Date;
   t: WorkspaceDictionary;
   language: WorkspaceLanguage;
   serverZone: string;
@@ -25,7 +28,7 @@ export function KvkOpponent(props: {
   return (
     <section aria-labelledby="kvk-opponent" className="drawn-card mt-4 px-4 py-3 first:mt-0">
       <h2 id="kvk-opponent" className="font-subhead text-display-sm">
-        {t["kvkOpp.head"]}
+        {props.on ? fill(t["kvkOpp.headOn"], { day: words.day(props.on) }) : t["kvkOpp.head"]}
       </h2>
       {!view ? (
         <p className="mt-1 text-body-sm">{t["kvkOpp.none"]}</p>

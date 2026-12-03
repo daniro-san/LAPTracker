@@ -59,8 +59,9 @@ export const kvkPlanEn = {
   "kvkPlan.pick.usualYes": "{time} ST: in their usual hours",
   "kvkPlan.pick.usualNo": "{time} ST: outside their usual hours",
   "kvkPlan.pick.usualUnknown": "{time} ST: usual hours not known",
-  // Issue 1030: the Opponent line, on the plan and on Home on KvK day.
+  // Issue 1030: the Opponent line, on the plan and on Home from the day before a KvK until its End (issue 1186).
   "kvkOpp.head": "Opponent",
+  "kvkOpp.headOn": "Opponent · KvK {day}",
   "kvkOpp.none": "No opponent saved yet.",
   "kvkOpp.server": "Server {server}",
   "kvkOpp.board": "Their top alliances on their ranks board:",
@@ -175,6 +176,7 @@ export const kvkPlanPt: KvkPlanWords = {
   "kvkPlan.pick.usualNo": "{time} ST: fora do horário habitual",
   "kvkPlan.pick.usualUnknown": "{time} ST: horário habitual desconhecido",
   "kvkOpp.head": "Adversário",
+  "kvkOpp.headOn": "Adversário · KvK {day}",
   "kvkOpp.none": "Nenhum adversário salvo ainda.",
   "kvkOpp.server": "Servidor {server}",
   "kvkOpp.board": "As maiores alianças no ranking deles:",
@@ -289,6 +291,7 @@ export const kvkPlanFr: KvkPlanWords = {
   "kvkPlan.pick.usualNo": "{time} ST : hors de ses heures habituelles",
   "kvkPlan.pick.usualUnknown": "{time} ST : heures habituelles inconnues",
   "kvkOpp.head": "Adversaire",
+  "kvkOpp.headOn": "Adversaire · KvK {day}",
   "kvkOpp.none": "Aucun adversaire enregistré pour l’instant.",
   "kvkOpp.server": "Serveur {server}",
   "kvkOpp.board": "Leurs plus grandes alliances au classement :",

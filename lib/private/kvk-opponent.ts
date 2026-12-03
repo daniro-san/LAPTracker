@@ -1,4 +1,5 @@
-// The desk's Opponent line (issue 1030) on a KvK plan and on Home on KvK day: the opponent's server saved on
+// The desk's Opponent line (issue 1030) on a KvK plan and on Home from the day before a KvK until its End
+// (issue 1186): the opponent's server saved on
 // /admin (D152), its top alliances' might from the ranks-board read made when it was saved (D155), our own
 // alliance's might from its newest board or daily read, with the daily read's tracker time, and the owner's past
 // battle results against that server (D152, shown on the desk, D174). Stored rows only: no upstream call.
