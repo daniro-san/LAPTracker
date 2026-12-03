@@ -1,4 +1,4 @@
-// Alliance settings' "Who can open the desk" (issue 621's list, D180): the people of one workspace who hold a
+// Alliance settings' "Who can open the desk" (issue 621's list, D181): the people of one workspace who hold a
 // desk session that has not ended, or an allowlist entry that still runs, and are not blocked. A person with
 // the leadership role is known only once they signed in, so the list says so.
 import { and, asc, eq, exists, gt, isNull, ne, or, sql } from "drizzle-orm";
@@ -52,7 +52,7 @@ export async function deskPeople(db: Db, workspaceId: number, now: Date): Promis
     .orderBy(asc(workspaceUsers.id));
   const people = rows.map((r) => ({
     name: r.name,
-    // INVARIANT desk-people.read-only-mark: a read-only seat is never listed as an officer (D180).
+    // INVARIANT desk-people.read-only-mark: a read-only seat is never listed as an officer (D181).
     officer: r.officerSession || (r.entry && r.seat === "officer"),
     until: r.entry ? r.until : null,
   }));

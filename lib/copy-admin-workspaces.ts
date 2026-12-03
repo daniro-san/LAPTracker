@@ -23,7 +23,7 @@ export const workspacesAdminCopy = {
   allowlist: "Allowlist",
   allowlistNone: "empty",
   until: "until {date}",
-  /** One allowlist entry (issue 1004, D180): its seat, until when, or that the account is blocked. */
+  /** One allowlist entry (issue 1004, D181): its seat, until when, or that the account is blocked. */
   entry: {
     seat: { officer: "officer", read_only: "read-only" },
     blocked: "blocked",

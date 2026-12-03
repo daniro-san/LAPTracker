@@ -10,7 +10,7 @@ export const errorResponse = (status: number, code: string): Response =>
   Response.json({ code }, { status });
 
 /**
- * A refusal a guard throws below a handler (D180's read-only seat), so no handler can answer it as anything
+ * A refusal a guard throws below a handler (D181's read-only seat), so no handler can answer it as anything
  * else: `withContext` answers it as its status and code, and records no error.
  */
 export class Refused extends Error {

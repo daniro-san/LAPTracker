@@ -160,7 +160,7 @@ export const TOKENS = {
   b: { officer: "e2e-session-msh-officer-token-000003", member: "e2e-session-msh-member-token-000004" },
 } as const;
 
-/** D180: Lantern Keep's read-only seat, an allowlist entry with its session; user id 20 is free in the seed. */
+/** D181: Lantern Keep's read-only seat, an allowlist entry with its session; user id 20 is free in the seed. */
 export const READ_ONLY = {
   user: 20,
   name: "Viewer LNK",

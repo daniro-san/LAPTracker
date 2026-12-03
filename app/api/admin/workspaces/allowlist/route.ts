@@ -1,6 +1,6 @@
 // POST /api/admin/workspaces/allowlist {workspace_id, discord_user_id, expires_on, seat?} — puts a Discord
 // account on a workspace's allowlist until the end of `expires_on` (UTC), or moves that date (D71), with its
-// seat: "officer" or "read_only" (D180); without one, an entry keeps its seat and a new one is "officer". A
+// seat: "officer" or "read_only" (D181); without one, an entry keeps its seat and a new one is "officer". A
 // changed seat ends the person's sessions. PIN only.
 import { z } from "zod";
 

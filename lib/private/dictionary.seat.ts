@@ -1,4 +1,4 @@
-// The read-only seat's words (D180, issue 1004): the line a read-only seat sees under every desk page's head,
+// The read-only seat's words (D181, issue 1004): the line a read-only seat sees under every desk page's head,
 // and Alliance settings' "Who can open the desk" (issue 621's list, with the read-only mark).
 export const seatEn = {
   "seat.banner.head": "Read-only access.",

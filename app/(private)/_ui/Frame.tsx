@@ -290,7 +290,7 @@ export function SignedInFrame({
 }
 
 /**
- * D180: a read-only seat's line at the top of every desk page. Its `data-seat` hides every control marked
+ * D181: a read-only seat's line at the top of every desk page. Its `data-seat` hides every control marked
  * `data-write` on the page, the header and its sheets included (app/globals.css); the server refuses them
  * whatever the page shows.
  */
@@ -306,7 +306,7 @@ function ReadOnlyLine({ readOnly, t }: { readOnly: boolean; t: WorkspaceDictiona
   );
 }
 
-/** "Send feedback" (D157): not for a read-only seat, whose every write is refused (D180). */
+/** "Send feedback" (D157): not for a read-only seat, whose every write is refused (D181). */
 function DeskFeedback(props: {
   access: WorkspaceAccess;
   language: WorkspaceLanguage;

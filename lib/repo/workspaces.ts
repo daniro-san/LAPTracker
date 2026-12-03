@@ -7,11 +7,11 @@ import { workspaces, workspaceSessions, workspaceUsers } from "../schema";
 
 export type WorkspaceRow = typeof workspaces.$inferSelect;
 /**
- * "officer": the desk (D71). "read_only": the desk's reads only, no write and no export (D180). "member":
+ * "officer": the desk (D71). "read_only": the desk's reads only, no write and no export (D181). "member":
  * the members' board only (D105).
  */
 export type SessionTier = "officer" | "read_only" | "member";
-/** D180: what an allowlist entry opens. */
+/** D181: what an allowlist entry opens. */
 export type Seat = "officer" | "read_only";
 
 /**
@@ -115,7 +115,7 @@ export async function insertFirstOfficer(
 
 /**
  * /admin's allowlist entry: the account is let in until the end of `expiresOn` (a YYYY-MM-DD day, UTC), with
- * its seat (D180). A day already over is refused.
+ * its seat (D181). A day already over is refused.
  */
 export async function allowUserUntil(
   db: Db,
@@ -133,7 +133,7 @@ export async function allowUserUntil(
 /**
  * Puts a Discord account on the allowlist until `expiresAt` with its seat, or moves its expiry and seat. No
  * seat keeps the stored one (a new entry: officer), so moving a date never changes a seat. A changed seat
- * ends the person's sessions here, so it holds from their next sign-in, not a week later (D180).
+ * ends the person's sessions here, so it holds from their next sign-in, not a week later (D181).
  */
 export async function allowUser(
   db: Db,

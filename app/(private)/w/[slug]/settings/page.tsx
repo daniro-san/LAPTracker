@@ -52,8 +52,8 @@ import { defaultTitle } from "@/lib/workspace-branding";
 import { AllianceFeatures } from "../../../_ui/AllianceFeatures";
 import { AllianceLinkCard } from "../../../_ui/AllianceLinkCard";
 import { BrandingCard } from "../../../_ui/BrandingCard";
-import { DeskAccessCard } from "../../../_ui/DeskAccessCard";
 import { deskBranding, deskDefaultLanguage } from "../../../_ui/desk-workspace";
+import { DeskAccessCard } from "../../../_ui/DeskAccessCard";
 import { DeskLanguageCard } from "../../../_ui/DeskLanguageCard";
 import { siteBotOff } from "../../../_ui/discord-step";
 import { DiscordSection } from "../../../_ui/DiscordSection";
@@ -282,7 +282,7 @@ export default async function SettingsPage({ params }: { params: Promise<{ slug:
     const access = await requireWorkspace(db, slug, jar, now, RENEW_MS);
     if (!access.ok) return { access, page: null, people: [], waiting: NO_WAITING };
     const ctx = { env, now, language, t };
-    // D180: a read-only seat sees who can open the desk; the settings are the officers' to change.
+    // D181: a read-only seat sees who can open the desk; the settings are the officers' to change.
     const [page, people, waiting] = await Promise.all([
       access.readOnly ? null : readSettings(db, access, ctx),
       whoCanOpen(db, access, now),
@@ -339,7 +339,7 @@ export default async function SettingsPage({ params }: { params: Promise<{ slug:
   );
 }
 
-/** D180: a read-only seat's Alliance settings: the officers change them; it sees who can open the desk. */
+/** D181: a read-only seat's Alliance settings: the officers change them; it sees who can open the desk. */
 function ReadOnlySettings(props: {
   access: WorkspaceAccess;
   language: WorkspaceLanguage;
@@ -365,7 +365,7 @@ function SettingsCards(props: {
   ctx: { env: Env; now: Date; language: WorkspaceLanguage };
   /** The alliance line of the header, for the Branding preview. */
   subtitle: string | null;
-  /** "Who can open the desk" (D180), before the data card. */
+  /** "Who can open the desk" (D181), before the data card. */
   accessCard: ReactNode;
   t: Awaited<ReturnType<typeof workspaceWords>>["t"];
 }) {

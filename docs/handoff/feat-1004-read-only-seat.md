@@ -7,11 +7,11 @@
 - **UI.** A line at the top of every desk page for the seat ("Read-only access. …", EN/PT-BR/FR/RU, `lib/private/dictionary.seat.ts`). It carries `data-seat="read-only"`; one rule in `app/globals.css` hides every element marked `data-write`. About 60 write, copy, download and export controls carry `data-write` (`CopyButton` and `SaveRow` once for all their uses). The seat's frame leaves out "Your settings" and "Send feedback"; Members leaves out its head actions; the debrief's card download is hidden.
 - **Who can open the desk (#621's list).** Alliance settings card for every desk session: names, Officer or Read-only (read-only listed after officers), the allowlist end (`lib/repo/desk-people.ts`, `lib/private/desk-access.ts`, `app/(private)/_ui/DeskAccessCard.tsx`). A read-only seat's Alliance settings shows only this card and one line.
 - **/admin.** Each allowlist entry shows its seat and end, with Remove and Block behind a confirmation and the PIN (`POST /api/admin/workspaces/allowlist/remove`). The allowlist form has a Seat choice. "Sign out users" counts read-only seats with officers and labels them. English only.
-- **Decision D180**, D71 and D105 amendments, glossary row "read-only seat", CONTRIBUTING's test row.
+- **Decision D181**, D71 and D105 amendments, glossary row "read-only seat", CONTRIBUTING's test row.
 
 ## Decisions
 
-- D180 (new). The rule lives in the doors, keyed on the request's method and path, default deny; a new route is refused to the seat until it is listed in `SEAT_READS`.
+- D181 (new). The rule lives in the doors, keyed on the request's method and path, default deny; a new route is refused to the seat until it is listed in `SEAT_READS`.
 - Refused to the seat although they write nothing on the desk: AI drafts (Translate, thanks draft), screenshot reading, recruit check (they spend), push subscription, "Send feedback", own profile rename. Reason: "changes nothing" read literally, and spend is a change.
 - The read-only seat's Alliance settings shows only "Who can open the desk": every other card there is a setting to change.
 - Block = Remove + `blocked = true`; "Lift the block" is Remove on a blocked row (no separate Unblock route). Remove resets the seat to officer, so a removed person added back with "Keep" comes back as officer (the Keep option says a new entry is officer).
@@ -33,7 +33,7 @@ All through `orchestrator-tools/heavy.sh`, on the code of the final commit (only
 
 ## Open issues
 
-- `.claude/rules/private.md` still names the desk column "officers, `requireWorkspace`"; read-only seats see the same desk fields (D180). Not edited here because it is a harness file; the orchestrator may want to add "and read-only seats".
+- `.claude/rules/private.md` still names the desk column "officers, `requireWorkspace`"; read-only seats see the same desk fields (D181). Not edited here because it is a harness file; the orchestrator may want to add "and read-only seats".
 - A control that writes and was missed by the `data-write` pass shows to the seat and fails with 403 (no change happens). The e2e checks Home, Members, Calendar, Notices, Roll call and Insights only.
 - The read-only seat is not shown in "On the desk now" (officer sessions only). The persona review found it acceptable because the seat is in "Who can open the desk".
 - The members' board, opened by a read-only seat, still shows its own "Send feedback", which answers 403.

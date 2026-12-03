@@ -1,7 +1,7 @@
 // D105: a member's session opens the members' board only. Every officer handler under /api/w/[slug] gets a
 // minimal valid request (FIXTURES), so it passes its own checks (origin, body, query) and reaches the session
 // check. Then no session, a member's session and another workspace's officer's session (D71, issue 471) must
-// all get 401 signed_out, and an officer's must not. D180: a read-only seat's gets 403 read_only from every
+// all get 401 signed_out, and an officer's must not. D181: a read-only seat's gets 403 read_only from every
 // handler except the reads listed in SEAT_READS here, and from every write route the walk leaves out.
 // Routes are found by walking this folder: a new route without a fixture, or one that answers before its
 // session check, fails here.
@@ -175,7 +175,7 @@ const ROUTES = readdirSync(import.meta.dirname, { recursive: true, encoding: "ut
   .sort();
 
 /**
- * D180: the only handlers a read-only seat is served, written out here on their own so a change to the
+ * D181: the only handlers a read-only seat is served, written out here on their own so a change to the
  * door's list (lib/private/access.ts) shows. Every other handler must answer it 403 read_only.
  */
 const SEAT_READS = new Set([
@@ -219,7 +219,7 @@ beforeEach(async () => {
   }
 });
 
-/** The route's own address, as the browser asks it: the door reads the path for the read-only seat (D180). */
+/** The route's own address, as the browser asks it: the door reads the path for the read-only seat (D181). */
 const pathOf = (file: string) =>
   `/api/w/ogs/${file
     .replace(/\/?route\.ts$/, "")
@@ -285,18 +285,18 @@ describe("a member's session on the officers' API (D105)", () => {
             `${file} ${method} ${who}: must answer 401 signed_out (D105, D71). Call requireWorkspace (officer tier) before any other answer.`,
           ).toEqual([401, { code: "signed_out" }]);
         }
-        // D180: a read-only seat is refused everything but the reads, at its own address.
+        // D181: a read-only seat is refused everything but the reads, at its own address.
         const seat = await call(handler, method, fixture, tokens.readOnly, pathOf(file));
         const body = (await seat.json().catch(() => null)) as unknown;
         if (SEAT_READS.has(`${file} ${method}`)) {
           expect(
             [401, 403],
-            `${file} ${method} read-only: a read must be served (D180)`,
+            `${file} ${method} read-only: a read must be served (D181)`,
           ).not.toContain(seat.status);
         } else {
           expect(
             [seat.status, body],
-            `${file} ${method} read-only: must answer 403 read_only (D180). Every handler goes through requireWorkspace with requestCookies(request); a read is added to SEAT_READS in lib/private/access.ts and here.`,
+            `${file} ${method} read-only: must answer 403 read_only (D181). Every handler goes through requireWorkspace with requestCookies(request); a read is added to SEAT_READS in lib/private/access.ts and here.`,
           ).toEqual([403, { code: "read_only" }]);
         }
         // The same request passes the session check for an officer: the refusal above is the tier's.
@@ -311,7 +311,7 @@ describe("a member's session on the officers' API (D105)", () => {
     },
   );
 
-  it("refuses a read-only seat on the write routes the walk leaves out (D180)", async () => {
+  it("refuses a read-only seat on the write routes the walk leaves out (D181)", async () => {
     const ID_ = "00000000-0000-4000-8000-000000000002";
     const writes: [string, unknown][] = [
       ["me/route.ts", { action: "drop" }],

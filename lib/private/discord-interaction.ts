@@ -183,7 +183,7 @@ async function officerOf(db: Db, interaction: Interaction, now: Date) {
   if (!workspace || !member) return { refused: "shots.discord.noDesk" as const };
   const known = await findWorkspaceUser(db, workspace.id, member.user.id);
   const viaRole = member.roles.some((r) => workspace.leaderRoleIds.includes(r));
-  // D180: a read-only seat changes nothing, so the Discord command, whose actions all write or spend, is closed.
+  // D181: a read-only seat changes nothing, so the Discord command, whose actions all write or spend, is closed.
   if (refusalOf(known, viaRole, false, now) || deskTier(known, viaRole) !== "officer")
     return { refused: "shots.discord.notOfficer" as const };
   const name = member.nick ?? member.user.global_name ?? member.user.username;

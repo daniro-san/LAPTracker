@@ -293,7 +293,7 @@ export function refusalOf(
 export type Admission = { why: null; endsBy: Date | null; viaRole: boolean; tier: SessionTier };
 
 /**
- * D180: the desk a person who passed gets. A leadership role gives the officer's, whatever the allowlist
+ * D181: the desk a person who passed gets. A leadership role gives the officer's, whatever the allowlist
  * says; an allowlist entry gives its seat: the officer's desk, or the read-only seat.
  */
 export function deskTier(

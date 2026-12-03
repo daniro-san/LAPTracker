@@ -267,7 +267,7 @@ function Sections(props: Props) {
       <RollCall {...props} />
       <Recovery {...props} />
       <Opponent {...props} />
-      {/* D180: an export, so a read-only seat does not see it (its route refuses the seat too). */}
+      {/* D181: an export, so a read-only seat does not see it (its route refuses the seat too). */}
       <div data-write>
         <Card id="debrief-card" title={t["debrief.card.head"]} based={[t["debrief.card.lead"]]}>
           <a

@@ -495,7 +495,7 @@ function workspaceRows(): string[] {
       `insert into alliance_links (workspace_id, token_hash, rotated_at, rotated_by) values (${w.id}, '${hash(LINK_SECRETS[side])}', now(), ${officer});`,
     );
   }
-  // D180: Lantern Keep's read-only seat.
+  // D181: Lantern Keep's read-only seat.
   const a = ALLIANCES.a.id;
   lines.push(
     `insert into workspace_users (id, workspace_id, discord_user_id, display_name, allowlisted, allowlist_expires_at, allowlist_seat, last_login_at) values (${READ_ONLY.user}, ${a}, '700000000000000420', '${READ_ONLY.name}', true, now() + interval '30 days', 'read_only', now());`,

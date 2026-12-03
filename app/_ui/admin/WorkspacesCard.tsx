@@ -3,7 +3,7 @@
 // /admin's Workspaces card (D71, D73, D105): each workspace with its member roles (or "Members' board is
 // off"), its allowlist with Remove and Block on each entry (issue 1004) and one "Sign out users"
 // button (a sheet picks everyone, officers, members or one person, then asks), the add-or-edit form
-// (WorkspaceForm.tsx), and a form that adds an allowlist entry with its seat (D180). Each press sends the PIN as
+// (WorkspaceForm.tsx), and a form that adds an allowlist entry with its seat (D181). Each press sends the PIN as
 // x-edit-pin, like the run buttons, and shows the outcome in words.
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";

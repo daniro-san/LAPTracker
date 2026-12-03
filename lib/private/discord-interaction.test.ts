@@ -92,7 +92,7 @@ describe("who may send", () => {
     expect(await handle(signed(command([MEMBER], {}, "56")))).toMatchObject({ body: { type: 5 } });
   });
 
-  it("refuses an allowlisted read-only seat, which changes nothing (D180)", async () => {
+  it("refuses an allowlisted read-only seat, which changes nothing (D181)", async () => {
     const ws = await findWorkspaceBySlug(db, "ogs");
     const until = new Date("2026-12-01T00:00:00Z");
     await allowUser(db, ws?.id ?? 0, "700000000000000001", until, "admin", "read_only");

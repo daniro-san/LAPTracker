@@ -212,7 +212,7 @@ html:has([data-map-expanded]) {
   scroll-margin-top: calc(var(--site-header) + 1rem);
 }
 
-/* D180: a read-only seat's desk shows no control that changes, copies or exports anything. The line the
+/* D181: a read-only seat's desk shows no control that changes, copies or exports anything. The line the
    frame shows that seat carries the mark; the server refuses those requests whatever the page shows. */
 html:has([data-seat="read-only"]) [data-write] {
   display: none !important;

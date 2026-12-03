@@ -1,4 +1,4 @@
-## D180 — A read-only desk seat, refused every write and export at the door; Remove and Block on the /admin allowlist (2026-12-02, owner via issue #1004; build agent; amends D71 "One level of access")
+## D181 — A read-only desk seat, refused every write and export at the door; Remove and Block on the /admin allowlist (2026-12-02, owner via issue #1004; build agent; amends D71 "One level of access")
 
 Why: an alliance wants a trusted member at the officers' desk to help read the KvK numbers without changing anything (officer feedback, 2026-11-29). Until now an allowlist entry gave the full officer desk, every write included, and the only safeguard was asking the person not to touch anything. /admin also had no way to remove or block an allowlist entry. Owner decisions on #1004 (2026-11-29): a read-only person appears in the list of who can open the desk (#621), marked read-only; read-only cannot export, and that covers every export and copy route; the server refuses them and the UI hides their controls.
 

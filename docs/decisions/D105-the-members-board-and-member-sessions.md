@@ -115,4 +115,4 @@ Amends D71's "Regular members are out of scope" and "Leadership only", for this 
 
 **Amendment 2026-11-30 (D177, owner decision on issue 1054).** The member session is no longer the only way to the board's week and notices: the alliance link (`/w/[slug]/link`, D177) shows those two sections, read-only and with no sign-in, to anyone with the workspace's current link secret. Everything else on the board (the thanks card, Start here, a member's own page) stays behind the member session.
 
-**Amendment 2026-12-02 (D180, issue 1004): a third tier.** A session's tier can also be `read_only`, from an /admin allowlist entry with the read-only seat. It opens the desk and the board as an officer's session does, for reads only: the doors refuse it every write and export.
+**Amendment 2026-12-02 (D181, issue 1004): a third tier.** A session's tier can also be `read_only`, from an /admin allowlist entry with the read-only seat. It opens the desk and the board as an officer's session does, for reads only: the doors refuse it every write and export.

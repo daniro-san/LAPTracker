@@ -116,7 +116,7 @@ export async function servablePicture(
   const officer = await requireWorkspace(db, owner.slug, cookies, now);
   // D126: a picture stays stored while notice pictures or notices are off, and is not served.
   const shown = (ws: WithFeatures) => featureOn(ws, "notice_pictures") && featureOn(ws, "notices");
-  // D180: a read-only seat sees the picture and never downloads it (no export).
+  // D181: a read-only seat sees the picture and never downloads it (no export).
   if (officer.ok)
     return shown(officer) ? { ...owner, officer: officer.readOnly ? null : officer } : null;
   if (officer.reason !== "member") return null;

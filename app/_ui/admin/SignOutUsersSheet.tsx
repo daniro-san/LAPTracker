@@ -29,7 +29,7 @@ export type SignOutChoice =
 type Scope = SignOutChoice["scope"];
 
 function counts(people: SignOutPerson[]) {
-  // Officers only: every desk session, read-only seats (D180) included.
+  // Officers only: every desk session, read-only seats (D181) included.
   const officers = people.filter((p) => p.tier !== "member").length;
   return { all: people.length, officers, members: people.length - officers };
 }

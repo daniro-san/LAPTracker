@@ -34,13 +34,13 @@ export interface SettingsIndexInput {
   glossary: number | null;
   /** "Branding" (issue 462), always shown: the tab title as it is now. */
   branding: string;
-  /** "Who can open the desk" (D180), always shown: how many people. */
+  /** "Who can open the desk" (D181), always shown: how many people. */
   access: number;
   /** `download`: the data card is shown (D126); `deletionDate`: a deletion is asked, its date. */
   data: { download: boolean; deletionDate: string | null };
 }
 
-/** "Who can open the desk" (D180): the one row a read-only seat's index shows too. */
+/** "Who can open the desk" (D181): the one row a read-only seat's index shows too. */
 const accessRow = (n: number, t: WorkspaceDictionary): IndexRow => ({
   id: "desk-access",
   label: t["access.head"],

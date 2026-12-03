@@ -441,7 +441,7 @@ export const workspaceUsers = pgTable(
     allowlistAddedBy: text("allowlist_added_by"),
     allowlistExpiresAt: tstz("allowlist_expires_at"),
     /**
-     * D180: what the allowlist entry opens: the desk as an officer, or a read-only seat (sees the desk,
+     * D181: what the allowlist entry opens: the desk as an officer, or a read-only seat (sees the desk,
      * changes nothing). A leadership role always gives the officer's desk, whatever this says.
      */
     allowlistSeat: text("allowlist_seat", { enum: ["officer", "read_only"] })

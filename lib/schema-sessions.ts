@@ -22,7 +22,7 @@ export const workspaceSessions = pgTable(
     /** When Discord last confirmed the role (D99): at sign-in and at each renewal. */
     checkedAt: tstz("checked_at").notNull().defaultNow(),
     /**
-     * "officer": the desk (D71). "read_only": the desk's reads only, no write and no export (D180).
+     * "officer": the desk (D71). "read_only": the desk's reads only, no write and no export (D181).
      * "member": the members' board only (D105).
      */
     tier: text("tier").$type<"officer" | "read_only" | "member">().notNull().default("officer"),

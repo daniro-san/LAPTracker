@@ -1,4 +1,4 @@
-// D180: the read-only seat an allowlist entry gives, and issue 1004's Block. The seat passes the doors for a
+// D181: the read-only seat an allowlist entry gives, and issue 1004's Block. The seat passes the doors for a
 // page's render and the listed reads only; a leadership role gives the officer's desk whatever the entry
 // says; a changed seat ends the person's sessions; a blocked account is refused even with the role.
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -34,8 +34,8 @@ beforeEach(async () => {
 
 const workspaceId = async (slug: string) => (await findWorkspaceBySlug(db, slug))?.id ?? 0;
 
-describe("the read-only seat (D180)", () => {
-  it("gives a read-only entry the read-only seat: pages and reads, no write; a leadership role wins (D180)", async () => {
+describe("the read-only seat (D181)", () => {
+  it("gives a read-only entry the read-only seat: pages and reads, no write; a leadership role wins (D181)", async () => {
     const until = new Date(T0.getTime() + 86_400_000);
     await allowUser(db, await workspaceId("ogs"), MEMBER_ID, until, "admin", "read_only");
     const { step, token } = await signIn("ogs", "member");
@@ -62,7 +62,7 @@ describe("the read-only seat (D180)", () => {
     });
   });
 
-  it("ends the person's sessions when /admin changes the seat; a date moved alone keeps it (D180)", async () => {
+  it("ends the person's sessions when /admin changes the seat; a date moved alone keeps it (D181)", async () => {
     const id = await workspaceId("ogs");
     const until = new Date(T0.getTime() + 86_400_000);
     await allowUser(db, id, MEMBER_ID, until, "admin", "read_only");

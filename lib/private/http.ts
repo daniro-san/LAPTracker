@@ -68,7 +68,7 @@ export function redirectWith(location: string, cookies: readonly string[]): Resp
 
 /**
  * The request's cookies by name, as `requireWorkspace` reads them, with the request's method and path, which
- * the doors read for the read-only seat (D180).
+ * the doors read for the read-only seat (D181).
  */
 export function requestCookies(request: Request): CookieReader {
   const jar = new Map<string, string>();

@@ -20,13 +20,13 @@ export interface AdminWorkspace {
   memberRoleIds: string[];
   openSessions: number;
   /**
-   * The allowlist's entries and the blocked accounts (issue 1004): the seat each opens (D180), until when,
+   * The allowlist's entries and the blocked accounts (issue 1004): the seat each opens (D181), until when,
    * and the name of their last sign-in, if any.
    */
   allowlist: AllowlistEntry[];
   /**
    * Each person with an open session: officer if any of their open sessions is an officer's, else read-only
-   * if one is a read-only seat's (D180).
+   * if one is a read-only seat's (D181).
    */
   signedIn: SignedInPerson[];
   /**

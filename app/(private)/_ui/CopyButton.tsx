@@ -2,7 +2,7 @@
 
 // Copies a text the server made (the members shown, as spreadsheet rows; the how-to's address) and says
 // whether that worked, for 2.5 s. `event` counts the use in analytics (D77): the members' copy only.
-// `data-write`: a read-only seat sees no copy (D180, owner 2026-11-29).
+// `data-write`: a read-only seat sees no copy (D181, owner 2026-11-29).
 import { useEffect, useRef, useState } from "react";
 
 import { track } from "@/lib/analytics/events";

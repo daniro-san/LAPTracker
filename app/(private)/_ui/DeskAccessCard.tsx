@@ -1,4 +1,4 @@
-// Alliance settings' "Who can open the desk" (issue 621's list, D180): each person by name with their seat,
+// Alliance settings' "Who can open the desk" (issue 621's list, D181): each person by name with their seat,
 // Officer or Read-only, and the end of an allowlist entry. Read-only for everyone who sees it; the site's
 // owner removes or blocks an entry on /admin (issue 1004).
 import { Tag } from "@/lib/brand/components/Tag";

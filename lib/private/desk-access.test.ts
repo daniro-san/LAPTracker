@@ -1,4 +1,4 @@
-// Alliance settings' "Who can open the desk" (issue 621's list, D180): who holds a desk session or an
+// Alliance settings' "Who can open the desk" (issue 621's list, D181): who holds a desk session or an
 // allowlist entry that still runs, each marked Officer or Read-only; members, blocked accounts, ended entries
 // and another workspace's people are not listed.
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -43,7 +43,7 @@ async function seed(workspaceId: number, people: Record<string, Person>) {
   return tokens;
 }
 
-describe("who can open the desk (D180)", () => {
+describe("who can open the desk (D181)", () => {
   it("lists desk sessions and running entries with their seat, and no one else", async () => {
     const [ogs, other] = await db
       .insert(workspaces)
