@@ -239,6 +239,15 @@ export function nextKvk(now: Date, cfg: ScheduleConfig): ScheduledEvent {
   return eventOn(day, cfg);
 }
 
+/** The KvK whose opponent Home shows (issue 1186): the next KvK, from 00:00 server time on the day before it
+ * (Friday, when the opponent is read, #1030) until its End. Null the rest of the week, so also in an Origin of
+ * the Curse week, whose next KvK is a week further on. */
+export function homeOpponentKvk(now: Date, cfg: ScheduleConfig): ScheduledEvent | null {
+  const kvk = nextKvk(now, cfg);
+  const eve = addDays(wallClock(kvk.eventAtUtc, cfg.SERVER_TZ), -1);
+  return now >= zonedToUtc(eve, "00:00", cfg.SERVER_TZ) ? kvk : null;
+}
+
 /** The most recent occurrence of "<day> HH:MM" (server time) at or before `now`. */
 export function lastOccurrence(slot: string, now: Date, cfg: ScheduleConfig): Date {
   const [dayName = "", time = "00:00"] = slot.trim().split(/\s+/);

@@ -89,6 +89,7 @@ function OpponentForm(props: {
   const [tag, setTag] = useState(props.view.opponent?.tag ?? "");
   return (
     <form
+      data-write
       className="mt-3 grid gap-3 sm:grid-cols-[8rem_1fr]"
       onSubmit={(e) => {
         e.preventDefault();
@@ -154,10 +155,22 @@ function OpponentPart(props: { slug: string; view: RaidOpponentView; w: Words })
             })}
             {view.opponent.name && <span className="font-normal"> · {view.opponent.name}</span>}
           </p>
-          <button type="button" className={chip()} disabled={busy} onClick={() => setEditing(true)}>
+          <button
+            data-write
+            type="button"
+            className={chip()}
+            disabled={busy}
+            onClick={() => setEditing(true)}
+          >
             {t["roll.prep.raid.change"]}
           </button>
-          <button type="button" className={chip()} disabled={busy} onClick={() => void clear()}>
+          <button
+            data-write
+            type="button"
+            className={chip()}
+            disabled={busy}
+            onClick={() => void clear()}
+          >
             {t["roll.prep.raid.clear"]}
           </button>
         </div>
@@ -177,6 +190,7 @@ function OpponentPart(props: { slug: string; view: RaidOpponentView; w: Words })
         >
           {notice.text}
           <button
+            data-write
             type="button"
             className={chip()}
             disabled={busy}
@@ -266,7 +280,12 @@ function TimesPart(props: { slug: string; view: RaidOpponentView; w: Words }) {
         />
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-3">
-        <Button variant="secondary" disabled={busy || !changed} onClick={() => void save()}>
+        <Button
+          data-write
+          variant="secondary"
+          disabled={busy || !changed}
+          onClick={() => void save()}
+        >
           {t["roll.prep.raid.timesSave"]}
         </Button>
         <p role="status" className="text-body-sm font-semibold">

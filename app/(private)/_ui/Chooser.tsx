@@ -27,7 +27,7 @@ function ChooserList({ rows, t }: { rows: ChooserRow[]; t: WorkspaceDictionary }
                   </bdi>
                 </span>
                 <span className="block text-body-sm text-ink/75">
-                  {t[r.tier === "officer" ? "app.name" : "board.name"]}
+                  {t[r.tier === "member" ? "board.name" : "app.name"]}
                 </span>
               </span>
               <span aria-hidden="true">→</span>

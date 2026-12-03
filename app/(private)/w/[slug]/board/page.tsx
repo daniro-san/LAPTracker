@@ -9,7 +9,7 @@ import { notFound, redirect } from "next/navigation";
 
 import { getEnv } from "@/lib/env";
 import { withPageDb } from "@/lib/page";
-import { requireBoard, type CookieReader } from "@/lib/private/access";
+import { pageReader, requireBoard, type CookieReader } from "@/lib/private/access";
 import { boardView } from "@/lib/private/board";
 import type { WorkspaceDictionary } from "@/lib/private/dictionary";
 import { channelNames } from "@/lib/private/discord-webhooks";
@@ -70,7 +70,7 @@ function readBoard(slug: string, jar: CookieReader, now: Date, today: string) {
 export default async function BoardPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   if (!SLUG.test(slug)) notFound();
-  const jar = await cookies();
+  const jar = pageReader(await cookies());
   const now = new Date();
   const env = getEnv();
   const today = serverDay(now, env);

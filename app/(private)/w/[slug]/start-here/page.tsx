@@ -6,7 +6,7 @@ import { notFound, redirect } from "next/navigation";
 import { getAppContext } from "@/lib/app-context";
 import { isolate } from "@/lib/copy";
 import { withPageDb } from "@/lib/page";
-import { requireWorkspace } from "@/lib/private/access";
+import { pageReader, requireWorkspace } from "@/lib/private/access";
 import { agoText } from "@/lib/private/calendar-words";
 import { featureOn, writingOff } from "@/lib/private/features";
 import { NO_WAITING, toReviewCount } from "@/lib/private/import-view";
@@ -23,7 +23,7 @@ import { StartHereEditor } from "../../../_ui/StartHereEditor";
 export default async function StartHerePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   if (!SLUG.test(slug)) notFound();
-  const jar = await cookies();
+  const jar = pageReader(await cookies());
   const now = new Date();
   // INVARIANT workspace.access-first: nothing private is read before this check.
   const { access, edit, waiting } = await withPageDb(async (db) => {

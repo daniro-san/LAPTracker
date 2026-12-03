@@ -18,7 +18,7 @@ import { getEnv } from "@/lib/env";
 import { killsGainsPaused } from "@/lib/flags";
 import type { GrowthRange } from "@/lib/growth-range";
 import { withPageDb } from "@/lib/page";
-import { meAccess, requireBoard, type CookieReader } from "@/lib/private/access";
+import { meAccess, pageReader, requireBoard, type CookieReader } from "@/lib/private/access";
 import { calendarDates, stOf } from "@/lib/private/calendar-words";
 import { ownCaravanAsk, type OwnCaravanAsk } from "@/lib/private/caravan-asks";
 import type { WorkspaceDictionary, WorkspaceLanguage } from "@/lib/private/dictionary";
@@ -308,7 +308,7 @@ export default async function MePage({
   const { slug } = await params;
   const range = rangeOf((await searchParams).range);
   if (!SLUG.test(slug)) notFound();
-  const jar = await cookies();
+  const jar = pageReader(await cookies());
   const now = new Date();
   const { language, t } = await workspaceWords(slug);
   const env = getEnv();

@@ -129,6 +129,7 @@ function TrackerCheck(props: {
     <section role="status" className="drawn-card mt-3 px-3 py-2">
       <p className="text-body-sm font-semibold">{fill(text, { n: props.n, time: st })}</p>
       <button
+        data-write
         type="button"
         disabled={busy}
         onClick={() => void checked()}

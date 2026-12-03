@@ -50,7 +50,13 @@ export function RollCallManage(props: {
     <section className="mt-8 border-t border-rule pt-3">
       {!props.archived && <p className="text-body-sm text-ink/80">{t["roll.archive.hint"]}</p>}
       <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2">
-        <button type="button" disabled={busy} onClick={() => void archive()} className={chip()}>
+        <button
+          data-write
+          type="button"
+          disabled={busy}
+          onClick={() => void archive()}
+          className={chip()}
+        >
           {t[props.archived ? "roll.unarchive" : "roll.archive"]}
         </button>
         <DeleteButton

@@ -23,6 +23,23 @@ export const workspacesAdminCopy = {
   allowlist: "Allowlist",
   allowlistNone: "empty",
   until: "until {date}",
+  /** One allowlist entry (issue 1004, D181): its seat, until when, or that the account is blocked. */
+  entry: {
+    seat: { officer: "officer", read_only: "read-only" },
+    blocked: "blocked",
+    remove: "Remove",
+    block: "Block",
+    unblock: "Lift the block",
+    removeConfirm:
+      "Remove {who} from the allowlist of /w/{slug}? Their sessions there end now. With a leadership role they can still sign in.",
+    blockConfirm:
+      "Block {who} in /w/{slug}? Their sessions there end now, and they cannot sign in again, even with a leadership role, until you lift the block.",
+    unblockConfirm:
+      "Lift the block on {who} in /w/{slug}? They can sign in again with a leadership role or a new allowlist entry.",
+    removed: "Removed.",
+    blockedDone: "Blocked.",
+    unblocked: "Block lifted.",
+  },
   save: "Save workspace",
   edit: "Add or edit a workspace",
   editHelp:
@@ -38,10 +55,15 @@ export const workspacesAdminCopy = {
     yes: "Save anyway",
   },
   allow: "Add to the allowlist",
-  allowHelp: "Lets one Discord account in without the role, until the end of the date (UTC).",
+  allowHelp:
+    "Lets one Discord account in without the role, until the end of the date (UTC). Saving an account already listed changes its date and seat; a changed seat signs them out.",
   allowWorkspace: "Workspace",
   allowUser: "Discord user id",
   allowUntil: "Until",
+  allowSeat: "Seat",
+  allowSeatKeep: "Keep the entry's seat (a new entry: officer)",
+  allowSeatOfficer: "Officer: sees and changes everything, like the leadership role",
+  allowSeatReadOnly: "Read-only: sees the desk and the map; changes, copies and exports nothing",
   allowSave: "Add",
   /** One button, then a sheet: everyone, officers, members or one person (D105, amended 2026-11-17). */
   signOutUsers: {
@@ -63,6 +85,7 @@ export const workspacesAdminCopy = {
     search: "Search by name",
     noMatch: "No name matches.",
     officer: "officer",
+    read_only: "read-only",
     member: "member",
     noName: "(no name)",
     seen: "last seen {ago}",
@@ -70,7 +93,7 @@ export const workspacesAdminCopy = {
     back: "Back",
     yes: "Sign out",
     confirmAll: "Sign out all {n} people in /w/{slug}?",
-    confirmOfficers: "Sign out {n} officers of /w/{slug}?",
+    confirmOfficers: "Sign out {n} officers (read-only seats included) of /w/{slug}?",
     confirmMembers: "Sign out {n} members of /w/{slug}?",
     confirmOne: "Sign out {name} ({tier})?",
     oneOfficer: "Sign out 1 officer of /w/{slug}?",
@@ -136,6 +159,7 @@ export const workspacesAdminCopy = {
     guild_taken: "Another workspace already uses this Discord server.",
     expiry_past: "The date has to be in the future.",
     workspace_not_found: "That workspace no longer exists.",
+    entry_not_found: "That account is no longer on the allowlist or blocked.",
     no_workspace: "That workspace no longer exists.",
     no_session: "That person has no open session in this workspace now.",
     unauthorized: "Wrong PIN.",

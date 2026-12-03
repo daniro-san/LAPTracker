@@ -38,6 +38,7 @@ export function HeadRow(props: {
           </a>
         )}
         <button
+          data-write
           type="button"
           onClick={props.onAdd}
           className={buttonClass("primary", "flex-1 sm:flex-none")}

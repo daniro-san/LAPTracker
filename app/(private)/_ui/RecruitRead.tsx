@@ -55,7 +55,7 @@ export function RecruitRead({
   };
   return (
     <div className="mt-3">
-      <Button type="button" onClick={read} disabled={busy}>
+      <Button data-write type="button" onClick={read} disabled={busy}>
         {words.read}
       </Button>
       {refused && <RefusalLine text={refused} className="mt-2 text-body-sm" />}

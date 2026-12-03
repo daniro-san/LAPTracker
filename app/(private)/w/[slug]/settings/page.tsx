@@ -13,6 +13,7 @@
 // column from 1024; it shows only what the cards below show.
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
+import type { ReactNode } from "react";
 
 import { getAppContext } from "@/lib/app-context";
 import { MarginNote } from "@/lib/brand/components/layout/MarginNote";
@@ -22,16 +23,17 @@ import { Spread } from "@/lib/brand/components/layout/Spread";
 import type { Db } from "@/lib/db";
 import { getEnv, type Env } from "@/lib/env";
 import { withPageDb } from "@/lib/page";
-import { requireWorkspace, type WorkspaceAccess } from "@/lib/private/access";
+import { pageReader, requireWorkspace, type WorkspaceAccess } from "@/lib/private/access";
 import { allianceFeaturesView } from "@/lib/private/alliance-features";
 import { allianceLinkView, type AllianceLinkView } from "@/lib/private/alliance-link";
 import { agoText } from "@/lib/private/calendar-words";
+import { whoCanOpen } from "@/lib/private/desk-access";
 import type { WorkspaceDictionary, WorkspaceLanguage } from "@/lib/private/dictionary";
 import { botView } from "@/lib/private/discord-setup";
 import { webhookViews } from "@/lib/private/discord-webhooks";
 import { featureOn } from "@/lib/private/features";
 import { glossaryView } from "@/lib/private/glossary";
-import { toReviewCount } from "@/lib/private/import-view";
+import { NO_WAITING, toReviewCount, type Waiting } from "@/lib/private/import-view";
 import { headroomView } from "@/lib/private/key-headroom";
 import { calloutsView } from "@/lib/private/post-callouts";
 import { postsView } from "@/lib/private/post-settings";
@@ -51,6 +53,7 @@ import { AllianceFeatures } from "../../../_ui/AllianceFeatures";
 import { AllianceLinkCard } from "../../../_ui/AllianceLinkCard";
 import { BrandingCard } from "../../../_ui/BrandingCard";
 import { deskBranding, deskDefaultLanguage } from "../../../_ui/desk-workspace";
+import { DeskAccessCard } from "../../../_ui/DeskAccessCard";
 import { DeskLanguageCard } from "../../../_ui/DeskLanguageCard";
 import { siteBotOff } from "../../../_ui/discord-step";
 import { DiscordSection } from "../../../_ui/DiscordSection";
@@ -241,6 +244,7 @@ function TrackerKeyCard(props: {
 function indexInput(
   page: Awaited<ReturnType<typeof readSettings>>,
   data: SettingsIndexInput["data"],
+  access: number,
 ): SettingsIndexInput {
   const { view, bot, channels, features, shield, push, callouts, posts, glossary, branding, link } =
     page;
@@ -259,6 +263,7 @@ function indexInput(
       set: callouts.filter((c) => c.callout !== "").length,
       n: callouts.length,
     },
+    access,
     glossary: glossary && glossary.length,
     branding: branding?.title ?? "",
     data,
@@ -268,24 +273,33 @@ function indexInput(
 export default async function SettingsPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   if (!SLUG.test(slug)) notFound();
-  const jar = await cookies();
+  const jar = pageReader(await cookies());
   const now = new Date();
   const { env } = getAppContext();
   const { language, t } = await workspaceWords(slug);
   // INVARIANT workspace.access-first: nothing private is read before this check.
-  const { access, page } = await withPageDb(async (db) => {
+  const { access, page, people, waiting } = await withPageDb(async (db) => {
     const access = await requireWorkspace(db, slug, jar, now, RENEW_MS);
+    if (!access.ok) return { access, page: null, people: [], waiting: NO_WAITING };
     const ctx = { env, now, language, t };
-    return { access, page: access.ok ? await readSettings(db, access, ctx) : null };
+    // D181: a read-only seat sees who can open the desk; the settings are the officers' to change.
+    const [page, people, waiting] = await Promise.all([
+      access.readOnly ? null : readSettings(db, access, ctx),
+      whoCanOpen(db, access, now),
+      access.readOnly ? toReviewCount(db, access, now) : NO_WAITING,
+    ]);
+    return { access, page, people, waiting };
   });
-  if (!access.ok || !page) {
-    if (!access.ok) refuse(slug, access.reason, `/w/${slug}/settings`);
+  if (!access.ok) {
+    refuse(slug, access.reason, `/w/${slug}/settings`);
     notFound();
   }
   const data = {
     download: featureOn(access, "export"),
     deletionDate: access.purgeAfter ? deletionDate(access.purgeAfter, language) : null,
   };
+  const accessCard = <DeskAccessCard people={people} t={t} language={language} />;
+  if (!page) return <ReadOnlySettings {...{ access, language, t, waiting, accessCard }} />;
   return (
     <SignedInFrame
       access={access}
@@ -304,7 +318,7 @@ export default async function SettingsPage({ params }: { params: Promise<{ slug:
         margin={
           <MarginNote id="settings-index" title={t["settings.index"]}>
             <PageIndex
-              items={settingsIndex(indexInput(page, data), t)}
+              items={settingsIndex(indexInput(page, data, people.length), t)}
               attentionWord={t["settings.index.attention"]}
             />
           </MarginNote>
@@ -316,10 +330,29 @@ export default async function SettingsPage({ params }: { params: Promise<{ slug:
             data={data}
             ctx={{ env, now, language }}
             subtitle={access.alliance?.tag ?? access.alliance?.name ?? null}
+            accessCard={accessCard}
             t={t}
           />
         }
       />
+    </SignedInFrame>
+  );
+}
+
+/** D181: a read-only seat's Alliance settings: the officers change them; it sees who can open the desk. */
+function ReadOnlySettings(props: {
+  access: WorkspaceAccess;
+  language: WorkspaceLanguage;
+  t: WorkspaceDictionary;
+  waiting: Waiting;
+  accessCard: ReactNode;
+}) {
+  const { access, language, t } = props;
+  return (
+    <SignedInFrame access={access} language={language} t={t} current={null} waiting={props.waiting}>
+      <PageHead title={t["settings.title"]} />
+      <p className="mt-2 max-w-2xl">{t["seat.settings"]}</p>
+      {props.accessCard}
     </SignedInFrame>
   );
 }
@@ -332,6 +365,8 @@ function SettingsCards(props: {
   ctx: { env: Env; now: Date; language: WorkspaceLanguage };
   /** The alliance line of the header, for the Branding preview. */
   subtitle: string | null;
+  /** "Who can open the desk" (D181), before the data card. */
+  accessCard: ReactNode;
   t: Awaited<ReturnType<typeof workspaceWords>>["t"];
 }) {
   const { slug, t } = props;
@@ -394,6 +429,7 @@ function SettingsCards(props: {
           language={language}
         />
       )}
+      {props.accessCard}
       <WorkspaceDataForm
         slug={slug}
         t={t}

@@ -56,6 +56,7 @@ export function TheftsBoard(props: {
   return (
     <>
       <button
+        data-write
         type="button"
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}

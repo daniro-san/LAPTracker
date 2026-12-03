@@ -1,6 +1,6 @@
 // GET /api/w/request/<id>.<secret> — a request's status link (D130): sets the status cookie and goes to
 // /w/request, so the answer opens on another device. A wrong link counts under the IP (D73's limits).
-import { clientIp } from "@/lib/auth";
+import { clientIp } from "@/lib/client-ip";
 import { openRequestLink } from "@/lib/private/access-request";
 import { privateError, redirectWith } from "@/lib/private/http";
 import { withContext } from "@/lib/route";

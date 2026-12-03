@@ -764,6 +764,13 @@
       "when": 1796192865925,
       "tag": "0108_map_plan_top_number",
       "breakpoints": true
+    },
+    {
+      "idx": 109,
+      "version": "7",
+      "when": 1796197683698,
+      "tag": "0109_read_only_seat",
+      "breakpoints": true
     }
   ]
 }

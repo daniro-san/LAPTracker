@@ -67,11 +67,23 @@ function Line({
       <p className="text-ink/75">{l.same ? w["self.card.same"] : l.onCard}</p>
       <p className="mt-1 flex flex-wrap gap-2">
         {!l.same && !l.removed && (
-          <button type="button" disabled={busy} onClick={() => answer(l, "use")} className={chip()}>
+          <button
+            data-write
+            type="button"
+            disabled={busy}
+            onClick={() => answer(l, "use")}
+            className={chip()}
+          >
             {w["self.card.use"]}
           </button>
         )}
-        <button type="button" disabled={busy} onClick={() => answer(l, "seen")} className={chip()}>
+        <button
+          data-write
+          type="button"
+          disabled={busy}
+          onClick={() => answer(l, "seen")}
+          className={chip()}
+        >
           {w["self.card.seen"]}
         </button>
       </p>

@@ -35,7 +35,13 @@ function DoneLine(props: {
         </p>
       )}
       {view.undo && (
-        <button type="button" disabled={props.busy} onClick={props.onUndo} className={chip()}>
+        <button
+          data-write
+          type="button"
+          disabled={props.busy}
+          onClick={props.onUndo}
+          className={chip()}
+        >
           {props.w["followup.undo"]}
         </button>
       )}
@@ -88,6 +94,7 @@ export function CardFollowUp(props: {
       )}
       <div className="mt-2 flex flex-wrap gap-2">
         <button
+          data-write
           type="button"
           // Off while saving, and while a Talked is stored and not undone: a tap would store a second one.
           disabled={busy || view?.talkedOff === true}
@@ -97,6 +104,7 @@ export function CardFollowUp(props: {
           {w["followup.talkedNow"]}
         </button>
         <button
+          data-write
           type="button"
           aria-expanded={open}
           aria-controls={panel}

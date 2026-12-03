@@ -75,6 +75,7 @@ function Pick(props: Props & { onClose: () => void; link: ReturnType<typeof useL
           {calendar.choices.map((e) => (
             <li key={e.entry} className="border-t border-rule py-1">
               <button
+                data-write
                 type="button"
                 disabled={link.busy}
                 onClick={async () => {
@@ -119,6 +120,7 @@ export function NoticeCalendarLink(props: Props) {
                 <span className="text-body-sm text-ink/80">{e.when}</span>
               </a>
               <button
+                data-write
                 type="button"
                 disabled={link.busy}
                 aria-label={fill(t["notices.calendar.unlinkOf"], { title: e.title })}
@@ -133,6 +135,7 @@ export function NoticeCalendarLink(props: Props) {
       )}
       {!open && <Failed failed={link.failed} t={t} />}
       <button
+        data-write
         type="button"
         onClick={() => setOpen(true)}
         className={buttonClass("secondary", "mt-3")}

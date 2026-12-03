@@ -82,6 +82,7 @@ export default async function NoticesPage({
       <CalendarNav slug={slug} current="notices" t={t} on={access.features.on} />
       <p className="mt-2 text-ink/80">{t["notices.lead"]}</p>
       <a
+        data-write
         href={`/w/${slug}/notices/new`}
         className={buttonClass("primary", "mt-4 w-full sm:w-auto")}
       >

@@ -19,6 +19,7 @@ import { membersPt } from "./dictionary.members.pt-BR";
 import { noticesPt } from "./dictionary.notices";
 import { recruitPt } from "./dictionary.recruit";
 import { rollPt } from "./dictionary.rollcall.pt-BR";
+import { seatPt } from "./dictionary.seat";
 import { settingsPt } from "./dictionary.settings";
 import { sharePt } from "./dictionary.share";
 import { shotsPt } from "./dictionary.shots.pt-BR";
@@ -366,4 +367,5 @@ export const pt: WorkspaceDictionary = {
   "howto.link.when":
     "Use para membros que não conseguem usar o Discord. Se o link chegar a alguém de fora da aliança, ou se um membro sair mal, crie um novo link: o antigo para na hora.",
   "howto.link.open": "Abrir Configurações da aliança",
+  ...seatPt,
 };

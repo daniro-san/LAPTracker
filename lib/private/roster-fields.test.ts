@@ -107,7 +107,9 @@ describe("roster fields kept for the workspace (D71)", () => {
 // `require("react")`, and a module elsewhere that re-exports it.
 const GUARDED = ["app/(private)", "lib/private", "lib/repo"];
 const PER_REQUEST = "app/(private)/_ui/desk-workspace.ts";
-const NEXT_CACHE = /["']next\/cache["']|unstable_cache|["']use cache["']|\bcacheTag\b/;
+// `imageCache`: D182's cache of drawn photos on the app context, shared across requests and deployments.
+const NEXT_CACHE =
+  /["']next\/cache["']|unstable_cache|["']use cache["']|\bcacheTag\b|\bimageCache\b/;
 const REACT = String.raw`["']react["']`;
 const REQUIRE_REACT = String.raw`require\(\s*${REACT}\s*\)`;
 const NAMED_REACT_CACHE = [
@@ -184,6 +186,7 @@ describe("the issue 471 cache fence", () => {
     ['export { cache } from "react";'],
     ['import { unstable_cache } from "next/cache";'],
     ['"use cache";'],
+    ["const image = await ctx.imageCache.read(key, 60, draw);"],
   ])("refuses %j in a guarded folder", (source) => {
     expect(offence(source)).not.toBeNull();
   });

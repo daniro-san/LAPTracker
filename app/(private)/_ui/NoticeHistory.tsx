@@ -85,6 +85,7 @@ export function NoticeHistory({ p, e }: { p: EditorProps; e: Editor }) {
                 ))}
                 {index > 0 && (
                   <button
+                    data-write
                     type="button"
                     onClick={() => {
                       e.restoreVersion(fieldsAt(items, index));

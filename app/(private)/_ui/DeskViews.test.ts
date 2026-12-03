@@ -34,7 +34,8 @@ vi.mock("./desk-workspace", async (original) => ({
   deskDefaultLanguage: async () => null,
 }));
 const held = vi.hoisted(() => ({ ok: false }));
-vi.mock("@/lib/private/access", () => ({
+vi.mock("@/lib/private/access", async (original) => ({
+  ...(await original<typeof import("@/lib/private/access")>()),
   requireWorkspace: async () => (held.ok ? { ok: true, slug: "ogs" } : { ok: false }),
 }));
 vi.mock("@/lib/private/import-view", async (original) => ({

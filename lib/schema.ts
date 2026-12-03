@@ -440,6 +440,13 @@ export const workspaceUsers = pgTable(
     allowlisted: boolean("allowlisted").notNull().default(false),
     allowlistAddedBy: text("allowlist_added_by"),
     allowlistExpiresAt: tstz("allowlist_expires_at"),
+    /**
+     * D181: what the allowlist entry opens: the desk as an officer, or a read-only seat (sees the desk,
+     * changes nothing). A leadership role always gives the officer's desk, whatever this says.
+     */
+    allowlistSeat: text("allowlist_seat", { enum: ["officer", "read_only"] })
+      .notNull()
+      .default("officer"),
     blocked: boolean("blocked").notNull().default(false),
     lastLoginAt: tstz("last_login_at"),
     /** The name the officer chose in the profile sheet; null shows display_name (from Discord). */
@@ -464,6 +471,10 @@ export const workspaceUsers = pgTable(
     uniqueIndex("workspace_users_player_unique")
       .on(t.workspaceId, t.playerUid)
       .where(sql`${t.playerLink} = 'approved'`),
+    check(
+      "workspace_users_allowlist_seat_check",
+      sql`${t.allowlistSeat} in ('officer', 'read_only')`,
+    ),
     check(
       "workspace_users_player_link_check",
       sql`(${t.playerUid} is null) = (${t.playerLink} is null) and (${t.playerLink} is null or ${t.playerLink} in ('approved', 'pending'))`,

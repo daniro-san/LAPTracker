@@ -99,10 +99,20 @@ function KeyActions(props: {
   const { t } = props;
   return (
     <div className="mt-3 flex flex-wrap gap-2">
-      <button type="button" className={buttonClass("secondary")} onClick={props.onReplace}>
+      <button
+        data-write
+        type="button"
+        className={buttonClass("secondary")}
+        onClick={props.onReplace}
+      >
         {t["key.replace"]}
       </button>
-      <button type="button" className={buttonClass("secondary")} onClick={props.onRemove}>
+      <button
+        data-write
+        type="button"
+        className={buttonClass("secondary")}
+        onClick={props.onRemove}
+      >
         {t["key.remove"]}
       </button>
     </div>
@@ -124,7 +134,7 @@ function KeyEntry(props: {
     if (await props.onSave(draft.trim())) setDraft("");
   };
   return (
-    <form onSubmit={submit} className="mt-3">
+    <form data-write onSubmit={submit} className="mt-3">
       <label htmlFor="tracker-key-input" className="font-semibold">
         {t["key.label"]}
       </label>

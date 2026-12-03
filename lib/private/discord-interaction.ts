@@ -43,7 +43,7 @@ import { privately } from "./http";
 import { DRAFT_DAYS } from "./import";
 import { privateLog } from "./log";
 import { DAY_MS } from "./member-week";
-import { refusalOf } from "./sign-in";
+import { deskTier, refusalOf } from "./sign-in";
 
 /** How far a signed timestamp may be from now (seconds). */
 const MAX_SKEW_S = 300;
@@ -183,7 +183,8 @@ async function officerOf(db: Db, interaction: Interaction, now: Date) {
   if (!workspace || !member) return { refused: "shots.discord.noDesk" as const };
   const known = await findWorkspaceUser(db, workspace.id, member.user.id);
   const viaRole = member.roles.some((r) => workspace.leaderRoleIds.includes(r));
-  if (refusalOf(known, viaRole, false, now))
+  // D181: a read-only seat changes nothing, so the Discord command, whose actions all write or spend, is closed.
+  if (refusalOf(known, viaRole, false, now) || deskTier(known, viaRole) !== "officer")
     return { refused: "shots.discord.notOfficer" as const };
   const name = member.nick ?? member.user.global_name ?? member.user.username;
   // A Discord name is what a person typed: a database error leaves as a code alone (D80).

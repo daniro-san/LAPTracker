@@ -58,6 +58,7 @@ function TeamRow(props: {
         {line && <p className="text-body-sm text-ink/75">{line}</p>}
       </div>
       <button
+        data-write
         type="button"
         aria-pressed={picked}
         disabled={blocked || props.busy}
@@ -126,6 +127,7 @@ function TopBar(props: {
           <p className="text-body-sm">{words["roll.team.isFull"]}</p>
         ) : (
           <button
+            data-write
             type="button"
             disabled={props.fillWith.length === 0 || s.busy}
             onClick={() => void s.send(props.fillWith, true)}

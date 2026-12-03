@@ -89,6 +89,7 @@ export function GarrisonPost(props: {
         </div>
       )}
       <button
+        data-write
         type="button"
         disabled={props.busy || props.blocked !== null || state === "busy" || open.length === 0}
         onClick={() => void post()}

@@ -160,6 +160,13 @@ export const TOKENS = {
   b: { officer: "e2e-session-msh-officer-token-000003", member: "e2e-session-msh-member-token-000004" },
 } as const;
 
+/** D181: Lantern Keep's read-only seat, an allowlist entry with its session; user id 20 is free in the seed. */
+export const READ_ONLY = {
+  user: 20,
+  name: "Viewer LNK",
+  token: "e2e-session-lnk-readonly-token-000005",
+} as const;
+
 /** Each workspace's alliance link secret (D177): 43 base64url characters, as the desk makes them. */
 export const LINK_SECRETS = {
   a: "e2e-alliance-link-lnk-secret-00000000000001",
@@ -167,11 +174,18 @@ export const LINK_SECRETS = {
 } as const;
 
 /**
- * A Lantern Keep officer's session that the sign-out test ends: one per project and repeat, so the
- * officer's main session (TOKENS.a.officer) and the other runs' sessions survive it.
+ * A Lantern Keep officer's session for a Sign out test, one per project and repeat, so the officer's main
+ * session (TOKENS.a.officer) and the other runs' sessions survive it: `ends` for the test that signs out,
+ * `asks` for the one that stops at the unsaved-text question (issue 958), which signs out if the question
+ * ever breaks.
  */
-export const signOutToken = (project: string, repeat: number) =>
-  `e2e-session-lnk-signout-token-${String(slotOf(project, repeat)).padStart(6, "0")}`;
+export const SIGN_OUT_FLOWS = ["ends", "asks"] as const;
+export const signOutToken = (
+  project: string,
+  repeat: number,
+  flow: (typeof SIGN_OUT_FLOWS)[number] = "ends",
+) =>
+  `e2e-session-lnk-sign${flow === "ends" ? "out" : "ask"}-token-${String(slotOf(project, repeat)).padStart(6, "0")}`;
 
 /**
  * The Moss Hollow members with no daily quest points and no donations on the last 3 end-of-day reads (the

@@ -255,6 +255,34 @@ export const ownerTodo: OwnerTodo[] = [
 
 export const patchNotes: PatchNote[] = [
   {
+    version: "v5.98.0",
+    date: "2026-12-03",
+    title: "A read-only desk seat, the Opponent card when it matters, and a lighter server",
+    changes: [
+      "Desk: an allowlist entry can now be a read-only seat. That person sees the desk and the map, and the server refuses every change, copy and export they try. Every desk page says so at the top. Alliance settings shows who can open the desk. On /admin each entry has Remove and Block, and Block refuses the account even with a leadership role.",
+      "Home: the Opponent card now shows from the day before a KvK until its End, for that KvK. Before, it looked up today's opponent on every other day and said none was saved.",
+      "Server cost: alliance badges are made once at each deploy instead of by a function after every release, player photos stay drawn across releases, and the background tick and the analytics proxy load less code. This should cut the server's CPU use by about a quarter.",
+    ],
+    prs: [1192, 1193, 1194],
+    officer: [
+      {
+        title: {
+          en: "Read-only access to the desk",
+          "pt-BR": "Acesso só de leitura ao desk",
+          fr: "Accès en lecture seule au bureau",
+          ru: "Доступ к штабу только для чтения",
+        },
+        text: {
+          en: "The site's owner can now give someone read-only access: they see the desk, but can't change, copy or export anything. Alliance settings lists who can open the desk.",
+          "pt-BR":
+            "O dono do site agora pode dar a alguém acesso só de leitura: a pessoa vê o desk, mas não pode mudar, copiar nem exportar nada. As configurações da aliança mostram quem pode abrir o desk.",
+          fr: "Le propriétaire du site peut maintenant donner à quelqu'un un accès en lecture seule : la personne voit le bureau, mais ne peut rien modifier, copier ni exporter. Les réglages de l'alliance montrent qui peut ouvrir le bureau.",
+          ru: "Владелец сайта теперь может дать доступ только для чтения: человек видит штаб, но не может ничего менять, копировать или выгружать. В настройках альянса видно, кто может открыть штаб.",
+        },
+      },
+    ],
+  },
+  {
     version: "v5.97.0",
     date: "2026-12-02",
     title: "The busiest time's share is back, a lead to the KvK debrief, and a safer member role",

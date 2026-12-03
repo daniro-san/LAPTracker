@@ -7,8 +7,8 @@
 // paused. D122: from 1024 the ledger spread, the cards to act on in the main column and the notes to read
 // beside them (recent activity with who is on the desk now, then members this week) in the margin column.
 // Issue 585 slice 4: the main column opens with Follow-up's two numbers and "1 waiting in To review ↓", and
-// "Send screenshots" is a card of its own after "To review". Issue 1030: on KvK day, the Opponent card
-// before today and tomorrow. Issue 912: in the days after a KvK, with Insights on, the lead to its debrief
+// "Send screenshots" is a card of its own after "To review". Issue 1030: the Opponent card before today and
+// tomorrow, from the day before a KvK until its End (issue 1186, `homeOpponentKvk`). Issue 912: in the days after a KvK, with Insights on, the lead to its debrief
 // (`DebriefLead`) comes next, and that KvK's line in Today links to the debrief.
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
@@ -20,7 +20,7 @@ import { dateWords } from "@/lib/date-words";
 import { getEnv } from "@/lib/env";
 import { killsGainsPaused } from "@/lib/flags";
 import { withPageDb } from "@/lib/page";
-import { requireWorkspace, type WorkspaceAccess } from "@/lib/private/access";
+import { pageReader, requireWorkspace, type WorkspaceAccess } from "@/lib/private/access";
 import { calendarDays } from "@/lib/private/calendar";
 import { ACTIVITY_FIRST, activityPage, onDeskNow } from "@/lib/private/desk-activity";
 import type { WorkspaceDictionary, WorkspaceLanguage } from "@/lib/private/dictionary";
@@ -35,7 +35,7 @@ import { matchOnRead, toMatch } from "@/lib/private/pending-members";
 import { RENEW_MS } from "@/lib/private/session";
 import { returnPath, SLUG } from "@/lib/private/sign-in";
 import { thanksNudge } from "@/lib/private/thanks";
-import { isKvkDay, serverDay } from "@/lib/schedule";
+import { homeOpponentKvk, serverDay } from "@/lib/schedule";
 import { fill } from "@/lib/words";
 
 import { calendarWords, nextItems } from "../../_ui/calendar-data";
@@ -187,8 +187,9 @@ function Home(props: {
   nudge: boolean;
   /** The Home tab's number, also said by the jump and the "To review" heading. */
   waiting: number;
-  /** On KvK day, the KvK's opponent (null: none saved); undefined on any other day (issue 1030). */
-  opponent: OpponentView | null | undefined;
+  /** From the day before a KvK until its End, that KvK's time and opponent (null: none saved); undefined the
+   * rest of the week (issues 1030, 1186). */
+  opponent: { at: Date; view: OpponentView | null } | undefined;
   /** The lead to the KvK debrief in the days after a KvK (issue 912); null otherwise. */
   lead: Lead | null;
 }) {
@@ -217,7 +218,8 @@ function Home(props: {
             <ReviewJump t={t} waiting={props.waiting} />
             {props.opponent !== undefined && (
               <KvkOpponent
-                view={props.opponent}
+                view={props.opponent.view}
+                on={props.opponent.at}
                 t={t}
                 language={language}
                 serverZone={getEnv().SERVER_TZ}
@@ -261,8 +263,9 @@ function askedPage(slug: string, query: Record<string, string | string[] | undef
 /** Home's own read, after the access check. `desk.requests`: the Members tab's pending /join requests (issue 908). */
 async function readHome(slug: string, now: Date, zone: string, today: string) {
   const days = digestDays(today);
+  const kvk = homeOpponentKvk(now, getEnv());
   return withPageDb(async (db) => {
-    const access = await requireWorkspace(db, slug, await cookies(), now, RENEW_MS);
+    const access = await requireWorkspace(db, slug, pageReader(await cookies()), now, RENEW_MS);
     if (!access.ok) return { access, ...NONE };
     // D106: a roster read since a new member was added may now list them, as on Members.
     const pending = await matchOnRead(db, access, now);
@@ -278,7 +281,11 @@ async function readHome(slug: string, now: Date, zone: string, today: string) {
         cards(db, access, { now, zone }, members),
         thanksNudge(db, access, today),
         requestsCount(db, access, now),
-        isKvkDay(today) ? kvkOpponent(db, access, today, zone) : undefined,
+        kvk
+          ? kvkOpponent(db, access, serverDay(kvk.eventAtUtc, { SERVER_TZ: zone }), zone).then(
+              (view) => ({ at: kvk.eventAtUtc, view }),
+            )
+          : undefined,
         // The debrief is under the Insights switch (D126).
         featureOn(access, "insights")
           ? kvkDebriefLead(db, access, now, { zone, paused: await killsGainsPaused() })

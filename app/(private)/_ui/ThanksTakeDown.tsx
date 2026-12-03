@@ -36,6 +36,7 @@ export function ThanksTakeDown(props: {
   return (
     <div className="mt-3">
       <button
+        data-write
         type="button"
         disabled={busy}
         onClick={() => setAsking(true)}

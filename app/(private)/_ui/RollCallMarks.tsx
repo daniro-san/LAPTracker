@@ -44,7 +44,7 @@ function MarkTile(props: {
       </p>
       <MarkLine mark={shown.mark} words={marks} notSet={props.words["roll.notSet"]} />
       {props.note && <p className="text-body-sm font-semibold text-yarn">{props.note}</p>}
-      <div className="mt-1 grid grid-cols-2 gap-2">
+      <div data-write className="mt-1 grid grid-cols-2 gap-2">
         {(["yes", "no"] as const).map((v) => (
           <button
             key={v}
@@ -81,7 +81,7 @@ function ElixirExtras(props: {
   const { row, shown, marks } = props;
   return (
     <>
-      <div className="grid grid-cols-2 gap-2">
+      <div data-write className="grid grid-cols-2 gap-2">
         {ELIXIR_MARKS.map((v) => (
           <button
             key={v}
@@ -163,7 +163,7 @@ export function AwayGroup(props: {
               </p>
               <p className="text-body-sm text-ink/75">{r.away}</p>
             </div>
-            <button type="button" onClick={() => props.onOpen(r)} className={chip()}>
+            <button data-write type="button" onClick={() => props.onOpen(r)} className={chip()}>
               {words["roll.away.change"]}
             </button>
           </li>
@@ -202,7 +202,7 @@ export function Intro(props: {
           <span className="font-semibold">{words["roll.done"]}</span>
         )}
         {props.undo && (
-          <button type="button" onClick={props.undo} className={chip()}>
+          <button data-write type="button" onClick={props.undo} className={chip()}>
             {words["roll.undoRest"]}
           </button>
         )}
@@ -250,7 +250,7 @@ export function SearchBar(props: {
           className={FIELD}
         />
       </label>
-      <button type="button" onClick={props.onAway} className={`${chip()} shrink-0`}>
+      <button data-write type="button" onClick={props.onAway} className={`${chip()} shrink-0`}>
         {words["roll.away.open"]}
       </button>
     </div>
