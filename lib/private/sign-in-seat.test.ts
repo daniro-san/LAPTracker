@@ -62,20 +62,17 @@ describe("the read-only seat (D180)", () => {
     });
   });
 
-  it("ends the person's sessions when /admin changes the seat, and only then (D180)", async () => {
+  it("ends the person's sessions when /admin changes the seat; a date moved alone keeps it (D180)", async () => {
     const id = await workspaceId("ogs");
     const until = new Date(T0.getTime() + 86_400_000);
     await allowUser(db, id, MEMBER_ID, until, "admin", "read_only");
     const { token } = await signIn("ogs", "member");
-    await allowUser(
-      db,
-      id,
-      MEMBER_ID,
-      new Date(T0.getTime() + 2 * 86_400_000),
-      "admin",
-      "read_only",
-    );
-    expect((await requireWorkspace(db, "ogs", pageReader(jar(token)), T0)).ok).toBe(true);
+    // Moving the date with no seat keeps the read-only seat and its session (security review, 2026-12-03).
+    await allowUser(db, id, MEMBER_ID, new Date(T0.getTime() + 2 * 86_400_000), "admin");
+    expect(await requireWorkspace(db, "ogs", pageReader(jar(token)), T0)).toMatchObject({
+      ok: true,
+      readOnly: true,
+    });
     await allowUser(db, id, MEMBER_ID, until, "admin", "officer");
     expect(await requireWorkspace(db, "ogs", pageReader(jar(token)), T0)).toEqual({
       ok: false,

@@ -123,7 +123,7 @@ export async function allowUserUntil(
   discordUserId: string,
   expiresOn: string,
   now: Date,
-  seat: Seat = "officer",
+  seat?: Seat,
 ): Promise<"ok" | "not_found" | "expiry_past"> {
   const expiresAt = new Date(`${expiresOn}T23:59:59.999Z`);
   if (expiresAt.getTime() <= now.getTime()) return "expiry_past";
@@ -131,8 +131,9 @@ export async function allowUserUntil(
 }
 
 /**
- * Puts a Discord account on the allowlist until `expiresAt` with its seat, or moves its expiry and seat. A
- * changed seat ends the person's sessions here, so it holds from their next sign-in, not a week later (D180).
+ * Puts a Discord account on the allowlist until `expiresAt` with its seat, or moves its expiry and seat. No
+ * seat keeps the stored one (a new entry: officer), so moving a date never changes a seat. A changed seat
+ * ends the person's sessions here, so it holds from their next sign-in, not a week later (D180).
  */
 export async function allowUser(
   db: Db,
@@ -140,7 +141,7 @@ export async function allowUser(
   discordUserId: string,
   expiresAt: Date,
   addedBy: string,
-  seat: Seat = "officer",
+  asked?: Seat,
 ): Promise<"ok" | "not_found"> {
   const [ws] = await db
     .select({ id: workspaces.id })
@@ -148,6 +149,7 @@ export async function allowUser(
     .where(eq(workspaces.id, workspaceId));
   if (!ws) return "not_found";
   const before = await findWorkspaceUser(db, workspaceId, discordUserId);
+  const seat = asked ?? before?.allowlistSeat ?? "officer";
   const entry = {
     allowlisted: true,
     allowlistAddedBy: addedBy,

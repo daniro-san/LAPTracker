@@ -262,7 +262,7 @@ function AllowForm({ workspaces, run }: { workspaces: WorkspaceView[]; run: Run 
         workspace_id: Number(f.workspace_id),
         discord_user_id: (f.user ?? "").trim(),
         expires_on: f.until,
-        seat: f.seat,
+        ...(f.seat && { seat: f.seat }),
       },
     });
   };
@@ -286,7 +286,8 @@ function AllowForm({ workspaces, run }: { workspaces: WorkspaceView[]; run: Run 
         <input name="until" type="date" required className={FIELD} />
       </Field>
       <Field label={t.allowSeat}>
-        <select name="seat" defaultValue="officer" className={FIELD}>
+        <select name="seat" defaultValue="" className={FIELD}>
+          <option value="">{t.allowSeatKeep}</option>
           <option value="officer">{t.allowSeatOfficer}</option>
           <option value="read_only">{t.allowSeatReadOnly}</option>
         </select>

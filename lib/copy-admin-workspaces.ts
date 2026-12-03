@@ -61,6 +61,7 @@ export const workspacesAdminCopy = {
   allowUser: "Discord user id",
   allowUntil: "Until",
   allowSeat: "Seat",
+  allowSeatKeep: "Keep the entry's seat (a new entry: officer)",
   allowSeatOfficer: "Officer: sees and changes everything, like the leadership role",
   allowSeatReadOnly: "Read-only: sees the desk and the map; changes, copies and exports nothing",
   allowSave: "Add",
