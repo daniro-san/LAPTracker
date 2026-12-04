@@ -118,7 +118,7 @@ export function RequestForm(props: {
   t: WorkspaceDictionary;
   alliances: { unionId: number; label: string }[];
   /** The alliance the link named (issue 1244); else the first choice. */
-  picked?: number;
+  picked: number | undefined;
 }) {
   const { t } = props;
   const [unionId, setUnionId] = useState(props.picked ?? props.alliances[0]?.unionId ?? 0);
