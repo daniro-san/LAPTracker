@@ -4,7 +4,8 @@
 // Members with no zone recorded are a count that never joins a group or a share (D75), by Members' own
 // Missing-info rule (`factsToAsk`). Each zone carries its members' uids, so a group's names are the list its
 // count is the length of (#678). Usual hours are Members' (`daytimeAt`, 08:00–22:59 on their own clock).
-import { addDays, parseTime, weekdayIndex, zonedInstant, zoneOffset } from "./calendar-time";
+import { offsetMinutes } from "../zone";
+import { addDays, parseTime, weekdayIndex, zonedInstant } from "./calendar-time";
 import type { MemberFacts } from "./fact-fields";
 import { clockAt, daytimeAt, factsToAsk, NO_QUERY, type MemberQuery } from "./members-list";
 
@@ -95,9 +96,9 @@ export function zoneGroups(c: ZoneCounts, m: Moments): ZoneGroup[] {
   const groups = new Map<string, ZoneGroup>();
   for (const { zone, uids } of c.zones) {
     const offsets = {
-      now: zoneOffset(zone, m.now.getTime()),
-      reset: zoneOffset(zone, m.reset.getTime()),
-      kvk: zoneOffset(zone, m.kvk.getTime()),
+      now: offsetMinutes(zone, m.now.getTime()),
+      reset: offsetMinutes(zone, m.reset.getTime()),
+      kvk: offsetMinutes(zone, m.kvk.getTime()),
     };
     const key = `${offsets.now} ${offsets.reset} ${offsets.kvk}`;
     const g = groups.get(key) ?? { offsets, uids: [], zones: [] };

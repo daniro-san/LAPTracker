@@ -4,7 +4,7 @@
 // that holds 60 % of the readings. Fewer than 7 readings say nothing. The alliance's histogram counts the
 // members whose run holds each hour. A daily reading leans toward late hours, and the card says so. Desk
 // only, own alliance; nothing here is "online now".
-import { zoneOffset } from "./calendar-time";
+import { offsetMinutes } from "../zone";
 
 /** The window the readings come from. */
 export const USUAL_DAYS = 30;
@@ -36,7 +36,7 @@ export function distinctReadings(times: Iterable<number>, now: Date): number[] {
 
 /** The server hour (0–23) of an instant. */
 export function serverHour(at: number, serverZone: string): number {
-  const minute = Math.floor(at / 60_000) + zoneOffset(serverZone, at);
+  const minute = Math.floor(at / 60_000) + offsetMinutes(serverZone, at);
   return Math.floor((((minute % 1440) + 1440) % 1440) / 60);
 }
 

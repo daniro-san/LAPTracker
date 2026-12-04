@@ -184,4 +184,6 @@ Plan changes needed: none. The workspace track lives in issues #293–#321, not 
 - Measured: the 33 OG TRACKING rows with no match had no near spelling among current names. The OCR's `[0Gs]` tag and O/0 confusions in names still need `matchName` with the member's name history.
 </adjustments>
 
+Note 2026-12-04 (issue 1213): `offsetMinutes(zone, at)` moved from `lib/private/time-zones.ts` to `lib/zone.ts`.
+
 PR: (added by the orchestrator)

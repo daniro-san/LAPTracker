@@ -2,6 +2,7 @@
 // time (SERVER_TZ), every instant returned is UTC; works for any IANA zone, not only fixed offsets.
 // Which phase is due is not decided here: the tick reads before_at/after_at from the events rows.
 import type { Env } from "./env";
+import { isoDate, wallClock, zonedToUtc, type Day } from "./zone";
 
 export type ScheduleConfig = Pick<
   Env,
@@ -49,61 +50,11 @@ const GENERATED_NAME = new RegExp(
 /** True while a scheduled event keeps its generated name, i.e. the owner has not renamed it (D39). */
 export const isGeneratedName = (name: string) => GENERATED_NAME.test(name);
 
-interface WallClock {
-  y: number;
-  m: number;
-  d: number;
-  weekday: number;
-  hh: number;
-  mm: number;
-}
-
-function wallClock(instant: Date, tz: string): WallClock {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: tz,
-    hourCycle: "h23",
-    weekday: "short",
-    year: "numeric",
-    month: "numeric",
-    day: "numeric",
-    hour: "numeric",
-    minute: "numeric",
-  }).formatToParts(instant);
-  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value;
-  const num = (type: Intl.DateTimeFormatPartTypes) => Number(part(type));
-  return {
-    y: num("year"),
-    m: num("month"),
-    d: num("day"),
-    weekday: WEEKDAYS.indexOf(part("weekday")?.toLowerCase() as (typeof WEEKDAYS)[number]),
-    hh: num("hour"),
-    mm: num("minute"),
-  };
-}
-
-/** The UTC instant at which the wall clock in `tz` reads the given date and time. */
-function zonedToUtc(day: Day, hhmm: string, tz: string): Date {
-  const [hh = 0, mm = 0] = hhmm.split(":").map(Number);
-  const guess = Date.UTC(day.y, day.m - 1, day.d, hh, mm);
-  const offset = (t: number) => {
-    const w = wallClock(new Date(t), tz);
-    return Date.UTC(w.y, w.m - 1, w.d, w.hh, w.mm) - t;
-  };
-  // Second pass settles instants next to a DST change.
-  const first = guess - offset(guess);
-  return new Date(guess - offset(first));
-}
-
 /** Calendar arithmetic on a server-time date, independent of the host's zone. */
-type Day = { y: number; m: number; d: number };
-
 function addDays(day: Day, n: number): Day {
   const t = new Date(Date.UTC(day.y, day.m - 1, day.d) + n * DAY_MS);
   return { y: t.getUTCFullYear(), m: t.getUTCMonth() + 1, d: t.getUTCDate() };
 }
-
-const isoDate = (day: Day) =>
-  `${day.y}-${String(day.m).padStart(2, "0")}-${String(day.d).padStart(2, "0")}`;
 
 // The game's 4-week cycle (owner, spike 08zzh answer 8): week 1 starts Saturday 2026-11-14; weeks 1–3 run the
 // env's weekly event (KvK), week 4 runs Origin of the Curse. Earlier weeks keep the env event: their rows exist.
