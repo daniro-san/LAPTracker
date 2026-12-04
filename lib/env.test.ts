@@ -1,6 +1,8 @@
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
 
-import { parseEnv } from "./env";
+import { envSchema, parseEnv } from "./env";
 
 const valid = {
   LAP_API_KEY: "lap_test-placeholder",
@@ -94,5 +96,31 @@ describe("parseEnv", () => {
     expect(() =>
       parseEnv({ ...placeholders, NODE_ENV: "development", VERCEL_ENV: "production" }),
     ).not.toThrow();
+  });
+});
+
+// Issue 464: a variable nothing reads must not linger in the template, and every one the app reads is documented.
+describe(".env.example", () => {
+  it("assigns exactly the variables lib/env.ts reads, apart from the ones read elsewhere or set by Vercel", () => {
+    const assigned = readFileSync(".env.example", "utf8")
+      .split("\n")
+      .flatMap((line) => /^([A-Z][A-Z0-9_]*)=/.exec(line)?.[1] ?? []);
+    // Read outside lib/env.ts: scripts/migrate.ts, the local database scripts, next.config.ts, the
+    // workflows, the Vercel build and lib/copy.ts.
+    const readElsewhere = [
+      "DATABASE_URL_UNPOOLED",
+      "DB_LOCAL_BRIDGE_PORT",
+      "POSTHOG_PERSONAL_API_KEY",
+      "APP_URL",
+      "ENABLE_EXPERIMENTAL_COREPACK",
+      "NEXT_PUBLIC_BLANK_COPY",
+    ];
+    // Named in the template's "Not set here" line instead: Vercel sets them, or a test opts in.
+    const notSetHere = ["VERCEL_ENV", "VERCEL_GIT_COMMIT_SHA", "VERCEL_REGION", "LAP_LIVE_TEST"];
+    expect(assigned.filter((k) => !readElsewhere.includes(k)).sort()).toEqual(
+      Object.keys(envSchema.shape)
+        .filter((k) => !notSetHere.includes(k))
+        .sort(),
+    );
   });
 });

@@ -97,9 +97,6 @@ export const envSchema = z.object({
     z.string().regex(/^(role:)?\d{17,20}$/, "expected <id> or role:<id>"),
   ),
   LAP_LIVE_TEST: optional(z.enum(["0", "1"])),
-  // Issue 857's one-off language probe (lib/language-probe.ts): the owner's player uid. Optional: without
-  // it the probe reads the player NOTIFY_ADMIN_MENTION's account has linked (D142). Removed with the probe.
-  PROBE_PLAYER_UID: optional(z.string().regex(/^\d{1,20}$/, "expected a player uid")),
   // The workspace's Discord sign-in (D71). Optional: without them the app starts and /w/[slug] says
   // sign-in is not set up. The base URL is overridable so tests and the local e2e reach a stub (D73).
   DISCORD_CLIENT_ID: optional(z.string().regex(/^\d{17,20}$/, "expected a Discord application id")),
