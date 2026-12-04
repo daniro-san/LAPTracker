@@ -49,7 +49,7 @@ import {
   withPerMember,
 } from "./kills-context";
 import { kvkLead } from "./kills-range-choice";
-import { KvkMud } from "./KvkMud";
+import { KvkMud, loadKvkMud } from "./KvkMud";
 import { LedgerMain } from "./LedgerMain";
 import { sinceLast } from "./LedgerRow";
 import { LivePage } from "./LivePage";
@@ -302,12 +302,15 @@ type ViewProps = Page & {
   belowMovers?: ReactNode;
 };
 
-/** The sections the top's result links reach (issue 939). */
+/** The sections the top's result links reach (issues 939, 977). */
 const resultsOf = (
   page: Page,
+  mud: boolean,
   scopes: ReturnType<typeof moverScopesOf>,
   progress: Awaited<ReturnType<typeof loadProgress>>,
 ) => ({
+  matchup: page.matchup != null,
+  mud,
   movers: scopes.some((s) => Object.values(s.lists).some((l) => l && l.length > 0)),
   turnout: page.turnout !== null,
   carried: page.carried !== null,
@@ -317,12 +320,13 @@ const resultsOf = (
 export async function EventView({ events, homeId, drill, belowMovers, ...page }: ViewProps) {
   const { detail, changes, movers, matchup } = page;
   const now = new Date();
-  const [clock, copy, locale, progress, gains] = await Promise.all([
+  const [clock, copy, locale, progress, gains, mud] = await Promise.all([
     requestClock(),
     requestCopy(),
     requestLocale(),
     loadProgress(detail, now),
     loadEventGains(detail.id),
+    loadKvkMud(detail),
   ]);
   // `/` is the Ledger tab; `/events/[id]` is an event opened from Events and has the breadcrumb (issue 1065).
   const section = drill.path === "/" ? "ledger" : "events";
@@ -330,16 +334,15 @@ export async function EventView({ events, homeId, drill, belowMovers, ...page }:
   const newest = soFar?.at ?? null;
   const rows = await rowsOf(page, soFar, clock, copy, gains);
   const moverView = await moversOf(movers, rows, soFar, detail.id, changes, clock, copy, gains);
-  const tags = tagsOf(rows, page.names);
-  const basis = { soFar, coverage: page.coverage, tags, clock, copy };
+  const basis = { soFar, coverage: page.coverage, tags: tagsOf(rows, page.names), clock, copy };
   const liveProps = {
     eventId: detail.id,
     rows,
-    tags,
+    tags: basis.tags,
     endAt: endTime(detail),
     ...{ clock, copy, locale, drill },
   };
-  const results = resultsOf(page, moverView.scopes, progress);
+  const results = resultsOf(page, mud !== null, moverView.scopes, progress);
   return (
     <>
       <SiteHeader {...{ events, homeId, clock, copy, section }} currentId={detail.id} wide />
@@ -382,7 +385,7 @@ export async function EventView({ events, homeId, drill, belowMovers, ...page }:
             beside={matchup && <Matchup data={matchup} endAt={detail.afterAt} event={detail} />}
             after={
               <>
-                <KvkMud detail={detail} order={rows.map((r) => r.unionId)} />
+                {mud && <KvkMud data={mud} order={rows.map((r) => r.unionId)} />}
                 <Movers {...moverView} several={detail.several} note={<Basis {...basis} />} />
                 {belowMovers}
                 <LiveSlot at="below" />
