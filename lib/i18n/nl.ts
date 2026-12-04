@@ -124,6 +124,7 @@ export const nl = {
     resultsKills: "Kills op tijd",
     resultsChanges: "Grootste veranderingen",
     resultsCarried: "Aandeel Kills",
+    resultsMud: "Mud-gevechten",
     liveLast: "Laatste {min} min: {last} (piek {peak})",
     liveDone:
       "Verschil sinds Begin bij de meting van {time}. De tabel hierboven gebruikt het Einde om {end}.",

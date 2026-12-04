@@ -128,6 +128,7 @@ export const th = {
     resultsKills: "Kills ตามเวลา",
     resultsChanges: "การเปลี่ยนแปลงมากที่สุด",
     resultsCarried: "สัดส่วน Kills",
+    resultsMud: "การรบ Mud",
     liveLast: "{min} นาทีล่าสุด: {last} (จุดสูงสุด {peak})",
     liveDone: "การเปลี่ยนแปลงจากเริ่มถึงการอ่านตอน {time} ตารางด้านบนใช้ตอนสิ้นสุด {end}",
     fightClock: "นาฬิกาการรบเซิร์ฟเวอร์",

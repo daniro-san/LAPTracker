@@ -124,6 +124,7 @@ export const vi = {
     resultsKills: "Tiêu diệt theo thời gian",
     resultsChanges: "Thay đổi lớn nhất",
     resultsCarried: "Phần tiêu diệt",
+    resultsMud: "Giao tranh mud",
     liveLast: "{min} phút gần nhất: {last} (đỉnh {peak})",
     liveDone: "Thay đổi từ Bắt đầu tại lần đọc {time}. Bảng trên dùng Kết thúc lúc {end}.",
     fightClock: "Đồng hồ giao tranh máy chủ",

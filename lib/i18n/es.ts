@@ -134,6 +134,7 @@ export const es = {
     resultsKills: "Kills por tramo",
     resultsChanges: "Mayores cambios",
     resultsCarried: "Parte de Kills",
+    resultsMud: "Peleas mud",
     fightClock: "Reloj de combate del servidor",
     fightClockLead:
       "Los Kills de las alianzas seguidas en tramos de {min} minutos, evento por evento, desde el Inicio hasta su última lectura. Las columnas de cada evento se dibujan frente a sus propios {min} minutos más intensos, cuyos Kills se escriben arriba.",

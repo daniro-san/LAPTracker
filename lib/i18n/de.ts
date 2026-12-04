@@ -133,6 +133,7 @@ export const de = {
     resultsKills: "Kills nach Zeit",
     resultsChanges: "Größte Änderungen",
     resultsCarried: "Kills-Anteil",
+    resultsMud: "Mud-Kämpfe",
     liveLast: "Letzte {min} Min.: {last} (Spitze {peak})",
     liveDone:
       "Änderung seit Beginn bei der Messung um {time}. Die Tabelle oben rechnet mit dem Ende um {end}.",

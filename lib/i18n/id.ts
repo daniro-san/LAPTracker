@@ -125,6 +125,7 @@ export const idID = {
     resultsKills: "Kills per waktu",
     resultsChanges: "Perubahan terbesar",
     resultsCarried: "Bagian Kills",
+    resultsMud: "Pertarungan mud",
     liveLast: "{min} menit terakhir: {last} (puncak {peak})",
     liveDone: "Perubahan sejak Awal pada pembacaan {time}. Tabel di atas memakai Akhir pada {end}.",
     endNotRead: "Akhir belum terbaca",

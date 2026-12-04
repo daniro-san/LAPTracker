@@ -132,6 +132,7 @@ export const itIT = {
     resultsKills: "Kills per orario",
     resultsChanges: "Variazioni maggiori",
     resultsCarried: "Quota Kills",
+    resultsMud: "Combattimenti mud",
     liveLast: "Ultimi {min} min: {last} (picco {peak})",
     liveDone:
       "Variazione da Inizio alla lettura delle {time}. La tabella sopra usa la Fine alle {end}.",

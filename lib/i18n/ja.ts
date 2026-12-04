@@ -127,6 +127,7 @@ export const ja = {
     resultsKills: "時間別 Kills",
     resultsChanges: "大きな変化",
     resultsCarried: "Kills の割合",
+    resultsMud: "Mud 戦闘",
     liveLast: "直近{min}分：{last}（ピーク {peak}）",
     liveDone:
       "開始からの変化は {time} の読み取り時点のものです。上の表は終了時点（{end}）の値を使っています。",

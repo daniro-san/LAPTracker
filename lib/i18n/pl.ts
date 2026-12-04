@@ -130,6 +130,7 @@ export const pl = {
     resultsKills: "Kills w czasie",
     resultsChanges: "Największe zmiany",
     resultsCarried: "Udział w Kills",
+    resultsMud: "Walki mud",
     liveLast: "Ostatnie {min} min: {last} (szczyt {peak})",
     liveDone: "Zmiana od Początku przy odczycie {time}. Tabela powyżej korzysta z Końca o {end}.",
     fought: "Frekwencja wojny",
