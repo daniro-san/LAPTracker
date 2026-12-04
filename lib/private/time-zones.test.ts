@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { offsetFromLocalTime, searchZones, zonesAtLocalTime, zonesNamed } from "./time-zones";
+import {
+  offsetFromLocalTime,
+  offsetMinutes,
+  searchZones,
+  zonesAtLocalTime,
+  zonesNamed,
+} from "./time-zones";
 
 const NOW = new Date("2026-11-16T12:00:00Z");
 const O = { now: NOW, serverZone: "Etc/GMT+2" };
@@ -50,5 +56,39 @@ describe("the time-zone picker (#297)", () => {
     expect(named("Belgium")).toMatchObject({ sure: true, zones: ["Europe/Brussels"] });
     expect(named("ST +3")).toMatchObject({ sure: true, zones: ["Etc/GMT-1"] });
     expect(named("somewhere nice").zones).toEqual([]);
+  });
+
+  it("gives each zone's offset in minutes across a daylight-saving change (issue 1213)", () => {
+    const offsets = (zone: string, ...times: string[]) =>
+      times.map((t) => offsetMinutes(zone, new Date(t)));
+    expect(offsets("Etc/GMT+2", "2026-01-15T00:00:00Z", "2026-07-15T00:00:00Z")).toEqual([
+      -120, -120,
+    ]);
+    expect(
+      offsets(
+        "America/New_York",
+        "2026-03-08T06:59:00Z",
+        "2026-03-08T07:00:00Z",
+        "2026-11-01T05:59:00Z",
+        "2026-11-01T06:00:00Z",
+      ),
+    ).toEqual([-300, -240, -240, -300]);
+    expect(
+      offsets(
+        "Australia/Sydney",
+        "2026-10-03T15:59:00Z",
+        "2026-10-03T16:00:00Z",
+        "2026-04-04T15:59:00Z",
+        "2026-04-04T16:00:00Z",
+      ),
+    ).toEqual([600, 660, 660, 600]);
+    expect(offsets("Australia/Lord_Howe", "2026-10-03T15:29:00Z", "2026-10-03T15:30:00Z")).toEqual([
+      630, 660,
+    ]);
+    expect(offsets("Asia/Kathmandu", "2026-06-01T00:00:00Z")).toEqual([345]);
+    expect(offsets("America/St_Johns", "2026-01-15T00:00:00Z", "2026-07-15T00:00:00Z")).toEqual([
+      -210, -150,
+    ]);
+    expect(offsets("UTC", "2026-04-04T16:00:00Z")).toEqual([0]);
   });
 });
