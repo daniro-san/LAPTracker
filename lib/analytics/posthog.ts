@@ -118,7 +118,7 @@ export function startPostHog(key: string): PostHog {
       // Issue 781: an error says which deploy it came from (the footer's version, D59, inlined at build).
       const release = process.env.BUILD_VERSION;
       if (sent.event === "$exception" && release) sent.properties.release = release;
-      // Issue 978: one issue for one browser error that is not ours, whatever the page.
+      // Issue 978: an error in the page document itself is one issue, whatever the page.
       const fingerprint = exceptionFingerprint(sent);
       if (fingerprint) sent.properties.$exception_fingerprint = fingerprint;
       return sent;
