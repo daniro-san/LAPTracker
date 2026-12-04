@@ -23,7 +23,7 @@
 - Keyboard (Playwright, system Chrome, 360 px): Tab to "Earlier", Enter: the readout goes from "Dec 3 · 208M" to "Dec 2 · 207M" on all three.
 - Satori probe route: `LineChart` component fails ("Expected <div> to have explicit display: flex"); visx component fails ("Only intrinsic elements are supported inside <svg>"); Plot fails (no `document`; a DOM shim such as linkedom was not tried); a bare path from today's maths and from visx's `line()` both render.
 - Packages: visx 31, Plot 42 (counted in a scratch folder with `npm i --ignore-scripts`); no install scripts; `pnpm audit --prod` showed no new finding.
-- `pnpm check` (through `orchestrator-tools/heavy.sh`) on the final commit: see the report line below.
+- `pnpm check` (through `orchestrator-tools/heavy.sh`) on c062b3cd (same files as the final commit, which only adds this line): exit 0; 586 test files passed, 5 skipped; 4,035 tests passed, 27 skipped; no migration drift; i18n up to date.
 
 ## Open issues
 - `LineChart`'s header comment says "the same drawing can go into a next/og picture". The trial shows only its path string can; the component itself fails in Satori. Recorded in the amendment; the code comment is left as is (code change, out of this PR's scope). Follow-up: reword the comment when `LineChart` is next touched.
