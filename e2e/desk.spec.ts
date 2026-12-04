@@ -355,6 +355,20 @@ test("a read-only seat sees the desk with no control that writes, copies or expo
   context,
 }, info) => {
   test.skip(info.project.name !== "phone", "nothing here depends on the window");
+  // A map plan an officer made: its page has the shared Delete (D123), which carries `data-write` (#427).
+  await signIn(context, "a", "officer");
+  await page.goto(desk);
+  const made = await page.request.post(`/api/w/${A.slug}/map-plans`, {
+    headers: { origin: new URL(page.url()).origin },
+    data: {
+      action: "create",
+      requestId: randomUUID(),
+      kind: "kvk",
+      name: "Seat check",
+      from: "empty",
+    },
+  });
+  const plan = ((await made.json()) as { id: number }).id;
   await signIn(context, "a", "officer", undefined, READ_ONLY.token);
   for (const path of ["", "/members", "/calendar", "/notices", "/roll-call", "/insights"]) {
     await page.goto(`${desk}${path}`);
@@ -365,6 +379,10 @@ test("a read-only seat sees the desk with no control that writes, copies or expo
   await page.goto(`${desk}/notices`);
   await expect(page.locator("a[data-write]", { hasText: "Write a notice" })).toBeHidden();
   await expect(page.locator("a[data-write]", { hasText: "Write a notice" })).toHaveCount(1);
+  await page.goto(`${desk}/plans/${plan}`);
+  await expect(page.getByText("Read-only access.")).toBeVisible();
+  await expect(page.locator("[data-write]:visible")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Delete plan", includeHidden: true })).toBeHidden();
   // A write the page would send is refused at the door, so Home's activity has no line by the seat.
   const sent = await page.request.post(`/api/w/${A.slug}/calendar`, {
     headers: { origin: new URL(page.url()).origin },
