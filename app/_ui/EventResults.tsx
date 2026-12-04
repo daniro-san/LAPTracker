@@ -1,12 +1,14 @@
 // Which results the top of an event's page and of its alliance pages links to (ResultLinks, issue 939), in
-// the order people ask for them: who got the kills comes first. The readings come from the shared cache
-// entries the page reads anyway.
+// the order people ask for them: on a KvK, who we fought and the mud come first (issue 977, D183), then who got
+// the kills. The readings come from the shared cache entries the page reads anyway.
 import type { Dictionary } from "@/lib/copy";
 import { isRunning, latestRead, type MoverLists, type RangeRead } from "@/lib/queries";
 
 import { kvkOf } from "./kills-range-choice";
 import { KILLS_BY_TIME_ID } from "./KillsByTime";
+import { KVK_MUD_ID } from "./KvkMud";
 import { LIVE_DURING_ID } from "./LiveProgress";
+import { MATCHUP_ID } from "./Matchup";
 import { drillHref, MEMBERS_ID } from "./member-views";
 import { MOVERS_ID, WHO_CARRIED_ID, WHO_FOUGHT_ID } from "./mover-lists";
 import { sharedRangeReads } from "./public-reads";
@@ -32,30 +34,42 @@ const hasRange = (reads: RangeRead[] | null) =>
 const shownOf = (all: readonly [boolean, ResultLink][]) =>
   all.flatMap(([on, link]) => (on ? [link] : []));
 
-/** `has`: the sections the page has besides Kills by time, which shows from two readings on. */
+/** The sections an event page links to, besides Kills by time, which shows from two readings on. */
+export interface EventSections {
+  /** The KvK matchup (issue 977) and Fighting in the mud: first, as they come first down the page. */
+  matchup: boolean;
+  mud: boolean;
+  movers: boolean;
+  turnout: boolean;
+  carried: boolean;
+  during: boolean;
+}
+
+/** The event page's links, in order: one per section the page has. */
+export const eventResultLinks = (has: EventSections & { kills: boolean }, copy: Dictionary) =>
+  shownOf([
+    [has.matchup, { href: `#${MATCHUP_ID}`, label: copy.kvk.title }],
+    [has.mud, { href: `#${KVK_MUD_ID}`, label: copy.ledger.resultsMud }],
+    [has.kills, { href: `#${KILLS_BY_TIME_ID}`, label: copy.ledger.resultsKills }],
+    [has.movers, { href: `#${MOVERS_ID}`, label: copy.ledger.resultsChanges }],
+    [has.turnout, { href: `#${WHO_FOUGHT_ID}`, label: copy.ledger.fought }],
+    [has.carried, { href: `#${WHO_CARRIED_ID}`, label: copy.ledger.resultsCarried }],
+    [has.during, { href: `#${LIVE_DURING_ID}`, label: copy.ledger.livePulse }],
+  ]);
+
 export async function EventResults({
   eventId,
   has,
   copy,
 }: {
   eventId: number;
-  has: { movers: boolean; turnout: boolean; carried: boolean; during: boolean };
+  has: EventSections;
   copy: Dictionary;
 }) {
-  const l = copy.ledger;
   const reads = await sharedRangeReads(eventId, null);
   const title = await titleOf(eventId, reads, copy);
   return (
-    <ResultLinks
-      title={title}
-      links={shownOf([
-        [hasRange(reads), { href: `#${KILLS_BY_TIME_ID}`, label: l.resultsKills }],
-        [has.movers, { href: `#${MOVERS_ID}`, label: l.resultsChanges }],
-        [has.turnout, { href: `#${WHO_FOUGHT_ID}`, label: l.fought }],
-        [has.carried, { href: `#${WHO_CARRIED_ID}`, label: l.resultsCarried }],
-        [has.during, { href: `#${LIVE_DURING_ID}`, label: l.livePulse }],
-      ])}
-    />
+    <ResultLinks title={title} links={eventResultLinks({ ...has, kills: hasRange(reads) }, copy)} />
   );
 }
 

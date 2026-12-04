@@ -285,6 +285,9 @@ export function matchupLateLines(
   });
 }
 
+/** The heading the results row links to. */
+export const MATCHUP_ID = "matchup-h";
+
 /** The section, in the request's language and on its clock. */
 export async function Matchup(props: {
   data: EventMatchup;
@@ -305,8 +308,8 @@ export async function Matchup(props: {
     { server: data.server, side: them, asOf: asOf(them), note: coverage },
   ];
   return (
-    <section aria-labelledby="matchup-h" className="@container mt-8">
-      <h2 id="matchup-h" className="font-subhead text-display-md">
+    <section aria-labelledby={MATCHUP_ID} className="@container mt-8">
+      <h2 id={MATCHUP_ID} className="scroll-mt-header font-subhead text-display-md">
         {k.title}
       </h2>
       <p className="text-body-sm text-ink/70">

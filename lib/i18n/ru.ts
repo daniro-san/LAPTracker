@@ -130,6 +130,7 @@ export const ru = {
     resultsKills: "Убийства по времени",
     resultsChanges: "Крупнейшие изменения",
     resultsCarried: "Доля убийств",
+    resultsMud: "Mud-бои",
     liveLast: "За {min} мин: {last} (пик {peak})",
     liveDone: "Изменение с «Начала» на чтении в {time}. Таблица выше использует «Конец» в {end}.",
     fightClock: "Хронология боёв сервера",

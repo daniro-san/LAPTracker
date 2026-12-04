@@ -152,6 +152,20 @@ test("the results row's sections land clear of the sticky header (#900)", async 
   }
 });
 
+test("a KvK's results row opens with the KvK matchup, which lands clear of the header (#977)", async ({
+  page,
+}) => {
+  await page.goto("/events/2");
+  const results = page.getByRole("navigation", { name: /^KvK (results|so far)$/ });
+  const first = results.getByRole("link").first();
+  await expect(first).toHaveText(/KvK matchup/);
+  await hydrated(first);
+  await first.click();
+  const target = page.getByRole("heading", { level: 2, name: "KvK matchup" });
+  await expect(target).toBeInViewport();
+  await clearOfHeader(page, target);
+});
+
 test("Jump to my alliance lands the row clear of the header and the ledger's column names (#1161)", async ({
   page,
 }) => {

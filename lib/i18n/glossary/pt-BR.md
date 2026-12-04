@@ -206,8 +206,9 @@ The Officers' Desk and the members' board (`lib/private/dictionary*.ts`, the tra
 
 ## Results links (#939)
 
-| English       | pt-BR                | Key and use                                                                    |
-| ------------- | -------------------- | ------------------------------------------------------------------------------ |
-| KvK results   | Resultados KvK       | `ledger.resultsKvk` — the links near the top of an event's pages               |
-| Event results | Resultados do evento | `ledger.resultsEvent` — the same link on any other event (two words plus "do") |
-| Kill share    | Fatia de kills       | `ledger.resultsCarried` — reuses `ledger.carried`'s label                      |
+| English       | pt-BR                | Key and use                                                                                   |
+| ------------- | -------------------- | --------------------------------------------------------------------------------------------- |
+| KvK results   | Resultados KvK       | `ledger.resultsKvk` — the links near the top of an event's pages                              |
+| Event results | Resultados do evento | `ledger.resultsEvent` — the same link on any other event (two words plus "do")                |
+| Kill share    | Fatia de kills       | `ledger.resultsCarried` — reuses `ledger.carried`'s label                                     |
+| Mud fights    | Lutas mud            | `ledger.resultsMud` — the chip that jumps to Fighting in the mud; "Mud" stays the game's word |

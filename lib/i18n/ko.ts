@@ -131,6 +131,7 @@ export const ko = {
     resultsKills: "시간별 처치",
     resultsChanges: "가장 큰 변화",
     resultsCarried: "처치 몫",
+    resultsMud: "Mud 전투",
     liveLast: "최근 {min}분: {last} (최고 {peak})",
     liveDone: "{time} 읽기 기준 시작 이후 변화입니다. 위 표는 {end} 종료 값을 씁니다.",
     fightClock: "서버 전투 시계",
