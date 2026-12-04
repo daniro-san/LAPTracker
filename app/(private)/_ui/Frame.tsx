@@ -226,6 +226,7 @@ export function SignedInFrame({
   waiting,
   wide = false,
   keyShown = false,
+  readStatus,
   children,
 }: {
   access: WorkspaceAccess;
@@ -240,6 +241,8 @@ export function SignedInFrame({
   /** The page shows the tracker key's state itself (Home's key card, Alliance settings): the read status
    * bar leaves out the lines that say the same (D135). */
   keyShown?: boolean;
+  /** The read status bar; false on the desk's not-found, which Next renders with every desk page (issue 1204). */
+  readStatus?: boolean;
   children: ReactNode;
 }) {
   const view = at !== null && at in VIEW_TAB ? (at as DeskView) : undefined;
@@ -279,9 +282,13 @@ export function SignedInFrame({
           language={language}
         />
         <ReadOnlyLine readOnly={access.readOnly} t={t} />
-        <Suspense fallback={null}>
-          <ReadStatusLine access={access} t={t} language={language} keyShown={keyShown} />
-        </Suspense>
+        <ReadStatusSlot
+          shown={readStatus}
+          access={access}
+          t={t}
+          language={language}
+          keyShown={keyShown}
+        />
         <FootRoom feedback={!access.readOnly}>{children}</FootRoom>
         <DeskFeedback access={access} language={language} t={t} />
       </Frame>
@@ -329,6 +336,19 @@ function DeskFeedback(props: {
 }) {
   if (props.access.readOnly) return null;
   return <Feedback slug={props.access.slug} area="desk" language={props.language} t={props.t} />;
+}
+
+/** The read status bar in its own Suspense boundary, unless the frame leaves it out (`shown` false). */
+function ReadStatusSlot({
+  shown = true,
+  ...bar
+}: { shown: boolean | undefined } & Parameters<typeof ReadStatusLine>[0]) {
+  if (!shown) return null;
+  return (
+    <Suspense fallback={null}>
+      <ReadStatusLine {...bar} />
+    </Suspense>
+  );
 }
 
 /**
