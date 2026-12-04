@@ -269,6 +269,28 @@ export async function insertRequest(db: Db, input: RequestInput, now: Date): Pro
   return `${row.id}.${raw}`;
 }
 
+/**
+ * Whether the alliance has a request on file that blocks a new one (issue 1244): one still waiting, or one
+ * declined, within KEEP_MS, the time the purge keeps it. An approved request does not block.
+ */
+export async function hasRequestOnFile(db: Db, unionId: number, now: Date): Promise<boolean> {
+  const since = new Date(now.getTime() - KEEP_MS);
+  const rows = await db
+    .select({ id: accessRequests.id })
+    .from(accessRequests)
+    .where(
+      and(
+        eq(accessRequests.unionId, unionId),
+        or(
+          and(isNull(accessRequests.decision), gt(accessRequests.createdAt, since)),
+          and(eq(accessRequests.decision, "declined"), gt(accessRequests.decidedAt, since)),
+        ),
+      ),
+    )
+    .limit(1);
+  return rows.length > 0;
+}
+
 export async function findRequest(db: Db, id: number): Promise<RequestRow | null> {
   const [row] = await db.select().from(accessRequests).where(eq(accessRequests.id, id));
   return row ?? null;

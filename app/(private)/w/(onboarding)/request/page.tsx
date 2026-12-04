@@ -1,12 +1,14 @@
 // /w/request — "Request an Officers' Desk" (D130, issue 453), with no account. The form, or, once sent, the
 // browser's own request and its answer: waiting, approved ("Continue" opens the invite the owner made for it)
-// or declined with the owner's reason. Nothing of any other request is read.
+// or declined with the owner's reason. Nothing of any other request is read. `?alliance=<id>` (the public
+// alliance page's link, issue 1244) picks that alliance in the form when it is one of its choices.
 import { cookies } from "next/headers";
 
 import { buttonClass } from "@/lib/brand/components/Button";
 import { Measure } from "@/lib/brand/components/layout/Measure";
 import { withPageDb } from "@/lib/page";
 import {
+  pickedAlliance,
   REQUEST_COOKIE,
   requestChoices,
   requestView,
@@ -64,7 +66,8 @@ export default async function RequestPage({
     Promise.all([requestView(db, jar.get(REQUEST_COOKIE)?.value), requestChoices(db)]),
   );
   const { language, t } = await workspaceWords();
-  const badLink = (await searchParams).e === "link";
+  const query = await searchParams;
+  const badLink = query.e === "link";
   return (
     <Frame language={language} t={t}>
       <Measure form>
@@ -79,7 +82,11 @@ export default async function RequestPage({
           <>
             <h1 className="font-display text-display-lg">{t["request.title"]}</h1>
             <p className="mt-2">{t["request.lead"]}</p>
-            <RequestForm t={t} alliances={alliances} />
+            <RequestForm
+              t={t}
+              alliances={alliances}
+              picked={pickedAlliance(query.alliance, alliances)}
+            />
           </>
         )}
       </Measure>

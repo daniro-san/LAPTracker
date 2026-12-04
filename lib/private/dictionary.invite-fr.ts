@@ -113,6 +113,8 @@ export const inviteFr: typeof inviteEn = {
   "request.keep": "Nous gardons seulement votre alliance, votre nom dans le jeu et votre rang.",
   "request.err.has_desk":
     "Votre alliance a déjà un Bureau des officiers. Demandez son adresse à votre direction.",
+  "request.err.pending":
+    "Une demande a déjà été envoyée pour cette alliance. Demandez à votre R5 et à vos R4 qui l’a envoyée, ou réessayez plus tard.",
   "request.err.rate_limited": "Trop de demandes d’ici aujourd’hui. Réessayez demain.",
   "request.err.failed": "Envoi impossible. Réessayez dans une minute.",
   "request.e.link":

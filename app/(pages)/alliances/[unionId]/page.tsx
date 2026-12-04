@@ -36,6 +36,7 @@ import { pageMain } from "@/app/_ui/page-frame";
 import { AllianceBadge } from "@/app/_ui/Pictures";
 import { cardPreview } from "@/app/_ui/preview";
 import { sharedAlliancePage, sharedEvents, sharedRead } from "@/app/_ui/public-reads";
+import { RequestDeskLink } from "@/app/_ui/RequestDeskLink";
 import { SiteFooter } from "@/app/_ui/SiteFooter";
 import { SiteHeader } from "@/app/_ui/SiteHeader";
 import { thisKvkOf, ThisKvkLine } from "@/app/_ui/ThisKvk";
@@ -280,6 +281,7 @@ export default async function AlliancePublicPage({
         <AsOf className="mt-1" text={headAsOf(page, clock, copy)} />
         <ThisKvkLine {...data.thisKvk} {...{ unionId, clock, copy }} />
         <Details {...{ details: data.details, unionId, clock, copy }} />
+        <RequestDeskLink unionId={unionId} copy={copy} />
         {/* D122's spread (issue 905): from 1024 the members in the main column, the alliance's joining note,
             growth and the week's kills beside them; a phone reads the same order as before. */}
         <Spread
