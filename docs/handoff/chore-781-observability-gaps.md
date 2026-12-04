@@ -39,6 +39,7 @@ Issue #781: the observability and analytics gaps from the 2026-11-28 PostHog rev
 ## Verified
 
 - `pnpm vitest related --run` on the five changed files, final code: exit 0, 273 files passed and 3 skipped; 2094 tests passed and 23 skipped. An earlier run caught one wrong expectation in my own test: the alliance label is `OGs` from config, not null. I fixed the test.
+- `pnpm check` on afc9c28c: exit 0. It ran prettier, eslint, tsc, vitest (590 files passed and 5 skipped; 4065 tests passed and 27 skipped), drizzle drift ("nothing to migrate") and i18n (17 languages, plus 3 desk languages, up to date).
 - Deliberate breaks, one per behaviour. Each was caught, and each file was restored and its md5 checked:
   1. `limit` and `empty` send no failure: "sends a start, and a failure only with its reason" fails.
   2. The officer's display name sent as `workspace`: both route tests fail, including the privacy test.
