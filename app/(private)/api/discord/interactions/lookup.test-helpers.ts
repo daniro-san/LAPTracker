@@ -46,6 +46,8 @@ async function seedAlliance(db: Db, snapshotId: number, r: Reading, unionId: num
       source: "v1",
       isFresh: Array.isArray(row),
       error: row === "failed" ? "v1 503" : null,
+      // The tracker's own data time, which D173 compares (lib/queries/kills-rows.ts): the reading's.
+      sourceUpdatedAt: at(r.time),
       rawJson: { members: roster.map(([uid]) => ({ uid, ...PRIVATE })) },
       ...(sample && {
         memberUids: roster.map((m) => m[0]),

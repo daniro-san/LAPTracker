@@ -19,6 +19,12 @@ import {
 } from "./lookup.test-helpers";
 
 const holder = vi.hoisted((): Holder => ({ ctx: null, after: [] }));
+// The pause (D173 point 8) as the test sets it; the flags are not read from PostHog here.
+vi.mock("@/lib/flags", async (original) => ({
+  ...(await original<typeof import("@/lib/flags")>()),
+  isOn: async () => false,
+  killsGainsPaused: async () => holder.paused === true,
+}));
 vi.mock("@/lib/app-context", async (original) => ({
   ...(await original<typeof import("@/lib/app-context")>()),
   getAppContext: () => holder.ctx,
@@ -58,6 +64,7 @@ describe("days and typed times (issue 922)", () => {
         eventAtUtc: at("2026-11-15T02:10"),
         beforeAt: at("2026-11-15T01:00"),
         afterAt: at("2026-11-17T04:00"),
+        allianceIds: [1],
       },
     );
 
@@ -93,7 +100,7 @@ describe("days and typed times (issue 922)", () => {
   });
 });
 
-describe("why a reading or a member is missing (issue 922)", () => {
+describe("why a reading or a member is missing (issue 922, D173)", () => {
   const ask13 = async (one: Reading["alliances"], alliance?: string) => {
     const id = await seedEvent(db, [START, NOON, { ...ONE, alliances: one }, END]);
     const event = String(id);
@@ -103,50 +110,27 @@ describe("why a reading or a member is missing (issue 922)", () => {
       "from",
     );
     const options = { event, from: "12:00", to: "13:00", ...(alliance && { alliance }) };
-    return { text: (await ask("kills", options)).text, choice: choices[0]?.name };
+    const answer = await ask("kills", options);
+    return { ...answer, choice: choices[0]?.name };
   };
 
-  it("says not read only when the alliance was not read", async () => {
-    const { text, choice } = await ask13({ 1: "failed", 2: row(ONE, 2) }, "1");
-    expect(text).toContain("\\[OWL\\] Night Owls was not read at 13:00 ST.");
-    expect(text).toContain("Used instead: End (14:00 ST), the nearest usable reading.");
-    expect(choice).toBe("13:00 ST · not read");
+  it("offers a reading an alliance has no usable row at as not read, failed or stale, and answers it with no figures", async () => {
+    for (const missed of ["failed" as const, { stale: row(ONE, 1) }]) {
+      await reset();
+      const { text, button, choice } = await ask13({ 1: missed, 2: row(ONE, 2) }, "1");
+      expect(text).toContain("This alliance has no reading at 13:00 ST.");
+      expect(listed(text)).toEqual([]);
+      expect(button).toBeNull();
+      expect(choice).toBe("13:00 ST · not read");
+    }
   });
 
-  it("says the data was too old, never not read, when the alliance was read", async () => {
-    const { text, choice } = await ask13({ 1: { stale: row(ONE, 1) }, 2: row(ONE, 2) }, "1");
-    expect(text).toContain(
-      "\\[OWL\\] Night Owls was read at 13:00 ST, but the game’s data was more than 20 minutes old.",
-    );
-    expect(text).not.toContain("not read");
-    expect(choice).toBe("13:00 ST · stale");
-  });
-
-  it("says the same for the whole server", async () => {
-    const stale = { stale: row(ONE, 1) };
-    const { text, choice } = await ask13({ 1: stale, 2: "failed" });
-    expect(text).toContain("At 13:00 ST, the game’s data was more than 20 minutes old for every");
-    expect(choice).toBe("13:00 ST · stale");
-  });
-
-  it("says no alliance was read when none was", async () => {
+  it("says no alliance has a usable reading when none has", async () => {
     const { text } = await ask13({ 1: "failed", 2: "failed" });
-    expect(text).toContain("No alliance was read at 13:00 ST.");
+    expect(text).toContain("No alliance has a usable reading at 13:00 ST.");
   });
 
-  it("says there is no reading at a time that has none", async () => {
-    const event = String(await seedEvent(db, [START, NOON, ONE, END]));
-    const { text } = await ask("kills", { event, from: "12:10", to: "13:00" });
-    expect(text).toContain("There is no reading at 12:10 ST. Used instead: 12:00 ST");
-    expect(text).not.toContain("not read");
-  });
-
-  it("names an alliance left out of a server answer without saying it was not read", async () => {
-    const { text } = await ask13({ 1: { stale: row(ONE, 1) }, 2: row(ONE, 2) });
-    expect(text).toContain("Not counted, no usable reading at one of these times: \\[OWL\\].");
-  });
-
-  it("counts members with an unknown figure, at a sample too, and says both reasons", async () => {
+  it("counts members with an unknown figure, at a sample too, apart from the list", async () => {
     const unknown: Reading["alliances"] = {
       1: [
         [10, "Ann", null, 5],
@@ -156,7 +140,11 @@ describe("why a reading or a member is missing (issue 922)", () => {
       2: row(ONE, 2),
     };
     const { text } = await ask13(unknown);
-    expect(listed(text).map((m) => m[1])).toEqual(["Cy", "Bo"]);
+    // Ann's unknown gain could fall anywhere, so the places are the ranges it allows (D173 point 3).
+    expect(listed(text)).toEqual([
+      ["1–2", "Cy", "+12.0K"],
+      ["2–3", "Bo", "+100"],
+    ]);
     expect(text).toContain(
       "Not compared: 2 (missing from a reading, or kills unknown in at least one).",
     );
@@ -178,25 +166,6 @@ describe("why a reading or a member is missing (issue 922)", () => {
     const { text } = await ask("player", { name: "Ann" });
     expect(text).toContain("**13:00 ST** · Kills 40.3K · Might 3.00M · stale");
     expect(text).toContain("Stale: the game’s data was more than 20 minutes old");
-    expect(text).toContain("Kills can come from attacking, defending or reinforcing.");
-  });
-
-  it("says when a range covers two windows, and leaves out what changed between them", async () => {
-    const reading = (
-      phase: Reading["phase"],
-      time: string,
-      kills: number,
-      more: Partial<Reading>,
-    ): Reading => ({ phase, time, alliances: ann(kills), ...more });
-    const id = await seedEvent(db, [
-      reading("before", "12:00", 0, {}),
-      reading("after", "12:45", 200, { between: true }),
-      reading("before", "15:15", 90_000, { window: 2, between: true }),
-      reading("after", "16:00", 90_300, { window: 2 }),
-    ]);
-    const { text } = await ask("kills", { event: String(id), from: "start", to: "end" });
-    expect(listed(text)).toEqual([["1", "Ann", "+500"]]);
-    expect(text).toContain("This range covers 2 event windows");
   });
 
   it("does not take a failed End for an End", async () => {
@@ -230,11 +199,15 @@ describe("names in either direction (issue 922)", () => {
         [11, `\u2069\u2067${ARABIC} 2`, kills * 2, 5],
       ],
     });
-    const id = await seedEvent(db, [
-      { ...START, alliances: alliances(0) },
-      { ...NOON, alliances: alliances(500) },
-      { ...END, alliances: alliances(900) },
-    ]);
+    const id = await seedEvent(
+      db,
+      [
+        { ...START, alliances: alliances(0) },
+        { ...NOON, alliances: alliances(500) },
+        { ...END, alliances: alliances(900) },
+      ],
+      { allianceIds: [1] },
+    );
     const kills = await ask("kills", { event: String(id), from: "start", to: "12:00" });
     expect(kills.raw).toContain(`\u200E\`2\` \u2068${ARABIC}\u2069 \\[\u2068OWL\u2069\\] **+500**`);
     const player = await ask("player", { name: "ID 11" });
@@ -251,11 +224,11 @@ describe("names in either direction (issue 922)", () => {
     const before = { ...TAGS };
     try {
       for (let i = 1; i < 30; i++) TAGS[i] = [`*_*_*_*_*_*_${i}`, bad(i)];
-      const alliances = (kills: number, miss: boolean): Reading["alliances"] =>
+      const alliances = (kills: number): Reading["alliances"] =>
         Object.fromEntries(
           Array.from({ length: 29 }, (_, i) => [
             i + 1,
-            miss && i > 10 ? ("failed" as const) : [[1000 + i, bad(i % 2), kills * (i + 1), 5]],
+            [[1000 + i, bad(i % 2), kills * (i + 1), 5]],
           ]),
         ) as Reading["alliances"];
       const renamed = Object.fromEntries(
@@ -266,9 +239,9 @@ describe("names in either direction (issue 922)", () => {
       const id = await seedEvent(
         db,
         [
-          { ...START, alliances: alliances(0, false) },
-          { ...NOON, alliances: alliances(1e6, true) },
-          { ...END, alliances: alliances(2e6, false) },
+          { ...START, alliances: alliances(0) },
+          { ...NOON, alliances: alliances(1e6) },
+          { ...END, alliances: alliances(2e6) },
         ],
         event,
       );
@@ -277,7 +250,7 @@ describe("names in either direction (issue 922)", () => {
         visibility: "history",
         eventAtUtc: at("14:30"),
       });
-      const options = { event: String(id), from: "start", to: "12:10" };
+      const options = { event: String(id), from: "start", to: "12:00" };
       for (const locale of ["en-US", "pt-BR", "fr"]) {
         const { raw } = await ask("kills", options, locale);
         expect(listed(raw.replace(/[\u200E\u2068\u2069]/g, ""))).toHaveLength(10);

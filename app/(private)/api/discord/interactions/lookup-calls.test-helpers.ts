@@ -18,6 +18,8 @@ import {
 export interface Holder {
   ctx: AppContext | null;
   after: (() => unknown)[];
+  /** `kills-gained-paused` is on (D173 point 8). */
+  paused?: boolean;
 }
 
 interface Message {
@@ -113,9 +115,11 @@ export function linkOf(text: string) {
   return { path: url.pathname, hash: url.hash, search: Object.fromEntries(url.searchParams) };
 }
 
-/** The members an answer lists: place, name, kills gained. */
+/** The members an answer lists: place (one, or the range unknown gains allow), name, kills gained. */
 export const listed = (text: string) =>
-  [...text.matchAll(/^`(\d+)` (.+?)(?: \\\[\w+\\\])? \*\*(.+)\*\*$/gm)].map((m) => m.slice(1, 4));
+  [...text.matchAll(/^`(\d+(?:–\d+)?)` (.+?)(?: \\\[\w+\\\])? \*\*(.+)\*\*$/gm)].map((m) =>
+    m.slice(1, 4),
+  );
 
 /** The route's calls over a fresh database and context; `reset` goes in `beforeEach`. */
 export function lookupCalls(
@@ -134,6 +138,7 @@ export function lookupCalls(
     discord.post = 200;
     clock.offset = 0;
     holder.after = [];
+    holder.paused = false;
     const { ctx } = testContext(db(), {
       ...TEST_ENV,
       DISCORD_PUBLIC_KEY: PUBLIC_KEY,

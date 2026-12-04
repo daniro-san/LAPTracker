@@ -10,6 +10,12 @@ import { linkOf, lookupCalls, type Holder } from "./lookup-calls.test-helpers";
 import { at, END, NOON, ONE, seedEvent, START, type Reading } from "./lookup.test-helpers";
 
 const holder = vi.hoisted((): Holder => ({ ctx: null, after: [] }));
+// The pause (D173 point 8) as the test sets it; the flags are not read from PostHog here.
+vi.mock("@/lib/flags", async (original) => ({
+  ...(await original<typeof import("@/lib/flags")>()),
+  isOn: async () => false,
+  killsGainsPaused: async () => holder.paused === true,
+}));
 vi.mock("@/lib/app-context", async (original) => ({
   ...(await original<typeof import("@/lib/app-context")>()),
   getAppContext: () => holder.ctx,
@@ -33,11 +39,11 @@ beforeEach(reset);
 const finished = [START, NOON, ONE, END];
 
 describe("/player (issue 922)", () => {
-  it("gives kills and might at each reading with their changes, and the biggest one", async () => {
+  it("gives kills and might at each reading with their changes, and the largest rise as lib/kills.ts marks it", async () => {
     const id = await seedEvent(db, finished);
     const { text } = await ask("player", { name: "10" });
     expect(text).toContain(
-      "**Biggest change: kills +38.8K and might −1.90M between 12:00 ST and 13:00 ST.**",
+      "**Largest rise: Kills +38.8K between 12:00 ST and 13:00 ST (60 min).**",
     );
     expect(text).toContain("**Start (10:00 ST)** · Kills 1.00K · Might 5.00M\n");
     expect(text).toContain(
@@ -67,7 +73,7 @@ describe("/player (issue 922)", () => {
     expect(text).not.toContain("End (");
   });
 
-  it("keeps to Discord's limit on a long event and says how many lines are left out", async () => {
+  it("keeps to Discord's limit on a long event with its newest lines, and says how many are left out", async () => {
     const samples = Array.from({ length: 40 }, (_, i): Reading => {
       const minutes = 12 * 60 + 5 * (i + 1);
       const time = `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`;
@@ -76,7 +82,7 @@ describe("/player (issue 922)", () => {
     await seedEvent(db, [START, ...samples, END]);
     const { text } = await ask("player", { name: "Ann" }, "fr");
     expect(text.length).toBeLessThanOrEqual(4096);
-    expect(text).toContain("Début (10:00 ST)");
+    expect(text).not.toContain("Début (10:00 ST)");
     expect(text).toContain("Fin (14:00 ST)");
     expect(text).toContain("visibles sur la page : 22.");
   });

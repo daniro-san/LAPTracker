@@ -11,6 +11,12 @@ import { interaction, lookupCalls, press, type Holder } from "./lookup-calls.tes
 import { END, NOON, seedEvent, START } from "./lookup.test-helpers";
 
 const holder = vi.hoisted((): Holder => ({ ctx: null, after: [] }));
+// The pause (D173 point 8) as the test sets it; the flags are not read from PostHog here.
+vi.mock("@/lib/flags", async (original) => ({
+  ...(await original<typeof import("@/lib/flags")>()),
+  isOn: async () => false,
+  killsGainsPaused: async () => holder.paused === true,
+}));
 vi.mock("@/lib/app-context", async (original) => ({
   ...(await original<typeof import("@/lib/app-context")>()),
   getAppContext: () => holder.ctx,

@@ -7,7 +7,7 @@ import type { AppContext } from "@/lib/app-context";
 import type { Db } from "@/lib/db";
 import { openTestDb } from "@/lib/db.test-helpers";
 import { seedWorkspaceWithout } from "@/lib/private/discord-interaction.test-helpers";
-import { LOOKUPS_PER_MINUTE } from "@/lib/private/discord-lookup";
+import { LOOKUPS_PER_MINUTE, SERVER_LOOKUPS_PER_MINUTE } from "@/lib/private/discord-lookup";
 import { authAttempts, workspaces } from "@/lib/schema";
 import { workspaceFeatures } from "@/lib/schema-features";
 
@@ -15,6 +15,12 @@ import { interaction, lookupCalls, type Holder } from "./lookup-calls.test-helpe
 import { END, NOON, ONE, seedEvent, START, type Reading } from "./lookup.test-helpers";
 
 const holder = vi.hoisted((): Holder => ({ ctx: null, after: [] }));
+// The pause (D173 point 8) as the test sets it; the flags are not read from PostHog here.
+vi.mock("@/lib/flags", async (original) => ({
+  ...(await original<typeof import("@/lib/flags")>()),
+  isOn: async () => false,
+  killsGainsPaused: async () => holder.paused === true,
+}));
 vi.mock("@/lib/app-context", async (original) => ({
   ...(await original<typeof import("@/lib/app-context")>()),
   getAppContext: () => holder.ctx,
@@ -138,13 +144,30 @@ describe("who may ask (issue 922, D126, D169)", () => {
     for (let i = 0; i < LOOKUPS_PER_MINUTE; i++) await ask("player", options);
     const { answer } = await call(interaction("player", options));
     expect(answer.data?.content).toContain(`Up to ${LOOKUPS_PER_MINUTE} lookups a minute.`);
-    const keys = (await db.select().from(authAttempts)).map((r) => r.key);
-    expect(keys.join()).toMatch(/^lookup:[0-9a-f]{32}$/);
+    const keys = (await db.select().from(authAttempts)).map((r) => r.key).sort();
+    // The person's key is a hash; the server's is its workspace's id, never the guild id.
+    expect(keys).toEqual([
+      expect.stringMatching(/^lookup:[0-9a-f]{32}$/),
+      expect.stringMatching(/^lookup:ws:\d+$/),
+    ]);
     const lines = log.mock.calls.map((c) => String(c[0]));
     log.mockRestore();
     expect(lines.length).toBeGreaterThan(0);
     for (const line of lines)
       expect(line).toMatch(/^\{"code":"discord\.lookup\.[a-z_.]+"(,"ms":\d+)?\}$/);
+  });
+
+  it("stops a whole server after its limit, whoever asks", async () => {
+    const id = await seedEvent(db, finished);
+    const [ws] = await db.select({ id: workspaces.id }).from(workspaces);
+    const key = `lookup:ws:${ws?.id}`;
+    const now = holder.ctx?.now() ?? new Date();
+    await db
+      .insert(authAttempts)
+      .values({ key, count: SERVER_LOOKUPS_PER_MINUTE, windowStart: now });
+    const { answer } = await call(interaction("player", { event: String(id), name: "Ann" }));
+    expect(answer.data?.content).toContain("This server has asked for many lookups this minute.");
+    expect(holder.after).toEqual([]);
   });
 
   it("answers with a plain line, and logs no message, when the reads fail", async () => {

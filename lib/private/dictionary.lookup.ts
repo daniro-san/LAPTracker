@@ -60,6 +60,8 @@ export const lookupEn = {
   "lookup.notKnown": "not known",
   "lookup.limitedServer":
     "This server has asked for many lookups this minute. Try again in a minute.",
+  "lookup.kills.noPlaces":
+    "No member list: an alliance has no usable row at one of these readings, so members can’t be placed against each other. Each alliance’s own list is on its page.",
 };
 
 export const lookupPt: typeof lookupEn = {
@@ -122,6 +124,8 @@ export const lookupPt: typeof lookupEn = {
   "lookup.notKnown": "desconhecido",
   "lookup.limitedServer":
     "Este servidor fez muitas consultas neste minuto. Tente de novo em um minuto.",
+  "lookup.kills.noPlaces":
+    "Sem lista de membros: uma aliança não tem linha utilizável em uma destas leituras, então os membros não podem ser comparados entre si. A lista de cada aliança está na página dela.",
 };
 
 export const lookupFr: typeof lookupEn = {
@@ -187,6 +191,8 @@ export const lookupFr: typeof lookupEn = {
   "lookup.notKnown": "inconnu",
   "lookup.limitedServer":
     "Ce serveur a fait beaucoup de recherches cette minute. Réessayez dans une minute.",
+  "lookup.kills.noPlaces":
+    "Pas de liste des membres : une alliance n’a pas de ligne utilisable à l’un de ces relevés, donc les membres ne peuvent pas être classés entre eux. La liste de chaque alliance est sur sa page.",
 };
 
 export const lookupRu: typeof lookupEn = {
@@ -246,4 +252,6 @@ export const lookupRu: typeof lookupEn = {
   "lookup.notKnown": "неизвестно",
   "lookup.limitedServer":
     "С этого сервера в эту минуту пришло много запросов. Попробуйте через минуту.",
+  "lookup.kills.noPlaces":
+    "Без списка участников: у одного альянса нет пригодной строки в одном из этих чтений, поэтому участников нельзя расставить по местам. Список каждого альянса есть на его странице.",
 };

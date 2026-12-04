@@ -7,7 +7,7 @@ import type { Db } from "@/lib/db";
 import { openTestDb } from "@/lib/db.test-helpers";
 import { NOW, purgeOldPostClaims } from "@/lib/private/discord-interaction.test-helpers";
 import { LOOKUPS_PER_MINUTE } from "@/lib/private/discord-lookup";
-import { events, snapshots, workspaces } from "@/lib/schema";
+import { events, workspaces } from "@/lib/schema";
 import { workspaceFeatures } from "@/lib/schema-features";
 import { pushMarks } from "@/lib/schema-push";
 
@@ -25,6 +25,12 @@ import {
 import { END, NOON, ONE, seedEvent, START } from "./lookup.test-helpers";
 
 const holder = vi.hoisted((): Holder => ({ ctx: null, after: [] }));
+// The pause (D173 point 8) as the test sets it; the flags are not read from PostHog here.
+vi.mock("@/lib/flags", async (original) => ({
+  ...(await original<typeof import("@/lib/flags")>()),
+  isOn: async () => false,
+  killsGainsPaused: async () => holder.paused === true,
+}));
 vi.mock("@/lib/app-context", async (original) => ({
   ...(await original<typeof import("@/lib/app-context")>()),
   getAppContext: () => holder.ctx,
@@ -246,20 +252,14 @@ describe("when the figures changed before the post (issue 922)", () => {
     expect(edits(sent)[0]?.body).not.toHaveProperty("components");
   };
 
-  it("says the End is being read again, and keeps the answer and the button until it is", async () => {
-    const { id, button } = await asked("end");
-    const end = eq(snapshots.phase, "after");
-    await db.update(snapshots).set({ status: "running", startedAt: NOW }).where(end);
-    holder.ctx?.publicCache.invalidate();
+  it("posts nothing once kills gained are paused after the answer, and says they are not known", async () => {
+    const { button } = await asked();
+    holder.paused = true;
     await call(press(button));
-    keepsAnswer(await runAfter(), "The End is being read now.");
-    const command = await ask("kills", { event: String(id), from: "12:00", to: "end" });
-    expect(command.text).toContain("The End is being read now.");
-
-    await db.update(snapshots).set({ status: "complete" }).where(end);
-    holder.ctx?.publicCache.invalidate();
-    await call(press(button));
-    expect(posts(await runAfter())).toHaveLength(1);
+    const sent = await runAfter();
+    expect(posts(sent)).toEqual([]);
+    expect(edits(sent)[0]?.body).toMatchObject({ components: [] });
+    expect(JSON.stringify(edits(sent)[0]?.body)).toContain("not known right now");
   });
 
   it("keeps the answer and the button when the figures cannot be read, and posts on the next press", async () => {

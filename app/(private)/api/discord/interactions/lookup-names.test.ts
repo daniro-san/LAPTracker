@@ -21,6 +21,12 @@ import {
 } from "./lookup.test-helpers";
 
 const holder = vi.hoisted((): Holder => ({ ctx: null, after: [] }));
+// The pause (D173 point 8) as the test sets it; the flags are not read from PostHog here.
+vi.mock("@/lib/flags", async (original) => ({
+  ...(await original<typeof import("@/lib/flags")>()),
+  isOn: async () => false,
+  killsGainsPaused: async () => holder.paused === true,
+}));
 vi.mock("@/lib/app-context", async (original) => ({
   ...(await original<typeof import("@/lib/app-context")>()),
   getAppContext: () => holder.ctx,
@@ -76,10 +82,15 @@ describe("players with the same name (issue 922)", () => {
         [12, "Bo", kills, 5],
       ],
     });
-    const id = await seedEvent(db, [
-      { ...START, alliances: alliances(0) },
-      { ...NOON, alliances: alliances(500) },
-    ]);
+    // One alliance on the event's list, so the server's range can be compared (D173 point 3).
+    const id = await seedEvent(
+      db,
+      [
+        { ...START, alliances: alliances(0) },
+        { ...NOON, alliances: alliances(500) },
+      ],
+      { allianceIds: [1] },
+    );
     const { text } = await ask("kills", { event: String(id), from: "start", to: NOON_KEY });
     expect(text).toContain("Ann \\[OWL\\] · ID 10 **+500**");
     expect(text).toContain("Bo \\[OWL\\] **+500**");
@@ -163,8 +174,9 @@ describe("names as they were (issue 922)", () => {
   it("does not call an older name the newest when a sample already has a new one", async () => {
     const alliances: Reading["alliances"] = { 1: [[10, "Anna", 9_000, 5]] };
     const id = await seedEvent(db, [START, { ...NOON, alliances }]);
-    const { text } = await ask("kills", { event: String(id), from: "start", to: NOON_KEY });
-    expect(text).toContain("Anna \\[OWL\\] **+8.00K**");
+    const options = { event: String(id), from: "start", to: NOON_KEY, alliance: "1" };
+    const { text } = await ask("kills", options);
+    expect(text).toContain("Anna **+8.00K**");
     expect(text).not.toContain("· now ");
   });
 });

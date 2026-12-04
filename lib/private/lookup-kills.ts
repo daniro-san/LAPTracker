@@ -158,16 +158,21 @@ function identities(
   };
 }
 
-/** The top places of lib/kills.ts's list, or the page's line for why there are none to show. */
+/** The top places of lib/kills.ts's list, or the line for why there are none to show. With no places, a range
+ * that can't be compared lists no member (D173 point 3): its reasons already say why, or one alliance wasn't
+ * read (`noPlaces`). */
 function topRows(data: KillsRange, w: LookupWords) {
   const placed = data.ranked.flatMap((m) =>
     m.places ? [{ member: m, gain: m.kills, place: m.places }] : [],
   );
   const rows = topOf(placed, TOP);
   const empty = w.page.ledger.killsEmpty;
+  const why = data.gains?.why ?? [];
   if (rows.length > 0) return { rows, empty: null };
-  if (placed.length === 0) return { rows, empty: empty.unknown };
-  return { rows, empty: placed.some((m) => m.gain > 0) ? empty.tied : empty.none };
+  if (placed.length > 0)
+    return { rows, empty: placed.some((m) => m.gain > 0) ? empty.tied : empty.none };
+  if (why.includes("times_apart") || why.includes("overlap")) return { rows, empty: null };
+  return { rows, empty: why.includes("not_read") ? w.t["lookup.kills.noPlaces"] : empty.unknown };
 }
 
 /** The figures over the list: the known gain (its absence said, never 0), the members and alliances in it. */
