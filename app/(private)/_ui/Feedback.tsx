@@ -6,6 +6,10 @@ import { feedbackWords } from "@/lib/private/dictionary.feedback";
 import { FeedbackButton } from "./FeedbackButton";
 import { sheetWords } from "./sheet-words";
 
+/** How much the end-of-page block (FeedbackButton) adds under a page, with the page's 20 px bottom padding, rounded up: its
+ * 40 px top margin, rule, 16 px padding and 44 px button (issue 1150). In rem, so it grows with the text. */
+export const FEEDBACK_FOOT = "8rem";
+
 export function Feedback(props: {
   slug: string;
   area: "desk" | "board";
