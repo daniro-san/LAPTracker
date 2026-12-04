@@ -154,7 +154,7 @@ Why third: `Sheet.tsx` has the highest fix rate in the inventory (6 fix PRs of 1
 - Line counts, PR counts and fix counts from `wc -l` and `git log` on c0a20db4.
 - Registry facts from `npm view` on 2026-12-04; gzip sizes measured as described in Method.
 - `Temporal` present in Node 26.13.0 (`typeof Temporal` is `"object"`); browser support not checked.
-- `pnpm check` result: see the build report.
+- `pnpm check` (through `orchestrator-tools/heavy.sh`) on 3fd501bf: exit 0; 578 test files passed, 5 skipped; 3,944 tests passed, 27 skipped; no migration drift; i18n up to date.
 
 ## Open issues
 - Two date-format modules: public pages use `makeClock` (`app/_ui/format.ts`), the desk and board use `dateWords` (`lib/date-words.ts`). They serve different settings (the public date-format cookie), so this may be correct; not checked in depth. Follow-up candidate under "Reuse, one source".
