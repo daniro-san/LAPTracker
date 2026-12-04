@@ -25,6 +25,7 @@ None.
 - Deliberate breaks: making the fold never open fails the no-roles test, and making it always open fails the with-roles test. The file was restored to the same hash.
 - e2e `e2e/invite.spec.ts` and `e2e/desk-account.spec.ts` on phone and wide: 24 passed. These specs stop before step 4, because the e2e env has no bot token.
 - 360 px screenshots of step 4 come from a temporary, uncommitted spec that used a placeholder bot token and intercepted the browser's `roles` and `create_roles` answers.
+- Lean review at 360 px (shots in wt/_shots/1087/): a new alliance owner on a phone and an adversarial reviewer. Verdict PASS, no must-fix.
 - `pnpm check`: see the report.
 
 ## Open issues
@@ -37,6 +38,8 @@ None.
 
 - Follow-up: make `invite.create.made` true on every width ("They are ticked in the lists"), or move the fold under the lists after a create.
 - Follow-up: a stub route for the bot's role reads, so an e2e can cover step 4.
+- Follow-up (review, should fix): after a create, the fold stays open and "Create the roles" can be tapped again. A second tap reuses the roles of the same name, so it makes no duplicates, but it hides that "Open our Officers' Desk" is the next step. Collapse the fold or disable Create once the roles are made.
+- Nice to have (review): put the button names in the no-roles line in quotes or bold in EN, PT-BR and FR, as RU does with «».
 
 What was missing from the task prompt? Nothing blocking. The defaults and the ticked box the issue asks for already existed, so the work was the fold's open state, its order and the copy.
 
