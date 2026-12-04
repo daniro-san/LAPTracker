@@ -4,7 +4,7 @@
 // seal that asks first (AskSheet, DESIGN.md "Question": "Keep it" is the main button and has the focus,
 // Delete follows in seal), sends once under the question's request id (D100), and answers after the question
 // has closed. `UndoLine`: "… deleted." with Undo for UNDO_SHOWN_MS; the server takes it back for a while
-// longer (UNDO_MS).
+// longer (UNDO_MS). Both buttons carry `data-write`: a read-only seat sees neither (D181).
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { chip } from "@/lib/brand/components/controls";
@@ -46,6 +46,8 @@ export function DeleteButton(props: {
   className?: string;
   /** The button's accessible name when its label alone does not say which record ("Delete: Bear hunt"). */
   ariaLabel?: string;
+  /** Off while the page cannot take the delete yet (a KvK plan with unsaved changes). */
+  disabled?: boolean;
 }) {
   const { words: t } = props;
   /** The open question's request id (D100), new for each opening; null when closed. */
@@ -68,9 +70,11 @@ export function DeleteButton(props: {
   return (
     <>
       <button
+        data-write
         type="button"
         aria-haspopup="dialog"
         aria-label={props.ariaLabel}
+        disabled={props.disabled}
         onClick={() => {
           setBusy(false);
           setAsking(newRequestId());
@@ -140,6 +144,7 @@ export function UndoLine(props: {
       </p>
       {(state === "shown" || state === "busy") && (
         <button
+          data-write
           type="button"
           disabled={state === "busy"}
           onClick={() => void undo()}

@@ -8,6 +8,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 
 import type { Db } from "../db";
 import { allianceDuelPoints } from "../schema-import";
+import { live } from "./trash";
 
 /** A uid in the alliance's rosters, as the last roster that listed them had them. */
 export interface LastSeen {
@@ -96,7 +97,7 @@ export async function wasInRoster(db: Db, unionId: number, uid: number): Promise
 export async function newestDuelWeeks(db: Db, workspaceId: number, uids: readonly number[]) {
   if (uids.length === 0) return [];
   const p = allianceDuelPoints;
-  const mine = and(eq(p.workspaceId, workspaceId), inArray(p.uid, [...uids]));
+  const mine = and(eq(p.workspaceId, workspaceId), inArray(p.uid, [...uids]), live(p));
   const newest = db
     .select({ uid: p.uid, week: sql<string>`max(${p.week})`.as("newest_week") })
     .from(p)

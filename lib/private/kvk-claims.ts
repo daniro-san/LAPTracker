@@ -2,14 +2,14 @@
 // member's side takes a MeAccess (an approved link, D142): the uid is the link's, never the request's. The
 // open KvK is the next one members can see: a KvK calendar entry marked "Members can see this" (D105), with
 // a saved plan, on a KvK day (not Origin of the Curse, #806), before its start. Confirm puts the uid into the
-// plan's role (a new `rev`, so an officer's open editor is told to reload) and deletes the ask; Decline and
-// Withdraw delete it. Roles are jobs, never a ranking (D75): people in a role are in name order. Issue 1053:
+// plan's role (a new `rev`, so an officer's open editor is told to reload) and deletes the ask; Withdraw
+// deletes it. Decline is the shared soft delete with the officer's Undo (D123, issue 427). Roles are jobs, never a ranking (D75): people in a role are in name order. Issue 1053:
 // the member's own team only, by public name, never a figure (D142 shows a member only their own numbers).
 import { z } from "zod";
 
 import type { Db } from "../db";
 import { calendarRows } from "../repo/calendar";
-import { addClaim, claimsOf, removeClaim } from "../repo/kvk-claims";
+import { addClaim, claimsOf, declineClaim, removeClaim } from "../repo/kvk-claims";
 import { findKvkPlan, writeKvkPlan } from "../repo/kvk-plans";
 import { anyRoster } from "../repo/workspace-any-roster";
 import { isKvkDay } from "../schedule";
@@ -27,7 +27,10 @@ export const kvkClaimInput = z
   .strict();
 export type KvkClaimInput = z.infer<typeof kvkClaimInput>;
 
-/** An officer's answer to one ask, on the KvK plan's page. */
+/**
+ * An officer's answer to one ask, on the KvK plan's page. A Decline names its question's request id (D100);
+ * with `undo`, it takes that Decline back (D123).
+ */
 export const kvkAnswerInput = z
   .object({
     action: z.literal("answer"),
@@ -35,8 +38,11 @@ export const kvkAnswerInput = z
     role: roleName,
     uid: id,
     answer: z.enum(["confirm", "decline"]),
+    requestId: z.uuid().optional(),
+    undo: z.literal(true).optional(),
   })
-  .strict();
+  .strict()
+  .refine((a) => (a.answer === "decline" ? a.requestId !== undefined : !a.requestId && !a.undo));
 export type KvkAnswerInput = z.infer<typeof kvkAnswerInput>;
 
 export interface MeKvkView {
@@ -169,7 +175,8 @@ export type AnswerResult =
 
 /**
  * An officer's Confirm (the uid goes into the role, over the plan's current `rev`) or Decline of one ask.
- * Either way the ask is gone afterwards.
+ * Either way the ask is gone afterwards. A Decline is replay-safe, and its Undo is the officer's own, within
+ * UNDO_MS (lib/repo/trash.ts).
  */
 export async function answerKvkClaim(
   db: Db,
@@ -178,16 +185,18 @@ export async function answerKvkClaim(
   now: Date,
 ): Promise<AnswerResult> {
   const plan = await findKvkPlan(db, access.workspaceId, input.entry);
-  const asked = (await claimsOf(db, access.workspaceId, input.entry)).some(
-    (c) => c.role === input.role && c.uid === input.uid,
-  );
-  if (!plan || !asked) return { ok: false, code: "not_found" };
+  if (!plan) return { ok: false, code: "not_found" };
   const key = { workspaceId: access.workspaceId, entryId: input.entry };
   const claim = { ...key, role: input.role, uid: input.uid };
   if (input.answer === "decline") {
-    await removeClaim(db, claim);
-    return { ok: true, rev: plan.rev };
+    const by = { userId: access.user.id, requestId: input.requestId as string, now };
+    const done = await declineClaim(db, claim, by, input.undo === true);
+    return done ? { ok: true, rev: plan.rev } : { ok: false, code: "not_found" };
   }
+  const asked = (await claimsOf(db, access.workspaceId, input.entry)).some(
+    (c) => c.role === input.role && c.uid === input.uid,
+  );
+  if (!asked) return { ok: false, code: "not_found" };
   const at = plan.roles.findIndex((r) => r.name === input.role);
   if (at < 0) return { ok: false, code: "not_found" };
   if (!(await namesOf(db, access.unionId)).has(input.uid)) return { ok: false, code: "invalid" };

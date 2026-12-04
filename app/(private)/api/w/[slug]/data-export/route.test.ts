@@ -150,6 +150,8 @@ describe("POST /api/w/[slug]/data-export (D125)", () => {
       "follow-ups",
       "thefts",
       "map-plans",
+      "kvk-claims",
+      "alliance-duel-points",
     ];
     const expected = [
       "README.txt",

@@ -11,6 +11,7 @@ import {
   retypeDraft,
   type DuelDay,
   type StoredRow,
+  takeBackDuelSave,
 } from "../repo/import";
 import type { Classified } from "../screenshot/classify";
 import { matchName, type NameCandidate } from "../screenshot/match-name";
@@ -258,12 +259,13 @@ async function whyNot(db: Db, access: WorkspaceAccess, id: number, now: Date): P
   return { ok: false, code: "changed" };
 }
 
-/** The game week (its Monday) and the day a duel draft saves to. */
-function duelTarget(pictureDay: string, input: SaveInput): { week: string; day: DuelDay } | null {
+/** The game week (its Monday) and the day a duel draft saves to, with the draft (issue 427). */
+function duelTarget(draft: { id: number; pictureDay: string }, input: SaveInput): Saving["duel"] {
   if (input.scope === "daily" && input.day === null) return null;
-  const monday = gameWeek(pictureDay)[0] as string;
+  const monday = gameWeek(draft.pictureDay)[0] as string;
   const week = input.weekBefore ? isoDay(Date.parse(`${monday}T00:00:00Z`) - 7 * DAY_MS) : monday;
-  return { week, day: input.scope === "daily" ? (input.day as DuelDay) : "week" };
+  const day = input.scope === "daily" ? (input.day as DuelDay) : "week";
+  return { week, day, draftId: draft.id };
 }
 
 /**
@@ -283,7 +285,7 @@ export async function saveDraft(
   const draft = found.draft;
   const hook = SAVE_HOOKS[draft.kind as ImportKind];
   if (!hook) return { ok: false, code: "cannot_save" };
-  const duel = draft.kind === "alliance_duel" ? duelTarget(draft.pictureDay, input) : null;
+  const duel = draft.kind === "alliance_duel" ? duelTarget(draft, input) : null;
   const secretOps = reportOf(draft.rows, input.report);
   const missing =
     (draft.kind === "alliance_duel" && duel === null) ||
@@ -334,6 +336,22 @@ export async function discardDraft(
   return (await closeDraft(db, access.workspaceId, id, version, close, now))
     ? { ok: true }
     : whyNot(db, access, id, now);
+}
+
+/**
+ * "Take back this save" on a saved Alliance Duel draft (D123, issue 427): the points it still holds leave
+ * every read; with `undo`, the officer's own take-back within UNDO_MS. Gone when there is nothing to take.
+ */
+export async function takeBackDraft(
+  db: Db,
+  access: WorkspaceAccess,
+  id: number,
+  input: { requestId: string; undo?: true | undefined },
+  now: Date,
+): Promise<SaveResult> {
+  const by = { userId: access.user.id, requestId: input.requestId, now };
+  const done = await takeBackDuelSave(db, access.workspaceId, id, by, input.undo === true);
+  return done ? { ok: true } : { ok: false, code: "gone" };
 }
 
 /** Reads a draft's pictures again as another kind or tab (the officer's one tap in the draft header). */

@@ -785,6 +785,13 @@
       "when": 1796372633581,
       "tag": "0111_validate_same_workspace_fks",
       "breakpoints": true
+    },
+    {
+      "idx": 112,
+      "version": "7",
+      "when": 1796392065189,
+      "tag": "0112_record_undo",
+      "breakpoints": true
     }
   ]
 }

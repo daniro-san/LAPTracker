@@ -276,6 +276,7 @@ function merge(rows: ActivityRows, after: number | null): Raw[] {
     })),
     ...[rows.callDeletes, rows.callArchives, rows.garrisonSaves, rows.garrisonPosts].flat(),
     ...[rows.entryDeletes, rows.theftDeletes, rows.newMemberDeletes, rows.followUpDeletes].flat(),
+    ...rows.duelTakeBacks,
     ...[rows.followUps, rows.thefts, rows.theftSteps, rows.keyChanges, rows.dataEvents].flat(),
     ...rows.calloutChanges,
     ...rows.newMembers.map(({ by, at, name }) => ({

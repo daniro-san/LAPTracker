@@ -7,7 +7,8 @@
 // while there are unsaved changes; one request id per message (D100), so a double tap makes one notice.
 // Roles are jobs, never a ranking (D75): no numbers, people in name order. Issue 831: under a role's people,
 // the members who said "I'm in" from their own page, "(asked)", each with Confirm (into the role, saved at
-// once) and Decline; off while the plan has unsaved changes, so an answer never drops an officer's edits.
+// once) and Decline (asks first, then Undo: D123, issue 427); off while the plan has unsaved changes, so an
+// answer never drops an officer's edits.
 // Issue 1032: under each name in the sheet, the lines the page wrote (top squad, usual hours), in name order.
 // Issue 1064: the role sheet closed counts as `ws_kvk_plan_picker_opened`, with whether anyone was added in it.
 // Issue 1053: the Teams section (KvkTeams) under the roles, saved with them; Save waits while a suggested
@@ -25,7 +26,7 @@ import { fill } from "@/lib/words";
 
 import { Labeled, TextInput } from "./CalendarFields";
 import { PeopleSheet, type Member } from "./KvkPeopleSheet";
-import { Asks, type Ask, type Reply } from "./KvkPlanAsks";
+import { Asks, type Ask, type Decline } from "./KvkPlanAsks";
 import { KvkTeams, type Team } from "./KvkTeams";
 import { newRequestId } from "./request-id";
 import { RefusalLine, SIGNED_OUT } from "./SignedOut";
@@ -48,7 +49,8 @@ function RoleCard(props: {
   onPick: () => void;
   asks: Ask[];
   dirty: boolean;
-  onAnswer: ((role: string, uid: number, reply: Reply) => void) | null;
+  onConfirm: ((role: string, uid: number) => void) | null;
+  decline: Decline;
 }) {
   const { role, words } = props;
   const id = `kvk-role-${role.key}`;
@@ -89,10 +91,12 @@ function RoleCard(props: {
       )}
       <Asks
         role={role.name}
+        roleKey={role.key}
         asks={props.asks}
         words={words}
         dirty={props.dirty}
-        onAnswer={props.onAnswer}
+        onConfirm={props.onConfirm}
+        decline={props.decline}
       />
       <p className="mt-2 flex flex-wrap gap-x-5 gap-y-2">
         <button
@@ -121,6 +125,15 @@ async function postPlan(slug: string, body: object): Promise<{ ok: boolean; json
   }).catch(() => null);
   return { ok: res?.ok === true, json: (await res?.json().catch(() => null)) as Answer };
 }
+
+/** Declines one ask under its question's request id, or takes it back (D123): "ok" or the code. */
+const declineFor =
+  (slug: string, entry: number): Decline =>
+  async (role, uid, requestId, undo) => {
+    const answer = { action: "answer", entry, role, uid, answer: "decline", requestId };
+    const { ok, json } = await postPlan(slug, { ...answer, ...(undo && { undo }) });
+    return ok ? "ok" : (json?.code ?? "failed");
+  };
 
 const SAVE_REFUSAL: Record<string, keyof KvkPlanWords> = {
   stale: "kvkPlan.stale",
@@ -210,11 +223,11 @@ function usePlan(props: Props) {
     setState("idle");
     setError(json?.code === SIGNED_OUT ? SIGNED_OUT : words["kvkPlan.makeFailed"]);
   }
-  /** Confirm or Decline one ask; the page is read again (a Confirm's new rev remounts the editor). */
-  async function answer(role: string, uid: number, reply: Reply) {
+  /** Confirm one ask; the page is read again (a Confirm's new rev remounts the editor). */
+  async function confirm(role: string, uid: number) {
     setState("answering");
     setError(null);
-    const body = { action: "answer", entry: props.entry, role, uid, answer: reply };
+    const body = { action: "answer", entry: props.entry, role, uid, answer: "confirm" };
     const { ok, json } = await postPlan(props.slug, body);
     setState("idle");
     if (ok) return router.refresh();
@@ -240,7 +253,7 @@ function usePlan(props: Props) {
   const pending = teams.some((t) => t.suggested);
   return {
     ...{ roles, note, teams, pending, dirty, saved, state, error },
-    ...{ editRoles, editNote, editTeams, save, make, answer },
+    ...{ editRoles, editNote, editTeams, save, make, confirm },
   };
 }
 
@@ -337,7 +350,8 @@ export function KvkPlanEditor(props: Props) {
             onPick={() => setPicking(role.key)}
             asks={props.asks.filter((a) => a.role === role.name)}
             dirty={plan.dirty}
-            onAnswer={free ? (...a) => void plan.answer(...a) : null}
+            onConfirm={free ? (...a) => void plan.confirm(...a) : null}
+            decline={declineFor(props.slug, props.entry)}
           />
         ))}
       </ul>

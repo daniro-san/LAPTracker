@@ -1,6 +1,7 @@
 // Home's recent activity (D108): records deleted, as more parts of lib/repo/desk-activity.ts's small-sources
 // union read. Notices deleted and restored from the trash (D118); Calendar entries, thefts and new members
-// deleted (D123); follow-up records deleted and review requests withdrawn (D123 phase 2). Who, when and
+// deleted (D123); follow-up records deleted and review requests withdrawn (D123 phase 2); a saved Alliance
+// Duel picture's points taken back (issue 427), one line per take-back, never whose points. Who, when and
 // which record: never a theft's people or note, nor a follow-up's choice or note. An undone delete is not one
 // (Undo clears `deleted_at`). Roll calls have their own parts (./desk-activity-calls, D120).
 import { sql } from "drizzle-orm";
@@ -47,6 +48,13 @@ export const trashParts = (ws: number, since: string, before: string, n: number)
         and f.deleted_by is not null
       order by f.deleted_at desc limit ${n})
     union all
+    (select 'duelTakenBack', d.deleted_by, d.deleted_at, null, null, null, null, null, d.draft_id
+      from alliance_duel_points d
+      where d.workspace_id = ${ws} and d.deleted_at >= ${since} and d.deleted_at < ${before}
+        and d.deleted_by is not null and d.draft_id is not null
+      group by d.draft_id, d.deleted_by, d.deleted_at
+      order by d.deleted_at desc limit ${n})
+    union all
     (select 'reviewWithdrawn', r.deleted_by, r.deleted_at, r.notice_id, null, null, null, null, null
       from notice_reviews r
       where r.workspace_id = ${ws} and r.deleted_at >= ${since} and r.deleted_at < ${before}
@@ -58,6 +66,7 @@ export type TrashKind =
   | "noticeRestored"
   | "entryDeleted"
   | "theftDeleted"
+  | "duelTakenBack"
   | "newMemberDeleted"
   | "followUpDeleted"
   | "reviewWithdrawn";
@@ -86,6 +95,14 @@ interface TheftDeleted {
   id: number;
 }
 
+/** A saved Alliance Duel picture's points taken back (issue 427): which draft, never whose points. */
+interface DuelTakenBack {
+  kind: "duelTakenBack";
+  by: number;
+  at: Date;
+  id: number;
+}
+
 /** A deleted new member: their name as the officer typed it. */
 interface NewMemberDeleted {
   kind: "newMemberDeleted";
@@ -107,6 +124,7 @@ export interface FollowUpDeleted {
 export type DeleteLine =
   | Omit<EntryDeleted, "by" | "at">
   | Omit<TheftDeleted, "by" | "at">
+  | Omit<DuelTakenBack, "by" | "at">
   | Omit<NewMemberDeleted, "by" | "at">;
 
 /** One list per part: the feed's paging horizon reads each source's rows apart (D108). */
@@ -117,6 +135,7 @@ export interface TrashRows {
   reviewWithdraws: TrashDone[];
   entryDeletes: EntryDeleted[];
   theftDeletes: TheftDeleted[];
+  duelTakeBacks: DuelTakenBack[];
   newMemberDeletes: NewMemberDeleted[];
   followUpDeletes: FollowUpDeleted[];
 }
@@ -154,6 +173,12 @@ export const trashRows = (
   })),
   theftDeletes: of("theftDeleted").map(({ by, at, uid }) => ({
     kind: "theftDeleted",
+    by,
+    at,
+    id: Number(uid),
+  })),
+  duelTakeBacks: of("duelTakenBack").map(({ by, at, uid }) => ({
+    kind: "duelTakenBack",
     by,
     at,
     id: Number(uid),

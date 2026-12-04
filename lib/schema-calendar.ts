@@ -300,8 +300,9 @@ export const kvkPlans = pgTable(
 /**
  * A member's "I'm in" for one role of a KvK plan (issue 831, D161 amended): asked, not yet answered. The
  * role is named as the plan names it; the uid is the member's approved link's (D142), never the request's.
- * An officer's Confirm puts the uid into the plan's role and deletes the row; Decline and the member's
- * Withdraw delete it. One row per entry, role and uid.
+ * An officer's Confirm puts the uid into the plan's role and deletes the row; the member's Withdraw deletes
+ * it. Decline is the one soft delete (D123, issue 427): who, when and the request id, with the officer's
+ * Undo; asking again brings the row back. One row per entry, role and uid; `id` names it for the delete.
  */
 export const kvkClaims = pgTable(
   "kvk_claims",
@@ -313,6 +314,10 @@ export const kvkClaims = pgTable(
     role: text("role").notNull(),
     uid: big("uid").notNull(),
     askedAt: tstz("asked_at").notNull(),
+    id: serial("id").notNull().unique(),
+    deletedAt: tstz("deleted_at"),
+    deletedBy: integer("deleted_by"),
+    deleteRequestId: text("delete_request_id"),
   },
   (t) => [
     primaryKey({ columns: [t.entryId, t.role, t.uid] }),
@@ -323,6 +328,13 @@ export const kvkClaims = pgTable(
       t.entryId,
       calendarEntries,
       "cascade",
+    ),
+    sameWorkspace(
+      "kvk_claims_deleted_by_ws_fk",
+      t.workspaceId,
+      t.deletedBy,
+      workspaceUsers,
+      "set null",
     ),
   ],
 );

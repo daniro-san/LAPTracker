@@ -55,7 +55,7 @@ describe("composite workspace foreign keys (issue 496)", () => {
     const keys = await workspaceKeys();
     // feedback_pictures → feedback keeps one column: a send's workspace_id can be null (a public page).
     const own = keys.filter((k) => k.parent !== "feedback");
-    expect(own.length).toBe(65);
+    expect(own.length).toBe(67);
     for (const k of own) {
       expect(k.columns, k.name).toHaveLength(2);
       expect(k.columns[0], k.name).toBe("workspace_id");

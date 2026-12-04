@@ -118,7 +118,11 @@ export const discordPictures = pgTable(
   ],
 );
 
-/** Alliance Duel points from a saved picture: one member's points for one day (Mon-Sat) or the week. */
+/**
+ * Alliance Duel points from a saved picture: one member's points for one day (Mon-Sat) or the week, and the
+ * draft that saved them (null before issue 427). A later save of the same day replaces the row. "Take back
+ * this save" is the one soft delete (D123) of every row a draft still holds, with the officer's Undo.
+ */
 export const allianceDuelPoints = pgTable(
   "alliance_duel_points",
   {
@@ -133,6 +137,11 @@ export const allianceDuelPoints = pgTable(
     points: big("points").notNull(),
     savedBy: integer("saved_by"),
     savedAt: tstz("saved_at").notNull(),
+    /** No reference: a draft's row is removed after SAVED_DRAFT_KEEP_MS, its points stay. */
+    draftId: integer("draft_id"),
+    deletedAt: tstz("deleted_at"),
+    deletedBy: integer("deleted_by"),
+    deleteRequestId: text("delete_request_id"),
   },
   (t) => [
     unique("alliance_duel_points_unique").on(t.workspaceId, t.week, t.day, t.uid),
@@ -144,6 +153,13 @@ export const allianceDuelPoints = pgTable(
       "alliance_duel_points_saved_by_ws_fk",
       t.workspaceId,
       t.savedBy,
+      workspaceUsers,
+      "set null",
+    ),
+    sameWorkspace(
+      "alliance_duel_points_deleted_by_ws_fk",
+      t.workspaceId,
+      t.deletedBy,
       workspaceUsers,
       "set null",
     ),
