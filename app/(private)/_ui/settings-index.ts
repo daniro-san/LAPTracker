@@ -2,6 +2,7 @@
 // each with its state in words. A row needs a look (yarn) only when something stops working: a key the
 // tracker refuses, out of quota or to enter again; a webhook to paste again; the Raid Shield summary switched
 // on with no channel to post to; a deletion asked. No key is a choice (D134), so it is no alarm (D75).
+// Issue 1233: the cards a new alliance sets up first are numbered, in the order of START_HERE.
 import type { WorkspaceDictionary } from "@/lib/private/dictionary";
 import type { WebhookState } from "@/lib/private/discord-webhooks";
 import type { KeyState } from "@/lib/private/tracker-key";
@@ -47,6 +48,18 @@ const accessRow = (n: number, t: WorkspaceDictionary): IndexRow => ({
   state: fill(t["settings.state.access"], { n }),
   attention: false,
 });
+
+/** The cards a new alliance sets up first, in this order (issue 1233); the rest work as they are. */
+const START_HERE = ["tracker-key", "features", "discord"];
+
+/** "1. Tracker key": the start cards the page shows, numbered in START_HERE's order. */
+function numbered(rows: IndexRow[]): IndexRow[] {
+  const shown = START_HERE.filter((id) => rows.some((r) => r.id === id));
+  return rows.map((r) => {
+    const n = shown.indexOf(r.id);
+    return n < 0 ? r : { ...r, label: `${n + 1}. ${r.label}` };
+  });
+}
 
 const KEY_TROUBLE: ReadonlySet<KeyState> = new Set(["invalid", "out_of_quota", "reenter"]);
 
@@ -138,5 +151,5 @@ export function settingsIndex(input: SettingsIndexInput, t: WorkspaceDictionary)
     state: deletion ? fill(t["settings.state.deletion"], { date: deletion }) : null,
     attention: deletion !== null,
   });
-  return rows;
+  return numbered(rows);
 }

@@ -2,8 +2,9 @@
 
 // Alliance settings → Features (D134, issue 476): each feature the site's owner allows, by group, one checkbox
 // each; a feature that spends tracker calls says about how many, and the card's first line adds up what the
-// alliance's choices spend on its key. A feature the owner did not allow is not listed. Since issue 585 a tick
-// changes only the draft: Save sends one switch at a time (`sendChanges`), and "Not saved yet" shows until then.
+// alliance's choices spend on its key, or names the features that would when none that is on does (issue
+// 1233). A feature the owner did not allow is not listed. Since issue 585 a tick changes only the draft: Save
+// sends one switch at a time (`sendChanges`), and "Not saved yet" shows until then.
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -12,6 +13,7 @@ import type { AllianceFeaturesView } from "@/lib/private/alliance-features";
 import type { WorkspaceDictionary } from "@/lib/private/dictionary";
 import { fill } from "@/lib/words";
 
+import { estimateLine } from "./key-features";
 import { SaveRow } from "./SaveRow";
 import {
   afterSave,
@@ -96,20 +98,13 @@ export function AllianceFeatures({
 }) {
   const { checked, tick, changes, busy, saved, error, save } = useFeatureDraft(slug, view, t);
   const n = (x: number) => new Intl.NumberFormat(language).format(x);
-  const { daily, peak } = view.estimate;
   return (
     <section aria-labelledby="features" className="drawn-card mt-6 max-w-2xl px-4 py-3">
       <h2 id="features" className="font-subhead text-display-sm">
         {t["switches.head"]}
       </h2>
       <p className="mt-1">{t["switches.lead"]}</p>
-      <p className="mt-2 font-semibold">
-        {fill(t[peak > daily ? "switches.estimatePeak" : "switches.estimate"], {
-          daily: n(daily),
-          peak: n(peak),
-          members: n(view.members),
-        })}
-      </p>
+      <p className="mt-2 font-semibold">{estimateLine(view, t, language)}</p>
       {view.groups.map(({ group, features }) => (
         <fieldset key={group} className="mt-4">
           <legend className="font-subhead text-body-lg font-semibold">

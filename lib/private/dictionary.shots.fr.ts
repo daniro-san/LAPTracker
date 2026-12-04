@@ -9,7 +9,16 @@ export const shotsFr: ShotsWords = {
   "shots.cardHead": "Captures d’écran",
   "shots.send": "Envoyer des captures",
   "shots.help":
-    "Classements : activez My Alliance d’abord. Plusieurs captures d’une longue liste font un seul brouillon. Les captures ne sont pas gardées après lecture.",
+    "Transforme les captures d’écran du jeu en données : personne n’a à taper les chiffres. Vous vérifiez chacune avant de l’enregistrer. Pour les classements, activez My Alliance d’abord.",
+  "shots.what": "Ce qu’il peut lire, et si une capture échoue",
+  "shots.what.rankings":
+    "Classements : {kinds}. Plusieurs captures d’une longue liste font un seul brouillon.",
+  "shots.what.secretOps": "Un rapport de Secret Ops. Ses vols vont dans l’onglet Vols.",
+  "shots.what.memberUpdate":
+    "Un message du chat d’un membre, avec le Might de son escouade principale ou son AD Tech %. Il met à jour ce membre.",
+  "shots.what.notRead":
+    "Si une capture ne se lit pas : renvoyez-la en plein écran, sans recadrage ni zoom. Si elle dit « Non reconnue », choisissez son type.",
+  "shots.what.kept": "Les captures ne sont pas gardées après lecture.",
   "shots.reading": "Lecture {n} sur {total}…",
   "shots.tooMany": "Envoyez au plus {n} captures à la fois.",
   "shots.readFailed":

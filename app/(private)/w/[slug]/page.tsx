@@ -212,7 +212,7 @@ function Home(props: {
         even
         main={
           <>
-            <KeyCard slug={slug} t={t} state={props.desk.key} headroom={props.desk.headroom} />
+            <KeyCard slug={slug} t={t} language={language} desk={props.desk} />
             <HomeFollowUp slug={slug} t={t} language={language} followUp={props.desk.followUp} />
             <ReviewJump t={t} waiting={props.waiting} />
             {props.opponent !== undefined && (

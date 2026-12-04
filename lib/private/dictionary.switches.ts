@@ -9,6 +9,10 @@ export const switchesEn = {
     "Tracker calls with your choices: about {daily} a day, of the 1,000 calls a key has each day. Counted for {members} members.",
   "switches.estimatePeak":
     "Tracker calls with your choices: about {daily} a day, and {peak} on the day of the Raid Shield check (Friday night, ST), of the 1,000 calls a key has each day. Counted for {members} members.",
+  // Issue 1233: no feature that is on spends a call; {features}: the ones that would, on the key.
+  "switches.estimateZero":
+    "None of the features you turned on use tracker calls. Only {features} use them, from your tracker key.",
+  "switches.estimateNoCalls": "None of these features use tracker calls.",
   "switches.calls": "About {n} tracker calls a day, on your key.",
   "switches.callsWeekly":
     "About {n} tracker calls from Friday night to Saturday morning (ST), on your key.",
@@ -63,6 +67,9 @@ export const switchesPt: typeof switchesEn = {
     "Chamadas ao tracker com as suas escolhas: cerca de {daily} por dia, das 1.000 chamadas que uma chave tem por dia. Contado para {members} membros.",
   "switches.estimatePeak":
     "Chamadas ao tracker com as suas escolhas: cerca de {daily} por dia, e {peak} no dia da Conferência do Escudo de raid (sexta à noite, ST), das 1.000 chamadas que uma chave tem por dia. Contado para {members} membros.",
+  "switches.estimateZero":
+    "Nenhum dos recursos ligados usa chamadas ao tracker. Só {features} usam, na sua chave do tracker.",
+  "switches.estimateNoCalls": "Nenhum destes recursos usa chamadas ao tracker.",
   "switches.calls": "Cerca de {n} chamadas ao tracker por dia, na sua chave.",
   "switches.callsWeekly":
     "Cerca de {n} chamadas ao tracker de sexta à noite a sábado de manhã (ST), na sua chave.",
@@ -115,6 +122,9 @@ export const switchesFr: typeof switchesEn = {
     "Appels au tracker avec vos choix : environ {daily} par jour, sur les 1 000 appels qu’une clé a chaque jour. Compté pour {members} membres.",
   "switches.estimatePeak":
     "Appels au tracker avec vos choix : environ {daily} par jour, et {peak} le jour de la Vérification du Bouclier de raid (vendredi soir, ST), sur les 1 000 appels qu’une clé a chaque jour. Compté pour {members} membres.",
+  "switches.estimateZero":
+    "Aucune des fonctions activées n’utilise d’appels au tracker. Seules {features} en utilisent, sur votre clé du tracker.",
+  "switches.estimateNoCalls": "Aucune de ces fonctions n’utilise d’appels au tracker.",
   "switches.calls": "Environ {n} appels au tracker par jour, sur votre clé.",
   "switches.callsWeekly":
     "Environ {n} appels au tracker du vendredi soir au samedi matin (ST), sur votre clé.",

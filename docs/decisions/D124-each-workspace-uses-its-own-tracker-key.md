@@ -101,3 +101,5 @@ Why: the desk opens to other alliances (issue 438). Today the squads read (D117)
 - **Privacy.** Officers only, behind `requireWorkspace`. Counts and the stored quota; the key and its last 4 characters are not in the card's data.
 
 **Amendment 2026-11-28 (issue 907): where the link is.** "Alliance settings" is now in the header's account sheet, on the desk only, not beside Sign out in the header. Without JavaScript it is a link in the header.
+
+**Amendment 2026-12-04 (issue 1233): first-day words.** The key card's lead, shared with Home's card while no key is set, says the key is optional, that daily data needs none, and names the features that read on a key (from `TRACKER_CALLS`). "Quota left: n" now reads "Calls left: n". While a key reads (its own or the site's), a line under its state names what reads by itself on it and what is still off in Features, with a link to Features. On the "On this page" index, no key reads "Optional, not set".

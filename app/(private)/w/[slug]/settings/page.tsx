@@ -10,7 +10,7 @@
 // this workspace". Officers only: a member's session goes to the board (refuse.ts). Neither the key nor a
 // webhook URL ever reaches the page. Issue 585: the page head says how the page saves, and an "On this page"
 // index (`settingsIndex`) lists every card with its state, above the cards on a phone and in the margin
-// column from 1024; it shows only what the cards below show.
+// column from 1024; it shows only what the cards below show. Issue 1233: first-day words on the index and key.
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
@@ -20,7 +20,7 @@ import { PageHead } from "@/lib/brand/components/layout/PageHead";
 import { PageIndex } from "@/lib/brand/components/layout/PageIndex";
 import { Spread } from "@/lib/brand/components/layout/Spread";
 import type { Db } from "@/lib/db";
-import { getEnv, type Env } from "@/lib/env";
+import type { Env } from "@/lib/env";
 import { withPageDb } from "@/lib/page";
 import type { WorkspaceAccess } from "@/lib/private/access";
 import { allianceFeaturesView } from "@/lib/private/alliance-features";
@@ -58,14 +58,13 @@ import { siteBotOff } from "../../../_ui/discord-step";
 import { DiscordSection } from "../../../_ui/DiscordSection";
 import { deletionDate, SignedInFrame, workspaceWords } from "../../../_ui/Frame";
 import { GlossaryCard } from "../../../_ui/GlossaryCard";
-import { KeyHeadroom } from "../../../_ui/KeyHeadroom";
 import { PostCallouts } from "../../../_ui/PostCallouts";
 import { PostCatalog } from "../../../_ui/PostCatalog";
 import { PushSettings } from "../../../_ui/PushSettings";
 import { RaidPrepSettings } from "../../../_ui/RaidPrepSettings";
 import { refuse } from "../../../_ui/refuse";
 import { settingsIndex, type SettingsIndexInput } from "../../../_ui/settings-index";
-import { TrackerKeyForm } from "../../../_ui/TrackerKeyForm";
+import { TrackerKeyCard } from "../../../_ui/TrackerKeyCard";
 import { WorkspaceDataForm } from "../../../_ui/WorkspaceDataForm";
 
 /** "Squads today: 98 of 101 read · 3 waiting to try again · next try at 02:15 ST" (D132). */
@@ -203,42 +202,6 @@ async function readSettings(
   };
 }
 
-/** The first card: the tracker key and today's squads read. */
-function TrackerKeyCard(props: {
-  slug: string;
-  view: ReturnType<typeof keyForm>;
-  squads: string | null;
-  headroom: Awaited<ReturnType<typeof headroomView>>;
-  siteKey: boolean;
-  language: WorkspaceLanguage;
-  t: Awaited<ReturnType<typeof workspaceWords>>["t"];
-}) {
-  const { t } = props;
-  return (
-    <section aria-labelledby="tracker-key" className="drawn-card max-w-2xl px-4 py-3">
-      <h2 id="tracker-key" className="font-subhead text-display-sm">
-        {t["key.head"]}
-      </h2>
-      <p className="mt-1">{t["key.lead"]}</p>
-      <TrackerKeyForm
-        slug={props.slug}
-        keyPage={new URL("/account", getEnv().LAP_API_BASE_URL).href}
-        view={props.view}
-        t={t}
-      />
-      {props.squads && <p className="mt-3 text-body-sm tabular-nums">{props.squads}</p>}
-      {props.headroom && (
-        <KeyHeadroom
-          headroom={props.headroom}
-          siteKey={props.siteKey}
-          t={t}
-          language={props.language}
-        />
-      )}
-    </section>
-  );
-}
-
 /** The index's facts, from the same views the cards show (issue 585). */
 function indexInput(
   page: Awaited<ReturnType<typeof readSettings>>,
@@ -315,6 +278,7 @@ export default async function SettingsPage({ params }: { params: Promise<{ slug:
         marginLabelledBy="settings-index"
         margin={
           <MarginNote id="settings-index" title={t["settings.index"]}>
+            <p className="pb-2 text-body-sm">{t["settings.start"]}</p>
             <PageIndex
               items={settingsIndex(indexInput(page, data, people.length), t)}
               attentionWord={t["settings.index.attention"]}
@@ -377,6 +341,7 @@ function SettingsCards(props: {
       <TrackerKeyCard
         slug={slug}
         view={keyForm(view, t, language, now)}
+        features={features}
         squads={squads && squadsLine(squads, t, env.SERVER_TZ)}
         headroom={props.page.headroom}
         siteKey={view.siteKey}
