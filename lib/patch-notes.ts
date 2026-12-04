@@ -255,6 +255,35 @@ export const ownerTodo: OwnerTodo[] = [
 
 export const patchNotes: PatchNote[] = [
   {
+    version: "v5.99.0",
+    date: "2026-12-04",
+    title: "KvK matchup one tap from the top, a calmer Members page, and lighter desk pages",
+    changes: [
+      'Event pages: the KvK results row near the top now starts with KvK matchup and Mud fights, so "who did we fight?" is one tap away on a phone. Each link shows only when its section is on the page.',
+      "Members (desk): the header lines fold into one line above the search, which still shows the week and how fresh the list is, so the list starts higher on a phone. On wide screens the open member's panel keeps its title when you scroll to the end of the page.",
+      "Invites: on a Discord server with no roles yet, step 4 opens straight on Create the roles, with the names filled in and the leadership role ticked.",
+      "Lighter pages: desk pages check access once per page instead of twice, and a member's own page sends half as much to the phone, without any officer-only words.",
+    ],
+    prs: [1198, 1200, 1202, 1205, 1206],
+    officer: [
+      {
+        title: {
+          en: "A calmer Members page",
+          "pt-BR": "Uma página de Members mais calma",
+          fr: "Une page Membres plus calme",
+          ru: "Страница участников спокойнее",
+        },
+        text: {
+          en: "The lines above the member list fold into one, so the list starts higher on your phone. Tap the week line to see the source, Follow-up and the legend.",
+          "pt-BR":
+            "As linhas acima da lista de membros ficam recolhidas numa só, então a lista começa mais alto no celular. Toque na linha da semana para ver a fonte, o Follow-up e a legenda.",
+          fr: "Les lignes au-dessus de la liste des membres se replient en une seule, donc la liste commence plus haut sur votre téléphone. Touchez la ligne de la semaine pour voir la source, le suivi et la légende.",
+          ru: "Строки над списком участников свёрнуты в одну, поэтому на телефоне список начинается выше. Нажмите строку недели, чтобы увидеть источник, сопровождение и легенду.",
+        },
+      },
+    ],
+  },
+  {
     version: "v5.98.0",
     date: "2026-12-03",
     title: "A read-only desk seat, the Opponent card when it matters, and a lighter server",
