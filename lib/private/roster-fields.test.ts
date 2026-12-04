@@ -101,10 +101,16 @@ describe("roster fields kept for the workspace (D71)", () => {
   it("keeps the page's door out of every route handler and Server Action (issue 1188)", () => {
     const files = ["app", "lib", "config"].flatMap(sources);
     const byStem = new Map(files.map((f) => [stem(f), f]));
+    // Route handlers, metadata routes (also handlers, not renders) and Server Action files.
+    const handler =
+      /\/(route|icon|apple-icon|opengraph-image|twitter-image|sitemap|robots|manifest)\.(ts|tsx|mjs)$/;
     const doors = ["app", "lib"]
       .flatMap(sources)
-      .filter((f) => /\/route\.ts$/.test(f) || /^\s*["']use server["']/m.test(code(f)));
+      .filter((f) => handler.test(f) || /^\s*["']use server["']/m.test(code(f)));
     expect(doors.length).toBeGreaterThan(50);
+    // The walk finds the door: imported directly, and through another module (Insights, via roll-call-page).
+    expect(reaches("app/(private)/_ui/roll-call-page.ts", PAGE_DOOR, byStem)).toBe(true);
+    expect(reaches("app/(private)/w/[slug]/insights/page.tsx", PAGE_DOOR, byStem)).toBe(true);
     expect(
       doors.filter((f) => reaches(f, PAGE_DOOR, byStem)),
       "Issue 1188: a route handler or Server Action reaches app/(private)/_ui/desk-door.ts, the page render's door. It serves a read-only seat (D181) and is shared only within a render: call requireWorkspace with requestCookies(request).",

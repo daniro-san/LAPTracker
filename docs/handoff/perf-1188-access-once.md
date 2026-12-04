@@ -6,7 +6,7 @@ Closes #1188. Branch cut from `origin/dev` at `dcf4caee`.
 
 - `app/(private)/_ui/desk-door.ts`: `deskAccess(slug)` is the access check for a page's render. It reads the session cookie with `sessionToken`, then calls `requireWorkspace(db, slug, pageReader(...), now, RENEW_MS)` through React `cache`, keyed by the slug, the cookie's name and its token. The reader it passes serves only that one cookie.
 - Every desk page that called `requireWorkspace(db, slug, pageReader(await cookies()), now, RENEW_MS)` now calls `deskAccess(slug)`: Home, Members, Settings, What's new, Thefts, Start here, Import, Shots, the desk's not-found, and the three page helpers (`roll-call-page.ts`, which serves Insights and the debrief; `notice-pages.ts`; `calendar-page.ts`). The board pages (`requireBoard`) and every route handler are unchanged.
-- Issue-471 guard (`lib/private/roster-fields.test.ts`): React `cache` is allowed in exactly two files, `desk-workspace.ts` and `desk-door.ts`, with one `cache(` call each. A new test refuses `desk-door.ts` to every `route.ts` under `app` and every `"use server"` file, whether they import it directly or through other modules.
+- Issue-471 guard (`lib/private/roster-fields.test.ts`): React `cache` is allowed in exactly two files, `desk-workspace.ts` and `desk-door.ts`, with one `cache(` call each. A new test refuses `desk-door.ts` to every route handler and metadata route (`route`, `icon`, `opengraph-image` and the rest, as `.ts`, `.tsx` or `.mjs`) and every `"use server"` file, whether they import it directly or through other modules. It also checks that its import walk finds the door from `roll-call-page.ts` (direct) and from Insights' page (through another module).
 - Decisions: D141 amendment 2026-12-03 (states exactly what the guard allows, with the numbers) and D181 amendment 2026-12-03 (pages reach the seat rule through `deskAccess`).
 - Test: `app/(private)/_ui/desk-door.test.ts`, on PGlite with the real `requireWorkspace` and real sessions. It has three tests: one check per request for the page and the not-found, and a new check on the next request; isolation across slug and session; and the read-only seat.
 
@@ -42,7 +42,15 @@ Statements in the Postgres log (`log_statement=all`), on my own cluster (passwor
   - The door's reader without `pageReader` fails the seat test.
   - `share/route.ts` importing `desk-door.ts` fails the new guard. So does the route importing `roll-call-page.ts`, which reaches the door through another module, and a `"use server"` file importing it.
   - A second `cache(` call in `desk-door.ts` fails the guard with "2 React cache calls (one allowed)".
+  - After the review: a new `route.tsx` importing the door fails the guard, and an import walk that never matches fails the guard's own check that it finds the door.
 - Checks (exit codes are in the report): `pnpm vitest related --run` on the changed files, `pnpm check`, and `e2e/desk.spec.ts` plus `e2e/isolation.spec.ts` on the phone project. That run includes the read-only seat e2e (D181).
+
+## Review
+
+An adversarial security reviewer (a separate agent) checked isolation, session confusion and the seat. Verdict: approve. It raised two should-fix items, both in the guard, and both are fixed. First, the guard matched only `route.ts`; it now also matches `route.tsx`/`.mjs` and the metadata routes. Second, nothing proved the import walk could find anything; the guard now asserts that it finds the door from two real files. Notes left as they are:
+- The seat test shows the door refuses a write, not that a write cannot get the page's answer; the guard covers that.
+- The import walk does not resolve `.js`-suffixed specifiers, template-literal dynamic imports or aliases other than `@/`. None are used to reach the door today.
+- The first caller's `now` is used for the whole request.
 
 ## Open issues
 
