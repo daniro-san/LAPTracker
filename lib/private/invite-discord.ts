@@ -1,7 +1,7 @@
 // The invite's Discord calls (D130, issue 453). With the invited person's sign-in token, once: which servers
 // they may pick (they own it, or Discord gives them Manage Server). With the bot token: the server's roles
 // (which also says whether the bot is in), and creating the two roles and giving her the leadership one, with
-// the Manage Roles that step 3's install already grants (D184). Answers are parsed here; the bot token goes only to Discord.
+// the Manage Roles that step 3's install already grants (D185). Answers are parsed here; the bot token goes only to Discord.
 import { z } from "zod";
 
 import type { Env } from "../env";

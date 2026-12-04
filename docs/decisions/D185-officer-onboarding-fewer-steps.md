@@ -1,4 +1,4 @@
-## D184 — Officer onboarding with fewer steps: no second Discord page to create roles, Approve needs no sending, and a ready message for an invite (2026-12-04, persona panel for the orchestrator, issue #1237; amends D130, D101)
+## D185 — Officer onboarding with fewer steps: no second Discord page to create roles, Approve needs no sending, and a ready message for an invite (2026-12-04, persona panel for the orchestrator, issue #1237; amends D130, D101)
 
 Why: the owner (issue #1237, 2026-12-04) wants a new alliance's officers on the Officers' Desk with fewer manual steps. The step named was: create an invite on /admin, copy the link, find the R5 or R4 in the game or on Discord, and paste and send it by hand.
 

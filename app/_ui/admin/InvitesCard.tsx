@@ -4,7 +4,7 @@
 // workspace, the links made with their state and Cancel, and the requests with Approve (the same link) and
 // Decline (an optional reason). Each press sends the PIN as x-edit-pin, like the Workspaces card. A link is
 // shown once, with Copy the message and Copy the link; the server keeps only its hash. After Approve the
-// requester continues from their own request page, so the link waits behind "Show the link" (D184).
+// requester continues from their own request page, so the link waits behind "Show the link" (D185).
 // Approving or inviting counts as `admin_workspace_approved` (issue 486).
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -144,9 +144,15 @@ export function LinkBox({ link }: { link: LinkView }) {
       <h4 className="font-subhead text-body-lg font-semibold">{link.head}</h4>
       <p className="text-body-sm text-ink/75">{link.help}</p>
       {link.approved ? (
-        <details className="grid gap-2">
-          <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-plum">
+        <details className="group/link grid gap-2">
+          <summary className="flex min-h-11 cursor-pointer items-center gap-2 font-semibold text-plum [&::-webkit-details-marker]:hidden">
             {t.link.show}
+            <span
+              aria-hidden="true"
+              className="transition-transform duration-150 group-open/link:rotate-180 motion-reduce:transition-none"
+            >
+              ▾
+            </span>
           </summary>
           <div className="grid gap-2">{body}</div>
         </details>

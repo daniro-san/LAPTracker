@@ -1,4 +1,4 @@
-// /admin's answer after Create the invite link or Approve (D184, issue 1237): a ready message carries the
+// /admin's answer after Create the invite link or Approve (D185, issue 1237): a ready message carries the
 // alliance, the link and its end date; after Approve the requester continues from their own request page, so
 // the link waits folded behind "Show the link". Invented alliance and link.
 import { createElement } from "react";
@@ -16,7 +16,7 @@ const view = (action: string) => linkView(LINK, "11 Dec", "[TST] Testers", { act
 const html = (action: string) =>
   renderToStaticMarkup(createElement(LinkBox, { link: view(action) }));
 
-describe("the invite link's answer box (D184)", () => {
+describe("the invite link's answer box (D185)", () => {
   it("the message to send names the alliance, the link and its end date", () => {
     const { message } = view("create");
     expect(message).toContain("[TST] Testers");
