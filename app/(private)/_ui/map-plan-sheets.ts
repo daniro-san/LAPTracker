@@ -1,24 +1,27 @@
 // The map plan's PNG laid out for a phone in Discord (owner's feedback, 2026-12-03): a member opens it, finds
 // their name or number, and goes to that X, Y in the game. The picture frames the formation itself, never the
-// whole plan: spots in groups of fewer than FAR_MAX + 1, apart from the biggest group, are far spots, listed as
-// text with their X, Y and never drawn, so one far spot never shrinks the formation. A group wider or taller
-// than one sheet holds at TILE_MIN pixels a tile is cut into sheets along whole rows and columns of spots.
-// Pure layout, no canvas: map-plan-png.ts draws it.
+// whole plan. Spots within LINK_TILES of each other form a group; when any group has more than FAR_MAX spots,
+// the smaller groups are far spots, listed as text with their X, Y and never drawn, so one far spot never
+// shrinks the formation (when none has, every group is drawn). Each drawn group is cut into parts along whole
+// columns and rows of spots, so a part is at most MAP_W × MAP_H pixels at TILE_MIN or more a tile and holds
+// at most PART_MAX spots: as few parts as that allows, with the least empty ground. Pure layout, no canvas:
+// map-plan-png.ts draws it.
 import { HALF } from "./kvk-map-true-scale";
 import { byNumber, type Spot } from "./map-plan-edit";
 
 /** Spots whose centres are at most this many tiles apart on both axes are one group. */
 export const LINK_TILES = 15;
-/** A group of at most this many spots, apart from the biggest, is listed as far spots, never drawn. */
+/** While a bigger group exists, a group of at most this many spots is listed as far spots, never drawn. */
 export const FAR_MAX = 3;
-/** The smallest and largest tile on a sheet, in pixels: at the smallest, a spot is 84 pixels across. */
-export const TILE_MIN = 28;
+/** The smallest and largest tile on a part, in pixels: at the smallest, a spot is 108 pixels across. */
+export const TILE_MIN = 36;
 export const TILE_MAX = 48;
-/** Tiles of margin round a sheet's spots. */
-export const MARGIN = 1;
-/** A sheet's map, at most, in pixels. */
-export const MAP_W = 980;
-export const MAP_H = 1300;
+/** Tiles of margin round a part's spots. */
+export const MARGIN = 0.5;
+/** A part's map, at most, in pixels, and its spots at most, so its list stays a phone's screen or two. */
+export const MAP_W = 940;
+export const MAP_H = 1100;
+export const PART_MAX = 32;
 
 export interface Frame {
   x1: number;
@@ -26,7 +29,7 @@ export interface Frame {
   y1: number;
   y2: number;
 }
-/** One sheet: its own spots (indexes, by number), what it frames, and its tile in pixels. */
+/** One part: its own spots (indexes, by number), what it frames, and its tile in pixels. */
 export interface Sheet {
   spots: number[];
   frame: Frame;
@@ -35,7 +38,8 @@ export interface Sheet {
 
 const chebyshev = (a: Spot, b: Spot) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 
-/** The spots in groups: each spot with every spot within LINK_TILES of one in its group. Biggest first. */
+/** The spots in groups: each spot with every spot within LINK_TILES of one in its group. Biggest first, then
+ * by their lowest number, so the order never depends on the spots' order. */
 export function groupsOf(spots: Spot[]): number[][] {
   const group = spots.map(() => -1);
   const groups: number[][] = [];
@@ -54,36 +58,11 @@ export function groupsOf(spots: Spot[]): number[][] {
     }
     groups.push(members);
   });
-  return groups.sort((a, b) => b.length - a.length);
+  const lowest = (g: number[]) => Math.min(...g.map((i) => (spots[i] as Spot).n));
+  return groups.sort((a, b) => b.length - a.length || lowest(a) - lowest(b));
 }
 
-/** Cuts `idx` across (columns) or `down` (rows) into runs of whole rows (or columns) at most `most` tiles across with their
- * margin: as few runs as `most` allows, as even as the rows allow. */
-function cut(spots: Spot[], idx: number[], down: boolean, most: number): number[][] {
-  // Rows from the top of the map (the highest Y) and columns from the left.
-  const at = (i: number) => (down ? -(spots[i] as Spot).y : (spots[i] as Spot).x);
-  const sorted = [...idx].sort((a, b) => at(a) - at(b));
-  const runsAt = (limit: number) => {
-    const runs: number[][] = [];
-    let from = 0;
-    for (const i of sorted) {
-      const run = runs.at(-1);
-      if (run && at(i) - from + 2 * HALF + 2 * MARGIN <= limit) run.push(i);
-      else {
-        runs.push([i]);
-        from = at(i);
-      }
-    }
-    return runs;
-  };
-  const fewest = runsAt(most).length;
-  for (let limit = 2 * HALF + 2 * MARGIN; ; limit++) {
-    const runs = runsAt(limit);
-    if (runs.length <= fewest) return runs;
-  }
-}
-
-const frameOf = (spots: Spot[], idx: number[]): Frame => {
+export const frameOf = (spots: Spot[], idx: number[]): Frame => {
   const xs = idx.map((i) => (spots[i] as Spot).x);
   const ys = idx.map((i) => (spots[i] as Spot).y);
   const pad = HALF + MARGIN;
@@ -95,17 +74,58 @@ const frameOf = (spots: Spot[], idx: number[]): Frame => {
   };
 };
 
-/** The sheets and the far spots (indexes, by number). */
+/** The tiles a cut leaves empty: each run's frame less its spots' grounds. */
+const emptyOf = (spots: Spot[], runs: number[][]) =>
+  runs.reduce((sum, run) => {
+    const f = frameOf(spots, run);
+    return sum + (f.x2 - f.x1) * (f.y2 - f.y1) - run.length * (2 * HALF) ** 2;
+  }, 0);
+
+/**
+ * Cuts `idx` into runs of whole columns (or, `down`, whole rows from the top), each at most `most` tiles across
+ * with its margin and at most `cap` spots: as few runs as those allow and, among the cuts with that many, the
+ * one with the least empty ground.
+ */
+function cut(spots: Spot[], idx: number[], down: boolean, most: number, cap = Infinity) {
+  const at = (i: number) => (down ? -(spots[i] as Spot).y : (spots[i] as Spot).x);
+  const lines = new Map<number, number[]>();
+  for (const i of [...idx].sort((a, b) => at(a) - at(b)))
+    lines.set(at(i), [...(lines.get(at(i)) ?? []), i]);
+  const runsAt = (limit: number) => {
+    const runs: number[][] = [];
+    let from = 0;
+    for (const [v, line] of lines) {
+      const run = runs.at(-1);
+      if (run && v - from + 2 * HALF + 2 * MARGIN <= limit && run.length + line.length <= cap)
+        run.push(...line);
+      else {
+        runs.push([...line]);
+        from = v;
+      }
+    }
+    return runs;
+  };
+  const fewest = runsAt(most).length;
+  let best = runsAt(most);
+  for (let limit = Math.ceil(2 * HALF + 2 * MARGIN); limit < most; limit++) {
+    const runs = runsAt(limit);
+    if (runs.length === fewest && emptyOf(spots, runs) < emptyOf(spots, best)) best = runs;
+  }
+  return best;
+}
+
+/** The parts and the far spots (indexes, by number). */
 export function sheetsOf(spots: Spot[]): { sheets: Sheet[]; far: number[] } {
   const groups = groupsOf(spots);
-  const drawn = groups.filter((g, n) => n === 0 || g.length > FAR_MAX);
+  const big = groups.filter((g) => g.length > FAR_MAX);
+  const drawn = big.length ? big : groups;
   const far = groups.filter((g) => !drawn.includes(g)).flat();
   const sheets = drawn.flatMap((group) => {
     const columns = cut(spots, group, false, Math.floor(MAP_W / TILE_MIN));
     const widest = Math.max(...columns.map((c) => frameOf(spots, c)).map((f) => f.x2 - f.x1));
     const tile = Math.max(TILE_MIN, Math.min(TILE_MAX, Math.floor(MAP_W / widest)));
     return columns.flatMap((column) =>
-      cut(spots, column, true, Math.floor(MAP_H / tile)).map((run) => ({
+      cut(spots, column, true, Math.floor(MAP_H / tile), PART_MAX).map((run) => ({
         spots: inOrder(spots, run),
         frame: frameOf(spots, run),
         tile,
@@ -120,9 +140,11 @@ const inOrder = (spots: Spot[], idx: number[]) => {
   return byNumber(spots).filter((i) => has.has(i));
 };
 
-/** The name list: every spot kept for a member, by name (the reader's alphabet), then by number. */
+/** The name list: every spot kept for a member, by name in the reader's alphabet with numbers read as numbers
+ * ("Raven5" before "Raven18"), then by number. */
 export function byName(spots: Spot[], nameOf: (s: Spot) => string | undefined, locale: string) {
   const named = byNumber(spots).filter((i) => nameOf(spots[i] as Spot) !== undefined);
   const name = (i: number) => nameOf(spots[i] as Spot) as string;
-  return named.sort((a, b) => name(a).localeCompare(name(b), locale, { sensitivity: "base" }));
+  const order = { sensitivity: "base", numeric: true } as const;
+  return named.sort((a, b) => name(a).localeCompare(name(b), locale, order));
 }

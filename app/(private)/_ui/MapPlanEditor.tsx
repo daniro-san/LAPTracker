@@ -343,6 +343,9 @@ function ExportPng(props: {
         far: w["mapPlan.png.far"],
         byName: w["mapPlan.png.byName"],
         index: w["mapPlan.png.index"],
+        axes: w["mapPlan.png.axes"],
+        locator: w["mapPlan.png.locator"],
+        otherAlphabets: w["mapPlan.png.otherAlphabets"],
         locale: w.map.frame.locale,
       },
     };

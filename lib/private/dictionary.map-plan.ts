@@ -59,6 +59,10 @@ export const mapPlanEn = {
   "mapPlan.png.far": "Far from the formation, not on the map",
   "mapPlan.png.byName": "Find your name",
   "mapPlan.png.index": "Find your name: part {n}",
+  "mapPlan.png.axes":
+    "X, Y is the middle tile of a spot. Drawn with X across and Y up; the game shows its map as a diamond, so read the arrow in X and Y.",
+  "mapPlan.png.locator": "Where the parts are",
+  "mapPlan.png.otherAlphabets": "Other alphabets",
   "mapPlan.add": "Add spots",
   "mapPlan.addHint":
     "To move a building, tap it, then drag it to its new place, or tap its new place twice. Tap a numbered ring to zoom in. With Add spots on, a tap on the map places a free spot. Two fingers move and zoom the map; one finger scrolls the page.",
@@ -193,6 +197,10 @@ export const mapPlanPt: MapPlanWords = {
   "mapPlan.png.far": "Longe da formação, fora do mapa",
   "mapPlan.png.byName": "Ache seu nome",
   "mapPlan.png.index": "Ache seu nome: parte {n}",
+  "mapPlan.png.axes":
+    "X, Y é a casa do meio de um lugar. Desenhado com X na horizontal e Y para cima; o jogo mostra o mapa como um losango, então leia a seta em X e Y.",
+  "mapPlan.png.locator": "Onde ficam as partes",
+  "mapPlan.png.otherAlphabets": "Outros alfabetos",
   "mapPlan.add": "Adicionar lugares",
   "mapPlan.addHint":
     "Para mover um santuário, toque nele e depois arraste até o novo lugar, ou toque duas vezes no novo lugar. Toque em um círculo numerado para aproximar. Com Adicionar lugares ativo, um toque no mapa coloca um lugar livre. Dois dedos movem e aproximam o mapa; um dedo rola a página.",
@@ -324,6 +332,10 @@ export const mapPlanFr: MapPlanWords = {
   "mapPlan.png.far": "Loin de la formation, hors de la carte",
   "mapPlan.png.byName": "Trouvez votre nom",
   "mapPlan.png.index": "Trouvez votre nom : partie {n}",
+  "mapPlan.png.axes":
+    "X, Y est la case du milieu d’une place. Dessiné avec X en largeur et Y vers le haut ; le jeu montre sa carte en losange, alors lisez la flèche en X et Y.",
+  "mapPlan.png.locator": "Où sont les parties",
+  "mapPlan.png.otherAlphabets": "Autres alphabets",
   "mapPlan.add": "Ajouter des places",
   "mapPlan.addHint":
     "Pour déplacer un sanctuaire, touchez-le, puis faites-le glisser vers sa nouvelle place, ou touchez deux fois sa nouvelle place. Touchez un anneau numéroté pour zoomer. Avec Ajouter des places activé, un toucher sur la carte pose une place libre. Deux doigts déplacent et zooment la carte ; un doigt fait défiler la page.",

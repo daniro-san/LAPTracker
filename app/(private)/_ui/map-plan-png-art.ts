@@ -44,10 +44,13 @@ export function lookOf() {
     map: Object.fromEntries(TOKENS.map((t) => [t, colour(`var(${t})`)])),
     /** A kept spot's ground, as the map's footprint. */
     ground: colour("color-mix(in srgb, var(--map-desk) 45%, var(--map-sheet))"),
+    /** The dark theme’s kept ground: lighter than its sheet, so kept and free spots part. */
+    groundDark: colour("color-mix(in srgb, var(--color-ink) 16%, var(--map-sheet))"),
     dark: false,
   };
   probe.className = "e-ink";
   look.dark = getComputedStyle(probe).display === "none";
+  if (look.dark) look.ground = look.groundDark;
   sheet.remove();
   return look;
 }
@@ -78,42 +81,62 @@ export function cut(ctx: Ctx, text: string, width: number) {
 
 export type Box = readonly [number, number, number];
 
-/** A spot's ground: a kept spot's in the map's footprint colours, a free one dashed. */
-function drawGround(ctx: Ctx, look: Look, kept: boolean, [x, y, side]: Box) {
+/** A spot's number, at least: about 10 points on a phone's screen when the picture fills its width. */
+export const numberPx = (side: number) =>
+  Math.round(Math.max(NUMBER_MIN_PX, Math.min(34, side * 0.22)));
+/** A name tag's letters on a ground `side` pixels wide. */
+const namePx = (side: number) => Math.round(Math.max(20, Math.min(26, side / 5.5)));
+
+/**
+ * Where a kept spot's pieces sit on its ground, `side` pixels wide, for a number `numberW` pixels wide: the
+ * number in its double ring in the top left corner, the name tag along the foot, and the building, as large as
+ * fits, in the room left beside or under the ring, so a long number never runs into it.
+ */
+export function spotLayout(side: number, numberW: number) {
+  const size = numberPx(side);
+  const r = Math.max(size * 0.78, numberW / 2 + 9);
+  const ring = { cx: 6 + r, cy: 6 + r, r };
+  const foot = side - (namePx(side) + 8) - 6;
+  const beside = { x: 2 * r + 10, y: 6, w: side - 2 * r - 14, h: foot - 6 };
+  const under = { x: 6, y: 2 * r + 10, w: side - 12, h: foot - 2 * r - 10 };
+  const room = [beside, under].reduce((a, b) => (Math.min(b.w, b.h) > Math.min(a.w, a.h) ? b : a));
+  const b = Math.max(0, Math.min(room.w, room.h, side * 0.6));
+  const building = { x: room.x + (room.w - b) / 2, y: room.y + (room.h - b), w: b, h: b };
+  return { size, ring, building };
+}
+
+/** A spot's ground: a kept spot a tinted plot with a hairline edge, a free one dashed. */
+export function drawGround(ctx: Ctx, look: Look, kept: boolean, [x, y, side]: Box) {
   ctx.fillStyle = kept ? look.ground : (look.map["--map-sheet"] ?? look.paper);
   ctx.fillRect(x, y, side, side);
   ctx.strokeStyle = kept && !look.dark ? look.plum : look.ink;
-  ctx.lineWidth = 2;
-  ctx.setLineDash(kept ? [] : [6, 3]);
-  ctx.strokeRect(x, y, side, side);
+  ctx.lineWidth = kept ? 1 : 2;
+  ctx.setLineDash(kept ? [] : [7, 4]);
+  ctx.strokeRect(x + 0.5, y + 0.5, side - 1, side - 1);
   ctx.setLineDash([]);
   ctx.lineWidth = 1;
 }
 
-/** The map's engraved building in its ground's top right, clear of the number and the name. */
-function drawBuilding(ctx: Ctx, look: Look, [x, y, side]: Box) {
-  const u = (side * 0.4) / ENGRAVED.house;
+/** The map's engraved building standing in its `box`, `b` pixels high. */
+function drawBuilding(ctx: Ctx, look: Look, box: { x: number; y: number; w: number }) {
+  const u = box.w / ENGRAVED.house;
   const { house, foot } = ENGRAVED;
-  const point = y + side * 0.12 + (house - foot) * u;
+  const point = box.y + (house - foot) * u;
   engrave(ctx, look, ABBEY_ART, {
-    x: x + side * 0.7 + BUILDING.x * u,
+    x: box.x + box.w / 2 + BUILDING.x * u,
     y: point + BUILDING.y * u,
     k: BUILDING.k * u,
   });
 }
 
-/** A spot's number: never under NUMBER_MIN_PX, so "go to spot 16" reads in a phone's copy of the picture. */
-export const numberPx = (side: number) =>
-  Math.round(Math.max(NUMBER_MIN_PX, Math.min(52, side * 0.36)));
-
 /** A name at the foot of its ground in a boxed tag, cut to the ground's width (the map's up-close rule). */
 function drawName(ctx: Ctx, look: Look, [x, y, side]: Box, name: string) {
-  const size = Math.round(Math.max(18, Math.min(26, side / 5.5)));
+  const size = namePx(side);
   ctx.font = `600 ${size}px ${look.font}`;
-  const text = cut(ctx, name, side - 10);
-  const h = size + 6;
-  const w = ctx.measureText(text).width + 8;
-  const [tx, ty] = [x + (side - w) / 2, y + side - h - 3];
+  const text = cut(ctx, name, side - 14);
+  const h = size + 8;
+  const w = ctx.measureText(text).width + 10;
+  const [tx, ty] = [x + (side - w) / 2, y + side - h - 6];
   ctx.fillStyle = look.map["--map-sheet"] ?? look.paper;
   ctx.fillRect(tx, ty, w, h);
   ctx.strokeStyle = look.ink;
@@ -123,24 +146,19 @@ function drawName(ctx: Ctx, look: Look, [x, y, side]: Box, name: string) {
   ctx.fillText(text, x + side / 2, ty + h / 2);
 }
 
-/** A kept spot's number in its ground's top left corner, boxed on the sheet; a free spot's in its middle. */
-function drawNumber(ctx: Ctx, look: Look, [x, y, side]: Box, n: number, kept: boolean) {
-  const size = numberPx(side);
-  ctx.font = `700 ${size}px ${look.font}`;
-  ctx.fillStyle = look.ink;
-  if (!kept) {
-    ctx.textAlign = "center";
-    ctx.fillText(String(n), x + side / 2, y + side / 2);
-    return;
-  }
-  const w = ctx.measureText(String(n)).width + 10;
+/** A double inked ring round `r`, on the sheet, as the map's own seals. */
+export function drawRing(ctx: Ctx, look: Look, cx: number, cy: number, r: number) {
   ctx.fillStyle = look.map["--map-sheet"] ?? look.paper;
-  ctx.fillRect(x + 3, y + 3, w, size + 6);
   ctx.strokeStyle = look.ink;
-  ctx.strokeRect(x + 3, y + 3, w, size + 6);
-  ctx.fillStyle = look.ink;
-  ctx.textAlign = "left";
-  ctx.fillText(String(n), x + 8, y + 6 + size / 2);
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, 2 * Math.PI);
+  ctx.fill();
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(cx, cy, r - 4, 0, 2 * Math.PI);
+  ctx.lineWidth = 1;
+  ctx.stroke();
 }
 
 /** The castle and its turrets, engraved as the map draws them (CastlePicture and Turret, KvkMapEngraved.tsx),
@@ -171,11 +189,58 @@ export function drawCastle(
 }
 export type At = (x: number, y: number) => { px: number; py: number };
 
-/** One spot at its footprint `box`: its ground, a kept spot's building and name, and its number. */
+/** One spot at its footprint `box`: its ground; a kept spot's number in its ring, building and name; a free
+ * spot's number in its middle. */
 export function drawSpot(ctx: Ctx, look: Look, spot: Spot, box: Box, name: string | undefined) {
+  const [x, y, side] = box;
   const kept = spot.uid !== null;
   drawGround(ctx, look, kept, box);
-  if (kept) drawBuilding(ctx, look, box);
-  drawNumber(ctx, look, box, spot.n, kept);
-  if (kept && name !== undefined) drawName(ctx, look, box, name);
+  const text = String(spot.n);
+  ctx.font = `700 ${numberPx(side)}px ${look.font}`;
+  const { size, ring, building } = spotLayout(side, ctx.measureText(text).width);
+  ctx.font = `700 ${size}px ${look.font}`;
+  ctx.textAlign = "center";
+  if (!kept) {
+    ctx.fillStyle = look.ink;
+    ctx.fillText(text, x + side / 2, y + side / 2);
+    return;
+  }
+  drawBuilding(ctx, look, { x: x + building.x, y: y + building.y, w: building.w });
+  drawRing(ctx, look, x + ring.cx, y + ring.cy, ring.r);
+  ctx.font = `700 ${size}px ${look.font}`;
+  ctx.fillStyle = look.ink;
+  ctx.textAlign = "center";
+  ctx.fillText(text, x + ring.cx, y + ring.cy);
+  if (name !== undefined) drawName(ctx, look, box, name);
+}
+
+/** The castle's engraved symbol, `side` pixels wide, round (cx, cy): the head's and the locator's mark. */
+export function drawCastleIcon(ctx: Ctx, look: Look, cx: number, cy: number, side: number) {
+  const { castlePoint: cp } = ENGRAVED;
+  engrave(
+    ctx,
+    look,
+    CASTLE_TINY_ART,
+    { x: cx - side * cp.x, y: cy - side * cp.y, k: side / 1000 },
+    true,
+  );
+}
+
+/** A line from (x1, y1) to (x2, y2), `width` pixels wide. */
+export function line(ctx: Ctx, x1: number, y1: number, x2: number, y2: number, width = 1) {
+  ctx.lineWidth = width;
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+  ctx.lineWidth = 1;
+}
+
+/** A double-ruled frame round (x, y, w, h). */
+export function drawFrame(ctx: Ctx, look: Look, x: number, y: number, w: number, h: number) {
+  ctx.strokeStyle = look.ink;
+  ctx.lineWidth = 3;
+  ctx.strokeRect(x, y, w, h);
+  ctx.lineWidth = 1;
+  ctx.strokeRect(x + 5, y + 5, w - 10, h - 10);
 }
