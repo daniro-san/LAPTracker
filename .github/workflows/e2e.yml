@@ -129,7 +129,6 @@ jobs:
           POSTGRES_TEST_FILES: "3"
           DATABASE_URL: postgres://lap:lap@127.0.0.1:54320/claim_test
           CLAIM_TEST_DATABASE_URL: postgres://lap:lap@127.0.0.1:54320/claim_test
-          DB_LOCAL_BRIDGE_PORT: "54378"
           PGCONNECT_TIMEOUT: "10"
         run: |
           files=()
@@ -145,15 +144,19 @@ jobs:
           admin="${DATABASE_URL%/*}/postgres"
           timeout -k 5 30 psql "$admin" -X -q -v ON_ERROR_STOP=1 -c 'drop database if exists claim_test' -c 'create database claim_test'
           timeout -k 5 60 node scripts/db-local.mjs migrate
-          timeout -k 5 300 node scripts/db-local-bridge.mjs &
+          # Port 0: the bridge takes a free port and prints it. A fixed port can already be held by an outgoing
+          # connection, because the kernel lends ports from the same range (EADDRINUSE on 54378, 2026-12-04).
+          log="${RUNNER_TEMP:?}/bridge.log"
+          DB_LOCAL_BRIDGE_PORT=0 timeout -k 5 300 node scripts/db-local-bridge.mjs > "$log" 2>&1 &
           bridge=$!
           trap 'kill "$bridge" 2>/dev/null || true; wait "$bridge" 2>/dev/null || true' EXIT
           ready=
           for _ in $(seq 20); do
-            if timeout -k 1 5 node scripts/db-local.mjs check 2>/dev/null; then ready=1; break; fi
+            export DB_LOCAL_BRIDGE_PORT=$(sed -n 's|^db:local: bridge ws://127\.0\.0\.1:\([0-9]*\) .*|\1|p' "$log")
+            if [ -n "$DB_LOCAL_BRIDGE_PORT" ] && timeout -k 1 5 node scripts/db-local.mjs check 2>/dev/null; then ready=1; break; fi
             sleep 0.5
           done
-          if [ -z "$ready" ] || ! kill -0 "$bridge"; then echo "::error::The bridge did not start."; exit 1; fi
+          if [ -z "$ready" ] || ! kill -0 "$bridge"; then cat "$log"; echo "::error::The bridge did not start."; exit 1; fi
           report="${RUNNER_TEMP:?}/postgres-tests.json"
           NODE_OPTIONS="--import ./scripts/db-local-preload.mjs" timeout -k 10 240 \
             pnpm exec vitest run "${files[@]}" --reporter=default --reporter=json --outputFile.json="$report"
