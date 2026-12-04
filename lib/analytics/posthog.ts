@@ -22,6 +22,7 @@ import "posthog-js/dist/exception-autocapture";
 
 import { storeConsent, storedConsent, type Consent } from "./consent";
 import { WORKSPACE_PROPERTIES } from "./events";
+import { exceptionFingerprint } from "./fingerprint";
 import { COOKIELESS_PREFIX, POSTHOG_UI_HOST } from "./region";
 import { areaOf, MASK_CLASS, sanitiseEvent, withoutQuery } from "./sanitise";
 
@@ -117,6 +118,9 @@ export function startPostHog(key: string): PostHog {
       // Issue 781: an error says which deploy it came from (the footer's version, D59, inlined at build).
       const release = process.env.BUILD_VERSION;
       if (sent.event === "$exception" && release) sent.properties.release = release;
+      // Issue 978: one issue for one browser error that is not ours, whatever the page.
+      const fingerprint = exceptionFingerprint(sent);
+      if (fingerprint) sent.properties.$exception_fingerprint = fingerprint;
       return sent;
     },
   });
