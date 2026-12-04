@@ -12,6 +12,7 @@ import {
   screenshotDrafts,
   type StoredRow,
 } from "../schema-import";
+import { live, softDeleteWhere, undoDeleteWhere, type TrashBy } from "./trash";
 
 export type DraftRow = typeof screenshotDrafts.$inferSelect;
 export type NewDraft = Omit<typeof screenshotDrafts.$inferInsert, "id">;
@@ -203,11 +204,14 @@ export async function closeDraft(
 
 export type DuelDay = (typeof allianceDuelPoints.$inferSelect)["day"];
 
-/** Writes members' Alliance Duel points for one day or the week; a member's earlier value is replaced. */
+/**
+ * Writes members' Alliance Duel points for one day or the week, as `draftId` saved them; a member's earlier
+ * value is replaced, also one taken back (D123): the row is then this draft's, and live.
+ */
 export async function saveDuelPoints(
   db: Db,
   workspaceId: number,
-  at: { week: string; day: DuelDay },
+  at: { week: string; day: DuelDay; draftId: number },
   points: { uid: number; points: number }[],
   saved: { userId: number; now: Date },
 ): Promise<void> {
@@ -234,8 +238,45 @@ export async function saveDuelPoints(
         points: sql`excluded.points`,
         savedBy: sql`excluded.saved_by`,
         savedAt: sql`excluded.saved_at`,
+        draftId: sql`excluded.draft_id`,
+        deletedAt: null,
+        deletedBy: null,
+        deleteRequestId: null,
       },
     });
+}
+
+/** The rows a draft's save still holds: a later save of the same member and day took the others. */
+const ofDraft = (workspaceId: number, draftId: number) =>
+  and(eq(allianceDuelPoints.workspaceId, workspaceId), eq(allianceDuelPoints.draftId, draftId));
+
+/**
+ * "Take back this save" (D123, issue 427): every live row the draft still holds is deleted softly, or with
+ * `undo` the officer's own take-back is undone; true when done or a retry finds its own.
+ */
+export async function takeBackDuelSave(
+  db: Db,
+  workspaceId: number,
+  draftId: number,
+  by: TrashBy,
+  undo: boolean,
+): Promise<boolean> {
+  const rows = ofDraft(workspaceId, draftId);
+  return undo
+    ? undoDeleteWhere(db, allianceDuelPoints, rows, by)
+    : softDeleteWhere(db, allianceDuelPoints, rows, by);
+}
+
+/** How many members' points the draft's save still holds, and whether some of them were taken back. */
+export async function duelSaveOf(db: Db, workspaceId: number, draftId: number) {
+  const [row] = await db
+    .select({
+      live: sql<number>`count(*) filter (where ${allianceDuelPoints.deletedAt} is null)::int`,
+      taken: sql<number>`count(*) filter (where ${allianceDuelPoints.deletedAt} is not null)::int`,
+    })
+    .from(allianceDuelPoints)
+    .where(ofDraft(workspaceId, draftId));
+  return { live: row?.live ?? 0, taken: row?.taken ?? 0 };
 }
 
 /** The workspace's Alliance Duel points of one game week, every day and the week. */
@@ -247,7 +288,13 @@ export async function duelWeek(db: Db, workspaceId: number, week: string) {
       points: allianceDuelPoints.points,
     })
     .from(allianceDuelPoints)
-    .where(and(eq(allianceDuelPoints.workspaceId, workspaceId), eq(allianceDuelPoints.week, week)));
+    .where(
+      and(
+        eq(allianceDuelPoints.workspaceId, workspaceId),
+        eq(allianceDuelPoints.week, week),
+        live(allianceDuelPoints),
+      ),
+    );
 }
 
 /** The workspace's saved Alliance Duel week totals (the "week" rows) from the Monday `since` on, all weeks. */
@@ -264,6 +311,7 @@ export async function duelWeekTotals(db: Db, workspaceId: number, since: string)
         eq(allianceDuelPoints.workspaceId, workspaceId),
         eq(allianceDuelPoints.day, "week"),
         gte(allianceDuelPoints.week, since),
+        live(allianceDuelPoints),
       ),
     );
 }

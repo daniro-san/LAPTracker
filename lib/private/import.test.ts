@@ -3,13 +3,15 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import type { Db } from "../db";
 import { openTestDb, truncateAll } from "../db.test-helpers";
+import { duelSaveOf, duelWeek, saveDuelPoints } from "../repo/import";
 import { findWorkspaceBySlug, recordSignIn, saveWorkspace } from "../repo/workspaces";
 import { dailyReads, dailyRosters } from "../schema";
 import { allianceDuelPoints, screenshotDrafts } from "../schema-import";
 import { classifyScreen } from "../screenshot/classify";
 import { ogsCandidates, recorded } from "../screenshot/test-helpers";
 import { requireWorkspace, type WorkspaceAccess } from "./access";
-import { createDrafts, saveDraft, type SaveInput } from "./import";
+import { recentActivity } from "./desk-activity.test-helpers";
+import { createDrafts, saveDraft, takeBackDraft, type SaveInput } from "./import";
 import { toReview } from "./import-view";
 import { factsOf, saveFacts } from "./member-facts";
 import { createSession } from "./session";
@@ -300,6 +302,61 @@ describe("saving, kind by kind", () => {
       .from(allianceDuelPoints);
     // The picture's day is Monday 2026-11-16; the week before starts on Monday 2026-11-09.
     expect(saved).toEqual([{ week: "2026-11-09", day: "tue" }]);
+  });
+
+  /** Ana saves the daily page to Tuesday of the week before: the draft's id and how many members it saved. */
+  async function savedDuel(ana: WorkspaceAccess) {
+    const { drafts } = await createDrafts(
+      db,
+      ana,
+      pictures("99-alliance-duel-daily-phone"),
+      sent(),
+    );
+    const id = drafts[0]?.id ?? 0;
+    const [draft] = await db.select().from(screenshotDrafts);
+    const rows = (draft?.rows ?? []).flatMap((r) =>
+      r.match.status === "sure" && r.value !== null ? [{ uid: r.match.uid, value: r.value }] : [],
+    );
+    const input: SaveInput = { version: 1, scope: "daily", day: "tue", weekBefore: true, rows };
+    await saveDraft(db, ana, id, input, clock);
+    return { id, members: rows.length };
+  }
+  const week = (ana: WorkspaceAccess) => duelWeek(db, ana.workspaceId, "2026-11-09");
+
+  it("takes a saved Alliance Duel picture's points back, replay-safe, with Undo for that officer only (D123)", async () => {
+    const [ana, bo] = [await officer("1", "Ana"), await officer("2", "Bo")];
+    const { id, members } = await savedDuel(ana);
+    const taken = { requestId: "00000000-0000-4000-8000-000000000427" };
+    // A minute after the save: a line at the save's own instant would fold into it.
+    const LATER = new Date(NOW.getTime() + 60_000);
+    expect(await takeBackDraft(db, ana, id, taken, LATER)).toEqual({ ok: true });
+    expect([await week(ana), await duelSaveOf(db, ana.workspaceId, id)]).toEqual([
+      [],
+      { live: 0, taken: members },
+    ]);
+    // Home says who took the points back, in one line, beside the save's own line.
+    const lines = (await recentActivity(db, bo, LATER)).map((l) => l.item.kind);
+    expect(lines).toEqual(["duelTakenBack", "draft"]);
+    expect(await takeBackDraft(db, ana, id, taken, LATER)).toEqual({ ok: true });
+    expect(await takeBackDraft(db, bo, id, { ...taken, undo: true }, LATER)).toEqual({
+      ok: false,
+      code: "gone",
+    });
+    expect(await takeBackDraft(db, ana, id, { ...taken, undo: true }, LATER)).toEqual({ ok: true });
+    expect(await week(ana)).toHaveLength(members);
+  });
+
+  it("leaves a later save of the same day alone when the earlier picture is taken back", async () => {
+    const ana = await officer("1", "Ana");
+    const { id, members } = await savedDuel(ana);
+    const [first] = await week(ana);
+    const at = { week: "2026-11-09", day: "tue" as const, draftId: id + 1 };
+    const one = [{ uid: first?.uid ?? 0, points: 5 }];
+    await saveDuelPoints(db, ana.workspaceId, at, one, { userId: ana.user.id, now: NOW });
+    const taken = { requestId: "00000000-0000-4000-8000-000000000428" };
+    expect(await takeBackDraft(db, ana, id, taken, NOW)).toEqual({ ok: true });
+    expect(await week(ana)).toEqual([{ uid: first?.uid, day: "tue", points: 5 }]);
+    expect(await duelSaveOf(db, ana.workspaceId, id)).toEqual({ live: 0, taken: members - 1 });
   });
 });
 

@@ -174,12 +174,14 @@ function plainLine(
         | "workspaceData"
         | "callout"
         | "theftDeleted"
+        | "duelTakenBack"
         | "newMemberDeleted"
         | "followUpDeleted";
     }
   >,
 ): string {
   if (item.kind === "theftDeleted") return fill(t["activity.theftDeleted"], { who });
+  if (item.kind === "duelTakenBack") return fill(t["activity.duelTakenBack"], { who });
   if (item.kind === "newMemberDeleted")
     return fill(t["activity.newMemberDeleted"], { who, member: isolate(item.name) });
   if (item.kind === "followUpDeleted") {

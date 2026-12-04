@@ -46,8 +46,8 @@ export interface Screen {
 export interface Saving {
   screen: Screen;
   pictureDay: string;
-  /** Alliance Duel: the Monday of the game week it lands in, and the day (or the whole week). */
-  duel: { week: string; day: DuelDay } | null;
+  /** Alliance Duel: the Monday of the game week it lands in, the day (or the whole week), and the draft. */
+  duel: { week: string; day: DuelDay; draftId: number } | null;
   /** One value per member (per member and fact for a member update, with the fact's version seen). */
   rows: {
     uid: number;

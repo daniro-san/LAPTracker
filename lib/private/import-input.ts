@@ -84,6 +84,14 @@ export const actionBody = z.discriminatedUnion("action", [
     })
     .strict(),
   z.object({ action: z.literal("discard"), version: z.number().int().positive() }).strict(),
+  // Issue 427: a saved Alliance Duel draft's points taken back (D123), or with `undo` brought back.
+  z
+    .object({
+      action: z.literal("take_back"),
+      requestId: z.uuid(),
+      undo: z.literal(true).optional(),
+    })
+    .strict(),
   z
     .object({ action: z.literal("retype"), version: z.number().int().positive(), kind, scope })
     .strict(),

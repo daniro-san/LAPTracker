@@ -5,6 +5,7 @@
 import type { Db } from "../db";
 import {
   countOpenDrafts,
+  duelSaveOf,
   findDraft,
   newestRoster,
   openDrafts,
@@ -144,6 +145,11 @@ export interface DraftView {
   > | null;
   /** Secret Ops report: the member it is preselected for, the officer's "This is me" player when set. */
   victim: number | null;
+  /**
+   * A saved Alliance Duel draft (issue 427, D123): how many members' points its save still holds (`live`;
+   * a later save of the same day took the others), and how many were taken back. Null for any other draft.
+   */
+  duelSave: { live: number; taken: number } | null;
 }
 
 /**
@@ -174,7 +180,8 @@ export async function draftView(
   const roster = await newestRoster(db, access.unionId);
   const week = gameWeek(d.pictureDay);
   const monday = week[0] as string;
-  const [duel, ours] = await Promise.all([
+  const saved = kind === "alliance_duel" && d.status === "saved";
+  const [duel, ours, duelSave] = await Promise.all([
     kind === "alliance_duel"
       ? Promise.all([
           duelSaved(db, access, monday),
@@ -182,6 +189,7 @@ export async function draftView(
         ])
       : null,
     CHECKED.includes(kind) ? oursFor(db, access, { kind, scope }, d.pictureDay) : null,
+    saved ? duelSaveOf(db, access.workspaceId, d.id) : null,
   ]);
   return {
     id: d.id,
@@ -218,5 +226,6 @@ export async function draftView(
       kind === "secret_ops" && roster.some((m) => m.uid === access.user.playerUid)
         ? access.user.playerUid
         : null,
+    duelSave,
   };
 }

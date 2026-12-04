@@ -112,6 +112,21 @@ export const shotsEn = {
   "shots.saving": "Saving…",
   "shots.savedBy": "Saved by {name}.",
   "shots.discardedBy": "Discarded by {name}.",
+  // Issue 427: a saved Alliance Duel picture's points taken back (D123).
+  "shots.takeBack": "Take back this save",
+  "shots.takeBack.ask": "Take back these Alliance Duel points?",
+  "shots.takeBack.body.one":
+    "The points this picture saved for {n} member leave their card and the Alliance Duel weeks. Points saved before it for the same day do not come back. You can save the right picture again.",
+  "shots.takeBack.body.other":
+    "The points this picture saved for {n} members leave their cards and the Alliance Duel weeks. Points saved before it for the same day do not come back. You can save the right picture again.",
+  "shots.takeBack.confirm": "Take back",
+  "shots.takeBack.busy": "Taking back…",
+  "shots.takeBack.keep": "Keep it",
+  "shots.takeBack.failed": "Couldn’t take the points back. Try again.",
+  "shots.takeBack.done": "Points taken back.",
+  "shots.takeBack.undo": "Undo",
+  "shots.takeBack.undoFailed": "Couldn’t undo. The points stay taken back.",
+  "shots.takeBack.taken": "The points from this picture were taken back.",
   "shots.someone": "an officer",
   "shots.e.already_saved": "Already saved by {name}.",
   "shots.e.discarded": "Discarded by {name}.",

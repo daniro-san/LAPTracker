@@ -151,8 +151,16 @@ export async function moveFacts(db: Db, workspaceId: number, from: number, to: n
     where p.workspace_id = ${workspaceId} and p.uid = ${from}`);
 }
 
-/** Moves Alliance Duel points of `from` to `to`; a day `to` already has keeps `to`'s value. */
+/**
+ * Moves Alliance Duel points of `from` to `to`; a day `to` already has keeps `to`'s value, unless it was
+ * taken back (D123): `from`'s points then take its place.
+ */
 export async function moveDuelPoints(db: Db, workspaceId: number, from: number, to: number) {
+  await db.execute(sql`
+    delete from alliance_duel_points r
+    where r.workspace_id = ${workspaceId} and r.uid = ${to} and r.deleted_at is not null
+      and exists (select 1 from alliance_duel_points p
+        where p.workspace_id = r.workspace_id and p.uid = ${from} and p.week = r.week and p.day = r.day)`);
   await db.execute(sql`
     update alliance_duel_points p set uid = ${to}
     where p.workspace_id = ${workspaceId} and p.uid = ${from} and not exists (

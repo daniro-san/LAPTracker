@@ -26,6 +26,7 @@ import { fill, plural } from "@/lib/words";
 import { deskAccess } from "../../../../_ui/desk-door";
 import { type ReviewText } from "../../../../_ui/DraftHeader";
 import { DraftReview } from "../../../../_ui/DraftReview";
+import { DuelTakeBack } from "../../../../_ui/DuelTakeBack";
 import { SignedInFrame, workspaceWords } from "../../../../_ui/Frame";
 import { refuse } from "../../../../_ui/refuse";
 import { SourceBadge } from "../../../../_ui/SourceBadge";
@@ -48,6 +49,26 @@ const importWords = (t: WorkspaceDictionary) =>
   Object.fromEntries(
     Object.entries(t).filter(([k]) => k.startsWith("shots.") || k.startsWith("sheet.")),
   );
+
+/**
+ * A saved Alliance Duel draft (issue 427, D123): "Take back this save" while its save still holds points,
+ * or the line saying they were taken back.
+ */
+function TakeBack(props: {
+  view: DraftView;
+  slug: string;
+  t: WorkspaceDictionary;
+  language: WorkspaceLanguage;
+}) {
+  const { view, t } = props;
+  const save = view.duelSave;
+  if (!save || (save.live === 0 && save.taken === 0)) return null;
+  if (save.live === 0)
+    return <p className="mt-3 text-body-sm font-semibold">{t["shots.takeBack.taken"]}</p>;
+  const forms = { one: t["shots.takeBack.body.one"], other: t["shots.takeBack.body.other"] };
+  const body = fill(plural(save.live, forms, props.language), { n: save.live });
+  return <DuelTakeBack slug={props.slug} draft={view.id} body={body} w={importWords(t)} />;
+}
 
 /** The desk's date forms for server days (the days are UTC dates). */
 const dayOf = (language: WorkspaceLanguage) => dateWords(language, "UTC");
@@ -219,6 +240,7 @@ function Draft(props: {
           })}
         </p>
       )}
+      <TakeBack view={view} slug={props.slug} t={t} language={language} />
       <DraftReview
         key={view.version}
         slug={props.slug}
