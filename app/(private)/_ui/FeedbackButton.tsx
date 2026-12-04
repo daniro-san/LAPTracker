@@ -339,6 +339,7 @@ function Fields(props: {
 // bottom tabs own that corner on a phone. Both open the same sheet. From 1280 the end-of-page button is
 // invisible, not removed, and its rule transparent: the page keeps its length, so a page scrolled to its end
 // keeps its place when a chart's card gets shorter (Back in Insights' drill-down, D158 rule 7 (b)).
+// Its height under a page is FEEDBACK_FOOT in Feedback.tsx (issue 1150): change both together.
 export function FeedbackButton(props: Props) {
   const [entry, setEntry] = useState<Entry | null>(null);
   return (
