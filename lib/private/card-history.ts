@@ -1,13 +1,13 @@
-// The member card's History tab, per member (issue 516, D136 amendment 2026-12-04): the weekly thanks that
+// The member card's History tab, per member (issue 516, D136 amendment of 2026-12-04): the weekly thanks that
 // named them and their roll call marks, both over the last 8 game weeks. Thanks come first (D75). A roll
 // call with no mark for them says nothing ("not set" never counts, D75). Raid prep is left out: outside the
 // raid window the card shows nothing about shields (D136 amendment of 2026-11-22, D137).
-import { addDays, dayIn, mondayOf } from "../calendar-time";
 import type { Db } from "../db";
 import { ownMarks } from "../repo/me";
 import { sharesNaming } from "../repo/thanks";
 import { fill } from "../words";
 import type { WorkspaceAccess } from "./access";
+import { addDays, dayIn, mondayOf } from "./calendar-time";
 import type { WorkspaceDictionary } from "./dictionary";
 import { featureOn } from "./features";
 import type { Mark, RollKind } from "./roll-call-rules";
