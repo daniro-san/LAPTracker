@@ -31,6 +31,8 @@
 
 - e2e (`desk-map-plans`, `isolation`, the read-only seat test in `desk.spec`), local Postgres: 47 passed, 2 skipped, exit 0.
 - e2e break: `DeleteButton` without `data-write` fails the read-only seat test ("Delete plan" visible), exit 1; file restored with the same hash.
+- After the rebase on origin/dev (migrations 0110/0111 from issue 496; this one regenerated as 0112): fresh build, all of `desk.spec`, `desk-map-plans`, `isolation` on a fresh local database: 56 passed, 3 skipped, exit 0.
+- `lib/schema-same-workspace.test.ts` now counts 67 composite keys. Break: 0112 with a plain `ON DELETE set null` fails it (`alliance_duel_points_deleted_by_ws_fk: expected [] to deeply equal ['deleted_by']`); restored with the same hash.
 - `pnpm vitest related` and `pnpm check` on the final commit: exit codes in the agent's report.
 - Deliberate breaks, each restored with the same hash: `claimsOf` without `live` (2 tests fail), re-ask without reviving (1), softDelete without the replay clause (1), `duelWeek` without `live` (2), save without `draft_id` (1), Home part renamed (1).
 - Shots at 360 px, light and dark: `/Users/danilordasilva/orca/workspaces/LAPTracker/wt/_shots/427/`.
