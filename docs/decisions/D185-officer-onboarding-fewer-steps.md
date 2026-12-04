@@ -64,3 +64,5 @@ The install link after a refusal is shown in the local browser run of the PR (ha
   - **A fake request blocks the real leadership.** It holds the alliance for up to 30 days while waiting. If the owner declines it, the decline also holds the alliance for 30 days. The owner can still invite that alliance from /admin → New alliances → Invite an alliance.
   - **A race.** Two requests sent at the same instant for one alliance can both pass the check. That gives the owner a second row and nobody any access.
   - **No new route, table, migration or Discord call. No private roster field.** The request keeps only what D130 keeps.
+
+**Amendment 2026-12-04 (issue 1246): a fake request no longer has to hold its alliance.** /admin → New alliances has "Delete as spam" on each waiting request (D123's amendment of the same date). A deleted request does not count toward "one request per alliance at a time", so the real leadership can send theirs at once; Undo makes it count again. Declining is still the answer for a real request that is turned down, and it still holds the alliance for 30 days.
