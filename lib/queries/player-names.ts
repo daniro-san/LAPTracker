@@ -1,12 +1,13 @@
 // Every player's names, newest and earlier, for Discord's `/kills` and `/player` (issue 922, D169): one read
 // that is matched in memory, so a key press reads nothing and what a person types never reaches the database.
-// The players a player page exists for (`chainEvent`, as players.ts). Served member fields: uid and name,
+// The players a player page exists for (`chainEvent` and `storedPhase`, as players.ts: an End counts once it has
+// finished). Served member fields: uid and name,
 // with the alliance's tag.
 import { and, eq, sql } from "drizzle-orm";
 
 import type { Db } from "../db";
 import { allianceSnapshots, events, memberSnapshots, snapshots } from "../schema";
-import { chainEvent, phaseSnapshot } from "./visibility";
+import { chainEvent, storedPhase } from "./visibility";
 
 /** The most players kept, the most recently seen: the list stays under the data cache's 2 MB. */
 export const NAMES_LIMIT = 10_000;
@@ -41,7 +42,7 @@ export async function playerNamesKey(db: Db): Promise<string> {
     })
     .from(snapshots)
     .innerJoin(events, eq(events.id, snapshots.eventId))
-    .where(and(chainEvent, phaseSnapshot));
+    .where(and(chainEvent, storedPhase));
   return found?.key ?? "";
 }
 
@@ -63,7 +64,7 @@ export async function playerNames(db: Db, limit = NAMES_LIMIT): Promise<PlayerNa
     .innerJoin(allianceSnapshots, eq(allianceSnapshots.id, memberSnapshots.allianceSnapshotId))
     .innerJoin(snapshots, eq(snapshots.id, allianceSnapshots.snapshotId))
     .innerJoin(events, eq(events.id, snapshots.eventId))
-    .where(and(chainEvent, phaseSnapshot))
+    .where(and(chainEvent, storedPhase))
     .groupBy(memberSnapshots.uid, memberSnapshots.name)
     .as("named");
   const rows = await db

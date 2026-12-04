@@ -1,8 +1,8 @@
 // The reads `/kills` and `/player` answer from (issue 922, D169): the public pages' own reads and shared
 // cache entries (D143), handed in by the interactions route, so an answer and its page show the same
 // figures. Public reads only: nothing of a workspace and no blocked roster key. Kills gained are D173's, through
-// the same loaders as Kills by time and "Through the event"; `paused` is the `kills-gained-paused` flag, read
-// for each answer and never kept.
+// the same loaders as Kills by time and "Through the event"; `paused` is the `kills-gained-paused` flag, read for
+// each answer through lib/flags.ts (whose short cache the pages share); nothing here keeps it.
 import type { PlayerStep } from "../kills";
 import type {
   EventSummary,

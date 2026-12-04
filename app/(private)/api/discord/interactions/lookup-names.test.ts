@@ -182,6 +182,13 @@ describe("names as they were (issue 922)", () => {
 });
 
 describe("name completion (issue 922)", () => {
+  it("offers no player seen only in an End that has not finished, as the player page", async () => {
+    const running: Reading = { ...END, status: "running", alliances: { 1: [[30, "Zed", 1, 5]] } };
+    await seedEvent(db, [START, NOON, running]);
+    expect(await complete("player", { name: "Ze" }, "name")).toEqual([]);
+    expect((await ask("player", { name: "30" })).text).toContain("No player with this name");
+  });
+
   it("offers each player once under their newest name, says which earlier name matched, and sends the ID", async () => {
     await seedEvent(db, [START, NOON, END], {
       name: "Old",
