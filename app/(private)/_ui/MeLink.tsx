@@ -8,9 +8,10 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { buttonClass } from "@/lib/brand/components/Button";
-import type { WorkspaceDictionary, WorkspaceLanguage } from "@/lib/private/dictionary";
+import type { WorkspaceLanguage } from "@/lib/private/dictionary";
 import type { LinkPicker } from "@/lib/private/me-link";
 
+import type { MeLinkWords } from "./me-link-words";
 import { Me } from "./ThisIsMe";
 
 const ERRORS = { taken: "me.taken", not_in_alliance: "me.notInAlliance" } as const;
@@ -28,7 +29,8 @@ async function send(slug: string, body: object): Promise<"ok" | keyof typeof ERR
 
 export function MeLink(props: {
   slug: string;
-  t: WorkspaceDictionary;
+  /** Only its own words (me-link-words.ts, issue 953), never the whole dictionary. */
+  t: MeLinkWords;
   language: WorkspaceLanguage;
   state: { kind: "pick"; picker: LinkPicker } | { kind: "pending" } | { kind: "linked" };
 }) {
