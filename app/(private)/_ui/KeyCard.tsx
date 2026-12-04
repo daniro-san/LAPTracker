@@ -1,10 +1,12 @@
 // Home's tracker-key card (D124): no key of the alliance's own (or the site's key meanwhile), or a key the
 // tracker paused, with the way to Alliance settings; while there is no key of its own, where to get one
-// (issue 500).
+// (issue 500). Issue 1233: with no key, the same lead as the key card's in Alliance settings: why it matters.
 import { getEnv } from "@/lib/env";
 import type { WorkspaceDictionary } from "@/lib/private/dictionary";
 import type { KeyState } from "@/lib/private/tracker-key";
 import { fill } from "@/lib/words";
+
+import { keyFeatures } from "./key-features";
 
 const LINK =
   "inline-flex min-h-11 items-center font-semibold text-plum underline underline-offset-4";
@@ -13,14 +15,14 @@ const LINK =
 export function KeyCard({
   slug,
   t,
-  state,
-  headroom,
+  language,
+  desk: { key: state, headroom },
 }: {
   slug: string;
   t: WorkspaceDictionary;
-  state: KeyState;
-  /** Issue 869: today's plan needs more calls than the key has left; set only for a key that works. */
-  headroom: { planned: number; left: number } | null;
+  language: string;
+  /** The key's state, and (issue 869) today's plan when it needs more calls than a working key has left. */
+  desk: { key: KeyState; headroom: { planned: number; left: number } | null };
 }) {
   if (state === "ok" && headroom) {
     return (
@@ -39,7 +41,11 @@ export function KeyCard({
       <h2 id="home-key" className="font-subhead text-display-sm">
         {t[fix ? "key.card.fix" : "key.card.add"]}
       </h2>
-      <p className="mt-1">{t[`key.card.${state}`]}</p>
+      <p className="mt-1">
+        {state === "none"
+          ? fill(t["key.lead"], { features: keyFeatures(t, language) })
+          : t[`key.card.${state}`]}
+      </p>
       {(state === "none" || state === "site") && (
         <>
           <p className="mt-1">{t["key.card.where"]}</p>

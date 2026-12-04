@@ -9,7 +9,15 @@ export const shotsPt: ShotsWords = {
   "shots.cardHead": "Prints",
   "shots.send": "Enviar prints",
   "shots.help":
-    "Rankings: ligue My Alliance antes. Vários prints de uma lista longa viram um rascunho só. Os prints não são guardados depois da leitura.",
+    "Transforma prints do jogo em dados, para ninguém digitar os números. Você confere cada um antes de salvar. Os prints não são guardados depois da leitura.",
+  "shots.what": "O que consegue ler",
+  "shots.what.rankings":
+    "Rankings: {kinds}. Ligue My Alliance antes. Vários prints de uma lista longa viram um rascunho só.",
+  "shots.what.secretOps": "Um relatório de Secret Ops. Os roubos dele vão para a aba Roubos.",
+  "shots.what.memberUpdate":
+    "Uma mensagem no chat de um membro com o might do esquadrão principal ou o AD Tech %. Atualiza esse membro.",
+  "shots.what.notRead":
+    "Se algum não for lido: envie de novo, em tela cheia, sem cortar nem ampliar. Se aparecer “Não reconhecido”, escolha o tipo.",
   "shots.reading": "Lendo {n} de {total}…",
   "shots.tooMany": "Envie no máximo {n} prints de uma vez.",
   "shots.readFailed": "Não foi possível ler este print. Envie de novo, em tela cheia e sem cortar.",

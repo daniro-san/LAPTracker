@@ -66,7 +66,7 @@ test("Tracker key: an officer saves and tests a key, no answer carries it, and R
   await sees(card.getByRole("status"), "Key saved and tested.");
   await sees(card, `Key set, ends in ••••${last4}`);
   await sees(card, "Working.");
-  await sees(card, `Quota left: ${QUOTA.remaining}`);
+  await sees(card, `Calls left: ${QUOTA.remaining}`);
   // The test went to the tracker on this key, in the header the tracker reads.
   const received = (await (await request.get(`${STUB_URL}/__stub/received`)).json()) as {
     path: string;

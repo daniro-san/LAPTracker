@@ -18,6 +18,7 @@ import type { reviewsForMe } from "@/lib/private/notice-reviews";
 import type { ReportReview } from "@/lib/private/self-report";
 import { fill } from "@/lib/words";
 
+import { Fold } from "./Fold";
 import { LANGUAGE_NAME } from "./languages";
 import { LinkReviews } from "./MemberLinks";
 import { SendScreenshots, type TypeChoice } from "./SendScreenshots";
@@ -138,15 +139,23 @@ export function ReviewJump(props: { t: WorkspaceDictionary; waiting: number }) {
   );
 }
 
+/** The kinds read from a chat or a report, said on lines of their own; every other saved kind is a ranking. */
+const PHOTO_KINDS: readonly ImportKind[] = ["member_update", "secret_ops"];
+
 /**
  * Home's "Screenshots" card (issue 585 slice 4): "Send screenshots" and its help line, out of "To review",
- * whose number counts only what waits for a person. The drafts it makes join "To review" above.
+ * whose number counts only what waits for a person. The drafts it makes join "To review" above. Issue 1233:
+ * a closed fold says what it can read (the kinds that save) and what to do when a picture doesn't read.
  */
 export function SendCard(props: {
   slug: string;
   t: WorkspaceDictionary;
   language: WorkspaceLanguage;
 }) {
+  const { t } = props;
+  const rankings = new Intl.ListFormat(props.language, { type: "conjunction" }).format(
+    SAVED_KINDS.filter((k) => !PHOTO_KINDS.includes(k)).map((k) => t[`shots.kind.${k}`]),
+  );
   return (
     <section
       data-write
@@ -157,6 +166,14 @@ export function SendCard(props: {
         {props.t["shots.cardHead"]}
       </h2>
       <SendScreenshots {...sendProps(props.slug, props.t, props.language)} />
+      <Fold summary={t["shots.what"]} className="mt-3">
+        <ul className="list-disc pl-5 text-body-sm [&>li+li]:mt-1">
+          <li>{fill(t["shots.what.rankings"], { kinds: rankings })}</li>
+          <li>{t["shots.what.secretOps"]}</li>
+          <li>{t["shots.what.memberUpdate"]}</li>
+        </ul>
+        <p className="mt-2 pb-1 text-body-sm">{t["shots.what.notRead"]}</p>
+      </Fold>
     </section>
   );
 }
