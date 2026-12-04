@@ -1,3 +1,4 @@
+import { availableParallelism } from "node:os";
 import { fileURLToPath } from "node:url";
 
 import { defineConfig } from "vitest/config";
@@ -17,6 +18,11 @@ export default defineConfig({
     // Slowest test body (a route test on PGlite): 4.8 s across 3,280 bodies in three rounds of
     // parallel `pnpm test` at load average 28-67 (2026-11-05, #124); about 2x that.
     testTimeout: 10_000,
+    // At most 4 workers (issue 1236). Vitest's default, cores - 1, is 9 on the 10-core Mac (4 performance
+    // cores), and agents run several suites at once. Full suite, 2026-12-04: 9 workers 159 s, 4 workers 137 s;
+    // two runs at once, 272 s and slowest test 42 s at 9 workers, 233 s and 12.6 s at 4. A 4-vCPU CI runner
+    // keeps its 3. VITEST_MAX_WORKERS overrides it.
+    maxWorkers: Math.min(4, Math.max(availableParallelism() - 1, 1)),
     include: ["**/*.test.ts"],
     // .claude/worktrees: agent worktrees inside the main checkout have their own tests and node_modules.
     exclude: ["node_modules/**", ".next/**", ".claude/worktrees/**"],
