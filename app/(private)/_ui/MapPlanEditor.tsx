@@ -1,14 +1,13 @@
 "use client";
 
 // A map plan's editor (issue 1029, D176): its name, the map (MapPlanMap.tsx) with "Add spots", "Add member"
-// (issue 1113) and Expand
-// (MapExpand.tsx, issue 1071: the map, its notice and the card over the whole window), the selected
-// spot's card and every spot as text (MapPlanSpots.tsx, closed at first: the map names them), then Save, Export PNG and Delete. A plan started
-// from members' places (issue 1092) says when those places were seen, and lists who got no spot, with why,
-// until each is kept in a spot. "Other alliances" (issue 1093, on at first) shows their centres on the map
-// and in the PNG; they never block a spot. Save names the
-// version it started from (409: another officer saved first); a save the route can't read means the page is
-// older than the planner (a tab left open over a deploy, issue 1135), and says to reload. Every control is 44 px or more and nothing is
+// (issue 1113) and Expand (MapExpand.tsx, issue 1071: the map, its notice and the card over the whole window),
+// the selected spot's card and every spot as text (MapPlanSpots.tsx, closed at first: the map names them), then
+// Save, Export PNG and Delete. A plan started from members' places (issue 1092) says when those places were
+// seen, and lists who got no spot, with why, until each is kept in a spot. "Other alliances" (issue 1093, on at
+// first) shows their centres on the map only, never in the PNG; they never block a spot. Save names the version
+// it started from (409: another officer saved first); a save the route can't read means the page is older than
+// the planner (a tab left open over a deploy, issue 1135), and says to reload. Every control is 44 px or more and nothing is
 // hover-only. The editor is inside ph-no-capture: names and spots never reach analytics.
 import { useRouter } from "next/navigation";
 import { useMemo, useReducer, useState, type Dispatch } from "react";
@@ -38,7 +37,7 @@ import {
   type PlanState,
   type Spot,
 } from "./map-plan-edit";
-import { exportPng } from "./map-plan-png";
+import { exportPng, pngWords } from "./map-plan-png";
 import { MapExpand } from "./MapExpand";
 import { MapPlanMap } from "./MapPlanMap";
 import { SpotCard, SpotList, type Member, type PlanWords } from "./MapPlanSpots";
@@ -341,19 +340,7 @@ function ExportPng(props: {
       castle: plan.castle,
       placeOf: (s: { x: number; y: number }) => fill(w["mapPlan.spots.item"], { x: s.x, y: s.y }),
       nameOf: props.nameOf,
-      words: {
-        free: w["mapPlan.spots.free"],
-        part: w["mapPlan.png.part"],
-        castle: w["mapPlan.png.castle"],
-        far: w["mapPlan.png.far"],
-        byName: w["mapPlan.png.byName"],
-        index: w["mapPlan.png.index"],
-        indexMany: w["mapPlan.png.indexMany"],
-        axes: w["mapPlan.png.axes"],
-        locator: w["mapPlan.png.locator"],
-        otherAlphabets: w["mapPlan.png.otherAlphabets"],
-        locale: w.map.frame.locale,
-      },
+      words: pngWords(w),
     };
     setMade(exportPng(png, `map-plan-${plan.id}`));
   };

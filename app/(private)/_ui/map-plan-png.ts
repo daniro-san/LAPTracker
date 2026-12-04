@@ -25,6 +25,7 @@ import {
 import { drawLocator, LOCATOR } from "./map-plan-png-locator";
 import { drawMap, mapBlockHeight } from "./map-plan-png-map";
 import { byName, sheetsOf, type Frame, type Sheet } from "./map-plan-sheets";
+import type { PlanWords } from "./MapPlanSpots";
 
 export { NUMBER_MIN_PX } from "./map-plan-png-art";
 
@@ -62,6 +63,23 @@ export interface PngPlan {
     locator: string;
     otherAlphabets: string;
     locale: string;
+  };
+}
+
+/** The picture's words, picked from the planner's dictionary. */
+export function pngWords(w: PlanWords): PngPlan["words"] {
+  return {
+    free: w["mapPlan.spots.free"],
+    part: w["mapPlan.png.part"],
+    castle: w["mapPlan.png.castle"],
+    far: w["mapPlan.png.far"],
+    byName: w["mapPlan.png.byName"],
+    index: w["mapPlan.png.index"],
+    indexMany: w["mapPlan.png.indexMany"],
+    axes: w["mapPlan.png.axes"],
+    locator: w["mapPlan.png.locator"],
+    otherAlphabets: w["mapPlan.png.otherAlphabets"],
+    locale: w.map.frame.locale,
   };
 }
 
