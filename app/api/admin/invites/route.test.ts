@@ -1,6 +1,7 @@
 // POST /api/admin/invites (D130, issue 453): PIN only; the link is answered once and only its hash is kept; a
 // new link cancels the alliance's earlier one; approving a request makes the same link and marks it approved;
-// an alliance with a workspace gets no link. Invented names only.
+// an alliance with a workspace gets no link; a request deleted as spam stops holding its alliance until its
+// Undo (issue 1246). Invented names only.
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { AppContext } from "@/lib/app-context";
@@ -8,7 +9,7 @@ import { TEST_PIN, testContext } from "@/lib/app-context.test-helpers";
 import { T0 } from "@/lib/collector.test-helpers";
 import type { Db } from "@/lib/db";
 import { openTestDb, truncateAll } from "@/lib/db.test-helpers";
-import { insertRequest } from "@/lib/repo/alliance-invites";
+import { hasRequestOnFile, insertRequest } from "@/lib/repo/alliance-invites";
 import { workspaces } from "@/lib/schema";
 import { accessRequests, allianceInvites } from "@/lib/schema-invites";
 
@@ -105,5 +106,41 @@ describe("POST /api/admin/invites (D130)", () => {
     const [after] = await db.select().from(accessRequests);
     expect(after?.inviteId).toBe(invites[0]?.id);
     expect(invites[0]?.cancelledAt).toBeNull();
+  });
+
+  describe("Delete as spam (issue 1246)", () => {
+    const DELETE_ID = "6f1c2b9e-8d3a-4f5e-9a7b-2c4d6e8f0a1b";
+    const spam = async (pin = TEST_PIN, undo?: boolean) => {
+      const [row] = await db.select().from(accessRequests);
+      return post(pin, { action: "delete", request_id: row?.id, delete_id: DELETE_ID, undo });
+    };
+    beforeEach(async () => {
+      const request = {
+        unionId: WACK,
+        playerName: "Vellamo Rook",
+        claimedRole: "r5" as const,
+        rosterMatch: "not_found" as const,
+        rosterRank: null,
+        rosterSeenAt: null,
+      };
+      await insertRequest(db, request, T0);
+    });
+
+    it("a deleted request no longer blocks a new one for its alliance", async () => {
+      expect(await hasRequestOnFile(db, WACK, T0)).toBe(true);
+      expect((await spam()).status).toBe(200);
+      expect(await hasRequestOnFile(db, WACK, T0)).toBe(false);
+    });
+
+    it("Undo makes it count again", async () => {
+      await spam();
+      expect((await spam(TEST_PIN, true)).status).toBe(200);
+      expect(await hasRequestOnFile(db, WACK, T0)).toBe(true);
+    });
+
+    it("needs the admin PIN", async () => {
+      expect((await spam("wrong-pin")).status).toBe(401);
+      expect(await hasRequestOnFile(db, WACK, T0)).toBe(true);
+    });
   });
 });
