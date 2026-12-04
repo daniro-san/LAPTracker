@@ -771,6 +771,20 @@
       "when": 1796197683698,
       "tag": "0109_read_only_seat",
       "breakpoints": true
+    },
+    {
+      "idx": 110,
+      "version": "7",
+      "when": 1796372633116,
+      "tag": "0110_same_workspace_fks",
+      "breakpoints": true
+    },
+    {
+      "idx": 111,
+      "version": "7",
+      "when": 1796372633581,
+      "tag": "0111_validate_same_workspace_fks",
+      "breakpoints": true
     }
   ]
 }

@@ -18,6 +18,7 @@ import {
 
 import { DESK_LANGUAGES_SQL, type DeskLanguage } from "./desk-languages";
 import { workspaces, workspaceUsers } from "./schema";
+import { sameWorkspace } from "./schema-same-workspace";
 
 const tstz = (name: string) => timestamp(name, { withTimezone: true });
 
@@ -35,9 +36,7 @@ export const pushSubscriptions = pgTable(
     workspaceId: integer("workspace_id")
       .notNull()
       .references(() => workspaces.id, { onDelete: "cascade" }),
-    workspaceUserId: integer("workspace_user_id")
-      .notNull()
-      .references(() => workspaceUsers.id, { onDelete: "cascade" }),
+    workspaceUserId: integer("workspace_user_id").notNull(),
     /** sha256 of the endpoint, hex: finds this device's row (sign-out, the card) without opening any. */
     endpointHash: text("endpoint_hash").notNull(),
     /** base64 of the AES-256-GCM ciphertext of the subscription's JSON (endpoint and keys) and its tag. */
@@ -59,6 +58,13 @@ export const pushSubscriptions = pgTable(
     check(
       "push_subscriptions_language_check",
       sql`${t.language} in (${sql.raw(DESK_LANGUAGES_SQL)})`,
+    ),
+    sameWorkspace(
+      "push_subscriptions_workspace_user_id_ws_fk",
+      t.workspaceId,
+      t.workspaceUserId,
+      workspaceUsers,
+      "cascade",
     ),
   ],
 );

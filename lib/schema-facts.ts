@@ -16,6 +16,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 import { workspaces, workspaceUsers } from "./schema";
+import { sameWorkspace } from "./schema-same-workspace";
 
 const tstz = (name: string) => timestamp(name, { withTimezone: true });
 const big = (name: string) => bigint(name, { mode: "number" });
@@ -42,7 +43,7 @@ export const memberFacts = pgTable(
     source: text("source", {
       enum: ["message", "officer", "sheet", "tracker", "member"],
     }).notNull(),
-    writtenBy: integer("written_by").references(() => workspaceUsers.id, { onDelete: "set null" }),
+    writtenBy: integer("written_by"),
     writtenAt: tstz("written_at").notNull(),
   },
   (t) => [
@@ -52,6 +53,13 @@ export const memberFacts = pgTable(
     check(
       "member_facts_source_check",
       sql`${t.source} in ('message', 'officer', 'sheet', 'tracker', 'member')`,
+    ),
+    sameWorkspace(
+      "member_facts_written_by_ws_fk",
+      t.workspaceId,
+      t.writtenBy,
+      workspaceUsers,
+      "set null",
     ),
   ],
 );
@@ -74,9 +82,7 @@ export const memberSelfReports = pgTable(
     workspaceId: integer("workspace_id")
       .notNull()
       .references(() => workspaces.id, { onDelete: "cascade" }),
-    userId: integer("user_id")
-      .notNull()
-      .references(() => workspaceUsers.id, { onDelete: "cascade" }),
+    userId: integer("user_id").notNull(),
     /** The player of the user's approved link when they sent it. */
     uid: big("uid").notNull(),
     field: text("field", { enum: ["adTech", "timeZone", "languages", "away"] }).notNull(),
@@ -86,7 +92,7 @@ export const memberSelfReports = pgTable(
     requestId: text("request_id").notNull(),
     writtenAt: tstz("written_at").notNull(),
     seenVersion: integer("seen_version").notNull().default(0),
-    seenBy: integer("seen_by").references(() => workspaceUsers.id, { onDelete: "set null" }),
+    seenBy: integer("seen_by"),
     seenAt: tstz("seen_at"),
   },
   (t) => [
@@ -94,6 +100,20 @@ export const memberSelfReports = pgTable(
     check(
       "member_self_reports_field_check",
       sql`${t.field} in ('adTech', 'timeZone', 'languages', 'away')`,
+    ),
+    sameWorkspace(
+      "member_self_reports_user_id_ws_fk",
+      t.workspaceId,
+      t.userId,
+      workspaceUsers,
+      "cascade",
+    ),
+    sameWorkspace(
+      "member_self_reports_seen_by_ws_fk",
+      t.workspaceId,
+      t.seenBy,
+      workspaceUsers,
+      "set null",
     ),
   ],
 );
@@ -111,12 +131,19 @@ export const nameAliases = pgTable(
       .references(() => workspaces.id, { onDelete: "cascade" }),
     nameKey: text("name_key").notNull(),
     uid: big("uid"),
-    confirmedBy: integer("confirmed_by").references(() => workspaceUsers.id, {
-      onDelete: "set null",
-    }),
+    confirmedBy: integer("confirmed_by"),
     confirmedAt: tstz("confirmed_at").notNull(),
   },
-  (t) => [unique("name_aliases_workspace_key_unique").on(t.workspaceId, t.nameKey)],
+  (t) => [
+    unique("name_aliases_workspace_key_unique").on(t.workspaceId, t.nameKey),
+    sameWorkspace(
+      "name_aliases_confirmed_by_ws_fk",
+      t.workspaceId,
+      t.confirmedBy,
+      workspaceUsers,
+      "set null",
+    ),
+  ],
 );
 
 /**
@@ -137,7 +164,7 @@ export const pendingMembers = pgTable(
     nameKey: text("name_key").notNull(),
     /** The add sheet's request id (D100); null when made from the screenshot import. */
     requestId: text("request_id"),
-    createdBy: integer("created_by").references(() => workspaceUsers.id, { onDelete: "set null" }),
+    createdBy: integer("created_by"),
     createdAt: tstz("created_at").notNull(),
     matchedUid: big("matched_uid"),
     matchedAt: tstz("matched_at"),
@@ -146,7 +173,7 @@ export const pendingMembers = pgTable(
      * question's request id (D100). Undo clears it; adding the name again reopens the row.
      */
     deletedAt: tstz("dismissed_at"),
-    deletedBy: integer("deleted_by").references(() => workspaceUsers.id, { onDelete: "set null" }),
+    deletedBy: integer("deleted_by"),
     deleteRequestId: text("delete_request_id"),
   },
   (t) => [
@@ -154,5 +181,19 @@ export const pendingMembers = pgTable(
     uniqueIndex("pending_members_open_key_unique")
       .on(t.workspaceId, t.nameKey)
       .where(sql`${t.matchedUid} is null and ${t.deletedAt} is null`),
+    sameWorkspace(
+      "pending_members_created_by_ws_fk",
+      t.workspaceId,
+      t.createdBy,
+      workspaceUsers,
+      "set null",
+    ),
+    sameWorkspace(
+      "pending_members_deleted_by_ws_fk",
+      t.workspaceId,
+      t.deletedBy,
+      workspaceUsers,
+      "set null",
+    ),
   ],
 );

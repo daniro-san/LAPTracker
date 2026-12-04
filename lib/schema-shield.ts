@@ -22,6 +22,7 @@ import {
 
 import { DESK_LANGUAGES_SQL } from "./desk-languages";
 import { dailyReads, workspaces, workspaceUsers } from "./schema";
+import { sameWorkspace } from "./schema-same-workspace";
 
 const tstz = (name: string) => timestamp(name, { withTimezone: true });
 const big = (name: string) => bigint(name, { mode: "number" });
@@ -114,7 +115,7 @@ export const shieldSettings = pgTable(
     raidEndMinute: integer("raid_end_minute").notNull().default(0),
     discord: boolean("discord").notNull().default(false),
     language: text("language").notNull().default("en"),
-    updatedBy: integer("updated_by").references(() => workspaceUsers.id, { onDelete: "set null" }),
+    updatedBy: integer("updated_by"),
     updatedAt: tstz("updated_at").notNull(),
   },
   (t) => [
@@ -124,6 +125,13 @@ export const shieldSettings = pgTable(
     check("shield_settings_raid_start_check", sql`${t.raidStartMinute} between 0 and 120`),
     check("shield_settings_raid_end_check", sql`${t.raidEndMinute} between 0 and 120`),
     check("shield_settings_language_check", sql`${t.language} in (${sql.raw(DESK_LANGUAGES_SQL)})`),
+    sameWorkspace(
+      "shield_settings_updated_by_ws_fk",
+      t.workspaceId,
+      t.updatedBy,
+      workspaceUsers,
+      "set null",
+    ),
   ],
 );
 
@@ -145,7 +153,7 @@ export const raidOpponents = pgTable(
     unionId: big("union_id").notNull(),
     tag: text("tag").notNull(),
     name: text("name"),
-    setBy: integer("set_by").references(() => workspaceUsers.id, { onDelete: "set null" }),
+    setBy: integer("set_by"),
     setAt: tstz("set_at").notNull(),
     clearedAt: tstz("cleared_at"),
     /** The full answer of the check (D170); no read selects it. */
@@ -156,6 +164,13 @@ export const raidOpponents = pgTable(
       .on(t.workspaceId, t.saturday)
       .where(sql`${t.clearedAt} is null`),
     check("raid_opponents_server_check", sql`${t.server} between 1 and 9999`),
+    sameWorkspace(
+      "raid_opponents_set_by_ws_fk",
+      t.workspaceId,
+      t.setBy,
+      workspaceUsers,
+      "set null",
+    ),
   ],
 );
 

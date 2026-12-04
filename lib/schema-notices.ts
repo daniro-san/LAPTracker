@@ -11,11 +11,13 @@ import {
   serial,
   text,
   timestamp,
+  unique,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 
 import { DESK_LANGUAGES_SQL } from "./desk-languages";
 import { workspaces, workspaceUsers } from "./schema";
+import { sameWorkspace } from "./schema-same-workspace";
 
 const tstz = (name: string) => timestamp(name, { withTimezone: true });
 
@@ -30,9 +32,9 @@ export const notices = pgTable(
     workspaceId: integer("workspace_id")
       .notNull()
       .references(() => workspaces.id, { onDelete: "cascade" }),
-    createdBy: integer("created_by").references(() => workspaceUsers.id, { onDelete: "set null" }),
+    createdBy: integer("created_by"),
     createdAt: tstz("created_at").notNull(),
-    updatedBy: integer("updated_by").references(() => workspaceUsers.id, { onDelete: "set null" }),
+    updatedBy: integer("updated_by"),
     updatedAt: tstz("updated_at").notNull(),
     /** The new-notice editor's request id (D100): a retry of the same first Save finds this notice. */
     requestId: text("request_id"),
@@ -41,18 +43,46 @@ export const notices = pgTable(
      * list and read; its row and edits stay, so its title at the time is kept. Undo clears `deleted_at`.
      */
     deletedAt: tstz("deleted_at"),
-    deletedBy: integer("deleted_by").references(() => workspaceUsers.id, { onDelete: "set null" }),
+    deletedBy: integer("deleted_by"),
     deleteRequestId: text("delete_request_id"),
     /** The last restore from the trash (D118): any officer, after the Undo window, under its request id. */
     restoredAt: tstz("restored_at"),
-    restoredBy: integer("restored_by").references(() => workspaceUsers.id, {
-      onDelete: "set null",
-    }),
+    restoredBy: integer("restored_by"),
     restoreRequestId: text("restore_request_id"),
   },
   (t) => [
+    // Issue 496: the target of the composite workspace foreign keys (lib/schema-same-workspace.ts).
+    unique("notices_workspace_id_id_unique").on(t.workspaceId, t.id),
     index("notices_workspace_idx").on(t.workspaceId),
     uniqueIndex("notices_request_unique").on(t.workspaceId, t.requestId),
+    sameWorkspace(
+      "notices_created_by_ws_fk",
+      t.workspaceId,
+      t.createdBy,
+      workspaceUsers,
+      "set null",
+    ),
+    sameWorkspace(
+      "notices_updated_by_ws_fk",
+      t.workspaceId,
+      t.updatedBy,
+      workspaceUsers,
+      "set null",
+    ),
+    sameWorkspace(
+      "notices_deleted_by_ws_fk",
+      t.workspaceId,
+      t.deletedBy,
+      workspaceUsers,
+      "set null",
+    ),
+    sameWorkspace(
+      "notices_restored_by_ws_fk",
+      t.workspaceId,
+      t.restoredBy,
+      workspaceUsers,
+      "set null",
+    ),
   ],
 );
 
@@ -67,9 +97,7 @@ export const noticeEdits = pgTable(
   "notice_edits",
   {
     id: serial("id").primaryKey(),
-    noticeId: integer("notice_id")
-      .notNull()
-      .references(() => notices.id, { onDelete: "cascade" }),
+    noticeId: integer("notice_id").notNull(),
     workspaceId: integer("workspace_id")
       .notNull()
       .references(() => workspaces.id, { onDelete: "cascade" }),
@@ -77,7 +105,7 @@ export const noticeEdits = pgTable(
     value: text("value").notNull(),
     basis: integer("basis"),
     translated: boolean("translated").notNull().default(false),
-    editedBy: integer("edited_by").references(() => workspaceUsers.id, { onDelete: "set null" }),
+    editedBy: integer("edited_by"),
     editedAt: tstz("edited_at").notNull(),
   },
   (t) => [
@@ -86,6 +114,14 @@ export const noticeEdits = pgTable(
     check(
       "notice_edits_field_check",
       sql`${t.field} in ('title', ${sql.raw(DESK_LANGUAGES_SQL)}, 'for_members', 'ends_on')`,
+    ),
+    sameWorkspace("notice_edits_notice_id_ws_fk", t.workspaceId, t.noticeId, notices, "cascade"),
+    sameWorkspace(
+      "notice_edits_edited_by_ws_fk",
+      t.workspaceId,
+      t.editedBy,
+      workspaceUsers,
+      "set null",
     ),
   ],
 );
@@ -102,9 +138,7 @@ export const noticePublishes = pgTable(
     workspaceId: integer("workspace_id")
       .notNull()
       .references(() => workspaces.id, { onDelete: "cascade" }),
-    noticeId: integer("notice_id")
-      .notNull()
-      .references(() => notices.id, { onDelete: "cascade" }),
+    noticeId: integer("notice_id").notNull(),
     requestId: text("request_id").notNull(),
     /** "members" or "leaders": the notice's audience when it was posted, which chose the channel. */
     audience: text("audience").notNull(),
@@ -114,9 +148,7 @@ export const noticePublishes = pgTable(
     status: text("status").notNull(),
     /** How many messages Discord accepted. */
     messages: integer("messages").notNull().default(0),
-    publishedBy: integer("published_by").references(() => workspaceUsers.id, {
-      onDelete: "set null",
-    }),
+    publishedBy: integer("published_by"),
     publishedAt: tstz("published_at").notNull(),
   },
   (t) => [
@@ -124,6 +156,20 @@ export const noticePublishes = pgTable(
     index("notice_publishes_notice_idx").on(t.noticeId, t.id),
     check("notice_publishes_audience_check", sql`${t.audience} in ('members', 'leaders')`),
     check("notice_publishes_status_check", sql`${t.status} in ('posting', 'posted', 'failed')`),
+    sameWorkspace(
+      "notice_publishes_notice_id_ws_fk",
+      t.workspaceId,
+      t.noticeId,
+      notices,
+      "cascade",
+    ),
+    sameWorkspace(
+      "notice_publishes_published_by_ws_fk",
+      t.workspaceId,
+      t.publishedBy,
+      workspaceUsers,
+      "set null",
+    ),
   ],
 );
 
@@ -139,28 +185,48 @@ export const noticeReviews = pgTable(
     workspaceId: integer("workspace_id")
       .notNull()
       .references(() => workspaces.id, { onDelete: "cascade" }),
-    noticeId: integer("notice_id")
-      .notNull()
-      .references(() => notices.id, { onDelete: "cascade" }),
+    noticeId: integer("notice_id").notNull(),
     requestId: text("request_id").notNull(),
     language: text("language"),
-    reviewerId: integer("reviewer_id").references(() => workspaceUsers.id, {
-      onDelete: "set null",
-    }),
-    askedBy: integer("asked_by").references(() => workspaceUsers.id, { onDelete: "set null" }),
+    reviewerId: integer("reviewer_id"),
+    askedBy: integer("asked_by"),
     askedAt: tstz("asked_at").notNull(),
     /**
      * Withdrawn (D123 phase 2): who and when, under the question's request id (D100). A withdrawn request
      * leaves the notice's requests, "To review", the tab's number and Home. Undo clears `deleted_at`.
      */
     deletedAt: tstz("deleted_at"),
-    deletedBy: integer("deleted_by").references(() => workspaceUsers.id, { onDelete: "set null" }),
+    deletedBy: integer("deleted_by"),
     deleteRequestId: text("delete_request_id"),
   },
   (t) => [
+    // Issue 496: the target of the composite workspace foreign keys (lib/schema-same-workspace.ts).
+    unique("notice_reviews_workspace_id_id_unique").on(t.workspaceId, t.id),
     uniqueIndex("notice_reviews_request_unique").on(t.workspaceId, t.requestId),
     index("notice_reviews_notice_idx").on(t.noticeId, t.id),
     check("notice_reviews_language_check", sql`${t.language} in (${sql.raw(DESK_LANGUAGES_SQL)})`),
+    sameWorkspace("notice_reviews_notice_id_ws_fk", t.workspaceId, t.noticeId, notices, "cascade"),
+    sameWorkspace(
+      "notice_reviews_reviewer_id_ws_fk",
+      t.workspaceId,
+      t.reviewerId,
+      workspaceUsers,
+      "set null",
+    ),
+    sameWorkspace(
+      "notice_reviews_asked_by_ws_fk",
+      t.workspaceId,
+      t.askedBy,
+      workspaceUsers,
+      "set null",
+    ),
+    sameWorkspace(
+      "notice_reviews_deleted_by_ws_fk",
+      t.workspaceId,
+      t.deletedBy,
+      workspaceUsers,
+      "set null",
+    ),
   ],
 );
 
@@ -175,18 +241,30 @@ export const noticeReviewOutcomes = pgTable(
     workspaceId: integer("workspace_id")
       .notNull()
       .references(() => workspaces.id, { onDelete: "cascade" }),
-    reviewId: integer("review_id")
-      .notNull()
-      .references(() => noticeReviews.id, { onDelete: "cascade" }),
+    reviewId: integer("review_id").notNull(),
     requestId: text("request_id").notNull(),
     outcome: text("outcome").$type<"approved" | "edited">().notNull(),
-    by: integer("by").references(() => workspaceUsers.id, { onDelete: "set null" }),
+    by: integer("by"),
     at: tstz("at").notNull(),
   },
   (t) => [
     uniqueIndex("notice_review_outcomes_review_unique").on(t.reviewId),
     uniqueIndex("notice_review_outcomes_request_unique").on(t.workspaceId, t.requestId),
     check("notice_review_outcomes_outcome_check", sql`${t.outcome} in ('approved', 'edited')`),
+    sameWorkspace(
+      "notice_review_outcomes_review_id_ws_fk",
+      t.workspaceId,
+      t.reviewId,
+      noticeReviews,
+      "cascade",
+    ),
+    sameWorkspace(
+      "notice_review_outcomes_by_ws_fk",
+      t.workspaceId,
+      t.by,
+      workspaceUsers,
+      "set null",
+    ),
   ],
 );
 
@@ -208,9 +286,7 @@ export const bytea = customType<{ data: Uint8Array; driverData: Uint8Array }>({
 export const noticePictures = pgTable(
   "notice_pictures",
   {
-    noticeId: integer("notice_id")
-      .primaryKey()
-      .references(() => notices.id, { onDelete: "cascade" }),
+    noticeId: integer("notice_id").primaryKey(),
     workspaceId: integer("workspace_id")
       .notNull()
       .references(() => workspaces.id, { onDelete: "cascade" }),
@@ -220,12 +296,12 @@ export const noticePictures = pgTable(
     height: integer("height").notNull(),
     bytes: integer("bytes").notNull(),
     hash: text("hash").notNull(),
-    addedBy: integer("added_by").references(() => workspaceUsers.id, { onDelete: "set null" }),
+    addedBy: integer("added_by"),
     addedAt: tstz("added_at").notNull(),
     /** "Use in another notice": the notice it was copied from (D119); the copy has its own clock. */
-    copiedFrom: integer("copied_from").references(() => notices.id, { onDelete: "set null" }),
+    copiedFrom: integer("copied_from"),
     /** "Keep" (D119): never cleaned while set; who and when. */
-    keptBy: integer("kept_by").references(() => workspaceUsers.id, { onDelete: "set null" }),
+    keptBy: integer("kept_by"),
     keptAt: tstz("kept_at"),
     /**
      * When the weekly job first found the picture within 7 days of its due day and Home began to warn
@@ -246,5 +322,27 @@ export const noticePictures = pgTable(
     ),
     // The stored bytes themselves, not only the `bytes` column (review of PR 422).
     check("notice_pictures_data_check", sql`octet_length(${t.data}) between 1 and 409600`),
+    sameWorkspace("notice_pictures_notice_id_ws_fk", t.workspaceId, t.noticeId, notices, "cascade"),
+    sameWorkspace(
+      "notice_pictures_added_by_ws_fk",
+      t.workspaceId,
+      t.addedBy,
+      workspaceUsers,
+      "set null",
+    ),
+    sameWorkspace(
+      "notice_pictures_copied_from_ws_fk",
+      t.workspaceId,
+      t.copiedFrom,
+      notices,
+      "set null",
+    ),
+    sameWorkspace(
+      "notice_pictures_kept_by_ws_fk",
+      t.workspaceId,
+      t.keptBy,
+      workspaceUsers,
+      "set null",
+    ),
   ],
 );
