@@ -1,6 +1,6 @@
 {
-  "id": "fdbedd5a-617c-4922-9eca-b1d757f75852",
-  "prevId": "081eae12-1a1c-4926-a366-425078d808b8",
+  "id": "8a1e7273-5e98-4b5f-8d5a-bd5a5e39ed85",
+  "prevId": "ca799566-9c9e-49d9-97c7-5674311d389c",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -4328,16 +4328,7 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "roll_calls_workspace_id_id_unique": {
-          "name": "roll_calls_workspace_id_id_unique",
-          "columns": [
-            "workspace_id",
-            "id"
-          ],
-          "nullsNotDistinct": false
-        }
-      },
+      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
         "roll_calls_kind_check": {

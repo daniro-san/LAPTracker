@@ -5,7 +5,6 @@
 SET LOCAL lock_timeout = '5s';--> statement-breakpoint
 ALTER TABLE "workspace_users" ADD CONSTRAINT "workspace_users_workspace_id_id_unique" UNIQUE("workspace_id","id");--> statement-breakpoint
 ALTER TABLE "calendar_entries" ADD CONSTRAINT "calendar_entries_workspace_id_id_unique" UNIQUE("workspace_id","id");--> statement-breakpoint
-ALTER TABLE "roll_calls" ADD CONSTRAINT "roll_calls_workspace_id_id_unique" UNIQUE("workspace_id","id");--> statement-breakpoint
 ALTER TABLE "notice_reviews" ADD CONSTRAINT "notice_reviews_workspace_id_id_unique" UNIQUE("workspace_id","id");--> statement-breakpoint
 ALTER TABLE "notices" ADD CONSTRAINT "notices_workspace_id_id_unique" UNIQUE("workspace_id","id");--> statement-breakpoint
 ALTER TABLE "screenshot_drafts" ADD CONSTRAINT "screenshot_drafts_workspace_id_id_unique" UNIQUE("workspace_id","id");--> statement-breakpoint

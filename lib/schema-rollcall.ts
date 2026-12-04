@@ -67,8 +67,6 @@ export const rollCalls = pgTable(
     trackerCheckedAt: tstz("tracker_checked_at"),
   },
   (t) => [
-    // Issue 496: the target of the composite workspace foreign keys (lib/schema-same-workspace.ts).
-    unique("roll_calls_workspace_id_id_unique").on(t.workspaceId, t.id),
     index("roll_calls_workspace_week_idx").on(t.workspaceId, t.week),
     // Live roll calls only (D120): after a delete, the Calendar occasion starts again empty.
     uniqueIndex("roll_calls_entry_week_unique")
