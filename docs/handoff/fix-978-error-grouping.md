@@ -18,7 +18,7 @@
 ## Verified
 - `pnpm vitest related --run lib/analytics/fingerprint.ts lib/analytics/posthog.ts lib/analytics/fingerprint.test.ts` (through heavy.sh): exit 0, 23 of 23 tests, 3 files.
 - Deliberate breaks, file restored and hash checked after each: fingerprint including `$pathname` fails "same fingerprint on every page" and "no path, name or private value"; dropping the page-URL condition fails "script file" and "another page's URL".
-- `pnpm check` on the final commit: see the report.
+- `pnpm check` (through heavy.sh) on the code commit: exit 0; 579 test files passed, 5 skipped; 3958 tests passed, 27 skipped.
 - Not run: issue step 4, the real SDK in a local production build with the network blocked. Only the SDK's stack parser was run directly.
 
 ## Open issues
