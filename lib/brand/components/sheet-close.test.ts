@@ -132,6 +132,22 @@ describe("closing a sheet (Close, Cancel, Escape, the backdrop, back)", () => {
     expect(closed).toEqual(["member"]);
   });
 
+  it("leaves no entry behind for a sheet closed another way: the next sheet's back closes only it, and Forward reopens nothing", () => {
+    const { history, back } = fakeHistory();
+    const sheets = sheetHistory(history);
+    const closed: string[] = [];
+    const release = sheets.open(() => (closed.push("account"), "closed"));
+    release();
+    sheets.popped(history.state); // the popstate of that back
+    sheets.popped(history.forward());
+    sheets.popped(history.state); // the popstate of the step back off it
+    expect(history.index).toBe(0);
+    sheets.open(() => (closed.push("feedback"), "closed"));
+    sheets.popped(back());
+    expect(closed).toEqual(["feedback"]);
+    expect(history.index).toBe(0);
+  });
+
   it("closes only the top sheet after a refresh under it, however it closes, and keeps the router's state", () => {
     for (const how of ["close", "back"] as const) {
       const { history, back } = fakeHistory();
