@@ -7,14 +7,15 @@ import { useMemo, useState } from "react";
 
 import { buttonClass } from "@/lib/brand/components/Button";
 import { compactLarge } from "@/lib/compact";
-import type { WorkspaceDictionary, WorkspaceLanguage } from "@/lib/private/dictionary";
+import type { WorkspaceLanguage } from "@/lib/private/dictionary";
 import type { Player, Profile } from "@/lib/private/profile";
 import { searchRoster } from "@/lib/private/roster-search";
 import { fill } from "@/lib/words";
 
+import type { ThisIsMeWords } from "./me-link-words";
 import { SIGNED_OUT, SignedOutNote } from "./SignedOut";
 
-type Words = WorkspaceDictionary;
+type Words = ThisIsMeWords;
 
 /** "This is me": the linked player and "This isn't me", or the matcher's suggestions and the search. */
 export function Me(props: {
