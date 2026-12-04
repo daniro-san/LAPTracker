@@ -10,7 +10,7 @@ import { openTestDb } from "@/lib/db.test-helpers";
 import { textOf } from "@/lib/html.test-helpers";
 
 import { linkOf, listed, lookupCalls, type Holder } from "./lookup-calls.test-helpers";
-import { END, NOON, ONE, seedEvent, START, type Reading } from "./lookup.test-helpers";
+import { at, END, NOON, ONE, seedEvent, START, type Reading } from "./lookup.test-helpers";
 
 const holder = vi.hoisted((): Holder => ({ ctx: null, after: [] }));
 // The pause (D173 point 8) as the test sets it; the flags are not read from PostHog here.
@@ -127,6 +127,17 @@ describe("/kills (issue 922)", () => {
       "Not compared: 1 (missing from a reading, or kills unknown in at least one).",
     );
     expect(text).not.toMatch(/Bo\b/);
+
+    // FOX's data at 13:00 is 10 minutes newer than OWL's: no server total can be added (D173 point 3).
+    holder.ctx?.publicCache.invalidate();
+    const apart: Reading = { ...ONE, tracker: { 2: "15:10" } };
+    const later = await seedEvent(db, [START, NOON, apart, END], { eventAtUtc: at("14:01") });
+    const server = await ask("kills", { event: String(later), from: NOON_KEY, to: ONE_KEY });
+    expect(server.text).toContain(
+      "No places or total: the alliances' data is from different times.",
+    );
+    expect(server.text).toContain("Kills gained: not known");
+    expect(listed(server.text)).toEqual([]);
   });
 
   it("says an alliance has no reading at a time, and puts no other reading in its place", async () => {

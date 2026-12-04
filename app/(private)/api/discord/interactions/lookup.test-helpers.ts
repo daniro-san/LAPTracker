@@ -23,6 +23,8 @@ export interface Reading {
   window?: number;
   /** A row between two windows (D160). */
   between?: boolean;
+  /** An alliance's own tracker data time, when it isn't the reading's ("15:10"). */
+  tracker?: Record<number, string>;
 }
 
 const PRIVATE = { x: 4711, y: 4712, online: true, last_online_at: "SECRET", joined_at: "SECRET" };
@@ -47,7 +49,7 @@ async function seedAlliance(db: Db, snapshotId: number, r: Reading, unionId: num
       isFresh: Array.isArray(row),
       error: row === "failed" ? "v1 503" : null,
       // The tracker's own data time, which D173 compares (lib/queries/kills-rows.ts): the reading's.
-      sourceUpdatedAt: at(r.time),
+      sourceUpdatedAt: at(r.tracker?.[unionId] ?? r.time),
       rawJson: { members: roster.map(([uid]) => ({ uid, ...PRIVATE })) },
       ...(sample && {
         memberUids: roster.map((m) => m[0]),
