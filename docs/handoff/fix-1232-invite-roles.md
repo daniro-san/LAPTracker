@@ -18,7 +18,7 @@
 ## Verified
 - `pnpm vitest related --run` on the changed files: exit 0, 168 files, 1231 tests.
 - Deliberate break: with the reload `NoteLine` removed from `InviteRoles.tsx`, the new test fails (1 failed, 2 passed). The file was restored and its sha1 matched.
-- `pnpm i18n:todo` is `{}` after stamping. `pnpm check`: see the agent report for its exit code.
+- `pnpm i18n:todo` is `{}` after stamping. `pnpm check` on c6d7cd1a: exit 0 (types, lint, tests, schema, i18n: 17 public and 3 desk languages up to date).
 - Production, SELECT only: the only invite claimed around 2026-12-01 was used at 2026-12-01 08:11 UTC. Its Desk was made with 1 leadership role and 0 member roles, 1 officer and 1 session. No `app_errors` row for the invite route between 2026-11-30 12:00 and 2026-12-01 12:00. The `auth_attempts` rows for invites are already purged, so how many steps were counted is unknown.
 
 ## Open issues
