@@ -167,6 +167,16 @@ export async function finishSnapshot(
   if (closed.length === 0) throw new ClaimLostError();
 }
 
+/** True when `claim` still holds its row and the row is closed: the run's own close was stored, even if its
+ * answer was lost. False once another run has taken the row over. */
+export async function closedBy(db: Db, claim: RunClaim): Promise<boolean> {
+  const [row] = await db
+    .select({ id: snapshots.id })
+    .from(snapshots)
+    .where(and(claimedRow(claim), ne(snapshots.status, "running")));
+  return row !== undefined;
+}
+
 /** A finished run of one phase, for the event's one Discord message (D31). */
 export interface PhaseReport {
   phase: Phase;

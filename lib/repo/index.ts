@@ -21,7 +21,7 @@ import {
   type OpponentWrite,
   updateOpponentRead,
 } from "./kvk";
-import { findSnapshot, finishSnapshot, startSample, startSnapshot } from "./snapshots";
+import { closedBy, findSnapshot, finishSnapshot, startSample, startSnapshot } from "./snapshots";
 
 export type Phase = "before" | "after";
 /** A snapshots row's phase: a Before, an After, or a sample between them (D69). */
@@ -139,6 +139,8 @@ export interface Repo {
   /** A sample's row (D69): the members as arrays and the full answer (D170), no member rows. */
   insertSampleRow(snapshotId: number, row: AllianceRow, members: MemberRow[]): Promise<void>;
   finishSnapshot(claim: RunClaim, result: SnapshotResult): Promise<void>;
+  /** Whether `claim` still holds its row and closed it (a close whose answer was lost was stored). */
+  closedBy(claim: RunClaim): Promise<boolean>;
   /** The alliances a Before copies onto its event: the newest tracked set (D133). */
   trackedAllianceIds(): Promise<number[]>;
   /** The newest tag and name of each id that has one (D133). */
@@ -174,6 +176,7 @@ export function createRepo(db: Db): Repo {
     insertAllianceRow: (claim, row, members) => insertAllianceRow(db, claim, row, members),
     insertSampleRow: (id, row, members) => insertSampleRow(db, id, row, members),
     finishSnapshot: (claim, result) => finishSnapshot(db, claim, result),
+    closedBy: (claim) => closedBy(db, claim),
     trackedAllianceIds: () => trackedAllianceIds(db),
     allianceLabels: (ids) => allianceLabels(db, ids),
     lastMemberUids: (ids) => lastMemberUids(db, ids),

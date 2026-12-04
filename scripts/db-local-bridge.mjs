@@ -1,6 +1,7 @@
 // `pnpm db:local:bridge`: WebSocket → TCP, so the Neon driver (lib/db.ts) reaches the local cluster.
-// Listens on 127.0.0.1:DB_LOCAL_BRIDGE_PORT (default 54321) and pipes each WebSocket to
-// 127.0.0.1:<DATABASE_URL's port>. The preload (scripts/db-local-preload.mjs) points the driver here.
+// Listens on 127.0.0.1:DB_LOCAL_BRIDGE_PORT (default 54321; 0 for a free port, which its first line names)
+// and pipes each WebSocket to 127.0.0.1:<DATABASE_URL's port>. The preload (scripts/db-local-preload.mjs)
+// points the driver here.
 import { connect } from "node:net";
 
 import { WebSocketServer } from "ws";
@@ -34,5 +35,5 @@ server.on("connection", (ws) => {
   tcp.on("error", () => ws.terminate());
 });
 server.on("listening", () =>
-  console.log(`db:local: bridge ws://127.0.0.1:${port} → 127.0.0.1:${pgPort}`),
+  console.log(`db:local: bridge ws://127.0.0.1:${server.address().port} → 127.0.0.1:${pgPort}`),
 );
