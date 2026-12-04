@@ -14,11 +14,10 @@ import { postId, type LookupJob } from "./discord-lookup";
 import { privateLog } from "./log";
 import { choicesFor, type Choice, type Completion } from "./lookup-choices";
 import { killsAnswer } from "./lookup-kills";
-import { endBeingRead, findEvent } from "./lookup-options";
 import { playerAnswer } from "./lookup-player";
 import { postClaimKey } from "./lookup-post";
 import type { LookupReads } from "./lookup-reads";
-import { endBeingReadAnswer, leftToRight, lookupWords, type LookupAnswer } from "./lookup-words";
+import { leftToRight, lookupWords, type LookupAnswer } from "./lookup-words";
 
 export interface LookupDeps {
   source: LookupReads;
@@ -42,10 +41,6 @@ const SECONDARY = 2;
 async function answerOf(deps: LookupDeps, job: LookupJob): Promise<LookupAnswer | null> {
   const w = lookupWords(job.language, deps.serverTz, deps.now());
   try {
-    if (job.postFrom !== null) {
-      const event = findEvent(await deps.source.events(), job.ask.event);
-      if (event && endBeingRead(event, w.now)) return endBeingReadAnswer(w);
-    }
     return job.ask.kind === "kills"
       ? await killsAnswer(deps.source, job.ask, w, deps.origin)
       : await playerAnswer(deps.source, job.ask, w, deps.origin);
@@ -88,7 +83,8 @@ async function post(
 ): Promise<object | null> {
   const t = WORKSPACE_DICTIONARIES[job.language];
   const embeds = embedsOf(answer);
-  // Since the private answer, the event may have been hidden: its figures leave the private message too.
+  // Since the private answer, the event may have been hidden or the gains paused: nothing is posted, and the
+  // private message shows the new answer.
   if (!answer.ask) return { content: "", embeds, components: [] };
   const claim = {
     workspaceId: job.workspaceId,
@@ -127,7 +123,6 @@ async function outcome(deps: LookupDeps, job: LookupJob): Promise<object | null>
   if (!answer) return postFrom === null ? { ...failed, components: [] } : failed;
   if (postFrom === null)
     return { content: "", embeds: embedsOf(answer), components: postRow(job, answer) };
-  if (answer.later) return { content: answer.text };
   return post(deps, job, answer, postFrom).catch(() => {
     // Only the claim can throw, before anything is posted.
     privateLog("discord.lookup.claim_failed");

@@ -1,30 +1,16 @@
-// Discord's `/kills` and `/player` (issue 922, D169) in English, Brazilian Portuguese and French. Figures
-// only, no reason given for any of them (D75); the words for Start, End, readings and kills are the event
-// pages'. Times are ST. French puts a no-break space before : ; and ?.
+// Discord's `/kills` and `/player` (issue 922, D169) in English, Brazilian Portuguese, French and Russian.
+// Figures only, no reason given for any of them (D75); the words for Start, End, readings and kills are the
+// event pages', and the kills rule's own lines (D173) come from the pages' dictionary (lookup-words.ts `page`).
+// Times are ST. French puts a no-break space before : ; and ?.
 export const lookupEn = {
-  // The kills rule's words (#929 may change them): which readings and members an answer counts, and why not.
-  // Only `swapLine` (lookup-words.ts) and the "Not compared" and "Not counted" lines use them.
-  "lookup.swap.none": "There is no reading at {time}.",
-  "lookup.swap.notRead": "{who} was not read at {time}.",
-  "lookup.swap.notReadAll": "No alliance was read at {time}.",
-  "lookup.swap.stale":
-    "{who} was read at {time}, but the game’s data was more than 20 minutes old.",
-  "lookup.swap.staleAll":
-    "At {time}, the game’s data was more than 20 minutes old for every alliance read.",
-  "lookup.swap.used": "Used instead: {time}, the nearest usable reading.",
   "lookup.kills.unpaired":
     "Not compared: {n} (missing from a reading, or kills unknown in at least one).",
-  "lookup.kills.unread": "Not counted, no usable reading at one of these times: {list}.",
   "lookup.player.missing": "no reading",
-  // Everything else.
-  "lookup.choice.notRead": "{time} · not read",
-  "lookup.choice.stale": "{time} · stale",
   "lookup.kills.now": "now {name}",
   "lookup.kills.whichDay":
     "{time} is on more than one day of this event. Pick a reading from the list, or type the day too, like “{example}”.",
   "lookup.player.was": "was {name}",
   "lookup.player.newest": "Newest name: {name}.",
-  "lookup.endBeingRead": "The End is being read now. Try again in a few minutes.",
   "lookup.post.old": "This answer is too old to post. Run the command again.",
   "lookup.post.taken": "This answer was already posted, or is being posted now. Check the channel.",
   "lookup.post.unsure":
@@ -36,16 +22,9 @@ export const lookupEn = {
   "lookup.kills.title": "Kills gained",
   "lookup.kills.all": "every alliance read at both times",
   "lookup.kills.range": "From {from} to {to}",
-  "lookup.kills.compared.one": "Compared: {n} member in both readings.",
-  "lookup.kills.compared.other": "Compared: {n} members in both readings.",
-  "lookup.kills.none": "None of the members compared gained kills between these readings.",
   "lookup.kills.more": "+{n} more",
-  "lookup.kills.windows":
-    "This range covers {n} event windows; the time between them is not counted.",
   "lookup.kills.noPair":
     "There are not two usable readings for these times, so there is nothing to compare.",
-  "lookup.kills.gap":
-    "A reading between this event’s windows is missing, so this range has no figures.",
   "lookup.kills.order": "Choose a “from” reading that is earlier than the “to” reading.",
   "lookup.kills.badTime":
     "That time is not in this event’s readings. They run from {from} to {to}. Pick one from the list.",
@@ -64,8 +43,6 @@ export const lookupEn = {
   "lookup.player.stale": "stale",
   "lookup.player.staleNote":
     "Stale: the game’s data was more than 20 minutes old, so no change is worked out.",
-  "lookup.player.biggest":
-    "Biggest change: kills {kills} and might {might} between {from} and {to}.",
   "lookup.player.more": "Lines left out here, on the page: {n}.",
   "lookup.causes": "Kills can come from attacking, defending or reinforcing. Times are ST.",
   "lookup.page": "See these figures on the page",
@@ -74,31 +51,26 @@ export const lookupEn = {
   "lookup.postFailed": "It couldn’t be posted. Try again.",
   "lookup.limited": "Up to {limit} lookups a minute. Try again in a minute.",
   "lookup.failed": "The figures couldn’t be read. Try again in a few minutes.",
+  "lookup.kills.windows":
+    "These readings are in different windows of the event. Kills gained are counted inside one window only: pick two readings of the same window.",
+  "lookup.kills.notReadAll": "No alliance has a usable reading at {time}.",
+  "lookup.player.biggest": "Largest rise: Kills {kills} between {from} and {to} ({minutes} min).",
+  "lookup.player.killsSince": "kills since {time}",
+  "lookup.paused": "Kills gained are paused while we check them, so they are not known right now.",
+  "lookup.notKnown": "not known",
+  "lookup.limitedServer":
+    "This server has asked for many lookups this minute. Try again in a minute.",
 };
 
 export const lookupPt: typeof lookupEn = {
-  // The kills rule's words: see the English block.
-  "lookup.swap.none": "Não há leitura neste horário: {time}.",
-  "lookup.swap.notRead": "{who} não foi lida neste horário: {time}.",
-  "lookup.swap.notReadAll": "Nenhuma aliança foi lida neste horário: {time}.",
-  "lookup.swap.stale":
-    "{who} foi lida, mas com dados do jogo de mais de 20 minutos, neste horário: {time}.",
-  "lookup.swap.staleAll":
-    "Todas as alianças lidas tinham dados do jogo de mais de 20 minutos neste horário: {time}.",
-  "lookup.swap.used": "No lugar, foi usada a leitura utilizável mais próxima: {time}.",
   "lookup.kills.unpaired":
     "Não comparados: {n} (fora de uma das leituras, ou com kills desconhecidos em pelo menos uma).",
-  "lookup.kills.unread": "Fora da conta, sem leitura utilizável em um destes horários: {list}.",
   "lookup.player.missing": "sem leitura",
-  // Everything else.
-  "lookup.choice.notRead": "{time} · não lida",
-  "lookup.choice.stale": "{time} · desatualizada",
   "lookup.kills.now": "agora {name}",
   "lookup.kills.whichDay":
     "{time} aparece em mais de um dia deste evento. Escolha na lista uma leitura ou digite também o dia, como “{example}”.",
   "lookup.player.was": "antes {name}",
   "lookup.player.newest": "Nome mais recente: {name}.",
-  "lookup.endBeingRead": "O Fim está sendo lido agora. Tente de novo em alguns minutos.",
   "lookup.post.old": "Esta resposta é antiga demais para publicar. Use o comando de novo.",
   "lookup.post.taken":
     "Esta resposta já foi publicada ou está sendo publicada agora. Confira o canal.",
@@ -111,16 +83,9 @@ export const lookupPt: typeof lookupEn = {
   "lookup.kills.title": "Kills ganhos",
   "lookup.kills.all": "todas as alianças lidas nos dois horários",
   "lookup.kills.range": "De {from} até {to}",
-  "lookup.kills.compared.one": "Comparado: {n} membro presente nas duas leituras.",
-  "lookup.kills.compared.other": "Comparados: {n} membros presentes nas duas leituras.",
-  "lookup.kills.none": "Nenhum dos membros comparados ganhou kills entre estas leituras.",
   "lookup.kills.more": "mais {n}",
-  "lookup.kills.windows":
-    "Este intervalo cobre {n} janelas do evento; o tempo entre elas não é contado.",
   "lookup.kills.noPair":
     "Não há duas leituras utilizáveis para estes horários, então não há o que comparar.",
-  "lookup.kills.gap":
-    "Falta uma leitura entre as janelas deste evento, então este intervalo não tem números.",
   "lookup.kills.order": "Em “from”, escolha uma leitura anterior à de “to”.",
   "lookup.kills.badTime":
     "Esse horário não está nas leituras deste evento. Elas vão de {from} até {to}. Escolha uma da lista.",
@@ -139,7 +104,6 @@ export const lookupPt: typeof lookupEn = {
   "lookup.player.stale": "desatualizado",
   "lookup.player.staleNote":
     "Desatualizado: os dados do jogo estavam com mais de 20 minutos, então a mudança não é calculada.",
-  "lookup.player.biggest": "Maior mudança: kills {kills} e might {might} entre {from} e {to}.",
   "lookup.player.more": "Linhas que ficaram de fora aqui e estão na página: {n}.",
   "lookup.causes": "Os kills podem vir de ataque, defesa ou reforço. Os horários estão em ST.",
   "lookup.page": "Ver estes números na página",
@@ -148,31 +112,27 @@ export const lookupPt: typeof lookupEn = {
   "lookup.postFailed": "Não foi possível publicar. Tente de novo.",
   "lookup.limited": "Até {limit} consultas por minuto. Tente de novo em um minuto.",
   "lookup.failed": "Não foi possível ler os números. Tente de novo em alguns minutos.",
+  "lookup.kills.windows":
+    "Estas leituras estão em janelas diferentes do evento. Os kills ganhos só são contados dentro de uma janela: escolha duas leituras da mesma janela.",
+  "lookup.kills.notReadAll": "Nenhuma aliança tem leitura utilizável neste horário: {time}.",
+  "lookup.player.biggest": "Maior alta: Kills {kills} entre {from} e {to} ({minutes} min).",
+  "lookup.player.killsSince": "kills desde {time}",
+  "lookup.paused":
+    "Os kills ganhos estão pausados enquanto os conferimos, então não são conhecidos agora.",
+  "lookup.notKnown": "desconhecido",
+  "lookup.limitedServer":
+    "Este servidor fez muitas consultas neste minuto. Tente de novo em um minuto.",
 };
 
 export const lookupFr: typeof lookupEn = {
-  // The kills rule's words: see the English block.
-  "lookup.swap.none": "Il n’y a aucun relevé à {time}.",
-  "lookup.swap.notRead": "{who} : alliance non relevée à {time}.",
-  "lookup.swap.notReadAll": "Aucune alliance n’a été relevée à {time}.",
-  "lookup.swap.stale":
-    "{who} : alliance relevée à {time}, mais les données du jeu dataient de plus de 20 minutes.",
-  "lookup.swap.staleAll":
-    "À {time}, les données du jeu dataient de plus de 20 minutes pour toutes les alliances relevées.",
-  "lookup.swap.used": "Relevé utilisable le plus proche, utilisé à la place : {time}.",
   "lookup.kills.unpaired":
     "Non comparés : {n} (absents d’un relevé, ou Kills inconnus dans au moins un).",
-  "lookup.kills.unread": "Non comptées, aucun relevé utilisable à l’une de ces heures : {list}.",
   "lookup.player.missing": "aucun relevé",
-  // Everything else.
-  "lookup.choice.notRead": "{time} · non relevé",
-  "lookup.choice.stale": "{time} · périmé",
   "lookup.kills.now": "maintenant {name}",
   "lookup.kills.whichDay":
     "{time} tombe sur plusieurs jours de cet événement. Choisissez un relevé dans la liste ou tapez aussi le jour, comme « {example} ».",
   "lookup.player.was": "avant {name}",
   "lookup.player.newest": "Dernier nom : {name}.",
-  "lookup.endBeingRead": "La Fin est en cours de relevé. Réessayez dans quelques minutes.",
   "lookup.post.old": "Cette réponse est trop ancienne pour être publiée. Relancez la commande.",
   "lookup.post.taken":
     "Cette réponse a déjà été publiée ou est en cours de publication. Vérifiez le salon.",
@@ -185,16 +145,9 @@ export const lookupFr: typeof lookupEn = {
   "lookup.kills.title": "Kills gagnés",
   "lookup.kills.all": "toutes les alliances relevées aux deux heures",
   "lookup.kills.range": "De {from} à {to}",
-  "lookup.kills.compared.one": "Comparé : {n} membre présent dans les deux relevés.",
-  "lookup.kills.compared.other": "Comparés : {n} membres présents dans les deux relevés.",
-  "lookup.kills.none": "Aucun des membres comparés n’a gagné de Kills entre ces relevés.",
   "lookup.kills.more": "{n} de plus",
-  "lookup.kills.windows":
-    "Cette plage couvre {n} fenêtres de l’événement ; le temps entre elles n’est pas compté.",
   "lookup.kills.noPair":
     "Il n’y a pas deux relevés utilisables pour ces heures, donc rien à comparer.",
-  "lookup.kills.gap":
-    "Il manque un relevé entre les fenêtres de cet événement, donc cette plage n’a pas de chiffres.",
   "lookup.kills.order": "Pour « from », choisissez un relevé antérieur à celui de « to ».",
   "lookup.kills.badTime":
     "Cette heure n’est pas dans les relevés de cet événement. Ils vont de {from} à {to}. Choisissez-en un dans la liste.",
@@ -214,8 +167,6 @@ export const lookupFr: typeof lookupEn = {
   "lookup.player.stale": "périmé",
   "lookup.player.staleNote":
     "Périmé : les données du jeu dataient de plus de 20 minutes, donc l’évolution n’est pas calculée.",
-  "lookup.player.biggest":
-    "Plus forte évolution : Kills {kills} et Might {might} entre {from} et {to}.",
   "lookup.player.more": "Lignes omises ici, visibles sur la page : {n}.",
   "lookup.causes":
     "Les Kills peuvent venir d’une attaque, d’une défense ou d’un renfort. Les heures sont en ST.",
@@ -225,4 +176,74 @@ export const lookupFr: typeof lookupEn = {
   "lookup.postFailed": "La publication a échoué. Réessayez.",
   "lookup.limited": "{limit} recherches par minute au maximum. Réessayez dans une minute.",
   "lookup.failed": "Impossible de lire les chiffres. Réessayez dans quelques minutes.",
+  "lookup.kills.windows":
+    "Ces relevés sont dans des fenêtres différentes de l’événement. Les Kills gagnés ne se comptent qu’à l’intérieur d’une fenêtre : choisissez deux relevés de la même fenêtre.",
+  "lookup.kills.notReadAll": "Aucune alliance n’a de relevé utilisable à {time}.",
+  "lookup.player.biggest":
+    "Plus forte hausse : Kills {kills} entre {from} et {to} ({minutes} min).",
+  "lookup.player.killsSince": "Kills depuis {time}",
+  "lookup.paused":
+    "Les Kills gagnés sont en pause pendant que nous les vérifions, donc inconnus pour l’instant.",
+  "lookup.notKnown": "inconnu",
+  "lookup.limitedServer":
+    "Ce serveur a fait beaucoup de recherches cette minute. Réessayez dans une minute.",
+};
+
+export const lookupRu: typeof lookupEn = {
+  "lookup.kills.unpaired":
+    "Не сравнивались: {n} (нет в одном из чтений или Убийства неизвестны хотя бы в одном).",
+  "lookup.player.missing": "нет чтения",
+  "lookup.kills.now": "сейчас {name}",
+  "lookup.kills.whichDay":
+    "{time} есть в нескольких днях этого события. Выберите чтение из списка или укажите и день, например «{example}».",
+  "lookup.player.was": "раньше {name}",
+  "lookup.player.newest": "Последнее имя: {name}.",
+  "lookup.post.old": "Этот ответ слишком старый, чтобы его опубликовать. Запустите команду снова.",
+  "lookup.post.taken": "Этот ответ уже опубликован или публикуется сейчас. Проверьте канал.",
+  "lookup.post.unsure":
+    "Discord не подтвердил публикацию. Проверьте канал, прежде чем запускать команду снова.",
+  "lookup.start": "Начало",
+  "lookup.end": "Конец",
+  "lookup.event": "Событие",
+  "lookup.soFar": "пока",
+  "lookup.kills.title": "Прирост Убийств",
+  "lookup.kills.all": "все альянсы, прочитанные в оба момента",
+  "lookup.kills.range": "С {from} до {to}",
+  "lookup.kills.more": "ещё {n}",
+  "lookup.kills.noPair": "Для этих моментов нет двух пригодных чтений, поэтому сравнивать нечего.",
+  "lookup.kills.order": "Выберите в «from» чтение раньше, чем в «to».",
+  "lookup.kills.badTime":
+    "Этого времени нет среди чтений события. Они идут с {from} до {to}. Выберите одно из списка.",
+  "lookup.kills.few": "У этого события пока нет двух чтений.",
+  "lookup.badEvent": "Событие не найдено. Выберите его из списка.",
+  "lookup.badAlliance": "Этого альянса нет в событии. Выберите альянс из списка.",
+  "lookup.player.unknown":
+    "Нет игрока с таким именем или ID. Выберите его из списка: там последнее имя каждого игрока.",
+  "lookup.player.several":
+    "Это имя было у нескольких игроков. Запустите /player снова и выберите игрока из списка или введите ID, например «ID 123»:",
+  "lookup.player.noEvent": "В этом событии нет 15-минутных чтений игрока {name}.",
+  "lookup.player.noEvents": "Пока нет 15-минутных чтений игрока {name}.",
+  "lookup.player.reading": "**{time}** · Убийства {kills} · Мощь {might}",
+  "lookup.player.since": "с {time}",
+  "lookup.player.still": "без изменений",
+  "lookup.player.stale": "устарело",
+  "lookup.player.staleNote":
+    "Устарело: данным игры было больше 20 минут, поэтому изменение не считается.",
+  "lookup.player.more": "Строк, которых здесь нет, но есть на странице: {n}.",
+  "lookup.causes": "Убийства могут быть от атаки, обороны или подкрепления. Время указано в ST.",
+  "lookup.page": "Посмотреть эти числа на странице",
+  "lookup.post": "Опубликовать в канале",
+  "lookup.posted": "Опубликовано в канале.",
+  "lookup.postFailed": "Не удалось опубликовать. Попробуйте снова.",
+  "lookup.limited": "Не больше {limit} запросов в минуту. Попробуйте через минуту.",
+  "lookup.failed": "Не удалось прочитать числа. Попробуйте через несколько минут.",
+  "lookup.kills.windows":
+    "Эти чтения в разных окнах события. Прирост Убийств считается только внутри одного окна: выберите два чтения одного окна.",
+  "lookup.kills.notReadAll": "Ни у одного альянса нет пригодного чтения на {time}.",
+  "lookup.player.biggest": "Самый большой рост: Убийства {kills} с {from} до {to} ({minutes} мин).",
+  "lookup.player.killsSince": "Убийства с {time}",
+  "lookup.paused": "Прирост Убийств на паузе, пока мы его проверяем, поэтому сейчас он неизвестен.",
+  "lookup.notKnown": "неизвестно",
+  "lookup.limitedServer":
+    "С этого сервера в эту минуту пришло много запросов. Попробуйте через минуту.",
 };

@@ -1,6 +1,9 @@
 // The reads `/kills` and `/player` answer from (issue 922, D169): the public pages' own reads and shared
 // cache entries (D143), handed in by the interactions route, so an answer and its page show the same
-// figures. Public reads only: nothing of a workspace and no blocked roster key.
+// figures. Public reads only: nothing of a workspace and no blocked roster key. Kills gained are D173's, through
+// the same loaders as Kills by time and "Through the event"; `paused` is the `kills-gained-paused` flag, read
+// for each answer and never kept.
+import type { PlayerStep } from "../kills";
 import type {
   EventSummary,
   KillsRange,
@@ -30,9 +33,11 @@ export interface LookupReads {
     to: RangeRead,
     unionId: number | null,
   ): Promise<KillsRange>;
-  /** The readings that got data too old to use (lib/queries/stale-readings.ts), by snapshot id. */
-  staleReadings(eventId: number, unionId: number | null): Promise<number[]>;
+  /** D173 point 8: every kills gain is paused, so not known. */
+  paused(): Promise<boolean>;
   names(): Promise<PlayerNames>;
   player(uid: number): Promise<{ history: PlayerHistory } | null>;
   playerEvent(uid: number, eventId: number): Promise<PlayerEventReading[] | null>;
+  /** The player page's D173 kills gains through the event (`loadPlayerSteps`); none while paused. */
+  playerSteps(uid: number, eventId: number): Promise<readonly PlayerStep[] | undefined>;
 }

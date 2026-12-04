@@ -13,7 +13,7 @@ import {
   readsOf,
 } from "./lookup-options";
 import type { LookupEvent, LookupReads } from "./lookup-reads";
-import { leftToRight, plainName, plainTag, whyUnusable, type LookupWords } from "./lookup-words";
+import { leftToRight, plainName, plainTag, type LookupWords } from "./lookup-words";
 
 /** Discord's limit for a completion. A choice's own limit, 100 characters, is kept by its parts' lengths. */
 const MAX_CHOICES = 25;
@@ -75,8 +75,8 @@ async function nameChoices(source: LookupReads, typed: string, w: LookupWords): 
     });
 }
 
-/** The event's readings, each marked when the alliance (or every alliance) was not read there; for "to",
- * only those after "from". */
+/** The event's readings, each marked as the page's picker marks it when the alliance (or every alliance) was
+ * not read there; for "to", only those after "from". */
 async function readChoices(
   source: LookupReads,
   event: LookupEvent,
@@ -90,14 +90,12 @@ async function readChoices(
   const union = alliance?.id ?? null;
   const reads = readsOf(event, await source.rangeReads(event.id, union));
   const withDay = w.withDay(event, reads);
-  const stale = reads.every((r) => r.usable) ? [] : await source.staleReadings(event.id, union);
   const from = focused === "to" ? findRead(reads, options.from ?? "", w.serverTz) : null;
   const after = from && "at" in from ? from : null;
   const offered = after ? reads.filter((r) => r !== after && r.at >= after.at) : reads;
   return offered.map((r) => {
     const time = w.moment(r, withDay);
-    const why = whyUnusable(r, stale) === "stale" ? "lookup.choice.stale" : "lookup.choice.notRead";
-    return { name: r.usable ? time : fill(w.t[why], { time }), value: r.key };
+    return { name: r.usable ? time : fill(w.page.killsRange.notRead, { time }), value: r.key };
   });
 }
 

@@ -2,13 +2,18 @@
 // game and event titles from the owner: in a message they show literally, link nothing and reach no one
 // (`discordCallout`); in a completion, which is plain text, hidden characters are taken out. Both are cut, and
 // isolated, so a name in Arabic or Hebrew never moves the words and figures around it.
-// Numbers are the pages' compact ones (D78), times the server's (ST). Pure.
+// Numbers are the pages' compact ones (D78), times the server's (ST). The words of the kills rule (D173: why
+// there are no places, who places are among, a switch, an empty list) are the event pages' own, in the same
+// language (`page`), so an answer and its page say the same thing. Pure.
 import { compactLarge } from "../compact";
+import { en, withEnglish, type Dictionary } from "../copy";
 import { dateWords } from "../date-words";
+import { TRANSLATIONS } from "../i18n";
 import { cleanCallout, discordCallout } from "../post-callout";
 import type { RangeRead } from "../queries";
 import { isGeneratedName, serverDay } from "../schedule";
-import { fill } from "../words";
+import { asOfText, type TrackerAt } from "../tracker-time";
+import { deskAsOf, deskTimeWords } from "./as-of";
 import {
   WORKSPACE_DICTIONARIES,
   type WorkspaceDictionary,
@@ -54,6 +59,8 @@ export const safeTag = (tag: string | null) =>
 export interface LookupWords {
   language: WorkspaceLanguage;
   t: WorkspaceDictionary;
+  /** The public pages' words in the same language. */
+  page: Dictionary;
   serverTz: string;
   /** `1.23M`, `271`: the pages' compact number, without its sign. */
   compact: (n: number) => string;
@@ -67,6 +74,13 @@ export interface LookupWords {
   event: (e: Pick<LookupEvent, "name" | "manual" | "eventAtUtc">) => string;
   /** Whether these moments need their day: one is not on the day the event's heading gives. */
   withDay: (event: Pick<LookupEvent, "eventAtUtc">, moments: readonly { at: Date }[]) => boolean;
+  /** "Tracker data: 11:58–12:01 to 14:00 ST": a gain's two readings' own data times (D173 point 5); null
+   * when either is missing. No day when every time is on `ref`'s. */
+  tracker: (
+    from: TrackerAt | null | undefined,
+    to: TrackerAt | null | undefined,
+    ref: Date,
+  ) => string | null;
   /** When the answer is made. */
   now: Date;
 }
@@ -78,9 +92,11 @@ export function lookupWords(language: WorkspaceLanguage, serverTz: string, now: 
   const compact = (n: number) =>
     Math.abs(n) < 1000 ? whole.format(Math.abs(n)) : compactLarge(n, language);
   const time = (at: Date, withDay: boolean) => `${withDay ? dates.at(at) : dates.time(at)} ST`;
+  const clock = deskTimeWords(language, serverTz);
   return {
     language,
     t,
+    page: language === "en" ? en : withEnglish(TRANSLATIONS[language]),
     serverTz,
     compact,
     signed: (n) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${compact(n)}`,
@@ -98,6 +114,7 @@ export function lookupWords(language: WorkspaceLanguage, serverTz: string, now: 
       const day = (at: Date) => serverDay(at, { SERVER_TZ: serverTz });
       return moments.some((m) => day(m.at) !== day(event.eventAtUtc));
     },
+    tracker: (from, to, ref) => asOfText({ from, to }, clock, deskAsOf(t), ref),
     now,
   };
 }
@@ -114,41 +131,9 @@ export type LookupAsk =
 export interface LookupAnswer {
   /** The message's text, in Discord's markdown. */
   text: string;
-  /** Answers with figures only: the same question with every part resolved, for "Post to channel". */
+  /** Answers that may be posted only: the same question with every part resolved, for "Post to channel". */
   ask: LookupAsk | null;
-  /** No figures only for now: on a Post press, the private answer and its button stay. */
-  later?: boolean;
 }
 
-/** An answer with no figures: why there are none. */
+/** An answer with no figures, or none to post: why. */
 export const noFigures = (text: string): LookupAnswer => ({ text, ask: null });
-export const endBeingReadAnswer = (w: LookupWords): LookupAnswer => ({
-  text: w.t["lookup.endBeingRead"],
-  ask: null,
-  later: true,
-});
-
-/** Why a reading asked for could not be used. `none`: there is no reading at that moment. */
-export type Unusable = "none" | "stale" | "notRead";
-
-export const whyUnusable = (r: RangeRead, stale: readonly number[]): Unusable => {
-  if (r.id === 0) return "none";
-  return stale.includes(r.id) ? "stale" : "notRead";
-};
-
-/** The line for a reading that could not be used, and the one used instead; `who` is null for the server. */
-export function swapLine(
-  w: LookupWords,
-  why: Unusable,
-  who: string | null,
-  times: { asked: string; used: string },
-): string {
-  const { t } = w;
-  const line = {
-    none: t["lookup.swap.none"],
-    stale: t[who === null ? "lookup.swap.staleAll" : "lookup.swap.stale"],
-    notRead: t[who === null ? "lookup.swap.notReadAll" : "lookup.swap.notRead"],
-  }[why];
-  const reason = fill(line, { who: who ?? "", time: times.asked });
-  return `${reason} ${fill(t["lookup.swap.used"], { time: times.used })}`;
-}

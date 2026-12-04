@@ -2,8 +2,8 @@
 // with a workspace, each behind its own switch (D126), for anyone in that server. The answer is private, in
 // the asker's Discord language (D101's mapping), with "Post to channel" when they may write there. Pressing
 // it asks the same question again, so what is posted has passed every check at that moment, and one answer is
-// posted once at most (discord-lookup-run.ts). Each command and
-// each press counts against a limit per person, kept in `auth_attempts` under a hash of their Discord id.
+// posted once at most (discord-lookup-run.ts). Each command and each press counts against a limit per
+// person, kept in `auth_attempts` under a hash of their Discord id, and one per server, under its workspace's id.
 // Discord is answered at once; the figures are read after (discord-lookup-run.ts). The log holds codes only,
 // and an error leaves here as a code: a query's message would quote the guild id (D71).
 import { createHash } from "node:crypto";
@@ -31,6 +31,8 @@ import type { LookupAsk } from "./lookup-words";
 
 /** Answers one person may ask for in a minute, "Post to channel" included. */
 export const LOOKUPS_PER_MINUTE = 10;
+/** Answers one server may ask for in a minute, everyone's together. */
+export const SERVER_LOOKUPS_PER_MINUTE = 60;
 const MINUTE_MS = 60_000;
 
 type Kind = LookupAsk["kind"];
@@ -128,6 +130,9 @@ async function admit(db: Db, kind: Kind, input: LookupInput, now: Date) {
     if ((await recordFailure(db, personKey(userId), MINUTE_MS, now)) > LOOKUPS_PER_MINUTE)
       return refuse("limited", fill(t["lookup.limited"], { limit: LOOKUPS_PER_MINUTE }));
     const { workspace } = found;
+    const server = `lookup:ws:${workspace.id}`;
+    if ((await recordFailure(db, server, MINUTE_MS, now)) > SERVER_LOOKUPS_PER_MINUTE)
+      return refuse("limited_server", t["lookup.limitedServer"]);
     return { userId, workspaceId: workspace.id, workspace: eventWorkspace(workspace) };
   });
 }

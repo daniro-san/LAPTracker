@@ -1,10 +1,8 @@
 // What a person typed or picked in `/kills` and `/player` (issue 922), checked against the public reads:
 // every option is untrusted text. An event, an alliance or a player is taken only when the public reads
-// have it, so a hidden event's id typed by hand finds nothing. A time is one of the event's readings, or a
-// moment between its first and last that has no reading (it was missed): the nearest one is used instead,
-// and the answer says so. Pure.
-import { runAbandoned } from "../compute";
-import { nearestUsable, type RangeRead } from "../queries";
+// have it, so a hidden event's id typed by hand finds nothing. A time is one of the event's own readings: a
+// moment with no reading finds nothing, and no other reading stands in for it (D173 point 4). Pure.
+import type { RangeRead } from "../queries";
 import type { PlayerName, PlayerNames } from "../queries/player-names";
 import { serverDay, serverInstant } from "../schedule";
 import type { LookupAlliance, LookupEvent } from "./lookup-reads";
@@ -22,10 +20,6 @@ export const hasEnd = (e: Pick<LookupEvent, "snapshots">) => finished(e, "after"
 
 /** The event's Start was read, so it has something to compare. */
 export const hasStart = (e: Pick<LookupEvent, "snapshots">) => finished(e, "before");
-
-/** The event's End is being read now, for the first time or again. */
-export const endBeingRead = (e: Pick<LookupEvent, "snapshots">, now: Date) =>
-  e.snapshots.some((s) => s.phase === "after" && s.status === "running" && !runAbandoned(s, now));
 
 /** The event's readings, without an End that failed. */
 export const readsOf = (e: Pick<LookupEvent, "snapshots">, reads: RangeRead[] | null) =>
@@ -120,20 +114,9 @@ function momentsOf(
   return { time, moments: moments.filter(({ at }) => at >= first.at && at <= last.at) };
 }
 
-/** The reading at `at`; with none there, one that is not usable (`id` 0). Null outside the readings. */
-function readAt(reads: readonly RangeRead[], at: Date): RangeRead | null {
-  const [first, last] = [reads[0], reads.at(-1)];
-  // An impossible date compares false both ways.
-  if (!first || !last || !(at >= first.at && at <= last.at)) return null;
-  const exact = reads.find((r) => r.at.getTime() === at.getTime());
-  const key = `${at.toISOString().slice(0, 16)}Z`;
-  return exact ?? { key, id: 0, kind: "sample", at, window: 0, usable: false };
-}
-
 /**
- * The reading `typed` names, by its key or its server time, with its day or not. A moment between the first
- * and the last reading that has none comes back as a reading that is not usable (`id` 0). `days`: the time
- * is on each of these days, so the person must say which. Null: no such moment.
+ * The reading `typed` names: by its key, or by its server time, with its day or not. `days`: the time is on
+ * each of these days, so the person must say which. Null: no reading at that moment.
  */
 export function findRead(
   reads: readonly RangeRead[],
@@ -142,39 +125,21 @@ export function findRead(
 ): RangeRead | { days: string[]; time: string } | null {
   const byKey = reads.find((r) => r.key === typed);
   const [first, last] = [reads[0], reads.at(-1)];
-  if (byKey || !first || !last) return byKey ?? null;
-  if (SLOT_KEY.test(typed)) return readAt(reads, new Date(typed));
+  if (byKey || !first || !last || SLOT_KEY.test(typed)) return byKey ?? null;
   const { time, moments } = momentsOf([first, last], typed, serverTz);
   if (moments.length > 1) return { days: moments.map((x) => x.day), time };
-  return moments[0] ? readAt(reads, moments[0].at) : null;
-}
-
-export interface UsedRange {
-  from: RangeRead;
-  to: RangeRead;
-  /** The chosen readings that were not read, each with the one used instead. */
-  swaps: { asked: RangeRead; used: RangeRead }[];
+  const at = moments[0]?.at.getTime();
+  return reads.find((r) => r.at.getTime() === at) ?? null;
 }
 
 /**
- * The two readings to compare: those asked for, each replaced by the nearest usable one on its side when it
- * was not read (the alliance page's own rule). `order`: the first is not the earlier one; null: there is no
- * usable pair.
+ * The two readings to compare, as asked. `order`: the first is not the earlier one; `windows`: they are in
+ * different windows of the event, and kills gained are never added across them (D173 point 6).
  */
-export function usedRange(
-  reads: readonly RangeRead[],
-  asked: { from: RangeRead; to: RangeRead },
-): UsedRange | "order" | null {
-  if (!earlier(asked.from, asked.to)) return "order";
-  const before = reads.filter((r) => earlier(r, asked.to));
-  const from = asked.from.usable ? asked.from : nearestUsable(before, asked.from);
-  if (!from) return null;
-  const later = reads.filter((r) => earlier(from, r));
-  const to = asked.to.usable ? asked.to : nearestUsable(later, asked.to);
-  if (!to) return null;
-  const swaps = [
-    { asked: asked.from, used: from },
-    { asked: asked.to, used: to },
-  ].filter((s) => s.asked !== s.used);
-  return { from, to, swaps };
+export function pairOf(
+  from: RangeRead,
+  to: RangeRead,
+): { from: RangeRead; to: RangeRead } | "order" | "windows" {
+  if (!earlier(from, to)) return "order";
+  return from.window === to.window ? { from, to } : "windows";
 }

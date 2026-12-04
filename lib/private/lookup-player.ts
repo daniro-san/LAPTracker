@@ -1,8 +1,16 @@
 // `/player` (issue 922, D169): one player's kills and might at each reading of an event, from the same
-// readings and lines as "Through the event" on the player page, with the biggest kills rise named as there.
-// Each change names the reading it is counted from. A missing reading is "not read", never 0, and no reason is
-// given for a change (D75). The events are the page's own: those with 15-minute readings the player was in.
-import { throughEvent, type ThroughLine, type ThroughReading } from "../queries";
+// readings, kills gains and lines as "Through the event" on the player page (`throughEvent` with D173's steps),
+// with the window's largest rise as lib/kills.ts marks it. Each change names the reading it is counted from. A
+// missing reading is "no reading" and an unknown gain shows no change, never 0; while the gains are paused
+// (D173 point 8) the answer says they are not known and can't be posted. No reason is given for a change
+// (D75). The events are the page's own: those with 15-minute readings the player was in.
+import type { PlayerStep } from "../kills";
+import {
+  throughEvent,
+  type PlayerEventReading,
+  type ThroughLine,
+  type ThroughReading,
+} from "../queries";
 import type { PlayerName } from "../queries/player-names";
 import { fill } from "../words";
 import { findEvent, findPlayers, earlierName, hasEnd } from "./lookup-options";
@@ -41,9 +49,14 @@ function readingLine(r: ThroughReading, withDay: boolean, w: LookupWords): strin
   });
   if (!r.isFresh) return `${line} · ${w.t["lookup.player.stale"]}`;
   const changed = r.since && (r.dKills !== null || r.dMight !== null);
-  return changed && r.since
-    ? `${line} · ${fill(w.t["lookup.player.since"], { time: w.time(r.since, withDay) })}`
-    : line;
+  const since = (at: Date, key: "lookup.player.since" | "lookup.player.killsSince") =>
+    ` · ${fill(w.t[key], { time: w.time(at, withDay) })}`;
+  return [
+    line,
+    changed && r.since ? since(r.since, "lookup.player.since") : "",
+    r.dKills !== null && r.killsSince ? since(r.killsSince, "lookup.player.killsSince") : "",
+    r.switched ? ` · ${w.page.ledger.killsSwitched}` : "",
+  ].join("");
 }
 
 function lineText(line: ThroughLine, withDay: boolean, w: LookupWords): string {
@@ -53,23 +66,22 @@ function lineText(line: ThroughLine, withDay: boolean, w: LookupWords): string {
   return `${line.n > 1 ? `${from} – ${w.time(line.to, withDay)}` : from} · ${word}`;
 }
 
-/** The biggest kills rise with both its changes, by the page's rule; none when kills never rose. */
-function biggestLine(lines: readonly ThroughLine[], withDay: boolean, w: LookupWords): string[] {
-  let best: { kills: number; might: number; from: Date; to: Date } | null = null;
-  for (const line of lines) {
-    if (line.kind !== "reading") continue;
-    const { dKills, dMight, since, at } = line.reading;
-    if (dKills === null || dKills <= 0 || dMight === null || !since) continue;
-    if (!best || dKills > best.kills) best = { kills: dKills, might: dMight, from: since, to: at };
-  }
-  if (!best) return [];
-  const text = fill(w.t["lookup.player.biggest"], {
-    kills: w.signed(best.kills),
-    might: w.signed(best.might),
-    from: w.time(best.from, withDay),
-    to: w.time(best.to, withDay),
-  });
-  return [`**${text}**`];
+/** Each window's largest kills rise, as lib/kills.ts marks it (`PlayerStep.largest`), with its tracker times
+ * and minutes; none when kills never rose or two rises tie. */
+function largestLines(steps: readonly PlayerStep[], event: LookupEvent, w: LookupWords): string[] {
+  return steps
+    .filter((s) => s.largest)
+    .map((s) => {
+      const [from, to] = [new Date(s.fromAt), new Date(s.toAt)];
+      const withDay = w.withDay(event, [{ at: from }, { at: to }]);
+      const text = fill(w.t["lookup.player.biggest"], {
+        kills: w.signed(s.gain),
+        from: w.time(from, withDay),
+        to: w.time(to, withDay),
+        minutes: w.compact(s.minutes),
+      });
+      return `**${text}**`;
+    });
 }
 
 /** The players a typed name may mean: each with their newest name, alliance and id, and the earlier name
@@ -92,14 +104,16 @@ function whichText(
   return [w.t["lookup.player.several"], ...listed, ...more].join("\n");
 }
 
-/** The lines shown, and how many are left out after the Start's. */
+/** The newest MAX_LINES lines, and how many older ones are left out. */
 function shownLines(lines: readonly ThroughLine[]) {
   const left = Math.max(0, lines.length - MAX_LINES);
-  return { shown: [...lines.slice(0, 1), ...lines.slice(1 + left)], left };
+  return { shown: lines.slice(left), left };
 }
 
 function playerText(
   lines: readonly ThroughLine[],
+  /** Null while the gains are paused; undefined while D173 is off. */
+  steps: readonly PlayerStep[] | null | undefined,
   who: string[],
   event: LookupEvent,
   url: string,
@@ -116,7 +130,7 @@ function playerText(
   return [
     `${name} · ${eventHeading(w, event, hasEnd(event))}`,
     ...newest,
-    ...biggestLine(lines, withDay, w),
+    ...(steps === null ? [w.t["lookup.paused"]] : largestLines(steps ?? [], event, w)),
     "",
     ...shown.map((l) => lineText(l, withDay, w)),
     "",
@@ -131,6 +145,20 @@ function playerText(
 async function eventsOf(source: LookupReads, eventIds: readonly number[]) {
   const ids = new Set(eventIds);
   return (await source.events()).filter((e) => e.sampled && ids.has(e.id));
+}
+
+/** The page's lines with D173's kills gains (`steps`); null steps while they are paused, when no gain is read
+ * and every kills change shows as not known, as on the page. */
+async function timelineOf(
+  source: LookupReads,
+  uid: number,
+  event: LookupEvent,
+  readings: readonly PlayerEventReading[],
+) {
+  const steps = (await source.paused()) ? null : await source.playerSteps(uid, event.id);
+  // An End still ahead was not missed: until it is read, it is no line.
+  const shown = readings.filter((r) => r.kind !== "after" || hasEnd(event));
+  return { lines: throughEvent(shown, steps === null ? [] : steps), steps };
 }
 
 export async function playerAnswer(
@@ -159,16 +187,14 @@ export async function playerAnswer(
   if (!event) return none(ask.event ? "lookup.player.noEvent" : "lookup.player.noEvents");
   const readings = await source.playerEvent(uid, event.id);
   if (!readings) return none("lookup.player.noEvent");
-  // An End still ahead was not missed: until it is read, it is no line.
-  const lines = throughEvent(readings.filter((r) => r.kind !== "after" || hasEnd(event)));
+  const { lines, steps } = await timelineOf(source, uid, event, readings);
   // The name and the alliance as they were at this event.
   const then = rows.find((r) => r.eventId === event.id) ?? current;
   const who = [`**${safeName(then.name)}${safeTag(then.tag)}** · ID ${uid}`];
   if (then.name !== current.name)
     who.push(fill(t["lookup.player.newest"], { name: safeName(current.name) }));
   const url = `${page}?through=${event.id}#through`;
-  return {
-    text: playerText(lines, who, event, url, w),
-    ask: { kind: "player", name: `ID ${uid}`, event: String(event.id) },
-  };
+  const text = playerText(lines, steps, who, event, url, w);
+  if (steps === null) return noFigures(text);
+  return { text, ask: { kind: "player", name: `ID ${uid}`, event: String(event.id) } };
 }

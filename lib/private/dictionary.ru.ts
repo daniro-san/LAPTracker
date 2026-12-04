@@ -2,6 +2,7 @@
 // translate-copy skill (desk set) and checked against lib/i18n/glossary/ru.md, "Desk words". Game terms as
 // that glossary sources them (Мощь, Убийства, Участники), other game names in English.
 import type { WorkspaceDictionary } from "./dictionary";
+import { lookupRu } from "./dictionary.lookup";
 import { seatRu } from "./dictionary.seat";
 
 export const ru: WorkspaceDictionary = {
@@ -3865,6 +3866,8 @@ export const ru: WorkspaceDictionary = {
   "switches.name.recruit_check": "Проверка набора",
   "switches.name.notice_pictures": "Картинки объявлений",
   "switches.name.export": "Скачать наши данные",
+  "switches.name.discord_kills": "Убийства между двумя чтениями (/kills)",
+  "switches.name.discord_player": "Игрок в течение события (/player)",
   "switches.rateLimited": "Слишком много изменений подряд. Подождите 15 минут и попробуйте снова.",
   "switches.failed": "Не сохранилось. Попробуйте ещё раз.",
   "switches.notAllowed":
@@ -4014,4 +4017,5 @@ export const ru: WorkspaceDictionary = {
     "Используйте её для участников, которые не могут пользоваться Discord. Если ссылка попала к кому-то за пределами альянса или участник ушёл не по-хорошему, создайте новую: старая перестанет работать сразу.",
   "howto.link.open": "Открыть настройки альянса",
   ...seatRu,
+  ...lookupRu,
 };
