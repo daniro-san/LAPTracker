@@ -265,11 +265,17 @@ export async function ownSeats(db: Db, workspaceId: number, uid: number, week: s
 }
 
 /**
- * The newest mark of each part for the member, on the workspace's live roll calls from `today` on, with the
- * time of the calendar entry the roll call is for: its occurrence's when that week was moved, else the
- * entry's (null when it has none).
+ * The newest mark of each part for the member, on the workspace's live roll calls from `days.from` on (to
+ * `days.to` when given), with the time of the calendar entry the roll call is for: its occurrence's when that
+ * week was moved, else the entry's (null when it has none). Archived roll calls are left out unless
+ * `days.archived`: the member card's History keeps them (D120: their marks still count).
  */
-export async function ownMarks(db: Db, workspaceId: number, uid: number, today: string) {
+export async function ownMarks(
+  db: Db,
+  workspaceId: number,
+  uid: number,
+  days: { from: string; to?: string; archived?: boolean },
+) {
   const rows = await db
     .selectDistinctOn([rollCallMarks.rollCallId, rollCallMarks.part], {
       kind: rollCalls.kind,
@@ -295,8 +301,9 @@ export async function ownMarks(db: Db, workspaceId: number, uid: number, today: 
       and(
         eq(rollCalls.workspaceId, workspaceId),
         isNull(rollCalls.deletedAt),
-        isNull(rollCalls.archivedAt),
-        gte(rollCalls.day, today),
+        days.archived ? undefined : isNull(rollCalls.archivedAt),
+        gte(rollCalls.day, days.from),
+        days.to ? lte(rollCalls.day, days.to) : undefined,
         eq(rollCallMarks.uid, uid),
       ),
     )

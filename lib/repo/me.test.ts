@@ -52,7 +52,7 @@ describe("a member's own week (D142)", () => {
 
     const seats = await ownSeats(db, ws, 101, WEEK);
     expect(seats.map((s) => [s.movedTo, s.minute])).toEqual([[SATURDAY, 1200]]);
-    const marks = await ownMarks(db, ws, 101, SATURDAY);
+    const marks = await ownMarks(db, ws, 101, { from: SATURDAY });
     expect(marks.map((m) => [m.day, m.minute])).toEqual([[SATURDAY, 1080]]);
   });
 
