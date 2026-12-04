@@ -433,6 +433,8 @@ export const uk = {
     thisKvkSoFar: "Цей KvK поки що: набрано Kills {gain}",
     thisKvkNotKnown: "Цей KvK: набрано Kills невідомо",
     inEvent: "Подія: {event}",
+    requestDesk:
+      "Ви очолюєте цей альянс? Подайте запит на Штаб офіцерів, безкоштовну приватну сторінку для його керівництва",
     alliancePage: "Сторінка альянсу",
     server: "Сервер",
     serverRank: "Рейтинг сервера",

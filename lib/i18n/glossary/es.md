@@ -200,3 +200,4 @@ None sourced yet: Might, Kills, Members and Level stay English.
 | Reset night                 | Noche de reinicio                      | `weekKills.reset` — the KvK week's part from Friday's daily read to the KvK's Start                                        |
 | KvK results / Event results | Resultados KvK / Resultados del evento | `ledger.resultsKvk`, `resultsEvent` — the links to an event's results                                                      |
 | KvK so far / Event so far   | KvK parcial / Evento parcial           | `ledger.resultsKvkSoFar`, `resultsEventSoFar` — the same links while the event has no End (short labels)                   |
+| Officers' Desk              | Officers’ Desk (kept in English)       | `alliancePage.requestDesk` — the free private leadership page; the product name stays English                              |

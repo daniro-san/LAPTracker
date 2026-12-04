@@ -435,6 +435,8 @@ export const ru = {
     thisKvkSoFar: "Этот KvK пока: набрано убийств {gain}",
     thisKvkNotKnown: "Этот KvK: набрано убийств неизвестно",
     inEvent: "В {event}",
+    requestDesk:
+      "Руководите этим альянсом? Запросите «Штаб офицеров», бесплатную закрытую страницу для руководства",
     alliancePage: "Страница альянса",
     server: "Сервер",
     serverRank: "Место сервера",

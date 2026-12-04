@@ -252,6 +252,7 @@ Words already used in `lib/i18n/zh-CN.ts`. Reuse them so the pages stay consiste
 | KvK opened                       | KvK 开始时              | `killsContext.kvkFrom`, `killsContext.kvkNoReading` — the KvK's Start time, in a kills gain's line; "KvK" stays English                                            |
 | Where the week's kills came from | 本周 Kills 从何而来     | `weekKills.*` — four parts of a KvK week: 其余时段 (rest of week), 重置之夜 (reset night), KvK, KvK 之后 (after KvK)                                               |
 | results                          | 结果                    | `ledger.results*` — the links to an event's results near the top of its pages; "KvK" stays English                                                                 |
+| Officers' Desk                   | Officers’ Desk          | `alliancePage.requestDesk`: product name, kept in English                                                                                                          |
 
 - Might, Kills, Members and Level: the word in "Game terms (from the game)" below, also inside labels (`± Might`); English where that section has none. Never coin one (D52).
 - Counts read `Label: {n}` so no plural forms are needed.

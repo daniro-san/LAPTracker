@@ -382,6 +382,8 @@ export const sv = {
     thisKvkSoFar: "Det här KvK:t hittills: Kills vunna {gain}",
     thisKvkNotKnown: "Det här KvK:t: Kills vunna okänt",
     inEvent: "I {event}",
+    requestDesk:
+      "Leder du den här alliansen? Begär en Officers’ Desk, en gratis privat sida för ledningen",
     alliancePage: "Allianssida",
     server: "Server",
     serverRank: "Serverrankning",

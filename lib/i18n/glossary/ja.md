@@ -153,6 +153,7 @@ Words already used in `lib/i18n/ja.ts`. Reuse them so the pages stay consistent;
 | Reset night               | リセットの夜              | `weekKills.reset`, `weekKills.resetSpan` — the part from Friday's daily read to the KvK's Start; 週のその他 is `weekKills.rest`, the rest of the week                                  |
 | Tracker data              | 追跡データ                | `killsRange.trackerSpan` — the time span our readings cover; 追跡中 as in `alliances.*`                                                                                                |
 | Results                   | 結果                      | `ledger.resultsKvk`, `resultsEvent`, `resultsKvkSoFar`, `resultsEventSoFar`, `resultsKills`, `resultsChanges`, `resultsCarried` — the links to an event's results near its top         |
+| Officers' Desk            | 役員デスク                | `alliancePage.requestDesk` — the free private page for an alliance's leadership; 役員 as in `site.signInFooter`; 運営 for the whole leadership (R5 and R4s), not 盟主 (R5 only)        |
 
 - Might, Kills, Members and Level: the word in "Game terms (from the game)" below, also inside labels (`± Might`); English where that section has none. Never coin one (D52).
 - Counts read `Label: {n}` so no plural forms are needed.

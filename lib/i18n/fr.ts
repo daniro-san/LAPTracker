@@ -448,6 +448,8 @@ export const fr = {
     thisKvkSoFar: "KvK jusqu’ici : Kills gagnés {gain}",
     thisKvkNotKnown: "KvK : Kills gagnés inconnus",
     inEvent: "Dans {event}",
+    requestDesk:
+      "Vous dirigez cette alliance ? Demandez un Bureau des officiers, une page privée et gratuite pour ses dirigeants",
     alliancePage: "Page de l’alliance",
     server: "Serveur",
     serverRank: "Classement serveur",

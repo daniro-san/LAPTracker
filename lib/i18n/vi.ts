@@ -436,6 +436,8 @@ export const vi = {
     thisKvkSoFar: "KvK đến nay: tiêu diệt tăng {gain}",
     thisKvkNotKnown: "KvK này: chưa rõ tiêu diệt tăng",
     inEvent: "Trong {event}",
+    requestDesk:
+      "Bạn đứng đầu liên minh này? Yêu cầu một Officers’ Desk, trang riêng tư miễn phí cho ban lãnh đạo",
     alliancePage: "Trang liên minh",
     server: "Máy chủ",
     serverRank: "Hạng máy chủ",
