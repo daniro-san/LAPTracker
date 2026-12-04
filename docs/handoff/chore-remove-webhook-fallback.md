@@ -35,7 +35,8 @@ Follow-ups C and D of the #464 audit (`docs/handoff/chore-464-env-audit.md`).
 - `pnpm vitest related --run <34 changed files>` (heavy.sh, before rebase): exit 0. 414 files passed and 4 skipped; 3015 tests passed and 24 skipped.
 - Deliberate break: I put a fallback back in `opened()` (`lib/private/discord-webhooks.ts`) that reads `process.env.WORKSPACE_DISCORD_WEBHOOKS`. The new test failed (exit 1, 1 failed). I restored the file and its shasum matched (`96ab64be…`). The route test then passed 14/14.
 - e2e seed: `seedSql()` loads under tsx and writes three `workspace_webhooks` rows. The e2e specs were not run.
-- After the rebase onto origin/dev (3116d478, #1227): see the report for the final related and `pnpm check` runs.
+- After the rebase onto origin/dev (3116d478, #1227), `pnpm vitest related --run <32 changed files>`: exit 1. 412 files passed; 3 tests timed out at 10 s, in `lib/kills-check-proves.test.ts`, `lib/kills-check.test.ts` and `lib/kills-proof.test.ts`. This PR does not touch those files, and the machine was loaded (457 s against 198 s before). Run alone, the three files passed 56/56.
+- `pnpm check` (heavy.sh, after the rebase): exit 0. 589 test files passed and 5 skipped; 4048 tests passed and 27 skipped.
 
 ## Open issues
 
