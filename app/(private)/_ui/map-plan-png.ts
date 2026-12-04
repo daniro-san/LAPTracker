@@ -9,7 +9,7 @@
 // footer rule closes it. A big plan ends with its names in alphabetical order. Other alliances are not in the
 // picture. The colours are the page's theme.
 import type { Spot } from "./map-plan-edit";
-import { cut, drawCastleIcon, line, lookOf, type Ctx, type Look } from "./map-plan-png-art";
+import { cut, line, lookOf, type Ctx, type Look } from "./map-plan-png-art";
 import {
   drawList,
   layList,
@@ -30,6 +30,8 @@ export { NUMBER_MIN_PX } from "./map-plan-png-art";
 
 const HEADING_PX = 26;
 const SMALL_PX = 22;
+/** The castle arrow's room in the head. */
+const ARROW = 44;
 const FOOT = 64;
 /** A name list's picture holds at most this much list, in pixels a column. */
 const INDEX_H = 2100;
@@ -52,8 +54,9 @@ export interface PngPlan {
     castle: string;
     far: string;
     byName: string;
-    /** "Find your name: part {n}". */
+    /** "Find your name: part {n}", and "…: parts {from}–{to}" when the names take several pictures. */
     index: string;
+    indexMany: string;
     /** What X, Y names and how the picture is drawn. */
     axes: string;
     locator: string;
@@ -65,49 +68,68 @@ export interface PngPlan {
 const fill = (text: string, values: Record<string, string | number>) =>
   text.replace(/\{(\w+)\}/g, (all, k: string) => String(values[k] ?? all));
 
-/** The head's lines: the axes note wrapped to the picture. */
-function axesLines(ctx: Ctx, look: Look, plan: PngPlan) {
-  ctx.font = `400 ${SMALL_PX}px ${look.font}`;
-  return wrap(ctx, plan.words.axes, WIDTH - 2 * PAD);
-}
-const headHeight = (axes: string[]) => PAD + 44 + 44 + axes.length * 28 + 20;
-
-/** The title; under it the part and where the name list is, and, unless `castleFrom` is null, the castle's
- * mark, an arrow its way and its X, Y and distance from the part's middle; then what X, Y names; then a rule. */
-function drawHead(ctx: Ctx, look: Look, plan: PngPlan, sub: string, castleFrom: Frame | null) {
-  ctx.fillStyle = look.ink;
-  ctx.strokeStyle = look.ink;
-  ctx.textAlign = "left";
-  ctx.font = `700 36px ${look.font}`;
-  ctx.fillText(cut(ctx, plan.title, WIDTH - 2 * PAD), PAD, PAD + 22);
-  const y = PAD + 44 + 22;
-  ctx.font = `600 ${ROW_PX - 2}px ${look.font}`;
-  ctx.fillText(sub, PAD, y);
+/** The head's layout: the castle's line (on the part's row when both fit, else on its own row) and the axes
+ * note's lines (map parts only), and its height. */
+function headOf(
+  ctx: Ctx,
+  look: Look,
+  plan: PngPlan,
+  sub: string,
+  castleFrom: Frame | null,
+  axes: boolean,
+) {
+  let castle = null;
   if (castleFrom) {
     const [mx, my] = [(castleFrom.x1 + castleFrom.x2) / 2, (castleFrom.y1 + castleFrom.y2) / 2];
     const [dx, dy] = [plan.castle.x - mx, plan.castle.y - my];
     const place = plan.placeOf({ ...plan.castle, uid: null, n: 0 });
     const text = fill(plan.words.castle, { place, n: Math.round(Math.hypot(dx, dy)) });
+    ctx.font = `600 ${ROW_PX - 2}px ${look.font}`;
+    const room = WIDTH - 2 * PAD - ctx.measureText(sub).width - ARROW - 24;
+    castle = { text, angle: Math.atan2(-dy, dx), own: ctx.measureText(text).width > room };
+  }
+  ctx.font = `400 ${SMALL_PX}px ${look.font}`;
+  const notes = axes ? wrap(ctx, plan.words.axes, WIDTH - 2 * PAD) : [];
+  const rows = castle?.own ? 3 : 2;
+  return { castle, notes, rows, height: PAD + rows * 44 + notes.length * 28 + 20 };
+}
+type Head = ReturnType<typeof headOf>;
+
+/** The title; under it the part and where the name list is, and, when the castle's middle is off the part, an
+ * arrow its way (X across, Y up) with its X, Y and distance from the part's middle; then what X, Y names; then
+ * a double rule. */
+function drawHead(ctx: Ctx, look: Look, plan: PngPlan, sub: string, head: Head) {
+  ctx.fillStyle = look.ink;
+  ctx.strokeStyle = look.ink;
+  ctx.textAlign = "left";
+  ctx.font = `700 36px ${look.font}`;
+  ctx.fillText(cut(ctx, plan.title, WIDTH - 2 * PAD), PAD, PAD + 22);
+  const row = (n: number) => PAD + 22 + n * 44;
+  ctx.font = `600 ${ROW_PX - 2}px ${look.font}`;
+  ctx.fillText(sub, PAD, row(1));
+  if (head.castle) {
+    const { text, angle, own } = head.castle;
+    const y = row(own ? 2 : 1);
+    const textAt = own ? PAD + ARROW + ctx.measureText(text).width : WIDTH - PAD;
     ctx.textAlign = "right";
-    ctx.fillText(text, WIDTH - PAD, y);
-    const ax = WIDTH - PAD - ctx.measureText(text).width - 28;
-    // The arrow points the castle's way on the picture (X across, Y up), bold, with the castle's mark behind.
+    ctx.fillText(text, textAt, y);
+    const ax = textAt - ctx.measureText(text).width - ARROW / 2;
     ctx.save();
     ctx.translate(ax, y);
-    ctx.rotate(Math.atan2(-dy, dx));
+    ctx.rotate(angle);
     ctx.lineCap = "round";
     line(ctx, -16, 0, 16, 0, 4);
     line(ctx, 6, -9, 16, 0, 4);
     line(ctx, 6, 9, 16, 0, 4);
     ctx.restore();
-    drawCastleIcon(ctx, look, ax - 46, y - 2, 48);
   }
-  const axes = axesLines(ctx, look, plan);
-  ctx.fillStyle = look.ink;
+  ctx.save();
+  ctx.globalAlpha = 0.75;
   ctx.textAlign = "left";
   ctx.font = `400 ${SMALL_PX}px ${look.font}`;
-  axes.forEach((text, n) => ctx.fillText(text, PAD, PAD + 88 + 14 + n * 28));
-  const rule = headHeight(axes) - 8;
+  head.notes.forEach((text, n) => ctx.fillText(text, PAD, row(head.rows) - 8 + n * 28));
+  ctx.restore();
+  const rule = head.height - 8;
   line(ctx, PAD, rule, WIDTH - PAD, rule, 2);
   line(ctx, PAD, rule + 4, WIDTH - PAD, rule + 4);
 }
@@ -142,7 +164,11 @@ function indexOf(ctx: Ctx, look: Look, plan: PngPlan) {
   const named = (i: number) => plan.nameOf(plan.spots[i] as Spot) as string;
   const rows = nameRows(order, named, plan.words.otherAlphabets);
   // As few pictures as INDEX_H allows, the rows shared evenly between them.
-  const count = Math.ceil(listHeight(layList(ctx, look, plan, rows)) / INDEX_H);
+  // A list a little over INDEX_H stays one picture rather than spill a few names onto a second.
+  const count = Math.max(
+    1,
+    Math.ceil(listHeight(layList(ctx, look, plan, rows)) / (INDEX_H * 1.1)),
+  );
   const each = Math.ceil(rows.length / count);
   return Array.from({ length: count }, (_, n) =>
     layList(ctx, look, plan, rows.slice(n * each, (n + 1) * each)),
@@ -151,17 +177,16 @@ function indexOf(ctx: Ctx, look: Look, plan: PngPlan) {
 
 interface PartSet {
   look: Look;
-  head: number;
   sheets: Sheet[];
   far: number[];
   drawn: number[];
+  /** "Part n of N", for the footer; the head's part line, empty when the plan is one picture. */
   partOf: (n: number) => string;
+  headPart: (n: number) => string;
   join: (...parts: string[]) => string;
   toIndex: string;
 }
 
-/** One part's picture: the head, the map, its spots by number; on the first, the far spots and where every
- * part lies; the footer. */
 /** The first part's last block: the far spots in the left column and, beside them, where every part lies,
  * each under its heading; null on the other parts, or when there is neither. */
 function firstBlockOf(probe: Ctx, plan: PngPlan, set: PartSet) {
@@ -193,13 +218,18 @@ function drawFirstBlock(ctx: Ctx, plan: PngPlan, set: PartSet, last: FirstBlock,
   drawLocator(ctx, look, plan, set.sheets, right, top + last.head);
 }
 type FirstBlock = NonNullable<ReturnType<typeof firstBlockOf>>;
+type Laid = ReturnType<typeof layList>;
 
 /** One part's picture: the head, the map, its spots by number; on the first, the far spots and where every
  * part lies; the footer. */
 function drawPart(plan: PngPlan, set: PartSet, k: number) {
-  const { look, head } = set;
+  const { look } = set;
   const sheet = set.sheets[k] as Sheet;
   const probe = canvasOf(1).ctx;
+  const [c, f] = [plan.castle, sheet.frame];
+  const castleIn = c.x > f.x1 && c.x < f.x2 && c.y > f.y1 && c.y < f.y2;
+  const sub = set.join(set.headPart(k + 1), set.toIndex);
+  const head = headOf(probe, look, plan, sub, castleIn ? null : f, true);
   const list = layList(
     probe,
     look,
@@ -208,14 +238,12 @@ function drawPart(plan: PngPlan, set: PartSet, k: number) {
   );
   const last = k === 0 ? firstBlockOf(probe, plan, set) : null;
   const listH = PAD + listHeight(list) + (last?.height ?? 0);
-  const height = head + PAD + mapBlockHeight(sheet) + listH + FOOT;
+  const height = head.height + PAD + mapBlockHeight(sheet) + listH + FOOT;
   const { canvas, ctx } = canvasOf(height);
   ctx.fillStyle = look.paper;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
-  const [c, f] = [plan.castle, sheet.frame];
-  const castleIn = c.x > f.x1 && c.x < f.x2 && c.y > f.y1 && c.y < f.y2;
-  drawHead(ctx, look, plan, set.join(set.partOf(k + 1), set.toIndex), castleIn ? null : f);
-  let y = head + PAD;
+  drawHead(ctx, look, plan, sub, head);
+  let y = head.height + PAD;
   y += drawMap(ctx, look, plan, sheet, set.drawn, y) + PAD;
   drawList(ctx, look, plan, list, y);
   if (last) drawFirstBlock(ctx, plan, set, last, y + listHeight(list));
@@ -231,31 +259,47 @@ export function drawPlan(plan: PngPlan): HTMLCanvasElement[] {
   const { sheets, far } = sheetsOf(plan.spots);
   const index = indexOf(probe, look, plan);
   const total = sheets.length + index.length;
+  const first = sheets.length + 1;
   const set: PartSet = {
     look,
-    head: headHeight(axesLines(probe, look, plan)),
     sheets,
     far,
     drawn: sheets.flatMap((s) => s.spots),
-    partOf: (n) => (total > 1 ? fill(plan.words.part, { n, total }) : ""),
+    partOf: (n) => fill(plan.words.part, { n, total }),
+    headPart: (n) => (total > 1 ? fill(plan.words.part, { n, total }) : ""),
     join: (...parts) => parts.filter(Boolean).join(" · "),
-    toIndex: index.length ? fill(plan.words.index, { n: sheets.length + 1 }) : "",
+    toIndex:
+      index.length > 1
+        ? fill(plan.words.indexMany, { from: first, to: total })
+        : index.length
+          ? fill(plan.words.index, { n: first })
+          : "",
+  };
+  const nameAt = (laid: Laid, end: boolean) => {
+    const rows = laid.flatMap(({ row }) => ("spot" in row ? [row.spot] : []));
+    const i = end ? rows.at(-1) : rows[0];
+    return i === undefined ? "" : (plan.nameOf(plan.spots[i] as Spot) ?? "");
   };
   const lists = index.map((laid, k) => {
-    const part = set.partOf(sheets.length + k + 1);
-    const height = set.head + PAD + listHeight(laid) + PAD + FOOT;
+    const part = set.partOf(first + k);
+    // With the names over several pictures, each says which names it holds.
+    const range = index.length > 1 ? `${nameAt(laid, false)} – ${nameAt(laid, true)}` : "";
+    const sub = set.join(set.headPart(first + k), plan.words.byName, range);
+    const head = headOf(probe, look, plan, sub, null, false);
+    const height = head.height + PAD + listHeight(laid) + PAD + FOOT;
     const { canvas, ctx } = canvasOf(height);
     ctx.fillStyle = look.paper;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    drawHead(ctx, look, plan, set.join(part, plan.words.byName), null);
-    drawList(ctx, look, plan, laid, set.head + PAD, true);
+    drawHead(ctx, look, plan, sub, head);
+    drawList(ctx, look, plan, laid, head.height + PAD, true);
     drawFoot(ctx, look, plan, height, part);
     return canvas;
   });
   return [...sheets.map((_, k) => drawPart(plan, set, k)), ...lists];
 }
 
-/** Saves the plan as `<file>.png`, or `<file>-part-1-of-4.png`… when it takes several pictures, so they sort. */
+/** Saves the plan as `<file>.png`, or `<file>-part-1-of-4.png`… when it takes several pictures, so they sort;
+ * returns how many. */
 export function exportPng(plan: PngPlan, file: string) {
   const pictures = drawPlan(plan);
   const n = pictures.length;
@@ -269,4 +313,5 @@ export function exportPng(plan: PngPlan, file: string) {
       URL.revokeObjectURL(link.href);
     }, "image/png"),
   );
+  return n;
 }

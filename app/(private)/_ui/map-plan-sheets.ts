@@ -140,11 +140,14 @@ const inOrder = (spots: Spot[], idx: number[]) => {
   return byNumber(spots).filter((i) => has.has(i));
 };
 
-/** The name list: every spot kept for a member, by name in the reader's alphabet with numbers read as numbers
- * ("Raven5" before "Raven18"), then by number. */
+/** The name list: every spot kept for a member, by name in the reader's alphabet, leading symbols left out
+ * ("~~Night~~" under N) and numbers read as numbers ("Raven5" before "Raven18"), then by number. */
 export function byName(spots: Spot[], nameOf: (s: Spot) => string | undefined, locale: string) {
   const named = byNumber(spots).filter((i) => nameOf(spots[i] as Spot) !== undefined);
-  const name = (i: number) => nameOf(spots[i] as Spot) as string;
+  const name = (i: number) => {
+    const whole = nameOf(spots[i] as Spot) as string;
+    return whole.replace(/^[^\p{L}\p{N}]+/u, "") || whole;
+  };
   const order = { sensitivity: "base", numeric: true } as const;
   return named.sort((a, b) => name(a).localeCompare(name(b), locale, order));
 }

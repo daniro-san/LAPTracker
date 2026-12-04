@@ -156,10 +156,11 @@ function drawRow(
   lines.forEach((line, n) => ctx.fillText(line, nameAt, y + n * LINE));
 }
 
-/** The name list's rows, with `label` before the first name not in the Latin alphabet, when both kinds exist. */
+/** The name list's rows, with `label` where the names leave the first name's alphabet (Latin or not): after
+ * the Latin names in most languages, after the Cyrillic ones in Russian. */
 export function nameRows(order: number[], nameOf: (i: number) => string, label: string): Row[] {
   const latin = (i: number) => /\p{Script=Latin}/u.test(nameOf(i).match(/\p{L}/u)?.[0] ?? "a");
-  const first = order.findIndex((i) => !latin(i));
+  const first = order.findIndex((i) => latin(i) !== latin(order[0] as number));
   const rows: Row[] = order.map((spot) => ({ spot }));
   if (first > 0) rows.splice(first, 0, { label });
   return rows;

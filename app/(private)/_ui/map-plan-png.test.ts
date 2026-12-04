@@ -33,6 +33,7 @@ const plan = (spots: Spot[]): PngPlan => ({
     far: "Far from the formation",
     byName: "Find your name",
     index: "Find your name: part {n}",
+    indexMany: "Find your name: parts {from}–{to}",
     axes: "X, Y is the middle tile of a spot.",
     locator: "Where the parts are",
     otherAlphabets: "Other alphabets",
@@ -154,9 +155,15 @@ describe("the plan's PNG for a phone in Discord", () => {
     const total = pictures.length;
     expect(total).toBeGreaterThan(parts);
     const texts = drawn.map((d) => d.text);
-    for (let n = 1; n <= parts; n++)
-      expect(texts).toContain(`Part ${n} of ${total} · Find your name: part ${parts + 1}`);
-    expect(texts).toContain(`Part ${parts + 1} of ${total} · Find your name`);
+    const namePictures = total - parts;
+    const pointer =
+      namePictures > 1
+        ? `Find your name: parts ${parts + 1}–${total}`
+        : `Find your name: part ${parts + 1}`;
+    for (let n = 1; n <= parts; n++) expect(texts).toContain(`Part ${n} of ${total} · ${pointer}`);
+    expect(texts.some((t) => t.startsWith(`Part ${parts + 1} of ${total} · Find your name`))).toBe(
+      true,
+    );
   });
 
   it("draws a kept spot as the map's engraved building with its number and name, and the castle (issue 1118)", () => {

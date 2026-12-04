@@ -59,8 +59,10 @@ export const mapPlanEn = {
   "mapPlan.png.far": "Far from the formation, not on the map",
   "mapPlan.png.byName": "Find your name",
   "mapPlan.png.index": "Find your name: part {n}",
-  "mapPlan.png.axes":
-    "X, Y is the middle tile of a spot. Drawn with X across and Y up; the game shows its map as a diamond, so read the arrow in X and Y.",
+  "mapPlan.png.axes": "X, Y = a spot’s middle tile. The game shows the map turned; go by X and Y.",
+  "mapPlan.png.indexMany": "Find your name: parts {from}–{to}",
+  "mapPlan.png.many":
+    "This plan made {n} pictures. Discord takes 10 a message: post them in more than one message.",
   "mapPlan.png.locator": "Where the parts are",
   "mapPlan.png.otherAlphabets": "Other alphabets",
   "mapPlan.add": "Add spots",
@@ -198,7 +200,10 @@ export const mapPlanPt: MapPlanWords = {
   "mapPlan.png.byName": "Ache seu nome",
   "mapPlan.png.index": "Ache seu nome: parte {n}",
   "mapPlan.png.axes":
-    "X, Y é a casa do meio de um lugar. Desenhado com X na horizontal e Y para cima; o jogo mostra o mapa como um losango, então leia a seta em X e Y.",
+    "X, Y = a casa do meio do lugar. O jogo mostra o mapa girado; guie-se por X e Y.",
+  "mapPlan.png.indexMany": "Ache seu nome: partes {from}–{to}",
+  "mapPlan.png.many":
+    "Este plano gerou {n} imagens. O Discord aceita 10 por mensagem: poste em mais de uma mensagem.",
   "mapPlan.png.locator": "Onde ficam as partes",
   "mapPlan.png.otherAlphabets": "Outros alfabetos",
   "mapPlan.add": "Adicionar lugares",
@@ -333,7 +338,10 @@ export const mapPlanFr: MapPlanWords = {
   "mapPlan.png.byName": "Trouvez votre nom",
   "mapPlan.png.index": "Trouvez votre nom : partie {n}",
   "mapPlan.png.axes":
-    "X, Y est la case du milieu d’une place. Dessiné avec X en largeur et Y vers le haut ; le jeu montre sa carte en losange, alors lisez la flèche en X et Y.",
+    "X, Y = la case du milieu de la place. Le jeu montre la carte tournée ; fiez-vous à X et Y.",
+  "mapPlan.png.indexMany": "Trouvez votre nom : parties {from}–{to}",
+  "mapPlan.png.many":
+    "Ce plan a donné {n} images. Discord en prend 10 par message : publiez-les en plusieurs messages.",
   "mapPlan.png.locator": "Où sont les parties",
   "mapPlan.png.otherAlphabets": "Autres alphabets",
   "mapPlan.add": "Ajouter des places",

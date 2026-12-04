@@ -6,7 +6,6 @@ import type { Spot } from "./map-plan-edit";
 import {
   drawCastle,
   drawFrame,
-  drawGround,
   drawSpot,
   line,
   type At,
@@ -91,6 +90,16 @@ function drawBands(
   );
 }
 
+/** Light diagonal hatching over the map's open ground, as A2 hatches ground no spot stands on. */
+function drawHatch(ctx: Ctx, look: Look, map: { left: number; top: number; w: number; h: number }) {
+  ctx.save();
+  ctx.strokeStyle = look.ink;
+  ctx.globalAlpha = 0.14;
+  for (let d = -map.h; d < map.w; d += 14)
+    line(ctx, map.left + d, map.top + map.h, map.left + d + map.h, map.top);
+  ctx.restore();
+}
+
 /** "+" at each corner of the spots, as the A2 map marks where its plots meet. */
 function drawCrosses(ctx: Ctx, look: Look, spots: Spot[], at: At) {
   ctx.strokeStyle = look.ink;
@@ -130,6 +139,7 @@ export function drawMap(
   ctx.beginPath();
   ctx.rect(map.left, map.top, w, h);
   ctx.clip();
+  drawHatch(ctx, look, map);
   const c = plan.castle;
   if (meets(f, c.x - CASTLE_HALF, c.x + CASTLE_HALF, c.y - CASTLE_HALF, c.y + CASTLE_HALF))
     drawCastle(ctx, look, at, c, tile);
@@ -142,7 +152,10 @@ export function drawMap(
     const p = at(s.x - HALF, s.y + HALF);
     const box = [p.px, p.py, 2 * HALF * tile] as const;
     if (own.has(s)) drawSpot(ctx, look, s, box, plan.nameOf(s));
-    else drawGround(ctx, look, s.uid !== null, box);
+    else {
+      ctx.fillStyle = s.uid === null ? (look.map["--map-sheet"] ?? look.paper) : look.ground;
+      ctx.fillRect(...box, box[2]);
+    }
   }
   drawCrosses(ctx, look, shown, at);
   ctx.restore();

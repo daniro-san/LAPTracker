@@ -33,17 +33,19 @@ export function drawLocator(
   drawFrame(ctx, look, x, y, LOCATOR, LOCATOR);
   const [cx, cy] = at(c.x, c.y);
   const cs = Math.max(8, 2 * CASTLE_HALF * k);
+  drawCastleIcon(ctx, look, cx, cy, Math.max(40, cs));
   ctx.strokeStyle = look.ink;
-  ctx.strokeRect(cx - cs / 2, cy - cs / 2, cs, cs);
-  drawCastleIcon(ctx, look, cx, cy, Math.max(30, cs));
-  ctx.fillStyle = look.ink;
   ctx.textAlign = "center";
-  ctx.font = `600 26px ${look.font}`;
+  ctx.font = `700 30px ${look.font}`;
+  // Each part as a tinted plot, as on the map, with its number.
   sheets.forEach((s, n) => {
     const [ax, ay] = at(s.frame.x1, s.frame.y2);
     const [bx, by] = at(s.frame.x2, s.frame.y1);
+    ctx.fillStyle = look.ground;
+    ctx.fillRect(ax, ay, bx - ax, by - ay);
     ctx.lineWidth = 2;
     ctx.strokeRect(ax, ay, bx - ax, by - ay);
+    ctx.fillStyle = look.ink;
     ctx.fillText(String(n + 1), (ax + bx) / 2, (ay + by) / 2);
   });
   ctx.lineWidth = 1;

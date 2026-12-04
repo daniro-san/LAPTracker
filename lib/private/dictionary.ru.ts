@@ -3013,7 +3013,10 @@ export const ru: WorkspaceDictionary = {
   "mapPlan.png.byName": "Найдите своё имя",
   "mapPlan.png.index": "Найдите своё имя: часть {n}",
   "mapPlan.png.axes":
-    "X, Y — средняя клетка точки. Нарисовано так: X по горизонтали, Y вверх; игра показывает карту ромбом, поэтому читайте стрелку по X и Y.",
+    "X, Y — средняя клетка точки. В игре карта повёрнута; ориентируйтесь по X и Y.",
+  "mapPlan.png.indexMany": "Найдите своё имя: части {from}–{to}",
+  "mapPlan.png.many":
+    "План дал {n} картинок. Discord принимает 10 за сообщение: опубликуйте их в нескольких сообщениях.",
   "mapPlan.png.locator": "Где находятся части",
   "mapPlan.png.otherAlphabets": "Другие алфавиты",
   "mapPlan.exportHint":

@@ -58,13 +58,13 @@ export type Look = ReturnType<typeof lookOf>;
 export type Ctx = CanvasRenderingContext2D;
 
 /** Paints an engraving's layers with the map's recipe, its picture's units `k` pixels each from (x, y). */
-function engrave(ctx: Ctx, look: Look, art: Engraving, at: Transform, tiny = false) {
+function engrave(ctx: Ctx, look: Look, art: Engraving, at: Transform, tiny = false, back?: string) {
   ctx.save();
   ctx.translate(at.x, at.y);
   ctx.scale(at.k, at.k);
   for (const l of layersOf(tiny)) {
     if (l.theme === (look.dark ? "light" : "dark")) continue;
-    ctx.fillStyle = look.map[l.token] ?? look.ink;
+    ctx.fillStyle = (l.key === "back" ? back : undefined) ?? look.map[l.token] ?? look.ink;
     ctx.fill(new Path2D(art[l.key]), "evenodd");
   }
   ctx.restore();
@@ -83,7 +83,7 @@ export type Box = readonly [number, number, number];
 
 /** A spot's number, at least: about 10 points on a phone's screen when the picture fills its width. */
 export const numberPx = (side: number) =>
-  Math.round(Math.max(NUMBER_MIN_PX, Math.min(34, side * 0.22)));
+  Math.round(Math.max(NUMBER_MIN_PX, Math.min(38, side * 0.26)));
 /** A name tag's letters on a ground `side` pixels wide. */
 const namePx = (side: number) => Math.round(Math.max(20, Math.min(26, side / 5.5)));
 
@@ -100,7 +100,7 @@ export function spotLayout(side: number, numberW: number) {
   const beside = { x: 2 * r + 10, y: 6, w: side - 2 * r - 14, h: foot - 6 };
   const under = { x: 6, y: 2 * r + 10, w: side - 12, h: foot - 2 * r - 10 };
   const room = [beside, under].reduce((a, b) => (Math.min(b.w, b.h) > Math.min(a.w, a.h) ? b : a));
-  const b = Math.max(0, Math.min(room.w, room.h, side * 0.6));
+  const b = Math.max(0, Math.min(room.w, room.h, side * 0.5));
   const building = { x: room.x + (room.w - b) / 2, y: room.y + (room.h - b), w: b, h: b };
   return { size, ring, building };
 }
@@ -117,16 +117,18 @@ export function drawGround(ctx: Ctx, look: Look, kept: boolean, [x, y, side]: Bo
   ctx.lineWidth = 1;
 }
 
-/** The map's engraved building standing in its `box`, `b` pixels high. */
+/** The map's engraved building standing in its `box`, as high as the box is wide. */
 function drawBuilding(ctx: Ctx, look: Look, box: { x: number; y: number; w: number }) {
   const u = box.w / ENGRAVED.house;
   const { house, foot } = ENGRAVED;
   const point = box.y + (house - foot) * u;
-  engrave(ctx, look, ABBEY_ART, {
+  // In the dark theme its body takes the plot's colour, so the building reads as light engraved lines, as A2.
+  const at = {
     x: box.x + box.w / 2 + BUILDING.x * u,
     y: point + BUILDING.y * u,
     k: BUILDING.k * u,
-  });
+  };
+  engrave(ctx, look, ABBEY_ART, at, false, look.dark ? look.ground : undefined);
 }
 
 /** A name at the foot of its ground in a boxed tag, cut to the ground's width (the map's up-close rule). */

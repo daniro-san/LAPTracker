@@ -320,6 +320,9 @@ function PlanMapArea(props: {
   );
 }
 
+/** Discord's attachments a message. */
+const DISCORD_FILES = 10;
+
 /** Export PNG: the plan as pictures to post in the game (map-plan-png.ts). */
 function ExportPng(props: {
   plan: Plan;
@@ -329,6 +332,8 @@ function ExportPng(props: {
   words: PlanWords;
 }) {
   const { plan, state, refused, words: w } = props;
+  // Pictures the last export made: past Discord's 10 a message, the officer is told to split the post.
+  const [made, setMade] = useState(0);
   const save = () => {
     const png = {
       title: `${state.name.trim()} · ${w.kind}`,
@@ -343,13 +348,14 @@ function ExportPng(props: {
         far: w["mapPlan.png.far"],
         byName: w["mapPlan.png.byName"],
         index: w["mapPlan.png.index"],
+        indexMany: w["mapPlan.png.indexMany"],
         axes: w["mapPlan.png.axes"],
         locator: w["mapPlan.png.locator"],
         otherAlphabets: w["mapPlan.png.otherAlphabets"],
         locale: w.map.frame.locale,
       },
     };
-    exportPng(png, `map-plan-${plan.id}`);
+    setMade(exportPng(png, `map-plan-${plan.id}`));
   };
   return (
     <section className="mt-6">
@@ -364,6 +370,11 @@ function ExportPng(props: {
       </button>
       <RefusedLine refused={refused} words={w} locale={w.map.frame.locale} />
       <p className="mt-1 text-body-sm">{w["mapPlan.exportHint"]}</p>
+      {made > DISCORD_FILES && (
+        <p role="status" className="mt-1 text-body-sm font-semibold">
+          {fill(w["mapPlan.png.many"], { n: made })}
+        </p>
+      )}
     </section>
   );
 }
