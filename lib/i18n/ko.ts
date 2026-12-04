@@ -427,6 +427,8 @@ export const ko = {
     thisKvkSoFar: "이번 KvK 지금까지: 획득 처치 {gain}",
     thisKvkNotKnown: "이번 KvK: 획득 처치 미상",
     inEvent: "{event}에서",
+    requestDesk:
+      "연맹을 이끌고 계신가요? 지도부를 위한 무료 비공개 페이지인 Officers’ Desk를 신청해 보세요",
     alliancePage: "연맹 페이지",
     server: "서버",
     serverRank: "서버 순위",

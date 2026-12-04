@@ -428,6 +428,7 @@ export const ja = {
     thisKvkSoFar: "この KvK ここまで：獲得 Kills {gain}",
     thisKvkNotKnown: "この KvK：獲得 Kills は不明",
     inEvent: "{event}中",
+    requestDesk: "この同盟の運営ですか？役員デスクを申請する（運営陣のための無料の非公開ページ）",
     alliancePage: "同盟のページ",
     server: "サーバー",
     serverRank: "サーバー順位",

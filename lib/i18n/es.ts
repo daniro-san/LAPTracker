@@ -441,6 +441,8 @@ export const es = {
     thisKvkSoFar: "Este KvK hasta ahora: Kills ganados {gain}",
     thisKvkNotKnown: "Este KvK: Kills ganados desconocidos",
     inEvent: "En {event}",
+    requestDesk:
+      "¿Lideras esta alianza? Pide un Officers’ Desk, una página privada y gratuita para su liderazgo",
     alliancePage: "Pág. alianza",
     server: "Servidor",
     serverRank: "Ranking servidor",

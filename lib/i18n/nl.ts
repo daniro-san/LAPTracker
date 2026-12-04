@@ -441,6 +441,8 @@ export const nl = {
     thisKvkSoFar: "Dit KvK tot nu toe: Kills gewonnen {gain}",
     thisKvkNotKnown: "Dit KvK: Kills gewonnen onbekend",
     inEvent: "In {event}",
+    requestDesk:
+      "Leid je deze alliantie? Vraag een Officers’ Desk aan, een gratis privépagina voor de leiding",
     alliancePage: "Alliantiepagina",
     server: "Server",
     serverRank: "Serverrang",

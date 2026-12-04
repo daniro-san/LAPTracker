@@ -464,6 +464,8 @@ export const tr = {
     thisKvkSoFar: "Bu KvK şimdiye kadar: kazanılan Kills {gain}",
     thisKvkNotKnown: "Bu KvK: kazanılan Kills bilinmiyor",
     inEvent: "{event} içinde",
+    requestDesk:
+      "Bu ittifakın başında mısın? Officers’ Desk’i iste: liderlik için ücretsiz, özel bir sayfa",
     alliancePage: "İttifak sayfası",
     server: "Sunucu",
     serverRank: "Sunucu sıralaması",

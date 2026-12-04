@@ -91,6 +91,7 @@ Words already used in `lib/i18n/uk.ts`. Reuse them so the pages stay consistent;
 | when the KvK opened                 | коли відкрився KvK          | `killsContext.kvkFrom`, `killsContext.kvkNoReading` — the KvK's own start time under an alliance's kills gain                                                       |
 | Joins & leaves                      | Прийшли і пішли             | `alliancePage.movesTabEven`, `alliancePage.movesTabOut`, `alliancePage.movesTabIn` — the tab; net change in brackets as "різниця"                                   |
 | This KvK                            | Цей KvK                     | `alliancePage.thisKvk`, `alliancePage.thisKvkSoFar`, `alliancePage.thisKvkNotKnown` — an alliance's kills gained in its KvK, on its page head                       |
+| Officers' Desk                      | Штаб офіцерів               | `alliancePage.requestDesk` — the free private leadership page; matches the Russian desk word (`ru.md`)                                                              |
 
 - Might, Kills, Members and Level: the word in "Game terms (from the game)" below, also inside labels (`± Might`); English where that section has none. Never coin one (D52).
 - Counts read `Label: {n}` so no plural forms are needed.

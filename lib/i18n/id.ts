@@ -444,6 +444,8 @@ export const idID = {
     thisKvkSoFar: "KvK ini sejauh ini: Kills didapat {gain}",
     thisKvkNotKnown: "KvK ini: Kills didapat tidak diketahui",
     inEvent: "Di {event}",
+    requestDesk:
+      "Kamu memimpin aliansi ini? Ajukan Officers’ Desk, halaman privat gratis untuk pimpinannya",
     alliancePage: "Halaman aliansi",
     server: "Server",
     serverRank: "Peringkat server",

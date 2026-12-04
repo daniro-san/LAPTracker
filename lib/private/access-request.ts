@@ -9,6 +9,7 @@ import { IP_LIMIT, IP_WINDOW_MS, secretEquals } from "../auth";
 import type { Db } from "../db";
 import {
   findRequest,
+  hasRequestOnFile,
   insertRequest,
   purgeOldInvites,
   sha256,
@@ -88,7 +89,7 @@ export type Submitted =
       };
       seenAt: Date | null;
     }
-  | { ok: false; code: "rate_limited" | "has_desk" | "unknown_alliance" };
+  | { ok: false; code: "rate_limited" | "has_desk" | "unknown_alliance" | "pending" };
 
 export async function submitRequest(
   db: Db,
@@ -102,6 +103,9 @@ export async function submitRequest(
   // The address first: one that is over its own limit never uses up the site's 30.
   const mine = await recordFailure(db, `${DAY_KEY_PREFIX}request:ip:${ip}`, DAY_MS, now);
   if (mine > PER_IP_DAY) return { ok: false, code: "rate_limited" };
+  // One request per alliance at a time (issue 1244): after the address is counted, so a probe costs one of
+  // its 3, and before the site's count, so a refused try never uses up the site's 30.
+  if (await hasRequestOnFile(db, input.union_id, now)) return { ok: false, code: "pending" };
   const all = await recordFailure(db, SITE_KEY, DAY_MS, now);
   if (all > SITE_DAY) return { ok: false, code: "rate_limited" };
   await purgeOldInvites(db, now);
@@ -160,6 +164,19 @@ export async function requestChoices(db: Db): Promise<{ unionId: number; label: 
     unionId: a.unionId,
     label: [a.tag && `[${a.tag}]`, a.name].filter(Boolean).join(" ") || String(a.unionId),
   }));
+}
+
+/**
+ * The alliance a link names (`/w/request?alliance=<id>`, issue 1244), when it is one of the form's choices;
+ * else undefined and the form keeps its first choice.
+ */
+export function pickedAlliance(
+  value: string | string[] | undefined,
+  choices: readonly { unionId: number }[],
+): number | undefined {
+  const raw = Array.isArray(value) ? value[0] : value;
+  if (!raw || !/^\d{1,15}$/.test(raw)) return undefined;
+  return choices.find((c) => c.unionId === Number(raw))?.unionId;
 }
 
 /** /w/request: the browser's own request and its answer, nothing of any other. */

@@ -136,6 +136,7 @@ Words already used in `lib/i18n/sv.ts`. Reuse them so the pages stay consistent;
 | Joins & leaves                        | In & ut                                | `alliancePage.movesTab*` — the alliance page's tab with the 7-day net change; net out = `netto ut`, net in = `netto in`                                                                                     |
 | This KvK                              | Det här KvK:t                          | `alliancePage.thisKvk*` — the head's line with an alliance's kills gained at a KvK, Start to End or so far                                                                                                  |
 | Mud fights                            | Mud-strider                            | `ledger.resultsMud` — the link to Fighting in the mud (`kvkMud.title`, kept English); "Mud" stays English                                                                                                   |
+| Officers' Desk                        | Officers’ Desk (kept English)          | `alliancePage.requestDesk` — the product's private leadership page; the name stays English                                                                                                                  |
 
 - Might, Kills, Members and Level: the word in "Game terms (from the game)" below, also inside labels (`± Might`); English where that section has none. Never coin one (D52).
 - Counts read `Label: {n}` so no plural forms are needed.

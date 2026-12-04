@@ -105,6 +105,8 @@ export const inviteEn = {
   "request.keep": "We keep only your alliance, your name in the game and your rank.",
   "request.err.has_desk":
     "Your alliance already has an Officers’ Desk. Ask your leadership for its address.",
+  "request.err.pending":
+    "A request for this alliance was already sent. Ask your R5 and R4s who sent it, or try again later.",
   "request.err.rate_limited": "Too many requests from here today. Try again tomorrow.",
   "request.err.failed": "Could not send. Try again in a minute.",
   "request.e.link":
@@ -230,6 +232,8 @@ export const invitePt: typeof inviteEn = {
   "request.keep": "Guardamos só a sua aliança, o seu nome no jogo e o seu posto.",
   "request.err.has_desk":
     "A sua aliança já tem uma Mesa dos oficiais. Peça o endereço à liderança.",
+  "request.err.pending":
+    "Já foi enviado um pedido para esta aliança. Pergunte ao seu R5 e aos R4 quem o enviou, ou tente de novo mais tarde.",
   "request.err.rate_limited": "Pedidos demais daqui hoje. Tente de novo amanhã.",
   "request.err.failed": "Não deu para enviar. Tente de novo em um minuto.",
   "request.e.link":

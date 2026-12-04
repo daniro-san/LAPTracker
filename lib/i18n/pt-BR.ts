@@ -437,6 +437,8 @@ export const ptBR = {
     thisKvkSoFar: "Este KvK até agora: Kills ganhos {gain}",
     thisKvkNotKnown: "Este KvK: Kills ganhos não conhecidos",
     inEvent: "Em {event}",
+    requestDesk:
+      "Você lidera esta aliança? Peça uma Mesa dos oficiais, uma página privada e gratuita para a liderança",
     alliancePage: "Página da aliança",
     server: "Servidor",
     serverRank: "Ranking",

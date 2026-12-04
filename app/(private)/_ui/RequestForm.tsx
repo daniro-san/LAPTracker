@@ -15,6 +15,7 @@ import type { WorkspaceDictionary } from "@/lib/private/dictionary";
 
 const ERRORS = {
   has_desk: "request.err.has_desk",
+  pending: "request.err.pending",
   rate_limited: "request.err.rate_limited",
 } as const;
 const noSubscribe = () => () => {};
@@ -116,9 +117,11 @@ function Leadership(props: {
 export function RequestForm(props: {
   t: WorkspaceDictionary;
   alliances: { unionId: number; label: string }[];
+  /** The alliance the link named (issue 1244); else the first choice. */
+  picked: number | undefined;
 }) {
   const { t } = props;
-  const [unionId, setUnionId] = useState(props.alliances[0]?.unionId ?? 0);
+  const [unionId, setUnionId] = useState(props.picked ?? props.alliances[0]?.unionId ?? 0);
   const [name, setName] = useState("");
   const [leader, setLeader] = useState(false);
   const [role, setRole] = useState<Rank | null>(null);

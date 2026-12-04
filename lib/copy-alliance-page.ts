@@ -11,6 +11,10 @@ export const alliancePageCopy = {
   thisKvkNotKnown: "This KvK: kills gained not known",
   /** The head's link to this alliance's page for the newest event that read it. `{event}`: the event's label. */
   inEvent: "In {event}",
+  /** Under the alliance page's head, behind the `request-desk-link` flag (issue 1244): opens the request form
+   * with this alliance picked. The Desk is explained in the link, for a reader who never heard of it. */
+  requestDesk:
+    "Leading this alliance? Request an Officers’ Desk, a free private page for its leadership",
   /** The event's alliance page head's link to the alliance's own page. */
   alliancePage: "Alliance page",
   /** A head fact: the game server's number (`325`). */

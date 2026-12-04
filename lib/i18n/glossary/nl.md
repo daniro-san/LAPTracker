@@ -348,6 +348,7 @@ Words already used in `lib/i18n/nl.ts`. Reuse them so the pages stay consistent;
 | Reset night                              | Resetnacht                                  | `weekKills.reset` — the stretch from Friday's daily read to the KvK's Start                                                          |
 | Results                                  | resultaten                                  | `ledger.resultsKvk`, `ledger.resultsEvent` — the results links near the top of an event's pages; `KvK-resultaten`, `Eventresultaten` |
 | Mud fights (link to Fighting in the mud) | Mud-gevechten                               | `ledger.resultsMud` — the chip link to the KvK mud section; "Mud" stays English                                                      |
+| Officers' Desk                           | Officers’ Desk (kept)                       | `alliancePage.requestDesk` — the private page for an alliance's leadership; kept English as the feature's name                       |
 
 - Might, Kills, Members and Level: the word in "Game terms (from the game)" below, also inside labels (`± Might`); English where that section has none. Never coin one (D52).
 - Counts read `Label: {n}` so no plural forms are needed.

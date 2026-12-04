@@ -384,6 +384,7 @@ Words already used in `lib/i18n/id.ts`. Reuse them so the pages stay consistent;
 | Event window                          | jendela event                       | `killsRange.windows` — a stretch of an event's own time; the time between windows is not counted                                    |
 | Fight readings                        | pembacaan pertarungan               | `kvkMud.row`, `kvkMud.lead` — a 15-minute reading where at least one member was in the mud                                          |
 | Results                               | Hasil                               | `ledger.resultsKvk`, `ledger.resultsEvent` (and their "so far" forms) — the links to an event's results; KvK stays English          |
+| Officers' Desk                        | Officers’ Desk (kept in English)    | `alliancePage.requestDesk` — the free private leadership page; the product name stays English                                       |
 
 - Might, Kills, Members and Level: the word in "Game terms (from the game)" below, also inside labels (`± Might`); English where that section has none. Never coin one (D52).
 - Counts read `Label: {n}` so no plural forms are needed.

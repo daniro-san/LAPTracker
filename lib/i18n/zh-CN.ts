@@ -401,6 +401,7 @@ export const zhCN = {
     thisKvkSoFar: "本次 KvK 截至目前：获得的 Kills {gain}",
     thisKvkNotKnown: "本次 KvK：获得的 Kills 未知",
     inEvent: "在 {event}",
+    requestDesk: "带领这个联盟？申请 Officers’ Desk，一个免费的私密页面，供联盟领导层使用",
     alliancePage: "联盟页面",
     server: "服务器",
     serverRank: "服务器排名",

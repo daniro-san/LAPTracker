@@ -22,6 +22,7 @@ export const FLAGS = [
   "kvk-mud",
   "kvk-map-a2",
   "map-planner",
+  "request-desk-link",
   "kills-gained-paused",
 ] as const;
 export type Flag = (typeof FLAGS)[number];

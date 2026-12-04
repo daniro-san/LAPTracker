@@ -442,6 +442,8 @@ export const itIT = {
     thisKvkSoFar: "Questo KvK finora: Kills guadagnate {gain}",
     thisKvkNotKnown: "Questo KvK: Kills guadagnate sconosciute",
     inEvent: "In {event}",
+    requestDesk:
+      "Guidi questa alleanza? Richiedi un Officers’ Desk, una pagina privata gratuita per i suoi capi",
     alliancePage: "Pagina alleanza",
     server: "Server",
     serverRank: "Posizione server",
