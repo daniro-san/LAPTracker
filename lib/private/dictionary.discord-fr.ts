@@ -52,12 +52,9 @@ export const discordFr: typeof discordEn = {
     "Les messages affichent le nom et l’image de chaque webhook. Modifiez-les sur Discord : Paramètres du serveur → Intégrations → Webhooks.",
   "discord.hook.set": "Configuré · #{name}",
   "discord.row.none": "Pas configuré",
-  "discord.row.site": "Salon du site · #{name}",
   "discord.row.reenter": "À coller à nouveau",
   "discord.row.setUp": "Configurer",
   "discord.row.manage": "Gérer",
-  "discord.hook.site":
-    "Utilise un salon configuré par le site (#{name}). Ajoutez le webhook de votre alliance pour publier dans votre salon.",
   "discord.hook.reenter":
     "Ce webhook doit être collé à nouveau. Le réglage de sécurité du site a changé, celui enregistré ne peut plus être lu.",
   "discord.hook.url": "URL du webhook",
@@ -73,7 +70,6 @@ export const discordFr: typeof discordEn = {
     "Le résumé de chaque semaine ouvre alors sa propre publication dans le forum.",
   "discord.hook.save": "Vérifier et enregistrer",
   "discord.hook.saving": "Vérification avec Discord…",
-  "discord.hook.add": "Ajouter un webhook",
   "discord.hook.replace": "Remplacer",
   "discord.hook.remove": "Retirer",
   "discord.hook.cancel": "Annuler",

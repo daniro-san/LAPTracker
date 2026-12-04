@@ -14,6 +14,7 @@ import { truncateAll } from "@/lib/db.test-helpers";
 import { createSession, SESSION_COOKIE } from "@/lib/private/session";
 import { dailyRosters, memberFollowUps, workspaces, workspaceUsers } from "@/lib/schema";
 import { workspaceFeatures } from "@/lib/schema-features";
+import { HOOK_SECRET, saveHook } from "@/lib/shield-post.test-helpers";
 import {
   SEED_AT,
   seedEverything,
@@ -97,14 +98,7 @@ export async function seedTwo(db: Db, holder: { ctx: AppContext | null }): Promi
     ...TEST_ENV,
     VERCEL_ENV: "production",
     POSTHOG_KEY: "phc_test",
-    WORKSPACE_DISCORD_WEBHOOKS: {
-      alpha: {
-        members: { name: "#alpha", url: "https://discord.test/api/webhooks/1/a", forum: false },
-      },
-      bravo: {
-        members: { name: "#bravo", url: "https://discord.test/api/webhooks/2/b", forum: false },
-      },
-    },
+    WORKSPACE_KEYS_SECRET: HOOK_SECRET,
   };
   const test = testContext(db, env);
   test.clock.now = SEED_AT;
@@ -126,6 +120,10 @@ export async function seedTwo(db: Db, holder: { ctx: AppContext | null }): Promi
   });
   await seedEverything(db, alpha);
   await seedEverything(db, bravo);
+  // Each workspace's own members' channel, saved over seedEverything's sealed marker so it opens.
+  const url = (n: number, t: string) => `https://discord.test/api/webhooks/${n}/${t}`;
+  await saveHook(db, alpha.workspaceId, { channel: "members", name: "alpha", url: url(1, "a") });
+  await saveHook(db, bravo.workspaceId, { channel: "members", name: "bravo", url: url(2, "b") });
   // Every feature on in both, so no refusal is a switch's.
   const allOn = Object.fromEntries(FEATURES.map((f) => [f, true]));
   await db.update(workspaceFeatures).set({ switches: allOn, allianceSwitches: allOn });

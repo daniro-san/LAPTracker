@@ -13,16 +13,14 @@ import { setSwitch } from "../repo/workspace-features";
 import { findWorkspaceBySlug, saveWorkspace } from "../repo/workspaces";
 import { dailyReads, dailyRosters, workspaceUsers } from "../schema";
 import { postRuns, workspacePosts } from "../schema-discord";
+import { HOOK_SECRET, saveHook } from "../shield-post.test-helpers";
 import { PRIVATE_MARKERS } from "../workspace-data.test-helpers";
 import type { WorkspaceAccess } from "./access";
 import { sendDuePosts, welcomeText } from "./catalog-posts";
 import { postsView } from "./post-settings";
 
 const HOOK = "https://discord.com/api/webhooks/9000/nse-members";
-const ENV = {
-  ...TEST_ENV,
-  WORKSPACE_DISCORD_WEBHOOKS: { nse: { members: { url: HOOK, name: "members", forum: false } } },
-};
+const ENV = { ...TEST_ENV, WORKSPACE_KEYS_SECRET: HOOK_SECRET };
 
 let db: Db;
 let ws = 0;
@@ -40,6 +38,7 @@ beforeEach(async () => {
     memberRoleIds: ["3"],
   });
   ws = (await findWorkspaceBySlug(db, "nse"))?.id ?? 0;
+  await saveHook(db, ws, { channel: "members", url: HOOK });
 });
 
 /** The tick's sender at `now`, with Discord as the test context's stand-in. */

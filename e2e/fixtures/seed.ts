@@ -7,6 +7,8 @@
 import { createHash } from "node:crypto";
 
 import { isKvkDay } from "../../lib/schedule";
+import { sealKey } from "../../lib/workspace-keys";
+import { NOTICE_CHANNELS, SERVER_ENV } from "../env";
 import { factRows } from "./seed-facts";
 import { helpDays, needsHelpRows, selfReportRows } from "./seed-help";
 import { liveSql } from "./seed-live";
@@ -521,11 +523,20 @@ function workspaceRows(): string[] {
       `insert into workspace_features (workspace_id, switches) values (${w.id}, '{"notice_translate": true}');`,
       `insert into workspace_users (id, workspace_id, discord_user_id, display_name, allowlisted, last_login_at) values (${5 + r}, ${w.id}, '70000000000000040${5 + r}', 'Officer ${w.tag}', true, now());`,
       `insert into workspace_sessions (token_hash, workspace_id, workspace_user_id, created_at, expires_at, checked_at, tier) values ('${hash(w.token)}', ${w.id}, ${5 + r}, now(), now() + interval '6 days', now(), 'officer');`,
+      leadersHook(w),
       // D154: the member who sends their own time zone from Me.
       ...selfReportRows(r, hash),
     );
   }
   return lines;
+}
+
+/** A filler workspace's leaders' channel, saved sealed as Alliance settings saves it (D129). */
+function leadersHook(w: { id: number; slug: string }): string {
+  const hook = NOTICE_CHANNELS[w.slug] as { url: string; name: string };
+  const secret = SERVER_ENV.WORKSPACE_KEYS_SECRET as string;
+  const s = sealKey(secret, w.id, hook.url, "webhook-leaders");
+  return `insert into workspace_webhooks (workspace_id, channel, ciphertext, nonce, master_fp, name, forum, saved_at, request_id) values (${w.id}, 'leaders', '${s.ciphertext}', '${s.nonce}', '${s.masterFp}', ${q(hook.name)}, false, now(), 'e2e-seed');`;
 }
 
 /** The days of NEEDS_HELP's two records (seed-help.ts), from the seed's week. */

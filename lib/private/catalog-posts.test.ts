@@ -16,6 +16,7 @@ import { setSwitch } from "../repo/workspace-features";
 import { findWorkspaceBySlug, saveWorkspace } from "../repo/workspaces";
 import { calendarEntries, calendarOccurrences } from "../schema";
 import { postRuns, workspacePosts, workspacePostTouches } from "../schema-discord";
+import { HOOK_SECRET, saveHook } from "../shield-post.test-helpers";
 import { PRIVATE_MARKERS, seedRoster } from "../workspace-data.test-helpers";
 import { sendDuePosts } from "./catalog-posts";
 import { sendBy } from "./post-settings";
@@ -34,10 +35,7 @@ const MONDAY = "2026-11-23";
 const MONDAY_0000 = new Date("2026-11-23T02:00:00Z"); // Mon 00:00 ST, after Sunday's 23:30 ST read
 const SUNDAY_2300 = new Date("2026-11-23T01:00:00Z"); // Sun 23:00 ST
 const HOOK = "https://discord.com/api/webhooks/9000/nse-members";
-const ENV = {
-  ...TEST_ENV,
-  WORKSPACE_DISCORD_WEBHOOKS: { nse: { members: { url: HOOK, name: "members", forum: false } } },
-};
+const ENV = { ...TEST_ENV, WORKSPACE_KEYS_SECRET: HOOK_SECRET };
 
 let db: Db;
 let ws = 0;
@@ -55,6 +53,7 @@ beforeEach(async () => {
     memberRoleIds: ["3"],
   });
   ws = (await findWorkspaceBySlug(db, "nse"))?.id ?? 0;
+  await saveHook(db, ws, { channel: "members", url: HOOK });
 });
 
 const turnOn = (on = true, title = "") =>
@@ -203,12 +202,9 @@ describe("This week in the alliance (D159)", () => {
       });
       return Response.json({ id: String(sent.length), channel_id: "777" });
     };
-    const env = {
-      ...ENV,
-      WORKSPACE_DISCORD_WEBHOOKS: { nse: { members: { url: HOOK, name: "members", forum: true } } },
-    };
-    const { ctx } = testContext(db, env);
-    const deps = { env, fetch: forum, now: () => MONDAY_0000, report: ctx.report };
+    await saveHook(db, ws, { channel: "members", url: HOOK, forum: true });
+    const { ctx } = testContext(db, ENV);
+    const deps = { env: ENV, fetch: forum, now: () => MONDAY_0000, report: ctx.report };
     await sendDuePosts(db, deps, OPEN);
     expect(sent.length).toBeGreaterThan(1);
     for (const s of sent) expect(String(s.body.content).length).toBeLessThanOrEqual(2000);

@@ -20,6 +20,7 @@ import { joinRequestsView } from "@/lib/private/join-requests";
 import { createSession, SESSION_COOKIE } from "@/lib/private/session";
 import { dailyReads, dailyRosters, workspaces, workspaceUsers } from "@/lib/schema";
 import { joinRequests, postRuns, workspaceDiscord, workspacePosts } from "@/lib/schema-discord";
+import { HOOK_SECRET, saveHook } from "@/lib/shield-post.test-helpers";
 
 const holder = vi.hoisted(() => ({ ctx: null as AppContext | null }));
 vi.mock("@/lib/app-context", async (original) => ({
@@ -40,9 +41,7 @@ const ENV = {
   DISCORD_CLIENT_ID: "900000000000000505",
   DISCORD_BOT_TOKEN: "bot-token-for-tests-only",
   DISCORD_API_BASE_URL: "https://discord.test/api",
-  WORKSPACE_DISCORD_WEBHOOKS: {
-    alpha: { members: { url: MEMBERS_HOOK, name: "town-square", forum: false } },
-  },
+  WORKSPACE_KEYS_SECRET: HOOK_SECRET,
 };
 const UID = 990_001;
 
@@ -121,6 +120,11 @@ beforeEach(async () => {
   guildRoles = [MEMBER_ROLE, BOTS_ROLE];
   await db.insert(dailyReads).values({ day: "2026-11-06", startedAt: T0, status: "complete" });
   await seedWorkspace("alpha", 67109944, GUILD);
+  await saveHook(db, ids.alpha ?? 0, {
+    channel: "members",
+    url: MEMBERS_HOOK,
+    name: "town-square",
+  });
   await seedWorkspace("bravo", 67109945, "900000000000000202");
   await db.insert(joinRequests).values({
     workspaceId: ids.alpha ?? 0,

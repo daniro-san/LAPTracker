@@ -12,16 +12,14 @@ import { setSwitch } from "../repo/workspace-features";
 import { findWorkspaceBySlug, saveWorkspace } from "../repo/workspaces";
 import { calendarEntries, dailyReads, dailyRosters, kvkClaims, kvkPlans } from "../schema";
 import { postRuns, workspacePosts } from "../schema-discord";
+import { HOOK_SECRET, saveHook } from "../shield-post.test-helpers";
 import type { WorkspaceAccess } from "./access";
 import { sendDuePosts } from "./catalog-posts";
 import { postsView } from "./post-settings";
 
 const OGS = 67109955;
 const HOOK = "https://discord.com/api/webhooks/9000/nse-members";
-const ENV = {
-  ...TEST_ENV,
-  WORKSPACE_DISCORD_WEBHOOKS: { nse: { members: { url: HOOK, name: "general", forum: false } } },
-};
+const ENV = { ...TEST_ENV, WORKSPACE_KEYS_SECRET: HOOK_SECRET };
 
 // The test schedule: Saturday, Before 10:00 ST (ST = UTC−2); the KvK in the calendar at 12:00 ST.
 const SATURDAY = "2026-11-28";
@@ -43,6 +41,7 @@ beforeEach(async () => {
     memberRoleIds: ["3"],
   });
   ws = (await findWorkspaceBySlug(db, "nse"))?.id ?? 0;
+  await saveHook(db, ws, { channel: "members", url: HOOK, name: "general" });
   const now = at(SATURDAY, "00:00");
   await db.insert(dailyReads).values({ day: "2026-11-27", startedAt: now, status: "complete" });
   await db.insert(dailyRosters).values({

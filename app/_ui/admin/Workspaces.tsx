@@ -53,13 +53,12 @@ function deletionLine(deletion: AdminWorkspace["deletion"]): string | null {
 
 /**
  * D129: the bot seen or not, the commands registered (or not), and each channel's webhook: set by the
- * workspace, `env` while WORKSPACE_DISCORD_WEBHOOKS still covers it, or not set. The Raid Shield channel
- * (D147) has no `env`: while not set, no summary is posted at all. Never a webhook.
+ * workspace or not set. The Raid Shield channel (D147): while not set, no summary is posted at all. Never a
+ * webhook.
  */
-function discordLine(w: AdminWorkspace, site: Partial<Record<string, unknown>> | undefined) {
+function discordLine(w: AdminWorkspace) {
   const d = t.discord;
-  const hook = (c: "leaders" | "members") =>
-    w.discord.webhooks.includes(c) ? d.set : site?.[c] ? d.site : d.unset;
+  const hook = (c: "leaders" | "members") => (w.discord.webhooks.includes(c) ? d.set : d.unset);
   const commands = w.discord.commands;
   return fill(d.line, {
     bot: w.discord.botSeen ? d.botSeen : d.botUnseen,
@@ -285,7 +284,7 @@ export function Workspaces({
         })
       : t.key.unset,
     deletion: deletionLine(w.deletion),
-    discord: discordLine(w, getEnv().WORKSPACE_DISCORD_WEBHOOKS?.[w.slug]),
+    discord: discordLine(w),
     people: w.signedIn.map((p) => ({
       id: p.userId,
       name: p.name ?? t.signOutUsers.noName,

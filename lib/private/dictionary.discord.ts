@@ -52,12 +52,9 @@ export const discordEn = {
   "discord.hook.set": "Set · #{name}",
   // Issue 916: each channel's closed row, "Leaders’ channel · Not set · Set up".
   "discord.row.none": "Not set",
-  "discord.row.site": "Site’s channel · #{name}",
   "discord.row.reenter": "Paste it again",
   "discord.row.setUp": "Set up",
   "discord.row.manage": "Manage",
-  "discord.hook.site":
-    "Using a channel the site set up (#{name}). Add your alliance’s own webhook to post to your channel instead.",
   "discord.hook.reenter":
     "This webhook needs to be pasted again. The site’s security setting changed, so the saved one can no longer be read.",
   "discord.hook.url": "Webhook URL",
@@ -72,7 +69,6 @@ export const discordEn = {
   "discord.hook.forumHelpShield": "Then each week’s summary opens its own post in the forum.",
   "discord.hook.save": "Check and save",
   "discord.hook.saving": "Checking with Discord…",
-  "discord.hook.add": "Add a webhook",
   "discord.hook.replace": "Replace",
   "discord.hook.remove": "Remove",
   "discord.hook.cancel": "Cancel",
@@ -156,12 +152,9 @@ export const discordPt: typeof discordEn = {
     "As postagens mostram o nome e a imagem de cada webhook. Mude-os no Discord: Configurações do servidor → Integrações → Webhooks.",
   "discord.hook.set": "Configurado · #{name}",
   "discord.row.none": "Não configurado",
-  "discord.row.site": "Canal do site · #{name}",
   "discord.row.reenter": "Cole de novo",
   "discord.row.setUp": "Configurar",
   "discord.row.manage": "Gerenciar",
-  "discord.hook.site":
-    "Usando um canal configurado pelo site (#{name}). Adicione o webhook da sua aliança para postar no seu canal.",
   "discord.hook.reenter":
     "Este webhook precisa ser colado de novo. A configuração de segurança do site mudou, então o salvo não pode mais ser lido.",
   "discord.hook.url": "URL do webhook",
@@ -177,7 +170,6 @@ export const discordPt: typeof discordEn = {
     "Assim o resumo de cada semana abre a sua própria postagem no fórum.",
   "discord.hook.save": "Conferir e salvar",
   "discord.hook.saving": "Conferindo com o Discord…",
-  "discord.hook.add": "Adicionar um webhook",
   "discord.hook.replace": "Trocar",
   "discord.hook.remove": "Remover",
   "discord.hook.cancel": "Cancelar",

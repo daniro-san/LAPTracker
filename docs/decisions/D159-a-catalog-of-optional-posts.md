@@ -220,3 +220,5 @@ A save of the same values sends nothing, and the title never goes. The posts sen
 - **Switched members.** A member who changed alliance is thanked and marked "(changed alliance)", as the public pages mark them. They stay out of the totals and out of "When the kills came", so its parts still add up to the total.
 - **Unknown and paused.** An unknown total, or any while `kills-gained-paused` is on, shows "No kills gained are known for this KvK.", never 0. An event with several windows has none (D173 point 6).
 - **"When the kills came"** still splits each member's gain by the stored readings, as before; the gain it splits is now D173's.
+
+**Amendment 2026-12-04 (issue 1224):** the site variable `WORKSPACE_DISCORD_WEBHOOKS` is removed (D129 amendment 2026-12-04, issue 1224). A catalog post goes only to the channel's webhook the workspace saved; with none, nothing is posted.

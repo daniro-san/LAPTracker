@@ -15,7 +15,9 @@ import type { Db } from "@/lib/db";
 import { openTestDb, truncateAll } from "@/lib/db.test-helpers";
 import { createSession, SESSION_COOKIE } from "@/lib/private/session";
 import { workspaces, workspaceUsers } from "@/lib/schema";
+import { workspaceWebhooks } from "@/lib/schema-discord";
 import { noticePictures, noticePublishes } from "@/lib/schema-notices";
+import { HOOK_SECRET, saveHook } from "@/lib/shield-post.test-helpers";
 
 const holder = vi.hoisted(() => ({ ctx: null as AppContext | null }));
 vi.mock("@/lib/app-context", async (original) => ({
@@ -27,15 +29,17 @@ const { POST: save } = await import("../route");
 const { POST } = await import("./route");
 
 const HOOK = "https://discord.com/api/webhooks/1/";
-const env = (forum: boolean) => ({
-  ...TEST_ENV,
-  WORKSPACE_DISCORD_WEBHOOKS: {
-    ogs: {
-      members: { url: `${HOOK}members`, name: "guides-and-beyond", forum },
-      leaders: { url: `${HOOK}leaders`, name: "notices", forum: false },
-    },
-  },
-});
+const ENV = { ...TEST_ENV, WORKSPACE_KEYS_SECRET: HOOK_SECRET };
+/** ogs's two notice channels, saved in Alliance settings; the members' one a forum when asked. */
+const saveChannels = async (forum: boolean) => {
+  await saveHook(db, 1, {
+    channel: "members",
+    url: `${HOOK}members`,
+    name: "guides-and-beyond",
+    forum,
+  });
+  await saveHook(db, 1, { channel: "leaders", url: `${HOOK}leaders`, name: "notices" });
+};
 
 let db: Db;
 let sent: { url: string; body: Record<string, unknown>; file?: File }[];
@@ -48,7 +52,8 @@ beforeEach(async () => {
     { unionId: 67111155, slug: "ogs", discordGuildId: "1", leaderRoleIds: ["2"] },
     { unionId: 67109944, slug: "nse", discordGuildId: "3", leaderRoleIds: ["4"] },
   ]);
-  use(env(false));
+  await saveChannels(false);
+  use(ENV);
 });
 
 /**
@@ -186,7 +191,7 @@ describe("POST /api/w/[slug]/notices/publish", () => {
   });
 
   it("opens a forum post named after the notice and puts the rest inside it", async () => {
-    use(env(true));
+    await saveChannels(true);
     const token = await officer();
     const id = await call(save, "notices", token, {
       requestId: randomUUID(),
@@ -207,7 +212,7 @@ describe("POST /api/w/[slug]/notices/publish", () => {
   });
 
   it("records a Discord refusal as a failed publish (502)", async () => {
-    use(env(false), true);
+    use(ENV, true);
     const token = await officer();
     expect(await publish(token, await notice(token, true))).toEqual({
       status: 502,
@@ -252,7 +257,7 @@ describe("POST /api/w/[slug]/notices/publish", () => {
   });
 
   it("sends nothing when the audience's channel is not set up", async () => {
-    use(TEST_ENV);
+    await db.delete(workspaceWebhooks);
     const token = await officer();
     const answer = await publish(token, await notice(token, true));
     expect(answer).toEqual({ status: 409, json: { code: "not_set_up" } });

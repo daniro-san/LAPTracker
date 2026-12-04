@@ -66,3 +66,5 @@ Without it, OGs gets no Raid Shield summary.
 - `app/(private)/api/w/[slug]/discord/route.test.ts`: the save's answer lists three channels.
 
 **Amendment 2026-11-22 (issue 713, D156).** The summary posted to the Raid Shield channel can open with the alliance's own line (D156); the channel rules here are unchanged.
+
+**Amendment 2026-12-04 (issue 1224):** the site variable `WORKSPACE_DISCORD_WEBHOOKS` is removed (D129 amendment 2026-12-04, issue 1224). The lines above about its entries no longer apply; no channel has a site fallback.

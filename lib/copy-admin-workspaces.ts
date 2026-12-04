@@ -129,7 +129,6 @@ export const workspacesAdminCopy = {
     noCommands: "not registered",
     noneOn: "none on",
     set: "set",
-    site: "env",
     unset: "not set",
     /** D147: without its own channel the Raid Shield summary is not posted anywhere. */
     shieldUnset: "not set (no summary posted)",

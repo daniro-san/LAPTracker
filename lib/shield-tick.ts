@@ -37,7 +37,6 @@ type TickDeps = SquadsDeps & {
   env: SquadsDeps["env"] &
     Pick<
       Env,
-      | "WORKSPACE_DISCORD_WEBHOOKS"
       | "SERVER_TZ"
       | "VERCEL_ENV"
       | "POSTHOG_KEY"

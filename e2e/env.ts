@@ -32,8 +32,9 @@ export const STUB_PORT = Number(process.env.E2E_STUB_PORT ?? 3479);
 export const STUB_URL = `http://127.0.0.1:${STUB_PORT}`;
 
 /**
- * Each filler workspace's leadership notice channel (D102), in WORKSPACE_DISCORD_WEBHOOKS: the notice flow
- * posts on the repeat's own filler workspace, and the stub keeps what each webhook got under its own path.
+ * Each filler workspace's leadership notice channel (D102), saved sealed by the seed as Alliance settings saves
+ * it (D129, e2e/fixtures/seed.ts): the notice flow posts on the repeat's own filler workspace, and the stub
+ * keeps what each webhook got under its own path.
  */
 export const NOTICE_CHANNELS = Object.fromEntries(
   FILLERS.map((f, n) => {
@@ -82,11 +83,6 @@ export const SERVER_ENV: Record<string, string> = {
   // The KvK matchup (D152) and the map planner (D176) are on, so they are tested; no other flag is.
   LOCAL_FLAGS: "kvk-matchup,map-planner",
   GROQ_API_KEY: "gsk_e2e-placeholder-not-a-real-key",
-  WORKSPACE_DISCORD_WEBHOOKS: JSON.stringify(
-    Object.fromEntries(
-      Object.entries(NOTICE_CHANNELS).map(([slug, leaders]) => [slug, { leaders }]),
-    ),
-  ),
   // 32 bytes, base64, as `openssl rand -base64 32` writes one: it seals the workspaces' own tracker keys.
   WORKSPACE_KEYS_SECRET: Buffer.alloc(32, 7).toString("base64"),
   VAPID_PUBLIC_KEY: "",

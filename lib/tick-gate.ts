@@ -2,7 +2,6 @@
 // query and stays up about 5 minutes after the last, so a tick that only finds nothing to do still costs
 // those minutes. The clock rules come first and need no database; the two facts only the database knows (a
 // rehearsal pressed on /admin, the day's squads queue settled) are kept in the wake cache once they hold.
-import { apiProbeDue } from "./api-probe";
 import type { AppContext } from "./app-context";
 import type { Db } from "./db";
 import { RAID_RANGE, raidPhaseAt, raidReadDue } from "./raid-opponent";
@@ -193,8 +192,6 @@ export async function tickMayBeDue(ctx: AppContext, db: Db): Promise<boolean> {
   if (await resetMayBeDue(ctx, db, now)) return true;
   // Issue 861: the raid opponent's Start and End reads (Saturday and Sunday 00:00 ST by default).
   if (await raidMayBeDue(ctx, db, now)) return true;
-  // Issue 789: the one-off /v1 discovery's window (2026-11-28 18:45–21:45 ST); removed by a follow-up PR.
-  if (apiProbeDue(now, ctx.env)) return true;
   if (await squadsMayRun(ctx, db)) return true;
   const idle = await ctx.wakeCache.holds(
     "no-rehearsal-pending",
