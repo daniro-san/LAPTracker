@@ -115,7 +115,7 @@ export async function postsView(
     weekday === null ? null : weekdays.format(new Date(`${sampleDay(weekday)}T00:00:00Z`));
   const nameOf = (c: PostChannel) => {
     const v = channels.find((x) => x.channel === c);
-    return v && (v.state === "set" || v.state === "site") ? v.name : null;
+    return v?.state === "set" ? v.name : null;
   };
   return allowed.map((post) => {
     const entry = POST_CATALOG[post];

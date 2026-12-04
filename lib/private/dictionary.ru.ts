@@ -3246,12 +3246,9 @@ export const ru: WorkspaceDictionary = {
     "В сообщениях видны название и картинка каждого вебхука. Измените их в Discord: Настройки сервера → Интеграции → Вебхуки.",
   "discord.hook.set": "Задан · #{name}",
   "discord.row.none": "Не задан",
-  "discord.row.site": "Канал сайта · #{name}",
   "discord.row.reenter": "Нужно вставить заново",
   "discord.row.setUp": "Настроить",
   "discord.row.manage": "Управлять",
-  "discord.hook.site":
-    "Используется канал, настроенный сайтом (#{name}). Добавьте собственный вебхук альянса, чтобы публиковать в свой канал.",
   "discord.hook.reenter":
     "Этот вебхук нужно вставить заново. Настройка безопасности сайта изменилась, и сохранённый больше не читается.",
   "discord.hook.url": "URL вебхука",
@@ -3266,7 +3263,6 @@ export const ru: WorkspaceDictionary = {
   "discord.hook.forumHelpShield": "Тогда сводка каждой недели открывает свою публикацию на форуме.",
   "discord.hook.save": "Проверить и сохранить",
   "discord.hook.saving": "Проверяем в Discord…",
-  "discord.hook.add": "Добавить вебхук",
   "discord.hook.replace": "Заменить",
   "discord.hook.remove": "Удалить",
   "discord.hook.cancel": "Отмена",

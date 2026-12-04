@@ -89,11 +89,7 @@ export async function joinRequestsView(
 export interface JoinDeps {
   env: Pick<
     Env,
-    | "DISCORD_API_BASE_URL"
-    | "DISCORD_BOT_TOKEN"
-    | "DISCORD_CLIENT_ID"
-    | "WORKSPACE_KEYS_SECRET"
-    | "WORKSPACE_DISCORD_WEBHOOKS"
+    "DISCORD_API_BASE_URL" | "DISCORD_BOT_TOKEN" | "DISCORD_CLIENT_ID" | "WORKSPACE_KEYS_SECRET"
   >;
   fetch: typeof fetch;
   report: AppContext["report"];

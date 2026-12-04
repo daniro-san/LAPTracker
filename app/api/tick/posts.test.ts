@@ -13,6 +13,7 @@ import { openTestDb, truncateAll } from "@/lib/db.test-helpers";
 import { findWorkspaceBySlug, saveWorkspace } from "@/lib/repo/workspaces";
 import { calendarEntries } from "@/lib/schema";
 import { workspacePosts } from "@/lib/schema-discord";
+import { HOOK_SECRET, saveHook } from "@/lib/shield-post.test-helpers";
 
 const holder = vi.hoisted(() => ({
   ctx: null as AppContext | null,
@@ -31,10 +32,7 @@ vi.mock("next/server", async (original) => ({
 const { POST } = await import("./route");
 
 const HOOK = "https://discord.com/api/webhooks/9100/ash-members";
-const ENV = {
-  ...TEST_ENV,
-  WORKSPACE_DISCORD_WEBHOOKS: { ash: { members: { url: HOOK, name: "members", forum: false } } },
-};
+const ENV = { ...TEST_ENV, WORKSPACE_KEYS_SECRET: HOOK_SECRET };
 
 let db: Db;
 beforeAll(async () => {
@@ -51,6 +49,7 @@ beforeEach(async () => {
     memberRoleIds: ["3"],
   });
   const ws = (await findWorkspaceBySlug(db, "ash"))?.id ?? 0;
+  await saveHook(db, ws, { channel: "members", url: HOOK });
   await db.insert(workspacePosts).values({
     workspaceId: ws,
     postKey: "week",
@@ -100,6 +99,7 @@ describe("the tick's catalog posts (D159)", () => {
 
   it("posts the shield-up reminder at Friday's 20:30 ST tick, which the Friday check opens anyway", async () => {
     const ws = (await findWorkspaceBySlug(db, "ash"))?.id ?? 0;
+    await saveHook(db, ws, { channel: "members", url: HOOK });
     await db.insert(workspacePosts).values({
       workspaceId: ws,
       postKey: "shield_up",

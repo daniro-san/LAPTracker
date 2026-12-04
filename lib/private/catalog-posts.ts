@@ -74,7 +74,6 @@ export interface PostsDeps {
     | "SNAPSHOT_AFTER"
     | "SNAPSHOT_BEFORE"
     | "WORKSPACE_KEYS_SECRET"
-    | "WORKSPACE_DISCORD_WEBHOOKS"
   >;
   fetch: typeof fetch;
   now: () => Date;

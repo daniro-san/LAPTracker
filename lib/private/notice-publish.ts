@@ -1,7 +1,7 @@
 // "Publish to Discord" (issue 345, D102): posts a notice, in the languages the officer chose, to the
 // channel its audience names: a members notice to the members' channel, a leadership one to the leaders'.
-// The channels are the workspace's own, saved in Alliance settings (D129), or WORKSPACE_DISCORD_WEBHOOKS
-// until it saves one. Never guessed, never hard-coded. Once per request id (D100): the claim
+// The channels are the workspace's own, saved in Alliance settings (D129); without one nothing is posted.
+// Never guessed, never hard-coded. Once per request id (D100): the claim
 // comes before the first post. `allowed_mentions` is empty on every message, so a notice never pings
 // anyone. The log carries codes and numbers only; the webhook URL never leaves this module but in the
 // request to Discord.

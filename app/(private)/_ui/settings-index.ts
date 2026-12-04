@@ -74,8 +74,7 @@ function ownWordsRows(input: SettingsIndexInput, t: WorkspaceDictionary): IndexR
 function discordRows(input: SettingsIndexInput, t: WorkspaceDictionary): IndexRow[] {
   const rows: IndexRow[] = [];
   const { channels, botOff } = input.discord;
-  // A channel the site set up for the alliance posts too, so it counts as set.
-  const set = channels.filter((c) => c === "set" || c === "site").length;
+  const set = channels.filter((c) => c === "set").length;
   const count = fill(t["settings.state.channels"], { set, n: channels.length });
   rows.push({
     id: "discord",

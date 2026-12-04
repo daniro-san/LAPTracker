@@ -1,6 +1,6 @@
 // POST /api/w/[slug]/thanks — "Share the thanks" (issue 404, D114). Officers only (401 signed_out, D99).
 //   {action: "share", target: "discord" | "board", week, title, texts, names, requestId}: once per request
-//     id (D100). Discord: the members' channel of WORKSPACE_DISCORD_WEBHOOKS (D102), no mentions; codes
+//     id (D100). Discord: the workspace's own members' channel (D129), no mentions; codes
 //     not_set_up (no members channel), posting (the same request is still running), recent (the same
 //     week went to the same place in the last 30 s), failed (Discord refused or timed out). Board: the
 //     card members see until the next thanks or a Take down.

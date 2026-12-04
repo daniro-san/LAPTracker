@@ -3,8 +3,7 @@
 // nothing) and refuses one from another server than the workspace's. It is stored sealed like D124's key, under
 // WORKSPACE_KEYS_SECRET with the workspace and the channel as associated data, and opened only here, at call
 // time, to post. No answer, page, log or event carries the URL: only the channel name officers gave.
-// WORKSPACE_DISCORD_WEBHOOKS stays the fallback for a notice channel the workspace has not saved yet; the Raid
-// Shield channel has none: without a saved one no summary is posted (lib/shield-post.ts).
+// A channel the workspace has not saved has no webhook: nothing is posted to it (issue 1224).
 import { z } from "zod";
 
 import type { AppContext } from "../app-context";
@@ -67,14 +66,14 @@ export type DiscordInput = z.infer<typeof discordInput>;
 
 const purpose = (c: WebhookChannel) => `webhook-${c}`;
 
-type Secret = Pick<Env, "WORKSPACE_KEYS_SECRET" | "WORKSPACE_DISCORD_WEBHOOKS">;
+type Secret = Pick<Env, "WORKSPACE_KEYS_SECRET">;
 type Workspace = { workspaceId: number; slug: string };
 
 /**
- * set: saved here and readable. reenter: saved under another master key, so it must be pasted again (no
- * fallback). site: none saved, the site's WORKSPACE_DISCORD_WEBHOOKS has one. none: no channel.
+ * set: saved here and readable. reenter: saved under another master key, so it must be pasted again. none: no
+ * channel.
  */
-export type WebhookState = "set" | "reenter" | "site" | "none";
+export type WebhookState = "set" | "reenter" | "none";
 
 export interface WebhookView {
   channel: WebhookChannel;
@@ -84,19 +83,13 @@ export interface WebhookView {
   savedAt: Date | null;
 }
 
-/** The site's WORKSPACE_DISCORD_WEBHOOKS entry: notices only. The Raid Shield channel has none (D147). */
-const siteHook = (env: Secret, slug: string, c: WebhookChannel) =>
-  c === "shield" ? undefined : env.WORKSPACE_DISCORD_WEBHOOKS?.[slug]?.[c];
-
-function viewOf(env: Secret, slug: string, c: WebhookChannel, row?: WebhookFacts): WebhookView {
+function viewOf(env: Secret, c: WebhookChannel, row?: WebhookFacts): WebhookView {
   const secret = env.WORKSPACE_KEYS_SECRET;
   if (row && secret && row.masterFp === masterFingerprint(secret)) {
     return { channel: c, state: "set", name: row.name, forum: row.forum, savedAt: row.savedAt };
   }
   if (row && secret)
     return { channel: c, state: "reenter", name: row.name, forum: row.forum, savedAt: null };
-  const site = siteHook(env, slug, c);
-  if (site) return { channel: c, state: "site", name: site.name, forum: site.forum, savedAt: null };
   return { channel: c, state: "none", name: null, forum: false, savedAt: null };
 }
 
@@ -106,7 +99,6 @@ export async function webhookViews(db: Db, ws: Workspace, env: Secret): Promise<
   return WEBHOOK_CHANNELS.map((c) =>
     viewOf(
       env,
-      ws.slug,
       c,
       rows.find((r) => r.channel === c),
     ),
@@ -118,7 +110,7 @@ export async function channelNames(db: Db, ws: Workspace, env: Secret) {
   const views = await webhookViews(db, ws, env);
   const name = (c: WebhookChannel) => {
     const v = views.find((x) => x.channel === c);
-    return v && (v.state === "set" || v.state === "site") ? v.name : null;
+    return v?.state === "set" ? v.name : null;
   };
   return { members: name("members"), leaders: name("leaders") };
 }
@@ -132,8 +124,7 @@ type Opener = { env: Secret; report: AppContext["report"]; origin?: string };
 function opened(deps: Opener, ws: Workspace, rows: Sealed, c: WebhookChannel): Channel | null {
   const { env } = deps;
   const row = rows.find((r) => r.channel === c);
-  const view = viewOf(env, ws.slug, c, row);
-  if (view.state === "site") return siteHook(env, ws.slug, c) ?? null;
+  const view = viewOf(env, c, row);
   if (view.state !== "set" || !row || !env.WORKSPACE_KEYS_SECRET) return null;
   try {
     const url = openKey(env.WORKSPACE_KEYS_SECRET, ws.workspaceId, row, purpose(c));
@@ -218,7 +209,7 @@ export async function saveWebhook(
   return { ok: true, views: await webhookViews(db, access, deps.env) };
 }
 
-/** Remove: the channel falls back to the site's WORKSPACE_DISCORD_WEBHOOKS, if it has one, else none. */
+/** Remove: the channel has no webhook until officers save one again. */
 export async function removeWebhook(
   db: Db,
   access: WorkspaceAccess,

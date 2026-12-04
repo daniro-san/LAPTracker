@@ -1,7 +1,7 @@
 // POST /api/w/[slug]/discord (D129, issue 451): Check finds the bot with the bot token and registers in this
 // workspace's server only the commands turned on; a webhook is saved only after Discord says it belongs to
-// this server, sealed, and never answered back; a repeat makes no second check; publishing uses the saved
-// webhook over WORKSPACE_DISCORD_WEBHOOKS, which stays the fallback; the test message pings no one. Discord is
+// this server, sealed, and never answered back; a repeat makes no second check; publishing uses only the saved
+// webhook, never an environment value (issue 1224); the test message pings no one. Discord is
 // a stub: no real call is made. Invented ids and tokens only. Issue 498: the Check/save/test limits, the install
 // link's lock on this server, and a saved webhook after a master key change.
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -35,7 +35,16 @@ const hook = (token: string) =>
   `https://discord.com/api/webhooks/900000000000000303/${`${token}-test-`.repeat(4)}`;
 const OURS = hook("ours");
 const THEIRS = hook("theirs");
-const SITE = "https://discord.com/api/webhooks/900000000000000404/site-fallback-test-token";
+/** The retired site variable's shape (D102), for the test that it is never read again (issue 1224). */
+const OLD_SITE_HOOKS = {
+  nse: {
+    members: {
+      url: "https://discord.com/api/webhooks/900000000000000404/site-fallback-test-token",
+      name: "site-members",
+      forum: false,
+    },
+  },
+};
 const ENV = {
   ...TEST_ENV,
   WORKSPACE_KEYS_SECRET: Buffer.alloc(32, 9).toString("base64"),
@@ -43,9 +52,6 @@ const ENV = {
   DISCORD_CLIENT_SECRET: "client-secret-for-tests",
   DISCORD_BOT_TOKEN: "bot-token-for-tests-only",
   DISCORD_API_BASE_URL: "https://discord.test/api",
-  WORKSPACE_DISCORD_WEBHOOKS: {
-    nse: { members: { url: SITE, name: "site-members", forum: false } },
-  },
 };
 
 let db: Db;
@@ -205,8 +211,23 @@ describe("POST /api/w/[slug]/discord (D129)", () => {
     expect(calls.filter((c) => c.url.includes("/webhooks/"))).toHaveLength(1);
   });
 
-  it("posts to the saved webhook over the site's, and back to the site's after Remove", async () => {
-    expect((await noticeChannels(db, await access(), opener())).members?.url).toBe(SITE);
+  it("posts only to a saved webhook, never to an environment value, before a save or after Remove", async () => {
+    // The retired variable, still in the process environment and in the env object a stale caller passes.
+    vi.stubEnv("WORKSPACE_DISCORD_WEBHOOKS", JSON.stringify(OLD_SITE_HOOKS));
+    const stale = { ...ENV, WORKSPACE_DISCORD_WEBHOOKS: OLD_SITE_HOOKS } as typeof ENV;
+    const nothing = async () => {
+      expect(await noticeChannels(db, await access(), opener(stale))).toEqual({
+        members: null,
+        leaders: null,
+      });
+      expect((await webhookViews(db, await access(), stale)).map((v) => v.state)).toEqual([
+        "none",
+        "none",
+        "none",
+      ]);
+      expect((await post({ action: "test", channel: "members" })).status).toBe(409);
+    };
+    await nothing();
     await save(OURS);
     // A workspace that never saved Branding posts exactly as before: no name or avatar override.
     expect((await noticeChannels(db, await access(), opener())).members).toEqual({
@@ -224,7 +245,10 @@ describe("POST /api/w/[slug]/discord (D129)", () => {
       avatar_url: `${ORIGIN}/icon/512`,
     });
     await post({ action: "remove_webhook", channel: "members" });
-    expect((await noticeChannels(db, await access(), opener())).members?.url).toBe(SITE);
+    calls = [];
+    await nothing();
+    expect(calls.filter((c) => c.url.includes("/webhooks/"))).toEqual([]);
+    vi.unstubAllEnvs();
   });
 
   it("sends one test message that pings no one, and logs no webhook", async () => {
@@ -245,7 +269,7 @@ describe("POST /api/w/[slug]/discord (D129)", () => {
     expect((await post({ action: "check" })).status).toBe(429);
     for (let i = 0; i < 10; i++) expect((await save(THEIRS)).status).toBe(422);
     expect((await save(OURS)).status).toBe(429);
-    // The leaders' channel has no webhook, here or in the site's variable.
+    // The leaders' channel has no webhook.
     for (let i = 0; i < 5; i++) {
       expect((await post({ action: "test", channel: "leaders" })).status).toBe(409);
     }
@@ -277,12 +301,11 @@ describe("POST /api/w/[slug]/discord (D129)", () => {
     });
   });
 
-  it("asks for a saved webhook again after the master key changes, never using the site's", async () => {
+  it("asks for a saved webhook again after the master key changes, posting nowhere", async () => {
     await save(OURS);
     const rotated = { ...ENV, WORKSPACE_KEYS_SECRET: Buffer.alloc(32, 7).toString("base64") };
     const views = await webhookViews(db, await access(), rotated);
     expect(views.find((v) => v.channel === "members")?.state).toBe("reenter");
-    // The site's variable has a members' webhook, and it is not used in place of the saved one.
     expect((await noticeChannels(db, await access(), opener(rotated))).members).toBeNull();
   });
 

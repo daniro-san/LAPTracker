@@ -25,7 +25,7 @@ import { newRequestId } from "./request-id";
 export type ChannelKind = "leaders" | "members" | "shield";
 export interface ChannelProps {
   channel: ChannelKind;
-  state: "set" | "reenter" | "site" | "none";
+  state: "set" | "reenter" | "none";
   name: string | null;
 }
 
@@ -42,7 +42,6 @@ const REFUSALS: Record<string, keyof WorkspaceDictionary> = {
 /** The closed row's state, in a few words. */
 function rowLine(c: ChannelProps, t: WorkspaceDictionary) {
   if (c.state === "set") return fill(t["discord.hook.set"], { name: c.name ?? "" });
-  if (c.state === "site") return fill(t["discord.row.site"], { name: c.name ?? "" });
   if (c.state === "reenter") return t["discord.row.reenter"];
   return t["discord.row.none"];
 }
@@ -50,7 +49,7 @@ function rowLine(c: ChannelProps, t: WorkspaceDictionary) {
 /** The closed row: the channel, its state (sage once it posts, seal when it must be pasted again), and what a
  * tap does (Set up, or Manage once it posts). */
 function ChannelRow({ c, t }: { c: ChannelProps; t: WorkspaceDictionary }) {
-  const usable = c.state === "set" || c.state === "site";
+  const usable = c.state === "set";
   return (
     <span className="flex items-center justify-between gap-3 py-2">
       <span className="min-w-0">
@@ -149,7 +148,7 @@ function HookForm(props: {
 }
 
 /**
- * Under a usable channel: Send a test message, Replace (or Add a webhook over the site's), and Remove, asked
+ * Under a usable channel: Send a test message, Replace, and Remove, asked
  * first with the safe answer first.
  */
 function HookActions(props: {
@@ -176,7 +175,7 @@ function HookActions(props: {
       </button>
       {props.saving && (
         <button type="button" className={buttonClass("secondary")} onClick={props.onReplace}>
-          {t[c.state === "set" ? "discord.hook.replace" : "discord.hook.add"]}
+          {t["discord.hook.replace"]}
         </button>
       )}
       {c.state === "set" && (
@@ -215,12 +214,7 @@ function ChannelLines({ c, t }: { c: ChannelProps; t: WorkspaceDictionary }) {
     <>
       {/* It names members without a shield seen (D147): the first line inside, at full ink. */}
       {c.channel === "shield" && <p className="mb-1">{t["discord.channel.shieldHelp"]}</p>}
-      {/* The site's channel, and why a webhook must be pasted again. */}
-      {c.state === "site" && (
-        <p className="text-ink/80">
-          <bdi>{fill(t["discord.hook.site"], { name: c.name ?? "" })}</bdi>
-        </p>
-      )}
+      {/* Why a webhook must be pasted again. */}
       {c.state === "reenter" && <p className="text-ink/80">{t["discord.hook.reenter"]}</p>}
     </>
   );
@@ -235,7 +229,7 @@ function ChannelCard(props: {
 }) {
   const { slug, c, t } = props;
   const router = useRouter();
-  const usable = c.state === "set" || c.state === "site";
+  const usable = c.state === "set";
   const [editing, setEditing] = useState(!usable);
   const [busy, setBusy] = useState<"save" | "test" | "remove" | null>(null);
   const [note, setNote] = useState<Note>(null);
