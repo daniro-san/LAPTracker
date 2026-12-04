@@ -465,6 +465,8 @@ export const workspaceUsers = pgTable(
     welcomedAt: tstz("welcomed_at"),
   },
   (t) => [
+    // Issue 496: the target of the composite workspace foreign keys (lib/schema-same-workspace.ts).
+    unique("workspace_users_workspace_id_id_unique").on(t.workspaceId, t.id),
     unique("workspace_users_workspace_discord_unique").on(t.workspaceId, t.discordUserId),
     // D142: one approved link per player in a workspace (one player per user is the row itself). Pending
     // claims reserve nothing, so a false claim never locks the real player out.

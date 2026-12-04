@@ -16,6 +16,7 @@ import {
 
 import { workspaces, workspaceUsers } from "./schema";
 import type { FieldEdits } from "./schema-calendar";
+import { sameWorkspace } from "./schema-same-workspace";
 
 /** One language of Start here: the glossary, the rules and who to ask, as officers wrote them. */
 export interface StartHereText {
@@ -29,16 +30,28 @@ export interface StartHereText {
  * language that was written (en, pt-BR, fr). Each language is one field of issue 293's rule: `edits` keeps
  * its version, who and when, and a save naming an older version is refused (409).
  */
-export const startHere = pgTable("start_here", {
-  workspaceId: integer("workspace_id")
-    .primaryKey()
-    .references(() => workspaces.id, { onDelete: "cascade" }),
-  texts: jsonb("texts").$type<Partial<Record<string, StartHereText>>>().notNull().default({}),
-  rev: integer("rev").notNull().default(0),
-  edits: jsonb("edits").$type<FieldEdits>().notNull().default({}),
-  updatedBy: integer("updated_by").references(() => workspaceUsers.id, { onDelete: "set null" }),
-  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-});
+export const startHere = pgTable(
+  "start_here",
+  {
+    workspaceId: integer("workspace_id")
+      .primaryKey()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    texts: jsonb("texts").$type<Partial<Record<string, StartHereText>>>().notNull().default({}),
+    rev: integer("rev").notNull().default(0),
+    edits: jsonb("edits").$type<FieldEdits>().notNull().default({}),
+    updatedBy: integer("updated_by"),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    sameWorkspace(
+      "start_here_updated_by_ws_fk",
+      t.workspaceId,
+      t.updatedBy,
+      workspaceUsers,
+      "set null",
+    ),
+  ],
+);
 
 const tstz = (name: string) => timestamp(name, { withTimezone: true });
 
@@ -64,7 +77,7 @@ export const thanksShares = pgTable(
     texts: jsonb("texts").$type<Partial<Record<string, string>>>().notNull(),
     names: jsonb("names").$type<string[]>().notNull(),
     status: text("status").notNull(),
-    sharedBy: integer("shared_by").references(() => workspaceUsers.id, { onDelete: "set null" }),
+    sharedBy: integer("shared_by"),
     sharedAt: tstz("shared_at").notNull(),
   },
   (t) => [
@@ -72,6 +85,13 @@ export const thanksShares = pgTable(
     index("thanks_shares_workspace_idx").on(t.workspaceId, t.target, t.id),
     check("thanks_shares_target_check", sql`${t.target} in ('discord', 'board')`),
     check("thanks_shares_status_check", sql`${t.status} in ('posting', 'posted', 'failed')`),
+    sameWorkspace(
+      "thanks_shares_shared_by_ws_fk",
+      t.workspaceId,
+      t.sharedBy,
+      workspaceUsers,
+      "set null",
+    ),
   ],
 );
 
@@ -92,11 +112,23 @@ export const thanksTakedowns = pgTable("thanks_takedowns", {
  * turned off. Making a new link replaces the hash, so the old link stops at once. `rotated_at` is when the
  * link was last made or turned off, which Alliance settings shows.
  */
-export const allianceLinks = pgTable("alliance_links", {
-  workspaceId: integer("workspace_id")
-    .primaryKey()
-    .references(() => workspaces.id, { onDelete: "cascade" }),
-  tokenHash: text("token_hash"),
-  rotatedAt: tstz("rotated_at").notNull(),
-  rotatedBy: integer("rotated_by").references(() => workspaceUsers.id, { onDelete: "set null" }),
-});
+export const allianceLinks = pgTable(
+  "alliance_links",
+  {
+    workspaceId: integer("workspace_id")
+      .primaryKey()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash"),
+    rotatedAt: tstz("rotated_at").notNull(),
+    rotatedBy: integer("rotated_by"),
+  },
+  (t) => [
+    sameWorkspace(
+      "alliance_links_rotated_by_ws_fk",
+      t.workspaceId,
+      t.rotatedBy,
+      workspaceUsers,
+      "set null",
+    ),
+  ],
+);

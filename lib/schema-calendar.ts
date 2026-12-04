@@ -23,6 +23,7 @@ import {
 
 import { workspaces, workspaceUsers } from "./schema";
 import { notices } from "./schema-notices";
+import { sameWorkspace } from "./schema-same-workspace";
 
 const tstz = (name: string) => timestamp(name, { withTimezone: true });
 const big = (name: string) => bigint(name, { mode: "number" });
@@ -56,23 +57,25 @@ export const calendarEntries = pgTable(
     weekly: boolean("weekly").notNull().default(false),
     lastWeek: day("last_week"),
     forMembers: boolean("for_members").notNull().default(false),
-    createdBy: integer("created_by").references(() => workspaceUsers.id, { onDelete: "set null" }),
+    createdBy: integer("created_by"),
     createdAt: tstz("created_at").notNull().defaultNow(),
     rev: integer("rev").notNull().default(0),
     edits: jsonb("edits").$type<FieldEdits>().notNull().default({}),
     /** The add sheet's request id (D100): a retry of the same add finds this entry instead of a second. */
     requestId: text("request_id"),
     /** The notice that goes with this entry (D102), linked from either side; cleared when it is deleted. */
-    noticeId: integer("notice_id").references(() => notices.id, { onDelete: "set null" }),
+    noticeId: integer("notice_id"),
     /**
      * Deleted (D123): who and when, under the delete question's request id (D100). A deleted entry leaves
      * the Calendar, the board, Home and every other read; its rows stay. Undo clears `deleted_at`.
      */
     deletedAt: tstz("deleted_at"),
-    deletedBy: integer("deleted_by").references(() => workspaceUsers.id, { onDelete: "set null" }),
+    deletedBy: integer("deleted_by"),
     deleteRequestId: text("delete_request_id"),
   },
   (t) => [
+    // Issue 496: the target of the composite workspace foreign keys (lib/schema-same-workspace.ts).
+    unique("calendar_entries_workspace_id_id_unique").on(t.workspaceId, t.id),
     index("calendar_entries_workspace_day_idx").on(t.workspaceId, t.day),
     uniqueIndex("calendar_entries_request_unique").on(t.workspaceId, t.requestId),
     // One live Alliance Duel theme per week: a deleted one frees its week (D123).
@@ -87,6 +90,27 @@ export const calendarEntries = pgTable(
     check("calendar_entries_time_check", sql`(${t.minute} is null) = (${t.kind} = 'duel')`),
     check("calendar_entries_level_check", sql`${t.level} between 1 and 99`),
     check("calendar_entries_variant_check", sql`${t.variant} in ('I', 'II', 'A', 'B')`),
+    sameWorkspace(
+      "calendar_entries_created_by_ws_fk",
+      t.workspaceId,
+      t.createdBy,
+      workspaceUsers,
+      "set null",
+    ),
+    sameWorkspace(
+      "calendar_entries_notice_id_ws_fk",
+      t.workspaceId,
+      t.noticeId,
+      notices,
+      "set null",
+    ),
+    sameWorkspace(
+      "calendar_entries_deleted_by_ws_fk",
+      t.workspaceId,
+      t.deletedBy,
+      workspaceUsers,
+      "set null",
+    ),
   ],
 );
 
@@ -110,9 +134,7 @@ export const calendarOccurrences = pgTable(
     workspaceId: integer("workspace_id")
       .notNull()
       .references(() => workspaces.id, { onDelete: "cascade" }),
-    entryId: integer("entry_id")
-      .notNull()
-      .references(() => calendarEntries.id, { onDelete: "cascade" }),
+    entryId: integer("entry_id").notNull(),
     week: day("week").notNull(),
     day: day("day"),
     minute: smallint("minute"),
@@ -143,6 +165,13 @@ export const calendarOccurrences = pgTable(
     check(
       "calendar_occurrences_two_people_check",
       sql`${t.coachUid} is null or ${t.secondUid} is null or ${t.coachUid} <> ${t.secondUid}`,
+    ),
+    sameWorkspace(
+      "calendar_occurrences_entry_id_ws_fk",
+      t.workspaceId,
+      t.entryId,
+      calendarEntries,
+      "cascade",
     ),
   ],
 );
@@ -175,9 +204,7 @@ export const garrisonPlans = pgTable(
     workspaceId: integer("workspace_id")
       .notNull()
       .references(() => workspaces.id, { onDelete: "cascade" }),
-    entryId: integer("entry_id")
-      .notNull()
-      .references(() => calendarEntries.id, { onDelete: "cascade" }),
+    entryId: integer("entry_id").notNull(),
     week: day("week").notNull(),
     enemyMight: big("enemy_might"),
     enemyRev: integer("enemy_rev").notNull().default(0),
@@ -187,12 +214,12 @@ export const garrisonPlans = pgTable(
     pairsEnemyMight: big("pairs_enemy_might"),
     rev: integer("rev").notNull().default(0),
     /** The officer's last save of the pairs; null for a plan stored only to post the suggestion. */
-    savedBy: integer("saved_by").references(() => workspaceUsers.id, { onDelete: "set null" }),
+    savedBy: integer("saved_by"),
     savedAt: tstz("saved_at"),
     postRequestId: text("post_request_id"),
     postStatus: text("post_status"),
     postChannel: text("post_channel"),
-    postedBy: integer("posted_by").references(() => workspaceUsers.id, { onDelete: "set null" }),
+    postedBy: integer("posted_by"),
     postedAt: tstz("posted_at"),
   },
   (t) => [
@@ -204,6 +231,27 @@ export const garrisonPlans = pgTable(
     ),
     check("garrison_plans_post_channel_check", sql`${t.postChannel} in ('members', 'leaders')`),
     check("garrison_plans_enemy_might_check", sql`${t.enemyMight} > 0`),
+    sameWorkspace(
+      "garrison_plans_entry_id_ws_fk",
+      t.workspaceId,
+      t.entryId,
+      calendarEntries,
+      "cascade",
+    ),
+    sameWorkspace(
+      "garrison_plans_saved_by_ws_fk",
+      t.workspaceId,
+      t.savedBy,
+      workspaceUsers,
+      "set null",
+    ),
+    sameWorkspace(
+      "garrison_plans_posted_by_ws_fk",
+      t.workspaceId,
+      t.postedBy,
+      workspaceUsers,
+      "set null",
+    ),
   ],
 );
 
@@ -231,20 +279,21 @@ export const kvkPlans = pgTable(
     workspaceId: integer("workspace_id")
       .notNull()
       .references(() => workspaces.id, { onDelete: "cascade" }),
-    entryId: integer("entry_id")
-      .notNull()
-      .references(() => calendarEntries.id, { onDelete: "cascade" }),
+    entryId: integer("entry_id").notNull(),
     roles: jsonb("roles").$type<KvkRole[]>().notNull().default([]),
     note: text("note").notNull().default(""),
     teams: jsonb("teams").$type<KvkTeam[]>().notNull().default([]),
     rev: integer("rev").notNull().default(0),
-    savedBy: integer("saved_by").references(() => workspaceUsers.id, { onDelete: "set null" }),
+    savedBy: integer("saved_by"),
     savedAt: tstz("saved_at"),
-    noticeId: integer("notice_id").references(() => notices.id, { onDelete: "set null" }),
+    noticeId: integer("notice_id"),
   },
   (t) => [
     unique("kvk_plans_entry_unique").on(t.entryId),
     index("kvk_plans_workspace_idx").on(t.workspaceId),
+    sameWorkspace("kvk_plans_entry_id_ws_fk", t.workspaceId, t.entryId, calendarEntries, "cascade"),
+    sameWorkspace("kvk_plans_saved_by_ws_fk", t.workspaceId, t.savedBy, workspaceUsers, "set null"),
+    sameWorkspace("kvk_plans_notice_id_ws_fk", t.workspaceId, t.noticeId, notices, "set null"),
   ],
 );
 
@@ -260,9 +309,7 @@ export const kvkClaims = pgTable(
     workspaceId: integer("workspace_id")
       .notNull()
       .references(() => workspaces.id, { onDelete: "cascade" }),
-    entryId: integer("entry_id")
-      .notNull()
-      .references(() => calendarEntries.id, { onDelete: "cascade" }),
+    entryId: integer("entry_id").notNull(),
     role: text("role").notNull(),
     uid: big("uid").notNull(),
     askedAt: tstz("asked_at").notNull(),
@@ -270,6 +317,13 @@ export const kvkClaims = pgTable(
   (t) => [
     primaryKey({ columns: [t.entryId, t.role, t.uid] }),
     index("kvk_claims_workspace_idx").on(t.workspaceId),
+    sameWorkspace(
+      "kvk_claims_entry_id_ws_fk",
+      t.workspaceId,
+      t.entryId,
+      calendarEntries,
+      "cascade",
+    ),
   ],
 );
 

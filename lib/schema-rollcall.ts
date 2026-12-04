@@ -23,6 +23,7 @@ import {
 
 import { workspaces, workspaceUsers } from "./schema";
 import { calendarEntries } from "./schema-calendar";
+import { sameWorkspace } from "./schema-same-workspace";
 
 const tstz = (name: string) => timestamp(name, { withTimezone: true });
 const big = (name: string) => bigint(name, { mode: "number" });
@@ -45,22 +46,20 @@ export const rollCalls = pgTable(
     variant: text("variant"),
     day: day("day").notNull(),
     week: day("week").notNull(),
-    entryId: integer("entry_id").references(() => calendarEntries.id, { onDelete: "set null" }),
+    entryId: integer("entry_id"),
     requestId: text("request_id"),
-    createdBy: integer("created_by").references(() => workspaceUsers.id, { onDelete: "set null" }),
+    createdBy: integer("created_by"),
     createdAt: tstz("created_at").notNull().defaultNow(),
     /**
      * Deleted (D120): who and when, under the delete question's request id (D100). A deleted roll call
      * leaves every list, count and Home; its marks never count. Undo clears `deleted_at`.
      */
     deletedAt: tstz("deleted_at"),
-    deletedBy: integer("deleted_by").references(() => workspaceUsers.id, { onDelete: "set null" }),
+    deletedBy: integer("deleted_by"),
     deleteRequestId: text("delete_request_id"),
     /** Archived (D120): off the week's list, under "Archived"; Unarchive clears both. */
     archivedAt: tstz("archived_at"),
-    archivedBy: integer("archived_by").references(() => workspaceUsers.id, {
-      onDelete: "set null",
-    }),
+    archivedBy: integer("archived_by"),
     /**
      * Raid prep (D137, 2026-11-21): the newest tracker-written mark an officer saw when they pressed "Looks
      * right". Tracker marks written after it are still to check.
@@ -68,6 +67,8 @@ export const rollCalls = pgTable(
     trackerCheckedAt: tstz("tracker_checked_at"),
   },
   (t) => [
+    // Issue 496: the target of the composite workspace foreign keys (lib/schema-same-workspace.ts).
+    unique("roll_calls_workspace_id_id_unique").on(t.workspaceId, t.id),
     index("roll_calls_workspace_week_idx").on(t.workspaceId, t.week),
     // Live roll calls only (D120): after a delete, the Calendar occasion starts again empty.
     uniqueIndex("roll_calls_entry_week_unique")
@@ -85,6 +86,34 @@ export const rollCalls = pgTable(
       sql`${t.kind} in ('shield', 'raid', 'plunder', 'elixir', 'cheese')`,
     ),
     check("roll_calls_variant_check", sql`${t.variant} in ('A', 'B')`),
+    sameWorkspace(
+      "roll_calls_entry_id_ws_fk",
+      t.workspaceId,
+      t.entryId,
+      calendarEntries,
+      "set null",
+    ),
+    sameWorkspace(
+      "roll_calls_created_by_ws_fk",
+      t.workspaceId,
+      t.createdBy,
+      workspaceUsers,
+      "set null",
+    ),
+    sameWorkspace(
+      "roll_calls_deleted_by_ws_fk",
+      t.workspaceId,
+      t.deletedBy,
+      workspaceUsers,
+      "set null",
+    ),
+    sameWorkspace(
+      "roll_calls_archived_by_ws_fk",
+      t.workspaceId,
+      t.archivedBy,
+      workspaceUsers,
+      "set null",
+    ),
   ],
 );
 

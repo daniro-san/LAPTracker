@@ -16,6 +16,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 import { workspaces, workspaceUsers } from "./schema";
+import { sameWorkspace } from "./schema-same-workspace";
 
 const tstz = (name: string) => timestamp(name, { withTimezone: true });
 const big = (name: string) => bigint(name, { mode: "number" });
@@ -54,7 +55,7 @@ export const thefts = pgTable(
     /** What was taken, as the officer wrote it from the report (D97, amended 2026-11-19); null when not given. */
     items: text("items"),
     note: text("note"),
-    createdBy: integer("created_by").references(() => workspaceUsers.id, { onDelete: "set null" }),
+    createdBy: integer("created_by"),
     createdAt: tstz("created_at").notNull(),
     /** The add sheet's request id (D100): a retry of the same add finds this row instead of a second. */
     requestId: text("request_id"),
@@ -63,7 +64,7 @@ export const thefts = pgTable(
      * the log, its counts, the Follow-up tab and Home. Undo clears `deleted_at`.
      */
     deletedAt: tstz("deleted_at"),
-    deletedBy: integer("deleted_by").references(() => workspaceUsers.id, { onDelete: "set null" }),
+    deletedBy: integer("deleted_by"),
     deleteRequestId: text("delete_request_id"),
   },
   (t) => [
@@ -75,6 +76,20 @@ export const thefts = pgTable(
       sql`${t.kind} is null or ${t.kind} in ('tile_hit', 'ops', 'caravan', 'sanctuary')`,
     ),
     check("thefts_source_check", sql`${t.source} in ('photo', 'typed')`),
+    sameWorkspace(
+      "thefts_created_by_ws_fk",
+      t.workspaceId,
+      t.createdBy,
+      workspaceUsers,
+      "set null",
+    ),
+    sameWorkspace(
+      "thefts_deleted_by_ws_fk",
+      t.workspaceId,
+      t.deletedBy,
+      workspaceUsers,
+      "set null",
+    ),
   ],
 );
 
@@ -95,7 +110,7 @@ export const theftFollowUps = pgTable(
       enum: ["open", "warned", "talked", "retaliated", "resolved"],
     }).notNull(),
     note: text("note"),
-    changedBy: integer("changed_by").references(() => workspaceUsers.id, { onDelete: "set null" }),
+    changedBy: integer("changed_by"),
     changedAt: tstz("changed_at").notNull(),
     /** The step's request id (D100): a retry of the same step finds this row instead of adding a second. */
     requestId: text("request_id"),
@@ -106,6 +121,13 @@ export const theftFollowUps = pgTable(
     check(
       "theft_follow_ups_state_check",
       sql`${t.state} in ('open', 'warned', 'talked', 'retaliated', 'resolved')`,
+    ),
+    sameWorkspace(
+      "theft_follow_ups_changed_by_ws_fk",
+      t.workspaceId,
+      t.changedBy,
+      workspaceUsers,
+      "set null",
     ),
   ],
 );
@@ -123,8 +145,17 @@ export const theftAttackers = pgTable(
       .references(() => workspaces.id, { onDelete: "cascade" }),
     attackerKey: text("attacker_key").notNull(),
     server: integer("server"),
-    setBy: integer("set_by").references(() => workspaceUsers.id, { onDelete: "set null" }),
+    setBy: integer("set_by"),
     setAt: tstz("set_at").notNull(),
   },
-  (t) => [primaryKey({ columns: [t.workspaceId, t.attackerKey] })],
+  (t) => [
+    primaryKey({ columns: [t.workspaceId, t.attackerKey] }),
+    sameWorkspace(
+      "theft_attackers_set_by_ws_fk",
+      t.workspaceId,
+      t.setBy,
+      workspaceUsers,
+      "set null",
+    ),
+  ],
 );

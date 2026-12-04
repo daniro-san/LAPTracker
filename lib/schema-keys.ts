@@ -6,6 +6,7 @@ import { sql } from "drizzle-orm";
 import { check, integer, pgTable, serial, text, timestamp, unique } from "drizzle-orm/pg-core";
 
 import { workspaces, workspaceUsers } from "./schema";
+import { sameWorkspace } from "./schema-same-workspace";
 
 const tstz = (name: string) => timestamp(name, { withTimezone: true });
 
@@ -53,12 +54,19 @@ export const workspaceKeyChanges = pgTable(
       .notNull()
       .references(() => workspaces.id, { onDelete: "cascade" }),
     action: text("action", { enum: ["set", "removed"] }).notNull(),
-    changedBy: integer("changed_by").references(() => workspaceUsers.id, { onDelete: "set null" }),
+    changedBy: integer("changed_by"),
     changedAt: tstz("changed_at").notNull(),
     requestId: text("request_id").notNull(),
   },
   (t) => [
     unique("workspace_key_changes_request_unique").on(t.workspaceId, t.requestId),
     check("workspace_key_changes_action_check", sql`${t.action} in ('set', 'removed')`),
+    sameWorkspace(
+      "workspace_key_changes_changed_by_ws_fk",
+      t.workspaceId,
+      t.changedBy,
+      workspaceUsers,
+      "set null",
+    ),
   ],
 );

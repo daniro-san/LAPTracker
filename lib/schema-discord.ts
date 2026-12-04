@@ -22,6 +22,7 @@ import {
 
 import { DESK_LANGUAGES_SQL } from "./desk-languages";
 import { workspaces, workspaceUsers } from "./schema";
+import { sameWorkspace } from "./schema-same-workspace";
 
 const tstz = (name: string) => timestamp(name, { withTimezone: true });
 
@@ -89,7 +90,7 @@ export const workspaceWebhooks = pgTable(
     name: text("name").notNull(),
     /** A forum channel: Discord needs a post title (`thread_name`) there and refuses it elsewhere. */
     forum: boolean("forum").notNull(),
-    savedBy: integer("saved_by").references(() => workspaceUsers.id, { onDelete: "set null" }),
+    savedBy: integer("saved_by"),
     savedAt: tstz("saved_at").notNull(),
     /** The save's request id (D100): a repeat makes no second check with Discord. */
     requestId: text("request_id").notNull(),
@@ -99,6 +100,13 @@ export const workspaceWebhooks = pgTable(
     check(
       "workspace_webhooks_channel_check",
       sql`${t.channel} in ('leaders', 'members', 'shield')`,
+    ),
+    sameWorkspace(
+      "workspace_webhooks_saved_by_ws_fk",
+      t.workspaceId,
+      t.savedBy,
+      workspaceUsers,
+      "set null",
     ),
   ],
 );
@@ -131,7 +139,7 @@ export const workspacePostTouches = pgTable(
       .references(() => workspaces.id, { onDelete: "cascade" }),
     postKey: text("post_key", { enum: POST_KEYS }).notNull(),
     callout: text("callout").notNull(),
-    updatedBy: integer("updated_by").references(() => workspaceUsers.id, { onDelete: "set null" }),
+    updatedBy: integer("updated_by"),
     updatedAt: tstz("updated_at").notNull(),
   },
   (t) => [
@@ -139,6 +147,13 @@ export const workspacePostTouches = pgTable(
     check(
       "workspace_post_touches_post_key_check",
       sql`${t.postKey} in ('shield', 'thanks', 'garrison', 'week', 'shield_up', 'welcome', 'summary', 'kvk', 'kvk_soon')`,
+    ),
+    sameWorkspace(
+      "workspace_post_touches_updated_by_ws_fk",
+      t.workspaceId,
+      t.updatedBy,
+      workspaceUsers,
+      "set null",
     ),
   ],
 );
@@ -167,7 +182,7 @@ export const workspacePosts = pgTable(
     title: text("title").notNull().default(""),
     picture: boolean("picture").notNull().default(false),
     language: text("language").notNull().default("en"),
-    updatedBy: integer("updated_by").references(() => workspaceUsers.id, { onDelete: "set null" }),
+    updatedBy: integer("updated_by"),
     updatedAt: tstz("updated_at").notNull(),
   },
   (t) => [
@@ -179,6 +194,13 @@ export const workspacePosts = pgTable(
     check("workspace_posts_channel_check", sql`${t.channel} in ('members', 'leaders')`),
     check("workspace_posts_weekday_check", sql`${t.weekday} between 0 and 6`),
     check("workspace_posts_language_check", sql`${t.language} in (${sql.raw(DESK_LANGUAGES_SQL)})`),
+    sameWorkspace(
+      "workspace_posts_updated_by_ws_fk",
+      t.workspaceId,
+      t.updatedBy,
+      workspaceUsers,
+      "set null",
+    ),
   ],
 );
 

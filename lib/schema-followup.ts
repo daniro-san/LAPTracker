@@ -14,6 +14,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 import { workspaces, workspaceUsers } from "./schema";
+import { sameWorkspace } from "./schema-same-workspace";
 
 /**
  * What an officer did about a member on the week's list, append-only: "Talked to them", On a break until
@@ -35,7 +36,7 @@ export const memberFollowUps = pgTable(
     until: text("until"),
     /** The member fact version a break or Needs help wrote, so Undo can put the one before back. */
     factVersion: integer("fact_version"),
-    writtenBy: integer("written_by").references(() => workspaceUsers.id, { onDelete: "set null" }),
+    writtenBy: integer("written_by"),
     writtenAt: timestamp("written_at", { withTimezone: true }).notNull(),
     requestId: uuid("request_id").notNull(),
     /**
@@ -44,7 +45,7 @@ export const memberFollowUps = pgTable(
      * stays. Only a record still counting is deleted, never a "withdrawn". Undo clears `deleted_at`.
      */
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
-    deletedBy: integer("deleted_by").references(() => workspaceUsers.id, { onDelete: "set null" }),
+    deletedBy: integer("deleted_by"),
     deleteRequestId: text("delete_request_id"),
   },
   (t) => [
@@ -54,6 +55,20 @@ export const memberFollowUps = pgTable(
     check(
       "member_follow_ups_action_check",
       sql`${t.action} in ('talked', 'break', 'help', 'fine', 'withdrawn')`,
+    ),
+    sameWorkspace(
+      "member_follow_ups_written_by_ws_fk",
+      t.workspaceId,
+      t.writtenBy,
+      workspaceUsers,
+      "set null",
+    ),
+    sameWorkspace(
+      "member_follow_ups_deleted_by_ws_fk",
+      t.workspaceId,
+      t.deletedBy,
+      workspaceUsers,
+      "set null",
     ),
   ],
 );

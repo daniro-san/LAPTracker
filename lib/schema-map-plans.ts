@@ -15,10 +15,9 @@ import {
 } from "drizzle-orm/pg-core";
 
 import { workspaces, workspaceUsers } from "./schema";
+import { sameWorkspace } from "./schema-same-workspace";
 
 const tstz = (name: string) => timestamp(name, { withTimezone: true });
-const user = (name: string) =>
-  integer(name).references(() => workspaceUsers.id, { onDelete: "set null" });
 
 /** One spot of a plan: a place on the 1–1000 grid, free (`uid` null) or kept for a member, and its number,
  * which it keeps for the life of the plan (issue 1118). A spot stored before then has none: the view
@@ -76,18 +75,39 @@ export const mapPlans = pgTable(
      * an older deploy, which never writes it; it is read as at least the highest `n` in `items`
      * (`topNumber` in lib/private/map-plan-rules.ts). */
     topNumber: integer("top_number"),
-    createdBy: user("created_by"),
+    createdBy: integer("created_by"),
     createdAt: tstz("created_at").notNull().defaultNow(),
-    updatedBy: user("updated_by"),
+    updatedBy: integer("updated_by"),
     updatedAt: tstz("updated_at").notNull().defaultNow(),
     requestId: text("request_id").notNull(),
     deletedAt: tstz("deleted_at"),
-    deletedBy: user("deleted_by"),
+    deletedBy: integer("deleted_by"),
     deleteRequestId: text("delete_request_id"),
   },
   (t) => [
     index("map_plans_workspace_idx").on(t.workspaceId),
     uniqueIndex("map_plans_request_unique").on(t.workspaceId, t.requestId),
     check("map_plans_kind_check", sql`${t.kind} in ('day', 'kvk')`),
+    sameWorkspace(
+      "map_plans_created_by_ws_fk",
+      t.workspaceId,
+      t.createdBy,
+      workspaceUsers,
+      "set null",
+    ),
+    sameWorkspace(
+      "map_plans_updated_by_ws_fk",
+      t.workspaceId,
+      t.updatedBy,
+      workspaceUsers,
+      "set null",
+    ),
+    sameWorkspace(
+      "map_plans_deleted_by_ws_fk",
+      t.workspaceId,
+      t.deletedBy,
+      workspaceUsers,
+      "set null",
+    ),
   ],
 );

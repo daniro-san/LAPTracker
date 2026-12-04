@@ -15,6 +15,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 import { workspaces, workspaceUsers } from "./schema";
+import { sameWorkspace } from "./schema-same-workspace";
 
 const tstz = (name: string) => timestamp(name, { withTimezone: true });
 
@@ -34,7 +35,7 @@ export const workspaceDataEvents = pgTable(
       .notNull()
       .references(() => workspaces.id, { onDelete: "cascade" }),
     action: text("action", { enum: DATA_ACTIONS }).notNull(),
-    by: integer("by").references(() => workspaceUsers.id, { onDelete: "set null" }),
+    by: integer("by"),
     at: tstz("at").notNull(),
     requestId: text("request_id").notNull(),
   },
@@ -44,6 +45,13 @@ export const workspaceDataEvents = pgTable(
     check(
       "workspace_data_events_action_check",
       sql`${t.action} in ('download', 'delete_asked', 'delete_cancelled')`,
+    ),
+    sameWorkspace(
+      "workspace_data_events_by_ws_fk",
+      t.workspaceId,
+      t.by,
+      workspaceUsers,
+      "set null",
     ),
   ],
 );
