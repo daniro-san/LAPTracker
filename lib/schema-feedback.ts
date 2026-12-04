@@ -1,16 +1,7 @@
 // What officers and members send the site's owner from the desk and the board (D157, issue 713): an idea, a
 // problem or something good, without the sender. drizzle.config.ts lists this file too.
 import { sql } from "drizzle-orm";
-import {
-  check,
-  index,
-  integer,
-  pgTable,
-  serial,
-  text,
-  timestamp,
-  unique,
-} from "drizzle-orm/pg-core";
+import { check, index, integer, pgTable, serial, text, timestamp } from "drizzle-orm/pg-core";
 
 import { DESK_LANGUAGES_SQL } from "./desk-languages";
 import {
@@ -21,7 +12,6 @@ import {
 } from "./feedback-words";
 import { workspaces } from "./schema";
 import { bytea } from "./schema-notices";
-import { sameWorkspace } from "./schema-same-workspace";
 
 /**
  * One send, kept 180 days (purged by the daily job) and deleted with its workspace (D125). Never who sent it:
@@ -44,8 +34,6 @@ export const feedback = pgTable(
     status: text("status", { enum: FEEDBACK_STATUSES }).notNull().default("new"),
   },
   (t) => [
-    // Issue 496: the target of the composite workspace foreign keys (lib/schema-same-workspace.ts).
-    unique("feedback_workspace_id_id_unique").on(t.workspaceId, t.id),
     // The owner's list (newest first) and the 180-day purge (D149).
     index("feedback_created_at_idx").on(t.createdAt),
     check("feedback_area_check", sql`${t.area} in ('desk', 'board')`),
@@ -65,7 +53,9 @@ export const feedback = pgTable(
 export const feedbackPictures = pgTable(
   "feedback_pictures",
   {
-    feedbackId: integer("feedback_id").primaryKey(),
+    feedbackId: integer("feedback_id")
+      .primaryKey()
+      .references(() => feedback.id, { onDelete: "cascade" }),
     workspaceId: integer("workspace_id").references(() => workspaces.id, { onDelete: "cascade" }),
     data: bytea("data").notNull(),
     type: text("type").notNull(),
@@ -87,12 +77,5 @@ export const feedbackPictures = pgTable(
       sql`${t.width} between 1 and 1600 and ${t.height} between 1 and 1600`,
     ),
     check("feedback_pictures_data_check", sql`octet_length(${t.data}) between 1 and 409600`),
-    sameWorkspace(
-      "feedback_pictures_feedback_id_ws_fk",
-      t.workspaceId,
-      t.feedbackId,
-      feedback,
-      "cascade",
-    ),
   ],
 );
