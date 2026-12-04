@@ -61,6 +61,23 @@ test.beforeEach(async ({ context }) => {
   await signIn(context, "a", "officer");
 });
 
+/** Issue 1150: on a phone the Members list starts on the first screen: its search field is above the tabs. */
+async function searchOnFirstScreen(page: Page) {
+  const [search, tabs] = await Promise.all([
+    page.getByRole("searchbox").boundingBox(),
+    page.getByRole("navigation", { name: "Sections" }).boundingBox(),
+  ]);
+  expect((search?.y ?? 1e4) + (search?.height ?? 0)).toBeLessThanOrEqual(tabs?.y ?? 0);
+}
+
+/** Issue 1150: at the very end of the page the open pane keeps its place, 8 px from the top, over the frame's
+ * Feedback footer, instead of being pushed up past its title. */
+async function paneKeptAtEnd(page: Page, name: string) {
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  const pane = page.getByRole("complementary", { name });
+  await expect.poll(async () => Math.round((await pane.boundingBox())?.y ?? -1)).toBe(8);
+}
+
 /** A tap on `target` that saves (POST /api/w/<slug>/roll-call), waited for before the page is left. */
 async function tapAndSave(page: Page, target: import("@playwright/test").Locator) {
   const saved = page.waitForResponse((r) => r.url().endsWith(`/api/w/${A.slug}/roll-call`));
@@ -206,6 +223,7 @@ test("Members: a card opens from the list and stays closed once closed, after a 
     page.getByRole("button", { name: labelled("R\\d ", A.names[LEAVER] as string) }),
   ).toHaveCount(0);
 
+  if (info.project.name === "phone") await searchOnFirstScreen(page);
   await hydrated(row);
   await row.click();
   // Below 1024 px the card is a sheet (a dialog); from 1024 px a pane beside the list (D122).
@@ -228,6 +246,7 @@ test("Members: a card opens from the list and stays closed once closed, after a 
     expect(Math.round(pane.height)).toBe(wide.height - 40);
     expect(line.height).toBeGreaterThanOrEqual(44);
     expect(thanks.x).toBeGreaterThan(line.x + line.width);
+    await paneKeptAtEnd(page, name);
   }
   await sees(card, `Might ${big(now.might)}`);
   await sees(card, `Kills ${big(now.kills)}`);

@@ -15,7 +15,7 @@ import {
   uidOf,
   usDay,
 } from "./fixtures/seed";
-import { deskFrame, expect, hydrated, sees, signIn, test } from "./fixtures/test";
+import { deskFrame, expect, hydrated, openMembersLead, sees, signIn, test } from "./fixtures/test";
 
 const A = ALLIANCES.a;
 const desk = `/w/${A.slug}`;
@@ -79,6 +79,8 @@ test("Members' head says Follow-up's numbers, the KvK group counted", async ({ p
   await expect(page.getByRole("heading", { level: 1, name: "Members" })).toBeVisible();
   // The same list as Follow-up and Home (slice 5), and the members noted (CARD_TALKED's, see desk.spec.ts).
   const line = `Follow-up: ${toLookOf()} to look at · ${NOTED} noted this week`;
+  // Issue 1150: the line is inside the fold above the list.
+  await openMembersLead(page);
   await expect(page.locator("main").getByRole("link", { name: line, exact: true })).toHaveAttribute(
     "href",
     `${desk}/follow-up`,

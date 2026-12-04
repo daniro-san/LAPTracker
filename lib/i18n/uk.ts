@@ -129,6 +129,7 @@ export const uk = {
     resultsKills: "Kills за часом",
     resultsChanges: "Найбільші зміни",
     resultsCarried: "Частка Kills",
+    resultsMud: "Бої mud",
     liveLast: "Останні {min} хв: {last} (пік {peak})",
     liveDone: "Зміна від «Початку» на знімку {time}. Таблиця вище використовує «Кінець» {end}.",
     fightClock: "Годинник боїв сервера",

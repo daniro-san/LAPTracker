@@ -52,7 +52,8 @@ export const inviteEn = {
   "invite.roles.members": "Members: who sees the members’ board (optional)",
   "invite.roles.membersHelp":
     "Without a member role, the members’ board stays closed. You can add it later.",
-  "invite.roles.none": "Your server has no roles yet. Create them below.",
+  "invite.roles.none":
+    "Your server has no roles yet. LAPTracker can create them for you: tap Allow LAPTracker to create roles, then Create the roles.",
   "invite.roles.reload": "Reload the roles",
   "invite.roles.assign":
     "To give a role in Discord: Server Settings → Members → the person → the + under their name.",
@@ -177,7 +178,8 @@ export const invitePt: typeof inviteEn = {
   "invite.roles.members": "Membros: quem vê o mural dos membros (opcional)",
   "invite.roles.membersHelp":
     "Sem um cargo de membro, o mural dos membros fica fechado. Dá para adicionar depois.",
-  "invite.roles.none": "O seu servidor ainda não tem cargos. Crie-os abaixo.",
+  "invite.roles.none":
+    "O seu servidor ainda não tem cargos. O LAPTracker pode criá-los para você: toque em Permitir que o LAPTracker crie cargos e depois em Criar os cargos.",
   "invite.roles.reload": "Recarregar os cargos",
   "invite.roles.assign":
     "Para dar um cargo no Discord: Configurações do servidor → Membros → a pessoa → o + abaixo do nome.",

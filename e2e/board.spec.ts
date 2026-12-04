@@ -29,6 +29,8 @@ test("Me: the member's own page, with their own numbers only", async ({ page }) 
   expect(res?.headers()["cache-control"]).toBe("private, no-store");
   await expect(page.getByRole("heading", { level: 1, name: "Your page" })).toBeVisible();
   await noError(page);
+  // Issue 953: no part of the page is sent the whole dictionary, whose officer words would be in its payload.
+  expect(await page.content()).not.toContain("Alliance settings");
   const needed = page.getByRole("region", { name: "Where you’re needed" });
   // Raid prep marked this member "No shield" (the seed's Shield mark for them).
   await sees(needed, `Raid prep, ${usDay(cal.raid.day)} · your mark: “No shield”`);

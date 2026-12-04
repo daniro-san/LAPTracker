@@ -1,21 +1,19 @@
 // /w/[slug]/start-here: the officers edit the members' board's Start here (D105), one record in EN, PT and
 // FR. Officers only: a member's session goes to the board (refuse.ts).
-import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 
 import { getAppContext } from "@/lib/app-context";
 import { isolate } from "@/lib/copy";
 import { withPageDb } from "@/lib/page";
-import { pageReader, requireWorkspace } from "@/lib/private/access";
 import { agoText } from "@/lib/private/calendar-words";
 import { featureOn, writingOff } from "@/lib/private/features";
 import { NO_WAITING, toReviewCount } from "@/lib/private/import-view";
 import { NOTICE_LANGUAGES } from "@/lib/private/notice-rules";
-import { RENEW_MS } from "@/lib/private/session";
 import { SLUG } from "@/lib/private/sign-in";
 import { START_HERE_MAX, startHereEdit } from "@/lib/private/start-here";
 import { fill } from "@/lib/words";
 
+import { deskAccess } from "../../../_ui/desk-door";
 import { SignedInFrame, workspaceWords } from "../../../_ui/Frame";
 import { refuse } from "../../../_ui/refuse";
 import { StartHereEditor } from "../../../_ui/StartHereEditor";
@@ -23,11 +21,10 @@ import { StartHereEditor } from "../../../_ui/StartHereEditor";
 export default async function StartHerePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   if (!SLUG.test(slug)) notFound();
-  const jar = pageReader(await cookies());
   const now = new Date();
   // INVARIANT workspace.access-first: nothing private is read before this check.
   const { access, edit, waiting } = await withPageDb(async (db) => {
-    const access = await requireWorkspace(db, slug, jar, now, RENEW_MS);
+    const access = await deskAccess(slug);
     if (!access.ok) return { access, edit: null, waiting: NO_WAITING };
     // D126: Start here belongs to the members' board; with the board off it reads nothing.
     const [edit, waiting] = await Promise.all([

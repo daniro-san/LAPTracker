@@ -514,6 +514,7 @@ Words already used in `lib/i18n/it.ts`. Reuse them so the pages stay consistent;
 | Tracker data                          | Dati del tracker                      | `killsRange.trackerSpan` — the times of a range's own readings, "da {from} a {to}"                                                                                                         |
 | changed alliance                      | cambio alleanza                       | `ledger.killsSwitched` — the mark after a member's name when they moved alliance between the two readings                                                                                  |
 | Results                               | Risultati                             | `ledger.results*` — the links near the top of an event's pages to its results; "KvK" stays English                                                                                         |
+| Mud fights                            | Combattimenti mud                     | `ledger.resultsMud` — the chip that jumps to "Fighting in the mud" (`kvkMud.title`, kept English); "mud" stays English as in `kvkMud.lead`                                                 |
 
 - Might, Kills, Members and Level: the word in "Game terms (from the game)" below, also inside labels (`± Might`); English where that section has none. Never coin one (D52).
 - Counts read `Label: {n}` so no plural forms are needed.

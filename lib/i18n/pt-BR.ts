@@ -125,6 +125,7 @@ export const ptBR = {
     resultsKills: "Kills por horário",
     resultsChanges: "Maiores mudanças",
     resultsCarried: "Fatia de kills",
+    resultsMud: "Lutas mud",
     liveLast: "Últimos {min} min: {last} (pico {peak})",
     liveDone: "Mudança desde o Início, na leitura de {time}. A tabela acima usa o Fim às {end}.",
     coverage:

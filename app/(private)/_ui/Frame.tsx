@@ -36,7 +36,7 @@ import { AnalyticsPerson } from "./AnalyticsPerson";
 import { DeletionBanner } from "./DeletionBanner";
 import { deskBranding, deskDefaultLanguage } from "./desk-workspace";
 import { type DeskView, SideNav, Tabs, VIEW_TAB } from "./DeskNav";
-import { Feedback } from "./Feedback";
+import { Feedback, FEEDBACK_FOOT } from "./Feedback";
 import { FirstUse } from "./FirstUse";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { ProfileSheet } from "./ProfileSheet";
@@ -282,7 +282,7 @@ export function SignedInFrame({
         <Suspense fallback={null}>
           <ReadStatusLine access={access} t={t} language={language} keyShown={keyShown} />
         </Suspense>
-        {children}
+        <FootRoom feedback={!access.readOnly}>{children}</FootRoom>
         <DeskFeedback access={access} language={language} t={t} />
       </Frame>
     </SignedOutProvider>
@@ -303,6 +303,21 @@ function ReadOnlyLine({ readOnly, t }: { readOnly: boolean; t: WorkspaceDictiona
     >
       <strong>{t["seat.banner.head"]}</strong> {t["seat.banner.body"]}
     </p>
+  );
+}
+
+/**
+ * Issue 1150: the page with the Feedback footer's height (`--page-foot`), so a sticky pane (MasterDetail) may
+ * reach over the footer at the very end of the page instead of being pushed up past its title.
+ */
+function FootRoom({ feedback, children }: { feedback: boolean; children: ReactNode }) {
+  return (
+    <div
+      className="contents"
+      style={feedback ? { ["--page-foot" as string]: FEEDBACK_FOOT } : undefined}
+    >
+      {children}
+    </div>
   );
 }
 

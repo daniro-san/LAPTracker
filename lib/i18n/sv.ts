@@ -124,6 +124,7 @@ export const sv = {
     resultsKills: "Kills efter tid",
     resultsChanges: "Största förändringarna",
     resultsCarried: "Kills-andel",
+    resultsMud: "Mud-strider",
     liveLast: "Senaste {min} min: {last} (topp {peak})",
     liveDone:
       "Förändring sedan Början vid avläsningen {time}. Tabellen ovan använder Slut vid {end}.",

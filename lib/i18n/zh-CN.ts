@@ -128,6 +128,7 @@ export const zhCN = {
     resultsKills: "按时间的 Kills",
     resultsChanges: "最大变化",
     resultsCarried: "Kills 占比",
+    resultsMud: "Mud 战斗",
     liveLast: "最近 {min} 分钟：{last}（峰值 {peak}）",
     liveDone: "自开始以来的变化，截至 {time} 的读取。上方表格使用 {end} 的结束数据。",
     fightClock: "服务器战斗时钟",

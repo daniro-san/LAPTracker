@@ -56,7 +56,8 @@ export const inviteFr: typeof inviteEn = {
   "invite.roles.members": "Membres : qui voit le tableau des membres (facultatif)",
   "invite.roles.membersHelp":
     "Sans rôle de membre, le tableau des membres reste fermé. Vous pourrez l’ajouter plus tard.",
-  "invite.roles.none": "Votre serveur n’a pas encore de rôles. Créez-les ci-dessous.",
+  "invite.roles.none":
+    "Votre serveur n’a pas encore de rôles. LAPTracker peut les créer pour vous : touchez Autoriser LAPTracker à créer des rôles, puis Créer les rôles.",
   "invite.roles.reload": "Recharger les rôles",
   "invite.roles.assign":
     "Pour donner un rôle sur Discord : Paramètres du serveur → Membres → la personne → le + sous son nom.",

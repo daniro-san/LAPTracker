@@ -6,14 +6,14 @@
 // the newest roster); `?view=former` shows former members instead (D107). Laid out as list and detail
 // (D122): the open member is in the address (`?m=`) and beside the list from 1024; the page head holds
 // "Paste updates" and "Add a new member" (More on a phone).
-import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { PageHead } from "@/lib/brand/components/layout/PageHead";
+import { dateWords } from "@/lib/date-words";
 import { getEnv } from "@/lib/env";
 import { withPageDb } from "@/lib/page";
-import { pageReader, requireWorkspace, type WorkspaceAccess } from "@/lib/private/access";
+import type { WorkspaceAccess } from "@/lib/private/access";
 import { deskAsOf, deskTimeWords } from "@/lib/private/as-of";
 import { clockIn } from "@/lib/private/calendar-time";
 import type { WorkspaceDictionary, WorkspaceLanguage } from "@/lib/private/dictionary";
@@ -42,14 +42,14 @@ import {
   toMatch,
   type Pending,
 } from "@/lib/private/pending-members";
-import { RENEW_MS } from "@/lib/private/session";
 import { SLUG } from "@/lib/private/sign-in";
 import { serverDay } from "@/lib/schedule";
 import { asOfText } from "@/lib/tracker-time";
 import { fill, plural } from "@/lib/words";
 
-import { AllianceWeekLine, allianceWeekParts } from "../../../_ui/AllianceWeekLine";
-import { CheckInLine, checkInLink } from "../../../_ui/CheckInLine";
+import { allianceWeekParts } from "../../../_ui/AllianceWeekLine";
+import { checkInLink } from "../../../_ui/CheckInLine";
+import { deskAccess } from "../../../_ui/desk-door";
 import { editorWords, updatesWords } from "../../../_ui/facts-form";
 import { FormerMembers } from "../../../_ui/FormerMembers";
 import { SignedInFrame, workspaceWords } from "../../../_ui/Frame";
@@ -62,40 +62,21 @@ import {
 } from "../../../_ui/member-lifecycle-data";
 import { listRow, listWords } from "../../../_ui/member-list-data";
 import { MembersHead } from "../../../_ui/MembersHead";
+import { MembersLead } from "../../../_ui/MembersLead";
 import type { ListSet } from "../../../_ui/MembersListParts";
 import { MembersRoster } from "../../../_ui/MembersRoster";
-import { MembersSource } from "../../../_ui/MembersSource";
 import { MembersThanks, thanked } from "../../../_ui/MembersThanks";
-import { NoData } from "../../../_ui/NoData";
 import { ActionButton, PageActions } from "../../../_ui/PageActions";
 import { PasteUpdates } from "../../../_ui/PasteUpdates";
 import type { PendingProps } from "../../../_ui/PendingMembers";
 import { refuse } from "../../../_ui/refuse";
 import { shareThanksProps, type ThanksSwitches } from "../../../_ui/share-thanks-data";
 
-function Legend({ t }: { t: WorkspaceDictionary }) {
-  return (
-    <details className="mt-3 text-body-sm text-ink/80">
-      <summary className="inline-flex min-h-11 cursor-pointer items-center py-2 font-semibold text-plum underline underline-offset-4">
-        {t["members.more"]}
-      </summary>
-      <div className="space-y-1 pb-2">
-        <p>{t["members.checkinHelp"]}</p>
-        <p>{t["list.askHelp"]}</p>
-        <p>
-          <NoData label={t["nodata.mark"]} /> {t["members.nodataHelp"]}
-        </p>
-      </div>
-    </details>
-  );
-}
-
 /** The page's reads, after the access check: one view (members, or former members, D107). */
 async function readPage(
   db: Parameters<typeof membersView>[0],
   p: {
     slug: string;
-    jar: Parameters<typeof requireWorkspace>[2];
     now: Date;
     zone: string;
     showFormer: boolean;
@@ -105,7 +86,7 @@ async function readPage(
   },
 ) {
   const { now, zone, showFormer } = p;
-  const access = await requireWorkspace(db, p.slug, p.jar, now, RENEW_MS);
+  const access = await deskAccess(p.slug);
   if (!access.ok) return { access, waiting: NO_WAITING, ...REFUSED };
   const env = getEnv();
   // Built by the same functions as the Insights count that linked here, for this workspace only; read
@@ -261,7 +242,6 @@ export default async function MembersPage({
 }) {
   const { slug } = await params;
   if (!SLUG.test(slug)) notFound();
-  const jar = pageReader(await cookies());
   const now = new Date();
   const env = getEnv();
   const search = plainSearch(await searchParams);
@@ -273,7 +253,6 @@ export default async function MembersPage({
     (db) =>
       readPage(db, {
         slug,
-        jar,
         now,
         zone: env.SERVER_TZ,
         showFormer,
@@ -335,7 +314,8 @@ export default async function MembersPage({
   );
 }
 
-/** The thanks line (issue 909), the read's source and week, the check-in line, the legend and the list. */
+/** The thanks line (issue 909), the lead's fold (issue 1150: the week, the read, the check-in line, the legend)
+ * and the list. */
 function Roster(props: {
   slug: string;
   view: MembersView;
@@ -363,28 +343,18 @@ function Roster(props: {
   const today = serverDay(now, { SERVER_TZ: zone });
   const [from, to] = [view.week[0] ?? "", view.week[6] ?? ""];
   const share = shareThanksProps({ slug, t, language, view, today, switches: props.switches });
-  const allianceWeek = allianceWeekParts(view, t, f, today);
+  const day = dateWords(language, zone).dayMonth;
   const lead = (
-    <>
-      <MembersSource
-        t={t}
-        early={view.early}
-        readAt={f.time(props.readAt)}
-        asOf={asOfText({ at: props.readAt }, deskTimeWords(language, zone), deskAsOf(t))}
-        readHour={props.readHour}
-      />
-      <p className="mt-1 text-body-sm text-ink/80">
-        {fill(t["members.week"], { from: f.date(from), to: f.date(to) })}
-      </p>
-      <AllianceWeekLine parts={allianceWeek} className="mt-1 max-w-(--measure)" />
-      {/* Before the first end-of-day read nothing is computed, so nothing is said about check-ins. */}
-      <CheckInLine
-        check={checkInLink(slug, view, props.followUp, t, f)}
-        none={t["members.checkinNone"]}
-        className={view.early ? "hidden" : "mt-3"}
-      />
-      <Legend t={t} />
-    </>
+    <MembersLead
+      t={t}
+      early={view.early}
+      week={{ from: day(from), to: day(to) }}
+      readAt={f.time(props.readAt)}
+      asOf={asOfText({ at: props.readAt }, deskTimeWords(language, zone), deskAsOf(t))}
+      readHour={props.readHour}
+      allianceWeek={allianceWeekParts(view, t, f, today)}
+      check={checkInLink(slug, view, props.followUp, t, f)}
+    />
   );
   return (
     <MembersRoster

@@ -131,6 +131,7 @@ export const tr = {
     resultsKills: "Zamana göre Kills",
     resultsChanges: "En büyük değişimler",
     resultsCarried: "Kills payı",
+    resultsMud: "Mud savaşları",
     liveLast: "Son {min} dk: {last} (zirve {peak})",
     liveDone:
       "{time} okumasına göre Başlangıç’tan beri değişim. Yukarıdaki tablo {end} itibarıyla Bitiş’i kullanır.",

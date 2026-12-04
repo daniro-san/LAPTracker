@@ -185,6 +185,7 @@ Words already used in `lib/i18n/pl.ts`. Reuse them so the pages stay consistent;
 | net out / net in              | netto na minus / netto na plus     | `alliancePage.movesTabOut`, `alliancePage.movesTabIn` — the joins and leaves tab label after a count; `Wejścia/wyjścia` is kept as the tab's word                              |
 | Quest points                  | Punkty zadań                       | `alliancePage.active`, `alliancePage.read` — the member's quest points since Monday                                                                                            |
 | Help coins                    | Monety pomocy                      | `alliancePage.coins`, `alliancePage.read` — Alliance Help coins that day                                                                                                       |
+| Mud fights                    | Walki mud                          | `ledger.resultsMud` — the link to the Fighting in the mud section of a KvK's results; "mud" stays the game's English term                                                      |
 
 - Might, Kills, Members and Level: the word in "Game terms (from the game)" below, also inside labels (`± Might`); English where that section has none. Never coin one (D52).
 - Counts read `Label: {n}` so no plural forms are needed.

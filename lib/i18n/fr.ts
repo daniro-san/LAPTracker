@@ -128,6 +128,7 @@ export const fr = {
     resultsKills: "Kills par heure",
     resultsChanges: "Fortes évolutions",
     resultsCarried: "Part des Kills",
+    resultsMud: "Combats mud",
     liveLast: "Dernières {min} min : {last} (pic {peak})",
     liveDone:
       "Évolution depuis Début, au relevé de {time}. Le tableau ci-dessus utilise la Fin à {end}.",

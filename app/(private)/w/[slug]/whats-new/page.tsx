@@ -1,18 +1,16 @@
 // /w/[slug]/whats-new (issue 782): what changed on the desk, newest first, only the notes whose features this
 // workspace has on. Opening it marks the newest release seen for this officer, so Home's line goes away.
 // Officers only: a member's session goes to the board (refuse.ts).
-import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 
 import { dateWords } from "@/lib/date-words";
 import { getEnv } from "@/lib/env";
 import { withPageDb } from "@/lib/page";
-import { pageReader, requireWorkspace } from "@/lib/private/access";
 import { NO_WAITING, toReviewCount } from "@/lib/private/import-view";
-import { RENEW_MS } from "@/lib/private/session";
 import { SLUG } from "@/lib/private/sign-in";
 import { openWhatsNew } from "@/lib/private/whats-new";
 
+import { deskAccess } from "../../../_ui/desk-door";
 import { SignedInFrame, workspaceWords } from "../../../_ui/Frame";
 import { refuse } from "../../../_ui/refuse";
 
@@ -22,12 +20,11 @@ const LINK =
 export default async function WhatsNewPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   if (!SLUG.test(slug)) notFound();
-  const jar = pageReader(await cookies());
   const now = new Date();
   const { language, t } = await workspaceWords(slug);
   // INVARIANT workspace.access-first: nothing private is read before this check.
   const { access, items, waiting } = await withPageDb(async (db) => {
-    const access = await requireWorkspace(db, slug, jar, now, RENEW_MS);
+    const access = await deskAccess(slug);
     if (!access.ok) return { access, items: [], waiting: NO_WAITING };
     const [items, waiting] = await Promise.all([
       openWhatsNew(db, access, language),

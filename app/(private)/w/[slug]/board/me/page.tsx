@@ -8,6 +8,7 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
+import type { ComponentProps } from "react";
 
 import { rangeOf } from "@/app/_ui/growth";
 import { MarginNote } from "@/lib/brand/components/layout/MarginNote";
@@ -47,6 +48,7 @@ import { calendarWords } from "../../../../_ui/calendar-data";
 import { editorWords } from "../../../../_ui/facts-form";
 import { Feedback } from "../../../../_ui/Feedback";
 import { Frame, workspaceWords } from "../../../../_ui/Frame";
+import { meLinkWords } from "../../../../_ui/me-link-words";
 import { MeAway } from "../../../../_ui/MeAway";
 import { MeCaravan } from "../../../../_ui/MeCaravan";
 import { MeKvk } from "../../../../_ui/MeKvk";
@@ -139,6 +141,16 @@ const sentDays = (reports: OwnReports, date: (at: Date) => string) =>
 
 type Link = { slug: string; t: WorkspaceDictionary; language: WorkspaceLanguage };
 
+/** The member's link controls with only their own words, never the whole dictionary (issue 953). */
+function OwnLink({
+  slug,
+  t,
+  language,
+  state,
+}: Link & Pick<ComponentProps<typeof MeLink>, "state">) {
+  return <MeLink slug={slug} t={meLinkWords(t)} language={language} state={state} />;
+}
+
 /** "This is me": the member picks their player (D87). */
 function PickLink({ picker, ...link }: Link & { picker: LinkPicker }) {
   const { t } = link;
@@ -151,7 +163,7 @@ function PickLink({ picker, ...link }: Link & { picker: LinkPicker }) {
       {picker.roster.length === 0 ? (
         <p className="mt-2">{t["me.link.noRoster"]}</p>
       ) : (
-        <MeLink {...link} state={{ kind: "pick", picker }} />
+        <OwnLink {...link} state={{ kind: "pick", picker }} />
       )}
     </section>
   );
@@ -241,7 +253,7 @@ function Body(props: {
     return (
       <section className="drawn-card mt-4 max-w-(--form-max) px-4 py-4">
         <p role="status">{fill(t["me.pending"], { name: shown.name ?? "—" })}</p>
-        <MeLink {...link} state={{ kind: "pending" }} />
+        <OwnLink {...link} state={{ kind: "pending" }} />
       </section>
     );
   const { view, reports, away, kvk, caravan } = shown;
@@ -249,7 +261,7 @@ function Body(props: {
     return (
       <section className="drawn-card mt-4 max-w-(--form-max) px-4 py-4">
         <p>{fill(t["me.left"], { name: view.name })}</p>
-        <MeLink {...link} state={{ kind: "linked" }} />
+        <OwnLink {...link} state={{ kind: "linked" }} />
       </section>
     );
   const zone = getEnv().SERVER_TZ;
@@ -289,7 +301,7 @@ function Body(props: {
             <MeNeeded view={view} t={t} since={props.now} />
             <div className="py-2">
               <p className="text-body-sm">{fill(t["me.linked"], { name: view.name })}</p>
-              <MeLink {...link} state={{ kind: "linked" }} />
+              <OwnLink {...link} state={{ kind: "linked" }} />
             </div>
           </MarginNote>
         }

@@ -57,7 +57,7 @@ export const liveCopy = {
   soFarRanks: "Ranks stay the Start's until the End.",
   /** The links to the results near the top of an event's pages (issue 939): their title on a KvK and on any
    * other event, and the same while it has no End; then the labels (War turnout and Server pulse keep their
-   * sections' names). */
+   * sections' names, as does the KvK matchup's). */
   resultsKvk: "KvK results",
   resultsEvent: "Event results",
   resultsKvkSoFar: "KvK so far",
@@ -65,6 +65,8 @@ export const liveCopy = {
   resultsKills: "Kills by time",
   resultsChanges: "Biggest changes",
   resultsCarried: "Kill share",
+  /** The link to Fighting in the mud (issue 977): a neutral name for an activity, never a judgement (D75). */
+  resultsMud: "Mud fights",
   liveLast: "Last {min} min: {last} (peak {peak})",
   liveDone: "Change since Start at the {time} reading. The table above uses the End at {end}.",
   /** The server fight clock (issue 284, D86): events side by side on their samples, one row each. `{min}` is the cadence. */
