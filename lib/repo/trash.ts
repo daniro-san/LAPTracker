@@ -27,13 +27,17 @@ export type Restorable = Trashable & {
   restoreRequestId: PgColumn;
 };
 
-/** One delete, Undo or restore: which row of which workspace, by whom, when, under which request id. */
-export interface TrashChange {
-  workspaceId: number;
-  id: number;
+/** Who deletes, undoes or restores, when, under which request id. */
+export interface TrashBy {
   userId: number;
   requestId: string;
   now: Date;
+}
+
+/** One delete, Undo or restore: which row of which workspace, by whom, when, under which request id. */
+export interface TrashChange extends TrashBy {
+  workspaceId: number;
+  id: number;
 }
 
 /** Not deleted: the condition on every read of a trashable table. */
@@ -52,12 +56,12 @@ async function set<T extends Trashable>(db: Db, t: T, values: object, where: SQL
   return done !== undefined;
 }
 
-/** Whether the workspace has a row of this table that `column` names with this request id. */
-async function seen(db: Db, t: Trashable, c: TrashChange, column: PgColumn) {
+/** Whether one of `rows` is named by `column` with this request id. */
+async function seen(db: Db, t: Trashable, rows: SQL | undefined, column: PgColumn, id: string) {
   const [again] = await db
     .select({ id: t.id })
     .from(t)
-    .where(and(mine(t, c), eq(column, c.requestId)));
+    .where(and(rows, eq(column, id)));
   return again !== undefined;
 }
 
@@ -66,19 +70,27 @@ async function seen(db: Db, t: Trashable, c: TrashChange, column: PgColumn) {
  * its own delete and is true without writing, also after that delete was undone (a late replay must not
  * delete again); false when the workspace has no such live row.
  */
-export async function softDelete<T extends Trashable>(
+export const softDelete = <T extends Trashable>(db: Db, t: T, c: TrashChange, guard?: SQL) =>
+  softDeleteWhere(db, t, mine(t, c), c, guard);
+
+/**
+ * `softDelete` of every live row of `rows`, a condition that names its workspace (one ask by its key, or
+ * the Alliance Duel points one picture saved, issue 427). True when one was deleted or a retry finds its own.
+ */
+export async function softDeleteWhere<T extends Trashable>(
   db: Db,
   t: T,
-  c: TrashChange,
+  rows: SQL | undefined,
+  c: TrashBy,
   guard?: SQL,
 ): Promise<boolean> {
   const done = await set(
     db,
     t,
     { deletedAt: c.now, deletedBy: c.userId, deleteRequestId: c.requestId },
-    and(mine(t, c), live(t), guard, sql`${t.deleteRequestId} is distinct from ${c.requestId}`),
+    and(rows, live(t), guard, sql`${t.deleteRequestId} is distinct from ${c.requestId}`),
   );
-  return done || seen(db, t, c, t.deleteRequestId);
+  return done || seen(db, t, rows, t.deleteRequestId, c.requestId);
 }
 
 /** The Postgres error code, on the error or on the driver error it wraps. */
@@ -93,10 +105,15 @@ const pgCode = (e: unknown) => {
  * "no new live row took its place") says no. A new row made at the same instant passes the guard and then
  * fails a live unique index (23505): that is a refusal too.
  */
-export async function undoDelete<T extends Trashable>(
+export const undoDelete = <T extends Trashable>(db: Db, t: T, c: TrashChange, guard?: SQL) =>
+  undoDeleteWhere(db, t, mine(t, c), c, guard);
+
+/** `undoDelete` of the rows of `rows` (a condition that names its workspace) the officer's delete took. */
+export async function undoDeleteWhere<T extends Trashable>(
   db: Db,
   t: T,
-  c: TrashChange,
+  rows: SQL | undefined,
+  c: TrashBy,
   guard?: SQL,
 ): Promise<boolean> {
   const since = new Date(c.now.getTime() - UNDO_MS);
@@ -106,7 +123,7 @@ export async function undoDelete<T extends Trashable>(
       t,
       { deletedAt: null },
       and(
-        mine(t, c),
+        rows,
         eq(t.deleteRequestId, c.requestId),
         eq(t.deletedBy, c.userId),
         or(live(t), gt(t.deletedAt, since)),
@@ -139,7 +156,7 @@ export async function restoreDeleted<T extends Restorable>(
       sql`${t.restoreRequestId} is distinct from ${c.requestId}`,
     ),
   );
-  return done || seen(db, t, c, t.restoreRequestId);
+  return done || seen(db, t, mine(t, c), t.restoreRequestId, c.requestId);
 }
 
 /** Whether the workspace has this row in the trash: a save to it says so, not "not found". */

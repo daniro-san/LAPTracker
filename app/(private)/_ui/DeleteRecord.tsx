@@ -46,6 +46,8 @@ export function DeleteButton(props: {
   className?: string;
   /** The button's accessible name when its label alone does not say which record ("Delete: Bear hunt"). */
   ariaLabel?: string;
+  /** Off while the page cannot take the delete yet (a KvK plan with unsaved changes). */
+  disabled?: boolean;
 }) {
   const { words: t } = props;
   /** The open question's request id (D100), new for each opening; null when closed. */
@@ -72,6 +74,7 @@ export function DeleteButton(props: {
         type="button"
         aria-haspopup="dialog"
         aria-label={props.ariaLabel}
+        disabled={props.disabled}
         onClick={() => {
           setBusy(false);
           setAsking(newRequestId());

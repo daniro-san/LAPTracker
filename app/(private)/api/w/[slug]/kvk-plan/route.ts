@@ -6,6 +6,8 @@
 //     language, once per request id (D100); answers its id for the notice editor.
 //   {action: "answer", entry, role, uid, answer}: Confirm (the uid goes into the role, a new rev; 409 stale
 //     when the plan changed meanwhile) or Decline a member's "I'm in" (issue 831); 404 when no such ask.
+//     A Decline names its `requestId` and is the shared soft delete (D123, issue 427); with `undo: true`
+//     the officer takes their own Decline back within UNDO_MS (404 otherwise).
 // The lib calls run in `privately`, so an error leaves as a code; nothing about members is logged.
 import { requireWorkspace } from "@/lib/private/access";
 import { WORKSPACE_LANG_COOKIE } from "@/lib/private/cookies";
@@ -52,7 +54,8 @@ export async function POST(
       const done = await privately("kvk_plan.answer", () => answerKvkClaim(db, access, input, now));
       if (!done.ok) return privateError(STATUS[done.code], done.code);
       const body = Response.json({ ok: true, rev: done.rev }, { headers: NO_STORE });
-      const action = input.answer === "confirm" ? "approve" : "decline";
+      const action =
+        input.answer === "confirm" ? "approve" : input.undo ? "undo_delete" : "decline";
       return withActionEvent(ctx, access, "kvk_plan", action, body);
     }
     const language = pickWorkspaceLanguage(

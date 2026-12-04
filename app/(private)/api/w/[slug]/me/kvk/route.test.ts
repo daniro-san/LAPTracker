@@ -1,6 +1,7 @@
 // A member's "I'm in" for a KvK role (issue 831, D161 amended): only an approved link asks or withdraws, for
 // its own uid; an officer sees the ask on the KvK plan and confirms it into the role or declines it; the
-// member's card shows the KvK's time in server time and in their own. Issue 1053: the member sees their own
+// member's card shows the KvK's time in server time and in their own. Issue 427: a Decline is the shared soft
+// delete (D123), with the officer's Undo; a declined member may ask again. Issue 1053: the member sees their own
 // team only, by name, never a squad figure (D142). Invented workspaces and names only.
 import { randomUUID } from "node:crypto";
 
@@ -21,7 +22,7 @@ import { memberSquads } from "@/lib/schema-squads";
 
 import { calendarWords } from "../../../../../_ui/calendar-data";
 import { yourTime } from "../../../../../_ui/YourTime";
-import { selfReportWorld } from "../facts/self-report.test-helpers";
+import { ID, selfReportWorld } from "../facts/self-report.test-helpers";
 
 const holder = vi.hoisted(() => ({ ctx: null as AppContext | null }));
 vi.mock("@/lib/app-context", async (original) => ({
@@ -73,6 +74,17 @@ const anaCard = async () =>
 const desk = async () => kvkPlanView(db, await rook(), entry, "2026-11-02", ZONE, T0);
 const ask = (who: string, role: string, action = "ask", extra: object = {}) =>
   kvk(who, { entry, role, action, ...extra });
+/** A Decline names its question's request id (D123); a Confirm names none. */
+const ids = (reply: string) => (reply === "decline" ? { requestId: randomUUID() } : {});
+/** Rook's Decline of Ana's "Scout" ask under `requestId`, sent again with `extra` (an Undo). */
+const decline =
+  (requestId: string | undefined) =>
+  (extra: object = {}) =>
+    kvk(
+      "alpha:Rook",
+      { action: "answer", entry, role: "Scout", uid: 101, answer: "decline", requestId, ...extra },
+      "kvk-plan",
+    );
 
 describe("a member's \"I'm in\" for a KvK role (issue 831)", () => {
   it("asks and withdraws for the member's own link's uid, and refuses a body that names a uid", async () => {
@@ -95,7 +107,11 @@ describe("a member's \"I'm in\" for a KvK role (issue 831)", () => {
     await ask("alpha:Ana Invented", CASTLE);
     await ask("alpha:Ana Invented", "Scout");
     const answer = (who: string, role: string, reply: string) =>
-      kvk(who, { action: "answer", entry, role, uid: 101, answer: reply }, "kvk-plan");
+      kvk(
+        who,
+        { action: "answer", entry, role, uid: 101, answer: reply, ...ids(reply) },
+        "kvk-plan",
+      );
     expect((await answer("bravo:Vale Officer", CASTLE, "confirm")).status).toBe(401);
     expect(await answer("alpha:Rook", CASTLE, "confirm")).toMatchObject({
       status: 200,
@@ -107,6 +123,27 @@ describe("a member's \"I'm in\" for a KvK role (issue 831)", () => {
     expect((await anaCard())?.roles.map((r) => r.mine)).toEqual(["in", null]);
     // Once confirmed, only an officer takes the member out.
     expect((await ask("alpha:Ana Invented", CASTLE, "withdraw")).body.code).toBe("confirmed");
+  });
+
+  it("takes a Decline back with the officer's Undo, and a late replay of that Decline never declines again (D123)", async () => {
+    await ask("alpha:Ana Invented", "Scout");
+    const declined = decline(ID(7));
+    expect((await declined()).status).toBe(200);
+    expect([(await desk())?.asks, (await anaCard())?.roles[1]?.mine]).toEqual([[], null]);
+    expect((await declined({ undo: true })).status).toBe(200);
+    expect((await desk())?.asks).toEqual([{ role: "Scout", uid: 101, name: "Ana Invented" }]);
+    expect((await declined()).status).toBe(200);
+    expect((await desk())?.asks).toHaveLength(1);
+    // A Decline has its question's request id; an Undo of nothing of this officer's is 404.
+    expect((await decline(undefined)()).status).toBe(400);
+    expect((await decline(ID(8))({ undo: true })).status).toBe(404);
+  });
+
+  it("lets a declined member ask again: the ask is back on the plan", async () => {
+    await ask("alpha:Ana Invented", "Scout");
+    await decline(ID(7))();
+    expect((await ask("alpha:Ana Invented", "Scout")).status).toBe(200);
+    expect((await desk())?.asks).toEqual([{ role: "Scout", uid: 101, name: "Ana Invented" }]);
   });
 
   it("gives the KvK's start for the card in server time and in the reader's own time", async () => {
