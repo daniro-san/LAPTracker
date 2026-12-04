@@ -224,3 +224,51 @@ I compared this branch with section 5.2 of the final kills spec, and with the re
 What was missing from the task prompt? Whether phase 0 is for everyone in the server or for officers only (D169 can be read either way). For the second round, the full text of the review: I had its tests and the list of fixes, but not its findings.
 
 PR: https://github.com/daniro-san/LAPTracker/pull/949
+
+## Note 2026-12-04 (feat/922-discord-lookups-v2): PR E, on D173
+
+The branch `feat/922-discord-lookups` (PR #949) was 152 commits behind `dev` and checked out in another worktree, so this work is on `feat/922-discord-lookups-v2`, cut from `origin/dev` at `dccebb5a`. PR #949's four commits were cherry-picked onto it (one conflict, `lib/app-context.test-helpers.ts`: both the new `join` and the `versioned` ids kept). The commands stay off (`lookupsEnabled()` is false, not in `APP_COMMANDS`).
+
+### Built
+
+- **Same reads as the pages.** `/kills` answers from `sharedKillsRange`, the read Kills by time and the alliance member list use; on `dev` it carries D173's result (`rangeFromGains`). `/player` answers from `throughEvent(readings, steps)` with `loadPlayerSteps`, as "Through the event". Nothing in `lib/private/lookup-*.ts` ranks, sums or picks a largest change: places, order, totals, place ranges, the switch mark and the largest rise (`PlayerStep.largest`) come from `lib/kills.ts`.
+- **What each answer shows.** `/kills`: event and date ("so far" with no End), the two readings, "Tracker data: … to … ST", the reasons the page shows (`times_apart`, `overlap`, the own-list note, alliances not read), then "Kills gained · Members counted · Alliances counted", then the top places (`topOf(…, 10)`, place ranges such as `1–2`), the count not compared, the causes line and the link. A range that can't be compared lists no member. `/player`: the name and alliance at that event, ID, newest name, the largest rise with its tracker times and minutes, then each reading's kills and might with changes (kills changes are D173 steps; "kills since {time}" when the step starts earlier; "changed alliance"), at most the 20 newest lines.
+- **No stand-in readings (D173 point 4).** A typed time must name a real reading. A reading an alliance lacks answers "This alliance has no reading at {time}." with the link and no figures; with no alliance read, "No alliance has a usable reading at {time}." Removed: `usedRange`, the made-up reading, `swapLine`, `whyUnusable`, `lib/queries/stale-readings.ts`, `endBeingRead` and their words. Autocomplete marks such a reading with the page's own "{time} · not read".
+- **Windows (point 6).** Two readings in different windows are refused with a line saying so.
+- **Pause (point 8).** `paused()` (`killsGainsPaused`) is read for each answer, the Post re-run included. Paused: `/kills` says gains are not known, with the link; `/player` shows Total kills and might, no kills change, the same line, and no Post button. A press made before the pause posts nothing and replaces the private answer.
+- **Unknown is never 0.** An unknown total reads "not known"; an unknown member is left out of the list and counted under "Not compared".
+- **Words.** The kills rule's lines (reasons, own-list note, switch mark, empty lists, not read, tracker times) are the pages' own dictionary (`lookup-words.ts` `page`, `asOf.span`), so the answer and the page say the same thing. The desk gained Russian (#1045) since PR #949, so `lookupRu` and the two switch names in Russian were added; Discord's locale `ru` now gets Russian.
+- **Limits.** Besides 10 a minute per person, 60 a minute per server, counted in `auth_attempts` under `lookup:ws:<workspace id>` (never the guild id).
+- **Review fix.** The player-name list counted an End before it finished; it now uses `storedPhase`, as the player page.
+
+### Decisions
+
+- The D173 spec's section 5.2 texts (`kills-spec-final.md`) were not available here. Where the page already says a thing, the answer uses the page's words; the rest are new keys in `dictionary.lookup.ts`.
+- A server range that can't be compared lists no member (PR E list item 6), though the page's Kills by time lists them without places: a list with no places reads as a ranking.
+
+### Deviations from "What PR E must change"
+
+Not done, as follow-ups: 4 (a failed End doesn't show `endFailed` with the newest sample; the heading says "so far"), 7 (an alliance missing a reading gets no nearby real figures, only the line and the link; unresolved and never-sent members are not counted apart), 10 (no line for the range's known gain in `/player`), 12 (`eventsOf` unchanged), 14 (no `tooLong` fallback; answers stay under 4,096 by their caps, tested), 16 (autocomplete doesn't count usable alliances), 18 (the player link has no `kills_from`/`kills_to`), 19 (a press posts the fresh answer; it doesn't refuse a changed one with `changed`).
+
+### Verified
+
+- Route tests on PGlite (`app/(private)/api/discord/interactions/`, 7 files): 84 tests pass. `/kills` is compared with the rendered event page (`ServerKillsByTime`, `prerender`) and the alliance page's `memberRange`.
+- Deliberate breaks, each restored with `git checkout` and checked with `git status`; every one failed a test: pause ignored in `/kills`; pause ignored in `/player`; a private value in the answer (privacy test: `findBlockedKeys` and the stored x/y/online values); an unknown total shown as 0; the `times_apart` line dropped; rows re-ordered; a nearby reading standing in for a missing time; two windows compared; no per-server limit; a not-read alliance answered with figures; the names list using unfinished Ends. One more break (unpaired members as 0 gains) was not caught: `topOf` already drops a gain of 0, so it could not reach the answer; the unknown-total test replaced it.
+- `pnpm vitest related --run` on the 43 changed files: exit 0, 404 files, 2,942 passed, 23 skipped.
+- `pnpm check`: run once on the final commit; its result is in the orchestrator's report.
+- Adversarial privacy and abuse review (separate agent): pass with should-fix. Fixed: the names list's unfinished Ends. Left as notes: completion speed on a cold names list (not measured on Neon); the pause flag read twice in one answer (a flip in between can show blank changes with a Post button; the Post re-checks); 31-bit row-id packing in `player-names.ts`; the per-person key is an unsalted hash of the Discord id (as `/join`).
+- Not run: a real Discord server, Neon, e2e (no lookup e2e spec exists).
+
+### Open issues
+
+- The list above. The PR F steps in "Next" are unchanged: switches off by default everywhere first, then `lookupsEnabled()`, `APP_COMMANDS`, a test server, and never `pnpm discord:register`.
+- The PT-BR, FR and RU texts added here have no native review.
+
+### Next
+
+- PR F, as above, after the owner checks this on a test server.
+- Follow-ups: PR E items 4, 7, 10, 12, 14, 16, 18, 19; read the pause once per answer; measure the cold name list on Neon.
+
+What was missing from the task prompt? That PR #949 already existed with a full first version and a list of 21 changes for this PR, and the D173 spec's Discord texts.
+
+PR: (added by the orchestrator)
