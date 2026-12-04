@@ -6,14 +6,13 @@
 // the newest roster); `?view=former` shows former members instead (D107). Laid out as list and detail
 // (D122): the open member is in the address (`?m=`) and beside the list from 1024; the page head holds
 // "Paste updates" and "Add a new member" (More on a phone).
-import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { PageHead } from "@/lib/brand/components/layout/PageHead";
 import { getEnv } from "@/lib/env";
 import { withPageDb } from "@/lib/page";
-import { pageReader, requireWorkspace, type WorkspaceAccess } from "@/lib/private/access";
+import type { WorkspaceAccess } from "@/lib/private/access";
 import { deskAsOf, deskTimeWords } from "@/lib/private/as-of";
 import { clockIn } from "@/lib/private/calendar-time";
 import type { WorkspaceDictionary, WorkspaceLanguage } from "@/lib/private/dictionary";
@@ -42,7 +41,6 @@ import {
   toMatch,
   type Pending,
 } from "@/lib/private/pending-members";
-import { RENEW_MS } from "@/lib/private/session";
 import { SLUG } from "@/lib/private/sign-in";
 import { serverDay } from "@/lib/schedule";
 import { asOfText } from "@/lib/tracker-time";
@@ -50,6 +48,7 @@ import { fill, plural } from "@/lib/words";
 
 import { AllianceWeekLine, allianceWeekParts } from "../../../_ui/AllianceWeekLine";
 import { CheckInLine, checkInLink } from "../../../_ui/CheckInLine";
+import { deskAccess } from "../../../_ui/desk-door";
 import { editorWords, updatesWords } from "../../../_ui/facts-form";
 import { FormerMembers } from "../../../_ui/FormerMembers";
 import { SignedInFrame, workspaceWords } from "../../../_ui/Frame";
@@ -95,7 +94,6 @@ async function readPage(
   db: Parameters<typeof membersView>[0],
   p: {
     slug: string;
-    jar: Parameters<typeof requireWorkspace>[2];
     now: Date;
     zone: string;
     showFormer: boolean;
@@ -105,7 +103,7 @@ async function readPage(
   },
 ) {
   const { now, zone, showFormer } = p;
-  const access = await requireWorkspace(db, p.slug, p.jar, now, RENEW_MS);
+  const access = await deskAccess(p.slug);
   if (!access.ok) return { access, waiting: NO_WAITING, ...REFUSED };
   const env = getEnv();
   // Built by the same functions as the Insights count that linked here, for this workspace only; read
@@ -261,7 +259,6 @@ export default async function MembersPage({
 }) {
   const { slug } = await params;
   if (!SLUG.test(slug)) notFound();
-  const jar = pageReader(await cookies());
   const now = new Date();
   const env = getEnv();
   const search = plainSearch(await searchParams);
@@ -273,7 +270,6 @@ export default async function MembersPage({
     (db) =>
       readPage(db, {
         slug,
-        jar,
         now,
         zone: env.SERVER_TZ,
         showFormer,

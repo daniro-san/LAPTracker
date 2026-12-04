@@ -94,19 +94,34 @@ describe("roster fields kept for the workspace (D71)", () => {
         const why = cacheOffence(f, code(f), reexporters);
         return why ? [`${f}: ${why}`] : [];
       }),
-      "Issue 471: a cache shared between requests (next/cache, 'use cache', cache tags) in app/(private), lib/private or lib/repo, or React cache outside app/(private)/_ui/desk-workspace.ts's one call (issue 892). Read the request's own rows from the database instead.",
+      "Issue 471: a cache shared between requests (next/cache, 'use cache', cache tags) in app/(private), lib/private or lib/repo, or React cache outside the one call in each of PER_REQUEST's files (issues 892, 1188). Read the request's own rows from the database instead.",
+    ).toEqual([]);
+  });
+
+  it("keeps the page's door out of every route handler and Server Action (issue 1188)", () => {
+    const files = ["app", "lib", "config"].flatMap(sources);
+    const byStem = new Map(files.map((f) => [stem(f), f]));
+    const doors = ["app", "lib"]
+      .flatMap(sources)
+      .filter((f) => /\/route\.ts$/.test(f) || /^\s*["']use server["']/m.test(code(f)));
+    expect(doors.length).toBeGreaterThan(50);
+    expect(
+      doors.filter((f) => reaches(f, PAGE_DOOR, byStem)),
+      "Issue 1188: a route handler or Server Action reaches app/(private)/_ui/desk-door.ts, the page render's door. It serves a read-only seat (D181) and is shared only within a render: call requireWorkspace with requestCookies(request).",
     ).toEqual([]);
   });
 });
 
 // Issue 471's cache fence. Next's data cache (unstable_cache, "use cache", tags) serves one value to every
 // request; the workspace reads each request's own rows instead. React's `cache` lasts one server request,
-// keyed by its arguments: it is allowed only for the desk's per-request read of its workspace row, one call in
-// one file (issue 892, D141 amendment 2026-12-02), so each new use is reviewed. React's cache is caught in
+// keyed by its arguments: it is allowed only for the desk's per-request read of its workspace row (issue 892,
+// D141 amendment 2026-12-02) and the page render's door (issue 1188, D141 amendment 2026-12-03), one call in
+// each of those two files, so each new use is reviewed. React's cache is caught in
 // every form a file can reach it: a named import, `React.cache` on a default or namespace import,
 // `require("react")`, and a module elsewhere that re-exports it.
 const GUARDED = ["app/(private)", "lib/private", "lib/repo"];
-const PER_REQUEST = "app/(private)/_ui/desk-workspace.ts";
+const PAGE_DOOR = "app/(private)/_ui/desk-door.ts";
+const PER_REQUEST = ["app/(private)/_ui/desk-workspace.ts", PAGE_DOOR];
 // `imageCache`: D182's cache of drawn photos on the app context, shared across requests and deployments.
 const NEXT_CACHE =
   /["']next\/cache["']|unstable_cache|["']use cache["']|\bcacheTag\b|\bimageCache\b/;
@@ -161,12 +176,27 @@ function importsOf(file: string, source: string): string[] {
   });
 }
 
+/** Whether `file` imports `target`, directly or through the modules it imports (`byStem`: the repo's files). */
+function reaches(file: string, target: string, byStem: Map<string, string>): boolean {
+  const seen = new Set([file]);
+  const queue = [file];
+  for (let next = queue.pop(); next; next = queue.pop()) {
+    for (const found of importsOf(next, code(next)).map((m) => byStem.get(m))) {
+      if (found === target) return true;
+      if (!found || seen.has(found)) continue;
+      seen.add(found);
+      queue.push(found);
+    }
+  }
+  return false;
+}
+
 /** Why a guarded file breaks the fence, or null. */
 function cacheOffence(file: string, source: string, reexporters: Set<string>): string | null {
   if (NEXT_CACHE.test(source)) return "Next's cache";
   if (importsOf(file, source).some((m) => reexporters.has(m))) return "React cache re-exported";
   if (!usesReactCache(source)) return null;
-  if (file !== PER_REQUEST) return "React cache";
+  if (!PER_REQUEST.includes(file)) return "React cache";
   const calls = source.match(/\bcache\s*\(/g)?.length ?? 0;
   return calls === 1 ? null : `${calls} React cache calls (one allowed)`;
 }
@@ -203,10 +233,12 @@ describe("the issue 471 cache fence", () => {
     expect(offence('import { cache } from "../memo";', undefined, reexporters)).not.toBeNull();
   });
 
-  it("allows one React cache call in the desk's workspace read, and only there", () => {
+  it("allows one React cache call in the desk's workspace read and in the page's door, and only there", () => {
     const one = 'import { cache } from "react";\nconst r = cache(read);';
-    expect(offence(one, PER_REQUEST)).toBeNull();
-    expect(offence(`${one}\nconst s = cache(other);`, PER_REQUEST)).toMatch(/one allowed/);
+    for (const file of PER_REQUEST) {
+      expect(offence(one, file)).toBeNull();
+      expect(offence(`${one}\nconst s = cache(other);`, file)).toMatch(/one allowed/);
+    }
     expect(offence(one)).toBe("React cache");
     expect(offence('import { useState } from "react";\nconst cached = memo.cache;')).toBeNull();
   });

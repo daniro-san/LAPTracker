@@ -2,22 +2,20 @@
 // attacker's alliance and by attacker, with this week's and all-time counts and the talks with their
 // alliance per attacker. The access check runs before anything is read (D71). It belongs under the
 // Calendar tab (issue 300), so that tab is the current one.
-import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 
 import { SERVER } from "@/config/alliances";
 import { dateWords } from "@/lib/date-words";
 import { getEnv } from "@/lib/env";
 import { withPageDb } from "@/lib/page";
-import { pageReader, requireWorkspace } from "@/lib/private/access";
 import type { WorkspaceLanguage } from "@/lib/private/dictionary";
 import { featureOn } from "@/lib/private/features";
 import { NO_WAITING, toReviewCount } from "@/lib/private/import-view";
-import { RENEW_MS } from "@/lib/private/session";
 import { SLUG } from "@/lib/private/sign-in";
 import { theftsView } from "@/lib/private/thefts";
 
 import { CalendarNav } from "../../../_ui/CalendarNav";
+import { deskAccess } from "../../../_ui/desk-door";
 import { SignedInFrame, workspaceWords } from "../../../_ui/Frame";
 import { refuse } from "../../../_ui/refuse";
 import { theftCards, theftWords, type TheftFormats } from "../../../_ui/theft-data";
@@ -50,12 +48,11 @@ function formats(
 export default async function TheftsPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   if (!SLUG.test(slug)) notFound();
-  const jar = pageReader(await cookies());
   const now = new Date();
   const zone = getEnv().SERVER_TZ;
   // INVARIANT workspace.access-first: nothing private is read before this check.
   const { access, view, waiting } = await withPageDb(async (db) => {
-    const access = await requireWorkspace(db, slug, jar, now, RENEW_MS);
+    const access = await deskAccess(slug);
     const waiting = access.ok ? await toReviewCount(db, access, now) : NO_WAITING;
     return {
       access,

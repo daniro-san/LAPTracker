@@ -10,7 +10,6 @@
 // "Send screenshots" is a card of its own after "To review". Issue 1030: the Opponent card before today and
 // tomorrow, from the day before a KvK until its End (issue 1186, `homeOpponentKvk`). Issue 912: in the days after a KvK, with Insights on, the lead to its debrief
 // (`DebriefLead`) comes next, and that KvK's line in Today links to the debrief.
-import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 
 import { buttonClass } from "@/lib/brand/components/Button";
@@ -20,7 +19,7 @@ import { dateWords } from "@/lib/date-words";
 import { getEnv } from "@/lib/env";
 import { killsGainsPaused } from "@/lib/flags";
 import { withPageDb } from "@/lib/page";
-import { pageReader, requireWorkspace, type WorkspaceAccess } from "@/lib/private/access";
+import type { WorkspaceAccess } from "@/lib/private/access";
 import { calendarDays } from "@/lib/private/calendar";
 import { ACTIVITY_FIRST, activityPage, onDeskNow } from "@/lib/private/desk-activity";
 import type { WorkspaceDictionary, WorkspaceLanguage } from "@/lib/private/dictionary";
@@ -32,7 +31,6 @@ import { cardFormats } from "@/lib/private/member-card";
 import { membersWithProgress, type MembersView } from "@/lib/private/members";
 import { reviewsForMe } from "@/lib/private/notice-reviews";
 import { matchOnRead, toMatch } from "@/lib/private/pending-members";
-import { RENEW_MS } from "@/lib/private/session";
 import { returnPath, SLUG } from "@/lib/private/sign-in";
 import { thanksNudge } from "@/lib/private/thanks";
 import { homeOpponentKvk, serverDay } from "@/lib/schedule";
@@ -40,6 +38,7 @@ import { fill } from "@/lib/words";
 
 import { calendarWords, nextItems } from "../../_ui/calendar-data";
 import { DebriefLead } from "../../_ui/DebriefLead";
+import { deskAccess } from "../../_ui/desk-door";
 import { Frame, SignedInFrame, workspaceWords } from "../../_ui/Frame";
 import { cards } from "../../_ui/home-cards";
 import { digestDays, type NextItem } from "../../_ui/home-digest";
@@ -265,7 +264,7 @@ async function readHome(slug: string, now: Date, zone: string, today: string) {
   const days = digestDays(today);
   const kvk = homeOpponentKvk(now, getEnv());
   return withPageDb(async (db) => {
-    const access = await requireWorkspace(db, slug, pageReader(await cookies()), now, RENEW_MS);
+    const access = await deskAccess(slug);
     if (!access.ok) return { access, ...NONE };
     // D106: a roster read since a new member was added may now list them, as on Members.
     const pending = await matchOnRead(db, access, now);

@@ -1,21 +1,20 @@
 // What every Roll call page does first (issue 298): the access check before anything is read (D71), the
 // read, the officer's words, and the occasion named in the address (`?entry=&week=` for a Calendar entry's
 // week, `?id=` for a roll call added by hand).
-import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 
 import type { Db } from "@/lib/db";
 import { getEnv } from "@/lib/env";
 import { withPageDb } from "@/lib/page";
-import { pageReader, requireWorkspace, type WorkspaceAccess } from "@/lib/private/access";
+import type { WorkspaceAccess } from "@/lib/private/access";
 import { isDay, mondayOf } from "@/lib/private/calendar-time";
 import { featureOn } from "@/lib/private/features";
 import { NO_WAITING, toReviewCount } from "@/lib/private/import-view";
 import type { Occasion } from "@/lib/private/roll-call";
-import { RENEW_MS } from "@/lib/private/session";
 import { SLUG } from "@/lib/private/sign-in";
 import { serverDay } from "@/lib/schedule";
 
+import { deskAccess } from "./desk-door";
 import { workspaceWords } from "./Frame";
 import { refuse } from "./refuse";
 
@@ -55,14 +54,13 @@ export async function openRollCall<T>(
 ) {
   const { slug } = await params;
   if (!SLUG.test(slug)) notFound();
-  const jar = pageReader(await cookies());
   const now = new Date();
   const env = getEnv();
   const today = serverDay(now, env);
   const { language, t } = await workspaceWords(slug);
   // INVARIANT workspace.access-first: nothing private is read before this check.
   const { access, data, waiting } = await withPageDb(async (db) => {
-    const access = await requireWorkspace(db, slug, jar, now, RENEW_MS);
+    const access = await deskAccess(slug);
     if (!access.ok) return { access, data: null, waiting: NO_WAITING };
     // D126: a page turned off for the alliance reads nothing of its own.
     const on = featureOn(access, feature);

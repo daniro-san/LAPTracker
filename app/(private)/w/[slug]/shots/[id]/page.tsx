@@ -1,7 +1,6 @@
 // /w/[slug]/shots/[id] (issue 299): one draft of the screenshot import, for any officer of the workspace to
 // check, fix and save. The access check runs before anything is read (D71). Numbers and dates are formatted
 // here, in the officer's language, and the review itself is a client component.
-import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 
 import { exact } from "@/app/_ui/format";
@@ -9,7 +8,6 @@ import { buttonClass } from "@/lib/brand/components/Button";
 import { isolate } from "@/lib/copy";
 import { dateWords } from "@/lib/date-words";
 import { withPageDb } from "@/lib/page";
-import { pageReader, requireWorkspace } from "@/lib/private/access";
 import type { WorkspaceDictionary, WorkspaceLanguage } from "@/lib/private/dictionary";
 import { featureOn } from "@/lib/private/features";
 import type { ImportKind } from "@/lib/private/import-kinds";
@@ -22,10 +20,10 @@ import {
   type DraftView,
 } from "@/lib/private/import-view";
 import { kindLabel } from "@/lib/private/import-words";
-import { RENEW_MS } from "@/lib/private/session";
 import { SLUG } from "@/lib/private/sign-in";
 import { fill, plural } from "@/lib/words";
 
+import { deskAccess } from "../../../../_ui/desk-door";
 import { type ReviewText } from "../../../../_ui/DraftHeader";
 import { DraftReview } from "../../../../_ui/DraftReview";
 import { SignedInFrame, workspaceWords } from "../../../../_ui/Frame";
@@ -81,11 +79,10 @@ export default async function DraftPage({
 }) {
   const { slug, id } = await params;
   if (!SLUG.test(slug) || !/^\d{1,9}$/.test(id)) notFound();
-  const jar = pageReader(await cookies());
   const now = new Date();
   // INVARIANT workspace.access-first: nothing private is read before this check.
   const { access, view, open, waiting } = await withPageDb(async (db) => {
-    const access = await requireWorkspace(db, slug, jar, now, RENEW_MS);
+    const access = await deskAccess(slug);
     if (!access.ok) return { access, open: [], view: null, waiting: NO_WAITING };
     // The Home tab's number, the same rule as every desk page (drafts, notice reviews, claims; issue 660).
     const [open, view, waiting] = await Promise.all([

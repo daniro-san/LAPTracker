@@ -1,6 +1,5 @@
 // What the three notice pages share on the server (issue 304): the access check before any read (D71), the
 // words made here (dates in the officer's language, times in server time), and the language order.
-import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 
 import { isolate } from "@/lib/copy";
@@ -8,7 +7,7 @@ import { dateWords } from "@/lib/date-words";
 import type { Db } from "@/lib/db";
 import { getEnv } from "@/lib/env";
 import { withPageDb } from "@/lib/page";
-import { pageReader, requireWorkspace, type WorkspaceAccess } from "@/lib/private/access";
+import type { WorkspaceAccess } from "@/lib/private/access";
 import type { WorkspaceDictionary, WorkspaceLanguage } from "@/lib/private/dictionary";
 import { featureOn, writingOff } from "@/lib/private/features";
 import { toReviewCount, type Waiting } from "@/lib/private/import-view";
@@ -20,11 +19,11 @@ import {
   type NoticeLanguage,
 } from "@/lib/private/notice-rules";
 import type { NoticeDetail } from "@/lib/private/notices";
-import { RENEW_MS } from "@/lib/private/session";
 import { SLUG } from "@/lib/private/sign-in";
 import { serverDay } from "@/lib/schedule";
 import { fill } from "@/lib/words";
 
+import { deskAccess } from "./desk-door";
 import { LANGUAGE_CODE, LANGUAGE_NAME } from "./languages";
 import type { ReviewProps } from "./NoticeReviews";
 import { refuse } from "./refuse";
@@ -37,11 +36,10 @@ export async function noticePage<T>(
   sub: string,
 ): Promise<{ access: WorkspaceAccess; data: T; waiting: Waiting }> {
   if (!SLUG.test(slug)) notFound();
-  const jar = pageReader(await cookies());
   // INVARIANT workspace.access-first: nothing private is read before this check.
   const page = await withPageDb(async (db) => {
     const now = new Date();
-    const access = await requireWorkspace(db, slug, jar, now, RENEW_MS);
+    const access = await deskAccess(slug);
     if (!access.ok) return access;
     // D126: notices turned off for the alliance: nothing of theirs is read, and the address goes to Home.
     if (!featureOn(access, "notices")) return { off: true } as const;
