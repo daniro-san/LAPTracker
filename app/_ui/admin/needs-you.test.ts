@@ -131,10 +131,23 @@ describe("tickLate (D45, D141)", () => {
   });
 });
 
-describe("Needs you: the KvK opponent (issue 991)", () => {
+describe("Needs you: the KvK opponent (issues 991, 930)", () => {
+  it("warns about a KvK in the next 24 h with no opponent saved, in its own row (issue 930)", () => {
+    const rows = needsYou({ ...quiet, kvkOpponent: { server: null, dayText: "Sat, Nov 28" } });
+    expect(rows.map((r) => [r.id, r.label, r.state, r.href, r.attention])).toEqual([
+      [
+        "need-kvk-none",
+        "KvK opponent",
+        "No opponent saved for Sat, Nov 28: the Start won't read one",
+        "#kvk",
+        true,
+      ],
+    ]);
+  });
+
   it("warns about a KvK in the next 24 h whose opponent has no saved tags, linked to the card (issue 991)", () => {
     expect(needsYou(quiet)).toEqual([]);
-    const rows = needsYou({ ...quiet, kvkNoTags: { server: 326, dayText: "Sat, Nov 28" } });
+    const rows = needsYou({ ...quiet, kvkOpponent: { server: 326, dayText: "Sat, Nov 28" } });
     expect(rows.map((r) => [r.label, r.state, r.href, r.attention])).toEqual([
       [
         "KvK opponent",

@@ -36,3 +36,6 @@ None. No collector, route or upstream change: the Start already reads no tag whe
 What was missing from the task prompt? Nothing.
 
 https://github.com/daniro-san/LAPTracker/pull/997
+
+## Note 2026-12-04
+The first `## Next` follow-up ("A Needs-you row for a KvK with no opponent saved at all") is done in `fix/930-no-opponent-home-row` (issue 930): `kvkOpponentGap` replaces `kvkWithoutTags` with the same 24 h window, and Home's "Needs you" shows a `need-kvk-none` row. See `docs/handoff/fix-930-no-opponent-home-row.md`.

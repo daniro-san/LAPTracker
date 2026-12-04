@@ -39,7 +39,7 @@ import { getEnv, type Env } from "@/lib/env";
 import { withPageDb } from "@/lib/page";
 import { ownerTodo } from "@/lib/patch-notes";
 import { listRuns, type recentTicks } from "@/lib/queries/admin";
-import { kvkWithoutTags } from "@/lib/queries/admin-kvk";
+import { kvkOpponentGap } from "@/lib/queries/admin-kvk";
 import { loadAdminPage } from "@/lib/queries/admin-page";
 import { countWaitingRequests } from "@/lib/queries/alliance-invites";
 import { isGeneratedName, lastOccurrence, nextEvent } from "@/lib/schedule";
@@ -249,14 +249,14 @@ export default async function AdminPage() {
     ws,
     requests,
     errors,
-    kvkNoTags,
+    kvkGap,
   ] = await Promise.all([
     withPageDb((db) => loadAdminPage(db, now, env)),
     adminClock(),
     readWorkspaces(now),
     withPageDb(countWaitingRequests),
     errorsLastDay(),
-    withPageDb((db) => kvkWithoutTags(db, now, env)),
+    withPageDb((db) => kvkOpponentGap(db, now, env)),
   ]);
   // A run left running past RUN_STALE_AFTER_MS is not under "Running now", so not "running" anywhere.
   const recent = runs.map((r) => settledRun(r, now));
@@ -273,7 +273,7 @@ export default async function AdminPage() {
     },
     dailyRetry: dailyRetry !== null,
     windowGaps,
-    kvkNoTags: kvkNoTags && { server: kvkNoTags.server, dayText: clock.weekday(kvkNoTags.at) },
+    kvkOpponent: kvkGap && { server: kvkGap.server, dayText: clock.weekday(kvkGap.at) },
     requests,
     errors24h: errors,
     cleanups: cleanups.map((c) => ({ ...c, dayText: clock.weekday(c.at) })),

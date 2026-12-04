@@ -16,8 +16,10 @@ export const needsAdminCopy = {
   /** The pages' sentence (copy.status.windowsPartial); `window` is one window. */
   windowsPartial:
     "{event}: A reading in window {window} is incomplete or was interrupted. Some figures can be blank or leave out part of the event.",
-  /** The next KvK is within 24 h and its opponent server has no saved tags (issue 991). */
+  /** The next KvK is within 24 h and the Start would read no opponent: none saved (issue 930), or its server
+   * with no saved tags (issue 991). */
   kvk: "KvK opponent",
+  kvkNone: "No opponent saved for {day}: the Start won't read one",
   kvkNoTags: "Server {server} has no saved tags for {day}: the Start won't read it",
   requests: "Access requests",
   waiting: "{n} waiting",
