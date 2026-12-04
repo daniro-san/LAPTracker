@@ -3,7 +3,8 @@
 // the browser as the officer types and taps. Missing data never matches a filter and is never sorted as 0
 // (D75): it is counted on its own "Not shown" line, or goes to its own group at the end, and so does a
 // member on a break, in every order.
-import { zonedInstant, zoneOffset } from "./calendar-time";
+import { offsetMinutes } from "../zone";
+import { zonedInstant } from "./calendar-time";
 import type { MemberFacts } from "./fact-fields";
 import type { MemberRow } from "./members";
 
@@ -155,7 +156,7 @@ export function clockAt(today: string, serverZone: string) {
     let minute = seen.get(key);
     if (minute === undefined) {
       const at = zonedInstant(today, hour * 60, serverZone);
-      const shift = zoneOffset(zone, at) - zoneOffset(serverZone, at);
+      const shift = offsetMinutes(zone, at) - offsetMinutes(serverZone, at);
       minute = (((hour * 60 + shift) % 1440) + 1440) % 1440;
       seen.set(key, minute);
     }

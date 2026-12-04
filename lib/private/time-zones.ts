@@ -3,6 +3,7 @@
 // by an offset ("Brazil -3", "UTC+1", "ST +3" = server time + 3). The stored value is always an IANA
 // zone. Pure apart from Intl; the client picker, the paste parser and the sheet import share it.
 import { DESK_LANGUAGES } from "../desk-languages";
+import { offsetMinutes } from "../zone";
 import { offsetText } from "./calendar-time";
 import { fold } from "./members-list";
 import { ZONE_TABLE } from "./zone-table";
@@ -200,20 +201,6 @@ function entries(): Entry[] {
     };
   });
   return index;
-}
-
-const offsetFormats = new Map<string, Intl.DateTimeFormat>();
-
-/** The zone's offset from UTC at `at`, in minutes (UTC−3 is −180). */
-export function offsetMinutes(zone: string, at: Date): number {
-  let format = offsetFormats.get(zone);
-  if (!format) {
-    format = new Intl.DateTimeFormat("en-US", { timeZone: zone, timeZoneName: "longOffset" });
-    offsetFormats.set(zone, format);
-  }
-  const name = format.formatToParts(at).find((p) => p.type === "timeZoneName")?.value ?? "";
-  const m = /GMT([+-])(\d{2}):(\d{2})/.exec(name);
-  return m ? (m[1] === "-" ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3])) : 0;
 }
 
 /** "UTC+2", "UTC−3", "UTC+5:30": the one offset form (`offsetText`, lib/calendar-time.ts). */

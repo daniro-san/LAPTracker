@@ -1,12 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  offsetFromLocalTime,
-  offsetMinutes,
-  searchZones,
-  zonesAtLocalTime,
-  zonesNamed,
-} from "./time-zones";
+import { offsetMinutes } from "../zone";
+import { offsetFromLocalTime, searchZones, zonesAtLocalTime, zonesNamed } from "./time-zones";
 
 const NOW = new Date("2026-11-16T12:00:00Z");
 const O = { now: NOW, serverZone: "Etc/GMT+2" };

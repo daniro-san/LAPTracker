@@ -22,6 +22,13 @@ const zones = [
       "lib/words imports nothing from the project: pages, push and Discord share its one rule.",
   },
   {
+    target: "./lib/zone.ts",
+    from: ".",
+    except: ["./node_modules"],
+    message:
+      "lib/zone imports nothing from the project: the schedule, the calendar and the browser share its one zone conversion (issue 1213).",
+  },
+  {
     target: "./lib/screenshot",
     from: ".",
     except: ["./node_modules", "./lib/screenshot"],
@@ -39,8 +46,9 @@ const zones = [
   {
     target: "./lib/schedule.ts",
     from: ".",
-    except: ["./node_modules", "./lib/env.ts"],
-    message: "lib/schedule is pure: it imports only the Env type from lib/env.",
+    except: ["./node_modules", "./lib/env.ts", "./lib/zone.ts"],
+    message:
+      "lib/schedule is pure: it imports only the Env type from lib/env and the zone conversion from lib/zone.",
   },
   {
     target: ["./lib", "./config"],

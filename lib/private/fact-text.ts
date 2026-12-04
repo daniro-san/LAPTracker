@@ -4,8 +4,9 @@
 import { compactLarge } from "../compact";
 import { dateWords } from "../date-words";
 import { fill } from "../words";
+import { offsetMinutes } from "../zone";
 import type { FactField, FactValues } from "./fact-fields";
-import { offsetLabel, offsetMinutes } from "./time-zones";
+import { offsetLabel } from "./time-zones";
 
 export const NONE = "—";
 

@@ -10,14 +10,9 @@ import { FIELD } from "@/lib/brand/components/controls";
 import { Sheet } from "@/lib/brand/components/Sheet";
 import { dateWords } from "@/lib/date-words";
 import { hhmm, parseTime } from "@/lib/private/calendar-time";
-import {
-  offsetLabel,
-  offsetMinutes,
-  searchZones,
-  zonesAtLocalTime,
-  type Zone,
-} from "@/lib/private/time-zones";
+import { offsetLabel, searchZones, zonesAtLocalTime, type Zone } from "@/lib/private/time-zones";
 import { fill } from "@/lib/words";
+import { offsetMinutes } from "@/lib/zone";
 
 import { type EditorWords } from "./facts-form";
 import { sheetWords } from "./sheet-words";
