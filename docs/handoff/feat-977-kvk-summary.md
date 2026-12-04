@@ -29,7 +29,7 @@ D183 (new): the public KvK summary is the existing results row. No new feature f
   - showing the mud link without its section failed "links … only when the page has those sections";
   - changing the matchup link's target failed "puts them first … each to its section's heading".
 - `e2e/public.spec.ts`, through heavy.sh, on a local Postgres with password auth: exit 0, 56 passed. That includes the new test at phone and wide widths, and the D171 tests #939 (Kills by time is still on the first screen at 360 px) and #900.
-- `pnpm check`: see the report. It ran once on the final commit.
+- `pnpm check`, through heavy.sh, once on the code's final commit: exit 0, 572 test files and 3,927 tests passed (5 files and 27 tests skipped).
 - Shots, invented e2e data, event 2: /Users/danilordasilva/orca/workspaces/LAPTracker/wt/_shots/977/ (`event-top-360.png`, `event-top-1280.png`, `results-row-*.png`, `after-tap-matchup-*.png`).
 
 ## Open issues
