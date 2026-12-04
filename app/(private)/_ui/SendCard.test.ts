@@ -18,13 +18,11 @@ describe("Home's Screenshots card", () => {
     );
     expect(html).not.toMatch(/<details[^>]* open/);
     expect(textOf(html)).toContain(
-      "Turns game screenshots into data, so nobody types the numbers. You check each one before it is saved.",
+      "Turns game screenshots into data, so nobody types the numbers. You check each one before it is saved. For rankings, turn on My Alliance first.",
     );
     const fold = textOf(html.slice(html.indexOf("<details")));
-    expect(fold).toContain("What it can read");
-    expect(fold).toContain(
-      "Rankings: Alliance Duel, Donation, Might, and Kills. Turn on My Alliance first.",
-    );
+    expect(fold).toContain("What it reads, and if one fails");
+    expect(fold).toContain("Rankings: Alliance Duel, Donation, Might, and Kills.");
     expect(fold).toContain("A Secret Ops report. Its thefts go to Thefts.");
     expect(fold).toContain("main squad might or AD Tech %");
     expect(fold).toContain(

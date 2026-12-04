@@ -172,7 +172,8 @@ export function SendCard(props: {
           <li>{t["shots.what.secretOps"]}</li>
           <li>{t["shots.what.memberUpdate"]}</li>
         </ul>
-        <p className="mt-2 pb-1 text-body-sm">{t["shots.what.notRead"]}</p>
+        <p className="mt-2 text-body-sm">{t["shots.what.notRead"]}</p>
+        <p className="mt-1 pb-1 text-body-sm">{t["shots.what.kept"]}</p>
       </Fold>
     </section>
   );

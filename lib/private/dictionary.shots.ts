@@ -10,15 +10,16 @@ export const shotsEn = {
   "shots.send": "Send screenshots",
   // Issue 1233: what the import is for, and in a fold what it reads and what to do when one doesn't read.
   "shots.help":
-    "Turns game screenshots into data, so nobody types the numbers. You check each one before it is saved. Screenshots are not kept after reading.",
-  "shots.what": "What it can read",
+    "Turns game screenshots into data, so nobody types the numbers. You check each one before it is saved. For rankings, turn on My Alliance first.",
+  "shots.what": "What it reads, and if one fails",
   "shots.what.rankings":
-    "Rankings: {kinds}. Turn on My Alliance first. Several screenshots of one long list become one draft.",
+    "Rankings: {kinds}. Several screenshots of one long list become one draft.",
   "shots.what.secretOps": "A Secret Ops report. Its thefts go to Thefts.",
   "shots.what.memberUpdate":
     "A member’s chat message with their main squad might or AD Tech %. It updates that member.",
   "shots.what.notRead":
     "If one doesn’t read: send it again, full screen, not cropped or zoomed. If it says “Not recognised”, pick its type.",
+  "shots.what.kept": "Screenshots are not kept after reading.",
   "shots.reading": "Reading {n} of {total}…",
   "shots.tooMany": "Send at most {n} screenshots at once.",
   "shots.readFailed":

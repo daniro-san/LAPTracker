@@ -6,7 +6,7 @@ import type { WorkspaceDictionary } from "@/lib/private/dictionary";
 import type { KeyState } from "@/lib/private/tracker-key";
 import { fill } from "@/lib/words";
 
-import { keyFeatures } from "./key-features";
+import { KeyLead } from "./TrackerKeyCard";
 
 const LINK =
   "inline-flex min-h-11 items-center font-semibold text-plum underline underline-offset-4";
@@ -41,11 +41,11 @@ export function KeyCard({
       <h2 id="home-key" className="font-subhead text-display-sm">
         {t[fix ? "key.card.fix" : "key.card.add"]}
       </h2>
-      <p className="mt-1">
-        {state === "none"
-          ? fill(t["key.lead"], { features: keyFeatures(t, language) })
-          : t[`key.card.${state}`]}
-      </p>
+      {state === "none" ? (
+        <KeyLead t={t} language={language} />
+      ) : (
+        <p className="mt-1">{t[`key.card.${state}`]}</p>
+      )}
       {(state === "none" || state === "site") && (
         <>
           <p className="mt-1">{t["key.card.where"]}</p>

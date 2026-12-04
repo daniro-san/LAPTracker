@@ -24,7 +24,7 @@ export const settingsEn = {
   "settings.index.attention": "Needs a look",
   // Issue 1233: above the index, which numbers the cards a new alliance sets up first.
   "settings.start":
-    "Daily data comes in by itself. When you have time, set up the numbered cards first; the rest can wait.",
+    "Daily data comes in by itself. When you have time, go through the numbered cards; the key is optional and the rest can wait.",
   "settings.state.key.ok": "Working",
   "settings.state.key.invalid": "Refused",
   "settings.state.key.out_of_quota": "No quota left today",
@@ -52,8 +52,9 @@ export const settingsEn = {
   "save.rowSignedOut": "Didn’t save: you were signed out.",
   "key.head": "Tracker key",
   // Issue 1233: why the key matters, on the key card and Home's; {features}: the features that read on it.
-  "key.lead":
-    "Optional. Might, kills, members and events come in every day without a key. With your alliance’s own key, the desk can also read {features} by itself. Turn them on in Features. They use only this key’s calls.",
+  "key.lead": "Optional. Might, kills, members and events come in every day without a key.",
+  "key.leadMore":
+    "With your alliance’s own key, the desk can also read by itself: {features}. They use only this key’s calls.",
   "key.set": "Key set, ends in ••••{last4}",
   "key.state.ok": "Working.",
   "key.state.invalid": "The tracker refused this key. Squads are paused until you replace it.",
@@ -62,7 +63,7 @@ export const settingsEn = {
   "key.state.reenter":
     "This key needs to be entered again. The site’s security setting changed, so the saved key can no longer be read. Paste it again in Alliance settings.",
   "key.state.site": "No key yet. Your squads are read with the site’s key until you add yours.",
-  "key.state.none": "No key yet. Squads from the tracker stay off until you add one.",
+  "key.state.none": "No key yet.",
   "key.state.off": "Tracker keys are not set up on this site yet. Ask the site’s owner.",
   "key.siteKey":
     "This is the site’s key; reads will share its daily quota and keep the event reserve.",
@@ -113,7 +114,7 @@ export const settingsEn = {
   "key.rateLimited": "Too many tests of a key just now. Wait 15 minutes, then try again.",
   "key.saved": "Key saved and tested.",
   "key.removed": "Key removed.",
-  "key.card.add": "Add your tracker key",
+  "key.card.add": "Tracker key (optional)",
   "key.card.fix": "Your tracker key needs you",
   "key.card.site": "Your squads are read with the site’s key for now. Add your alliance’s own key.",
   "key.card.reenter":
@@ -156,7 +157,7 @@ export const settingsPt: typeof settingsEn = {
   "settings.index": "Nesta página",
   "settings.index.attention": "Precisa de atenção",
   "settings.start":
-    "A atualização diária chega sozinha. Quando tiver tempo, configure primeiro os cartões numerados; o resto pode esperar.",
+    "Os dados diários chegam sozinhos. Quando tiver tempo, passe pelos cartões numerados; a chave é opcional e o resto pode esperar.",
   "settings.state.key.ok": "Funcionando",
   "settings.state.key.invalid": "Recusada",
   "settings.state.key.out_of_quota": "Sem cota hoje",
@@ -183,8 +184,9 @@ export const settingsPt: typeof settingsEn = {
   "save.rowRateLimited": "Não salvou: muitas alterações agora. Espere 15 minutos.",
   "save.rowSignedOut": "Não salvou: você foi desconectado.",
   "key.head": "Chave do tracker",
-  "key.lead":
-    "Opcional. Might, kills, membros e eventos chegam todo dia sem chave. Com a chave da sua própria aliança, a mesa também pode ler sozinha {features}. Ligue-os em Recursos. Eles usam só as chamadas desta chave.",
+  "key.lead": "Opcional. Might, kills, membros e eventos chegam todo dia sem chave.",
+  "key.leadMore":
+    "Com a chave da sua própria aliança, a mesa também pode ler sozinha: {features}. Eles usam só as chamadas desta chave.",
   "key.set": "Chave salva, termina em ••••{last4}",
   "key.state.ok": "Funcionando.",
   "key.state.invalid":
@@ -195,8 +197,7 @@ export const settingsPt: typeof settingsEn = {
     "Esta chave precisa ser informada de novo. A configuração de segurança do site mudou, então a chave salva não pode mais ser lida. Cole-a de novo em Configurações da aliança.",
   "key.state.site":
     "Ainda sem chave. Seus esquadrões são lidos com a chave do site até você adicionar a sua.",
-  "key.state.none":
-    "Ainda sem chave. Os esquadrões do tracker ficam desligados até você adicionar uma.",
+  "key.state.none": "Ainda sem chave.",
   "key.state.off":
     "As chaves do tracker ainda não estão configuradas neste site. Fale com o dono do site.",
   "key.siteKey":
@@ -246,7 +247,7 @@ export const settingsPt: typeof settingsEn = {
   "key.rateLimited": "Muitos testes de chave agora há pouco. Espere 15 minutos e tente de novo.",
   "key.saved": "Chave salva e testada.",
   "key.removed": "Chave removida.",
-  "key.card.add": "Adicione sua chave do tracker",
+  "key.card.add": "Chave do tracker (opcional)",
   "key.card.fix": "Sua chave do tracker precisa de você",
   "key.card.site":
     "Por enquanto seus esquadrões são lidos com a chave do site. Adicione a chave da sua aliança.",
@@ -291,7 +292,7 @@ export const settingsFr: typeof settingsEn = {
   "settings.index": "Sur cette page",
   "settings.index.attention": "À vérifier",
   "settings.start":
-    "Les données quotidiennes arrivent toutes seules. Quand vous avez le temps, réglez d’abord les cartes numérotées ; le reste peut attendre.",
+    "Les données quotidiennes arrivent toutes seules. Quand vous avez le temps, parcourez les cartes numérotées ; la clé est facultative et le reste peut attendre.",
   "settings.state.key.ok": "Fonctionne",
   "settings.state.key.invalid": "Refusée",
   "settings.state.key.out_of_quota": "Plus de quota aujourd’hui",
@@ -318,8 +319,9 @@ export const settingsFr: typeof settingsEn = {
   "save.rowRateLimited": "Pas enregistré : trop d’enregistrements d’un coup. Attendez 15 minutes.",
   "save.rowSignedOut": "Pas enregistré : vous avez été déconnecté.",
   "key.head": "Clé du tracker",
-  "key.lead":
-    "Facultative. Might, Kills, Members et événements arrivent chaque jour sans clé. Avec la clé propre à votre alliance, le bureau peut aussi lire tout seul {features}. Activez-les dans Fonctions. Elles n’utilisent que les appels de cette clé.",
+  "key.lead": "Facultative. Might, Kills, Members et événements arrivent chaque jour sans clé.",
+  "key.leadMore":
+    "Avec la clé propre à votre alliance, le bureau peut aussi lire tout seul : {features}. Elles n’utilisent que les appels de cette clé.",
   "key.set": "Clé enregistrée, se termine par ••••{last4}",
   "key.state.ok": "Elle fonctionne.",
   "key.state.invalid":
@@ -330,8 +332,7 @@ export const settingsFr: typeof settingsEn = {
     "Cette clé doit être saisie à nouveau. Le réglage de sécurité du site a changé, la clé enregistrée ne peut donc plus être lue. Collez-la à nouveau dans Réglages de l’alliance.",
   "key.state.site":
     "Pas encore de clé. Vos escouades sont lues avec la clé du site jusqu’à ce que vous ajoutiez la vôtre.",
-  "key.state.none":
-    "Pas encore de clé. Les escouades du tracker restent coupées jusqu’à ce que vous en ajoutiez une.",
+  "key.state.none": "Pas encore de clé.",
   "key.state.off":
     "Les clés du tracker ne sont pas encore configurées sur ce site. Demandez au propriétaire du site.",
   "key.quota": "Appels restants : {n}",
@@ -381,7 +382,7 @@ export const settingsFr: typeof settingsEn = {
   "key.rateLimited": "Trop de tests de clé à l’instant. Attendez 15 minutes, puis réessayez.",
   "key.saved": "Clé enregistrée et testée.",
   "key.removed": "Clé retirée.",
-  "key.card.add": "Ajoutez votre clé du tracker",
+  "key.card.add": "Clé du tracker (facultative)",
   "key.card.fix": "Votre clé du tracker a besoin de vous",
   "key.card.site":
     "Vos escouades sont lues avec la clé du site pour l’instant. Ajoutez la clé de votre alliance.",

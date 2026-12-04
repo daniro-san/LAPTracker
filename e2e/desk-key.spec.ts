@@ -55,7 +55,7 @@ test("Tracker key: an officer saves and tests a key, no answer carries it, and R
   await page.goto(settings);
   await expect(page.getByRole("heading", { level: 1, name: "Alliance settings" })).toBeVisible();
   await deskFrame(page, w);
-  await sees(card, "No key yet. Squads from the tracker stay off until you add one.");
+  await sees(card, "No key yet.");
 
   const field = card.getByLabel("Your tracker key");
   await hydrated(field);
@@ -88,7 +88,7 @@ test("Tracker key: an officer saves and tests a key, no answer carries it, and R
   );
   await sees(card.getByRole("status"), "Key removed.");
   await page.reload();
-  await sees(card, "No key yet. Squads from the tracker stay off until you add one.");
+  await sees(card, "No key yet.");
   await expect(card.getByText(`••••${last4}`)).toHaveCount(0);
 
   await Promise.all(reads);

@@ -11,7 +11,7 @@ export const switchesEn = {
     "Tracker calls with your choices: about {daily} a day, and {peak} on the day of the Raid Shield check (Friday night, ST), of the 1,000 calls a key has each day. Counted for {members} members.",
   // Issue 1233: no feature that is on spends a call; {features}: the ones that would, on the key.
   "switches.estimateZero":
-    "None of the features you turned on use tracker calls. Only {features} do, on your tracker key.",
+    "None of the features you turned on use tracker calls. Only {features} use them, from your tracker key.",
   "switches.estimateNoCalls": "None of these features use tracker calls.",
   "switches.calls": "About {n} tracker calls a day, on your key.",
   "switches.callsWeekly":

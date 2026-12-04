@@ -12,6 +12,16 @@ import { keyFeatures, keyRuns } from "./key-features";
 import { KeyHeadroom } from "./KeyHeadroom";
 import { TrackerKeyForm } from "./TrackerKeyForm";
 
+/** Why the key matters (issue 1233): optional, and what it adds. Here and on Home's key card. */
+export function KeyLead({ t, language }: { t: WorkspaceDictionary; language: string }) {
+  return (
+    <>
+      <p className="mt-1">{t["key.lead"]}</p>
+      <p className="mt-1">{fill(t["key.leadMore"], { features: keyFeatures(t, language) })}</p>
+    </>
+  );
+}
+
 /** The first card: why the key matters, the key, what reads by itself on it, and today's squads read. */
 export function TrackerKeyCard(props: {
   slug: string;
@@ -32,7 +42,7 @@ export function TrackerKeyCard(props: {
       <h2 id="tracker-key" className="font-subhead text-display-sm">
         {t["key.head"]}
       </h2>
-      <p className="mt-1">{fill(t["key.lead"], { features: keyFeatures(t, props.language) })}</p>
+      <KeyLead t={t} language={props.language} />
       <TrackerKeyForm
         slug={props.slug}
         keyPage={new URL("/account", getEnv().LAP_API_BASE_URL).href}
@@ -40,12 +50,12 @@ export function TrackerKeyCard(props: {
         t={t}
       />
       {runs && (
-        <p className="mt-2">
-          {runs}{" "}
+        <>
+          <p className="mt-3">{runs}</p>
           <a href="#features" className="text-link inline-flex min-h-11 items-center font-semibold">
-            {t["switches.head"]}
+            {t["switches.head"]} ›
           </a>
-        </p>
+        </>
       )}
       {props.squads && <p className="mt-3 text-body-sm tabular-nums">{props.squads}</p>}
       {props.headroom && (

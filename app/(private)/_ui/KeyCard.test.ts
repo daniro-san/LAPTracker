@@ -22,7 +22,7 @@ describe("Home's tracker-key card", () => {
       }),
     );
     expect(textOf(html)).toContain(
-      "Optional. Might, kills, members and events come in every day without a key. With your alliance’s own key, the desk can also read Squads from the tracker, Raid Shield check, and Recruit check by itself.",
+      "Optional. Might, kills, members and events come in every day without a key. With your alliance’s own key, the desk can also read by itself: Squads from the tracker, Raid Shield check, and Recruit check.",
     );
   });
 });

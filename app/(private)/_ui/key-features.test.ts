@@ -46,7 +46,7 @@ describe("the features that read on the tracker key", () => {
 
   it("names the features that would spend calls when none that is on does, instead of about 0 a day", () => {
     expect(estimateLine(view(["roll_call"]), t, "en")).toBe(
-      "None of the features you turned on use tracker calls. Only Squads from the tracker, Raid Shield check, and Recruit check do, on your tracker key.",
+      "None of the features you turned on use tracker calls. Only Squads from the tracker, Raid Shield check, and Recruit check use them, from your tracker key.",
     );
     expect(estimateLine({ ...view([]), groups: view([]).groups.slice(0, 1) }, t, "en")).toBe(
       "None of these features use tracker calls.",
