@@ -59,7 +59,6 @@ function othersOf(plan: MapPlanView, { t, language, zone }: Ctx) {
   return {
     clusters: clustersOf(plan.clusters, t, language),
     asOf: fill(t["mapPlan.others.asOf"], when),
-    png: fill(t["mapPlan.png.others"], { ...when, list: "{list}" }),
   };
 }
 

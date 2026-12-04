@@ -1,14 +1,13 @@
 "use client";
 
 // A map plan's editor (issue 1029, D176): its name, the map (MapPlanMap.tsx) with "Add spots", "Add member"
-// (issue 1113) and Expand
-// (MapExpand.tsx, issue 1071: the map, its notice and the card over the whole window), the selected
-// spot's card and every spot as text (MapPlanSpots.tsx, closed at first: the map names them), then Save, Export PNG and Delete. A plan started
-// from members' places (issue 1092) says when those places were seen, and lists who got no spot, with why,
-// until each is kept in a spot. "Other alliances" (issue 1093, on at first) shows their centres on the map
-// and in the PNG; they never block a spot. Save names the
-// version it started from (409: another officer saved first); a save the route can't read means the page is
-// older than the planner (a tab left open over a deploy, issue 1135), and says to reload. Every control is 44 px or more and nothing is
+// (issue 1113) and Expand (MapExpand.tsx, issue 1071: the map, its notice and the card over the whole window),
+// the selected spot's card and every spot as text (MapPlanSpots.tsx, closed at first: the map names them), then
+// Save, Export PNG and Delete. A plan started from members' places (issue 1092) says when those places were
+// seen, and lists who got no spot, with why, until each is kept in a spot. "Other alliances" (issue 1093, on at
+// first) shows their centres on the map only, never in the PNG; they never block a spot. Save names the version
+// it started from (409: another officer saved first); a save the route can't read means the page is older than
+// the planner (a tab left open over a deploy, issue 1135), and says to reload. Every control is 44 px or more and nothing is
 // hover-only. The editor is inside ph-no-capture: names and spots never reach analytics.
 import { useRouter } from "next/navigation";
 import { useMemo, useReducer, useState, type Dispatch } from "react";
@@ -38,7 +37,7 @@ import {
   type PlanState,
   type Spot,
 } from "./map-plan-edit";
-import { exportPng } from "./map-plan-png";
+import { exportPng, pngWords } from "./map-plan-png";
 import { MapExpand } from "./MapExpand";
 import { MapPlanMap } from "./MapPlanMap";
 import { SpotCard, SpotList, type Member, type PlanWords } from "./MapPlanSpots";
@@ -46,8 +45,8 @@ import { RefusalLine, SIGNED_OUT } from "./SignedOut";
 
 /** How the plan started from members' places, in words: the places' times, and who got no spot and why. */
 type Start = { line: string; left: { uid: number; name: string; why: string }[] } | null;
-/** The other alliances' centres, the line with their time, and the PNG's line with `{list}` to fill. */
-type Others = { clusters: SceneData["clusters"]; asOf: string; png: string } | null;
+/** The other alliances' centres and the line with their time. */
+type Others = { clusters: SceneData["clusters"]; asOf: string } | null;
 
 type Plan = {
   id: number;
@@ -320,30 +319,30 @@ function PlanMapArea(props: {
   );
 }
 
-/** Export PNG, with the other alliances' centres while they are shown. */
+/** Discord's attachments a message. */
+const DISCORD_FILES = 10;
+
+/** Export PNG: the plan as pictures to post in the game (map-plan-png.ts). */
 function ExportPng(props: {
   plan: Plan;
   state: PlanState;
   refused: number;
-  others: Others;
-  lineOf: (s: Spot) => string;
   nameOf: (s: Spot) => string | undefined;
   words: PlanWords;
 }) {
-  const { plan, state, refused, others, words: w } = props;
+  const { plan, state, refused, words: w } = props;
+  // Pictures the last export made: past Discord's 10 a message, the officer is told to split the post.
+  const [made, setMade] = useState(0);
   const save = () => {
-    const title = `${state.name.trim()} · ${w.kind}`;
-    const list = others?.clusters.map((c) => c.label).join(", ") ?? "";
-    const shown = others && { clusters: others.clusters, line: fill(others.png, { list }) };
     const png = {
-      title,
+      title: `${state.name.trim()} · ${w.kind}`,
       spots: state.spots,
       castle: plan.castle,
-      lineOf: props.lineOf,
+      placeOf: (s: { x: number; y: number }) => fill(w["mapPlan.spots.item"], { x: s.x, y: s.y }),
       nameOf: props.nameOf,
-      others: shown,
+      words: pngWords(w),
     };
-    exportPng(png, `map-plan-${plan.id}`);
+    setMade(exportPng(png, `map-plan-${plan.id}`));
   };
   return (
     <section className="mt-6">
@@ -358,6 +357,11 @@ function ExportPng(props: {
       </button>
       <RefusedLine refused={refused} words={w} locale={w.map.frame.locale} />
       <p className="mt-1 text-body-sm">{w["mapPlan.exportHint"]}</p>
+      {made > DISCORD_FILES && (
+        <p role="status" className="mt-1 text-body-sm font-semibold">
+          {fill(w["mapPlan.png.many"], { n: made })}
+        </p>
+      )}
     </section>
   );
 }
@@ -386,8 +390,6 @@ export function MapPlanEditor(props: {
   const names = useMemo(() => new Map(props.members.map((m) => [m.uid, m.name])), [props.members]);
   const order = byNumber(state.spots);
   const numbers = state.spots.map((s) => s.n);
-  const who = (s: Spot) => (s.uid === null ? w["mapPlan.spots.free"] : (names.get(s.uid) ?? ""));
-  const lineOf = (s: Spot) => `${fill(w["mapPlan.spots.item"], { x: s.x, y: s.y })} · ${who(s)}`;
   return (
     <div className="ph-no-capture">
       <Labeled id="map-plan-name" label={w["mapPlan.name"]}>
@@ -428,9 +430,8 @@ export function MapPlanEditor(props: {
       <Renumber state={state} step={step} words={w} />
       <SaveRow state={state} refused={refused} words={w} locale={w.map.frame.locale} save={save} />
       <ExportPng
-        {...{ plan, state, refused, lineOf }}
+        {...{ plan, state, refused }}
         nameOf={(s) => (s.uid === null ? undefined : names.get(s.uid))}
-        others={showOthers ? props.others : null}
         words={w}
       />
       <PlanDelete slug={slug} id={plan.id} name={save.saved.name} words={w} />

@@ -80,3 +80,24 @@ The mud is allowed. Members' last known places do not block a spot, as none are 
 
 - **An outdated page says so.** The route reads the editor's own rules (`mapPlanInput`), so a save it can't parse (`bad_request`) comes from a page older than the app, such as a tab left open over a deploy. The editor now says "This page is out of date: the app was updated after it opened, so it can't save. Reload the page and make your changes again." Pages from before this change still show their generic error.
 - **The unused-numbers line** names ten numbers at most, then "and {n} more".
+
+**Amendment 2026-12-03 (owner's feedback on the PNG: "impossible to use in the game"): the PNG is made for a member on a phone in Discord.** This replaces phase 1's PNG paragraph on what the picture frames, the 2026-12-01c amendment's PNG layout, and the last sentence of "Other alliances as context". The engraving recipe and the D172 comparison stand: still Canvas 2D, no dependency.
+
+- **Its job.** A member opens the picture in Discord on a phone, finds their name or number, and goes to that X, Y in the game. The officer posts it.
+- **It frames the formation, never the whole plan.** Spots whose centres are within 15 tiles of each other on both axes form a group (`map-plan-sheets.ts`). While a group of more than three spots exists, the smaller groups are far spots: listed on part 1 with number, name and X, Y, never drawn, so one far spot never shrinks the formation. With no such group, every group gets its own parts. The rule does not depend on the spots' order.
+- **Sized to read on a phone.** Pictures are 1080 px wide. A group is cut along whole columns and rows of spots into parts:
+  - at least 36 px a tile, so a spot is at least 108 px and a name tag at least 20 px;
+  - a map of at most 940 × 1100 px;
+  - at most 32 spots a part;
+  - as few parts as that allows and, among those cuts, the one with the least empty ground.
+
+  Every spot number is at least 30 px. A big plan saves as several PNGs, `map-plan-<id>-part-1-of-N.png`. When one export makes more than 10, the editor says Discord takes 10 a message.
+
+- **What a part shows, engraved as the A2 desk map.**
+  - The head: the title; "Part n of N" with where the name list is; when the castle's middle is off the part, a bold arrow its way (X across, Y up) with "Castle X 500, Y 500 · about N tiles away", measured from the part's middle (on its own row when it doesn't fit beside the part line); one line saying X, Y is a spot's middle tile and the game shows the map turned; a double rule.
+  - The map: a double-ruled frame, a ruled band with a tick and the X of each column on top and the Y of each row on the left, open ground lightly hatched, the castle and turrets where they fall on the part, kept spots as tinted plots with a hairline edge, "+" where plots meet, each number in a double ring with the building beside it and the name tag at the foot, free spots dashed with a centred number, and a neighbouring part's spots as plain ground.
+  - Under the map: the part's spots by number (number, whole name wrapped and never cut, X, Y) in two columns. On part 1: the far spots and "Where the parts are", a small map of every part with the castle.
+  - A footer rule with the title and "Part n of N".
+- **Find your name.** A plan with more than 24 kept spots ends with its names in alphabetical order: name, number, X, Y. Leading symbols are left out of the sort and numbers sort as numbers. A line marks where the first alphabet ends. When the names take several pictures, each head gives its range of names, and every map part says which parts they are.
+- **The game's view.** The game shows its map as a diamond; nothing about that view is measured beyond the turret names, so the picture stays north-up like the desk map and says to go by X and Y.
+- **Other alliances are not in the picture**, neither on the map nor as a line. They stay on the planner's map as context. The `mapPlan.png.others` copy is removed.
