@@ -1,8 +1,9 @@
 // Events the server sends to PostHog (D115): server errors, Groq calls as `$ai_generation` metadata, Discord
 // command counts, the desk's writes (`ws_action`), the sign-in's start and failures (issue 781), an invite's
-// sign-in failures, and an alliance link's page opened (issue 1064). A closed list, each with properties that are codes,
-// enums or numbers: no name, no text, no roster field, no member value, no secret. The one text is
-// `$exception`'s message and frames, which pass redact(), redactPrivate and scrubMessage first. Production with
+// sign-in failures, an alliance link's page opened (issue 1064), and the phone share target's imports
+// (issue 781). A closed list, each with properties that are codes, enums or numbers: no name, no text, no
+// roster field, no member value, no secret. The one text is `$exception`'s message and frames, which pass
+// redact(), redactPrivate and scrubMessage first. Production with
 // POSTHOG_KEY only, as D77; anywhere else nothing is sent. Events have the fixed distinct id
 // `laptracker-server` (as D91's flag read) and no person profile, except `ws_action`, which belongs to the
 // officer's pseudonymous id (lib/analytics/person.ts), the same one the desk's page identifies, so funnels
@@ -187,6 +188,16 @@ export const INVITE_FAILURES = [
 export type InviteFailure = (typeof INVITE_FAILURES)[number];
 
 /**
+ * Why a phone share (D110, `/w/[slug]/share`) made no draft (issue 781): the route's `shared=` outcome, with
+ * its reading split by step. `signed_out`: no officer session; `limit`: past 16 pictures, 4 MB each or 4.5 MB;
+ * `empty`: no picture in the share; `busy`: another reading of this officer's runs; `read`: the reading
+ * failed; `unreadable`: no picture gave text; `drafts`: saving the drafts failed; `no_draft`: read, but no
+ * picture became a draft.
+ */
+export type ShareTargetFailure =
+  "signed_out" | "limit" | "empty" | "busy" | "read" | "unreadable" | "drafts" | "no_draft";
+
+/**
  * Which alliance an event came from (issue 452): the workspace's slug and its alliance's public tag (null
  * when the caller has no label for it, D133). Neither is personal data. No PostHog groups (a paid add-on).
  */
@@ -246,6 +257,10 @@ export interface ServerEvents {
    * status (0: no answer; 200: an answer of the wrong shape). Never a token, code, server or account.
    */
   ws_invite_failed: { reason: InviteFailure; status?: number };
+  /** A phone share reached the share target (D110, issue 781): the start of an import from the phone. */
+  ws_share_target_started: Record<string, never>;
+  /** A phone share that ended without a draft (issue 781): a reason code only, never a picture or its text. */
+  ws_share_target_failed: { reason: ShareTargetFailure };
   /** A desk write that went through (lib/private/desk-action.ts): which feature, which action. */
   ws_action: { feature: DeskFeature; action: DeskAction } & Partial<DeskPlace> & {
       post?: DeskPost;
@@ -333,8 +348,6 @@ function ownProperties(e: ServerEvent): Wire {
       const { reason, status } = e.properties;
       return { ...base, reason, ...(status !== undefined && { status }) };
     }
-    case "alliance_link_opened":
-      return { ...base, area: "workspace" };
     case "ws_action":
       // The owner's /admin changes (D126) carry no person: the server's fixed id, `area` admin.
       if (!e.person) {
@@ -343,6 +356,10 @@ function ownProperties(e: ServerEvent): Wire {
       }
       // On the officer's person (no `$set`): the same person the desk's page identifies.
       return officerAction(e.properties);
+    // `alliance_link_opened` and the phone share's events (issue 781): no person, nothing but a phone
+    // share's closed `reason`.
+    default:
+      return { ...base, area: "workspace", ...e.properties };
   }
 }
 
