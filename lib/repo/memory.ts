@@ -171,6 +171,10 @@ export function createMemoryRepo(
         callsUsed: s.callsUsed + result.callsUsed,
       });
     },
+    closedBy: async (claim) => {
+      const s = tables.snapshots.find((x) => x.id === claim.id);
+      return s?.startedAt.getTime() === claim.startedAt.getTime() && s.status !== "running";
+    },
     trackedAllianceIds: async () => [...tracked],
     allianceLabels: async (ids) => new Map([...labels].filter(([id]) => ids.includes(id))),
     lastMemberUids: async (ids) => new Map([...rosters].filter(([id]) => ids.includes(id))),

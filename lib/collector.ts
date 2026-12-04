@@ -18,8 +18,10 @@ import type {
   Repo,
   RunClaim,
   SnapshotPhase,
+  SnapshotResult,
   SnapshotStatus,
 } from "./repo";
+import { ClaimLostError } from "./repo/claim";
 import {
   type InternalSource,
   QuotaExhaustedError,
@@ -271,6 +273,19 @@ async function collectAll(run: Run, ids: number[]): Promise<void> {
     if (s.status === "rejected") throw s.reason;
 }
 
+/** The run's close. When it fails but the row is closed under this run's claim, the close was stored and only
+ * its answer was lost (issue 961): the run goes on as closed, so its messages are sent once. A row another run
+ * took over, or a failed check, keeps the close's own error. */
+async function close(run: Run, result: SnapshotResult) {
+  try {
+    await run.deps.repo.finishSnapshot(run.claim, result);
+  } catch (e) {
+    if (e instanceof ClaimLostError) throw e;
+    if (!(await run.deps.repo.closedBy(run.claim).catch(() => false))) throw e;
+    await run.deps.logger.warn("snapshot.close_answer_lost");
+  }
+}
+
 async function finish(run: Run, ids: number[], phase: SnapshotPhase, error: string | null) {
   const rows = (await run.deps.repo.listAllianceRows(run.snapshotId)).filter((r) =>
     ids.includes(r.unionId),
@@ -285,7 +300,7 @@ async function finish(run: Run, ids: number[], phase: SnapshotPhase, error: stri
         : "partial";
   const finishedAt = run.deps.now();
   const durationMs = finishedAt.getTime() - run.startedAt.getTime();
-  await run.deps.repo.finishSnapshot(run.claim, {
+  await close(run, {
     status,
     finishedAt,
     callsUsed: run.calls,
