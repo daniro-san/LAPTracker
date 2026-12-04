@@ -12,11 +12,16 @@ import { keyFeatures, keyRuns } from "./key-features";
 import { KeyHeadroom } from "./KeyHeadroom";
 import { TrackerKeyForm } from "./TrackerKeyForm";
 
-/** Why the key matters (issue 1233): optional, and what it adds. Here and on Home's key card. */
-export function KeyLead({ t, language }: { t: WorkspaceDictionary; language: string }) {
+/**
+ * Why the key matters (issue 1233): daily data needs none, and what it adds. Here and on Home's key card;
+ * `optional` starts with "Optional.", which Home's heading already says.
+ */
+export function KeyLead(props: { t: WorkspaceDictionary; language: string; optional?: boolean }) {
+  const { t, language } = props;
+  const lead = props.optional ? `${t["key.optional"]} ${t["key.lead"]}` : t["key.lead"];
   return (
     <>
-      <p className="mt-1">{t["key.lead"]}</p>
+      <p className="mt-1">{lead}</p>
       <p className="mt-1">{fill(t["key.leadMore"], { features: keyFeatures(t, language) })}</p>
     </>
   );
@@ -42,7 +47,7 @@ export function TrackerKeyCard(props: {
       <h2 id="tracker-key" className="font-subhead text-display-sm">
         {t["key.head"]}
       </h2>
-      <KeyLead t={t} language={props.language} />
+      <KeyLead t={t} language={props.language} optional />
       <TrackerKeyForm
         slug={props.slug}
         keyPage={new URL("/account", getEnv().LAP_API_BASE_URL).href}

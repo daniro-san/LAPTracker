@@ -52,7 +52,9 @@ export const settingsEn = {
   "save.rowSignedOut": "Didn’t save: you were signed out.",
   "key.head": "Tracker key",
   // Issue 1233: why the key matters, on the key card and Home's; {features}: the features that read on it.
-  "key.lead": "Optional. Might, kills, members and events come in every day without a key.",
+  // Issue 1233: before the lead on the key card; Home's card says it in its heading.
+  "key.optional": "Optional.",
+  "key.lead": "Might, kills, members and events come in every day without a key.",
   "key.leadMore":
     "With your alliance’s own key, the desk can also read by itself: {features}. They use only this key’s calls.",
   "key.set": "Key set, ends in ••••{last4}",
@@ -184,7 +186,8 @@ export const settingsPt: typeof settingsEn = {
   "save.rowRateLimited": "Não salvou: muitas alterações agora. Espere 15 minutos.",
   "save.rowSignedOut": "Não salvou: você foi desconectado.",
   "key.head": "Chave do tracker",
-  "key.lead": "Opcional. Might, kills, membros e eventos chegam todo dia sem chave.",
+  "key.optional": "Opcional.",
+  "key.lead": "Might, kills, membros e eventos chegam todo dia sem chave.",
   "key.leadMore":
     "Com a chave da sua própria aliança, a mesa também pode ler sozinha: {features}. Eles usam só as chamadas desta chave.",
   "key.set": "Chave salva, termina em ••••{last4}",
@@ -319,7 +322,8 @@ export const settingsFr: typeof settingsEn = {
   "save.rowRateLimited": "Pas enregistré : trop d’enregistrements d’un coup. Attendez 15 minutes.",
   "save.rowSignedOut": "Pas enregistré : vous avez été déconnecté.",
   "key.head": "Clé du tracker",
-  "key.lead": "Facultative. Might, Kills, Members et événements arrivent chaque jour sans clé.",
+  "key.optional": "Facultative.",
+  "key.lead": "Might, Kills, Members et événements arrivent chaque jour sans clé.",
   "key.leadMore":
     "Avec la clé propre à votre alliance, le bureau peut aussi lire tout seul : {features}. Elles n’utilisent que les appels de cette clé.",
   "key.set": "Clé enregistrée, se termine par ••••{last4}",
