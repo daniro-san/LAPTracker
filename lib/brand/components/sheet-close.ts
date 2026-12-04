@@ -6,7 +6,9 @@
 // other way takes its entry off again; that back lands on an entry marked with the sheets still open, so
 // it closes nothing. A router.refresh() while a sheet is open writes the router's own state on the current
 // entry, without the mark, so the mark is put back before the entry is left for another sheet's or stepped
-// off (remark).
+// off (remark). A Back off such an entry cannot put it back, so a later forward step lands on an entry
+// without a mark; where the browser gives the entry's place (the Navigation API), a step to a later place
+// is known as forward and closes nothing either (issue 1221).
 
 /** A close was asked for (Close, Cancel, Escape, the backdrop, back): what happens. */
 export function closeStep(dirty: boolean, closable: boolean): "close" | "ask" | "stay" {
@@ -57,11 +59,16 @@ export function sheetDepth(state: unknown): number {
   return typeof mark === "number" ? mark : 0;
 }
 
-export function sheetHistory(history: HistoryLike) {
+/** `place` is the current entry's place in the history, undefined where the browser does not say it. */
+export function sheetHistory(history: HistoryLike, place: () => number | undefined) {
   const open: OnBack[] = [];
+  // The place of the entry the page was last known to be on.
+  let at: number | undefined;
   // The router's own state is kept; only the mark is added.
-  const push = (depth: number) =>
+  const push = (depth: number) => {
     history.pushState({ ...(history.state as object | null), [MARK]: depth }, "");
+    at = place();
+  };
   /**
    * Puts back the top sheet's mark when a refresh took it off its entry, with the state there now and the
    * address as it is. Only a missing or lower mark: right after a close the current entry can still be the
@@ -89,9 +96,13 @@ export function sheetHistory(history: HistoryLike) {
     /** The browser moved in the history (popstate) to an entry with this state. */
     popped(state: unknown) {
       const depth = sheetDepth(state);
-      // Forward onto the entry of a sheet that is closed now: step back off it, so it stays a no-op and
-      // the next back closes the sheet on top. That back lands at the open sheets' depth: nothing closes.
-      if (depth > open.length) return history.back();
+      const now = place();
+      const forward = now !== undefined && at !== undefined && now > at;
+      at = now;
+      // Forward onto the entry of a sheet that is closed now (marked higher, or refreshed while it was
+      // open and so unmarked): step back off it, so it stays a no-op and the next back closes the sheet
+      // on top. That back lands at the open sheets' depth: nothing closes.
+      if (depth > open.length || (forward && depth < open.length)) return history.back();
       if (depth === open.length) return;
       // Off the stack before it answers: a sheet that closes now must not take a second entry off.
       const top = open.pop();
@@ -107,7 +118,9 @@ let shared: ReturnType<typeof sheetHistory> | null = null;
 /** The page's one stack of sheets, listening to popstate once. Browser only. */
 export function pageSheets() {
   if (!shared) {
-    const sheets = sheetHistory(window.history);
+    const sheets = sheetHistory(window.history, () =>
+      "navigation" in window ? window.navigation.currentEntry?.index : undefined,
+    );
     window.addEventListener("popstate", (e) => sheets.popped(e.state));
     shared = sheets;
   }
