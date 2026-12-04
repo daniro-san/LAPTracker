@@ -7,7 +7,7 @@
 // officers' member facts with their sources and the details, two columns from 768), Squads (D117) and
 // History (follow-up notes, earlier values). "Edit info" and "Paste what they told you" sit in the sheet's
 // sticky bar (factsActions) and open the editor whatever the tab. Nothing is hover-only.
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { chip } from "@/lib/brand/components/controls";
 import type { SheetAction } from "@/lib/brand/components/Sheet";
@@ -67,6 +67,8 @@ type CardProps = {
   editor: EditorContext;
   zoneNow: string | null;
   onChanged?: (() => void) | undefined;
+  /** The member's photo (D22: served by /img/avatar/[uid], never in the card's JSON), beside the rank. */
+  picture?: ReactNode;
 } & Editing;
 
 /** The sheet bar's two ways into the editor: "Edit info" the main action, "Paste what they told you" second. */
@@ -228,37 +230,63 @@ function ElixirBlock({ elixir }: { elixir: NonNullable<CardData["elixir"]> }) {
   );
 }
 
+/** The member's rank, the status when it says something, and the stat strip, beside the photo (issue 516). */
+export function HeadTop({
+  picture,
+  rank,
+  children,
+}: {
+  picture: ReactNode;
+  rank: string;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="flex items-start gap-3">
+      {picture}
+      <div className="min-w-0 flex-1">
+        <p translate="no" className="text-body-sm text-ink/80">
+          {rank}
+        </p>
+        {children}
+      </div>
+    </div>
+  );
+}
+
 /**
- * Status, the Raid Shield block during the raid (issue 634), the stat strip, their time and languages,
- * where they came from and who on Discord is linked to them (D142): the same on every tab.
+ * Beside the photo (issue 516): the rank, the status, the Raid Shield block during the raid (issue 634) and the
+ * stat strip; then their time and languages, where they came from and who on Discord is linked to them
+ * (D142): the same on every tab.
  */
-function Header({ card, zoneNow, editor, onChanged }: CardProps) {
+function Header({ card, zoneNow, editor, onChanged, picture }: CardProps) {
   const { slug } = editor;
   return (
     <div className="px-3 pb-3">
-      {card.statusLabel && (
-        <p className="text-body-sm">
-          <span className={STATUS_TONE[card.status]}>{card.statusLabel}</span>
-        </p>
-      )}
-      {/* Since when, who added the Needs help mark and their note (issue 585 S2); never in replay (issue 549). */}
-      {card.statusMark.map((line, i) => (
-        <p key={i} className="ph-no-capture text-body-sm text-ink/80">
-          {line}
-        </p>
-      ))}
-      {card.shield && <ShieldBlock shield={card.shield} />}
-      <p className="flex flex-wrap gap-x-3 text-body-sm tabular-nums">
-        {card.facts.map((f) => (
-          <span
-            key={f.text}
-            className="inline-block whitespace-nowrap"
-            {...(f.game && { translate: "no" as const })}
-          >
-            {withNoData(f.text, card.noData)}
-          </span>
+      <HeadTop picture={picture} rank={card.rank}>
+        {card.statusLabel && (
+          <p className="text-body-sm">
+            <span className={STATUS_TONE[card.status]}>{card.statusLabel}</span>
+          </p>
+        )}
+        {/* Since when, who added the Needs help mark and their note (issue 585 S2); never in replay (issue 549). */}
+        {card.statusMark.map((line, i) => (
+          <p key={i} className="ph-no-capture text-body-sm text-ink/80">
+            {line}
+          </p>
         ))}
-      </p>
+        {card.shield && <ShieldBlock shield={card.shield} />}
+        <p className="flex flex-wrap gap-x-3 text-body-sm tabular-nums">
+          {card.facts.map((f) => (
+            <span
+              key={f.text}
+              className="inline-block whitespace-nowrap"
+              {...(f.game && { translate: "no" as const })}
+            >
+              {withNoData(f.text, card.noData)}
+            </span>
+          ))}
+        </p>
+      </HeadTop>
       {(zoneNow || card.languages.length > 0) && (
         <p className="mt-1 flex flex-wrap items-baseline gap-x-3 text-body-sm">
           {zoneNow && <span className="text-ink/75 tabular-nums">{zoneNow}</span>}

@@ -17,7 +17,13 @@ import type { CardData } from "@/lib/private/member-card";
 import { fill } from "@/lib/words";
 
 import type { ListRow, ListWords } from "./member-list-data";
-import { factsActions, MemberCard, type EditorContext, type FactsMode } from "./MemberCards";
+import {
+  factsActions,
+  HeadTop,
+  MemberCard,
+  type EditorContext,
+  type FactsMode,
+} from "./MemberCards";
 import { sheetWords } from "./sheet-words";
 import { SIGNED_OUT, SignedOutNote } from "./SignedOut";
 import { useMinute } from "./YourTime";
@@ -64,6 +70,7 @@ export function MemberSheet(props: {
     };
   }, [editor.slug, row.uid, props.version, attempt]);
   const shown = card?.uid === row.uid ? card : null;
+  const picture = <PlayerAvatar uid={row.uid} photo={row.photo} size="lg" />;
   const minute = useMinute();
   const zoneNow =
     row.zone && minute !== null
@@ -78,20 +85,8 @@ export function MemberSheet(props: {
       words={sheetWords(t)}
       {...(shown?.data && factsActions(editor.words, setMode))}
     >
-      <div className="flex items-center gap-3">
-        <PlayerAvatar uid={row.uid} photo={row.photo} size="lg" />
-        <p translate="no" className="min-w-0 flex-1 text-body-sm text-ink/80">
-          {shown?.data?.rank ?? row.rankShort}
-        </p>
-      </div>
-      <div className="mt-3 -mx-3">
-        {shown === null ? (
-          <p role="status" className="px-3 py-4 text-body-sm">
-            {t["list.loading"]}
-          </p>
-        ) : shown.data === null ? (
-          <NotRead signedOut={shown.signedOut} t={t} onRetry={() => setAttempt((n) => n + 1)} />
-        ) : (
+      {shown?.data ? (
+        <div className="-mx-3">
           <MemberCard
             card={shown.data}
             editor={editor}
@@ -99,9 +94,24 @@ export function MemberSheet(props: {
             mode={mode}
             onEditorClose={() => setMode(null)}
             onChanged={() => setAttempt((n) => n + 1)}
+            picture={picture}
           />
-        )}
-      </div>
+        </div>
+      ) : (
+        <>
+          {/* Until the card is read, the list's own rank beside the photo, where the card's header puts it. */}
+          <HeadTop picture={picture} rank={row.rankShort} />
+          <div className="mt-3 -mx-3">
+            {shown === null ? (
+              <p role="status" className="px-3 py-4 text-body-sm">
+                {t["list.loading"]}
+              </p>
+            ) : (
+              <NotRead signedOut={shown.signedOut} t={t} onRetry={() => setAttempt((n) => n + 1)} />
+            )}
+          </div>
+        </>
+      )}
     </Sheet>
   );
 }
