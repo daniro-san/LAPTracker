@@ -72,7 +72,7 @@ In Vercel but in neither file: the 16 variables the Neon integration adds (`DATA
 - Deliberate break 1: appended `PROBE_PLAYER_UID=` to `.env.example`. The new test failed (exit 1, `+ "PROBE_PLAYER_UID"`).
 - Deliberate break 2: added `DEAD_VAR` to the schema. The new test failed (exit 1, `- "DEAD_VAR"`).
 - After both breaks, the files were restored and their shasums matched; `lib/env.test.ts` passed 8/8.
-- `pnpm check`: see the final report (run through heavy.sh on the final commit).
+- `pnpm check` (through heavy.sh, on commit d7e1ead6): exit 0.
 
 ## Open issues
 
