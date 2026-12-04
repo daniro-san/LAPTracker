@@ -15,10 +15,10 @@
 - Issue 978 was marked blocked by #979. #979 is still open. The general rule does not depend on one message: if #979 keeps more of a message, that error's fingerprint changes once (one more new issue).
 
 ## Verified
-- `pnpm vitest related --run lib/analytics/fingerprint.ts lib/analytics/posthog.ts lib/analytics/fingerprint.test.ts` (heavy.sh): see the report for the final run.
+- `pnpm vitest related --run lib/analytics/fingerprint.ts lib/analytics/posthog.ts lib/analytics/fingerprint.test.ts` (heavy.sh): exit 0, 3 files, 17 of 17 tests.
 - Deliberate breaks, file restored and hash checked: page URL in the fingerprint fails "one fingerprint on every page" and "no path…"; type only (no message or frames) fails "two different errors"; `some` frame instead of `every` frame fails "one frame of two in a script file"; keeping URLs and paths in the message fails "no path…".
 - Sample (invented data): the found error gives `page-document|TypeError|undefined is not an object (evaluating '…')|1:16:global code` on every page.
-- `pnpm check` (heavy.sh): see the report for the final run.
+- `pnpm check` (heavy.sh) on 2acd54cf: exit 0; 579 test files passed, 5 skipped; 3952 tests passed, 27 skipped.
 - Not run: issue step 4, the real SDK in a local production build with the network blocked. Only the SDK's stack parser was run directly.
 
 ## Open issues
