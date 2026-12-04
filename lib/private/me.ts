@@ -162,7 +162,7 @@ export async function meView(
     heroNames(db),
     ownTeam(db, me.workspaceId, me.uid, week),
     ownSeats(db, me.workspaceId, me.uid, week),
-    ownMarks(db, me.workspaceId, me.uid, today),
+    ownMarks(db, me.workspaceId, me.uid, { from: today }),
   ]);
   const f = cardFormats(at.language, zone, now);
   const d = daysFormats(t, f);

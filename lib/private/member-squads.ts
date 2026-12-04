@@ -204,6 +204,8 @@ function squadCard(
 ): SquadCard {
   const s = p.latest;
   const changed = p.previous && heroesKey(p.previous.heroes) !== heroesKey(s.heroes);
+  // A short squad's empty slots are a guess: the API sends only the heroes it has, in order, and nothing
+  // says which slot is empty, so the missing ones are drawn as the last slots (D136, issue 516).
   const slots = Array.from({ length: SLOTS }, (_, i) => {
     const h = s.heroes[i];
     return h ? heroCard(h, names, t) : null;

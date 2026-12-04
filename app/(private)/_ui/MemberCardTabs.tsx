@@ -11,6 +11,7 @@ import { useRef, useState, type KeyboardEvent } from "react";
 
 import { tabAfter } from "@/app/_ui/Movers";
 import { chip } from "@/lib/brand/components/controls";
+import type { HistoryPart } from "@/lib/private/card-history";
 import { CARD_TABS, type CardTab } from "@/lib/private/dictionary.card";
 import type { CardData } from "@/lib/private/member-card";
 
@@ -104,32 +105,46 @@ export function CardTabs({
   );
 }
 
-/** The History tab: the follow-up notes, each with its Delete (D123 phase 2), then the earlier values (D136). */
+/** One part of History under its heading: the lines the server wrote, the newest first. */
+function Part({ part, masked }: { part: HistoryPart | null | undefined; masked?: boolean }) {
+  if (!part) return null;
+  return (
+    <section className={`mt-3 ${masked ? "ph-no-capture" : ""}`}>
+      <h3 className="text-body-sm font-semibold">{part.head}</h3>
+      <ul className="text-body-sm whitespace-pre-line">
+        {part.lines.map((line, i) => (
+          <li key={i} className="border-t border-rule py-1.5 tabular-nums">
+            {line}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/**
+ * The History tab: the thanks that named them first (D75, issue 516), the follow-up notes, each with its
+ * Delete (D123 phase 2), their roll call marks (issue 516), then the earlier values (D136).
+ */
 export function History(props: {
   card: CardData;
   slug: string;
   onChanged?: (() => void) | undefined;
 }) {
   const { card } = props;
-  const { versions } = card;
+  const { versions, history } = card;
+  const versionPart =
+    versions.lines.length > 0 ? { head: versions.head, lines: versions.lines } : null;
+  const empty =
+    card.followUps.lines.length === 0 && !versionPart && !history?.thanks && !history?.rollCalls;
   return (
     <>
+      <Part part={history?.thanks} />
       <FollowUpNotes card={card} slug={props.slug} onChanged={props.onChanged} />
-      {versions.lines.length > 0 && (
-        <section className="mt-3">
-          <h3 className="text-body-sm font-semibold">{versions.head}</h3>
-          <ul className="text-body-sm whitespace-pre-line">
-            {versions.lines.map((line, i) => (
-              <li key={i} className="border-t border-rule py-1.5 tabular-nums">
-                {line}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      {card.followUps.lines.length === 0 && versions.lines.length === 0 && (
-        <p className="mt-3 text-body-sm text-ink/75">{versions.none}</p>
-      )}
+      {/* A member's marks never reach session replay, as the Overview's Last 4 Elixir (issue 549). */}
+      <Part part={history?.rollCalls} masked />
+      <Part part={versionPart} />
+      {empty && <p className="mt-3 text-body-sm text-ink/75">{versions.none}</p>}
     </>
   );
 }

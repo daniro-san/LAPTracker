@@ -1,7 +1,7 @@
 // thanks_shares and thanks_takedowns (D114): a share is claimed under its request id before anything is
 // posted (D100), then marked posted or failed; the board reads the newest board share, unless an officer
 // took it down. Rows are only appended (the status of a Discord share is the one update).
-import { and, desc, eq, gt, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, inArray, isNull, sql } from "drizzle-orm";
 
 import type { Db } from "../db";
 import { workspaceUsers } from "../schema";
@@ -184,4 +184,27 @@ export async function weekShared(db: Db, workspaceId: number, monday: string): P
     )
     .limit(1);
   return row !== undefined;
+}
+
+/**
+ * The posted shares that named `name`, of the weeks from `since` (a Monday) on, the newest week first: the
+ * week and where it went (the member card's History, issue 516). A board share an officer took down is left
+ * out. A share keeps the names as the roster wrote them when it was shared, so a member who changed their
+ * name since is not found under the new one, and a later member with the same name would be.
+ */
+export function sharesNaming(db: Db, workspaceId: number, name: string, since: string) {
+  return db
+    .select({ week: thanksShares.week, target: thanksShares.target })
+    .from(thanksShares)
+    .leftJoin(thanksTakedowns, eq(thanksTakedowns.shareId, thanksShares.id))
+    .where(
+      and(
+        eq(thanksShares.workspaceId, workspaceId),
+        eq(thanksShares.status, "posted"),
+        gte(thanksShares.week, since),
+        isNull(thanksTakedowns.id),
+        sql`${thanksShares.names} @> ${JSON.stringify([name])}::jsonb`,
+      ),
+    )
+    .orderBy(desc(thanksShares.week), asc(thanksShares.target));
 }

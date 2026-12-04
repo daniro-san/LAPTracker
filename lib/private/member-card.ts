@@ -4,7 +4,8 @@
 // Issue 461 (D136): a header (status, the stat strip, languages, where they came from) over four tabs:
 // Overview (reasons, the last 7 days, might since, this week's Alliance Duel), Info (facts and details),
 // Squads (D117) and History (follow-up notes, earlier values). Issue 516: the Follow-up block (card-follow-up.ts).
-// Issue 634: the Raid Shield block (card-shield.ts), from Friday's night check until KvK starts.
+// Issue 634: the Raid Shield block (card-shield.ts), from Friday's night check until KvK starts. Issue 516
+// again: History's thanks and roll call marks (card-history.ts).
 import { compactLarge } from "../compact";
 import { dateWords } from "../date-words";
 import type { Db } from "../db";
@@ -16,6 +17,7 @@ import { cardBuddy, type CardBuddy } from "./buddy";
 import { dayIn } from "./calendar-time";
 import { cardElixir, type CardElixir } from "./card-elixir";
 import { cardFollowUp, type CardFollowUp } from "./card-follow-up";
+import { cardHistory, type CardHistory } from "./card-history";
 import { cardShield, type CardShield } from "./card-shield";
 import type { WorkspaceDictionary, WorkspaceKey, WorkspaceLanguage } from "./dictionary";
 import type { CardTab } from "./dictionary.card";
@@ -163,6 +165,8 @@ export interface CardData {
   gameLanguage?: CardGameLanguage | null;
   /** D154: what the member sent about themselves from their own link; null when nothing to show. */
   selfReport?: CardSelfReport | null;
+  /** Issue 516: History's thanks that named them and their roll call marks, the last 8 game weeks. */
+  history?: CardHistory;
 }
 
 /** Server days as dates in the officer's language; instants in server time (help.servertime). */
@@ -386,6 +390,19 @@ function cardDays(reads: Parameters<typeof lastDays>[0], uid: number): LastDays 
   return days && { ...days, best: allianceBest(reads, days.days) };
 }
 
+/** What each trend fact is compared with: the version before, and this game week's start (D109, D114). */
+function trendBases(history: readonly FactRow[], uid: number, at: { now: Date; zone: string }) {
+  const previous = Object.fromEntries(
+    TREND_FIELDS.map((field) => [field, lastTwo(history, uid, field)?.before ?? null]),
+  );
+  // This game week, or on a Monday the week the thanks cover (D114).
+  const today = dayIn(at.zone, at.now.getTime());
+  const thisWeek = Object.fromEntries(
+    TREND_FIELDS.map((field) => [field, cardBase(history, uid, field, today, at.zone)]),
+  );
+  return { previous, thisWeek };
+}
+
 /** One member's card in `language`, or null when the uid is not in the workspace's own alliance. */
 export async function memberCard(
   db: Db,
@@ -403,14 +420,6 @@ export async function memberCard(
   const member = view.members.find((m) => m.uid === uid);
   if (!member) return null;
   const f = cardFormats(at.language, at.zone, at.now);
-  const previous = Object.fromEntries(
-    TREND_FIELDS.map((field) => [field, lastTwo(history, uid, field)?.before ?? null]),
-  );
-  // This game week, or on a Monday the week the thanks cover (D114).
-  const today = dayIn(at.zone, at.now.getTime());
-  const thisWeek = Object.fromEntries(
-    TREND_FIELDS.map((field) => [field, cardBase(history, uid, field, today, at.zone)]),
-  );
   const [
     squads,
     origin,
@@ -423,6 +432,7 @@ export async function memberCard(
     usual,
     duelWeeks,
     elixir,
+    past,
   ] = await Promise.all([
     squadsCard(db, access, uid, at.t, f),
     memberOrigin(db, access, uid, at.zone, at.t, f.date),
@@ -441,14 +451,14 @@ export async function memberCard(
     cardUsualLine(db, access, uid, at),
     cardDuelWeeks(db, access, view.members, uid, at, f),
     cardElixir(db, access, uid, at),
+    cardHistory(db, access, member, at, f.date),
   ]);
   const card = cardData(member, at.t, f, shownOf(view.members), {
     followUps: followUps.map((row) => ({
       id: row.id,
       line: historyLine(row, at.t, f.date, f.date),
     })),
-    previous,
-    thisWeek,
+    ...trendBases(history, uid, at),
     days: cardDays(reads, uid),
     origin,
     history,
@@ -468,5 +478,6 @@ export async function memberCard(
     gameLanguage,
     buddy: cardBuddy(member, view.members, at.t),
     duelWeeks,
+    history: past,
   };
 }
