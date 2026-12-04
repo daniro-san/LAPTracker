@@ -86,3 +86,7 @@ Part of #857 (slice 0). The owner authorised about 4 upstream calls (2026-11-28)
 What was missing from the task prompt? The tick times. The first schedule (15:00–15:15, every 5 minutes) put two slots on one tick and was shorter than the tracker's 60-minute cache; the coordinator moved the slots to real ticks 30 minutes apart.
 
 PR: (added by the orchestrator)
+
+## Note 2026-12-04
+
+The removal follow-up above is done on branch `chore/464-env-audit` (issue 464): the probe files, its call, its gate line and `PROBE_PLAYER_UID` are gone. `PROBE_PLAYER_UID` was not set in Vercel. The optional `delete from app_alerts where id in (7, 8, 9, 10)` was not run.

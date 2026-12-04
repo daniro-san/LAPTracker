@@ -9,7 +9,6 @@ import { after } from "next/server";
 import { apiProbe } from "./api-probe";
 import { secretsOf, type AppContext } from "./app-context";
 import { recordAppError } from "./app-errors";
-import { languageProbe } from "./language-probe";
 import { raidRead } from "./raid-read";
 import { shieldReset } from "./shield-reset";
 import { shieldTick } from "./shield-tick";
@@ -67,8 +66,6 @@ export async function squadsBatch(
       await shieldReset(deps, db, startedAt + AFTER_BUDGET_MS);
       // Issue 789: the one-off /v1 discovery of 2026-11-28, 18:45–21:45 ST; removed by a follow-up PR.
       await apiProbe({ ...deps, v1: ctx.v1 }, db, startedAt + AFTER_BUDGET_MS);
-      // Issue 857: the one-off language probe, 2026-11-29 14:52–16:22 UTC; removed by a follow-up PR.
-      await languageProbe(deps, db, startedAt + AFTER_BUDGET_MS);
     }
   } catch (error) {
     const route = press?.route ?? "/api/tick";
