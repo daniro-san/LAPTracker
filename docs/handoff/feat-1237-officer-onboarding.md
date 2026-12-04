@@ -8,6 +8,7 @@
 - **Words changed** in EN, PT-BR, FR and RU: the step 3 tip now names "manage roles"; the no-roles line, the create lead and the refusal line drop the Allow step. `invite.create.allow` is deleted. The desk stamps are refreshed.
 - **/admin → New alliances, after Approve:** the answer box says "Approved: [TAG] Name. They see Continue when they open their request page again…". The link waits behind a closed "Show the link".
 - **"Copy the message"** in both answers (Approve and Create the invite link): one English message with the alliance, the link and its end date. "Copy the link" stays.
+- **Rebased on #1240 (issue 1232)**, which rewrote step 4's no-roles line and moved the Reload refusal into step 4. Its wording is kept, without the Allow step, in all four languages.
 - **Decisions:** D185 is the new decision (renumbered from D184, which #1225 takes). D130 and D101 get dated amendments.
 
 ## Decisions
