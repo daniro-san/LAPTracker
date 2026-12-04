@@ -316,7 +316,7 @@ export const kvkClaims = pgTable(
     askedAt: tstz("asked_at").notNull(),
     id: serial("id").notNull().unique(),
     deletedAt: tstz("deleted_at"),
-    deletedBy: integer("deleted_by").references(() => workspaceUsers.id, { onDelete: "set null" }),
+    deletedBy: integer("deleted_by"),
     deleteRequestId: text("delete_request_id"),
   },
   (t) => [
@@ -328,6 +328,13 @@ export const kvkClaims = pgTable(
       t.entryId,
       calendarEntries,
       "cascade",
+    ),
+    sameWorkspace(
+      "kvk_claims_deleted_by_ws_fk",
+      t.workspaceId,
+      t.deletedBy,
+      workspaceUsers,
+      "set null",
     ),
   ],
 );

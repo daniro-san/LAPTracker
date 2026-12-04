@@ -7,7 +7,7 @@
 - `lib/repo/trash.ts`: `softDeleteWhere` and `undoDeleteWhere` take the rows as a condition. `softDelete` and `undoDelete` now call them with the row's id; their behaviour is unchanged.
 - KvK plan asks (`kvk_claims`): Decline asks first, sits at the row's far end, is a soft delete with the officer's Undo, and a member who asks again brings the ask back. Confirm and Decline buttons carry `data-write`.
 - Alliance Duel points (`alliance_duel_points`): "Take back this save" on a saved Alliance Duel draft's page, with Undo, a Home line, and "The points from this picture were taken back." after a reload.
-- Migration `0110_record_undo`: `kvk_claims.id` (serial, unique) and delete columns; `alliance_duel_points.draft_id` and delete columns.
+- Migration `0112_record_undo`: `kvk_claims.id` (serial, unique) and delete columns; `alliance_duel_points.draft_id` and delete columns.
 - Words in EN, PT-BR, FR, RU, stamped with `pnpm i18n:stamp`.
 - Tests: `me/kvk/route.test.ts` (Decline + Undo + replay; ask again after a Decline), `lib/private/import.test.ts` (take-back + replay + Undo only for that officer + Home line; a later save of the same day is never taken back), data export file list, e2e read-only seat on a map plan page.
 
@@ -18,6 +18,10 @@
 - `kvk_claims` keeps its primary key (entry, role, uid) and gains a serial `id`. A re-ask brings the declined row back and keeps the Decline's request id, so a late replay of that Decline does nothing.
 - `alliance_duel_points.draft_id` has no foreign key: draft rows are removed after 14 days and the points stay.
 - No Home line for a Decline: Confirm and Decline had none before.
+- Both `deleted_by` columns use issue 496's composite key (`sameWorkspace`, `(workspace_id, deleted_by)` → `workspace_users(workspace_id, id)`). The migration was edited by hand in one place: `ON DELETE SET NULL ("deleted_by")`, as 0110 does, so a removed officer never clears `workspace_id`.
+- Locks in `0112_record_undo`:
+  - `kvk_claims`: adding a `serial` column rewrites the table under an ACCESS EXCLUSIVE lock. The table holds only open asks, because Confirm and Withdraw delete the row.
+  - `alliance_duel_points`: the new columns are nullable with no default, so there is no rewrite, only a short ACCESS EXCLUSIVE lock. Each new key's check scans its table under a SHARE ROW EXCLUSIVE lock (also on `workspace_users`). Every `deleted_by` is null, so the scan finds nothing to check.
 
 ## Deviations
 
@@ -32,6 +36,8 @@
 - Shots at 360 px, light and dark: `/Users/danilordasilva/orca/workspaces/LAPTracker/wt/_shots/427/`.
 
 ## Open issues
+
+- Production row counts not checked: this agent's rules forbid connecting to Neon. Before the release, run `SELECT (SELECT count(*) FROM kvk_claims) AS claims, (SELECT count(*) FROM alliance_duel_points) AS duel;` on production. If either count is large, split the keys into NOT VALID plus VALIDATE, as 0110/0111 do.
 
 - Saves of Alliance Duel pictures before this change have no `draft_id`, so their drafts show no take-back.
 - `KvkPlanAsks`' old `Reply` type is gone; the editor now has `confirm` and a module-level `declineFor`.

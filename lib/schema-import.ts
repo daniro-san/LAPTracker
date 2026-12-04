@@ -140,7 +140,7 @@ export const allianceDuelPoints = pgTable(
     /** No reference: a draft's row is removed after SAVED_DRAFT_KEEP_MS, its points stay. */
     draftId: integer("draft_id"),
     deletedAt: tstz("deleted_at"),
-    deletedBy: integer("deleted_by").references(() => workspaceUsers.id, { onDelete: "set null" }),
+    deletedBy: integer("deleted_by"),
     deleteRequestId: text("delete_request_id"),
   },
   (t) => [
@@ -153,6 +153,13 @@ export const allianceDuelPoints = pgTable(
       "alliance_duel_points_saved_by_ws_fk",
       t.workspaceId,
       t.savedBy,
+      workspaceUsers,
+      "set null",
+    ),
+    sameWorkspace(
+      "alliance_duel_points_deleted_by_ws_fk",
+      t.workspaceId,
+      t.deletedBy,
       workspaceUsers,
       "set null",
     ),
