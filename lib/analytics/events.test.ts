@@ -170,6 +170,8 @@ const SERVER_EVENTS = [
   "ws_invite_failed",
   "ws_action",
   "alliance_link_opened",
+  "ws_share_target_started",
+  "ws_share_target_failed",
 ] as const;
 
 describe("the tracking plan (D115)", () => {

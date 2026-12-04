@@ -5,7 +5,7 @@ import { eq } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { AppContext } from "@/lib/app-context";
-import { testContext } from "@/lib/app-context.test-helpers";
+import { TEST_ENV, testContext } from "@/lib/app-context.test-helpers";
 import { T0 } from "@/lib/collector.test-helpers";
 import type { Db } from "@/lib/db";
 import { openTestDb, truncateAll } from "@/lib/db.test-helpers";
@@ -151,5 +151,68 @@ describe("the phone's share target (D110)", () => {
     await share(tokens.officer, [picture()]);
     expect(startReading(id)).toBe(true);
     endReading(id);
+  });
+
+  describe("counts each share in PostHog (issue 781)", () => {
+    /** The events this share sent, from the batches PostHog would get; the raw bodies too. */
+    async function counted(token: string | null, files: File[]) {
+      const bodies: string[] = [];
+      const { ctx } = testContext(db, {
+        ...TEST_ENV,
+        VERCEL_ENV: "production",
+        POSTHOG_KEY: "phc_test",
+      });
+      ctx.fetch = async (_input, init) => {
+        bodies.push(String(init?.body ?? ""));
+        return Response.json({});
+      };
+      holder.ctx = ctx;
+      await share(token, files);
+      await vi.waitFor(() => expect(bodies).toHaveLength(1));
+      const { batch } = JSON.parse(bodies[0] ?? "{}") as {
+        batch: { event: string; distinct_id: string; properties: Record<string, unknown> }[];
+      };
+      return { batch, body: bodies[0] ?? "" };
+    }
+    const where = { workspace: "ogs", alliance: "OGs" };
+
+    it("sends a start, and a failure only with its reason, on no person", async () => {
+      const done = await counted(tokens.officer, [picture()]);
+      expect(done.batch.map((e) => [e.event, e.distinct_id, e.properties])).toEqual([
+        [
+          "ws_share_target_started",
+          "laptracker-server",
+          {
+            $process_person_profile: false,
+            $lib: "laptracker-server",
+            area: "workspace",
+            ...where,
+          },
+        ],
+      ]);
+      const reasonOf = async (token: string | null, files: File[]) =>
+        (await counted(token, files)).batch.map((e) => [e.event, e.properties.reason]);
+      const failed = (reason: string) => [
+        ["ws_share_target_started", undefined],
+        ["ws_share_target_failed", reason],
+      ];
+      expect(await reasonOf(null, [picture()])).toEqual(failed("signed_out"));
+      expect(await reasonOf(tokens.officer, [picture(MAX_UPLOAD + 1)])).toEqual(failed("limit"));
+      expect(await reasonOf(tokens.officer, [])).toEqual(failed("empty"));
+      reads.fail = true;
+      expect(await reasonOf(tokens.officer, [picture()])).toEqual(failed("read"));
+    });
+
+    it("never sends a name, a Discord id, the session, the slug of a signed-out share or what was read", async () => {
+      const { body } = await counted(tokens.officer, [picture()]);
+      const read = recorded("27-alliance-duel-weekly-mine").filter((line) =>
+        /\p{L}{3}/u.test(line),
+      );
+      for (const secret of ["officer", "ws-officer", tokens.officer, ...read]) {
+        expect(body, secret).not.toContain(secret);
+      }
+      const signedOut = await counted(null, [picture()]);
+      for (const e of signedOut.batch) expect(e.properties).not.toHaveProperty("workspace");
+    });
   });
 });

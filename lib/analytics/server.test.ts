@@ -149,6 +149,30 @@ describe("server events (D115)", () => {
     expect(nowhere.event).toBe("alliance_link_opened");
   });
 
+  it("send a phone share's start and failure with a reason code only (issue 781)", () => {
+    const where = { workspace: "ogs", alliance: "OGs" };
+    const failed: ServerEvent = {
+      event: "ws_share_target_failed",
+      properties: { reason: "read" },
+      where,
+    };
+    expect(wireProperties(failed)).toEqual({
+      $process_person_profile: false,
+      $lib: "laptracker-server",
+      area: "workspace",
+      reason: "read",
+      ...where,
+    });
+    const started: ServerEvent = { event: "ws_share_target_started", properties: {} };
+    expect(wireProperties(started)).not.toHaveProperty("reason");
+    const leak: ServerEvent = {
+      event: "ws_share_target_failed",
+      // @ts-expect-error a reason is a closed code, never what was read
+      properties: { reason: "Bramble 1,234" },
+    };
+    expect(leak.event).toBe("ws_share_target_failed");
+  });
+
   it("send a caravan save's standby as a boolean, and no standby on other writes (issue 1064)", () => {
     const where = { workspace: "ogs", alliance: "OGs" };
     const save = (standby?: boolean): ServerEvent => ({
