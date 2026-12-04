@@ -41,6 +41,8 @@
   - Round 1: the officer approved. The designer and the adversarial asked for the DESIGN.md and Sheet comment corrections, which are done.
   - Round 2: designer, officer and adversarial all APPROVE.
 
+- CI follow-up (2026-12-04): `e2e/desk-kvk.spec.ts` "Members' head says Follow-up's numbers" read the Follow-up line, now inside the closed fold, so it found no link. It now opens the fold first with a new fixture helper, `openMembersLead` (`e2e/fixtures/test.ts`). No other spec reads the folded lines (the "Alliance Help" and "Everyone looks fine" checks in `desk.spec.ts` are on Home). After that: `pnpm check` exit 0 (3927 tests); e2e `desk-kvk`, `desk` and `isolation` at both widths: 51 passed, 2 skipped, exit 0.
+
 ## Open issues
 - From 1024 to 1279 px the open pane covers the right end of the footer's hairline at the page end (documented in DESIGN.md).
 - At 360 px there is about 50 px between the closed fold and "Search members". It comes from the list's own top spacing, out of scope here.
