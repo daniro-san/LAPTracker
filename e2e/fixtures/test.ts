@@ -310,6 +310,12 @@ export async function openEarlier(page: Page) {
   if ((await fold.count()) > 0) await fold.click();
 }
 
+/** Opens the fold above the Members list (issue 1150: the read's source, the alliance week, the check-in line
+ * and the labels), whose summary is the week and the "as of" time. */
+export async function openMembersLead(page: Page) {
+  await page.locator("main summary").filter({ hasText: /^Week: / }).click();
+}
+
 /**
  * Waits until React has hydrated `target` (it then carries React's props key): a tap on a server-drawn button
  * before hydration does nothing. Not `networkidle`: the desk's read status bar polls (D141).
