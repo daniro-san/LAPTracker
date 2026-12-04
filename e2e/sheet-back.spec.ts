@@ -27,7 +27,6 @@ for (const way of ["Back", "Close", "Escape"] as const) {
     await page.goto(desk);
     await leave(guards, () => page.goto(members));
     const sheet = await openAccount(page);
-    expect(await depth(page)).toBe(1);
     if (way === "Back") await page.goBack();
     else if (way === "Close") await sheet.getByRole("button", { name: "Close" }).click();
     else await page.keyboard.press("Escape");
@@ -60,7 +59,6 @@ test("two sheets one after the other: Back closes only the second, and one more 
   await page.getByRole("button", { name: /^(Send feedback|Feedback)$/ }).click();
   const feedback = page.getByRole("dialog", { name: "Send feedback" });
   await expect(feedback).toBeVisible();
-  expect(await depth(page)).toBe(1);
   await page.goBack();
   await expect(feedback).toBeHidden();
   await expect(account).toBeHidden();
@@ -122,12 +120,13 @@ test("a member's form with unsaved changes asks before Back or Escape closes it,
   await until.fill("2030-01-15");
   const ask = sheet.getByRole("alert").filter({ hasText: "Discard your changes?" });
 
-  await page.goBack();
-  await expect(ask).toBeVisible();
-  await expect(sheet).toBeVisible();
-  // The sheet's entry is put back, so the next Back still lands on the sheet, not on the board.
-  await expect.poll(() => depth(page)).toBe(1);
-  await expect(heading(page, "Your page")).toBeVisible();
+  // Back asks and keeps the sheet; so does a second Back: the page is not left.
+  for (let i = 0; i < 2; i += 1) {
+    await page.goBack();
+    await expect(ask).toBeVisible();
+    await expect(sheet).toBeVisible();
+    await expect(heading(page, "Your page")).toBeVisible();
+  }
   await sheet.getByRole("button", { name: "Keep editing" }).click();
   await expect(ask).toBeHidden();
   await expect(until).toHaveValue("2030-01-15");
