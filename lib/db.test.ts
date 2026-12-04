@@ -1,6 +1,9 @@
 // A transaction on the production driver's Pool (issue 961): its client always goes back, so `close()` never
 // waits for it, and its first error is the one thrown. No network: the Pool lends a client whose queries fail
 // as a test says. Guards drizzle-orm: an upgrade where lib/db.ts's transaction no longer fits fails here.
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+
 import { Pool, type Client } from "@neondatabase/serverless";
 import { sql } from "drizzle-orm";
 import { afterEach, expect, it, vi } from "vitest";
@@ -63,4 +66,27 @@ it("throws the first error when the rollback fails too, and destroys the client"
     expect(client.release.mock.calls).toEqual([[true]]);
     vi.restoreAllMocks();
   }
+});
+
+it("gives a healthy client back to the Pool after a commit and after an ordinary rollback", async () => {
+  for (const fail of [false, true]) {
+    const { client, sent, db } = lend({});
+
+    await db
+      .transaction(async (tx) => {
+        await tx.execute(sql`select 1`);
+        if (fail) throw new ClaimLostError();
+      })
+      .catch(() => undefined);
+
+    expect(sent.at(-1)).toBe(fail ? "rollback" : "commit");
+    expect(client.release.mock.calls).toEqual([[false]]);
+    vi.restoreAllMocks();
+  }
+});
+
+it("is drizzle-orm 0.45.4, the version lib/db.ts's transaction replaces: revisit it on an upgrade", () => {
+  const file = createRequire(import.meta.url).resolve("drizzle-orm/neon-serverless");
+  const pkg = file.slice(0, file.lastIndexOf("/neon-serverless/")) + "/package.json";
+  expect(JSON.parse(readFileSync(pkg, "utf8")).version).toBe("0.45.4");
 });

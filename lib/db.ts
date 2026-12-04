@@ -24,44 +24,54 @@ interface SessionParts {
   options: ConstructorParameters<typeof NeonSession>[3];
 }
 
-const poolTransaction = NeonSession.prototype.transaction;
+/** On the prototype once replaced: a bundle or a hot reload that loads this module again leaves it. */
+const REPLACED = Symbol.for("laptracker.pool-transaction");
+
 /**
- * Drizzle's transaction on a Pool (drizzle-orm 0.45), without its two faults (issue 961). A failed `begin` left
- * the client lent out, so `close()` waited for it forever: here the client is always given back. A failed
- * `rollback` replaced the error that caused it, so a lost claim (409, 204) answered as a crash and an outage
- * could be missed: here the first error is thrown. A client whose `begin` or `rollback` failed is destroyed,
- * never lent again. lib/db.test.ts fails on a drizzle-orm version where this no longer fits.
+ * Drizzle's transaction on a Pool (drizzle-orm 0.45.4, pinned in lib/db.test.ts), without its two faults (issue
+ * 961). A failed `begin` left the client lent out, so `close()` waited for it forever: here everything after
+ * `connect()` is inside the `try`, so the client is always given back. A failed `rollback` replaced the error
+ * that caused it, so a lost claim (409, 204) answered as a crash and an outage could be missed: here the first
+ * error is thrown. A client whose `begin` or `rollback` failed is destroyed, never lent again.
  */
-NeonSession.prototype.transaction = async function (this: unknown, work, config = {}) {
-  const { client: pool, dialect, schema: relations, options } = this as SessionParts;
-  if (!(pool instanceof Pool)) return poolTransaction.call(this, work, config);
-  const client = await pool.connect();
-  const tx = new NeonTransaction(
-    dialect,
-    new NeonSession(client, dialect, relations, options),
-    relations,
-  );
-  const mode = (
-    tx as unknown as { getTransactionConfigSQL: (c: typeof config) => SQL }
-  ).getTransactionConfigSQL(config);
-  let broken = false;
-  try {
-    await tx.execute(sql`begin ${mode}`).catch((error: unknown) => {
-      broken = true;
-      throw error;
-    });
+function replacePoolTransaction(): void {
+  const prototype = NeonSession.prototype as typeof NeonSession.prototype & { [REPLACED]?: true };
+  if (prototype[REPLACED]) return;
+  prototype[REPLACED] = true;
+  const poolTransaction = prototype.transaction;
+  prototype.transaction = async function (this: unknown, work, config = {}) {
+    const { client: pool, dialect, schema: relations, options } = this as SessionParts;
+    if (!(pool instanceof Pool)) return poolTransaction.call(this, work, config);
+    const client = await pool.connect();
+    let broken = false;
     try {
-      const result = await work(tx);
-      await tx.execute(sql`commit`);
-      return result;
-    } catch (error) {
-      await tx.execute(sql`rollback`).catch(() => (broken = true));
-      throw error;
+      const tx = new NeonTransaction(
+        dialect,
+        new NeonSession(client, dialect, relations, options),
+        relations,
+      );
+      const mode = (
+        tx as unknown as { getTransactionConfigSQL: (c: typeof config) => SQL }
+      ).getTransactionConfigSQL(config);
+      await tx.execute(sql`begin ${mode}`).catch((error: unknown) => {
+        broken = true;
+        throw error;
+      });
+      try {
+        const result = await work(tx);
+        await tx.execute(sql`commit`);
+        return result;
+      } catch (error) {
+        await tx.execute(sql`rollback`).catch(() => (broken = true));
+        throw error;
+      }
+    } finally {
+      client.release(broken);
     }
-  } finally {
-    client.release(broken);
-  }
-} as typeof poolTransaction;
+  } as typeof poolTransaction;
+}
+
+replacePoolTransaction();
 
 /** A Pool's size, how long an idle connection stays open, how long a query waits for a connection and how
  * long it may run; the driver's defaults (10, 10 s, no limit, no limit) otherwise. */
