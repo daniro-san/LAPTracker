@@ -14,6 +14,7 @@ import {
   type InviteGuild,
   type RosterMatch,
 } from "../schema-invites";
+import { live, softDeleteWhere, undoDeleteWhere, type OwnerTrashBy } from "./trash";
 import { insertFirstOfficer, insertNewWorkspace } from "./workspaces";
 
 export type InviteRow = typeof allianceInvites.$inferSelect;
@@ -271,7 +272,8 @@ export async function insertRequest(db: Db, input: RequestInput, now: Date): Pro
 
 /**
  * Whether the alliance has a request on file that blocks a new one (issue 1244): one still waiting, or one
- * declined, within KEEP_MS, the time the purge keeps it. An approved request does not block.
+ * declined, within KEEP_MS, the time the purge keeps it. An approved request does not block, nor one the owner
+ * deleted as spam (issue 1246).
  */
 export async function hasRequestOnFile(db: Db, unionId: number, now: Date): Promise<boolean> {
   const since = new Date(now.getTime() - KEEP_MS);
@@ -281,6 +283,7 @@ export async function hasRequestOnFile(db: Db, unionId: number, now: Date): Prom
     .where(
       and(
         eq(accessRequests.unionId, unionId),
+        live(accessRequests),
         or(
           and(isNull(accessRequests.decision), gt(accessRequests.createdAt, since)),
           and(eq(accessRequests.decision, "declined"), gt(accessRequests.decidedAt, since)),
@@ -313,9 +316,21 @@ export async function decideRequest(
         ? { inviteId: answer.inviteId }
         : { declineReason: answer.reason }),
     })
-    .where(and(eq(accessRequests.id, id), isNull(accessRequests.decision)))
+    .where(and(eq(accessRequests.id, id), isNull(accessRequests.decision), live(accessRequests)))
     .returning({ id: accessRequests.id });
   return rows.length > 0;
+}
+
+/**
+ * /admin's "Delete as spam" (issue 1246), D123's soft delete: a waiting request leaves the list and stops
+ * holding its alliance (hasRequestOnFile); `undo` brings it back within UNDO_MS, under the delete's request
+ * id. The requester is not told: their own page still says it is waiting.
+ */
+export function deleteRequest(db: Db, id: number, by: OwnerTrashBy, undo: boolean) {
+  const rows = and(eq(accessRequests.id, id), isNull(accessRequests.decision));
+  return undo
+    ? undoDeleteWhere(db, accessRequests, rows, by)
+    : softDeleteWhere(db, accessRequests, rows, by);
 }
 
 /**
@@ -334,7 +349,7 @@ export async function approveRequest(
     const [req] = await tx
       .update(accessRequests)
       .set({ decision: "approved", decidedAt: now })
-      .where(and(eq(accessRequests.id, id), isNull(accessRequests.decision)))
+      .where(and(eq(accessRequests.id, id), isNull(accessRequests.decision), live(accessRequests)))
       .returning({ unionId: accessRequests.unionId });
     if (!req) return { ok: false as const, code: "decided" as const };
     const made = await createInvite(tx, req.unionId, now);

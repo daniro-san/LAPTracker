@@ -4,6 +4,8 @@
 //   cancel   an open link stops working
 //   approve  a request approved and its link made, in one transaction (approveRequest)
 //   decline  a request declined, with an optional reason shown to them
+//   delete   a waiting request deleted as spam, or `undo` (issue 1246, D123): it stops holding its alliance,
+//            and the requester is not told
 // "create" and "approve" answer the link once; only its hash is stored. Every call also deletes what is 30 days
 // past its decision or end.
 import { z } from "zod";
@@ -14,6 +16,7 @@ import {
   cancelInvite,
   createInvite,
   decideRequest,
+  deleteRequest,
   findRequest,
   purgeOldInvites,
   takenWorkspaceKeys,
@@ -36,6 +39,15 @@ export const adminInviteInput = z.discriminatedUnion("action", [
       action: z.literal("decline"),
       request_id: id,
       reason: z.string().trim().max(300).nullable(),
+    })
+    .strict(),
+  z
+    .object({
+      action: z.literal("delete"),
+      request_id: id,
+      /** The delete's own request id (D100), the same for its Undo. */
+      delete_id: z.uuid(),
+      undo: z.boolean().optional(),
     })
     .strict(),
 ]);
@@ -66,6 +78,23 @@ async function create(
   return { ok: true, link: linkOf(origin, made.credential), expiresAt: made.expiresAt };
 }
 
+/** "Cancel the link": 404 when it is no longer open. */
+async function cancel(db: Db, inviteId: number, now: Date): Promise<AdminInviteResult> {
+  if (await cancelInvite(db, inviteId, now)) return { ok: true };
+  return { ok: false, status: 404, code: "not_found" };
+}
+
+/** "Delete as spam" or its Undo (issue 1246): 404 when the request is not waiting or the Undo is too late. */
+async function deleteAsSpam(
+  db: Db,
+  input: Extract<AdminInviteInput, { action: "delete" }>,
+  now: Date,
+): Promise<AdminInviteResult> {
+  const by = { requestId: input.delete_id, now };
+  if (await deleteRequest(db, input.request_id, by, input.undo ?? false)) return { ok: true };
+  return { ok: false, status: 404, code: "not_found" };
+}
+
 export async function adminInviteAction(
   db: Db,
   input: AdminInviteInput,
@@ -73,13 +102,12 @@ export async function adminInviteAction(
   origin: string,
 ): Promise<AdminInviteResult> {
   await purgeOldInvites(db, now);
-  if (input.action === "cancel") {
-    if (await cancelInvite(db, input.invite_id, now)) return { ok: true };
-    return { ok: false, status: 404, code: "not_found" };
-  }
+  if (input.action === "cancel") return cancel(db, input.invite_id, now);
   if (input.action === "create") return create(db, input.union_id, now, origin);
+  if (input.action === "delete") return deleteAsSpam(db, input, now);
+  // A request deleted as spam (issue 1246) is not there to answer.
   const req = await findRequest(db, input.request_id);
-  if (!req) return { ok: false, status: 404, code: "not_found" };
+  if (req?.deletedAt !== null) return { ok: false, status: 404, code: "not_found" };
   if (req.decision !== null) return { ok: false, status: 409, code: "decided" };
   if (input.action === "decline") {
     const reason = input.reason || null;

@@ -63,6 +63,7 @@ export async function Invites({
         requests={requests.rows.map((r) => ({
           id: r.id,
           alliance: label(r.unionId),
+          player: r.player,
           line: fill(t.requests.line, {
             alliance: label(r.unionId),
             player: r.player,
