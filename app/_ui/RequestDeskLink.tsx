@@ -14,8 +14,11 @@ export async function RequestDeskLink({ unionId, copy }: { unionId: number; copy
         prefetch={false}
         className="inline-flex min-h-11 items-center text-body-sm font-medium"
       >
-        {copy.alliancePage.requestDesk}
-        <span aria-hidden="true">&nbsp;→</span>
+        {/* One flex item, so a wrapped line keeps the arrow at the end of its text. */}
+        <span>
+          {copy.alliancePage.requestDesk}
+          <span aria-hidden="true">&nbsp;→</span>
+        </span>
       </TextLink>
     </p>
   );
