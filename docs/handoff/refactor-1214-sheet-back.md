@@ -49,7 +49,7 @@
   - `sheet-back.spec.ts`: 12 of 12 failed.
   - `sheet-close.test.ts`: 5 of 11 failed, the new test among them.
   - The file was restored and its hash checked.
-- `pnpm check`: run on the final commit, result in the report to the orchestrator.
+- `pnpm check` (heavy.sh) on 97a56044: exit 0; 587 test files passed and 5 skipped; 4044 tests passed and 27 skipped.
 
 ## Open issues
 
