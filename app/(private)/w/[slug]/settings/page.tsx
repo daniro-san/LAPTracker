@@ -11,7 +11,6 @@
 // webhook URL ever reaches the page. Issue 585: the page head says how the page saves, and an "On this page"
 // index (`settingsIndex`) lists every card with its state, above the cards on a phone and in the margin
 // column from 1024; it shows only what the cards below show.
-import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
@@ -23,7 +22,7 @@ import { Spread } from "@/lib/brand/components/layout/Spread";
 import type { Db } from "@/lib/db";
 import { getEnv, type Env } from "@/lib/env";
 import { withPageDb } from "@/lib/page";
-import { pageReader, requireWorkspace, type WorkspaceAccess } from "@/lib/private/access";
+import type { WorkspaceAccess } from "@/lib/private/access";
 import { allianceFeaturesView } from "@/lib/private/alliance-features";
 import { allianceLinkView, type AllianceLinkView } from "@/lib/private/alliance-link";
 import { agoText } from "@/lib/private/calendar-words";
@@ -39,7 +38,6 @@ import { calloutsView } from "@/lib/private/post-callouts";
 import { postsView } from "@/lib/private/post-settings";
 import { pushView } from "@/lib/private/push-settings";
 import { serverClock } from "@/lib/private/read-status";
-import { RENEW_MS } from "@/lib/private/session";
 import { shieldSettingsView } from "@/lib/private/shield-settings";
 import { SLUG } from "@/lib/private/sign-in";
 import { squadsReader, squadsToday, type SquadsToday } from "@/lib/private/squads-today";
@@ -52,6 +50,7 @@ import { defaultTitle } from "@/lib/workspace-branding";
 import { AllianceFeatures } from "../../../_ui/AllianceFeatures";
 import { AllianceLinkCard } from "../../../_ui/AllianceLinkCard";
 import { BrandingCard } from "../../../_ui/BrandingCard";
+import { deskAccess } from "../../../_ui/desk-door";
 import { deskBranding, deskDefaultLanguage } from "../../../_ui/desk-workspace";
 import { DeskAccessCard } from "../../../_ui/DeskAccessCard";
 import { DeskLanguageCard } from "../../../_ui/DeskLanguageCard";
@@ -273,13 +272,12 @@ function indexInput(
 export default async function SettingsPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   if (!SLUG.test(slug)) notFound();
-  const jar = pageReader(await cookies());
   const now = new Date();
   const { env } = getAppContext();
   const { language, t } = await workspaceWords(slug);
   // INVARIANT workspace.access-first: nothing private is read before this check.
   const { access, page, people, waiting } = await withPageDb(async (db) => {
-    const access = await requireWorkspace(db, slug, jar, now, RENEW_MS);
+    const access = await deskAccess(slug);
     if (!access.ok) return { access, page: null, people: [], waiting: NO_WAITING };
     const ctx = { env, now, language, t };
     // D181: a read-only seat sees who can open the desk; the settings are the officers' to change.
