@@ -26,7 +26,7 @@ None.
 - e2e `e2e/invite.spec.ts` and `e2e/desk-account.spec.ts` on phone and wide: 24 passed. These specs stop before step 4, because the e2e env has no bot token.
 - 360 px screenshots of step 4 come from a temporary, uncommitted spec that used a placeholder bot token and intercepted the browser's `roles` and `create_roles` answers.
 - Lean review at 360 px (shots in wt/_shots/1087/): a new alliance owner on a phone and an adversarial reviewer. Verdict PASS, no must-fix.
-- `pnpm check`: see the report.
+- `pnpm check`: exit 0 (572 test files passed, 5 skipped; 3927 tests passed, 27 skipped; i18n up to date).
 
 ## Open issues
 
