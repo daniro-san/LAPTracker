@@ -27,7 +27,7 @@ Measured with a temporary Playwright spec, deleted afterwards and never committe
   - Page level: the "before" build is the break for the new e2e line. Its HTML held "Alliance settings", so the line would have failed.
 - `pnpm vitest related --run <changed files>`: exit 0, 6 files, 23 tests.
 - e2e `board`, `self-report` and `isolation` specs (phone and wide): exit 0, 46 passed, 1 skipped. The skip is by design: self-report runs on phone only.
-- `pnpm check`: see the report on the final commit.
+- `pnpm check` on d031ec24: exit 0 (prettier, eslint, tsc, vitest, drift, i18n).
 
 ## Open issues
 - The members' board (`/w/[slug]/board`) carries no officer word. It needs no change.
