@@ -172,7 +172,7 @@ export function InviteSteps(props: {
           tag={props.tag}
           roles={roles}
           setRoles={setRoles}
-          reload={load}
+          reload={{ load, busy, note }}
           rolesInstallUrl={props.rolesInstallUrl}
         />
       )}
