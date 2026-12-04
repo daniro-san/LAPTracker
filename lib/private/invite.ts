@@ -16,7 +16,6 @@ import {
 import { allianceLabelOf } from "../repo/alliances";
 import { currentCount, recordFailure } from "../repo/auth-attempts";
 import { installUrl } from "./discord-setup";
-import { ROLES_PERMISSIONS } from "./invite-discord";
 import { privateLog } from "./log";
 import { cookieAttributes } from "./session";
 
@@ -115,7 +114,6 @@ export type InviteView =
         guildId: string | null;
       } | null;
       installUrl: string | null;
-      rolesInstallUrl: string | null;
       /** The bot token is set, so roles can be read. */
       ready: boolean;
     };
@@ -152,7 +150,6 @@ export async function inviteView(
           }
         : null,
     installUrl: guildId ? installUrl(env, guildId) : null,
-    rolesInstallUrl: guildId ? installUrl(env, guildId, ROLES_PERMISSIONS) : null,
     ready: Boolean(env.DISCORD_BOT_TOKEN),
   };
 }

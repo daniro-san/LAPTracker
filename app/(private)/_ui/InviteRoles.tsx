@@ -1,12 +1,13 @@
 "use client";
 
 // /w/invite step 4 (D130, issue 453): who gets in. The leadership roles (one or more) open the Officers' Desk,
-// the member roles (optional) the members' board. Or "Create them here": after "Allow LAPTracker to create
-// roles" (Discord's page again, with Manage Roles, for this server only), two roles with no permissions,
-// named with the alliance's own tag and editable, and "Give me the leadership role". If Discord refuses,
-// the page says why in plain words and the lists stay. Then "Open our Officers' Desk". A server with no
-// roles yet (issue 1087) opens straight on "Create them here", under the line that says so, with the default
-// names and "Give me the leadership role" already set: one Allow, then one Create.
+// the member roles (optional) the members' board. Or "Create them here": two roles with no permissions,
+// named with the alliance's own tag and editable, and "Give me the leadership role". Step 3's install already
+// grants Manage Roles, so no second Discord page is asked for (D185). If Discord refuses, the page says why
+// in plain words and the lists stay. Then "Open our Officers' Desk". A server with no roles yet (issue 1087)
+// opens straight on "Create them here", under the line that says so, with the default names and "Give me
+// the leadership role" already set: one Create. A server that added the bot before it asked for Manage Roles
+// gets a refusal, and then step 3's own install link under it.
 import { useState } from "react";
 
 import { track } from "@/lib/analytics/events";
@@ -118,7 +119,7 @@ function Finish(props: {
 function CreateRoles(props: {
   t: WorkspaceDictionary;
   tag: string;
-  rolesInstallUrl: string | null;
+  installUrl: string | null;
   open: boolean;
   onMade: (made: RoleView[]) => void;
 }) {
@@ -128,11 +129,13 @@ function CreateRoles(props: {
   const [giveMe, setGiveMe] = useState(true);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<Note>(null);
+  const [refused, setRefused] = useState(false);
   const create = async () => {
     setBusy(true);
     const body = { action: "create_roles", leader, member: member.trim() || null, give_me: giveMe };
     const answer = await postInvite(body);
     setBusy(false);
+    setRefused(answer.code === "no_permission");
     if (answer.code === "no_permission")
       return setNote({ ok: false, text: t["invite.create.noPermission"] });
     if (answer.code) return setNote({ ok: false, text: errorText(t, answer.code) });
@@ -156,16 +159,6 @@ function CreateRoles(props: {
         {t["invite.create.head"]}
       </summary>
       <p className="mt-1">{t["invite.create.lead"]}</p>
-      {props.rolesInstallUrl && (
-        <a
-          href={props.rolesInstallUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={buttonClass("secondary", "mt-2 w-full")}
-        >
-          {t["invite.create.allow"]}
-        </a>
-      )}
       <NameField label={t["invite.create.leader"]} value={leader} set={setLeader} />
       <NameField label={t["invite.create.member"]} value={member} set={setMember} />
       <div className="mt-2">
@@ -184,6 +177,16 @@ function CreateRoles(props: {
         {busy ? t["invite.create.creating"] : t["invite.create.button"]}
       </button>
       <NoteLine note={note} />
+      {refused && props.installUrl && (
+        <a
+          href={props.installUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={buttonClass("secondary", "mt-2 w-full")}
+        >
+          {t["invite.bot.add"]}
+        </a>
+      )}
     </details>
   );
 }
@@ -196,7 +199,7 @@ export function InviteRoles(props: {
   /** "Reload the roles": the read, whether it waits for Discord, and its refusal (issue 1232: the refusal used to
    * go to step 3's line, hidden once the roles are read). */
   reload: { load: () => Promise<void>; busy: boolean; note: Note };
-  rolesInstallUrl: string | null;
+  installUrl: string | null;
 }) {
   const { t, roles } = props;
   const [leaders, setLeaders] = useState(new Set<string>());
@@ -219,7 +222,7 @@ export function InviteRoles(props: {
     <CreateRoles
       t={t}
       tag={props.tag}
-      rolesInstallUrl={props.rolesInstallUrl}
+      installUrl={props.installUrl}
       open={noneAtStart}
       onMade={onMade}
     />

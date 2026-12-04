@@ -10,7 +10,14 @@ export const invitesAdminCopy = {
   },
   link: {
     head: "Invite link for {alliance}",
-    help: "Send it to the alliance's R5 or R4, on Discord or in game mail. It works once, until {date}. This page shows it only now: a new link cancels this one. For a request, they also see Approved and a Continue button on their request page, so sending it is a second way in.",
+    help: "Send it to the alliance's R5 or R4, on Discord or in game mail. It works once, until {date}. This page shows it only now: a new link cancels this one.",
+    approvedHead: "Approved: {alliance}",
+    approvedHelp:
+      "They see Continue when they open their request page again. If they have not opened the Desk in a few days, send them the link: it works once, until {date}. This page shows it only now.",
+    show: "Show the link",
+    message:
+      "Hello! {alliance} is invited to the Officers' Desk on LAPTracker, a free private page for your alliance's leadership.\nOpen this link and sign in with Discord: {url}\nIt works once, until {date}.",
+    copyMessage: "Copy the message",
     copy: "Copy the link",
     copied: "Copied.",
   },

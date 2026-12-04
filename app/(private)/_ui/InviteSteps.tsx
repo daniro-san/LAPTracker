@@ -2,7 +2,7 @@
 
 // /w/invite after the Discord sign-in (D130, issue 453): step 2 picks the server from the list Discord gave,
 // step 3 adds the bot and checks it by reading the server's roles, step 4 picks the leadership and member
-// roles, or creates `[TAG] Leadership` and `[TAG] Members` once she allowed Manage Roles. Then "Open our
+// roles, or creates `[TAG] Leadership` and `[TAG] Members` with the Manage Roles step 3 granted (D185). Then "Open our
 // Officers' Desk" makes the workspace and signs her in. No step polls Discord: each check is one tap.
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -105,7 +105,6 @@ export function InviteSteps(props: {
   tag: string;
   signedIn: Signed;
   installUrl: string | null;
-  rolesInstallUrl: string | null;
   ready: boolean;
 }) {
   const { t, signedIn } = props;
@@ -173,7 +172,7 @@ export function InviteSteps(props: {
           roles={roles}
           setRoles={setRoles}
           reload={{ load, busy, note }}
-          rolesInstallUrl={props.rolesInstallUrl}
+          installUrl={props.installUrl}
         />
       )}
     </>

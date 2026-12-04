@@ -40,7 +40,7 @@ export const inviteEn = {
   "invite.server.save": "Use this server",
   "invite.bot.head": "3. Add LAPTracker to the server",
   "invite.bot.tip":
-    "LAPTracker can see channels, send messages and open threads. It needs no admin rights. Pick Authorize on Discord’s page, then come back here.",
+    "LAPTracker can see channels, send messages, open threads and manage roles. It needs no admin rights. Pick Authorize on Discord’s page, then come back here.",
   "invite.bot.add": "Add LAPTracker to Discord",
   "invite.bot.continue": "I added it: continue",
   "invite.bot.checking": "Checking with Discord…",
@@ -53,14 +53,12 @@ export const inviteEn = {
   "invite.roles.membersHelp":
     "Without a member role, the members’ board stays closed. You can add it later.",
   "invite.roles.none":
-    "Your server has no roles to pick yet. @everyone and roles that a bot manages, like LAPTracker’s own role, are not listed. LAPTracker can create the roles for you: tap Allow LAPTracker to create roles, then Create the roles. If you made roles in Discord, tap Reload the roles.",
+    "Your server has no roles to pick yet. @everyone and roles that a bot manages, like LAPTracker’s own role, are not listed. LAPTracker can create the roles for you: tap Create the roles. If you made roles in Discord, tap Reload the roles.",
   "invite.roles.reload": "Reload the roles",
   "invite.roles.assign":
     "To give a role in Discord: Server Settings → Members → the person → the + under their name.",
   "invite.create.head": "No roles for this yet? Create them here",
-  "invite.create.lead":
-    "LAPTracker creates two roles with no permissions of their own. First allow it to create roles: this asks Discord once more, for this server only.",
-  "invite.create.allow": "Allow LAPTracker to create roles",
+  "invite.create.lead": "LAPTracker creates two roles with no permissions of their own.",
   "invite.create.leader": "Leadership role name",
   "invite.create.member": "Member role name",
   "invite.create.giveMe": "Give me the leadership role",
@@ -72,7 +70,7 @@ export const inviteEn = {
   "invite.create.gaveRefused":
     "LAPTracker could not give you the role: its own role is lower than that role in Discord’s list. You still get in through this invite. Give yourself the role in Discord later.",
   "invite.create.noPermission":
-    "Discord said no: LAPTracker may not create roles yet. Tap Allow LAPTracker to create roles first. Or create the roles in Discord, then tap Reload the roles.",
+    "Discord said no: LAPTracker may not create roles in this server yet. Tap Add LAPTracker to Discord below, pick Authorize, then tap Create the roles again. Or create the roles in Discord, then tap Reload the roles.",
   "invite.finish.button": "Open our Officers’ Desk",
   "invite.finish.creating": "Setting up…",
   "invite.finish.note":
@@ -167,7 +165,7 @@ export const invitePt: typeof inviteEn = {
   "invite.server.save": "Usar este servidor",
   "invite.bot.head": "3. Adicione o LAPTracker ao servidor",
   "invite.bot.tip":
-    "O LAPTracker pode ver canais, enviar mensagens e abrir tópicos. Não precisa de direitos de administrador. Toque em Autorizar na página do Discord e depois volte aqui.",
+    "O LAPTracker pode ver canais, enviar mensagens, abrir tópicos e gerenciar cargos. Não precisa de direitos de administrador. Toque em Autorizar na página do Discord e depois volte aqui.",
   "invite.bot.add": "Adicionar o LAPTracker ao Discord",
   "invite.bot.continue": "Já adicionei: continuar",
   "invite.bot.checking": "Verificando com o Discord…",
@@ -180,14 +178,12 @@ export const invitePt: typeof inviteEn = {
   "invite.roles.membersHelp":
     "Sem um cargo de membro, o mural dos membros fica fechado. Dá para adicionar depois.",
   "invite.roles.none":
-    "O seu servidor ainda não tem cargos para escolher. @everyone e os cargos que um bot gerencia, como o do próprio LAPTracker, não aparecem na lista. O LAPTracker pode criar os cargos para você: toque em Permitir que o LAPTracker crie cargos e depois em Criar os cargos. Se você criou cargos no Discord, toque em Recarregar os cargos.",
+    "O seu servidor ainda não tem cargos para escolher. @everyone e os cargos que um bot gerencia, como o do próprio LAPTracker, não aparecem na lista. O LAPTracker pode criar os cargos para você: toque em Criar os cargos. Se você criou cargos no Discord, toque em Recarregar os cargos.",
   "invite.roles.reload": "Recarregar os cargos",
   "invite.roles.assign":
     "Para dar um cargo no Discord: Configurações do servidor → Membros → a pessoa → o + abaixo do nome.",
   "invite.create.head": "Ainda não tem cargos para isso? Crie aqui",
-  "invite.create.lead":
-    "O LAPTracker cria dois cargos sem nenhuma permissão própria. Primeiro permita que ele crie cargos: o Discord pergunta mais uma vez, só para este servidor.",
-  "invite.create.allow": "Permitir que o LAPTracker crie cargos",
+  "invite.create.lead": "O LAPTracker cria dois cargos sem nenhuma permissão própria.",
   "invite.create.leader": "Nome do cargo da liderança",
   "invite.create.member": "Nome do cargo dos membros",
   "invite.create.giveMe": "Me dar o cargo da liderança",
@@ -199,7 +195,7 @@ export const invitePt: typeof inviteEn = {
   "invite.create.gaveRefused":
     "O LAPTracker não conseguiu dar o cargo a você: o cargo dele está abaixo desse cargo na lista do Discord. Você entra mesmo assim por este convite. Depois, dê o cargo para a sua conta no Discord.",
   "invite.create.noPermission":
-    "O Discord recusou: o LAPTracker ainda não pode criar cargos. Toque primeiro em Permitir que o LAPTracker crie cargos. Ou crie os cargos no Discord e toque em Recarregar os cargos.",
+    "O Discord recusou: o LAPTracker ainda não pode criar cargos neste servidor. Toque em Adicionar o LAPTracker ao Discord abaixo, toque em Autorizar e depois toque de novo em Criar os cargos. Ou crie os cargos no Discord e toque em Recarregar os cargos.",
   "invite.finish.button": "Abrir a nossa Mesa dos oficiais",
   "invite.finish.creating": "Montando…",
   "invite.finish.note":

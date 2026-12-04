@@ -1,6 +1,7 @@
 // Invite step 4 (issue 1087): a server with no roles opens straight on "Create them here", under the line that
 // says so, with the default names and "Give me the leadership role" set; a server with roles keeps the pick
-// lists and the fold closed. Invented tag and roles.
+// lists and the fold closed. Creating them asks Discord for nothing more: step 3's install already grants
+// Manage Roles (D185). Invented tag, roles and link.
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -12,6 +13,7 @@ import { errorText, type Note } from "./invite-client";
 import { InviteRoles, type RoleView } from "./InviteRoles";
 
 const t = WORKSPACE_DICTIONARIES.en;
+const INSTALL = "https://discord.test/oauth2/authorize?guild_id=1";
 const html = (roles: RoleView[], reloadNote: Note = null) =>
   renderToStaticMarkup(
     createElement(InviteRoles, {
@@ -20,7 +22,7 @@ const html = (roles: RoleView[], reloadNote: Note = null) =>
       roles,
       setRoles: () => {},
       reload: { load: async () => {}, busy: false, note: reloadNote },
-      rolesInstallUrl: "https://discord.test/allow",
+      installUrl: INSTALL,
     }),
   );
 
@@ -48,5 +50,12 @@ describe("InviteRoles (issue 1087)", () => {
     const page = textOf(html([], { ok: false, text: refusal }));
     expect(page).toContain(refusal);
     expect(page.indexOf(refusal)).toBeGreaterThan(page.indexOf(t["invite.roles.reload"]));
+  });
+
+  it("Create them here sends her to no second Discord page before Create the roles (D185)", () => {
+    const fold = html([]).split("<details")[1] ?? "";
+    expect(fold).not.toContain("discord.test");
+    expect(fold).not.toContain("<a ");
+    expect(fold).toContain(t["invite.create.button"]);
   });
 });

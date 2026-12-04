@@ -94,7 +94,6 @@ export default async function InvitePage({
                 tag={view.alliance.tag}
                 signedIn={view.signedIn}
                 installUrl={view.installUrl}
-                rolesInstallUrl={view.rolesInstallUrl}
                 ready={view.ready}
               />
             ) : (
