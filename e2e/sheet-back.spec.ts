@@ -2,7 +2,8 @@
 // the open sheet and stays on the page, Forward never opens a closed sheet again, Close and Escape leave no
 // entry behind, a sheet opened from a link, two sheets one after the other, and the "Discard your changes?"
 // step on a member's own form (issue 914). After each, one Back leaves for the page before: no step is left
-// over. The account sheet over a second sheet is in desk-account.spec.ts.
+// over. Two sheets open with a refresh under them: Back then Forward closes only the top one (issue 1221).
+// The account sheet over a second sheet is in desk-account.spec.ts.
 import type { Page } from "@playwright/test";
 
 import { ALLIANCES, uidOf } from "./fixtures/seed";

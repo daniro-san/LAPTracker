@@ -54,6 +54,7 @@
 ## Open issues
 
 - Still open from #948: refresh while two sheets are open, close the top one with Back, then press Forward, and both sheets close. Not pinned here, because the task pins behaviour that works today. Fixing it needs a change to the history design, and the platform route doesn't give one.
+  - Note 2026-12-04: fixed in fix/sheet-stack-history (issue 1221) by telling a forward step from a back step by the entry's place (the Navigation API), without changing the history design. One history entry for the whole stack was tried first and dropped: see docs/handoff/fix-sheet-stack-history.md.
 - Not tested here:
   - Safari's limit of 100 history changes in 10 s (from #948);
   - Android's real back gesture, which Playwright can't send;
