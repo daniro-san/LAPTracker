@@ -57,7 +57,7 @@ export const inviteFr: typeof inviteEn = {
   "invite.roles.membersHelp":
     "Sans rôle de membre, le tableau des membres reste fermé. Vous pourrez l’ajouter plus tard.",
   "invite.roles.none":
-    "Votre serveur n’a pas encore de rôles. LAPTracker peut les créer pour vous : touchez Autoriser LAPTracker à créer des rôles, puis Créer les rôles.",
+    "Votre serveur n’a pas encore de rôles à choisir. @everyone et les rôles gérés par un bot, comme celui de LAPTracker, ne sont pas listés. LAPTracker peut créer les rôles pour vous. Touchez Autoriser LAPTracker à créer des rôles, puis Créer les rôles. Si vous avez créé des rôles sur Discord, touchez Recharger les rôles.",
   "invite.roles.reload": "Recharger les rôles",
   "invite.roles.assign":
     "Pour donner un rôle sur Discord : Paramètres du serveur → Membres → la personne → le + sous son nom.",
@@ -80,8 +80,9 @@ export const inviteFr: typeof inviteEn = {
   "invite.finish.button": "Ouvrir notre Bureau des officiers",
   "invite.finish.creating": "Création en cours…",
   "invite.finish.note":
-    "Vous entrez avec cette invitation, même sans le rôle. Le reste (les commandes du bot, les salons des annonces) se trouve dans Réglages de l’alliance.",
-  "invite.finish.pick": "Choisissez d’abord au moins un rôle de la direction.",
+    "Vous entrez avec cette invitation avant même d’avoir le rôle de la direction sur Discord. Le reste (les commandes du bot, les salons des annonces) se trouve dans Réglages de l’alliance.",
+  "invite.finish.pick":
+    "Choisissez d’abord au moins un rôle de la direction. Il décide qui d’autre ouvre le Bureau des officiers. Si vous n’avez aucun rôle à choisir, créez-les plus haut.",
   "invite.err.bot_missing":
     "LAPTracker n’est pas encore sur votre serveur. Touchez Ajouter LAPTracker à Discord, choisissez Autoriser, puis touchez C’est fait : continuer.",
   "invite.err.taken": "Ce serveur a déjà un Bureau. Choisissez le serveur de votre alliance.",

@@ -8,17 +8,18 @@ import { describe, expect, it } from "vitest";
 import { textOf } from "@/lib/html.test-helpers";
 import { WORKSPACE_DICTIONARIES } from "@/lib/private/dictionary";
 
+import { errorText, type Note } from "./invite-client";
 import { InviteRoles, type RoleView } from "./InviteRoles";
 
 const t = WORKSPACE_DICTIONARIES.en;
-const html = (roles: RoleView[]) =>
+const html = (roles: RoleView[], reloadNote: Note = null) =>
   renderToStaticMarkup(
     createElement(InviteRoles, {
       t,
       tag: "TST",
       roles,
       setRoles: () => {},
-      reload: async () => {},
+      reload: { load: async () => {}, busy: false, note: reloadNote },
       rolesInstallUrl: "https://discord.test/allow",
     }),
   );
@@ -40,5 +41,12 @@ describe("InviteRoles (issue 1087)", () => {
     expect(textOf(page)).toContain(t["invite.roles.leaders"]);
     expect(page).not.toContain(t["invite.roles.none"]);
     expect(page.split("<details")[1]).not.toMatch(/^[^>]* open/);
+  });
+
+  it("a refused Reload the roles says why in step 4 (issue 1232)", () => {
+    const refusal = errorText(t, "rate_limited");
+    const page = textOf(html([], { ok: false, text: refusal }));
+    expect(page).toContain(refusal);
+    expect(page.indexOf(refusal)).toBeGreaterThan(page.indexOf(t["invite.roles.reload"]));
   });
 });

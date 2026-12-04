@@ -193,7 +193,9 @@ export function InviteRoles(props: {
   tag: string;
   roles: RoleView[];
   setRoles: (roles: RoleView[]) => void;
-  reload: () => Promise<void>;
+  /** "Reload the roles": the read, whether it waits for Discord, and its refusal (issue 1232: the refusal used to
+   * go to step 3's line, hidden once the roles are read). */
+  reload: { load: () => Promise<void>; busy: boolean; note: Note };
   rolesInstallUrl: string | null;
 }) {
   const { t, roles } = props;
@@ -252,11 +254,13 @@ export function InviteRoles(props: {
           <p className="mt-3 text-body-sm text-ink/75">{t["invite.roles.assign"]}</p>
           <button
             type="button"
-            onClick={() => void props.reload()}
+            disabled={props.reload.busy}
+            onClick={() => void props.reload.load()}
             className={buttonClass("secondary", "mt-2")}
           >
-            {t["invite.roles.reload"]}
+            {props.reload.busy ? t["invite.bot.checking"] : t["invite.roles.reload"]}
           </button>
+          <NoteLine note={props.reload.note} />
         </div>
         {!noneAtStart && <div className="max-sm:order-first">{create}</div>}
       </div>

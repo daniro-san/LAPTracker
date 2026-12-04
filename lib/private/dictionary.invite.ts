@@ -53,7 +53,7 @@ export const inviteEn = {
   "invite.roles.membersHelp":
     "Without a member role, the members’ board stays closed. You can add it later.",
   "invite.roles.none":
-    "Your server has no roles yet. LAPTracker can create them for you: tap Allow LAPTracker to create roles, then Create the roles.",
+    "Your server has no roles to pick yet. @everyone and roles that a bot manages, like LAPTracker’s own role, are not listed. LAPTracker can create the roles for you: tap Allow LAPTracker to create roles, then Create the roles. If you made roles in Discord, tap Reload the roles.",
   "invite.roles.reload": "Reload the roles",
   "invite.roles.assign":
     "To give a role in Discord: Server Settings → Members → the person → the + under their name.",
@@ -76,8 +76,9 @@ export const inviteEn = {
   "invite.finish.button": "Open our Officers’ Desk",
   "invite.finish.creating": "Setting up…",
   "invite.finish.note":
-    "You get in through this invite, even without the role. Everything else (the bot’s commands, the channels for notices) is in Alliance settings.",
-  "invite.finish.pick": "Pick at least one leadership role first.",
+    "You get in through this invite even before you hold the leadership role in Discord. Everything else (the bot’s commands, the channels for notices) is in Alliance settings.",
+  "invite.finish.pick":
+    "Pick at least one leadership role first: it decides who else opens the Officers’ Desk. No roles to pick? Create them above.",
   "invite.err.bot_missing":
     "LAPTracker is not in your server yet. Tap Add LAPTracker to Discord, pick Authorize, then tap I added it: continue.",
   "invite.err.taken": "This server already has a Desk. Pick your alliance’s own server.",
@@ -179,7 +180,7 @@ export const invitePt: typeof inviteEn = {
   "invite.roles.membersHelp":
     "Sem um cargo de membro, o mural dos membros fica fechado. Dá para adicionar depois.",
   "invite.roles.none":
-    "O seu servidor ainda não tem cargos. O LAPTracker pode criá-los para você: toque em Permitir que o LAPTracker crie cargos e depois em Criar os cargos.",
+    "O seu servidor ainda não tem cargos para escolher. @everyone e os cargos que um bot gerencia, como o do próprio LAPTracker, não aparecem na lista. O LAPTracker pode criar os cargos para você: toque em Permitir que o LAPTracker crie cargos e depois em Criar os cargos. Se você criou cargos no Discord, toque em Recarregar os cargos.",
   "invite.roles.reload": "Recarregar os cargos",
   "invite.roles.assign":
     "Para dar um cargo no Discord: Configurações do servidor → Membros → a pessoa → o + abaixo do nome.",
@@ -202,8 +203,9 @@ export const invitePt: typeof inviteEn = {
   "invite.finish.button": "Abrir a nossa Mesa dos oficiais",
   "invite.finish.creating": "Montando…",
   "invite.finish.note":
-    "Você entra por este convite, mesmo sem o cargo. O resto (os comandos do bot, os canais dos avisos) fica nas Configurações da aliança.",
-  "invite.finish.pick": "Escolha antes pelo menos um cargo da liderança.",
+    "Você entra por este convite, mesmo antes de ter o cargo de liderança no Discord. O resto (os comandos do bot, os canais dos avisos) fica nas Configurações da aliança.",
+  "invite.finish.pick":
+    "Escolha antes pelo menos um cargo da liderança: ele decide quem mais abre a Mesa dos oficiais. Sem cargos para escolher? Crie-os acima.",
   "invite.err.bot_missing":
     "O LAPTracker ainda não está no seu servidor. Toque em Adicionar o LAPTracker ao Discord, escolha Autorizar e depois toque em Já adicionei: continuar.",
   "invite.err.taken": "Este servidor já tem uma Mesa. Escolha o servidor da sua aliança.",
