@@ -104,3 +104,5 @@ Public pages and the members' board show none. A workspace's desk shows only its
 - **Publish reads its answer:** `NoticePublish` now reads its 2xx answer, as `SignOutButton` does (amendment of PR 632): left unread, Chromium never finished it, and the guards could not read it.
 
 **Amendment 2026-11-28 (PR 948 review, issue 907): the account sheet on WebKit, and a wait for the guards.** The `iphone` project also runs `desk-account.spec.ts`, which changes nothing on the server. A test that leaves a page can first wait for `guards.readAll()`: an answer the guards are still reading cannot be read once the page is left, even when it had arrived in whole (`response.finished()` is not enough). The guards' checks are unchanged.
+
+**Amendment 2026-12-04 (issue 1224):** the site variable `WORKSPACE_DISCORD_WEBHOOKS` is removed (D129 amendment 2026-12-04, issue 1224). The e2e seed (`e2e/fixtures/seed.ts`) now saves each filler workspace's leaders' webhook sealed under the suite's `WORKSPACE_KEYS_SECRET`, as Alliance settings saves it; `e2e/env.ts` no longer sets the variable.
