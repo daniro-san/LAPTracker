@@ -3,8 +3,9 @@
 // /admin's New alliances card (D130, issue 453): "Create the invite link" for a tracked alliance with no
 // workspace, the links made with their state and Cancel, and the requests with Approve (the same link) and
 // Decline (an optional reason). Each press sends the PIN as x-edit-pin, like the Workspaces card. A link is
-// shown once, with Copy; the server keeps only its hash. Approving or inviting counts as
-// `admin_workspace_approved` (issue 486).
+// shown once, with Copy the message and Copy the link; the server keeps only its hash. After Approve the
+// requester continues from their own request page, so the link waits behind "Show the link" (D185).
+// Approving or inviting counts as `admin_workspace_approved` (issue 486).
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
@@ -39,6 +40,15 @@ export interface RequestRowView {
 }
 
 type Answer = Record<string, unknown>;
+export interface LinkView {
+  head: string;
+  help: string;
+  url: string;
+  /** A ready message for the R5 or R4, with the link and its end date. */
+  message: string;
+  /** Made by Approve: the requester continues on their own, so the link is folded. */
+  approved: boolean;
+}
 type Call = { body: unknown; alliance: string; done?: (a: Answer) => void };
 
 const dateText = (iso: string) => utcDay(new Date(iso));
@@ -46,7 +56,7 @@ const dateText = (iso: string) => utcDay(new Date(iso));
 function usePinPost() {
   const router = useRouter();
   const [message, setMessage] = useState<string | null>(null);
-  const [link, setLink] = useState<{ head: string; url: string; help: string } | null>(null);
+  const [link, setLink] = useState<LinkView | null>(null);
   const [pending, setPending] = useState<Call | null>(null);
   const [busy, refresh] = useTransition();
   async function send(call: Call, pin: string) {
@@ -63,9 +73,7 @@ function usePinPost() {
     }
     if (typeof answer.link === "string") {
       track("admin_workspace_approved");
-      const date = dateText(String(answer.expires_at));
-      const head = fill(t.link.head, { alliance: call.alliance });
-      setLink({ head, url: answer.link, help: fill(t.link.help, { date }) });
+      setLink(linkView(answer.link, dateText(String(answer.expires_at)), call.alliance, call.body));
     }
     refresh(() => router.refresh());
   }
@@ -88,28 +96,69 @@ function usePinPost() {
   return { run, message, link, sheet, busy };
 }
 
-/** The link, shown once, with Copy. */
-function LinkBox({ link }: { link: { head: string; url: string; help: string } }) {
+/** What the answer box says: an invite's link to send, or an approval's link kept as a fallback. */
+export function linkView(url: string, date: string, alliance: string, body: unknown): LinkView {
+  const approved = (body as { action?: unknown }).action === "approve";
+  return {
+    head: fill(approved ? t.link.approvedHead : t.link.head, { alliance }),
+    help: fill(approved ? t.link.approvedHelp : t.link.help, { date }),
+    url,
+    message: fill(t.link.message, { alliance, url, date }),
+    approved,
+  };
+}
+
+function CopyButton(props: { text: string; label: string; primary?: boolean }) {
   const [copied, setCopied] = useState(false);
   return (
-    <div className="drawn-card mt-4 grid gap-2 px-4 py-3" role="status">
-      <h4 className="font-subhead text-body-lg font-semibold">{link.head}</h4>
+    <button
+      type="button"
+      className={buttonClass(props.primary ? "primary" : "secondary", "font-semibold")}
+      onClick={() =>
+        void navigator.clipboard.writeText(props.text).then(
+          () => setCopied(true),
+          () => setCopied(false),
+        )
+      }
+    >
+      {copied ? t.link.copied : props.label}
+    </button>
+  );
+}
+
+/** The link, shown once, with Copy the message and Copy the link; folded after an approval. */
+export function LinkBox({ link }: { link: LinkView }) {
+  const body = (
+    <>
       <p className="text-body-sm break-all" data-invite-link>
         {link.url}
       </p>
+      <div className="flex flex-wrap gap-2">
+        <CopyButton text={link.message} label={t.link.copyMessage} primary />
+        <CopyButton text={link.url} label={t.link.copy} />
+      </div>
+    </>
+  );
+  return (
+    <div className="drawn-card mt-4 grid gap-2 px-4 py-3" role="status">
+      <h4 className="font-subhead text-body-lg font-semibold">{link.head}</h4>
       <p className="text-body-sm text-ink/75">{link.help}</p>
-      <button
-        type="button"
-        className={buttonClass("primary", "font-semibold")}
-        onClick={() =>
-          void navigator.clipboard.writeText(link.url).then(
-            () => setCopied(true),
-            () => setCopied(false),
-          )
-        }
-      >
-        {copied ? t.link.copied : t.link.copy}
-      </button>
+      {link.approved ? (
+        <details className="group/link grid gap-2">
+          <summary className="flex min-h-11 cursor-pointer items-center gap-2 font-semibold text-plum [&::-webkit-details-marker]:hidden">
+            {t.link.show}
+            <span
+              aria-hidden="true"
+              className="transition-transform duration-150 group-open/link:rotate-180 motion-reduce:transition-none"
+            >
+              ▾
+            </span>
+          </summary>
+          <div className="grid gap-2">{body}</div>
+        </details>
+      ) : (
+        body
+      )}
     </div>
   );
 }

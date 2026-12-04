@@ -44,7 +44,7 @@ export const inviteFr: typeof inviteEn = {
   "invite.server.save": "Utiliser ce serveur",
   "invite.bot.head": "3. Ajoutez LAPTracker au serveur",
   "invite.bot.tip":
-    "LAPTracker peut voir les salons, envoyer des messages et ouvrir des fils. Il n’a besoin d’aucun droit d’administrateur. Choisissez Autoriser sur la page de Discord, puis revenez ici.",
+    "LAPTracker peut voir les salons, envoyer des messages, ouvrir des fils et gérer les rôles. Il n’a besoin d’aucun droit d’administrateur. Choisissez Autoriser sur la page de Discord, puis revenez ici.",
   "invite.bot.add": "Ajouter LAPTracker à Discord",
   "invite.bot.continue": "C’est fait : continuer",
   "invite.bot.checking": "Vérification avec Discord…",
@@ -57,14 +57,12 @@ export const inviteFr: typeof inviteEn = {
   "invite.roles.membersHelp":
     "Sans rôle de membre, le tableau des membres reste fermé. Vous pourrez l’ajouter plus tard.",
   "invite.roles.none":
-    "Votre serveur n’a pas encore de rôles à choisir. @everyone et les rôles gérés par un bot, comme celui de LAPTracker, ne sont pas listés. LAPTracker peut créer les rôles pour vous. Touchez Autoriser LAPTracker à créer des rôles, puis Créer les rôles. Si vous avez créé des rôles sur Discord, touchez Recharger les rôles.",
+    "Votre serveur n’a pas encore de rôles à choisir. @everyone et les rôles gérés par un bot, comme celui de LAPTracker, ne sont pas listés. LAPTracker peut créer les rôles pour vous. Touchez Créer les rôles. Si vous avez créé des rôles sur Discord, touchez Recharger les rôles.",
   "invite.roles.reload": "Recharger les rôles",
   "invite.roles.assign":
     "Pour donner un rôle sur Discord : Paramètres du serveur → Membres → la personne → le + sous son nom.",
   "invite.create.head": "Pas encore de rôles pour ça ? Créez-les ici",
-  "invite.create.lead":
-    "LAPTracker crée deux rôles sans aucune permission propre. Autorisez-le d’abord à créer des rôles : Discord le demande encore une fois, pour ce serveur seulement.",
-  "invite.create.allow": "Autoriser LAPTracker à créer des rôles",
+  "invite.create.lead": "LAPTracker crée deux rôles sans aucune permission propre.",
   "invite.create.leader": "Nom du rôle de la direction",
   "invite.create.member": "Nom du rôle des membres",
   "invite.create.giveMe": "Me donner le rôle de la direction",
@@ -76,7 +74,7 @@ export const inviteFr: typeof inviteEn = {
   "invite.create.gaveRefused":
     "LAPTracker n’a pas pu vous donner le rôle : son propre rôle est plus bas que ce rôle dans la liste de Discord. Vous entrez quand même avec cette invitation. Donnez-vous le rôle sur Discord plus tard.",
   "invite.create.noPermission":
-    "Discord a refusé : LAPTracker ne peut pas encore créer de rôles. Touchez d’abord Autoriser LAPTracker à créer des rôles. Ou créez les rôles sur Discord, puis touchez Recharger les rôles.",
+    "Discord a refusé : LAPTracker ne peut pas encore créer de rôles sur ce serveur. Touchez Ajouter LAPTracker à Discord ci-dessous, choisissez Autoriser, puis touchez à nouveau Créer les rôles. Ou créez les rôles sur Discord, puis touchez Recharger les rôles.",
   "invite.finish.button": "Ouvrir notre Bureau des officiers",
   "invite.finish.creating": "Création en cours…",
   "invite.finish.note":
