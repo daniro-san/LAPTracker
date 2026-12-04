@@ -6,7 +6,15 @@
 import type { Page } from "@playwright/test";
 
 import { ALLIANCES, uidOf } from "./fixtures/seed";
-import { answered, expect, leave, openAccount, signIn, test } from "./fixtures/test";
+import {
+  answered,
+  expect,
+  leave,
+  openAccount,
+  savedAndRefreshed,
+  signIn,
+  test,
+} from "./fixtures/test";
 
 const A = ALLIANCES.a;
 const desk = `/w/${A.slug}`;
@@ -61,6 +69,40 @@ test("two sheets one after the other: Back closes only the second, and one more 
   await expect(feedback).toBeVisible();
   await page.goBack();
   await expect(feedback).toBeHidden();
+  await expect(account).toBeHidden();
+  await expect(heading(page, "Members")).toBeVisible();
+  await leave(guards, () => page.goBack());
+  await expect(heading(page, "Home")).toBeVisible();
+});
+
+test("two sheets open and a refresh under them: Back closes the top one, Forward closes nothing, and each Back does one step", async ({
+  page,
+  guards,
+}) => {
+  await page.goto(desk);
+  await leave(guards, () => page.goto(members));
+  const account = await openAccount(page);
+  const opener = account.getByRole("button", { name: /^Your settings/ });
+  await answered(page, guards, `/api${desk}/profile`, () => opener.click());
+  const settings = page.getByRole("dialog", { name: "Your settings" });
+  await expect(settings).toBeVisible();
+  // Saving the name as it is refreshes the page (router.refresh()) while both sheets are open.
+  await savedAndRefreshed(page, members, () =>
+    settings.getByRole("button", { name: "Save" }).click(),
+  );
+  await expect(settings.getByText("Saved.")).toBeVisible();
+  await guards.readAll();
+
+  await page.goBack();
+  await expect(settings).toBeHidden();
+  await expect(account).toBeVisible();
+  await page.evaluate(() => history.forward());
+  // Wait past the forward step: a wrong close would have happened by then.
+  await expect.poll(() => depth(page)).toBe(1);
+  await expect(account).toBeVisible();
+  await expect(settings).toBeHidden();
+
+  await page.goBack();
   await expect(account).toBeHidden();
   await expect(heading(page, "Members")).toBeVisible();
   await leave(guards, () => page.goBack());
