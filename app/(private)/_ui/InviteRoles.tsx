@@ -4,7 +4,9 @@
 // the member roles (optional) the members' board. Or "Create them here": after "Allow LAPTracker to create
 // roles" (Discord's page again, with Manage Roles, for this server only), two roles with no permissions,
 // named with the alliance's own tag and editable, and "Give me the leadership role". If Discord refuses,
-// the page says why in plain words and the lists stay. Then "Open our Officers' Desk".
+// the page says why in plain words and the lists stay. Then "Open our Officers' Desk". A server with no
+// roles yet (issue 1087) opens straight on "Create them here", under the line that says so, with the default
+// names and "Give me the leadership role" already set: one Allow, then one Create.
 import { useState } from "react";
 
 import { track } from "@/lib/analytics/events";
@@ -117,6 +119,7 @@ function CreateRoles(props: {
   t: WorkspaceDictionary;
   tag: string;
   rolesInstallUrl: string | null;
+  open: boolean;
   onMade: (made: RoleView[]) => void;
 }) {
   const { t } = props;
@@ -148,7 +151,7 @@ function CreateRoles(props: {
     });
   };
   return (
-    <details className="mt-4 border-t border-ink/15 pt-3">
+    <details open={props.open} className="mt-4 border-t border-ink/15 pt-3">
       <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-plum">
         {t["invite.create.head"]}
       </summary>
@@ -197,6 +200,8 @@ export function InviteRoles(props: {
   const [leaders, setLeaders] = useState(new Set<string>());
   const [members, setMembers] = useState(new Set<string>());
   const [created, setCreated] = useState(false);
+  // Read once, when the step opens: after the roles are made, the page keeps its order and the fold stays open.
+  const [noneAtStart] = useState(roles.length === 0);
   const flip = (set: Set<string>, id: string) => {
     const next = new Set(set);
     if (!next.delete(id)) next.add(id);
@@ -208,31 +213,42 @@ export function InviteRoles(props: {
     if (made[0]) setLeaders(new Set([...leaders, made[0].id]));
     if (made[1]) setMembers(new Set([...members, made[1].id]));
   };
+  const create = (
+    <CreateRoles
+      t={t}
+      tag={props.tag}
+      rolesInstallUrl={props.rolesInstallUrl}
+      open={noneAtStart}
+      onMade={onMade}
+    />
+  );
   return (
     <Step id="invite-roles" head={t["invite.roles.head"]} t={t}>
-      {/* Issue 500: below 640 px, "Create the roles" comes before the two role lists. */}
+      {/* Issue 500: below 640 px, "Create the roles" comes before the two role lists. Issue 1087: with no roles
+          at the start, it comes right after the line that says so, open, on every width. */}
       <div className="flex flex-col">
+        {roles.length === 0 ? (
+          <p className="mt-1">{t["invite.roles.none"]}</p>
+        ) : (
+          <div>
+            <RoleList
+              legend={t["invite.roles.leaders"]}
+              help={t["invite.roles.leadersHelp"]}
+              roles={roles}
+              chosen={leaders}
+              toggle={(id) => setLeaders(flip(leaders, id))}
+            />
+            <RoleList
+              legend={t["invite.roles.members"]}
+              help={t["invite.roles.membersHelp"]}
+              roles={roles}
+              chosen={members}
+              toggle={(id) => setMembers(flip(members, id))}
+            />
+          </div>
+        )}
+        {noneAtStart && create}
         <div>
-          {roles.length === 0 ? (
-            <p className="mt-1">{t["invite.roles.none"]}</p>
-          ) : (
-            <>
-              <RoleList
-                legend={t["invite.roles.leaders"]}
-                help={t["invite.roles.leadersHelp"]}
-                roles={roles}
-                chosen={leaders}
-                toggle={(id) => setLeaders(flip(leaders, id))}
-              />
-              <RoleList
-                legend={t["invite.roles.members"]}
-                help={t["invite.roles.membersHelp"]}
-                roles={roles}
-                chosen={members}
-                toggle={(id) => setMembers(flip(members, id))}
-              />
-            </>
-          )}
           <p className="mt-3 text-body-sm text-ink/75">{t["invite.roles.assign"]}</p>
           <button
             type="button"
@@ -242,14 +258,7 @@ export function InviteRoles(props: {
             {t["invite.roles.reload"]}
           </button>
         </div>
-        <div className="max-sm:order-first">
-          <CreateRoles
-            t={t}
-            tag={props.tag}
-            rolesInstallUrl={props.rolesInstallUrl}
-            onMade={onMade}
-          />
-        </div>
+        {!noneAtStart && <div className="max-sm:order-first">{create}</div>}
       </div>
       <Finish t={t} leaders={leaders} members={members} created={created} />
     </Step>
