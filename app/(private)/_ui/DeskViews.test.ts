@@ -1,7 +1,7 @@
 // Every view reachable on a phone, and the desk's 404 (issue 908): the view switch wraps instead of scrolling,
 // the Members tab says how many /join requests wait, and a wrong link under /w/[slug] lands inside the desk
 // frame. Invented names.
-import { createElement } from "react";
+import { createElement, isValidElement, type ReactNode, Suspense } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -23,9 +23,10 @@ const on = new Set<Feature>(["insights", "recruit_check", "discord_join"]);
 
 vi.mock("next/headers", () => ({
   cookies: async () => ({ get: () => undefined }),
-  headers: async () => new Headers({ "x-pathname": "/w/ogs/nowhere" }),
+  headers: async () => new Headers({ "x-pathname": held.path }),
 }));
 vi.mock("../../not-found", () => ({ default: () => "public-404" }));
+vi.mock("@/lib/env", () => ({ getEnv: () => ({ CRON_SECRET: "x" }) }));
 vi.mock("@/lib/page", () => ({
   withPageDb: async (fn: (db: Db) => unknown) => fn(null as unknown as Db),
 }));
@@ -33,14 +34,22 @@ vi.mock("./desk-workspace", async (original) => ({
   ...(await original<typeof import("./desk-workspace")>()),
   deskDefaultLanguage: async () => null,
 }));
-const held = vi.hoisted(() => ({ ok: false }));
+const held = vi.hoisted(() => ({ ok: false, path: "/w/ogs/nowhere", asked: 0 }));
+const OFFICER = {
+  ok: true,
+  slug: "ogs",
+  user: { id: 1, displayName: "Wren" },
+  features: { on: new Set() },
+  alliance: null,
+  purgeAfter: null,
+  readOnly: false,
+};
 vi.mock("@/lib/private/access", async (original) => ({
   ...(await original<typeof import("@/lib/private/access")>()),
-  requireWorkspace: async () => (held.ok ? { ok: true, slug: "ogs" } : { ok: false }),
-}));
-vi.mock("@/lib/private/import-view", async (original) => ({
-  ...(await original<typeof import("@/lib/private/import-view")>()),
-  toReviewCount: async () => ({ home: 0, requests: 0 }),
+  requireWorkspace: async () => {
+    held.asked += 1;
+    return held.ok ? OFFICER : { ok: false };
+  },
 }));
 
 describe("ViewSwitch", () => {
@@ -109,7 +118,45 @@ describe("requestsCount", () => {
   });
 });
 
+/** The read status bar's place in a frame: what its slot renders (null when left out), without rendering the rest. */
+function statusBar(node: ReactNode): ReactNode {
+  if (Array.isArray(node)) return node.map(statusBar).find((n) => n !== undefined);
+  if (!isValidElement<{ children?: ReactNode }>(node)) return undefined;
+  if (typeof node.type === "function" && node.type.name === "ReadStatusSlot")
+    return (node.type as (p: unknown) => ReactNode)(node.props);
+  return statusBar(node.props.children);
+}
+
 describe("the desk's not-found page", () => {
+  beforeEach(() => {
+    held.path = "/w/ogs/nowhere";
+    held.asked = 0;
+  });
+
+  it("reads no waiting counts and no read status (issue 1204: Next renders it with every desk page)", async () => {
+    held.ok = true;
+    const { default: DeskNotFound } = await import("../w/[slug]/not-found");
+    const page = await DeskNotFound();
+    expect(page.props.waiting).toEqual(NO_WAITING);
+    expect(statusBar(SignedInFrame(page.props))).toBeNull();
+    // The frame keeps the bar elsewhere: the same frame on a page streams it in its Suspense boundary.
+    const onPage = { ...page.props, readStatus: undefined };
+    expect((statusBar(SignedInFrame(onPage)) as { type: unknown }).type).toBe(Suspense);
+  });
+
+  it("asks no access on the board's own pages, and still does on a wrong link under the board", async () => {
+    held.ok = true;
+    const { default: DeskNotFound } = await import("../w/[slug]/not-found");
+    for (const path of ["/w/ogs/board", "/w/ogs/board/me"]) {
+      held.path = path;
+      expect((await DeskNotFound()).type()).toBe("public-404");
+    }
+    expect(held.asked).toBe(0);
+    held.path = "/w/ogs/board/nowhere";
+    expect((await DeskNotFound()).type).toBe(SignedInFrame);
+    expect(held.asked).toBe(1);
+  });
+
   it("renders inside the desk frame with a link back to Home for an officer", async () => {
     held.ok = true;
     const { default: DeskNotFound } = await import("../w/[slug]/not-found");
