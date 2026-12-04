@@ -33,7 +33,7 @@ Not changed:
 - User references (`*_by`) are in scope. A user id from another workspace is "another workspace's id", and those columns feed names into the activity feed.
 - Locks on Neon (0.5 CU), production Postgres 18.7:
   - 0110 drops the old keys, which takes ACCESS EXCLUSIVE on each child and parent until it commits. The new keys are `NOT VALID`, so 0110 scans no table except to build the 5 small unique indexes, and its locks are held for milliseconds.
-  - With `lock_timeout` 5 s, a migration that cannot get a lock fails and rolls back. The deploy fails, so retry it; traffic does not queue behind the migration.
+  - With `lock_timeout` 5 s, a migration that cannot get a lock fails and rolls back. The deploy fails, so retry it. The timeout limits each lock wait, not the whole transaction. 0110 takes about 36 tables in turn, starting with `workspace_users`, and holds each lock until it commits. While it waits for a later table (up to 5 s each), requests that touch tables it already holds wait too; every private request reads `workspace_users`. A deadlock with an app transaction is possible; Postgres cancels one side within about 1 s. With these table sizes, expect a pause of under a second. Release outside reading and collector times (review finding).
   - 0111 `VALIDATE` takes SHARE UPDATE EXCLUSIVE on the child and ROW SHARE on the parent, so reads and writes go on during the scan.
   - New rows are checked from the moment 0110 commits, even if 0111 fails.
 - Production check, before writing the migration: one read-only count query on the default branch of project flat-dew-50243708, through the Neon MCP. For each of the 65 keys it counted child rows whose parent is in another workspace. Result: **0 mismatched rows on all 65 keys**; `server_version_num` is 180007, so `SET NULL (column)` (Postgres 15+) works. No rows were read or printed. To re-check after the deploy (expect 65 and 65):
@@ -56,8 +56,10 @@ Not changed:
   - `notices_created_by_ws_fk` with a plain `ON DELETE set null`: the catalogue test fails (`expected [] to deeply equal ['created_by']`). `workspace-purge.test.ts` still passed, so this catalogue check is the only guard.
 - `lib/repo/workspace-purge.test.ts` (purging a workspace with a row in every table) and `lib/repo/feedback.test.ts` pass.
 
+- Adversarial review by a separate agent (locks, data loss, rollback, drizzle consistency): **APPROVE WITH NOTES**, no must-fix. It compared origin/dev's 0109 snapshot with 0111: 65 keys dropped and 65 added one for one, every ON DELETE kept, `SET NULL` never clears `workspace_id`, and no app path writes a cross-workspace reference. Its two should-fix items were handoff wording, both fixed: the journal rows in the rollback, and the lock wording. Its note on the 0111 header comment is fixed too.
+
 ### Rollback (if 0110 or 0111 must be undone in a database)
-Revert the code as well. The journal rows in `drizzle.__drizzle_migrations` stay unless removed by hand.
+Revert the code as well, and delete the two journal rows in the same transaction: `DELETE FROM drizzle.__drizzle_migrations WHERE created_at IN (1796372633116, 1796372633581)`, with the two `when` values from `drizzle/meta/_journal.json`. `scripts/migrate.ts` applies only entries newer than the newest applied one. If the rows stay, landing the files again skips them silently. My rehearsal re-applied the files with psql, not through the journal.
 ```sql
 DO $$ DECLARE r record; BEGIN
   SET LOCAL lock_timeout = '5s';

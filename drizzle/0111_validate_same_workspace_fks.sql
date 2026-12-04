@@ -1,6 +1,6 @@
 -- Issue 496: validates 0110's composite workspace foreign keys in their own transaction. VALIDATE takes
 -- SHARE UPDATE EXCLUSIVE on the child (reads and writes go on) and fails if any existing row names another
--- workspace's parent; run the counts in docs/handoff/chore-496-composite-fks.md before deploying.
+-- workspace's parent (production counted 0 on all 65 keys, docs/handoff/chore-496-composite-fks.md).
 SET LOCAL lock_timeout = '5s';--> statement-breakpoint
 ALTER TABLE "member_facts" VALIDATE CONSTRAINT "member_facts_written_by_ws_fk";--> statement-breakpoint
 ALTER TABLE "member_follow_ups" VALIDATE CONSTRAINT "member_follow_ups_written_by_ws_fk";--> statement-breakpoint
