@@ -47,6 +47,20 @@ export const invitesAdminCopy = {
     approved: "Approved {date}",
     declined: "Declined {date}",
     more: "Showing the newest {n}. Requests never answered are deleted after 30 days.",
+    /** "Delete as spam" (issue 1246): D123's question and Undo. */
+    spam: {
+      label: "Delete as spam",
+      ask: "Delete the request from {player} for {alliance} as spam?",
+      detail:
+        "It leaves this list, and {alliance} can send a new request at once. They are not told: their request page still says it is waiting.",
+      confirm: "Delete",
+      deleting: "Deleting…",
+      keep: "Keep it",
+      failed: "Could not delete the request. Try again.",
+      done: "Request from {player} deleted as spam.",
+      undo: "Undo",
+      undoFailed: "Could not undo: the request stays deleted.",
+    },
   },
   claimed: { r5: "R5 (leader)", r4: "R4" },
   roster: {

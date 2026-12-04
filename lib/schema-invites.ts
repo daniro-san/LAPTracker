@@ -3,7 +3,8 @@
 // with who signed in through it, the servers Discord said they manage (dropped when the link is used) and the
 // server picked. `access_requests`: "Request a Desk" from the public form, keeping only the alliance, the
 // in-game name, the rank claimed and what the newest roster says (D71: no other roster field). Neither table
-// belongs to a workspace: the owner's records, deleted 30 days after they are decided, used or expired.
+// belongs to a workspace: the owner's records, deleted 30 days after they are decided, used or expired. A
+// waiting request the owner deletes as spam (issue 1246) is soft deleted until then.
 import { sql } from "drizzle-orm";
 import {
   bigint,
@@ -76,6 +77,12 @@ export const accessRequests = pgTable(
     decidedAt: tstz("decided_at"),
     declineReason: text("decline_reason"),
     inviteId: integer("invite_id").references(() => allianceInvites.id, { onDelete: "set null" }),
+    /**
+     * "Delete as spam" on /admin (issue 1246, D123's soft delete): when, under which request id (D100). No
+     * `deleted_by`: the owner behind the PIN has no account. The 30-day purge still removes the row.
+     */
+    deletedAt: tstz("deleted_at"),
+    deleteRequestId: text("delete_request_id"),
   },
   (t) => [
     check("access_requests_role_check", sql`${t.claimedRole} in ('r5', 'r4')`),

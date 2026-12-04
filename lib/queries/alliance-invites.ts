@@ -1,8 +1,9 @@
 // /admin's New alliances card (D130, issue 453): the invite links and the requests, newest first. Owner only
 // (PIN). Never a link's secret or hash, a claim, or the servers a person manages: their state in words.
-import { count, desc, isNull } from "drizzle-orm";
+import { and, count, desc, isNull } from "drizzle-orm";
 
 import type { Db } from "../db";
+import { live } from "../repo/trash";
 import { accessRequests, allianceInvites } from "../schema-invites";
 
 export interface AdminInvite {
@@ -72,19 +73,19 @@ export async function listInvites(db: Db, now: Date): Promise<AdminInvite[]> {
   }));
 }
 
-/** Requests with no answer yet, all of them, not only the ones listed (issue 585, F11: "Needs you"). */
+/** Requests with no answer yet and not deleted as spam, all of them, not only the ones listed (issue 585, F11: "Needs you"). */
 export async function countWaitingRequests(db: Db): Promise<number> {
   const [row] = await db
     .select({ n: count() })
     .from(accessRequests)
-    .where(isNull(accessRequests.decision));
+    .where(and(isNull(accessRequests.decision), live(accessRequests)));
   return row?.n ?? 0;
 }
 
 /** /admin lists the newest this many requests (issue 500); older ones wait for the 30-day purge. */
 export const REQUESTS_SHOWN = 50;
 
-/** The newest REQUESTS_SHOWN requests, and whether there are more. */
+/** The newest REQUESTS_SHOWN requests not deleted as spam, and whether there are more. */
 export async function listRequests(db: Db): Promise<{ rows: AdminRequest[]; more: boolean }> {
   const rows = await db
     .select({
@@ -99,6 +100,7 @@ export async function listRequests(db: Db): Promise<{ rows: AdminRequest[]; more
       decidedAt: accessRequests.decidedAt,
     })
     .from(accessRequests)
+    .where(live(accessRequests))
     .orderBy(desc(accessRequests.createdAt), desc(accessRequests.id))
     .limit(REQUESTS_SHOWN + 1);
   return { rows: rows.slice(0, REQUESTS_SHOWN), more: rows.length > REQUESTS_SHOWN };
