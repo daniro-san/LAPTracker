@@ -7,6 +7,7 @@ import {
   JOIN_COMMAND,
   registerAppCommands,
 } from "./app-commands";
+import { FEATURES } from "./workspace-features";
 
 const env = {
   DISCORD_CLIENT_ID: "900000000000000001",
@@ -112,5 +113,41 @@ describe("commandsFor (issue 483, D129)", () => {
       "Send to LAPTracker",
     ]);
     expect(commandsFor(new Set())).toEqual([]);
+  });
+});
+
+describe("/kills and /player are not registered yet (issue 922)", () => {
+  const LIVE = ["Send to LAPTracker", "Translate for me", "Translate for everyone", "join"];
+
+  it("leaves both out when every feature is on", () => {
+    expect(commandsFor(new Set(FEATURES)).map((c) => c.name)).toEqual(LIVE);
+    expect(APP_COMMANDS.map((c) => c.name)).toEqual(LIVE);
+  });
+
+  it("leaves both out of `pnpm discord:register`, which ignores the switches", async () => {
+    const puts: { name: string }[][] = [];
+    vi.stubEnv("DISCORD_CLIENT_ID", env.DISCORD_CLIENT_ID);
+    vi.stubEnv("DISCORD_CLIENT_SECRET", env.DISCORD_CLIENT_SECRET);
+    vi.stubEnv("DISCORD_API_BASE_URL", env.DISCORD_API_BASE_URL);
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+      if (url.endsWith("/oauth2/token")) return Response.json({ access_token: "b" });
+      puts.push(JSON.parse(String(init?.body)) as { name: string }[]);
+      return Response.json([]);
+    });
+    const exit = vi.spyOn(process, "exit").mockImplementation(() => undefined as never);
+    const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    const argv = process.argv;
+    process.argv = ["node", "discord-register-command.ts", OGS];
+    try {
+      await import("../scripts/discord-register-command");
+      expect(exit).toHaveBeenCalledWith(0);
+      expect(puts.map((put) => put.map((c) => c.name))).toEqual([LIVE]);
+    } finally {
+      process.argv = argv;
+      exit.mockRestore();
+      log.mockRestore();
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+    }
   });
 });

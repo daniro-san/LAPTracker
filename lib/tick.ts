@@ -33,6 +33,7 @@ import { purgeOldFeedback } from "./repo/feedback";
 import { joinSince, purgeOldJoinRequests } from "./repo/join-requests";
 import { pruneEndedPictures } from "./repo/notice-picture-cleanup";
 import { clearOldPlayerRaw } from "./repo/player-reads";
+import { purgeOldPostClaims } from "./repo/post-claims";
 import { claimSlot, setSlotOutcome } from "./repo/rehearsals";
 import { insertRunLog } from "./repo/run-logs";
 import { latestTickAt } from "./repo/ticks";
@@ -153,8 +154,8 @@ async function invalidateOnThrow<T>(ctx: AppContext, write: () => Promise<T>): P
 }
 
 /**
- * The daily jobs of D125, D132 (raw bodies past 90 days), D115 (app_errors past 30 days) and D157 (feedback
- * past 180 days): counts only in
+ * The daily jobs of D125, D132 (raw bodies past 90 days), D115 (app_errors past 30 days), D157 (feedback
+ * past 180 days) and issue 922 (posted Discord answers' claims past 2 days): counts only in
  * the log, and a failure never fails the day's read. A job that throws is one code-only line and a handled
  * PostHog exception (D115's 2026-11-21 amendment). Each outcome is also a line in the run log of the day's
  * read (`day`), so /admin's "Needs you" shows a job whose newest outcome failed until a later one succeeds
@@ -189,6 +190,9 @@ async function purgeWorkspaces(ctx: AppContext, db: Db, now: Date, day: string):
   await purgeOldJoinRequests(db, joinSince(now))
     .then((rows) => done("join_requests.purged", { rows }))
     .catch(tickJobFailed(ctx, "join_requests.purge_failed", log));
+  await purgeOldPostClaims(db, now)
+    .then((rows) => done("post_claims.purged", { rows }))
+    .catch(tickJobFailed(ctx, "post_claims.purge_failed", log));
 }
 
 /** A tick job's failure: a code-only line (also in `log`, which mirrors it to the console), and PostHog's

@@ -232,9 +232,10 @@ export interface ServerEvents {
     error: AiFailure | null;
     traceId: string;
   };
-  /** A Discord command the app accepted (D96, D101): which one. */
+  /** A Discord command the app accepted (D96, D101, D169): which one. */
   discord_command_used: {
-    command: "send_to_laptracker" | "translate_for_me" | "translate_for_everyone";
+    command:
+      "send_to_laptracker" | "translate_for_me" | "translate_for_everyone" | "kills" | "player";
   };
   /** The sign-in button sent the browser to Discord (issue 781); `silent`: the renewal that asks nothing (D99). */
   ws_sign_in_started: { via: SignInVia; silent: boolean };

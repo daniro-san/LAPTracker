@@ -4,13 +4,20 @@
 // Invented ids only.
 import { generateKeyPairSync, sign } from "node:crypto";
 
+import { eq } from "drizzle-orm";
+
 import type { Db } from "../db";
 import { saveWorkspace } from "../repo/workspaces";
-import { dailyReads, dailyRosters } from "../schema";
+import { dailyReads, dailyRosters, workspaces } from "../schema";
+import { workspaceFeatures } from "../schema-features";
 import type { ScreenshotReader } from "../screenshot/read-screenshot";
 import { ogsCandidates } from "../screenshot/test-helpers";
+import type { Feature } from "../workspace-features";
 import { handleInteraction, type Job } from "./discord-interaction";
 import type { JobDeps } from "./import-discord";
+
+/** The daily tick's purge, for the route tests, which import no lib/repo (D71). */
+export { purgeOldPostClaims } from "../repo/post-claims";
 
 // A test key pair stands in for the Discord app's: its public key goes where DISCORD_PUBLIC_KEY would.
 export const keys = generateKeyPairSync("ed25519");
@@ -48,6 +55,20 @@ export async function seedOgs(db: Db) {
     memberPower: members.map(() => 1000),
     memberKills: members.map(() => 0),
   });
+}
+
+/** Another alliance's workspace on `guild`, with these features turned off by the owner (D126). */
+export async function seedWorkspaceWithout(db: Db, guild: string, off: readonly Feature[]) {
+  await saveWorkspace(db, {
+    unionId: 2,
+    slug: "fox",
+    discordGuildId: guild,
+    leaderRoleIds: [],
+  });
+  const [workspace] = await db.select().from(workspaces).where(eq(workspaces.slug, "fox"));
+  if (!workspace) throw new Error("no workspace");
+  const switches = Object.fromEntries(off.map((f) => [f, false]));
+  await db.insert(workspaceFeatures).values({ workspaceId: workspace.id, switches });
 }
 
 /** A message command on message `message` with one picture, by a member with these roles. */

@@ -159,9 +159,12 @@ describe("the invite link (D130)", () => {
       T0,
     );
     expect(access).toMatchObject({ ok: true, slug: "wack" });
-    expect(
-      discord.calls.some((c) => c.method === "PUT" && c.url.includes(`/guilds/${GUILD}/commands`)),
-    ).toBe(true);
+    const put = discord.calls.find(
+      (c) => c.method === "PUT" && c.url.includes(`/guilds/${GUILD}/commands`),
+    );
+    // The free commands only; `/kills` and `/player` are not registered anywhere yet (issue 922).
+    const registered = JSON.parse(String(put?.body)) as { name: string }[];
+    expect(registered.map((c) => c.name)).toEqual(["Send to LAPTracker", "join"]);
     // Works once: the same browser, the same steps, nothing more.
     expect(await inviteStep(db, deps(), b.jar, finish)).toEqual({ ok: false, code: "closed" });
     expect(await db.select().from(workspaces)).toHaveLength(1);

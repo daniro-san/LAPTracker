@@ -10,6 +10,7 @@ import { glossaryEn, glossaryFr, glossaryPt } from "./dictionary.glossary";
 import { inviteEn, invitePt } from "./dictionary.invite";
 import { inviteFr } from "./dictionary.invite-fr";
 import { joinEn, joinFr, joinPt } from "./dictionary.join";
+import { lookupEn, lookupFr, lookupPt } from "./dictionary.lookup";
 import { postsEn, postsFr, postsPt } from "./dictionary.posts";
 import { pushEn, pushFr, pushPt } from "./dictionary.push";
 
@@ -130,6 +131,7 @@ export const settingsEn = {
   // D129: Alliance settings → Discord.
   ...discordEn,
   ...joinEn,
+  ...lookupEn,
   ...inviteEn,
   ...chooserEn,
   ...brandingEn,
@@ -260,6 +262,7 @@ export const settingsPt: typeof settingsEn = {
   // D129: Alliance settings → Discord.
   ...discordPt,
   ...joinPt,
+  ...lookupPt,
   ...invitePt,
   ...chooserPt,
   ...brandingPt,
@@ -391,6 +394,7 @@ export const settingsFr: typeof settingsEn = {
   // D129: Alliance settings → Discord.
   ...discordFr,
   ...joinFr,
+  ...lookupFr,
   ...inviteFr,
   ...chooserFr,
   ...brandingFr,

@@ -178,4 +178,39 @@ describe("POST /api/admin/workspaces/features (D126)", () => {
       JOIN_COMMAND,
     ]);
   });
+
+  it("registers no /kills or /player from a pause, a resume, a copy or their own switches (issue 922)", async () => {
+    const puts = discordCalls();
+    // OGs has every feature on; abc copies it, so only the command list can keep the two out.
+    await db.insert(workspaceDiscord).values([
+      { workspaceId: 1, commands: ["join"] },
+      { workspaceId: 3, commands: ["join"] },
+    ]);
+    const changes = [
+      { action: "copy", workspace_id: 3, from_id: 1 },
+      { action: "pause", allowance: "translate", paused: true },
+      { action: "pause", allowance: "translate", paused: false },
+    ];
+    for (const change of changes) {
+      puts.length = 0;
+      expect((await post(TEST_PIN, change)).status).toBe(200);
+      expect(puts.length).toBeGreaterThan(0);
+      for (const put of puts) {
+        const names = (put.body as { name: string }[]).map((c) => c.name);
+        expect(names).toContain("join");
+        expect(names).not.toContain("kills");
+        expect(names).not.toContain("player");
+      }
+    }
+    // Their own switches change no registered command, so Discord is not called at all.
+    puts.length = 0;
+    for (const feature of ["discord_kills", "discord_player"])
+      for (const on of [false, true])
+        for (const change of [
+          { action: "switch", workspace_id: 1, feature, on },
+          { action: "default_switch", feature, on },
+        ])
+          expect((await post(TEST_PIN, change)).status).toBe(200);
+    expect(puts).toEqual([]);
+  });
 });
