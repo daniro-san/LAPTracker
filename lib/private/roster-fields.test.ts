@@ -140,11 +140,19 @@ const NAMED_REACT_CACHE = [
   new RegExp(String.raw`{[^}]*\bcache\b[^}]*}\s*=\s*${REQUIRE_REACT}`),
 ];
 
+/** Each file is read once per run: the issue 1188 walk visits the same modules from every door (issue 1236). */
+const codeOf = new Map<string, string>();
 /** A file's code without its comments, so a comment that names `React.cache(` is no use. */
-const code = (f: string) =>
-  readFileSync(join(ROOT, f), "utf8")
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    .replace(/^\s*\/\/.*$/gm, "");
+const code = (f: string) => {
+  let source = codeOf.get(f);
+  if (source === undefined) {
+    source = readFileSync(join(ROOT, f), "utf8")
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/^\s*\/\/.*$/gm, "");
+    codeOf.set(f, source);
+  }
+  return source;
+};
 
 /** A module path without its extension or `/index`, as an import names it. */
 const stem = (f: string) => f.replace(/\.(ts|tsx|mjs)$/, "").replace(/\/index$/, "");
