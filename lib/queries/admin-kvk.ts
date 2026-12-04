@@ -69,14 +69,16 @@ export type AdminKvkRead = Awaited<ReturnType<typeof adminKvk>>[number]["reads"]
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
- * The next KvK when it is within 24 h and its opponent server has no saved tags (issue 991): the Start would
- * read nothing. Null with no opponent saved, with tags saved, or when the war is further off or has begun.
+ * The next KvK when it is within 24 h and the Start would read no opponent: no opponent saved (`server` null,
+ * issue 930), or its server saved with no tags (issue 991). Null with tags saved, or when the war is further
+ * off or has begun.
  */
-export async function kvkWithoutTags(db: Db, now: Date, cfg: ScheduleConfig) {
+export async function kvkOpponentGap(db: Db, now: Date, cfg: ScheduleConfig) {
   const { eventAtUtc: at } = nextKvk(now, cfg);
   if (now >= at || at.getTime() - now.getTime() > DAY_MS) return null;
   const [o] = await opponentsAt(db, [at]);
-  return o && o.tags.length === 0 ? { at, server: o.server } : null;
+  if (!o) return { at, server: null };
+  return o.tags.length === 0 ? { at, server: o.server } : null;
 }
 
 /**

@@ -7,7 +7,7 @@ import { openTestDb, truncateAll } from "../db.test-helpers";
 import { saveOpponent, SUGGEST_STALE_AFTER_MS } from "../repo/kvk";
 import { events, snapshots } from "../schema";
 import { kvkOpponents, kvkReads, kvkSuggestions } from "../schema-kvk";
-import { adminKvk, kvkTimes, kvkWithoutTags } from "./admin-kvk";
+import { adminKvk, kvkTimes, kvkOpponentGap } from "./admin-kvk";
 
 const WAR = new Date("2026-11-28T14:00:00Z"); // Sat 12:00 ST, the next KvK
 const NOW = new Date("2026-11-26T18:00:00Z"); // Thu 16:00 ST
@@ -104,7 +104,7 @@ describe("kvkTimes (#806)", () => {
   });
 });
 
-describe("kvkWithoutTags (issue 991)", () => {
+describe("kvkOpponentGap (issues 991, 930)", () => {
   // The env's weekly event: Saturday 12:00 ST, Start 10:00 ST; Sat 28 Nov is a KvK.
   const ENV = {
     SERVER_TZ: "Etc/GMT+2",
@@ -116,23 +116,30 @@ describe("kvkWithoutTags (issue 991)", () => {
     QUOTA_CHECK_AT: "fri 10:00",
     REHEARSAL_AT: "",
     DAILY_ROSTER_AT: "01:00",
-  } as Parameters<typeof kvkWithoutTags>[2];
+  } as Parameters<typeof kvkOpponentGap>[2];
   const at = (iso: string) => new Date(iso);
 
   it("names the server when the next KvK is within 24 h and its opponent has no saved tags", async () => {
     await saveOpponent(db, { eventAt: WAR, server: 326, tags: [] }, NOW);
-    expect(await kvkWithoutTags(db, at("2026-11-27T15:00:00Z"), ENV)).toEqual({
+    expect(await kvkOpponentGap(db, at("2026-11-27T15:00:00Z"), ENV)).toEqual({
       at: WAR,
       server: 326,
     });
   });
 
-  it("is silent with tags saved, with no opponent, more than 24 h ahead, and at the war", async () => {
-    expect(await kvkWithoutTags(db, at("2026-11-27T15:00:00Z"), ENV)).toBeNull();
+  it("names no server when the next KvK is within 24 h and no opponent is saved (issue 930)", async () => {
+    expect(await kvkOpponentGap(db, at("2026-11-27T15:00:00Z"), ENV)).toEqual({
+      at: WAR,
+      server: null,
+    });
+    expect(await kvkOpponentGap(db, at("2026-11-27T13:59:00Z"), ENV)).toBeNull();
+  });
+
+  it("is silent with tags saved, more than 24 h ahead, and at the war", async () => {
     await saveOpponent(db, { eventAt: WAR, server: 326, tags: [] }, NOW);
-    expect(await kvkWithoutTags(db, at("2026-11-27T13:59:00Z"), ENV)).toBeNull();
-    expect(await kvkWithoutTags(db, WAR, ENV)).toBeNull();
+    expect(await kvkOpponentGap(db, at("2026-11-27T13:59:00Z"), ENV)).toBeNull();
+    expect(await kvkOpponentGap(db, WAR, ENV)).toBeNull();
     await saveOpponent(db, { eventAt: WAR, server: 326, tags: ["Z0"] }, NOW);
-    expect(await kvkWithoutTags(db, at("2026-11-27T15:00:00Z"), ENV)).toBeNull();
+    expect(await kvkOpponentGap(db, at("2026-11-27T15:00:00Z"), ENV)).toBeNull();
   });
 });
