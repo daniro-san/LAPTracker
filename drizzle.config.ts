@@ -20,6 +20,7 @@ export default defineConfig({
     "./lib/schema-push.ts",
     "./lib/schema-kvk.ts",
     "./lib/schema-feedback.ts",
+    "./lib/schema-war-room.ts",
   ],
   out: "./drizzle",
 });
