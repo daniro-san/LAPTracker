@@ -16,7 +16,7 @@ const pgCode = (e: unknown) => {
   return err?.code ?? err?.cause?.code;
 };
 
-const none = { playerUid: null, playerLink: null, playerLinkedAt: null };
+const none = { playerUid: null, playerLink: null, playerLinkedAt: null, playerLinkBy: null };
 
 /** The other users' pending claims of a player that has just been linked. */
 async function dropOtherClaims(db: Db, workspaceId: number, uid: number, userId: number) {
@@ -51,12 +51,17 @@ export async function setLink(
   db: Db,
   workspaceId: number,
   userId: number,
-  link: { uid: number; state: LinkState; at: Date },
+  link: { uid: number; state: LinkState; at: Date; by: number | null },
 ): Promise<"ok" | "taken"> {
   const done = await opening(() =>
     db
       .update(workspaceUsers)
-      .set({ playerUid: link.uid, playerLink: link.state, playerLinkedAt: link.at })
+      .set({
+        playerUid: link.uid,
+        playerLink: link.state,
+        playerLinkedAt: link.at,
+        playerLinkBy: link.state === "approved" ? link.by : null,
+      })
       .where(
         and(
           eq(workspaceUsers.id, userId),
@@ -105,12 +110,13 @@ export async function approveLink(
   workspaceId: number,
   userId: number,
   uid: number,
+  by: number,
 ): Promise<"ok" | "taken" | "none"> {
   const rows: { id: number }[] = [];
   const done = await opening(async () => {
     const r = await db
       .update(workspaceUsers)
-      .set({ playerLink: "approved" })
+      .set({ playerLink: "approved", playerLinkBy: by })
       .where(
         and(
           eq(workspaceUsers.workspaceId, workspaceId),
@@ -125,6 +131,23 @@ export async function approveLink(
   });
   if (done === "ok" && rows.length > 0) await dropOtherClaims(db, workspaceId, uid, userId);
   return done;
+}
+
+/** The user's own link: the player, its state and who approved it (issue 621); null when none. */
+export async function ownLink(
+  db: Db,
+  workspaceId: number,
+  userId: number,
+): Promise<{ uid: number; state: LinkState; by: number | null } | null> {
+  const [row] = await db
+    .select({
+      uid: workspaceUsers.playerUid,
+      state: workspaceUsers.playerLink,
+      by: workspaceUsers.playerLinkBy,
+    })
+    .from(workspaceUsers)
+    .where(and(eq(workspaceUsers.workspaceId, workspaceId), eq(workspaceUsers.id, userId)));
+  return row?.uid != null && row.state ? { uid: row.uid, state: row.state, by: row.by } : null;
 }
 
 export interface LinkRow {
@@ -158,24 +181,36 @@ export async function linksOfPlayer(db: Db, workspaceId: number, uid: number): P
     );
 }
 
-/** The links waiting for an officer, the oldest first. */
-export async function linksToReview(db: Db, workspaceId: number): Promise<LinkRow[]> {
+/** Pending links of the workspace; without `viewer`'s own, which another officer approves (issue 621). */
+const waiting = (workspaceId: number, viewer?: number) =>
+  and(
+    eq(workspaceUsers.workspaceId, workspaceId),
+    eq(workspaceUsers.playerLink, "pending"),
+    viewer === undefined ? undefined : ne(workspaceUsers.id, viewer),
+  );
+
+/** The links waiting for an officer, the oldest first; without `viewer`'s own when given. */
+export async function linksToReview(
+  db: Db,
+  workspaceId: number,
+  viewer?: number,
+): Promise<LinkRow[]> {
   return db
     .select(linkColumns)
     .from(workspaceUsers)
-    .where(
-      and(eq(workspaceUsers.workspaceId, workspaceId), eq(workspaceUsers.playerLink, "pending")),
-    )
+    .where(waiting(workspaceId, viewer))
     .orderBy(asc(workspaceUsers.playerLinkedAt), asc(workspaceUsers.id));
 }
 
-/** How many links wait for an officer: the number `linksToReview` lists. */
-export async function countLinksToReview(db: Db, workspaceId: number): Promise<number> {
+/** How many links wait for an officer: the number `linksToReview` lists for `viewer`. */
+export async function countLinksToReview(
+  db: Db,
+  workspaceId: number,
+  viewer?: number,
+): Promise<number> {
   const [row] = await db
     .select({ n: sql<number>`count(*)::int` })
     .from(workspaceUsers)
-    .where(
-      and(eq(workspaceUsers.workspaceId, workspaceId), eq(workspaceUsers.playerLink, "pending")),
-    );
+    .where(waiting(workspaceId, viewer));
   return row?.n ?? 0;
 }

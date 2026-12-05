@@ -6,8 +6,7 @@
 import { z } from "zod";
 
 import { authorize } from "@/lib/auth";
-import { deletePersonDevices } from "@/lib/repo/push";
-import { endAllowlistEntry } from "@/lib/repo/workspaces";
+import { endAllowlistEntry } from "@/lib/repo/allowlist-end";
 import { errorResponse, withContext } from "@/lib/route";
 
 const body = z
@@ -27,7 +26,6 @@ export function POST(request: Request): Promise<Response> {
     const { workspace_id, discord_user_id, block } = parsed.data;
     const result = await endAllowlistEntry(db, workspace_id, discord_user_id, block);
     if (result === "not_found") return errorResponse(404, "entry_not_found");
-    await deletePersonDevices(db, workspace_id, discord_user_id);
     return Response.json({ ok: true });
   });
 }

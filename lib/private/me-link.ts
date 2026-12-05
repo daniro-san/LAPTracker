@@ -17,6 +17,7 @@ import {
 import { latestRoster } from "../repo/workspace-rosters";
 import { matchName } from "../screenshot/match-name";
 import type { BoardAccess, WorkspaceAccess } from "./access";
+import { ownLinkState } from "./desk-access";
 import type { WorkspaceDictionary } from "./dictionary";
 import { linkWords, type LinkWords } from "./dictionary.me";
 import { rankOf } from "./members";
@@ -69,6 +70,13 @@ export async function linkedName(db: Db, board: BoardAccess): Promise<string | n
   return uid === undefined ? null : ownName(db, board.unionId, uid);
 }
 
+/**
+ * Issue 621: an officer never approves their own "This is me" or their own /join request (the same Discord
+ * user, so the same workspace user); another officer does. Every approval path asks this.
+ */
+export const approvesOwn = (access: WorkspaceAccess, userId: number | undefined): boolean =>
+  userId === access.user.id;
+
 export type ClaimResult = { state: LinkState } | "not_in_alliance" | "taken" | "linked";
 
 /** The member says they are `uid`. A member who already has a link removes it first ("linked"). */
@@ -79,11 +87,16 @@ export async function claimPlayer(
   now: Date,
 ): Promise<ClaimResult> {
   if (board.player) return "linked";
-  const roster = await playersOf(db, board.unionId);
-  if (!roster.some((p) => p.uid === uid)) return "not_in_alliance";
-  // An officer's own link is approved, as on the desk (D87); a member's waits for an officer.
-  const state = board.officer ? "approved" : "pending";
-  const done = await setLink(db, board.workspaceId, board.userId, { uid, state, at: now });
+  const player = (await latestRoster(db, board.unionId)).find((p) => p.uid === uid);
+  if (!player) return "not_in_alliance";
+  // As on the desk (D87): an officer's own link is approved, except to the roster's R5; a member's waits.
+  const state = ownLinkState(board.officer, player);
+  const done = await setLink(db, board.workspaceId, board.userId, {
+    uid,
+    state,
+    at: now,
+    by: board.userId,
+  });
   return done === "taken" ? "taken" : { state };
 }
 
@@ -108,7 +121,8 @@ export interface LinkReview {
 
 /** The links waiting for an officer, with the player's name and rank and the name hint. */
 export async function linkReviews(db: Db, access: WorkspaceAccess): Promise<LinkReview[]> {
-  const links = await linksToReview(db, access.workspaceId);
+  // The viewer's own claim waits for another officer (issue 621): theirs to see on their profile, not here.
+  const links = await linksToReview(db, access.workspaceId, access.user.id);
   if (links.length === 0) return [];
   const players = await playersOf(db, access.unionId);
   const roster = new Map(players.map((p) => [p.uid, p]));
@@ -162,6 +176,8 @@ export async function decideLink(
   action: "approve" | "unlink",
 ): Promise<"ok" | "taken" | "none"> {
   const { userId, uid } = claim;
-  if (action === "approve") return approveLink(db, access.workspaceId, userId, uid);
+  // Issue 621: an officer never approves their own link; another officer does.
+  if (action === "approve" && approvesOwn(access, userId)) return "none";
+  if (action === "approve") return approveLink(db, access.workspaceId, userId, uid, access.user.id);
   return (await clearLink(db, access.workspaceId, userId, uid)) ? "ok" : "none";
 }

@@ -26,7 +26,7 @@ import type { WorkspaceAccess } from "@/lib/private/access";
 import { allianceFeaturesView } from "@/lib/private/alliance-features";
 import { allianceLinkView, type AllianceLinkView } from "@/lib/private/alliance-link";
 import { agoText } from "@/lib/private/calendar-words";
-import { whoCanOpen } from "@/lib/private/desk-access";
+import { r5Standing, whoCanOpen } from "@/lib/private/desk-access";
 import type { WorkspaceDictionary, WorkspaceLanguage } from "@/lib/private/dictionary";
 import { botView } from "@/lib/private/discord-setup";
 import { webhookViews } from "@/lib/private/discord-webhooks";
@@ -239,17 +239,18 @@ export default async function SettingsPage({ params }: { params: Promise<{ slug:
   const { env } = getAppContext();
   const { language, t } = await workspaceWords(slug);
   // INVARIANT workspace.access-first: nothing private is read before this check.
-  const { access, page, people, waiting } = await withPageDb(async (db) => {
+  const { access, page, people, r5, waiting } = await withPageDb(async (db) => {
     const access = await deskAccess(slug);
-    if (!access.ok) return { access, page: null, people: [], waiting: NO_WAITING };
+    if (!access.ok) return { access, page: null, people: [], r5: null, waiting: NO_WAITING };
     const ctx = { env, now, language, t };
     // D181: a read-only seat sees who can open the desk; the settings are the officers' to change.
-    const [page, people, waiting] = await Promise.all([
+    const [page, people, r5, waiting] = await Promise.all([
       access.readOnly ? null : readSettings(db, access, ctx),
       whoCanOpen(db, access, now),
+      r5Standing(db, access),
       access.readOnly ? toReviewCount(db, access, now) : NO_WAITING,
     ]);
-    return { access, page, people, waiting };
+    return { access, page, people, r5, waiting };
   });
   if (!access.ok) {
     refuse(slug, access.reason, `/w/${slug}/settings`);
@@ -259,7 +260,17 @@ export default async function SettingsPage({ params }: { params: Promise<{ slug:
     download: featureOn(access, "export"),
     deletionDate: access.purgeAfter ? deletionDate(access.purgeAfter, language) : null,
   };
-  const accessCard = <DeskAccessCard people={people} t={t} language={language} />;
+  // Issue 621: only the R5 gets Remove on the card; the route checks it again.
+  const removal = r5 === "r5" ? { slug, self: access.user.id } : null;
+  const accessCard = (
+    <DeskAccessCard
+      people={people}
+      t={t}
+      language={language}
+      removal={removal}
+      unconfirmed={r5 === "unconfirmed"}
+    />
+  );
   if (!page) return <ReadOnlySettings {...{ access, language, t, waiting, accessCard }} />;
   return (
     <SignedInFrame

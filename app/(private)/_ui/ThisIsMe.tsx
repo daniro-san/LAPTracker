@@ -30,7 +30,9 @@ export function Me(props: {
   if (me === "failed") return <p className="mt-2 text-body-sm">{t["profile.loadFailed"]}</p>;
   if (me === SIGNED_OUT) return <SignedOutNote className="mt-2" />;
   if (me.player) {
-    const [before, after] = t["profile.me.linked"].split("{name}");
+    // Issue 621: a link to the roster's R5 waits for another officer.
+    const [before, after] =
+      t[me.player.pending ? "profile.me.pending" : "profile.me.linked"].split("{name}");
     return (
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
         <p className="min-w-0">

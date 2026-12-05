@@ -31,6 +31,7 @@ import {
   KVK_ENTRY,
   placeOf,
   PROJECTS,
+  guestOf,
   READ_ONLY,
   REPEATS,
   SENTINELS,
@@ -493,7 +494,7 @@ function workspaceRows(): string[] {
     lines.push(
       `insert into workspaces (id, slug, union_id, discord_guild_id, leader_role_ids, member_role_ids) values (${w.id}, '${w.slug}', ${w.unionId}, '70000000000000010${w.id}', '{70000000000000020${w.id}}', '{70000000000000030${w.id}}');`,
       `insert into workspace_features (workspace_id, switches) values (${w.id}, '{}');`,
-      `insert into workspace_users (id, workspace_id, discord_user_id, display_name, allowlisted, last_login_at, player_uid, player_link, player_linked_at) values (${officer}, ${w.id}, '70000000000000040${officer}', 'Officer ${w.tag}', true, now(), ${uidOf(side, 0)}, 'approved', now()), (${member}, ${w.id}, '70000000000000040${member}', 'Member ${w.tag}', false, now(), ${LINKED[side]}, 'approved', now());`,
+      `insert into workspace_users (id, workspace_id, discord_user_id, display_name, allowlisted, last_login_at, player_uid, player_link, player_linked_at, player_link_by) values (${officer}, ${w.id}, '70000000000000040${officer}', 'Officer ${w.tag}', true, now(), ${uidOf(side, 0)}, 'approved', now(), ${member}), (${member}, ${w.id}, '70000000000000040${member}', 'Member ${w.tag}', false, now(), ${LINKED[side]}, 'approved', now(), ${officer});`,
       `insert into workspace_sessions (token_hash, workspace_id, workspace_user_id, created_at, expires_at, checked_at, tier) values ('${hash(TOKENS[side].officer)}', ${w.id}, ${officer}, now(), now() + interval '6 days', now(), 'officer'), ('${hash(TOKENS[side].member)}', ${w.id}, ${member}, now(), now() + interval '6 days', now(), 'member');`,
       `insert into alliance_links (workspace_id, token_hash, rotated_at, rotated_by) values (${w.id}, '${hash(LINK_SECRETS[side])}', now(), ${officer});`,
     );
@@ -503,6 +504,11 @@ function workspaceRows(): string[] {
   lines.push(
     `insert into workspace_users (id, workspace_id, discord_user_id, display_name, allowlisted, allowlist_expires_at, allowlist_seat, last_login_at) values (${READ_ONLY.user}, ${a}, '700000000000000420', '${READ_ONLY.name}', true, now() + interval '30 days', 'read_only', now());`,
     `insert into workspace_sessions (token_hash, workspace_id, workspace_user_id, created_at, expires_at, checked_at, tier) values ('${hash(READ_ONLY.token)}', ${a}, ${READ_ONLY.user}, now(), now() + interval '6 days', now(), 'read_only');`,
+    // Issue 621: an entry the R5 (Lantern Keep's officer, linked to its R5) removes and takes back.
+    ...Array.from({ length: REPEATS }, (_, r) => guestOf(r)).map(
+      (g) =>
+        `insert into workspace_users (id, workspace_id, discord_user_id, display_name, allowlisted, allowlist_expires_at) values (${g.user}, ${a}, '7000000000000004${g.user}', '${g.name}', true, now() + interval '30 days');`,
+    ),
   );
   // Lantern Keep's officer's sessions for the two Sign out tests, one per test, project and repeat.
   const signOuts = SIGN_OUT_FLOWS.flatMap((flow) =>

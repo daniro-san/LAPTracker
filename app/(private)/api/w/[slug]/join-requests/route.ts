@@ -46,7 +46,10 @@ export async function POST(request: Request, { params }: Params): Promise<Respon
     if (!featureOn(access, "discord_join")) return privateError(404, "not_found");
     const deps = { env: ctx.env, fetch: ctx.fetch, report: ctx.report };
     const answer = await answerJoinRequest(db, access, deps, input, now);
-    if (!answer.ok) return privateError(answer.code === "taken" ? 409 : 404, answer.code);
+    if (!answer.ok) {
+      const status = answer.code === "taken" ? 409 : answer.code === "own" ? 403 : 404;
+      return privateError(status, answer.code);
+    }
     const done = Response.json(answer, { headers: NO_STORE });
     return withActionEvent(ctx, access, "join_request", input.action, done);
   });

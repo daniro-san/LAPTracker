@@ -143,6 +143,8 @@ describe("the full upstream answers (D170)", () => {
       // Chosen fields of a squad (D117, D132), never the answer.
       "member_squads.heroes",
       "member_squads.troops",
+      // The allowlist entry the R5 removed, kept for its Undo (issue 621): a seat, an end and who added it.
+      "workspace_users.access_removed_entry",
     ];
     const json = WORKSPACE_TABLES.filter((t) => t.file !== null).flatMap((t) =>
       getTableConfig(t.table)

@@ -7,11 +7,15 @@ import type { Db } from "../db";
 import { workspaceSessions, workspaceUsers } from "../schema";
 
 export interface DeskPerson {
+  /** The workspace user: what the R5's Remove names (issue 621). */
+  id: number;
   name: string | null;
   /** An officer's session, or an allowlist entry that gives the officer's desk. */
   officer: boolean;
   /** The allowlist entry's end; null when none or it has none. */
   until: Date | null;
+  /** An allowlist entry that still runs: what the R5's Remove ends (issue 621). */
+  entry: boolean;
 }
 
 export async function deskPeople(db: Db, workspaceId: number, now: Date): Promise<DeskPerson[]> {
@@ -33,6 +37,7 @@ export async function deskPeople(db: Db, workspaceId: number, now: Date): Promis
   );
   const rows = await db
     .select({
+      id: workspaceUsers.id,
       name: sql<
         string | null
       >`coalesce(${workspaceUsers.chosenName}, ${workspaceUsers.displayName})`,
@@ -51,10 +56,12 @@ export async function deskPeople(db: Db, workspaceId: number, now: Date): Promis
     )
     .orderBy(asc(workspaceUsers.id));
   const people = rows.map((r) => ({
+    id: r.id,
     name: r.name,
     // INVARIANT desk-people.read-only-mark: a read-only seat is never listed as an officer (D181).
     officer: r.officerSession || (r.entry && r.seat === "officer"),
     until: r.entry ? r.until : null,
+    entry: r.entry,
   }));
   // Officers first, then read-only seats, so the seats stand out (the stable sort keeps each group's order).
   return people.sort((a, b) => Number(b.officer) - Number(a.officer));

@@ -104,7 +104,15 @@ export const WORKSPACE_TABLES: readonly WorkspaceTable[] = [
     table: workspaceUsers,
     scope: "workspace",
     // Issue 782: What's new's seen version is the officer's own screen state, not alliance data.
-    omit: ["discord_user_id", "allowlist_added_by", "whats_new_seen"],
+    // Issue 621: the R5's removal keeps the entry (who added it included) for its Undo; never downloaded.
+    omit: [
+      "discord_user_id",
+      "allowlist_added_by",
+      "whats_new_seen",
+      "access_removed_entry",
+      "access_removed_by",
+      "access_remove_request_id",
+    ],
   },
   { file: "member-facts", table: memberFacts, scope: "workspace" },
   // D154: what members sent about themselves; a fact only once an officer put it on the card.

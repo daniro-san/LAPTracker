@@ -6,12 +6,8 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { T0 } from "../collector.test-helpers";
 import type { Db } from "../db";
 import { openTestDb, truncateAll } from "../db.test-helpers";
-import {
-  allowUser,
-  endAllowlistEntry,
-  findWorkspaceBySlug,
-  saveWorkspace,
-} from "../repo/workspaces";
+import { endAllowlistEntry } from "../repo/allowlist-end";
+import { allowUser, findWorkspaceBySlug, saveWorkspace } from "../repo/workspaces";
 import { pageReader, requireBoard, requireWorkspace } from "./access";
 import { jar, location, MEMBER_ID, MEMBER_ROLE, R4, signInWith } from "./sign-in.test-helpers";
 

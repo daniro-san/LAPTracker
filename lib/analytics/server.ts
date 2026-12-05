@@ -77,6 +77,8 @@ export const DESK_FEATURES = [
   "join_request",
   // D177: Alliance settings → Alliance link, a new link made ("save") or turned off ("delete"). Never the link.
   "alliance_link",
+  // Issue 621: the R5's Remove on "Who can open the desk" ("delete") and its Undo ("undo_delete"). Never who.
+  "desk_access",
 ] as const;
 export type DeskFeature = (typeof DESK_FEATURES)[number];
 

@@ -93,7 +93,7 @@ export const toReviewCount = async (
     countOpenDrafts(db, access.workspaceId, now),
     // D126: no review requests count while notices are turned off for the alliance.
     featureOn(access, "notices") ? reviewsForMeCount(db, access) : 0,
-    countLinksToReview(db, access.workspaceId),
+    countLinksToReview(db, access.workspaceId, access.user.id),
     // D126: no /join requests count while the switch is off for the alliance.
     requestsCount(db, access, now),
   ]);
