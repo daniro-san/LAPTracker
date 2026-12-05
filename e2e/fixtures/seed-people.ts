@@ -167,6 +167,15 @@ export const READ_ONLY = {
   token: "e2e-session-lnk-readonly-token-000005",
 } as const;
 
+/**
+ * Issue 621: an allowlist entry of Lantern Keep with no session, one per repeat (users 21–23), which its R5
+ * removes and takes back.
+ */
+export const guestOf = (repeat: number) => {
+  const n = repeat % REPEATS;
+  return { user: 21 + n, name: `Guest ${n + 1} LNK` };
+};
+
 /** Each workspace's alliance link secret (D177): 43 base64url characters, as the desk makes them. */
 export const LINK_SECRETS = {
   a: "e2e-alliance-link-lnk-secret-00000000000001",

@@ -25,16 +25,17 @@ export interface DeskAccessRow {
   removable: boolean;
 }
 
-/** POST to the desk-access route: "ok", SIGNED_OUT, "not_found" or "failed". */
+/** POST to the desk-access route: "ok", SIGNED_OUT, "not_found" or "failed" (not_r5, self and the rest). */
 async function send(slug: string, body: object): Promise<string> {
   const res = await fetch(`/api/w/${slug}/desk-access`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
   }).catch(() => null);
+  const answer = (await res?.json().catch(() => null)) as { code?: string } | null | undefined;
   if (res?.ok) return "ok";
   if (res?.status === 401) return SIGNED_OUT;
-  return res?.status === 404 ? "not_found" : "failed";
+  return answer?.code === "not_found" ? "not_found" : "failed";
 }
 
 export function DeskAccessList(props: {

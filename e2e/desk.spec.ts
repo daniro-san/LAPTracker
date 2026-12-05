@@ -23,6 +23,7 @@ import {
   lastRosterDay,
   raidOf,
   READ_ONLY,
+  guestOf,
   rosterOf,
   seededAt,
   placeOf,
@@ -32,6 +33,7 @@ import {
   weekLine,
 } from "./fixtures/seed";
 import {
+  answered,
   big,
   deskFrame,
   expect,
@@ -399,6 +401,38 @@ test("a read-only seat sees the desk with no control that writes, copies or expo
   await expect(access.getByRole("listitem").filter({ hasText: READ_ONLY.name })).toContainText(
     "Read-only",
   );
+});
+
+test("the R5 removes a person's access from Who can open the desk, asked first, and takes it back with Undo (issue 621)", async ({
+  page,
+  context,
+  guards,
+}, info) => {
+  test.skip(info.project.name !== "phone", "one database row: one project changes it");
+  const api = `/api/w/${A.slug}/desk-access`;
+  const GUEST = guestOf(info.repeatEachIndex);
+  // Lantern Keep's officer is linked to its R5 in the seed.
+  await signIn(context, "a", "officer");
+  await page.goto(`${desk}/settings`);
+  const access = page.getByRole("region", { name: "Who can open the desk" });
+  const guest = access.getByRole("listitem").filter({ hasText: GUEST.name });
+  const remove = guest.getByRole("button", { name: labelled("Remove access: ", GUEST.name) });
+  await hydrated(remove);
+  // No Remove on the R5's own entry.
+  const own = access.getByRole("listitem").filter({ hasText: "Officer LNK" });
+  await expect(own.getByRole("button")).toHaveCount(0);
+  await remove.click();
+  const ask = page.getByRole("alertdialog");
+  await expect(ask).toContainText(labelled("Remove ", GUEST.name));
+  await expect(ask.getByRole("button", { name: "Keep access" })).toBeFocused();
+  await answered(page, guards, api, () =>
+    ask.getByRole("button", { name: "Remove access" }).click(),
+  );
+  await expect(access.getByRole("status")).toContainText(labelled("", GUEST.name));
+  await expect(guest).toHaveCount(0);
+  const undo = access.getByRole("button", { name: "Undo" });
+  await answered(page, guards, api, () => undo.click());
+  await expect(guest).toBeVisible();
 });
 
 test("Roll call: a mark shows at once, is kept after a reload and in the list, then clears", async ({
