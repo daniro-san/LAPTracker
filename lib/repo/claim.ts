@@ -59,12 +59,14 @@ export interface TakeoverLimits {
 
 /**
  * A forced or `stale=1` takeover's condition (D43, owner 2026-11-29): `takeoverLock`, then false when it waited
- * more than FORCED_WAIT_MS for it, or when the claim's time (`claimedAt`, this server's clock) plus that wait is
- * past one of `limits`, so the statement changes nothing and its re-run deletes no saved row. The wait is measured
- * on the database's clock and the limits are on this server's, the same clock the claim's earlier checks and
- * `refusedClaim` read: the database's own time is never compared with them. A CASE, because Postgres promises no
- * order between AND's terms: the times are read only after the lock. The limits are bound values computed before
- * the statement: it reads no other table. With no limit, the condition is the 40 s check alone.
+ * more than FORCED_WAIT_MS for it, or when the claim's time (`claimedAt`, this server's clock) plus that wait in
+ * whole seconds is past one of `limits`, so the statement changes nothing and its re-run deletes no saved row. The
+ * wait is measured on the database's clock and the limits are on this server's, the same clock the claim's earlier
+ * checks and `refusedClaim` read: the database's own time is never compared with them. The limits are whole
+ * minutes, and a claim at exactly 45:00 is allowed; floored, a lock wait under 1 s never refuses that claim, so a
+ * late limit is judged to within 1 s after the wait. The 40 s check uses the exact wait. A CASE, because Postgres
+ * promises no order between AND's terms: the times are read only after the lock. The limits are bound values
+ * computed before the statement: it reads no other table. With no limit, the condition is the 40 s check alone.
  */
 export const guardedTakeoverLock = (
   snapshotId: number,
@@ -72,7 +74,7 @@ export const guardedTakeoverLock = (
   limits?: TakeoverLimits,
 ) => {
   const waited = sql`(clock_timestamp() - statement_timestamp())`;
-  const after = sql`${claimedAt.toISOString()}::timestamptz + ${waited}`;
+  const after = sql`${claimedAt.toISOString()}::timestamptz + date_trunc('second', ${waited})`;
   const checks = [sql`${waited} <= ${FORCED_WAIT_MS}::int * interval '1 millisecond'`];
   if (limits?.lateAfter)
     checks.push(sql`${after} <= ${limits.lateAfter.toISOString()}::timestamptz`);
