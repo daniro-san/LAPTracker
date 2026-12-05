@@ -424,6 +424,13 @@ export const workspaces = pgTable("workspaces", {
   defaultLanguage: text("default_language"),
 });
 
+/** An allowlist entry as it was before the R5 removed it (issue 621): `until` is an ISO time or null. */
+export interface RemovedEntry {
+  seat: "officer" | "read_only";
+  until: string | null;
+  addedBy: string | null;
+}
+
 /**
  * The people of one workspace (D71): a row is written when someone signs in, or when the owner puts a
  * Discord account on the allowlist (with who added it and until when).
@@ -448,6 +455,15 @@ export const workspaceUsers = pgTable(
       .notNull()
       .default("officer"),
     blocked: boolean("blocked").notNull().default(false),
+    /**
+     * Issue 621: the R5's Remove on "Who can open the desk": when, by which workspace user (no foreign key)
+     * and under which request id (D100), with the entry as it was, so the R5's Undo (D123's 60 s) puts it
+     * back. A removal ended and Undone keeps the request id, so a replay changes nothing.
+     */
+    accessRemovedAt: tstz("access_removed_at"),
+    accessRemovedBy: integer("access_removed_by"),
+    accessRemoveRequestId: text("access_remove_request_id"),
+    accessRemovedEntry: jsonb("access_removed_entry").$type<RemovedEntry>(),
     lastLoginAt: tstz("last_login_at"),
     /** The name the officer chose in the profile sheet; null shows display_name (from Discord). */
     chosenName: text("chosen_name"),

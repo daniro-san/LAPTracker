@@ -169,39 +169,6 @@ export async function allowUser(
   return "ok";
 }
 
-/**
- * /admin's Remove and Block on an allowlist entry (issue 1004): the entry goes, and so do the person's
- * sessions here. Block also marks the account blocked, which refuses it even with a leadership role
- * (`refusalOf`); Remove on a blocked account lifts the block. The row stays: it is the person's history.
- */
-export async function endAllowlistEntry(
-  db: Db,
-  workspaceId: number,
-  discordUserId: string,
-  block: boolean,
-): Promise<"ok" | "not_found"> {
-  const [row] = await db
-    .update(workspaceUsers)
-    .set({
-      allowlisted: false,
-      allowlistAddedBy: null,
-      allowlistExpiresAt: null,
-      allowlistSeat: "officer",
-      blocked: block,
-    })
-    .where(
-      and(
-        eq(workspaceUsers.workspaceId, workspaceId),
-        eq(workspaceUsers.discordUserId, discordUserId),
-        or(eq(workspaceUsers.allowlisted, true), eq(workspaceUsers.blocked, true)),
-      ),
-    )
-    .returning({ id: workspaceUsers.id });
-  if (!row) return "not_found";
-  await signOutWorkspace(db, workspaceId, { scope: "user", userId: row.id });
-  return "ok";
-}
-
 export type WorkspaceUserRow = typeof workspaceUsers.$inferSelect;
 
 export async function findWorkspaceUser(

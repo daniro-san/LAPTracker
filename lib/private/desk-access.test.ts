@@ -71,11 +71,12 @@ describe("who can open the desk (D181)", () => {
       T0,
     );
     if (!access.ok) throw new Error("no access");
-    expect(await whoCanOpen(db, access, T0)).toEqual([
-      { name: "Ana", officer: true, until: null },
-      { name: "Lia", officer: true, until: null },
-      { name: "Wren", officer: false, until },
-      { name: "Ivo", officer: false, until },
+    const people = await whoCanOpen(db, access, T0);
+    expect(people.map(({ id: _, ...p }) => p)).toEqual([
+      { name: "Ana", officer: true, until: null, entry: false },
+      { name: "Lia", officer: true, until: null, entry: true },
+      { name: "Wren", officer: false, until, entry: true },
+      { name: "Ivo", officer: false, until, entry: true },
     ]);
   });
 });
