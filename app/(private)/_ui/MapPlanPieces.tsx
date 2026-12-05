@@ -147,6 +147,22 @@ function Cities({ id, k, placing }: { id: string; k: number; placing: boolean })
   );
 }
 
+/** The cities alone over a true-scale map at its view, when `shown`: the war room's sheet (D187), with the
+ * planner's art. Nothing before the plot is measured. */
+export function CityLayer({ view, shown }: { view: View | null; shown: boolean | undefined }) {
+  const id = `c${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
+  if (!view || !shown) return null;
+  const t = toTransform(view.cam, view.size);
+  return (
+    <svg aria-hidden="true" className="pointer-events-none absolute inset-0 size-full">
+      <Hatches id={id} u={1 / t.k} />
+      <g transform={`translate(${t.x} ${t.y}) scale(${t.k})`}>
+        <Cities id={id} k={t.k} placing={false} />
+      </g>
+    </svg>
+  );
+}
+
 /** One spot's 3 × 3 footprint on the table, in tiles under the zoom: kept spots roofed in plum, free ones
  * dashed, blocked ones hatched red. It glides when moved and is set down when added; selected, the corners
  * stand round it. */

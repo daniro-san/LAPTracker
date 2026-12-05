@@ -49,6 +49,7 @@ export function warRoomMapModel(map: MapNow, accepted: RoomAlliance[], ctx: Ctx)
     based: members ? model.based : "",
     above: members ? model.above : [],
     below: areasOf(map, accepted, ctx),
+    scene: { ...model.scene, cities: true },
     words: {
       ...words,
       note: t["warRoom.map.note"],

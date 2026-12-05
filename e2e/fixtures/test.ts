@@ -210,9 +210,12 @@ export function leaksIn(url: string, body: string): string[] {
   const { squares, days } = map
     ? withoutMapParts(map, body)
     : { squares: roomAt(path) ? withoutRoomCentres(body) : body, days: body };
+  // An SVG path's drawing (the engraved map's castle, `d="M290 43l67 17…"`) holds bare numbers that are no
+  // field; places are still looked for in it.
+  const drawn = body.replace(/\sd="[MmLlHhVvCcSsQqTtAaZz\d\s,.-]*"/g, ' d=""');
   const textFor = (c: (typeof CHECKS)[number]) => {
     if (c.field === "x" || c.field === "y") return squares;
-    return c.re === FORMATTED_LAST_ONLINE ? days : body;
+    return c.re === FORMATTED_LAST_ONLINE ? days : drawn;
   };
   const found = CHECKS.filter((c) => !mayCarry(c.field, c.side) && c.re.test(textFor(c))).map(
     (c) => c.label,
