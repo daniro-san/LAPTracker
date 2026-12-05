@@ -173,3 +173,9 @@ Question 2 has three options. **A:** alliance-level only: each alliance as a cen
   The room adds nothing to it as long as it has no history.
 
 - The 24 h window for a demoted officer (D71) also applies to the room. Record it with the follow-up above.
+
+### Amendment 2026-12-05b (build agent, PR 1 of the build plan)
+
+- **No "left" state.** The migration (0116) keeps `war_room_alliances` with the states `invited` and `accepted` only. Leaving, declining or being removed deletes the alliance's row, so nothing of a former member stays in the room. The build plan's "state (invited, accepted, left)" is replaced by this.
+- **Rows name alliances, not workspaces.** A room's rows hold `union_id`, so a tracked alliance with no desk can be invited and accepts once it has one (decision 2). Who invited is the inviting alliance, never a person. The rows are in `WORKSPACE_TABLES` with the `union` scope and are never downloaded; a deleted workspace's alliance leaves each room first (`leaveEveryRoom`).
+- **Analytics not in PR 1.** "Measure after release" needs events without the alliance's tag, and `ws_action` carries it (issue 452). PR 1 sends no war room event; a later PR adds tag-free ones.
