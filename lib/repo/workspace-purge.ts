@@ -11,6 +11,7 @@ import { allianceLabelOf } from "./alliances";
 import { DAY_KEY_PREFIX } from "./auth-attempts";
 import { feedbackLimitKey } from "./feedback";
 import { selfReportLimitKey } from "./self-reports";
+import { leaveEveryRoom } from "./war-rooms";
 import { ownedBy, WORKSPACE_TABLES } from "./workspace-data";
 
 /** The grace period: everyone keeps access, can download, and any officer can cancel. */
@@ -69,9 +70,9 @@ async function countRows(db: Pick<Db, "select">, w: Due): Promise<number> {
 /**
  * One workspace deleted for good, in one transaction, if its grace period still ended by `now`: the row is
  * locked first (`for update`), so a cancel that came in after the job listed it wins and the workspace
- * stays. Then its rows by alliance (the squads read on its key) and its rate-limit counters, then the
- * workspace row, whose foreign keys take every other owned row with it (pictures, the key, sessions, the
- * allowlist and the activity included). The tombstone, built from the locked row, replaces it. Returns how
+ * stays. Then its war rooms (it leaves each, D187), its rows by alliance (the squads read on its key) and its
+ * rate-limit counters, then the workspace row, whose foreign keys take every other owned row with it
+ * (pictures, the key, sessions, the allowlist and the activity included). The tombstone, built from the locked row, replaces it. Returns how
  * many owned rows went, or null when it was not due any more.
  */
 export async function purgeWorkspace(db: Db, id: number, now: Date): Promise<number | null> {
@@ -87,6 +88,8 @@ export async function purgeWorkspace(db: Db, id: number, now: Date): Promise<num
       .select({ id: workspaceUsers.id })
       .from(workspaceUsers)
       .where(eq(workspaceUsers.workspaceId, w.id));
+    // D187: deleting the workspace counts as its alliance leaving each war room, which stays for the others.
+    await leaveEveryRoom(tx, w.unionId, now);
     for (const t of WORKSPACE_TABLES.filter((t) => t.scope === "union")) {
       await tx.delete(t.table).where(ownedBy(t, w));
     }

@@ -26,6 +26,7 @@ import { shotsFr } from "./dictionary.shots.fr";
 import { squadsFr } from "./dictionary.squads";
 import { theftsFr } from "./dictionary.thefts";
 import { translateFr } from "./dictionary.translate";
+import { warRoomFr } from "./dictionary.war-room";
 
 export const fr: WorkspaceDictionary = {
   ...calendarFr,
@@ -371,4 +372,5 @@ export const fr: WorkspaceDictionary = {
     "Utilisez-le pour les membres qui ne peuvent pas utiliser Discord. Si le lien atteint quelqu’un hors de l’alliance, ou si un membre part en mauvais termes, créez un nouveau lien : l’ancien cesse aussitôt.",
   "howto.link.open": "Ouvrir les Réglages de l’alliance",
   ...seatFr,
+  ...warRoomFr,
 };

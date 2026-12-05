@@ -24,6 +24,8 @@ export const FLAGS = [
   "map-planner",
   "request-desk-link",
   "kills-gained-paused",
+  // D187: the war room, a room of allied alliances on the desk (issue 1029).
+  "war-room",
 ] as const;
 export type Flag = (typeof FLAGS)[number];
 

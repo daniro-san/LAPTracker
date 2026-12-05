@@ -1,0 +1,245 @@
+// The war room (issue 1029, D187), PR 1: rooms and membership, on the desk. The access rule: a room is
+// shown only to officers of an alliance that has accepted it; an alliance invited and not yet in sees only
+// the invite (who invited it and who is in). Every alliance in a room sees its pending invites and its open
+// removal votes. Nothing of a member, place or centre is read here: only alliances, by their public tag and
+// name. Rooms never go to logs, analytics, Discord, AI or a shared cache (D163 amendment 2026-12-05).
+import { z } from "zod";
+
+import type { Db } from "../db";
+import { allianceLabels, trackedAllianceIds, type AllianceLabel } from "../repo/alliances";
+import {
+  accept,
+  decline,
+  invite,
+  leave,
+  roomOf,
+  roomsOf,
+  ROOM_CAP,
+  startRoom,
+  VOTE_MS,
+  voteToRemove,
+  votesNeeded,
+  type Refusal,
+  type RoomRow,
+} from "../repo/war-rooms";
+import type { BoardAccess, WorkspaceAccess } from "./access";
+
+const room = z.number().int().positive();
+const target = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
+
+/** The route's writes. */
+export const warRoomInput = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("start"), target, requestId: z.uuid() }).strict(),
+  z.object({ action: z.literal("invite"), room, target }).strict(),
+  z.object({ action: z.enum(["accept", "decline", "leave"]), room }).strict(),
+  z.object({ action: z.literal("vote"), room, target }).strict(),
+]);
+export type WarRoomInput = z.infer<typeof warRoomInput>;
+
+/** An alliance as a room shows it: its public tag and name, and whether it is the viewer's. */
+export interface RoomAlliance extends AllianceLabel {
+  unionId: number;
+  own: boolean;
+}
+
+/** A room as the list shows it, to an alliance that has accepted it. */
+export interface RoomCard {
+  id: number;
+  accepted: RoomAlliance[];
+  /** Invited and not yet in, each with the alliance that invited it. */
+  invited: (RoomAlliance & { by: RoomAlliance | null })[];
+}
+
+/** An open removal vote: its target, the ballots cast, the ballots it needs, and when it ends. */
+export interface RoomVote {
+  target: RoomAlliance;
+  ballots: number;
+  needed: number;
+  mine: boolean;
+  endsAt: Date;
+}
+
+export interface RoomView extends RoomCard {
+  votes: RoomVote[];
+  /** False with fewer than three accepted alliances: nobody can be removed (D187). */
+  canVote: boolean;
+  /** Places left under the cap of ROOM_CAP, accepted and invited together. */
+  room: number;
+  /** The tracked alliances that may still be invited. */
+  choices: RoomAlliance[];
+}
+
+/** An invite to the viewer's alliance: who invited it and who is in. */
+export interface RoomInvite {
+  id: number;
+  by: RoomAlliance | null;
+  accepted: RoomAlliance[];
+}
+
+export interface WarRoomList {
+  rooms: RoomCard[];
+  invites: RoomInvite[];
+  /** The tracked alliances a new room may invite. */
+  choices: RoomAlliance[];
+}
+
+type Labels = Map<number, AllianceLabel>;
+
+const allianceOf = (labels: Labels, ownId: number, unionId: number): RoomAlliance => ({
+  unionId,
+  own: unionId === ownId,
+  ...(labels.get(unionId) ?? { tag: null, name: null, badgeId: null }),
+});
+
+async function labelsOf(db: Db, rooms: RoomRow[], extra: number[] = []): Promise<Labels> {
+  const ids = new Set(extra);
+  for (const r of rooms) for (const a of r.alliances) ids.add(a.unionId);
+  return allianceLabels(db, [...ids]);
+}
+
+function cardOf(r: RoomRow, labels: Labels, ownId: number): RoomCard {
+  const at = (id: number) => allianceOf(labels, ownId, id);
+  return {
+    id: r.id,
+    accepted: r.alliances.filter((a) => a.state === "accepted").map((a) => at(a.unionId)),
+    invited: r.alliances
+      .filter((a) => a.state === "invited")
+      .map((a) => ({ ...at(a.unionId), by: a.invitedBy === null ? null : at(a.invitedBy) })),
+  };
+}
+
+const stateIn = (r: RoomRow, unionId: number) =>
+  r.alliances.find((a) => a.unionId === unionId)?.state ?? null;
+
+/** The tracked alliances (D133) other than `except`, by tag. */
+async function trackedChoices(db: Db, ownId: number, except: Set<number>) {
+  const ids = (await trackedAllianceIds(db)).filter((id) => id !== ownId && !except.has(id));
+  const labels = await allianceLabels(db, ids);
+  return ids
+    .map((id) => allianceOf(labels, ownId, id))
+    .sort((a, b) => (a.tag ?? a.name ?? "").localeCompare(b.tag ?? b.name ?? "", "en"));
+}
+
+/** The viewer's rooms, the invites waiting for its officers, and whom a new room may invite. */
+export async function warRoomList(
+  db: Db,
+  access: WorkspaceAccess,
+  now: Date,
+): Promise<WarRoomList> {
+  const own = access.unionId;
+  const [rows, choices] = await Promise.all([
+    roomsOf(db, own, now),
+    trackedChoices(db, own, new Set()),
+  ]);
+  const labels = await labelsOf(db, rows);
+  const isIn = rows.filter((r) => stateIn(r, own) === "accepted");
+  const asked = rows.filter((r) => stateIn(r, own) === "invited");
+  return {
+    rooms: isIn.map((r) => cardOf(r, labels, own)),
+    invites: asked.map((r) => {
+      const card = cardOf(r, labels, own);
+      const mine = card.invited.find((a) => a.own);
+      return { id: r.id, by: mine?.by ?? null, accepted: card.accepted };
+    }),
+    choices,
+  };
+}
+
+/** One room, for an alliance that has accepted it; null for anyone else, as a room that does not exist. */
+export async function warRoomView(
+  db: Db,
+  access: WorkspaceAccess,
+  roomId: number,
+  now: Date,
+): Promise<RoomView | null> {
+  const own = access.unionId;
+  const r = await roomOf(db, roomId, now);
+  // INVARIANT war-room.accepted-only: an invited, removed or never-invited alliance sees no room.
+  if (!r || stateIn(r, own) !== "accepted") return null;
+  const [labels, choices] = await Promise.all([
+    labelsOf(db, [r]),
+    trackedChoices(db, own, new Set(r.alliances.map((a) => a.unionId))),
+  ]);
+  const card = cardOf(r, labels, own);
+  const needed = votesNeeded(card.accepted.length);
+  const targets = [...new Set(r.ballots.map((b) => b.targetUnionId))];
+  return {
+    ...card,
+    votes: targets.flatMap((t) => {
+      const cast = r.ballots.filter((b) => b.targetUnionId === t);
+      const opened = cast[0]?.openedAt;
+      if (needed === null || !opened) return [];
+      return [
+        {
+          target: allianceOf(labels, own, t),
+          ballots: cast.length,
+          needed,
+          mine: cast.some((b) => b.unionId === own),
+          endsAt: new Date(opened.getTime() + VOTE_MS),
+        },
+      ];
+    }),
+    canVote: needed !== null,
+    room: Math.max(0, ROOM_CAP - r.alliances.length),
+    choices: r.alliances.length >= ROOM_CAP ? [] : choices,
+  };
+}
+
+export type WarRoomAnswer =
+  { ok: true; room?: number; removed?: boolean } | { ok: false; code: Refusal | "invalid" };
+
+/** One write by the viewer's alliance. An alliance to invite must be tracked and not the viewer's own. */
+export async function warRoomWrite(
+  db: Db,
+  access: WorkspaceAccess,
+  input: WarRoomInput,
+  now: Date,
+): Promise<WarRoomAnswer> {
+  const own = access.unionId;
+  const done = (r: "ok" | Refusal): WarRoomAnswer =>
+    r === "ok" ? { ok: true } : { ok: false, code: r };
+  if (input.action === "start" || input.action === "invite") {
+    const tracked = await trackedAllianceIds(db);
+    if (input.target === own || !tracked.includes(input.target))
+      return { ok: false, code: "invalid" };
+    if (input.action === "invite")
+      return done(await invite(db, input.room, own, input.target, now));
+    const id = await startRoom(db, own, input.target, input.requestId, now);
+    return id === null ? { ok: false, code: "invalid" } : { ok: true, room: id };
+  }
+  if (input.action === "vote") {
+    const voted = await voteToRemove(db, input.room, own, input.target, now);
+    return typeof voted === "string" ? { ok: false, code: voted } : { ok: true, ...voted };
+  }
+  if (input.action === "accept") return done(await accept(db, input.room, own, now));
+  if (input.action === "decline") return done(await decline(db, input.room, own));
+  return done(await leave(db, input.room, own, now));
+}
+
+/**
+ * The members' board (D187 decision 4): for each room the alliance is in with at least one other accepted
+ * alliance, those alliances' tags. Nothing else of the room.
+ */
+export async function boardWarRooms(
+  db: Db,
+  access: BoardAccess,
+  now: Date,
+): Promise<RoomAlliance[][]> {
+  const own = access.unionId;
+  const rows = (await roomsOf(db, own, now)).filter((r) => stateIn(r, own) === "accepted");
+  const labels = await labelsOf(db, rows);
+  return rows
+    .map((r) => cardOf(r, labels, own).accepted.filter((a) => !a.own))
+    .filter((others) => others.length > 0);
+}
+
+/** An alliance in a line of text: its tag in brackets, else its name, else its id. */
+export const allianceText = (a: RoomAlliance): string =>
+  a.tag ? `[${a.tag}]` : (a.name ?? `#${a.unionId}`);
+
+/** Alliances as one list in the desk's language ("[ABC], [DEF] and [GHI]"). */
+export const alliancesText = (list: RoomAlliance[], language: string): string =>
+  new Intl.ListFormat(language, { type: "conjunction" }).format(list.map(allianceText));
+
+/** The cap of alliances in a room, accepted and invited together, for the pages' words. */
+export const WAR_ROOM_CAP = ROOM_CAP;
