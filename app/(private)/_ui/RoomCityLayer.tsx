@@ -60,14 +60,30 @@ const TAG = {
   contested: "bg-(--map-sheet) text-seal shadow-[inset_0_0_0_1.5px_var(--seal)]",
 } as const;
 
-/** The planned cities' tags, in pixels over the plot: above each frame, or under it where a tag already
- * placed is in the way. Off the plot, none. */
-function CityTags({ view, cities }: { view: View; cities: CityMark[] }) {
+/** A box by its centre, in pixels. */
+type Box = { x: number; y: number; w: number; h: number };
+const clear = (a: Box, b: Box) =>
+  Math.abs(a.x - b.x) >= (a.w + b.w) / 2 || Math.abs(a.y - b.y) >= (a.h + b.h) / 2;
+
+/** Where an alliance's area and its "TAG · n" under it stand, so a city's tag keeps off them. */
+const areaBoxes = (view: View, areas: { x: number; y: number; label: string }[]): Box[] => {
+  const to = projectIn(view.cam, view.size);
+  return areas.flatMap((a) => {
+    const { cx, cy } = to(a.x, a.y);
+    return [
+      { x: cx, y: cy, w: 18, h: 18 },
+      { x: cx, y: cy + TAG_H, w: a.label.length * LETTER + 8, h: TAG_H },
+    ];
+  });
+};
+
+/** The planned cities' tags, in pixels over the plot: above each frame, else under, right or left of it,
+ * the first side clear of the tags already placed and of the alliances' areas; above when none is. Off the
+ * plot, none. */
+function CityTags({ view, cities, areas }: { view: View; cities: CityMark[]; areas: Box[] }) {
   const to = projectIn(view.cam, view.size);
   const reach = (citySide(view.cam.s) * view.cam.s) / 2 + GAP_PX + TAG_GAP_PX;
-  const placed: { x: number; y: number; w: number }[] = [];
-  const free = (x: number, y: number, w: number) =>
-    placed.every((p) => Math.abs(p.x - x) >= (p.w + w) / 2 || Math.abs(p.y - y) >= TAG_H);
+  const placed: Box[] = [...areas];
   return (
     <div className="pointer-events-none absolute inset-0">
       {cities.map((c) => {
@@ -75,15 +91,21 @@ function CityTags({ view, cities }: { view: View; cities: CityMark[] }) {
         if (cx < 0 || cy < 0 || cx > view.size.w || cy > view.size.h) return null;
         const text = c.tags.join(" / ");
         const w = text.length * LETTER + 8;
-        const above = cy - reach - TAG_H / 2;
-        const y = free(cx, above, w) ? above : cy + reach + TAG_H / 2;
-        placed.push({ x: cx, y, w });
+        const sides: Box[] = [
+          { x: cx, y: cy - reach - TAG_H / 2, w, h: TAG_H },
+          { x: cx, y: cy + reach + TAG_H / 2, w, h: TAG_H },
+          { x: cx + reach + w / 2, y: cy, w, h: TAG_H },
+          { x: cx - reach - w / 2, y: cy, w, h: TAG_H },
+        ];
+        const box = sides.find((b) => placed.every((p) => clear(p, b))) ?? (sides[0] as Box);
+        placed.push(box);
+        const { x, y } = box;
         return (
           <span
             key={`${c.x},${c.y}`}
             data-city-tag={tone(c)}
             className={`absolute w-max -translate-1/2 rounded-xs px-1 text-xs leading-4 font-semibold whitespace-nowrap ${TAG[tone(c)]}`}
-            style={{ left: cx, top: y }}
+            style={{ left: x, top: y }}
           >
             {text}
           </span>
@@ -98,6 +120,8 @@ function CityTags({ view, cities }: { view: View; cities: CityMark[] }) {
 export function RoomCityLayer(props: {
   view: View | null;
   room: { cities: CityMark[] } | undefined;
+  /** The alliances' areas on the plot, which a city's tag keeps off. */
+  areas: { x: number; y: number; label: string }[];
 }) {
   const id = `c${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const { view, room } = props;
@@ -119,7 +143,7 @@ export function RoomCityLayer(props: {
           ))}
         </g>
       </svg>
-      <CityTags view={view} cities={cities} />
+      <CityTags view={view} cities={cities} areas={areaBoxes(view, props.areas)} />
     </>
   );
 }

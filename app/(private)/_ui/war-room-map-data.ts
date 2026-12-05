@@ -67,7 +67,7 @@ function legendOf(
   const own = (rows: LegendRow[]) => (members ? rows : []);
   const when = (on: boolean, r: LegendRow) => (on ? [r] : []);
   return [
-    row("other", t["warRoom.map.legend.area"]),
+    row("area", t["warRoom.map.legend.area"]),
     ...own([row("group", legend.group), row("callout", legend.callout)]),
     row("castle", legend.castle),
     row("mud", legend.mud),

@@ -267,7 +267,7 @@ function Marks(ctx: Ctx) {
       {/* Other alliances over the members' marks, so a building never hides one (panel, round 2). */}
       {data.clusters.map((c, i) => (
         <g key={i} transform={scaled(to(c.x, c.y))}>
-          <Other />
+          <Other heavy={data.room !== undefined} />
         </g>
       ))}
     </svg>

@@ -171,7 +171,7 @@ export function TrueSceneView({
         }}
         strip={<Mine data={data} words={words} dispatch={dispatch} />}
       >
-        <RoomCityLayer view={view} room={data.room} />
+        <RoomCityLayer view={view} room={data.room} areas={data.clusters} />
         {ctx && tags && <Field {...{ ctx, tags, words, follow, named }} />}
         {view && zoom.fit && <PastEdge data={data} view={view} />}
       </MapFrame>

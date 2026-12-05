@@ -69,6 +69,7 @@ const ENGRAVED_SWATCH: Partial<Record<NonNullable<LegendRow["mark"]>, [string, R
     </g>,
   ],
   other: ["-3.5 -3.5 7 7", <Other key="o" />],
+  area: ["-4.5 -4.5 9 9", <Other key="a" heavy />],
   callout: [
     "-7 -7 24 24",
     <g key="k">

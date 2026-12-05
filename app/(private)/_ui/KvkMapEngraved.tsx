@@ -181,17 +181,27 @@ export const ChosenRing = () => {
 };
 
 /** Another alliance, at the centre of its members' places: a flat dotted mark, never a building, with a
- * paper outline that keeps it apart from a member's mark it is drawn over (issue 1081). */
-export const Other = () => (
-  <g data-cluster="">
-    <path d={DIAMOND} className="fill-none stroke-(--map-sheet)" strokeWidth={1.6} />
+ * paper outline that keeps it apart from a member's mark it is drawn over (issue 1081). `heavy` (the war
+ * room, D187 PR 3): a solid ruled diamond round the dotted one and a larger dot, so an alliance's area reads
+ * above the cities on the room's sheet; the desk's maps keep the light mark. */
+export const Other = ({ heavy = false }: { heavy?: boolean }) => (
+  <g data-cluster={heavy ? "heavy" : ""}>
+    <path d={DIAMOND} className="fill-none stroke-(--map-sheet)" strokeWidth={heavy ? 2.4 : 1.6} />
+    {heavy && (
+      <path
+        d={DIAMOND}
+        transform="scale(1.32)"
+        className={`${SHEET} stroke-ink`}
+        strokeWidth={0.5}
+      />
+    )}
     <path
       d={DIAMOND}
       className={`${SHEET} stroke-ink`}
       strokeWidth={0.42}
       strokeDasharray="1 0.65"
     />
-    <circle r={0.5} className="fill-ink" />
+    <circle r={heavy ? 0.85 : 0.5} className="fill-ink" />
   </g>
 );
 

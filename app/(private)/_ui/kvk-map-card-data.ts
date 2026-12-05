@@ -80,6 +80,7 @@ export interface LegendRow {
     | "callout"
     | "sheet"
     | "city"
+    | "area"
     | "planned"
     | "contested"
     | null;
