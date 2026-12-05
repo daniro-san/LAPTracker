@@ -1,7 +1,8 @@
 // The war room (issue 1029, D187; the `war-room` flag is on in e2e/env.ts) on the seed's two desks: Lantern
 // Keep's officer starts a room with Moss Hollow invited, Moss Hollow's officer sees the invite on its own desk
 // and accepts it, and the room then names Lantern Keep for Moss Hollow. Its map (PR 2) shows both alliances'
-// areas as text, and Moss Hollow's own members only after "Show our members", never Lantern Keep's. Both
+// areas as text, and Moss Hollow's own members only after "Show our members", never Lantern Keep's. Its city
+// split (PR 3): Moss Hollow plans the Lv6 city at (421, 485), and the list and the map tag it. Both
 // leave at the end, so no other
 // spec sees the room (the members' board names the rooms an alliance is in). One project only: the two
 // desks are shared by the projects.
@@ -63,6 +64,19 @@ test("War room: start a room, invite an alliance, and its officers accept on the
   await expect(page.getByRole("link", { name: "Hide our members" })).toBeVisible();
   expect(anyOf(B.names, await html())).toBe(true);
   expect(anyOf(A.names, await html())).toBe(false);
+
+  // The city split: Moss Hollow plans the Lv6 city at X 421, Y 485; the list says so in words, and the map
+  // frames the city with Moss Hollow's tag in its own colour.
+  const city = page.getByLabel("City to plan");
+  await city.selectOption({ label: "Lv6 · X 421, Y 485" });
+  const plan = page.getByRole("button", { name: "Plan this city" });
+  await hydrated(plan);
+  await answered(page, guards, `/api/w/${B.slug}/war-room`, () => plan.click());
+  const planned = page.locator('[data-planned-city="planned"]');
+  await expect(planned).toHaveCount(1);
+  await expect(planned.getByText("Lv6 · X 421, Y 485", { exact: true })).toBeVisible();
+  await expect(planned.getByText(`Planned for [${B.tag}]`, { exact: true })).toBeVisible();
+  await expect(page.locator('[data-city-tag="own"]')).toHaveText(`[${B.tag}]`);
 
   // Both leave, Moss Hollow first, then Lantern Keep: the room is deleted with the last one.
   const leaveRoom = async (slug: string) => {

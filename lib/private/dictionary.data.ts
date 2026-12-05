@@ -184,6 +184,8 @@ export const dataPt: typeof dataEn = {
     "Planos da KvK: as funções, quem está nelas pelo id do membro, e o recado.",
   "data.file.map-plans":
     "Planos do mapa: o tipo, o nome, e o X e Y de cada lugar com para quem está reservado pelo id do membro.",
+  "data.file.war-room-city-picks":
+    "Escolhas de cidades da sala de guerra: a sala e o X e Y de cada cidade que sua aliança planeja tomar. As escolhas de outras alianças não estão aqui.",
   "data.file.kvk-claims":
     "Funções da KvK que membros pediram na própria página, ainda sem resposta: a função e o id do membro.",
   "data.file.caravan-asks":
@@ -302,6 +304,8 @@ export const dataFr: typeof dataEn = {
     "Les plans de la KvK : les rôles, qui y est par identifiant de membre, et la note.",
   "data.file.map-plans":
     "Les plans de la carte : le type, le nom, et le X et Y de chaque place avec pour qui elle est réservée par identifiant de membre.",
+  "data.file.war-room-city-picks":
+    "Choix de villes des salles de guerre : la salle, et les X et Y de chaque ville que votre alliance prévoit de prendre. Les choix des autres alliances ne sont pas ici.",
   "data.file.notices": "Les annonces : qui les a écrites et quand.",
   "data.file.notice-texts":
     "Chaque titre et texte enregistré de chaque annonce, dans toutes les langues.",

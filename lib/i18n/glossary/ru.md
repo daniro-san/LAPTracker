@@ -157,5 +157,7 @@ The Officers' Desk and the members' board (`lib/private/dictionary*.ts`, the tra
 | Remove access        | Убрать доступ             | `access.remove*` — the R5's removal of a desk seat, undone right after with Undo (Отменить)                                 |
 | War room             | War room                  | `warRoom.*` — the shared room where allied alliances plan; the name stays English                                           |
 | tag                  | тег                       | `warRoom.*` — an alliance's short name, written as [ABC]                                                                    |
+| plan (a city)        | план                      | `warRoom.cities.*` — a city an alliance intends to take                                                                     |
+| contested            | спорный                   | `warRoom.cities.contested`, `warRoom.map.legend.contested` — a city planned for two or more alliances                       |
 
 Game names stay English as on the other desk languages: Sanctuary, KvK, AD Tech, Raid Shield, Elixir Scramble, Secret Operations, R1–R5, ST. Might, Kills and Members use the game's words above (Мощь, Убийства, Участники).
