@@ -69,6 +69,12 @@ export function typedTime(text: string): string {
 /** The day ("YYYY-MM-DD") the clock of `zone` shows at `at`. */
 export const dayIn = (zone: string, at: number) => isoDate(wallClock(at, zone));
 
+/** The time ("HH:MM", 24-hour) the clock of `zone` shows at `at`. */
+export function timeIn(zone: string, at: number): string {
+  const wall = wallClock(at, zone);
+  return hhmm(wall.hh * 60 + wall.mm);
+}
+
 /** The instant (epoch ms) at which the clock of `zone` reads `minute` on `day`: lib/zone's one
  * conversion, through lib/schedule's `serverInstant`; works for any IANA zone. */
 export const zonedInstant = (day: string, minute: number, zone: string): number =>
@@ -83,8 +89,7 @@ export function clockIn(
   zone: string,
   serverDay: string,
 ): { time: string; shift: number } {
-  const wall = wallClock(at, zone);
-  return { time: hhmm(wall.hh * 60 + wall.mm), shift: daysBetween(serverDay, isoDate(wall)) };
+  return { time: timeIn(zone, at), shift: daysBetween(serverDay, dayIn(zone, at)) };
 }
 
 /** "UTC−2", "UTC+0", "UTC+5:30": an offset in minutes, with a true minus sign; the one way a zone is named. */

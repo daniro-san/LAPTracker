@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { clockIn, dayIn, offsetLabel, zonedInstant } from "./calendar-time";
+import { clockIn, dayIn, offsetLabel, timeIn, zonedInstant } from "./calendar-time";
 import {
   endsInServerDay,
   eventsAround,
@@ -49,9 +49,9 @@ describe("zone conversions (issue 1213)", () => {
       label("Australia/Lord_Howe", "2026-10-03T15:29:00Z"),
       label("Australia/Lord_Howe", "2026-10-03T15:30:00Z"),
     ]).toEqual(["UTC+10:30", "UTC+11"]);
-    // A skipped wall time: west of UTC it lands an hour early, east of UTC an hour late.
+    // D186: a skipped wall time moves forward by the gap in every zone (02:30 reads as 03:30).
     expect(at("2026-03-08", "01:59", "America/New_York")).toBe("2026-03-08T06:59:00.000Z");
-    expect(at("2026-03-08", "02:30", "America/New_York")).toBe("2026-03-08T06:30:00.000Z");
+    expect(at("2026-03-08", "02:30", "America/New_York")).toBe("2026-03-08T07:30:00.000Z");
     expect(at("2026-03-08", "03:00", "America/New_York")).toBe("2026-03-08T07:00:00.000Z");
     expect(at("2026-03-29", "01:30", "Europe/London")).toBe("2026-03-29T01:30:00.000Z");
     expect(at("2026-10-04", "02:30", "Australia/Sydney")).toBe("2026-10-03T16:30:00.000Z");
@@ -67,11 +67,11 @@ describe("zone conversions (issue 1213)", () => {
       label("Australia/Sydney", "2026-04-04T15:59:00Z"),
       label("Australia/Sydney", "2026-04-04T16:00:00Z"),
     ]).toEqual(["UTC+11", "UTC+10"]);
-    // A repeated wall time: west of UTC the first one, east of UTC the second.
+    // D186: a repeated wall time takes the earlier instant in every zone.
     expect(at("2026-11-01", "01:30", "America/New_York")).toBe("2026-11-01T05:30:00.000Z");
     expect(at("2026-11-01", "02:00", "America/New_York")).toBe("2026-11-01T07:00:00.000Z");
-    expect(at("2026-10-25", "01:30", "Europe/London")).toBe("2026-10-25T01:30:00.000Z");
-    expect(at("2026-04-05", "02:30", "Australia/Sydney")).toBe("2026-04-04T16:30:00.000Z");
+    expect(at("2026-10-25", "01:30", "Europe/London")).toBe("2026-10-25T00:30:00.000Z");
+    expect(at("2026-04-05", "02:30", "Australia/Sydney")).toBe("2026-04-04T15:30:00.000Z");
     // The schedule on a server that changes: a week either side of 2026-11-01 in New York.
     const ny = {
       ...cfg,
@@ -147,6 +147,27 @@ describe("zone conversions (issue 1213)", () => {
     expect(
       clockIn(zonedInstant("2026-11-16", 30, SERVER), "Pacific/Honolulu", "2026-11-16"),
     ).toEqual({ time: "16:30", shift: -1 });
+  });
+
+  it("writes a server day and time as the thefts form's own Intl formatters did (issue 1219)", () => {
+    // The formatters app/(private)/w/[slug]/thefts/page.tsx built before it used dayIn and timeIn.
+    const old = (zone: string) => ({
+      day: new Intl.DateTimeFormat("en-CA", { timeZone: zone }),
+      time: new Intl.DateTimeFormat("en-GB", {
+        hour: "2-digit",
+        minute: "2-digit",
+        hourCycle: "h23",
+        timeZone: zone,
+      }),
+    });
+    const zones = [SERVER, "UTC", "America/New_York", "Australia/Lord_Howe", "Asia/Kathmandu"];
+    // Every 37 min 13 s over 2026, seconds included: midnights, DST changes and half-hour zones.
+    for (const zone of zones) {
+      const f = old(zone);
+      for (let t = Date.UTC(2026, 0, 1); t < Date.UTC(2027, 0, 1); t += 2_233_000) {
+        expect([dayIn(zone, t), timeIn(zone, t)]).toEqual([f.day.format(t), f.time.format(t)]);
+      }
+    }
   });
 
   it("keeps the Origin of the Curse windows and the KvK times", () => {
