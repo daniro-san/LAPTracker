@@ -52,11 +52,10 @@ export function zonedToUtc(day: Day, hhmm: string, zone: string): Date {
   const [hh = 0, mm = 0] = hhmm.split(":").map(Number);
   const wall = Date.UTC(day.y, day.m - 1, day.d, hh, mm);
   // The offsets a day either side of the wall time, as Temporal reads them: a change lies between them.
-  const [before, after] = [wall - 86_400_000, wall + 86_400_000].map(
-    (t) => offsetMinutes(zone, t) * 60_000,
-  );
-  const fits = [wall - before, wall - after].filter(
-    (t) => offsetMinutes(zone, t) * 60_000 === wall - t,
+  const offset = (t: number) => offsetMinutes(zone, t) * 60_000;
+  const before = offset(wall - 86_400_000);
+  const fits = [wall - before, wall - offset(wall + 86_400_000)].filter(
+    (t) => offset(t) === wall - t,
   );
   // Repeated: both fit, the earlier wins. Skipped: neither fits, the offset before the change applies.
   return new Date(fits.length ? Math.min(...fits) : wall - before);
