@@ -32,7 +32,7 @@
 - e2e `desk-war-room` (phone project, fresh build, local Postgres 18): passed, with the download.
 - Shots in `wt/_shots/war5/`: `png-light.png`, `png-dark.png` (1080 × 1938), `room-*` and `cities-*` at 360 and 1280, light and dark, from the e2e seed with two alliances and a contested Lv6 city. The shots spec's guard reported two unreadable RSC prefetch answers after switching sessions; no field leak, and the spec is not committed.
 - Reviews: designer, game artist, allied war lead, adversarial privacy, then a confirmation pass (all four must-fixes PASS, no new must-fix). Privacy found no must-fix; its should-fix (the test passed any bare number) is applied.
-- `pnpm check`: see the report.
+- `pnpm check` on the final code: passed (Vitest 606 files, 4157 tests passed, 27 skipped; drift check clean; i18n up to date in 17 public and 3 desk languages).
 
 ## Open issues
 
