@@ -1,7 +1,7 @@
 // Ending an allowlist entry (D181), the one implementation behind /admin's Remove and Block (issue 1004) and
 // the R5's Remove with its Undo on "Who can open the desk" (issue 621): the entry's fields cleared, the
 // person's sessions and notifications here ended.
-import { and, eq, gt, isNull, ne, or, sql, type SQL } from "drizzle-orm";
+import { and, eq, gt, isNull, ne, or, sql } from "drizzle-orm";
 
 import type { Db } from "../db";
 import { workspaceUsers } from "../schema";
@@ -37,7 +37,8 @@ export async function endAllowlistEntry(
 ): Promise<"ok" | "not_found"> {
   const [row] = await db
     .update(workspaceUsers)
-    .set({ ...NO_ENTRY, blocked: block })
+    // The owner's latest word: an R5's Undo pending on this person no longer applies.
+    .set({ ...NO_ENTRY, blocked: block, accessRemovedAt: null })
     .where(
       and(
         eq(workspaceUsers.workspaceId, workspaceId),
@@ -51,14 +52,8 @@ export async function endAllowlistEntry(
   return "ok";
 }
 
-/** Whether `userId`'s row of the workspace holds this removal's request id (and `more`). */
-async function removalSeen(
-  db: Db,
-  workspaceId: number,
-  userId: number,
-  requestId: string,
-  more?: SQL,
-) {
+/** Whether `userId`'s row of the workspace holds this removal's request id, its Undo made. */
+async function undoSeen(db: Db, workspaceId: number, userId: number, requestId: string) {
   const [again] = await db
     .select({ id: workspaceUsers.id })
     .from(workspaceUsers)
@@ -67,7 +62,7 @@ async function removalSeen(
         eq(workspaceUsers.workspaceId, workspaceId),
         eq(workspaceUsers.id, userId),
         eq(workspaceUsers.accessRemoveRequestId, requestId),
-        more,
+        isNull(workspaceUsers.accessRemovedAt),
       ),
     );
   return again !== undefined;
@@ -106,8 +101,27 @@ export async function removeDeskEntry(
       ),
     )
     .returning({ id: workspaceUsers.id, discordUserId: workspaceUsers.discordUserId });
-  if (!row) return removalSeen(db, workspaceId, userId, by.requestId);
-  await endDesk(db, workspaceId, row);
+  if (row) {
+    await endDesk(db, workspaceId, row);
+    return true;
+  }
+  const [held] = await db
+    .select({
+      id: workspaceUsers.id,
+      discordUserId: workspaceUsers.discordUserId,
+      inForce: sql<boolean>`${workspaceUsers.accessRemovedAt} is not null and not ${workspaceUsers.allowlisted}`,
+    })
+    .from(workspaceUsers)
+    .where(
+      and(
+        eq(workspaceUsers.workspaceId, workspaceId),
+        eq(workspaceUsers.id, userId),
+        eq(workspaceUsers.accessRemoveRequestId, by.requestId),
+      ),
+    );
+  if (!held) return false;
+  // A replay of a Remove that stopped before the sign-out ends the desk now; after its Undo it changes nothing.
+  if (held.inForce) await endDesk(db, workspaceId, held);
   return true;
 }
 
@@ -146,5 +160,5 @@ export async function undoDeskEntryRemoval(
     )
     .returning({ id: workspaceUsers.id });
   if (row) return true;
-  return removalSeen(db, workspaceId, userId, by.requestId, isNull(workspaceUsers.accessRemovedAt));
+  return undoSeen(db, workspaceId, userId, by.requestId);
 }

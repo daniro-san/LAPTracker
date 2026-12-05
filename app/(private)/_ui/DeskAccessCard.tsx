@@ -30,6 +30,9 @@ export function DeskAccessCard(props: {
         {t["access.head"]}
       </h2>
       <p className="mt-1 text-body-sm text-ink/80">{t["access.lead"]}</p>
+      <p className="mt-1 text-body-sm text-ink/80">
+        {t[removal ? "access.leadR5" : "access.leadOthers"]}
+      </p>
       <DeskAccessList rows={rows} slug={removal?.slug ?? ""} t={t} />
     </section>
   );

@@ -155,6 +155,8 @@ export async function allowUser(
     allowlistAddedBy: addedBy,
     allowlistExpiresAt: expiresAt,
     allowlistSeat: seat,
+    // Issue 621: the owner's new entry; an R5's Undo pending on this person no longer applies.
+    accessRemovedAt: null,
   };
   await db
     .insert(workspaceUsers)

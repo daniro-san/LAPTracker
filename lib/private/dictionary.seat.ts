@@ -8,7 +8,10 @@ export const seatEn = {
   "seat.settings": "Officers change these settings. A read-only seat sees who can open the desk.",
   "access.head": "Who can open the desk",
   "access.lead":
-    "Everyone signed in to the desk now, and everyone the site’s owner let in. An officer with the leadership role is listed once they sign in, and keeps access while they hold that role on Discord. Read-only people see the desk and the map, positions included, and change nothing. The R5 can remove access the site’s owner gave. For anything else, ask the site’s owner.",
+    "Everyone signed in to the desk now, and everyone the site’s owner let in. An officer with the leadership role is listed once they sign in, and keeps access while they hold that role on Discord. Read-only people see the desk and the map, positions included, and change nothing.",
+  "access.leadR5":
+    "As the R5, you can remove access the site’s owner gave. For anything else, ask the site’s owner.",
+  "access.leadOthers": "To remove someone, ask your R5 or the site’s owner.",
   "access.officer": "Officer",
   "access.readOnly": "Read-only",
   "access.until": "until {date}",
@@ -16,7 +19,7 @@ export const seatEn = {
   "access.removeName": "Remove access: {name}",
   "access.removeAsk": "Remove {name}’s access to the desk?",
   "access.removeBody":
-    "They are signed out of the desk now. If they hold the leadership role on Discord, they can still sign in. You can undo this right after.",
+    "They are signed out of the desk right away. If they hold the leadership role on Discord, they can still sign in. You can undo this right after.",
   "access.keep": "Keep access",
   "access.removing": "Removing…",
   "access.failed": "Could not remove the access. Try again.",
@@ -36,7 +39,10 @@ export const seatPt: Record<SeatKey, string> = {
     "Os oficiais alteram estas configurações. Com acesso só de leitura, você vê quem pode abrir a mesa.",
   "access.head": "Quem pode abrir a mesa",
   "access.lead":
-    "Todos que estão com a mesa aberta agora, e todos que o dono do site deixou entrar. Um oficial com o cargo de liderança aparece na lista quando entrar, e mantém o acesso enquanto tiver esse cargo no Discord. Quem tem acesso só de leitura vê a mesa e o mapa, com as posições, e não altera nada. O R5 pode remover o acesso que o dono do site deu. Para qualquer outra coisa, peça ao dono do site.",
+    "Todos que estão com a mesa aberta agora, e todos que o dono do site deixou entrar. Um oficial com o cargo de liderança aparece na lista quando entrar, e mantém o acesso enquanto tiver esse cargo no Discord. Quem tem acesso só de leitura vê a mesa e o mapa, com as posições, e não altera nada.",
+  "access.leadR5":
+    "Como R5, você pode remover o acesso que o dono do site deu. Para qualquer outra coisa, peça ao dono do site.",
+  "access.leadOthers": "Para remover alguém, peça ao seu R5 ou ao dono do site.",
   "access.officer": "Oficial",
   "access.readOnly": "Só leitura",
   "access.until": "até {date}",
@@ -44,7 +50,7 @@ export const seatPt: Record<SeatKey, string> = {
   "access.removeName": "Remover acesso: {name}",
   "access.removeAsk": "Remover o acesso de {name} à mesa?",
   "access.removeBody":
-    "Essa pessoa sai da mesa agora. Se tiver o cargo de liderança no Discord, ainda pode entrar. Você pode desfazer logo depois.",
+    "Essa pessoa vai sair da mesa na hora. Se tiver o cargo de liderança no Discord, ainda poderá entrar. Você poderá desfazer logo depois.",
   "access.keep": "Manter acesso",
   "access.removing": "Removendo…",
   "access.failed": "Não foi possível remover o acesso. Tente de novo.",
@@ -63,7 +69,10 @@ export const seatFr: Record<SeatKey, string> = {
     "Les officiers modifient ces réglages. En lecture seule, vous voyez qui peut ouvrir le bureau.",
   "access.head": "Qui peut ouvrir le bureau",
   "access.lead":
-    "Toute personne connectée au bureau en ce moment, et toute personne que le propriétaire du site a laissée entrer. Un officier avec le rôle de direction est listé dès qu’il se connecte, et garde l’accès tant qu’il a ce rôle sur Discord. Les personnes en lecture seule voient le bureau et la carte, positions comprises, et ne modifient rien. Le R5 peut retirer l’accès donné par le propriétaire du site. Pour le reste, demandez au propriétaire du site.",
+    "Toute personne connectée au bureau en ce moment, et toute personne que le propriétaire du site a laissée entrer. Un officier avec le rôle de direction est listé dès qu’il se connecte, et garde l’accès tant qu’il a ce rôle sur Discord. Les personnes en lecture seule voient le bureau et la carte, positions comprises, et ne modifient rien.",
+  "access.leadR5":
+    "En tant que R5, vous pouvez retirer l’accès donné par le propriétaire du site. Pour le reste, demandez au propriétaire du site.",
+  "access.leadOthers": "Pour retirer quelqu’un, demandez à votre R5 ou au propriétaire du site.",
   "access.officer": "Officier",
   "access.readOnly": "Lecture seule",
   "access.until": "jusqu’au {date}",
@@ -71,7 +80,7 @@ export const seatFr: Record<SeatKey, string> = {
   "access.removeName": "Retirer l’accès : {name}",
   "access.removeAsk": "Retirer l’accès de {name} au bureau ?",
   "access.removeBody":
-    "Cette personne n’est plus connectée au bureau. Si elle a le rôle de direction sur Discord, elle peut encore se connecter. Vous pouvez l’annuler juste après.",
+    "Cette personne sera déconnectée du bureau tout de suite. Si elle a le rôle de direction sur Discord, elle pourra encore se connecter. Vous pourrez annuler juste après.",
   "access.keep": "Garder l’accès",
   "access.removing": "Retrait…",
   "access.failed": "Impossible de retirer l’accès. Réessayez.",
@@ -90,7 +99,10 @@ export const seatRu: Record<SeatKey, string> = {
     "Эти настройки меняют офицеры. С доступом только для чтения вы видите, кто может открыть штаб.",
   "access.head": "Кто может открыть штаб",
   "access.lead":
-    "Все, кто сейчас вошёл в штаб, и все, кого впустил владелец сайта. Офицер с ролью руководства появляется в списке после входа и сохраняет доступ, пока держит эту роль в Discord. Люди с доступом только для чтения видят штаб и карту, включая позиции, и ничего не меняют. R5 может убрать доступ, выданный владельцем сайта. По всем остальным вопросам обратитесь к владельцу сайта.",
+    "Все, кто сейчас вошёл в штаб, и все, кого впустил владелец сайта. Офицер с ролью руководства появляется в списке после входа и сохраняет доступ, пока держит эту роль в Discord. Люди с доступом только для чтения видят штаб и карту, включая позиции, и ничего не меняют.",
+  "access.leadR5":
+    "Как R5, вы можете убрать доступ, выданный владельцем сайта. По всем остальным вопросам обратитесь к владельцу сайта.",
+  "access.leadOthers": "Чтобы убрать кого-то, обратитесь к вашему R5 или к владельцу сайта.",
   "access.officer": "Офицер",
   "access.readOnly": "Только чтение",
   "access.until": "до {date}",

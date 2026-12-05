@@ -58,20 +58,24 @@ export function DeskAccessList(props: {
   };
   return (
     <>
-      <ul className="mt-2 grid gap-2">
+      <ul className="mt-2 grid divide-y divide-ink/15">
         {props.rows.map((p) => {
           const name = isolate(p.name ?? "—");
           return (
-            <li key={p.id} className="flex flex-wrap items-center gap-x-3">
+            <li key={p.id} className="flex min-h-11 flex-wrap items-center gap-x-3 py-1">
               <bdi translate="no" className="font-semibold">
                 {p.name ?? "—"}
               </bdi>
               <Tag tone={p.officer ? "neutral" : "progress"}>
                 {t[p.officer ? "access.officer" : "access.readOnly"]}
               </Tag>
-              {p.until && <span className="text-body-sm text-ink/75">{p.until}</span>}
+              {!p.removable && p.until && (
+                <span className="text-body-sm text-ink/75">{p.until}</span>
+              )}
               {p.removable && (
-                <span className="ml-auto">
+                // Below 640 px a second line: the end on the left, Remove on the right, under its person.
+                <span className="flex basis-full items-center justify-between gap-x-3 sm:flex-1 sm:basis-auto">
+                  <span className="text-body-sm text-ink/75">{p.until}</span>
                   <DeleteButton
                     id={`desk-access-ask-${p.id}`}
                     ariaLabel={fill(t["access.removeName"], { name })}
