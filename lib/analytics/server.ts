@@ -300,12 +300,19 @@ export function wireProperties(e: ServerEvent): Wire {
   return { ...ownProperties(e), ...e.where };
 }
 
-/** `$exception`'s own properties, in PostHog's error tracking format as posthog-js and posthog-node build it. */
-/** A server frame is ours when the build injected its chunk's id, or it is a file of the build's server output. */
-const ownServerFrame: IsOwn = (frame, file) =>
-  typeof frame.chunk_id === "string" ||
-  (file.startsWith("/") && file.includes("/.next/server/") && !file.includes("/node_modules/"));
+/** The build's server output: an absolute path of path characters only, under .next/server, ending in .js. */
+const SERVER_BUNDLE = /^(?:\/[\w.~@+-]+)+\/\.next\/server(?:\/[\w.~%()[\]@+-]+)+\.m?js$/;
 
+/**
+ * A server frame is ours only when the build's chunk-id map names its file and the path has our bundle's shape.
+ * A stack can carry message lines in a frame's shape (a message changed after its stack was read), so a path
+ * alone proves nothing: the map's files are chunks that loaded, never text from a message. Any other frame
+ * keeps only its kind of file (issue 979).
+ */
+const ownServerFrame: IsOwn = (frame, file) =>
+  typeof frame.chunk_id === "string" && SERVER_BUNDLE.test(file);
+
+/** `$exception`'s own properties, in PostHog's error tracking format as posthog-js and posthog-node build it. */
 function exceptionProperties(p: ServerEvents["$exception"]): Wire {
   // Issue 979: our own frames keep their places, the others only their kind of file.
   const frames = cleanFrames(
