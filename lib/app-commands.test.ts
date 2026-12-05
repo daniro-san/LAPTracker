@@ -44,7 +44,7 @@ describe("registerAppCommands (D96, D101)", () => {
     expect(JSON.stringify(result)).not.toContain("bearer-for-tests");
 
     const [token, ...puts] = calls;
-    expect(token?.url).toBe("https://discord.test/api/oauth2/token");
+    expect(token?.url).toBe("https://discord.test/api/v10/oauth2/token");
     const basic = Buffer.from(`${env.DISCORD_CLIENT_ID}:${env.DISCORD_CLIENT_SECRET}`).toString(
       "base64",
     );
@@ -56,11 +56,11 @@ describe("registerAppCommands (D96, D101)", () => {
     expect(puts.map((p) => [p.init.method, p.url])).toEqual([
       [
         "PUT",
-        `https://discord.test/api/applications/${env.DISCORD_CLIENT_ID}/guilds/${OGS}/commands`,
+        `https://discord.test/api/v10/applications/${env.DISCORD_CLIENT_ID}/guilds/${OGS}/commands`,
       ],
       [
         "PUT",
-        `https://discord.test/api/applications/${env.DISCORD_CLIENT_ID}/guilds/${OTHER}/commands`,
+        `https://discord.test/api/v10/applications/${env.DISCORD_CLIENT_ID}/guilds/${OTHER}/commands`,
       ],
     ]);
     for (const put of puts) {

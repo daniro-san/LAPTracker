@@ -72,7 +72,7 @@ describe("one post for each answer (issue 922)", () => {
     const sent = await runAfter();
     expect(posts(sent)).toMatchObject([
       {
-        url: "https://discord.test/api/webhooks/900/interaction-token",
+        url: "https://discord.test/api/v10/webhooks/900/interaction-token",
         body: {
           content: `-# Asked by <@${USER}>`,
           embeds: [{ description: raw }],

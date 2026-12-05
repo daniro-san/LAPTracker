@@ -5,6 +5,9 @@ import { storeWebhook } from "./repo/workspace-discord";
 import type { WebhookChannel } from "./schema-discord";
 import { sealKey } from "./workspace-keys";
 
+/** Where Discord is asked for a saved webhook: the same webhook on API v10 (issue 1248). */
+export const asked = (url: string) => url.replace("/api/webhooks/", "/api/v10/webhooks/");
+
 /** The master key the tests seal and open webhooks with; invented. */
 export const HOOK_SECRET = Buffer.alloc(32, 5).toString("base64");
 

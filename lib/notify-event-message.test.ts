@@ -55,7 +55,10 @@ describe("one message per channel per event (D31)", () => {
       fakeDiscord(() => Response.json({ id: "555" })),
     );
     expect(await notifier.admin("hello")).toBe("555");
-    expect(calls).toEqual([{ method: "POST", url: `${ADMIN_WEBHOOK}?wait=true` }]);
+    // Issue 1248: the configured webhook, asked on API v10.
+    expect(calls).toEqual([
+      { method: "POST", url: "https://discord.com/api/v10/webhooks/1/admin-test?wait=true" },
+    ]);
   });
 
   it("edits the stored message instead of posting when the next phase finishes", async () => {
@@ -65,7 +68,9 @@ describe("one message per channel per event (D31)", () => {
       fakeDiscord(() => Response.json({ id: "555" })),
     );
     expect(await notifier.public(publicSnapshotMessage(summary(), publicCtx()), "555")).toBe("555");
-    expect(calls).toEqual([{ method: "PATCH", url: `${PUBLIC_WEBHOOK}/messages/555` }]);
+    expect(calls).toEqual([
+      { method: "PATCH", url: "https://discord.com/api/v10/webhooks/2/public-test/messages/555" },
+    ]);
   });
 
   it("posts a new message and returns its id when the stored one was deleted", async () => {

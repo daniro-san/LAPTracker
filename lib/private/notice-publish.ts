@@ -8,6 +8,7 @@
 import { z } from "zod";
 
 import type { Db } from "../db";
+import { discordWebhook } from "../http-discord";
 import { pictureBytes } from "../repo/notice-pictures";
 import { claimPublish, finishPublish, lastPosted, type PublishRow } from "../repo/notice-publishes";
 import type { WebhookLook } from "../workspace-branding";
@@ -74,7 +75,7 @@ function send(
   /** Milliseconds left in the publish's budget. */
   left: number,
 ) {
-  const url = `${channel.url}?wait=true${thread ? `&thread_id=${thread}` : ""}`;
+  const rest = `?wait=true${thread ? `&thread_id=${thread}` : ""}`;
   const opens = channel.forum && thread === null;
   const payload = {
     ...channel.look,
@@ -82,7 +83,7 @@ function send(
     allowed_mentions: { parse: [] },
     ...(opens && { thread_name: threadName(title) }),
   };
-  return doFetch(url, {
+  return discordWebhook(doFetch, channel.url, rest, {
     method: "POST",
     ...bodyOf(payload, message.picture),
     signal: AbortSignal.timeout(Math.min(SEND_TIMEOUT_MS, left)),

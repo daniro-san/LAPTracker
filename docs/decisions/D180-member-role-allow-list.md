@@ -36,3 +36,5 @@ Every other bit is refused. Of the bits the table defines, that is Kick Members 
 - **It could never be complete.** An admin can add an overwrite after the give, and nothing re-checks people who already hold the role.
 
 What would change this: if the bot ever needs to see every channel (Administrator, or a role on every channel), or if Discord adds a way to read a role's overwrites in one call, weigh the check again. When built, it should refuse a role-type overwrite for the role whose `allow` (or `allow_new`) carries a bit outside `MEMBER_PERMISSIONS`, fail closed at all three steps, and say on the page that it checked only the channels the bot can see.
+
+**Amendment 2026-12-05 (issue 1248, D129).** "Permission field shapes" is replaced: every Discord call is now on API v10, which sends `permissions` as text only, so `permissions_new` is no longer read. A role sent without text permissions is not offered, saved or given.

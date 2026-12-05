@@ -35,7 +35,7 @@ const discord: typeof fetch = async (input, init) => {
     return Response.json({ access_token: code });
   }
   const servers = ACCOUNTS[String(new Headers(init?.headers).get("authorization")).slice(7)] ?? {};
-  reads.push(url.replace("https://discord.test/api", ""));
+  reads.push(url.replace("https://discord.test/api/v10", ""));
   if (url.endsWith("/users/@me"))
     return Response.json({ id: "200000000000000001", username: "Ottoline" });
   if (url.endsWith("/users/@me/guilds")) {

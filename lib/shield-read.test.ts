@@ -14,7 +14,7 @@ import { dailyReads, dailyRosters } from "./schema";
 import { shieldChecks, shieldQueue, shieldSettings } from "./schema-shield";
 import { playerReads, squadQueue, squadReads } from "./schema-squads";
 import { postShieldSummary, type PostDeps } from "./shield-post";
-import { HOOK_SECRET, saveHook } from "./shield-post.test-helpers";
+import { asked, HOOK_SECRET, saveHook } from "./shield-post.test-helpers";
 import type { ShieldTarget } from "./shield-read";
 import { shieldTick } from "./shield-tick";
 import { squadsReserve } from "./squads";
@@ -98,7 +98,7 @@ function deps(
     paceMs: 0,
     fetch: async (url, init) => {
       const href = String(url);
-      if (!href.startsWith(HOOK)) return Response.json({});
+      if (!href.startsWith(asked(HOOK))) return Response.json({});
       const body = JSON.parse(String(init?.body)) as { content: string; thread_name?: string };
       const method = String(init?.method);
       posts.push({ method, url: href, content: body.content, threadName: body.thread_name });
@@ -200,7 +200,7 @@ describe("the Raid Shield check's reads (D137)", () => {
     d.at = SAT;
     await tick(d);
     expect(d.posts[1]?.method).toBe("PATCH");
-    expect(d.posts[1]?.url).toBe(`${HOOK}/messages/900`);
+    expect(d.posts[1]?.url).toBe(`${asked(HOOK)}/messages/900`);
     expect(d.posts[1]?.content).toContain("Not seen this morning: Wren2, Wren4");
   });
 
@@ -215,7 +215,7 @@ describe("the Raid Shield check's reads (D137)", () => {
     await tick(d);
     expect(d.posts[1]).toMatchObject({
       method: "PATCH",
-      url: `${HOOK}/messages/900?thread_id=900`,
+      url: `${asked(HOOK)}/messages/900?thread_id=900`,
       threadName: undefined,
     });
     const [check] = await db.select().from(shieldChecks);

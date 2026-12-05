@@ -18,6 +18,7 @@ import { noticeChannels, webhookViews } from "@/lib/private/discord-webhooks";
 import { createSession, SESSION_COOKIE } from "@/lib/private/session";
 import { workspaces, workspaceUsers } from "@/lib/schema";
 import { workspaceDiscord, workspaceWebhooks } from "@/lib/schema-discord";
+import { asked } from "@/lib/shield-post.test-helpers";
 
 const holder = vi.hoisted(() => ({ ctx: null as AppContext | null }));
 vi.mock("@/lib/app-context", async (original) => ({
@@ -156,7 +157,7 @@ describe("POST /api/w/[slug]/discord (D129)", () => {
     });
     const puts = calls.filter((c) => c.method === "PUT");
     expect(puts.map((p) => p.url)).toEqual([
-      `https://discord.test/api/applications/${ENV.DISCORD_CLIENT_ID}/guilds/${GUILD}/commands`,
+      `https://discord.test/api/v10/applications/${ENV.DISCORD_CLIENT_ID}/guilds/${GUILD}/commands`,
     ]);
     expect(JSON.parse(puts[0]?.body ?? "")).toEqual([
       { name: "Send to LAPTracker", type: 3 },
@@ -197,7 +198,7 @@ describe("POST /api/w/[slug]/discord (D129)", () => {
     // The check went to the API base (a stub here), and posted nothing.
     const gets = calls.filter((c) => c.url.includes("/webhooks/"));
     expect(
-      gets.map((c) => [c.method, c.url.startsWith("https://discord.test/api/webhooks/")]),
+      gets.map((c) => [c.method, c.url.startsWith("https://discord.test/api/v10/webhooks/")]),
     ).toEqual([
       ["GET", true],
       ["GET", true],
@@ -258,7 +259,7 @@ describe("POST /api/w/[slug]/discord (D129)", () => {
     const res = await post({ action: "test", channel: "members" });
     expect(res.status).toBe(200);
     expect(calls).toHaveLength(1);
-    expect(calls[0]?.url.startsWith(OURS)).toBe(true);
+    expect(calls[0]?.url.startsWith(asked(OURS))).toBe(true);
     expect(JSON.parse(calls[0]?.body ?? "")).toMatchObject({ allowed_mentions: { parse: [] } });
     expect(JSON.stringify(log.mock.calls)).not.toContain("ours-test");
     log.mockRestore();

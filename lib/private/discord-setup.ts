@@ -5,6 +5,7 @@
 import { commandsFor } from "../app-commands";
 import type { Db } from "../db";
 import type { Env } from "../env";
+import { discordApi, discordAuthorizeUrl } from "../http-discord";
 import { recordFailure } from "../repo/auth-attempts";
 import { setDiscordIconHash } from "../repo/workspace-branding";
 import { discordState, markBotSeen } from "../repo/workspace-discord";
@@ -30,8 +31,6 @@ type DiscordEnv = Pick<
   "DISCORD_CLIENT_ID" | "DISCORD_CLIENT_SECRET" | "DISCORD_API_BASE_URL" | "DISCORD_BOT_TOKEN"
 >;
 
-const base = (env: DiscordEnv) => env.DISCORD_API_BASE_URL.replace(/\/$/, "");
-
 /** Check can run: the bot token and the app's credentials are set. */
 const ready = (env: DiscordEnv) =>
   Boolean(env.DISCORD_BOT_TOKEN && env.DISCORD_CLIENT_ID && env.DISCORD_CLIENT_SECRET);
@@ -49,7 +48,7 @@ export function installUrl(env: DiscordEnv, guildId: string): string | null {
     guild_id: guildId,
     disable_guild_select: "true",
   });
-  return `${base(env)}/oauth2/authorize?${query}`;
+  return discordAuthorizeUrl(env.DISCORD_API_BASE_URL, query);
 }
 
 export interface BotView {
@@ -101,7 +100,7 @@ export async function botIn(
   doFetch: typeof fetch,
   guildId: string,
 ): Promise<{ state: "in"; icon: string | null } | { state: "missing" | "unreachable" }> {
-  const res = await doFetch(`${base(env)}/guilds/${guildId}`, {
+  const res = await discordApi(doFetch, env.DISCORD_API_BASE_URL, `/guilds/${guildId}`, {
     headers: { authorization: `Bot ${env.DISCORD_BOT_TOKEN}` },
     signal: AbortSignal.timeout(TIMEOUT_MS),
   }).catch(() => null);

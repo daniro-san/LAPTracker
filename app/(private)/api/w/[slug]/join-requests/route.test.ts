@@ -20,7 +20,7 @@ import { joinRequestsView } from "@/lib/private/join-requests";
 import { createSession, SESSION_COOKIE } from "@/lib/private/session";
 import { dailyReads, dailyRosters, workspaces, workspaceUsers } from "@/lib/schema";
 import { joinRequests, postRuns, workspaceDiscord, workspacePosts } from "@/lib/schema-discord";
-import { HOOK_SECRET, saveHook } from "@/lib/shield-post.test-helpers";
+import { asked, HOOK_SECRET, saveHook } from "@/lib/shield-post.test-helpers";
 
 const holder = vi.hoisted(() => ({ ctx: null as AppContext | null }));
 vi.mock("@/lib/app-context", async (original) => ({
@@ -191,7 +191,7 @@ describe("POST /api/w/[slug]/join-requests (issue 868)", () => {
       url: `https://discord.test/api/v10/guilds/${GUILD}/members/${JOINER}/roles/${ROLE}`,
       auth: `Bot ${ENV.DISCORD_BOT_TOKEN}`,
     });
-    const welcome = calls.find((c) => c.url.startsWith(MEMBERS_HOOK));
+    const welcome = calls.find((c) => c.url.startsWith(asked(MEMBERS_HOOK)));
     expect(welcome?.body).toContain("Moss Invented");
   });
 
@@ -264,7 +264,7 @@ describe("POST /api/w/[slug]/join-requests (issue 868)", () => {
     });
     const res = await post("alpha", { action: "approve", id: await requestId(), uid: UID });
     expect(await res.json()).toEqual({ ok: true, role: "none", welcome: "off" });
-    expect(calls.filter((c) => c.url.startsWith(MEMBERS_HOOK))).toEqual([]);
+    expect(calls.filter((c) => c.url.startsWith(asked(MEMBERS_HOOK)))).toEqual([]);
     const [linked] = await db
       .select()
       .from(workspaceUsers)

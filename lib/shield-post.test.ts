@@ -16,7 +16,7 @@ import { dailyReads, dailyRosters, memberFacts, workspaces } from "./schema";
 import { shieldChecks } from "./schema-shield";
 import { playerReads } from "./schema-squads";
 import { postShieldSummary, type PostDeps } from "./shield-post";
-import { HOOK_SECRET as SECRET, saveHook } from "./shield-post.test-helpers";
+import { asked, HOOK_SECRET as SECRET, saveHook } from "./shield-post.test-helpers";
 import type { ShieldTarget } from "./shield-read";
 
 const DAY = "2026-11-20";
@@ -170,8 +170,12 @@ describe("the Raid Shield summary's channel (D147)", () => {
     await d.rename(["Ash1", "Ash2"]);
     expect(await d.post(SAT, "morning")).toBe(true);
     expect(d.posts).toEqual([
-      { method: "POST", url: `${hook("shield")}?wait=true`, threadName: "Raid Shield check" },
-      { method: "PATCH", url: `${hook("shield")}/messages/900?thread_id=900` },
+      {
+        method: "POST",
+        url: `${asked(hook("shield"))}?wait=true`,
+        threadName: "Raid Shield check",
+      },
+      { method: "PATCH", url: `${asked(hook("shield"))}/messages/900?thread_id=900` },
     ]);
   });
 
@@ -203,9 +207,9 @@ describe("the Raid Shield summary's channel (D147)", () => {
     await d.rename(["Fern1", "Fern2"]);
     await d.post(new Date(SAT.getTime() + 15 * 60_000), "morning");
     expect(d.posts.map((p) => `${p.method} ${p.url}`)).toEqual([
-      `POST ${hook("shield")}?wait=true`,
-      `POST ${hook("shield-moved")}?wait=true`,
-      `PATCH ${hook("shield-moved")}/messages/900`,
+      `POST ${asked(hook("shield"))}?wait=true`,
+      `POST ${asked(hook("shield-moved"))}?wait=true`,
+      `PATCH ${asked(hook("shield-moved"))}/messages/900`,
     ]);
   });
 });

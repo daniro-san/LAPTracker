@@ -30,7 +30,10 @@ test("Lines on our posts: an officer's line for the garrison post opens the plan
   test.skip(info.project.name !== "phone", "one project posts a workspace's garrison plan");
   const w = switchWorkspaceOf(info.repeatEachIndex);
   const channel = NOTICE_CHANNELS[w.slug] as { url: string; name: string };
-  const hook = new URL(channel.url).pathname.replace(/^\/api\/webhooks\//, "/discord/webhooks/");
+  const hook = new URL(channel.url).pathname.replace(
+    /^\/api\/webhooks\//,
+    "/discord/v10/webhooks/",
+  );
   const { raid } = calendarOf(seededAt());
   const line = `Hold the gates, ${w.name} @everyone`;
   await signIn(context, "a", "officer", `__Host-lap_ws.${w.slug}`, w.token);

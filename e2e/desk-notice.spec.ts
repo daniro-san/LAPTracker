@@ -32,7 +32,10 @@ test("Notices: an officer writes a notice, translates it, and posts it to the le
   test.skip(info.project.name !== "phone", "one project posts a workspace's notice");
   const w = switchWorkspaceOf(info.repeatEachIndex);
   const channel = NOTICE_CHANNELS[w.slug] as { url: string; name: string };
-  const hook = new URL(channel.url).pathname.replace(/^\/api\/webhooks\//, "/discord/webhooks/");
+  const hook = new URL(channel.url).pathname.replace(
+    /^\/api\/webhooks\//,
+    "/discord/v10/webhooks/",
+  );
   const received = async () =>
     (await (await request.get(`${STUB_URL}/__stub/received`)).json()) as Received[];
   const title = `Gate drill for ${w.name}`;
