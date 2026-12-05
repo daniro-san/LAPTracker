@@ -57,7 +57,7 @@ posthog-js also brings `@posthog/browser-common` 0.14.2 and `@posthog/types` 1.4
   - Ed25519 over `timestamp + body`, from `X-Signature-Ed25519` and `X-Signature-Timestamp`;
   - 401 on failure;
   - a timestamp more than 5 minutes from now is refused.
-- **Not changed here.** Moving about 15 call sites in 7 modules to v10 changes response shapes in sign-in, invites, the bot's checks, interaction answers, Translate's threads and command registration. That is a migration with e2e and a manual test on a real server, so it is written up as an issue (see Next).
+- **Not changed here.** Moving about 15 call sites in 7 modules to v10 changes response shapes in sign-in, invites, the bot's checks, interaction answers, Translate's threads and command registration. That is a migration with e2e and a manual test on a real server, so it is written up as issue 1248.
 
 ## Deviations
 
@@ -82,8 +82,8 @@ posthog-js also brings `@posthog/browser-common` 0.14.2 and `@posthog/types` 1.4
 ## Next
 
 - Close PR 1158 with: "Folded into <this PR>: typescript-eslint 8.74.0 (released 2026-11-23), CI green there and here."
-- Issue 1199: post the bundled-DOMPurify finding above. On or after 2026-12-06 the override clears the audit, but the browser keeps posthog-js's bundled 3.4.18 until PostHog rebuilds with 3.5.x.
-- Discord v10 migration and User-Agent: the issue drafted from this review.
+- Issue 1199: the bundled-DOMPurify finding is posted there. On or after 2026-12-06 the override clears the audit, but the browser keeps posthog-js's bundled 3.4.18 until PostHog rebuilds with 3.5.x.
+- Discord v10 migration and User-Agent: issue 1248.
 - `lib/late-run-limit.test.ts` failures: a separate fix issue.
 - `trustPolicy: no-downgrade` (D151) can be retried now that lefthook 2.2.4 has provenance again. Run `pnpm install --frozen-lockfile` with it set and see what else it rejects.
 - TypeScript 7: a spike when typescript-eslint and Next declare support.
