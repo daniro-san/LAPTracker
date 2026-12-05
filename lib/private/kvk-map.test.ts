@@ -246,7 +246,7 @@ describe("the other alliances' clusters", () => {
         { uid: 15, x: 500, y: 600 },
       ]),
     ]);
-    expect((await mapClusters(db, OURS, DAY)).clusters).toEqual([
+    expect((await mapClusters(db, { not: OURS }, DAY)).clusters).toEqual([
       { tag: "TRI", members: 3, x: 300, y: 400 },
     ]);
   });

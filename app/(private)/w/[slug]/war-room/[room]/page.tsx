@@ -3,8 +3,11 @@
 // under the cap of 10, the removal votes with their count and end, a vote button per other alliance (none with
 // only two in), and Leave. Any other alliance, invited, removed or never in, gets 404 as for a room that does
 // not exist. Behind the `war-room` flag and the Insights switch (D126); officers only (requireWorkspace, D71);
-// a read-only seat sees it without its buttons (`data-write`, D181). Alliances only, by tag. The map comes in a
-// later PR. The whole page is outside session replay (`ph-no-capture`).
+// a read-only seat sees it without its buttons (`data-write`, D181). Alliances only, by tag. The map (PR 2):
+// each accepted alliance's last known area, the viewer's own included, with the numbers as text under it; the
+// viewer's own members only after "Show our members" (`?members=1`, off at first), which reads them on the
+// server for its own alliance only. The whole page is outside session replay (`ph-no-capture`).
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
@@ -19,10 +22,13 @@ import {
   type RoomAlliance,
   type RoomView,
 } from "@/lib/private/war-room";
+import { warRoomMap } from "@/lib/private/war-room-map";
 import { fill } from "@/lib/words";
 
 import { SignedInFrame } from "../../../../_ui/Frame";
+import { NowMapBody } from "../../../../_ui/NowMapBody";
 import { openRollCall } from "../../../../_ui/roll-call-page";
+import { warRoomMapModel } from "../../../../_ui/war-room-map-data";
 import { choiceText, errorsOf, LINK, roomName } from "../../../../_ui/war-room-words";
 import { WarRoomButtons, WarRoomPick } from "../../../../_ui/WarRoomActions";
 
@@ -53,7 +59,7 @@ function Section(props: { id: string; head: string; children: ReactNode; classNa
 function Alliances({ room, t }: Props) {
   return (
     <>
-      <Section id="war-room-in" head={t["warRoom.members.head"]} className="mt-4">
+      <Section id="war-room-in" head={t["warRoom.members.head"]}>
         <ul className="mt-2">
           {room.accepted.map((a) => (
             <li key={a.unionId} className={ROW}>
@@ -210,23 +216,59 @@ function Leave({ room, slug, t }: Props) {
   );
 }
 
+/** The room's map, and the one way to show or hide the viewer's own members on it. */
+function RoomMap({
+  room,
+  slug,
+  t,
+  map,
+  members,
+}: Props & { map: ReturnType<typeof warRoomMapModel>; members: boolean }) {
+  const here = `/w/${slug}/war-room/${room.id}`;
+  return (
+    <Section id="war-room-map" head={t["warRoom.map.head"]} className="mt-4">
+      <p className="mt-1 max-w-prose text-body-sm">{t["warRoom.map.only"]}</p>
+      <Link
+        href={members ? here : `${here}?members=1`}
+        scroll={false}
+        prefetch={false}
+        className="tint-button mt-1 inline-flex min-h-11 items-center px-3 font-semibold text-plum underline underline-offset-4"
+      >
+        {members ? t["warRoom.map.hide"] : t["warRoom.map.show"]}
+      </Link>
+      <div className="mt-1">
+        <NowMapBody model={map} range={false} />
+      </div>
+    </Section>
+  );
+}
+
 export default async function WarRoomPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string; room: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   if (!(await isOn("war-room"))) notFound();
   const { room: raw } = await params;
   if (!ROOM.test(raw)) notFound();
+  const members = (await searchParams).members === "1";
   const { access, slug, t, language, zone, data, waiting } = await openRollCall(
     params,
     `war-room/${raw}`,
-    (db, access) => warRoomView(db, access, Number(raw), new Date()),
+    async (db, access, _today, _language, zone) => {
+      const now = new Date();
+      const view = await warRoomView(db, access, Number(raw), now);
+      const map = view && (await warRoomMap(db, access, Number(raw), now, zone, members));
+      return view && map && { view, map };
+    },
     "insights",
   );
-  const room: RoomView | null = data;
-  if (!room) notFound();
+  if (!data) notFound();
+  const room: RoomView = data.view;
   const props = { room, slug, t };
+  const map = warRoomMapModel(data.map, room.accepted, { slug, t, language, zone });
   return (
     <SignedInFrame access={access} language={language} t={t} current="insights" waiting={waiting}>
       <div className="ph-no-capture">
@@ -234,6 +276,7 @@ export default async function WarRoomPage({
           {t["warRoom.back"]}
         </a>
         <PageHead title={<bdi>{roomName(room, t, language)}</bdi>} />
+        <RoomMap {...props} map={map} members={members} />
         <Alliances {...props} />
         <Invite {...props} />
         <Votes {...props} at={dateWords(language, zone).at} />

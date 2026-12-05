@@ -50,7 +50,8 @@ function Range({ model, days, set }: { model: NowModel; days: number; set: (n: n
   );
 }
 
-export function NowMapBody({ model }: { model: NowModel }) {
+/** `range` false: no trail range (the war room, whose members have their newest place only). */
+export function NowMapBody({ model, range = true }: { model: NowModel; range?: boolean }) {
   const [days, setDays] = useState(model.days.chosen);
   const shown = useMemo(
     () => ({ ...model, scene: { ...model.scene, trails: trailsIn(model, days) } }),
@@ -58,13 +59,13 @@ export function NowMapBody({ model }: { model: NowModel }) {
   );
   return (
     <>
-      <p className="text-body-sm text-ink/80">{model.based}</p>
+      {model.based && <p className="text-body-sm text-ink/80">{model.based}</p>}
       <MapShown
         model={shown}
         live={NO_CHECK}
         notice={null}
         trueScale
-        above={<Range model={model} days={days} set={setDays} />}
+        above={range && <Range model={model} days={days} set={setDays} />}
       />
     </>
   );

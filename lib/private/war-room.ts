@@ -159,6 +159,19 @@ export async function warRoomList(
   };
 }
 
+/** The room, when the viewer's alliance has accepted it; null for anyone else, as a room that does not
+ * exist. Every read of one room goes through it. */
+export async function acceptedRoom(
+  db: Db,
+  access: WorkspaceAccess,
+  roomId: number,
+  now: Date,
+): Promise<RoomRow | null> {
+  const r = await roomOf(db, roomId, now);
+  // INVARIANT war-room.accepted-only: an invited, removed or never-invited alliance sees no room.
+  return r && stateIn(r, access.unionId) === "accepted" ? r : null;
+}
+
 /** One room, for an alliance that has accepted it; null for anyone else, as a room that does not exist. */
 export async function warRoomView(
   db: Db,
@@ -167,9 +180,8 @@ export async function warRoomView(
   now: Date,
 ): Promise<RoomView | null> {
   const own = access.unionId;
-  const r = await roomOf(db, roomId, now);
-  // INVARIANT war-room.accepted-only: an invited, removed or never-invited alliance sees no room.
-  if (!r || stateIn(r, own) !== "accepted") return null;
+  const r = await acceptedRoom(db, access, roomId, now);
+  if (!r) return null;
   const [labels, choices] = await Promise.all([
     labelsOf(db, [r]),
     trackedChoices(db, own, new Set(r.alliances.map((a) => a.unionId))),

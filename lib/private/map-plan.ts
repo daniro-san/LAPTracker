@@ -93,7 +93,7 @@ export async function mapPlanView(
   const [found, roster, others] = await Promise.all([
     findMapPlan(db, access.workspaceId, id),
     rosterOf(db, access),
-    mapClusters(db, access.unionId, today),
+    mapClusters(db, { not: access.unionId }, today),
   ]);
   if (!found) return null;
   const { plan } = found;

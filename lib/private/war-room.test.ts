@@ -4,15 +4,19 @@
 // accepted alliances, an invite does not vote and the creator cannot remove alone; with two alliances nobody
 // can be removed; a vote ends after 7 days; a deleted workspace leaves its rooms and the others keep them;
 // the daily job deletes a room 30 days after its last change; a leave or a decline removes nobody; a
-// repeated start is the same room; the members' board line follows the flag. Invented alliances only.
+// repeated start is the same room; the members' board line follows the flag. The room's map (PR 2): the
+// desk's centres are what they were, the room's are its accepted alliances' with the viewer's own, never a
+// member of another alliance, and the viewer's own members only when asked. Invented alliances only.
 import { randomUUID } from "node:crypto";
 
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Db } from "../db";
 import { openTestDb, truncateAll } from "../db.test-helpers";
+import { mapClusters } from "../repo/map-clusters";
 import { purgeOldWarRooms } from "../repo/war-rooms";
 import { askDeletion, DELETION_GRACE_MS, purgeDueWorkspaces } from "../repo/workspace-purge";
+import { dailyRosters } from "../schema";
 import { trackedSets } from "../schema-alliances";
 import { warRoomAlliances, warRooms, warRoomVotes } from "../schema-war-room";
 import { seedWorkspace } from "../workspace-data.test-helpers";
@@ -25,6 +29,7 @@ import {
   warRoomWrite,
   type WarRoomInput,
 } from "./war-room";
+import { warRoomMap } from "./war-room-map";
 
 const flag = vi.hoisted(() => ({ on: true }));
 vi.mock("../flags", () => ({ isOn: async () => flag.on }));
@@ -237,5 +242,82 @@ describe("the war room (issue 1029, D187)", () => {
     expect(await tags()).toEqual([[bea.unionId]]);
     flag.on = false;
     expect(await tags()).toEqual([]);
+  });
+});
+
+describe("the war room's map (D187 decision 3)", () => {
+  const DAY = "2026-12-05";
+  /** `unionId`'s roster of DAY: members `uid0`… at (x, x + 1), each with an invented name. */
+  const roster = (unionId: number, tag: string, xs: number[]) => {
+    const uids = xs.map((_, k) => unionId * 10 + k);
+    const members = xs.map((x, k) => ({
+      uid: uids[k],
+      nick_name: `Invented ${tag}${k}`,
+      x,
+      y: x + 1,
+    }));
+    return db.insert(dailyRosters).values({
+      readDay: DAY,
+      unionId,
+      tag,
+      memberCount: xs.length,
+      isFresh: true,
+      sourceUpdatedAt: NOW,
+      memberUids: uids,
+      memberNames: members.map((m) => m.nick_name),
+      memberPower: xs.map(() => 1),
+      memberKills: xs.map(() => 0),
+      rawJson: { members },
+    });
+  };
+  const map = (access: WorkspaceAccess, room: number, own = false) =>
+    warRoomMap(db, access, room, NOW, "UTC", own);
+
+  /** Ana and Bea in a room, Cid only invited; each with a roster of three placed members. */
+  async function seeded() {
+    const [ana, bea, cid] = await desks("ana", "bea", "cid");
+    await roster(ana.unionId, "ANA", [100, 200, 300]);
+    await roster(bea.unionId, "BEA", [400, 500, 600]);
+    await roster(cid.unionId, "CID", [700, 800, 900]);
+    const room = await roomOf(ana, bea);
+    await write(ana, { action: "invite", room, target: cid.unionId });
+    return { ana, bea, cid, room };
+  }
+
+  it("leaves the desk's centres as they were: every alliance but the desk's own", async () => {
+    const { ana } = await seeded();
+    expect((await mapClusters(db, { not: ana.unionId }, DAY)).clusters).toEqual([
+      { tag: "BEA", members: 3, x: 500, y: 501 },
+      { tag: "CID", members: 3, x: 800, y: 801 },
+    ]);
+  });
+
+  it("shows each accepted alliance as its centre, the viewer's own included, and nobody else", async () => {
+    const { ana, bea, cid, room } = await seeded();
+    const centres = [
+      { tag: "ANA", members: 3, x: 200, y: 201 },
+      { tag: "BEA", members: 3, x: 500, y: 501 },
+    ];
+    expect((await map(ana, room))?.clusters).toEqual(centres);
+    expect((await map(bea, room))?.clusters).toEqual(centres);
+    // Invited, not accepted: no room, no map.
+    expect(await map(cid, room)).toBeNull();
+  });
+
+  it("sends no member of another alliance, even with the own members shown", async () => {
+    const { ana, room } = await seeded();
+    const sent = JSON.stringify(await map(ana, room, true));
+    // Bea's centre (500, 501) is sent; none of its or Cid's members' names, uids or places.
+    expect(sent).toContain('"tag":"BEA"');
+    expect(sent).not.toMatch(/Invented (?:BEA|CID)|"x":(?:400|600|700|800|900)\b|7000000[23]\d/);
+  });
+
+  it("sends the viewer's own members only when asked, and never to another alliance", async () => {
+    const { ana, bea, room } = await seeded();
+    const names = async (access: WorkspaceAccess, own?: boolean) =>
+      (await map(access, room, own))?.members.map((m) => m.name);
+    expect(await names(ana)).toEqual([]);
+    expect(await names(ana, true)).toEqual(["Invented ANA0", "Invented ANA1", "Invented ANA2"]);
+    expect(await names(bea, true)).toEqual(["Invented BEA0", "Invented BEA1", "Invented BEA2"]);
   });
 });

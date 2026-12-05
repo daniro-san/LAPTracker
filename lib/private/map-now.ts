@@ -121,7 +121,7 @@ export async function mapNowView(
 ): Promise<MapNow> {
   const [{ from, members }, others] = await Promise.all([
     nowMembers(db, access, now),
-    mapClusters(db, access.unionId, dayIn(zone, now.getTime())),
+    mapClusters(db, { not: access.unionId }, dayIn(zone, now.getTime())),
   ]);
   return { from, at: now, members, clusters: others.clusters, clustersAt: others.at };
 }

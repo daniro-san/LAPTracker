@@ -262,7 +262,7 @@ async function mapOfKvk(
   const [scans, [newest], others] = await Promise.all([
     note === "shown" && shown.readAt ? scansAt(shown.readAt) : null,
     endOfDayReads(db, access.unionId, 1),
-    mapClusters(db, access.unionId, day),
+    mapClusters(db, { not: access.unionId }, day),
   ]);
   return kvkMapOf({ id, at, live }, through, {
     scans,
