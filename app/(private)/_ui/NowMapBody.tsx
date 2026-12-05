@@ -4,7 +4,7 @@
 // 14 days, 7 first) over the shared map (MapShown, the same scene as the KvK map's). A chosen member's trail
 // and list of places are cut to the range here, from the stops the server sent; their newest place always
 // stays. Nothing goes to the address, storage, logs or analytics but `now_open` when the card is seen.
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 
 import { MapShown } from "./KvkMapBody";
 import type { NowModel } from "./map-now-data";
@@ -50,8 +50,17 @@ function Range({ model, days, set }: { model: NowModel; days: number; set: (n: n
   );
 }
 
-/** `range` false: no trail range (the war room, whose members have their newest place only). */
-export function NowMapBody({ model, range = true }: { model: NowModel; range?: boolean }) {
+/** `range` false: no trail range (the war room, whose members have their newest place only); `under`: the
+ * caller's own lines right under the map. */
+export function NowMapBody({
+  model,
+  range = true,
+  under,
+}: {
+  model: NowModel;
+  range?: boolean;
+  under?: ReactNode;
+}) {
   const [days, setDays] = useState(model.days.chosen);
   const shown = useMemo(
     () => ({ ...model, scene: { ...model.scene, trails: trailsIn(model, days) } }),
@@ -66,6 +75,7 @@ export function NowMapBody({ model, range = true }: { model: NowModel; range?: b
         notice={null}
         trueScale
         above={range && <Range model={model} days={days} set={setDays} />}
+        under={under}
       />
     </>
   );

@@ -28,7 +28,7 @@ import { fill } from "@/lib/words";
 import { SignedInFrame } from "../../../../_ui/Frame";
 import { NowMapBody } from "../../../../_ui/NowMapBody";
 import { openRollCall } from "../../../../_ui/roll-call-page";
-import { warRoomMapModel } from "../../../../_ui/war-room-map-data";
+import { warRoomMapModel, type RoomMapModel } from "../../../../_ui/war-room-map-data";
 import { choiceText, errorsOf, LINK, roomName } from "../../../../_ui/war-room-words";
 import { WarRoomButtons, WarRoomPick } from "../../../../_ui/WarRoomActions";
 
@@ -216,29 +216,50 @@ function Leave({ room, slug, t }: Props) {
   );
 }
 
-/** The room's map, and the one way to show or hide the viewer's own members on it. */
+/** Each accepted alliance's last known area as text, right under the map; then when the data is from. */
+function Areas({ model, t }: { model: RoomMapModel; t: WorkspaceDictionary }) {
+  return (
+    <div className="mt-1">
+      <ul>
+        {model.areas.map((a) => (
+          <li key={a.unionId} className={ROW}>
+            <bdi className="font-semibold">{a.tag}</bdi>
+            {a.own && <span className="text-ink/75"> · {t["warRoom.you"]}</span>}
+            <span className="block text-body-sm tabular-nums">{a.line}</span>
+          </li>
+        ))}
+      </ul>
+      {model.at && <p className="mt-1 text-body-sm text-ink/75">{model.at}</p>}
+    </div>
+  );
+}
+
+/** The room's map, and the one way to show or hide the viewer's own members on it, with which it is now. */
 function RoomMap({
   room,
   slug,
   t,
-  map,
+  model,
   members,
-}: Props & { map: ReturnType<typeof warRoomMapModel>; members: boolean }) {
+}: Props & { model: RoomMapModel; members: boolean }) {
   const here = `/w/${slug}/war-room/${room.id}`;
   return (
     <Section id="war-room-map" head={t["warRoom.map.head"]} className="mt-4">
       <p className="mt-1 max-w-prose text-body-sm">{t["warRoom.map.only"]}</p>
-      <Link
-        href={members ? here : `${here}?members=1`}
-        scroll={false}
-        prefetch={false}
-        className="tint-button mt-1 inline-flex min-h-11 items-center px-3 font-semibold text-plum underline underline-offset-4"
-      >
-        {members ? t["warRoom.map.hide"] : t["warRoom.map.show"]}
-      </Link>
-      <div className="mt-1">
-        <NowMapBody model={map} range={false} />
-      </div>
+      <p className="mt-1 flex flex-wrap items-center gap-x-2 text-body-sm">
+        <span className="font-semibold">
+          {members ? t["warRoom.map.shown"] : t["warRoom.map.hidden"]}
+        </span>
+        <Link
+          href={members ? here : `${here}?members=1`}
+          scroll={false}
+          prefetch={false}
+          className={LINK}
+        >
+          {members ? t["warRoom.map.hide"] : t["warRoom.map.show"]}
+        </Link>
+      </p>
+      <NowMapBody model={model.map} range={false} under={<Areas model={model} t={t} />} />
     </Section>
   );
 }
@@ -276,7 +297,7 @@ export default async function WarRoomPage({
           {t["warRoom.back"]}
         </a>
         <PageHead title={<bdi>{roomName(room, t, language)}</bdi>} />
-        <RoomMap {...props} map={map} members={members} />
+        <RoomMap {...props} model={map} members={members} />
         <Alliances {...props} />
         <Invite {...props} />
         <Votes {...props} at={dateWords(language, zone).at} />

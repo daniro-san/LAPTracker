@@ -1,7 +1,8 @@
 // The war room's map in words (issue 1029, D187 PR 2; D163 amendment 2026-12-05), made on the server: the
-// desk's Now view model (map-now-data.ts) over the room's read, with the room's own note, and under the map
-// each accepted alliance's last known area as text, its centre and size, or that it has none. The viewer's
-// own members are in it only when the room's read sent them (its officer asked, own alliance only).
+// desk's Now view model (map-now-data.ts) over the room's read, with the room's own note, legend and words
+// (every alliance on it is one of the room's, the viewer's own included), and each accepted alliance's last
+// known area as text, its centre and size, or that it has none. The viewer's own members are in it only when
+// the room's read sent them (its officer asked, own alliance only), at their newest place only.
 import type { WorkspaceDictionary, WorkspaceLanguage } from "@/lib/private/dictionary";
 import { whole } from "@/lib/private/insights-format";
 import { whenIn } from "@/lib/private/kvk-map-words";
@@ -9,6 +10,7 @@ import type { MapNow } from "@/lib/private/map-now";
 import { allianceText, type RoomAlliance } from "@/lib/private/war-room";
 import { fill } from "@/lib/words";
 
+import type { LegendRow } from "./kvk-map-card-data";
 import { nowModel, type NowModel } from "./map-now-data";
 
 interface Ctx {
@@ -18,42 +20,80 @@ interface Ctx {
   zone: string;
 }
 
-/** Each accepted alliance's line: its area with its centre and size, or that it has none; the viewer's own
- * says so. Then when the tracker data is from. */
-function areasOf(map: MapNow, accepted: RoomAlliance[], ctx: Ctx): string[] {
-  const { t, language, zone } = ctx;
+/** One accepted alliance under the map: its tag, whether it is the viewer's, and its area in words. */
+export interface RoomArea {
+  unionId: number;
+  tag: string;
+  own: boolean;
+  line: string;
+}
+
+export interface RoomMapModel {
+  map: NowModel;
+  areas: RoomArea[];
+  /** When the rosters behind the areas are from; null with no area. */
+  at: string | null;
+}
+
+function areasOf(map: MapNow, accepted: RoomAlliance[], { t, language }: Ctx): RoomArea[] {
   const byTag = new Map(map.clusters.map((c) => [c.tag, c]));
-  const lines = accepted.map((a) => {
+  return accepted.map((a) => {
     const c = byTag.get(a.tag ?? "");
-    const tag = a.own ? `${allianceText(a)} (${t["warRoom.you"]})` : allianceText(a);
-    return c
+    const line = c
       ? fill(t["warRoom.map.area"], {
-          tag,
           x: Math.round(c.x),
           y: Math.round(c.y),
           n: whole(c.members, language),
         })
-      : fill(t["warRoom.map.noArea"], { tag });
+      : t["warRoom.map.noArea"];
+    return { unionId: a.unionId, tag: allianceText(a), own: a.own, line };
   });
-  const at = map.clustersAt && fill(t["warRoom.map.at"], whenIn(zone, language, map.clustersAt));
-  return at ? [...lines, at] : lines;
 }
 
-export function warRoomMapModel(map: MapNow, accepted: RoomAlliance[], ctx: Ctx): NowModel {
-  const { t } = ctx;
+/** The legend of what the room draws: its areas, the sheet's landmarks and cities, and the own members'
+ * marks only while they are shown (no trail, no older place: the room has no history). */
+function legendOf(words: NowModel["words"], members: boolean, t: WorkspaceDictionary) {
+  const { legend } = words;
+  const row = (mark: LegendRow["mark"], label: string): LegendRow => ({ mark, label, count: null });
+  const own = (rows: LegendRow[]) => (members ? rows : []);
+  return [
+    row("other", t["warRoom.map.legend.area"]),
+    ...own([row("group", legend.group), row("callout", legend.callout)]),
+    row("castle", legend.castle),
+    row("mud", legend.mud),
+    row("city", t["warRoom.map.legend.city"]),
+    row("dial", legend.dial),
+    ...own([row("edge", legend.edge), row(null, legend.hidden)]),
+  ];
+}
+
+export function warRoomMapModel(map: MapNow, accepted: RoomAlliance[], ctx: Ctx): RoomMapModel {
+  const { t, language, zone } = ctx;
   const model = nowModel(map, ctx);
   const { words } = model;
   const members = map.members.length > 0;
   return {
-    ...model,
-    based: members ? model.based : "",
-    above: members ? model.above : [],
-    below: areasOf(map, accepted, ctx),
-    scene: { ...model.scene, cities: true },
-    words: {
-      ...words,
-      note: t["warRoom.map.note"],
-      a2: { ...words.a2, noteShort: t["warRoom.map.noteShort"], plot: t["warRoom.map.plot"] },
+    map: {
+      ...model,
+      based: members ? model.based : "",
+      // One newest place per member: no range of times above the map.
+      above: [],
+      below: [],
+      scene: { ...model.scene, room: true },
+      marks: legendOf(words, members, t),
+      words: {
+        ...words,
+        note: t["warRoom.map.note"],
+        legend: { ...words.legend, other: t["warRoom.map.legend.area"] },
+        a2: {
+          ...words.a2,
+          noteShort: t["warRoom.map.noteShort"],
+          plot: t["warRoom.map.plot"],
+          others: t["warRoom.map.inView"],
+        },
+      },
     },
+    areas: areasOf(map, accepted, ctx),
+    at: map.clustersAt && fill(t["warRoom.map.at"], whenIn(zone, language, map.clustersAt)),
   };
 }

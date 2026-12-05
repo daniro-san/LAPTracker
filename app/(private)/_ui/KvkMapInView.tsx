@@ -60,6 +60,8 @@ function Row({ data, words, dispatch, mark }: Parts & { mark: Marker }) {
 export function InView(props: Parts & { marks: Marker[]; size: Size }) {
   const { words, marks, size } = props;
   const [open, setOpen] = useState(false);
+  // The war room with no member shown counts nobody (D187).
+  if (props.data.room && props.data.dots.length === 0) return null;
   const shown = marks.filter((m) => m.cx >= 0 && m.cx <= size.w && m.cy >= 0 && m.cy <= size.h);
   const n = shown.reduce((s, m) => s + m.members.length, 0);
   const order = (a: Marker, b: Marker) =>

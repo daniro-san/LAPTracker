@@ -210,9 +210,11 @@ export function leaksIn(url: string, body: string): string[] {
   const { squares, days } = map
     ? withoutMapParts(map, body)
     : { squares: roomAt(path) ? withoutRoomCentres(body) : body, days: body };
-  // An SVG path's drawing (the engraved map's castle, `d="M290 43l67 17…"`) holds bare numbers that are no
-  // field; places are still looked for in it.
-  const drawn = body.replace(/\sd="[MmLlHhVvCcSsQqTtAaZz\d\s,.-]*"/g, ' d=""');
+  // On a war room (the one desk page that draws the engraved castle and cities in its HTML), an SVG path's
+  // drawing (`d="M290 43l67 17…"`) holds bare numbers that are no field; places are still looked for in it.
+  const drawn = !roomAt(path)
+    ? body
+    : body.replace(/\sd="[MmLlHhVvCcSsQqTtAaZz\d\s,.-]*"/g, ' d=""');
   const textFor = (c: (typeof CHECKS)[number]) => {
     if (c.field === "x" || c.field === "y") return squares;
     return c.re === FORMATTED_LAST_ONLINE ? days : drawn;

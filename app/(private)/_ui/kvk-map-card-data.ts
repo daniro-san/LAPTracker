@@ -79,6 +79,7 @@ export interface LegendRow {
     | "edge"
     | "callout"
     | "sheet"
+    | "city"
     | null;
   label: string;
   count: string | null;

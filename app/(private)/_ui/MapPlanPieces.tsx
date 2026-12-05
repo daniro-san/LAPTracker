@@ -18,6 +18,7 @@ import { CASTLE_HALF, type Blocked } from "@/lib/private/map-plan-rules";
 import { ENGRAVED } from "./kvk-map-art-size";
 import { CITY_ART, CITY_TINY_ART } from "./kvk-map-city-engraving";
 import type { Engraving } from "./kvk-map-engraving";
+import { Hatches } from "./kvk-map-hatches";
 import type { Tags } from "./kvk-map-others";
 import {
   groundSide,
@@ -47,33 +48,6 @@ const ART_PX = 16;
 const FULL_PX = 110;
 /** The engraving's box fits in this many tiles, inside its 13 × 13 ground, so it never covers a spot beside. */
 const ART_TILES = 12.4;
-
-const HATCH = (u: number) => `M0 0L${3 * u} ${3 * u}M${3 * u} 0L0 ${3 * u}`;
-
-/** The cities' crosshatch and the blocked spots' hatch, `u` tiles to a pixel so they keep their pixel size. */
-function Hatches({ id, u }: { id: string; u: number }) {
-  return (
-    <defs>
-      <pattern id={`${id}-city`} width={3 * u} height={3 * u} patternUnits="userSpaceOnUse">
-        <path
-          d={HATCH(u)}
-          className="stroke-(--map-line)"
-          strokeOpacity={0.7}
-          strokeWidth={0.6 * u}
-        />
-      </pattern>
-      <pattern
-        id={`${id}-bad`}
-        width={4 * u}
-        height={4 * u}
-        patternUnits="userSpaceOnUse"
-        patternTransform="rotate(45)"
-      >
-        <path d={`M0 ${2 * u}H${4 * u}`} className="stroke-seal" strokeWidth={1.2 * u} />
-      </pattern>
-    </defs>
-  );
-}
 
 /** The city's engraving in one cut, defined once and used by every city: its box fitted in ART_TILES and
  * centred on (0, 0), in tiles. */

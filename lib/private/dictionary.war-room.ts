@@ -64,13 +64,18 @@ export const warRoomEn = {
   "warRoom.map.head": "The room’s map",
   "warRoom.map.noteShort": "Last known areas, may be hours or days old",
   "warRoom.map.note":
-    "Each alliance’s area is the centre of its members’ last known places in its newest daily update, drawn only when at least 3 of them have a place. A place may be hours or days old. An area is never one member’s place and not where anyone is now.",
+    "Each alliance’s area is the centre of its members’ last known places in its newest daily update, drawn when at least 3 of them have a place. A place may be hours or days old. An area is not a member’s base and not where anyone is now.",
   "warRoom.map.plot":
     "Map of the room’s alliances’ last known areas. Arrow keys move it, + and − zoom, 0 fits. Every area is also in the list under it.",
-  "warRoom.map.area": "Last known area of {tag}: X {x}, Y {y} · {n} members",
-  "warRoom.map.noArea":
-    "{tag}: no area, fewer than 3 members with a place in the newest daily update",
+  "warRoom.map.area": "Last known area: X {x}, Y {y} · {n} members",
+  "warRoom.map.noArea": "No area: fewer than 3 members with a place in the newest daily update",
   "warRoom.map.at": "Tracker data of {date}, newest {time} ST; some alliances’ data may be older.",
+  "warRoom.map.legend.area":
+    "TAG · n: an alliance of this room, at the centre of its members’ last known places",
+  "warRoom.map.legend.city": "A city, 13 × 13 map squares, to scale",
+  "warRoom.map.inView": "Alliances in view: {list}",
+  "warRoom.map.hidden": "Our members are hidden on this map.",
+  "warRoom.map.shown": "Our members are shown. Only your alliance sees them.",
   "warRoom.map.show": "Show our members",
   "warRoom.map.hide": "Hide our members",
   "warRoom.map.only":
@@ -147,14 +152,19 @@ export const warRoomPt: WarRoomWords = {
   "warRoom.map.head": "O mapa da sala",
   "warRoom.map.noteShort": "Últimas áreas conhecidas, podem ter horas ou dias",
   "warRoom.map.note":
-    "A área de cada aliança é o centro dos últimos lugares conhecidos dos seus membros na atualização diária mais recente, desenhada só quando pelo menos 3 deles têm um lugar. Um lugar pode ter horas ou dias. Uma área nunca é o lugar de um membro, nem onde alguém está agora.",
+    "A área de cada aliança é o centro dos últimos lugares conhecidos dos seus membros na atualização diária mais recente, desenhada quando pelo menos 3 deles têm um lugar. Um lugar pode ter horas ou dias. Uma área não é a base de um membro nem onde alguém está agora.",
   "warRoom.map.plot":
     "Mapa das últimas áreas conhecidas das alianças da sala. As setas movem, + e − dão zoom, 0 enquadra. Toda área também está na lista abaixo.",
-  "warRoom.map.area": "Última área conhecida de {tag}: X {x}, Y {y} · {n} membros",
-  "warRoom.map.noArea":
-    "{tag}: sem área, menos de 3 membros com lugar na atualização diária mais recente",
+  "warRoom.map.area": "Última área conhecida: X {x}, Y {y} · {n} membros",
+  "warRoom.map.noArea": "Sem área: menos de 3 membros com lugar na atualização diária mais recente",
   "warRoom.map.at":
     "Dados do rastreador de {date}, o mais recente às {time} ST; os de algumas alianças podem ser mais antigos.",
+  "warRoom.map.legend.area":
+    "TAG · n: uma aliança desta sala, no centro dos últimos lugares conhecidos dos seus membros",
+  "warRoom.map.legend.city": "Uma cidade, 13 × 13 quadrados do mapa, em escala",
+  "warRoom.map.inView": "Alianças à vista: {list}",
+  "warRoom.map.hidden": "Nossos membros estão ocultos neste mapa.",
+  "warRoom.map.shown": "Nossos membros estão à mostra. Só a sua aliança os vê.",
   "warRoom.map.show": "Mostrar nossos membros",
   "warRoom.map.hide": "Ocultar nossos membros",
   "warRoom.map.only":
@@ -230,14 +240,20 @@ export const warRoomFr: WarRoomWords = {
   "warRoom.map.head": "La carte de la salle",
   "warRoom.map.noteShort": "Dernières zones connues, parfois vieilles de plusieurs heures ou jours",
   "warRoom.map.note":
-    "La zone de chaque alliance est le centre des dernières positions connues de ses membres dans sa mise à jour quotidienne la plus récente, tracée seulement si au moins 3 d’entre eux ont une position. Une position peut dater de plusieurs heures ou jours. Une zone n’est jamais la position d’un membre, ni l’endroit où quelqu’un se trouve maintenant.",
+    "La zone de chaque alliance est le centre des dernières positions connues de ses membres dans sa mise à jour quotidienne la plus récente, tracée quand au moins 3 d’entre eux ont une position. Une position peut dater de plusieurs heures ou jours. Une zone n’est pas la base d’un membre, ni l’endroit où quelqu’un se trouve maintenant.",
   "warRoom.map.plot":
     "Carte des dernières zones connues des alliances de la salle. Les flèches la déplacent, + et − zooment, 0 recadre. Chaque zone est aussi dans la liste dessous.",
-  "warRoom.map.area": "Dernière zone connue de {tag} : X {x}, Y {y} · {n} membres",
+  "warRoom.map.area": "Dernière zone connue : X {x}, Y {y} · {n} membres",
   "warRoom.map.noArea":
-    "{tag} : pas de zone, moins de 3 membres avec une position dans la mise à jour quotidienne la plus récente",
+    "Pas de zone : moins de 3 membres avec une position dans la mise à jour quotidienne la plus récente",
   "warRoom.map.at":
     "Données du tracker du {date}, la plus récente à {time} ST ; celles de certaines alliances peuvent être plus anciennes.",
+  "warRoom.map.legend.area":
+    "TAG · n : une alliance de cette salle, au centre des dernières positions connues de ses membres",
+  "warRoom.map.legend.city": "Une ville, 13 × 13 cases de la carte, à l’échelle",
+  "warRoom.map.inView": "Alliances visibles : {list}",
+  "warRoom.map.hidden": "Nos membres sont masqués sur cette carte.",
+  "warRoom.map.shown": "Nos membres sont affichés. Seule votre alliance les voit.",
   "warRoom.map.show": "Afficher nos membres",
   "warRoom.map.hide": "Masquer nos membres",
   "warRoom.map.only":
@@ -312,14 +328,20 @@ export const warRoomRu: WarRoomWords = {
   "warRoom.map.head": "Карта комнаты",
   "warRoom.map.noteShort": "Последние известные зоны, могут быть давностью в часы или дни",
   "warRoom.map.note":
-    "Зона альянса — это центр последних известных мест его участников в самом новом ежедневном обновлении; она рисуется, только если место есть хотя бы у 3 из них. Место может быть давностью в часы или дни. Зона никогда не место одного участника и не то, где кто-то находится сейчас.",
+    "Зона альянса — это центр последних известных мест его участников в самом новом ежедневном обновлении; она рисуется, когда место есть хотя бы у 3 из них. Место может быть давностью в часы или дни. Зона — не база участника и не то, где кто-то находится сейчас.",
   "warRoom.map.plot":
     "Карта последних известных зон альянсов комнаты. Стрелки двигают её, + и − меняют масштаб, 0 показывает всё. Каждая зона есть и в списке под картой.",
-  "warRoom.map.area": "Последняя известная зона {tag}: X {x}, Y {y} · участников: {n}",
+  "warRoom.map.area": "Последняя известная зона: X {x}, Y {y} · участников: {n}",
   "warRoom.map.noArea":
-    "{tag}: зоны нет, меньше 3 участников с местом в самом новом ежедневном обновлении",
+    "Зоны нет: меньше 3 участников с местом в самом новом ежедневном обновлении",
   "warRoom.map.at":
     "Данные трекера за {date}, самые новые в {time} ST; данные некоторых альянсов могут быть старше.",
+  "warRoom.map.legend.area":
+    "TAG · n: альянс этой комнаты, в центре последних известных мест его участников",
+  "warRoom.map.legend.city": "Город, 13 × 13 клеток карты, в масштабе",
+  "warRoom.map.inView": "Альянсы в поле зрения: {list}",
+  "warRoom.map.hidden": "Наши участники скрыты на этой карте.",
+  "warRoom.map.shown": "Наши участники показаны. Их видит только ваш альянс.",
   "warRoom.map.show": "Показать наших участников",
   "warRoom.map.hide": "Скрыть наших участников",
   "warRoom.map.only":

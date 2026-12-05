@@ -78,8 +78,9 @@ export interface SceneData {
   /** The Now view (issue 1088): every member's places and trail over the chosen days, by uid, so none is
    * asked for. */
   trails?: Record<number, TimelineData>;
-  /** The game's cities are drawn under the marks (the war room's sheet, D187); the desk's maps have none. */
-  cities?: boolean;
+  /** The war room's map (D187): the game's cities under the marks, and no member count while it shows no
+   * member. The desk's maps are not. */
+  room?: boolean;
 }
 
 /** The fit view frames everything round the castle; the other is a box of `span` squares round (cx, cy). */

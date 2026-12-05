@@ -44,11 +44,15 @@ test("War room: start a room, invite an alliance, and its officers accept on the
   // The map: both alliances' last known areas, the viewer's own included; no member until asked, and then
   // only the viewer's own.
   await expect(page.getByRole("heading", { level: 2, name: "The room’s map" })).toBeVisible();
-  const escaped = (text: string) => text.replace(/[()[\]]/g, "\\$&");
-  for (const tag of [`[${A.tag}]`, `[${B.tag}] (your alliance)`]) {
-    const area = new RegExp(`^Last known area of ${escaped(tag)}: X \\d+, Y \\d+ · \\d+ members$`);
-    await expect(page.getByText(area)).toBeVisible();
-  }
+  const area = /Last known area: X \d+, Y \d+ · \d+ members/;
+  for (const tag of [A.tag, B.tag])
+    await expect(
+      page
+        .getByRole("listitem")
+        .filter({ hasText: `[${tag}]` })
+        .filter({ hasText: area }),
+    ).toBeVisible();
+  await expect(page.getByText("Our members are hidden on this map.")).toBeVisible();
   const html = async () => await page.content();
   const anyOf = (names: readonly string[], text: string) => names.some((n) => text.includes(n));
   expect(anyOf(B.names, await html())).toBe(false);
