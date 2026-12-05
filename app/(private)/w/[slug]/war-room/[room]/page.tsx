@@ -7,7 +7,7 @@
 // each accepted alliance's last known area, the viewer's own included, with the numbers as text under it; the
 // viewer's own members only after "Show our members" (`?members=1`, off at first), which reads them on the
 // server for its own alliance only. The city split (PR 3) right under the map: the planned cities as text,
-// the viewer's own flags and its picks (WarRoomCities.tsx). The whole page is outside session replay
+// the viewer's own flags and its picks (WarRoomCities.tsx), and the plan as a PNG (PR 5). The whole page is outside session replay
 // (`ph-no-capture`).
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -304,7 +304,7 @@ export default async function WarRoomPage({
         <PageHead title={<bdi>{roomName(room, t, language)}</bdi>} />
         <RoomMap {...props} model={map} members={members} />
         <Section id="war-room-cities" head={t["warRoom.cities.head"]}>
-          <WarRoomCities {...props} language={language} />
+          <WarRoomCities {...props} language={language} zone={zone} />
         </Section>
         <Alliances {...props} />
         <Invite {...props} />

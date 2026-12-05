@@ -41,15 +41,15 @@ type View = { size: Size; cam: Camera };
 /** The selected piece's corners stand this many pixels beyond its footprint, at every zoom. */
 const CHOSEN_PX = 4;
 /** An unplanned city's opacity on the war room's sheet: lighter than a planned one and an alliance's area. */
-const UNLIT = 0.5;
+export const UNLIT = 0.5;
 /** A city is never drawn smaller than this, in pixels, so the sheet shows where they are at every zoom. */
 const CITY_MIN_PX = 5;
 /** A city's engraving shows from this many pixels across, and its full cut from this many (the castle's
  * rule: the simple cut while it is small). */
-const ART_PX = 16;
-const FULL_PX = 110;
+export const ART_PX = 16;
+export const FULL_PX = 110;
 /** The engraving's box fits in this many tiles, inside its 13 × 13 ground, so it never covers a spot beside. */
-const ART_TILES = 12.4;
+export const ART_TILES = 12.4;
 
 /** The city's engraving in one cut, defined once and used by every city: its box fitted in ART_TILES and
  * centred on (0, 0), in tiles. */

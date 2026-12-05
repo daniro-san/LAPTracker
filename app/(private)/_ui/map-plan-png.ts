@@ -166,7 +166,8 @@ function drawFoot(ctx: Ctx, look: Look, plan: PngPlan, height: number, part: str
   ctx.fillText(part, WIDTH - PAD, y + 26);
 }
 
-function canvasOf(height: number) {
+/** A canvas WIDTH pixels wide and `height` high, its text set on the middle of its line. */
+export function canvasOf(height: number) {
   const canvas = document.createElement("canvas");
   canvas.width = WIDTH;
   canvas.height = Math.ceil(height);
@@ -322,14 +323,19 @@ export function exportPng(plan: PngPlan, file: string) {
   const pictures = drawPlan(plan);
   const n = pictures.length;
   pictures.forEach((canvas, k) =>
-    canvas.toBlob((blob) => {
-      if (!blob) return;
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(blob);
-      link.download = n > 1 ? `${file}-part-${k + 1}-of-${n}.png` : `${file}.png`;
-      link.click();
-      URL.revokeObjectURL(link.href);
-    }, "image/png"),
+    savePng(canvas, n > 1 ? `${file}-part-${k + 1}-of-${n}.png` : `${file}.png`),
   );
   return n;
+}
+
+/** Saves a canvas as the PNG `name` through a download link; nothing is sent anywhere. */
+export function savePng(canvas: HTMLCanvasElement, name: string) {
+  canvas.toBlob((blob) => {
+    if (!blob) return;
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = name;
+    link.click();
+    URL.revokeObjectURL(link.href);
+  }, "image/png");
 }

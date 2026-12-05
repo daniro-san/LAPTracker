@@ -4,15 +4,18 @@
 // agreeing it; the viewer's own alliance's flags of the
 // game's rules (more than CITY_LIMIT cities, no Lv1 city, a city that borders none of its others where the
 // borders are measured), never a block; a "Take off our plan" on its own cities; and "Plan this city". The
-// buttons sit in `data-write`, so a read-only seat sees the plan without them.
+// buttons sit in `data-write`, so a read-only seat sees the plan without them. With a city planned, the plan
+// can be saved as a picture for Discord (PR 5, WarRoomPng.tsx): tags and cities only.
 import { CITIES, CITY_LIMIT } from "@/config/kvk-cities";
 import type { WorkspaceDictionary, WorkspaceLanguage } from "@/lib/private/dictionary";
 import { alliancesText, type RoomView } from "@/lib/private/war-room";
 import type { City } from "@/lib/private/war-room-cities";
 import { fill } from "@/lib/words";
 
+import { roomPngOf } from "./war-room-png-data";
 import { errorsOf, ROW } from "./war-room-words";
 import { WarRoomButtons, WarRoomCityPick } from "./WarRoomActions";
+import { WarRoomPng } from "./WarRoomPng";
 
 type Props = { room: RoomView; slug: string; t: WorkspaceDictionary; language: WorkspaceLanguage };
 
@@ -61,7 +64,7 @@ function groupsOf({ room, t, language }: Props) {
   }));
 }
 
-export function WarRoomCities(props: Props) {
+export function WarRoomCities(props: Props & { zone: string }) {
   const { room, slug, t, language } = props;
   return (
     <>
@@ -110,6 +113,15 @@ export function WarRoomCities(props: Props) {
             );
           })}
         </ul>
+      )}
+      {room.cities.length > 0 && (
+        <WarRoomPng
+          png={roomPngOf(room, t, language)}
+          file={`war-room-${room.id}-cities`}
+          language={language}
+          zone={props.zone}
+          words={{ go: t["warRoom.png.export"], hint: t["warRoom.png.hint"] }}
+        />
       )}
       <WarRoomCityPick
         slug={slug}

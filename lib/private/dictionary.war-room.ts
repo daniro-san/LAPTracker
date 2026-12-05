@@ -108,6 +108,16 @@ export const warRoomEn = {
   "warRoom.cities.flag.note": "These are the game’s rules, to help the plan. Nothing is blocked.",
   "warRoom.cities.talk":
     "A contested city is planned by more than one alliance. Agree in the room who takes it; each alliance can take only its own plan off.",
+  "warRoom.png.export": "Save the city plan as a picture",
+  "warRoom.png.hint":
+    "A PNG to post in Discord: the cities planned with the alliances’ tags, the castle and the mud. No member and no alliance’s area is in it.",
+  "warRoom.png.title": "City plan · {tags}",
+  "warRoom.png.date": "{date}, {time} ST",
+  "warRoom.png.note":
+    "Planned, not held: the plan of the alliances in this room, not who holds a city.",
+  "warRoom.png.axes": "X, Y = a city’s middle tile. The game shows the map turned; go by X and Y.",
+  "warRoom.png.planned": "Planned city, with its alliance’s tag",
+  "warRoom.png.contested": "Contested: planned for two or more alliances",
 } as const;
 
 type WarRoomKey = keyof typeof warRoomEn;

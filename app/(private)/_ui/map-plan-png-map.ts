@@ -16,9 +16,9 @@ import { WIDTH } from "./map-plan-png-lists";
 import type { Frame, Sheet } from "./map-plan-sheets";
 
 /** The frame's inset, and its ruled bands: the rows' Y on the left, the columns' X on top. */
-const INSET = 8;
-const BAND_L = 72;
-const BAND_T = 44;
+export const INSET = 8;
+export const BAND_L = 72;
+export const BAND_T = 44;
 const AXIS_PX = 24;
 
 /** What the map needs of the plan. */
@@ -53,12 +53,12 @@ function ticks(
   }
 }
 
-/** The ruled bands: a rule along the map's top and left, then a tick and the X or Y of each of the part's
- * columns and rows. */
-function drawBands(
+/** The ruled bands: a rule along the map's top and left, then a tick and the X of each of `xs` and the Y of
+ * each of `ys` (a part's columns and rows; the war room's round numbers). */
+export function drawBands(
   ctx: Ctx,
   look: Look,
-  own: Spot[],
+  [xs, ys]: [number[], number[]],
   at: At,
   map: { left: number; top: number; w: number; h: number },
 ) {
@@ -70,7 +70,7 @@ function drawBands(
   ctx.font = `700 ${AXIS_PX}px ${look.font}`;
   ctx.textAlign = "center";
   ticks(
-    own.map((s) => s.x),
+    xs,
     (v) => at(v, 0).px,
     56,
     (v, p) => {
@@ -80,7 +80,7 @@ function drawBands(
   );
   ctx.textAlign = "right";
   ticks(
-    own.map((s) => s.y),
+    ys,
     (v) => at(0, v).py,
     AXIS_PX + 4,
     (v, p) => {
@@ -91,7 +91,11 @@ function drawBands(
 }
 
 /** Light diagonal hatching over the map's open ground, as A2 hatches ground no spot stands on. */
-function drawHatch(ctx: Ctx, look: Look, map: { left: number; top: number; w: number; h: number }) {
+export function drawHatch(
+  ctx: Ctx,
+  look: Look,
+  map: { left: number; top: number; w: number; h: number },
+) {
   ctx.save();
   ctx.strokeStyle = look.ink;
   ctx.globalAlpha = 0.14;
@@ -159,12 +163,7 @@ export function drawMap(
   }
   drawCrosses(ctx, look, shown, at);
   ctx.restore();
-  drawBands(
-    ctx,
-    look,
-    sheet.spots.map((i) => plan.spots[i] as Spot),
-    at,
-    map,
-  );
+  const part = sheet.spots.map((i) => plan.spots[i] as Spot);
+  drawBands(ctx, look, [part.map((s) => s.x), part.map((s) => s.y)], at, map);
   return mapBlockHeight(sheet);
 }
