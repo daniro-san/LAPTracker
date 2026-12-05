@@ -5,7 +5,8 @@
 // nothing could be read; the busiest 30 minutes in the darker colour, the chosen column underlined (one
 // style each, issue 903); the top line's kills and the hours in HTML, the hours thinned to fit a
 // phone with the Start and End always named (`hourAxis`, issue 964); every figure in `PulseDetails`, which
-// the pages show while the `chart-details` flag is on (D91).
+// the pages show while the `chart-details` flag is on (D91). The desk's KvK debrief draws its own alliance's
+// slots with it (issue 284), in its own words and with the KvK's hours shaded (`band`).
 // A chart under D68 (hand-built, no library, HTML boxes by its amendment of PR 319, labels in HTML, numbers
 // beside it). Nothing is hover-only and nothing scrolls sideways: the columns share the width.
 import type { CSSProperties } from "react";
@@ -132,11 +133,25 @@ export function hourAxis(columns: readonly Column[], everyMin: number, zone: Clo
     }));
 }
 
+/** A strip's words: "{kills} kills", and the two slots with no figure. The desk passes its own (issue 284). */
+export interface StripWords {
+  kills: string;
+  noUpdate: string;
+  noReading: string;
+}
+
+/** The public pages' strip words. */
+export const stripWords = (copy: Dictionary): StripWords => ({
+  kills: copy.ledger.readoutKills,
+  noUpdate: copy.ledger.liveNoUpdate,
+  noReading: copy.ledger.liveNoReading,
+});
+
 /** The kills the strip's top line stands for, in HTML above it. */
-function TopLine({ peak, copy, locale }: { peak: number; copy: Dictionary; locale: string }) {
+function TopLine({ peak, words, locale }: { peak: number; words: StripWords; locale: string }) {
   return (
     <p className="text-xs tabular-nums text-ink/70">
-      {fill(copy.ledger.readoutKills, { kills: compact(peak, locale) })}
+      {fill(words.kills, { kills: compact(peak, locale) })}
     </p>
   );
 }
@@ -146,9 +161,10 @@ export function PulseStrip({
   clock,
   everyMin,
   zone,
-  copy,
+  words,
   locale,
   peak,
+  band,
 }: {
   columns: Column[];
   clock: EventClock;
@@ -156,14 +172,19 @@ export function PulseStrip({
   peak: number;
   everyMin: number;
   zone: Clock;
-  copy: Dictionary;
+  words: StripWords;
   locale: string;
+  /** Server-clock minutes [from, to) shaded behind their columns (the desk's KvK, 12:00–16:00); its words are
+   * the page's, beside the strip. */
+  band?: { from: number; to: number };
 }) {
   const slotOf = new Map(clock.slots.map((s, i) => [s.minute, { s, i }]));
   const busiest = clock.busiest;
+  const shade = (minute: number) =>
+    band && minute >= band.from && minute < band.to ? "bg-ink/10" : "";
   return (
     <div>
-      <TopLine peak={peak} copy={copy} locale={locale} />
+      <TopLine peak={peak} words={words} locale={locale} />
       <ul
         className="grid h-14 gap-0.5 border-t border-dashed border-ink/40"
         style={grid(columns.length)}
@@ -180,7 +201,7 @@ export function PulseStrip({
               // The column's place on the shared clock: a tap picks it in the readout under the strips,
               // which underlines it.
               data-at={at}
-              className="flex min-w-0 cursor-pointer flex-col justify-end border-b-2 border-transparent px-px pb-px aria-[current=true]:border-ink"
+              className={`flex min-w-0 cursor-pointer flex-col justify-end border-b-2 border-transparent px-px pb-px aria-[current=true]:border-ink ${shade(c.minute)}`}
             >
               {s.state === "moved" ? (
                 <Bar
@@ -197,10 +218,10 @@ export function PulseStrip({
               <span className="sr-only">
                 {span}:{" "}
                 {s.state === "moved"
-                  ? fill(copy.ledger.readoutKills, { kills: compact(s.kills ?? 0, locale) })
+                  ? fill(words.kills, { kills: compact(s.kills ?? 0, locale) })
                   : s.state === "still"
-                    ? copy.ledger.liveNoUpdate
-                    : copy.ledger.liveNoReading}
+                    ? words.noUpdate
+                    : words.noReading}
               </span>
             </li>
           );

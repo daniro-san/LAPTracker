@@ -1,10 +1,10 @@
 // /w/[slug]/insights/debrief (issue 872): Insights → KvK → Debrief, the meeting after a KvK on one screen.
 // Officers only, own alliance (D71), under the Insights switch (D126); from data already stored (0 upstream
-// calls). Thanks (each member's might change under their kills, issue 920), When the kills came (issue 924),
-// Roll call, Recovery, Opponent, then the card to download for the leaders' channel. Under the lead, where
+// calls). Thanks (each member's might change under their kills, issue 920), When the kills came (issue 924)
+// with the same kills by 15 minutes and who gained kills in each slot (issue 284, `DebriefSlots.tsx`), Roll call, Recovery, Opponent, then the card to download for the leaders' channel. Under the lead, where
 // we fought (D174), only once the owner set the side on /admin.
-// People first (D75): names only in the thanks list (members who gained kills) and the roll call's ✓ lists,
-// both in name order with no ranking word. Bars follow D68/D158 (labels and numbers in
+// People first (D75): names only in the thanks list and a slot's who list (members who gained kills) and the
+// roll call's ✓ lists, all in name order with no ranking word. Bars follow D68/D158 (labels and numbers in
 // HTML). Names are ph-no-capture. An Origin of the Curse week has no debrief (#806). Fighting in the mud (issue
 // 1005, D163 amendment 2026-11-29): one line under each thanked member's kills and a count per reading, never
 // sorted, coloured or scored by; each reading opens its members by name (issue 1114, D163 amendment
@@ -33,6 +33,7 @@ import { compact, signed } from "@/lib/private/insights-format";
 import { kvkWords } from "@/lib/private/insights-more-words";
 import { kvkDebriefView, type KvkDebrief } from "@/lib/private/kvk-debrief";
 import { foughtLine, foughtRow, opponentWords } from "@/lib/private/kvk-debrief-card";
+import { kvkSlotsWords } from "@/lib/private/kvk-debrief-slots";
 import { kvkWhenWords } from "@/lib/private/kvk-debrief-when";
 import { askedOf, kvkMapView } from "@/lib/private/kvk-map";
 import { trackerLine } from "@/lib/private/last-kvks";
@@ -40,6 +41,7 @@ import { serverClock } from "@/lib/private/read-status";
 import { fill } from "@/lib/words";
 
 import { MudReadingRow, namesAnyone } from "../../../../_ui/DebriefMud";
+import { DebriefSlots } from "../../../../_ui/DebriefSlots";
 import { DebriefThanks, Line, ROW } from "../../../../_ui/DebriefThanks";
 import { FirstThenFold } from "../../../../_ui/Fold";
 import { SignedInFrame } from "../../../../_ui/Frame";
@@ -123,13 +125,20 @@ function LastKvks({ d, t, language }: Props) {
   );
 }
 
-function When({ d, t, language }: Props) {
+function When({ d, t, language, pick = false }: Props) {
   if (!d.when || d.thanks.length === 0) return null;
-  const w = kvkWhenWords(d.when, d.gained ?? 0, { t, language }, getEnv().SERVER_TZ);
+  const { SERVER_TZ: zone, SAMPLE_EVERY_MIN: everyMin } = getEnv();
+  const w = kvkWhenWords(d.when, d.gained ?? 0, { t, language }, zone);
+  const split = "split" in d.when ? d.when.split : null;
+  const slots =
+    d.slots &&
+    split &&
+    kvkSlotsWords(d.slots, d.gained, { ...split, everyMin }, { t, language }, zone);
   return (
     <Card id="debrief-when" title={t["debrief.when.head"]} based={[w.lead]}>
       <Seen target="debrief-when" event="ws_debrief_viewed" properties={{ card: "kill_times" }} />
       {w.rows.length > 0 && <Bars rows={w.rows} noData={t["nodata.mark"]} tone="ink" />}
+      {slots && <DebriefSlots w={slots} {...{ d, t, language, everyMin, zone, pick }} />}
     </Card>
   );
 }
@@ -296,6 +305,7 @@ async function openDebrief(params: Promise<{ slug: string }>, asked: InsightsLev
           cfg: env,
           matchup: await isOn("kvk-matchup"),
           paused: await killsGainsPaused(),
+          everyMin: env.SAMPLE_EVERY_MIN,
         }),
         isOn("kvk-map-a2"),
       ]);

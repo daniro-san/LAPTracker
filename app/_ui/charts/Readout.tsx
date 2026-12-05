@@ -210,3 +210,9 @@ export function ReadoutLink(props: {
     </DrilldownLink>
   );
 }
+
+/** Inside a `Readout`'s `after`: its children only while column `at` is chosen (the desk's who list of one
+ * slot, issue 284). The children are server-rendered; this only shows or hides them. */
+export function ReadoutChosen({ at, children }: { at: number; children: ReactNode }) {
+  return useContext(Chosen) === at ? children : null;
+}

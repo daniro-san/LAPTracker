@@ -42,6 +42,7 @@ import { raidOf } from "../shield-check";
 import type { WorkspaceAccess } from "./access";
 import { addDays, dayIn, mondayOf } from "./calendar-time";
 import { KVK_EVENTS, kvkOf, type KvkEvent } from "./insights-kvk";
+import { kvkSlots, type KvkSlots } from "./kvk-debrief-slots";
 import { kvkWhen, type KvkWhenResult } from "./kvk-debrief-when";
 import { kvkMudView, type MudLine, type MudReading, type MudWho } from "./kvk-mud";
 import {
@@ -94,6 +95,8 @@ export interface KvkDebrief {
   top: number | null;
   /** When the kills came; null without the event's usable Start and End rows. */
   when: KvkWhenResult | null;
+  /** The same kills by 15 minutes (issue 284); null without a split, or with sampling off. */
+  slots: KvkSlots | null;
   /** That KvK's Raid prep ✓ marks by name, in name order; null with no Raid prep that week. */
   rollCall: { shield: Named[]; wall: Named[] } | null;
   /** The KvK's scheduled event, for the KvK map beside the debrief (issue 1088); null when not found. */
@@ -167,18 +170,24 @@ export function thanksOf(result: KillsResult | null, unionId: number) {
   };
 }
 
-/** When the thanked members' kills came, from the event's readings; only the gains the total counts (not a
- * member who changed alliance), so the parts add up to it. */
+/** When the thanked members' kills came, from the event's readings, and the same kills by 15 minutes; only the
+ * gains the total counts (not a member who changed alliance), so the parts add up to it. */
 async function whenOf(
   db: Db,
   unionId: number,
-  eventId: number,
+  eventId: number | undefined,
   thanks: readonly { uid: number; gain: number; switched: boolean }[],
   at: Date,
+  everyMin: number | undefined,
 ) {
+  if (eventId === undefined) return { when: null, slots: null };
   const readings = await eventReadings(db, unionId, eventId);
   const counted = thanks.filter((p) => !p.switched);
-  return kvkWhen(readings, counted, at, new Date(at.getTime() + KVK_EVENT_MIN * 60_000));
+  const close = new Date(at.getTime() + KVK_EVENT_MIN * 60_000);
+  return {
+    when: kvkWhen(readings, counted, at, close),
+    slots: kvkSlots(readings, counted, at, close, everyMin),
+  };
 }
 
 /** Public names (D22): the event's Start and End, else the newest daily update's. */
@@ -320,13 +329,19 @@ export async function kvkMightLost(
  * The debrief of the own alliance's newest KvK as of `now`; null with no KvK End read in the last 4 weeks, or
  * when that event is an Origin of the Curse. `matchup`: the `kvk-matchup` flag (D91), so the opponent shows only
  * where the event page shows it; `cfg`: the schedule, for the raid opponent's read times. `paused`: D173's
- * kills gains are paused (point 8).
+ * kills gains are paused (point 8). `everyMin`: the sample cadence (`SAMPLE_EVERY_MIN`), for the slots; 0 gives
+ * none.
  */
 export async function kvkDebriefView(
   db: Db,
   access: WorkspaceAccess,
   now: Date,
-  { cfg, matchup, paused = false }: { cfg: ScheduleConfig; matchup: boolean; paused?: boolean },
+  {
+    cfg,
+    matchup,
+    paused = false,
+    everyMin,
+  }: { cfg: ScheduleConfig; matchup: boolean; paused?: boolean; everyMin?: number },
 ): Promise<KvkDebrief | null> {
   const zone = cfg.SERVER_TZ;
   const kvk = await newestKvk(db, access, now, zone);
@@ -348,7 +363,7 @@ export async function kvkDebriefView(
   const names = namesOf(reads, recap);
   const mud = event ? await mudOf(db, access, event.id, recap, paused) : null;
   const thanks = thanksOf(event ? await read(event.id) : null, access.unionId);
-  const when = event ? await whenOf(db, access.unionId, event.id, thanks.thanks, at) : null;
+  const { when, slots } = await whenOf(db, access.unionId, event?.id, thanks.thanks, at, everyMin);
   const recovery = kvkOf(events, reads, zone, new Set(), now).events.find((e) => e.day === day);
   return {
     day,
@@ -361,6 +376,7 @@ export async function kvkDebriefView(
       mud: mud?.members.get(p.uid) ?? null,
     })),
     when,
+    slots,
     rollCall: prep && { shield: ticked(prep.shield, names), wall: ticked(prep.wall, names) },
     eventId: idOf(event),
     recovery: recovery ? { ...recovery, people: [], help: [] } : null,

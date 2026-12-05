@@ -15,6 +15,7 @@ import {
   PulseDetails,
   PulseStrip,
   stripsReadout,
+  stripWords,
 } from "./PulseStrip";
 
 const zone = makeClock("en-GB", "UTC");
@@ -53,7 +54,7 @@ describe("strips drawn on one scale (compare page, D158 rule 2)", () => {
           peak,
           everyMin: 15,
           zone,
-          copy: en,
+          words: stripWords(en),
           locale: "en-GB",
         }),
       );
@@ -160,11 +161,37 @@ describe("hourAxis (issue 964)", () => {
         peak: 0,
         everyMin: 15,
         zone,
-        copy: en,
+        words: stripWords(en),
         locale: "en-GB",
       }),
     );
     expect(html).toMatch(/grid-column:1;grid-row:1"[^>]*>14:00</);
     expect(html).toMatch(/grid-column:4;grid-row:1" class="[^"]*justify-self-end[^"]*">15:00</);
+  });
+});
+
+describe("the desk's KvK band (issue 284)", () => {
+  it("shades only the columns inside the band", () => {
+    const slots = ["11:45", "12:00"].map((hhmm, i): ClockSlot => ({
+      ...(eventOf(10, 100).slots[0] as ClockSlot),
+      at: at(hhmm),
+      minute: 705 + 15 * i,
+    }));
+    const html = renderToStaticMarkup(
+      createElement(PulseStrip, {
+        columns: slots.map((s) => ({ minute: s.minute, at: s.at })),
+        clock: { slots, kills: 100, busiest: null },
+        peak: 10,
+        everyMin: 15,
+        zone,
+        words: stripWords(en),
+        locale: "en-GB",
+        band: { from: 720, to: 960 },
+      }),
+    );
+    const shaded = [...html.matchAll(/<li data-at="(\d)"[^>]*class="([^"]*)"/g)].map((m) =>
+      m[2]?.includes("bg-ink/10"),
+    );
+    expect(shaded).toEqual([false, true]);
   });
 });
