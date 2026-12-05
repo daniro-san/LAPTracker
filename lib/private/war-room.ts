@@ -1,13 +1,15 @@
-// The war room (issue 1029, D187), PR 1: rooms and membership, on the desk. The access rule: a room is
-// shown only to officers of an alliance that has accepted it; an alliance invited and not yet in sees only
-// the invite (who invited it and who is in). Every alliance in a room sees its pending invites and its open
-// removal votes. Nothing of a member, place or centre is read here: only alliances, by their public tag and
-// name. Rooms never go to logs, analytics, Discord, AI or a shared cache (D163 amendment 2026-12-05).
+// The war room (issue 1029, D187), PR 1: rooms and membership, on the desk; PR 3: the city split (each
+// accepted alliance's own picks, war-room-cities.ts). The access rule: a room is shown only to officers of an
+// alliance that has accepted it; an alliance invited and not yet in sees only the invite (who invited it and
+// who is in). Every alliance in a room sees its pending invites, its open removal votes and every pick.
+// Nothing of a member, place or centre is read here: only alliances, by their public tag and name. Rooms
+// never go to logs, analytics, Discord, AI or a shared cache (D163 amendment 2026-12-05).
 import { z } from "zod";
 
 import type { Db } from "../db";
 import { isOn } from "../flags";
 import { allianceLabels, trackedAllianceIds, type AllianceLabel } from "../repo/alliances";
+import { picksIn, setPick } from "../repo/war-room-picks";
 import {
   accept,
   decline,
@@ -24,10 +26,13 @@ import {
   type RoomRow,
 } from "../repo/war-rooms";
 import type { BoardAccess, WorkspaceAccess } from "./access";
+import { cityFlags, citySplit, isCity, type CityFlags, type PlannedCity } from "./war-room-cities";
 
 /** A room id: `war_rooms.id` is a 4-byte serial. */
 const room = z.number().int().positive().max(2_147_483_647);
 const target = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
+/** A city's coordinate; that it is one of the 86 cities is checked by `warRoomWrite`. */
+const tile = z.number().int().min(1).max(1000);
 
 /** The route's writes. */
 export const warRoomInput = z.discriminatedUnion("action", [
@@ -35,6 +40,7 @@ export const warRoomInput = z.discriminatedUnion("action", [
   z.object({ action: z.literal("invite"), room, target }).strict(),
   z.object({ action: z.enum(["accept", "decline", "leave"]), room }).strict(),
   z.object({ action: z.literal("vote"), room, target }).strict(),
+  z.object({ action: z.literal("pick"), room, x: tile, y: tile, on: z.boolean() }).strict(),
 ]);
 export type WarRoomInput = z.infer<typeof warRoomInput>;
 
@@ -69,6 +75,9 @@ export interface RoomView extends RoomCard {
   room: number;
   /** The tracked alliances that may still be invited. */
   choices: RoomAlliance[];
+  /** The city split (D187 decision 6): every planned city, and the viewer's own alliance's flags. */
+  cities: PlannedCity[];
+  flags: CityFlags;
 }
 
 /** An invite to the viewer's alliance: who invited it, who is in, and who else is invited (D187: pending
@@ -182,9 +191,10 @@ export async function warRoomView(
   const own = access.unionId;
   const r = await acceptedRoom(db, access, roomId, now);
   if (!r) return null;
-  const [labels, choices] = await Promise.all([
+  const [labels, choices, picks] = await Promise.all([
     labelsOf(db, [r]),
     trackedChoices(db, own, new Set(r.alliances.map((a) => a.unionId))),
+    picksIn(db, r.id),
   ]);
   const card = cardOf(r, labels, own);
   const needed = votesNeeded(card.accepted.length);
@@ -208,13 +218,34 @@ export async function warRoomView(
     canVote: needed !== null,
     room: Math.max(0, ROOM_CAP - r.alliances.length),
     choices: r.alliances.length >= ROOM_CAP ? [] : choices,
+    cities: citySplit(picks, card.accepted),
+    flags: cityFlags(picks.filter((p) => p.unionId === own)),
   };
 }
 
 export type WarRoomAnswer =
   { ok: true; room?: number; removed?: boolean } | { ok: false; code: Refusal | "invalid" };
 
-/** One write by the viewer's alliance. An alliance to invite must be tracked and not the viewer's own. */
+/** Start a room with `target` invited, or invite it into a room: a tracked alliance, not the viewer's own. */
+async function startOrInvite(
+  db: Db,
+  own: number,
+  input: Extract<WarRoomInput, { action: "start" | "invite" }>,
+  now: Date,
+): Promise<WarRoomAnswer> {
+  const tracked = await trackedAllianceIds(db);
+  if (input.target === own || !tracked.includes(input.target))
+    return { ok: false, code: "invalid" };
+  if (input.action === "invite")
+    return answerOf(await invite(db, input.room, own, input.target, now));
+  const id = await startRoom(db, own, input.target, input.requestId, now);
+  return id === null ? { ok: false, code: "invalid" } : { ok: true, room: id };
+}
+
+const answerOf = (r: "ok" | Refusal): WarRoomAnswer =>
+  r === "ok" ? { ok: true } : { ok: false, code: r };
+
+/** One write by the viewer's alliance. A city to plan must be one of the 86 (D187 decision 6). */
 export async function warRoomWrite(
   db: Db,
   access: WorkspaceAccess,
@@ -222,24 +253,19 @@ export async function warRoomWrite(
   now: Date,
 ): Promise<WarRoomAnswer> {
   const own = access.unionId;
-  const done = (r: "ok" | Refusal): WarRoomAnswer =>
-    r === "ok" ? { ok: true } : { ok: false, code: r };
-  if (input.action === "start" || input.action === "invite") {
-    const tracked = await trackedAllianceIds(db);
-    if (input.target === own || !tracked.includes(input.target))
-      return { ok: false, code: "invalid" };
-    if (input.action === "invite")
-      return done(await invite(db, input.room, own, input.target, now));
-    const id = await startRoom(db, own, input.target, input.requestId, now);
-    return id === null ? { ok: false, code: "invalid" } : { ok: true, room: id };
-  }
+  if (input.action === "start" || input.action === "invite")
+    return startOrInvite(db, own, input, now);
+  if (input.action === "pick")
+    return isCity(input)
+      ? answerOf(await setPick(db, input.room, own, input, input.on, now))
+      : { ok: false, code: "invalid" };
   if (input.action === "vote") {
     const voted = await voteToRemove(db, input.room, own, input.target, now);
     return typeof voted === "string" ? { ok: false, code: voted } : { ok: true, ...voted };
   }
-  if (input.action === "accept") return done(await accept(db, input.room, own, now));
-  if (input.action === "decline") return done(await decline(db, input.room, own));
-  return done(await leave(db, input.room, own, now));
+  if (input.action === "accept") return answerOf(await accept(db, input.room, own, now));
+  if (input.action === "decline") return answerOf(await decline(db, input.room, own));
+  return answerOf(await leave(db, input.room, own, now));
 }
 
 /**

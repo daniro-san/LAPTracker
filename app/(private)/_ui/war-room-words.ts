@@ -20,6 +20,9 @@ export const errorsOf = (t: WorkspaceDictionary): WarRoomErrors => ({
   gone: t["warRoom.gone"],
 });
 
+/** A row of a list on the war room's pages. */
+export const ROW = "border-t border-rule py-2 first:border-t-0";
+
 /** The links of the war room's pages. */
 export const LINK =
   "inline-flex min-h-11 items-center font-semibold text-plum underline underline-offset-4";

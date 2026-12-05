@@ -80,6 +80,8 @@ export interface LegendRow {
     | "callout"
     | "sheet"
     | "city"
+    | "planned"
+    | "contested"
     | null;
   label: string;
   count: string | null;

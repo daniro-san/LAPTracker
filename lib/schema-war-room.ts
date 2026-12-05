@@ -9,6 +9,9 @@
 //   declining or being removed deletes the row; there is no "left" state kept.
 // - `war_room_votes`: a vote to remove an accepted alliance, one row per voting alliance. A vote ends 7 days
 //   after `opened_at`; a ballot goes with its voter's or its target's row (the two foreign keys).
+// - `war_room_city_picks` (PR 3, D187 decision 6): a city an accepted alliance plans to take, by the city's
+//   coordinate in `CITIES`. Always "planned", never "held". A pick goes with its alliance's row (the foreign
+//   key), so leaving, being removed or a deleted workspace takes the alliance's picks out of the room.
 import { sql } from "drizzle-orm";
 import {
   bigint,
@@ -19,6 +22,7 @@ import {
   pgTable,
   primaryKey,
   serial,
+  smallint,
   text,
   timestamp,
 } from "drizzle-orm/pg-core";
@@ -87,5 +91,26 @@ export const warRoomVotes = pgTable(
       foreignColumns: [warRoomAlliances.roomId, warRoomAlliances.unionId],
     }).onDelete("cascade"),
     check("war_room_votes_not_self_check", sql`${t.targetUnionId} <> ${t.unionId}`),
+  ],
+);
+
+export const warRoomCityPicks = pgTable(
+  "war_room_city_picks",
+  {
+    roomId: integer("room_id").notNull(),
+    /** The alliance that plans to take the city. */
+    unionId: big("union_id").notNull(),
+    /** The city's coordinate on the 1–1000 grid, as in `CITIES` (config/kvk-cities.ts). */
+    x: smallint("x").notNull(),
+    y: smallint("y").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.roomId, t.unionId, t.x, t.y] }),
+    index("war_room_city_picks_union_idx").on(t.unionId),
+    foreignKey({
+      name: "war_room_city_picks_alliance_fk",
+      columns: [t.roomId, t.unionId],
+      foreignColumns: [warRoomAlliances.roomId, warRoomAlliances.unionId],
+    }).onDelete("cascade"),
   ],
 );

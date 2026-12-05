@@ -6,8 +6,8 @@
 //   them; it ends VOTE_MS after it was opened; with fewer than three accepted alliances nobody can be
 //   removed. A ballot goes when its voter or its target leaves (the foreign keys), and the count is checked
 //   again after every change of the accepted alliances.
-// - The room's last change (`changed_at`): an alliance accepting, leaving or being removed; an invite, a
-//   decline or a vote is not one. The daily job deletes a room ROOM_KEEP_MS after it, and a room goes as soon
+// - The room's last change (`changed_at`): an alliance accepting, leaving or being removed, or a city pick
+//   saved or deleted (war-room-picks.ts); an invite, a decline or a vote is not one. The daily job deletes a room ROOM_KEEP_MS after it, and a room goes as soon
 //   as its last accepted alliance leaves.
 // Rows name alliances only, never a person, member or place.
 import { and, asc, eq, gt, inArray, lte, sql } from "drizzle-orm";
@@ -111,7 +111,7 @@ export async function roomOf(db: Db, roomId: number, now: Date): Promise<RoomRow
 }
 
 /** Locks the room's row; false when there is no such room. */
-async function lock(tx: Tx, roomId: number): Promise<boolean> {
+export async function lock(tx: Tx, roomId: number): Promise<boolean> {
   const [row] = await tx
     .select({ id: warRooms.id })
     .from(warRooms)
@@ -120,7 +120,11 @@ async function lock(tx: Tx, roomId: number): Promise<boolean> {
   return row !== undefined;
 }
 
-async function stateOf(tx: Tx, roomId: number, unionId: number): Promise<WarRoomState | null> {
+export async function stateOf(
+  tx: Tx,
+  roomId: number,
+  unionId: number,
+): Promise<WarRoomState | null> {
   const [row] = await tx
     .select({ state: warRoomAlliances.state })
     .from(warRoomAlliances)
@@ -128,7 +132,8 @@ async function stateOf(tx: Tx, roomId: number, unionId: number): Promise<WarRoom
   return row?.state ?? null;
 }
 
-const changed = (tx: Tx, roomId: number, now: Date) =>
+/** The room's last change (D187), now. */
+export const changed = (tx: Tx, roomId: number, now: Date) =>
   tx.update(warRooms).set({ changedAt: now }).where(eq(warRooms.id, roomId));
 
 const dropRow = (tx: Tx, roomId: number, unionId: number) =>

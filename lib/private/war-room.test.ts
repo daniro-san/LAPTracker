@@ -17,30 +17,16 @@ import { mapClusters } from "../repo/map-clusters";
 import { purgeOldWarRooms } from "../repo/war-rooms";
 import { askDeletion, DELETION_GRACE_MS, purgeDueWorkspaces } from "../repo/workspace-purge";
 import { dailyRosters } from "../schema";
-import { trackedSets } from "../schema-alliances";
 import { warRoomAlliances, warRooms, warRoomVotes } from "../schema-war-room";
-import { seedWorkspace } from "../workspace-data.test-helpers";
-import { requireBoard, requireWorkspace, type WorkspaceAccess } from "./access";
+import { requireBoard, type WorkspaceAccess } from "./access";
 import { createSession } from "./session";
-import {
-  boardWarRooms,
-  warRoomList,
-  warRoomView,
-  warRoomWrite,
-  type WarRoomInput,
-} from "./war-room";
+import { boardWarRooms, warRoomList, warRoomView, type WarRoomInput } from "./war-room";
 import { warRoomMap } from "./war-room-map";
+import { at, DAY_MS, DESKLESS, desksIn, NOW, roomIn, writeIn } from "./war-room.test-helpers";
 
 const flag = vi.hoisted(() => ({ on: true }));
 vi.mock("../flags", () => ({ isOn: async () => flag.on }));
 
-const NOW = new Date("2026-12-05T12:00:00Z");
-const DAY_MS = 86_400_000;
-const at = (days: number) => new Date(NOW.getTime() + days * DAY_MS);
-/** Tracked alliances with no desk, to fill a room. */
-const DESKLESS = [
-  71000001, 71000002, 71000003, 71000004, 71000005, 71000006, 71000007, 71000008,
-] as const;
 let db: Db;
 
 beforeAll(async () => {
@@ -51,41 +37,10 @@ beforeEach(async () => {
   flag.on = true;
 });
 
-/** Desks for `slugs`, each with its officer's access, and every one of them tracked with DESKLESS. */
-async function desks<const S extends readonly string[]>(
-  ...slugs: S
-): Promise<{ [K in keyof S]: WorkspaceAccess }> {
-  const out: WorkspaceAccess[] = [];
-  for (const [i, slug] of slugs.entries()) {
-    const ws = await seedWorkspace(db, slug, 70000001 + i);
-    const { token } = await createSession(db, ws.workspaceId, ws.officer, NOW, null, "officer");
-    const access = await requireWorkspace(db, slug, { get: () => ({ value: token }) }, NOW);
-    if (!access.ok) throw new Error("no access");
-    out.push(access);
-  }
-  const ids = [...out.map((a) => a.unionId), ...DESKLESS];
-  await db
-    .insert(trackedSets)
-    .values({ day: "2026-12-05", allianceIds: ids, source: "board", createdAt: NOW });
-  return out as { [K in keyof S]: WorkspaceAccess };
-}
-
+const desks = <const S extends readonly string[]>(...slugs: S) => desksIn(db, ...slugs);
 const write = (access: WorkspaceAccess, input: WarRoomInput, now = NOW) =>
-  warRoomWrite(db, access, input, now);
-
-/** A room started by `host` with every one of `rest` invited and accepted; its id. */
-async function roomOf(host: WorkspaceAccess, ...rest: WorkspaceAccess[]): Promise<number> {
-  const [first, ...more] = rest;
-  const made = await write(host, {
-    action: "start",
-    target: first?.unionId ?? DESKLESS[0],
-    requestId: randomUUID(),
-  });
-  if (!made.ok || made.room === undefined) throw new Error("not made");
-  for (const a of more) await write(host, { action: "invite", room: made.room, target: a.unionId });
-  for (const a of rest) await write(a, { action: "accept", room: made.room });
-  return made.room;
-}
+  writeIn(db, access, input, now);
+const roomOf = (host: WorkspaceAccess, ...rest: WorkspaceAccess[]) => roomIn(db, host, ...rest);
 
 const view = (access: WorkspaceAccess, room: number, now = NOW) =>
   warRoomView(db, access, room, now);

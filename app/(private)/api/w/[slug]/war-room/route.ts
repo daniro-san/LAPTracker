@@ -8,6 +8,8 @@
 //   {action: "accept" | "decline", room}: the viewer's alliance answers its invite.
 //   {action: "leave", room}: the viewer's alliance leaves at once.
 //   {action: "vote", room, target}: a vote to remove an accepted alliance; 409 two when only two are in.
+//   {action: "pick", room, x, y, on}: the viewer's alliance plans to take that city (`on`) or no longer does
+//     (D187 decision 6); 400 invalid when (x, y) is not one of the 86 cities. Never blocked by the game's rules.
 // A room the viewer's alliance is not in (or, for accept and decline, not invited to) is 404, as one that does
 // not exist. The lib calls run in `privately`, so an error leaves as a code; no room or alliance is logged.
 import { isOn } from "@/lib/flags";

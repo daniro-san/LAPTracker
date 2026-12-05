@@ -49,7 +49,8 @@ export const warRoomEn = {
   "warRoom.leave.note":
     "Your alliance leaves at once, and the others no longer see it here. When the last alliance leaves, the room is deleted.",
   "warRoom.leave.go": "Leave the room",
-  "warRoom.kept": "A room is deleted 30 days after an alliance last joined or left it.",
+  "warRoom.kept":
+    "A room is deleted 30 days after its last change: an alliance joining or leaving, or a city planned or taken off a plan.",
   "warRoom.failed": "That didn’t go through. Try again.",
   "warRoom.taken": "That alliance is already invited or in the room.",
   "warRoom.gone": "This room or invite is no longer there. Reload the page.",
@@ -80,6 +81,30 @@ export const warRoomEn = {
   "warRoom.map.hide": "Hide our members",
   "warRoom.map.only":
     "Only your alliance sees its members here, each at their last known place. The other alliances see your area, never a member.",
+  "warRoom.map.legend.planned":
+    "[TAG]: a city planned for an alliance of this room, not who holds it",
+  "warRoom.map.legend.contested": "[TAG] / [TAG]: contested, planned for two or more alliances",
+  "warRoom.cities.head": "Cities planned",
+  "warRoom.cities.lead":
+    "Mark the cities your alliance plans to take. Every alliance in the room sees each plan with its tag. A plan never says who holds a city.",
+  "warRoom.cities.none": "No city is planned in this room yet.",
+  "warRoom.cities.city": "Lv{level} · X {x}, Y {y}",
+  "warRoom.cities.for": "Planned for {tags}",
+  "warRoom.cities.contested": "Contested: planned for {tags}",
+  "warRoom.cities.pick": "City to plan",
+  "warRoom.cities.choose": "Choose a city",
+  "warRoom.cities.level": "Lv{level} cities",
+  "warRoom.cities.option": "{city} · planned for {tags}",
+  "warRoom.cities.go": "Plan this city",
+  "warRoom.cities.drop": "Take off our plan",
+  "warRoom.cities.dropAsk": "Take {city} off your alliance’s plan?",
+  "warRoom.cities.flag.over":
+    "Your alliance plans more than {limit} cities. In the game, an alliance holds at most {limit}.",
+  "warRoom.cities.flag.first":
+    "None of your alliance’s planned cities is Lv1. In the game, an alliance’s first city is Lv1.",
+  "warRoom.cities.flag.apart":
+    "{city} doesn’t border another city your alliance plans, by the borders measured in the game. In the game, a later city borders one the alliance holds.",
+  "warRoom.cities.flag.note": "These are the game’s rules, to help the plan. Nothing is blocked.",
 } as const;
 
 type WarRoomKey = keyof typeof warRoomEn;

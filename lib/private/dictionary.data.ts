@@ -71,6 +71,8 @@ export const dataEn = {
   "data.file.kvk-plans": "KvK plans: the roles, who is in them by member id, and the note.",
   "data.file.map-plans":
     "Map plans: the type, the name, and each spot's X and Y with who it is kept for by member id.",
+  "data.file.war-room-city-picks":
+    "War room city picks: the room and the X and Y of each city your alliance plans to take. Other alliances’ picks are not here.",
   "data.file.kvk-claims":
     "KvK roles members asked for from their own page, not answered yet: the role and the member id.",
   "data.file.caravan-asks":

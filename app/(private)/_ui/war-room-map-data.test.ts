@@ -28,12 +28,16 @@ describe("the war room's area rows", () => {
       ],
       clustersAt: NOW,
     };
-    const { areas } = warRoomMapModel(map, [alliance(71000001, true), alliance(71000002)], {
-      slug: "ana",
-      t: WORKSPACE_DICTIONARIES.en,
-      language: "en",
-      zone: "UTC",
-    });
+    const { areas } = warRoomMapModel(
+      map,
+      { accepted: [alliance(71000001, true), alliance(71000002)], cities: [] },
+      {
+        slug: "ana",
+        t: WORKSPACE_DICTIONARIES.en,
+        language: "en",
+        zone: "UTC",
+      },
+    );
     expect(areas.map((a) => [a.unionId, a.line])).toEqual([
       [71000001, "Last known area: X 300, Y 310 · 4 members"],
       [71000002, "Last known area: X 700, Y 690 · 6 members"],
