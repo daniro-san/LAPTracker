@@ -1,6 +1,6 @@
-/* Design tokens from docs/DESIGN.md (colors, typography, rounded, spacing, elevation). This is the only
-   file in the repo that may hold a colour literal; lib/brand/tokens.test.ts enforces it. Dark mode is the
-   same ledger by lamplight: the values swap, the names and roles do not. */
+/* The design tokens: the one source of their values (docs/DESIGN.md gives each its role and never repeats a
+   value). This is the only file in the repo that may hold a colour literal; lib/brand/tokens.test.ts
+   enforces it. Dark mode is the same ledger by lamplight: the values swap, the names and roles do not. */
 
 :root {
   --paper: #efe6d3;

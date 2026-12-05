@@ -39,4 +39,16 @@ describe("colour literals in stylesheets", () => {
       "Colour literal outside lib/brand/tokens.css (docs/DESIGN.md, Enforcement). Use var(--token) or color-mix() with a token; a new colour goes in lib/brand/tokens.css.",
     ).toEqual([]);
   });
+
+  it("never appear in docs/DESIGN.md, which names tokens and points to lib/brand/tokens.css (issue 1003)", () => {
+    const hits = readFileSync("docs/DESIGN.md", "utf8")
+      .split("\n")
+      .flatMap((line, i) =>
+        /#[0-9a-f]{6}\b|rgba?\(\s*\d/i.test(line) ? [`docs/DESIGN.md:${i + 1}`] : [],
+      );
+    expect(
+      hits,
+      "A colour value in docs/DESIGN.md. Values live only in lib/brand/tokens.css; name the token (--paper) instead.",
+    ).toEqual([]);
+  });
 });

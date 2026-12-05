@@ -3,8 +3,8 @@
     python3 -I .claude/skills/hand-drawn-svg/preview.py <drawing.svg> <smallest-px> <out.html>
 
 Rows: paper (light theme) and dark, each at 3x the smallest size, the smallest size itself and 2x;
-the yarn ball (docs/brand/drawing) is drawn at the same widths. Colours are the DESIGN.md light and
-dark paper/plum values, so what you see is what the page will show.
+the yarn ball (docs/brand/drawing) is drawn at the same widths. Colours copy the light and dark
+--paper/--plum values of lib/brand/tokens.css, so what you see is what the page will show.
 """
 
 import os
