@@ -47,15 +47,23 @@ describe("the war room's PNG", () => {
   it("holds tags and planned cities only, and draws nothing else: no centre, place, name or count", () => {
     const png = roomPngOf(room, t, "en");
     const allowed =
-      "title cities x y tags city line words date note axes head planned contested mud";
+      "title cities x y tags label city line words date note stamp axes head planned contested unplanned mud";
     expect(new Set(keysOf(png))).toEqual(new Set(allowed.split(" ")));
     const drawn = recordingCanvas();
     drawRoom(png, DATE);
-    // Every text drawn is the input's, a line of it wrapped, or a grid number.
-    const words = [png.title, DATE, ...Object.values(png.words)].join(" ");
-    const cities = png.cities.flatMap((c) => [c.city, c.line, c.tags.join(" / ")]).join(" ");
+    // Every text drawn is the input's or a piece of it wrapped, and a number stands only in a whole input
+    // line, a long piece of one, or as a grid number (a multiple of 50): a bare count or X, Y would fail.
+    const inputs = [png.title, DATE, ...Object.values(png.words)].concat(
+      png.cities.flatMap((c) => [c.city, c.line, c.label]),
+    );
     for (const { text } of drawn.filter((d) => !d.text.startsWith("path:"))) {
-      const ok = /^\d+$/.test(text) || words.includes(text.trim()) || cities.includes(text.trim());
+      const part = text.trim();
+      const inInput = inputs.some((s) => s.includes(part));
+      const ok = /\d/.test(part)
+        ? (/^\d+$/.test(part) && Number(part) % 50 === 0) ||
+          inputs.includes(part) ||
+          (inInput && part.length >= 12)
+        : inInput;
       expect(ok, text).toBe(true);
     }
     expect(drawn.some((d) => d.text.includes("Oak Hall") || d.text.includes("Elm Rest"))).toBe(
@@ -71,14 +79,14 @@ describe("the war room's PNG", () => {
     expect(texts.join(" ")).toContain("Planned, not held");
   });
 
-  it("is 1080 px wide, like the plan's, with each planned city's tag on the map at 20 px or more", () => {
+  it("is 1080 px wide, like the plan's, with each planned city's tag and level on the map at 30 px or more", () => {
     const drawn = recordingCanvas();
     const canvas = drawRoom(roomPngOf(room, t, "en"), DATE);
     expect(canvas.width).toBe(1080);
-    for (const tag of ["[ELM] / [OAK]", "[ELM]", "[OAK]"]) {
+    for (const tag of ["[ELM] / [OAK] · Lv6", "[ELM] · Lv6", "[OAK] · Lv5"]) {
       const on = drawn.filter((d) => d.text === tag);
       expect(on.length, tag).toBeGreaterThan(0);
-      for (const d of on) expect(Number(/(\d+)px/.exec(d.font)?.[1])).toBeGreaterThanOrEqual(20);
+      for (const d of on) expect(Number(/(\d+)px/.exec(d.font)?.[1])).toBeGreaterThanOrEqual(30);
     }
   });
 });

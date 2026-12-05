@@ -16,7 +16,7 @@ const SMALL_PX = 22;
 const CITY_PX = 26;
 const LINE_PX = 22;
 const LEGEND_ROW = 44;
-const FOOT = 64;
+const FOOT = 96;
 /** A contested row's seal bar and the room it takes. */
 const BAR = 14;
 
@@ -25,10 +25,12 @@ function headOf(ctx: Ctx, look: Look, png: RoomPng) {
   const width = WIDTH - 2 * PAD;
   ctx.font = `700 ${TITLE_PX}px ${look.font}`;
   const title = wrap(ctx, png.title, width);
+  ctx.font = `700 ${DATE_PX}px ${look.font}`;
+  const note = wrap(ctx, png.words.note, width);
   ctx.font = `400 ${SMALL_PX}px ${look.font}`;
-  const notes = [...wrap(ctx, png.words.note, width), ...wrap(ctx, png.words.axes, width)];
-  const height = PAD + title.length * 44 + 40 + notes.length * 30 + 24;
-  return { title, notes, height };
+  const axes = wrap(ctx, png.words.axes, width);
+  const height = PAD + title.length * 44 + 40 + note.length * 34 + axes.length * 30 + 24;
+  return { title, note, axes, height };
 }
 type Head = ReturnType<typeof headOf>;
 
@@ -45,38 +47,57 @@ function drawHead(ctx: Ctx, look: Look, head: Head, date: string) {
   }
   ctx.font = `600 ${DATE_PX}px ${look.font}`;
   ctx.fillText(date, PAD, y - 4);
-  y += 36;
-  ctx.font = `400 ${SMALL_PX}px ${look.font}`;
-  head.notes.forEach((text, n) => {
-    ctx.globalAlpha = n === head.notes.length - 1 ? 0.75 : 1;
+  y += 38;
+  ctx.font = `700 ${DATE_PX}px ${look.font}`;
+  for (const text of head.note) {
     ctx.fillText(text, PAD, y);
+    y += 34;
+  }
+  ctx.font = `400 ${SMALL_PX}px ${look.font}`;
+  ctx.globalAlpha = 0.75;
+  for (const text of head.axes) {
+    ctx.fillText(text, PAD, y - 4);
     y += 30;
-  });
+  }
   ctx.globalAlpha = 1;
   const rule = head.height - 8;
   line(ctx, PAD, rule, WIDTH - PAD, rule, 2);
   line(ctx, PAD, rule + 4, WIDTH - PAD, rule + 4);
 }
 
-/** The legend: a planned city's dashed frame, and a contested one's in seal red when the plan has one. */
-function drawLegend(ctx: Ctx, look: Look, png: RoomPng, top: number) {
-  const rows = [{ text: png.words.planned, seal: false }];
+/** The legend: a planned city's dashed frame, a contested one's in seal red when the plan has one, and a city
+ * no alliance plans, lighter. */
+function legendOf(ctx: Ctx, look: Look, png: RoomPng) {
+  const rows = [{ text: png.words.planned, seal: false as boolean | null }];
   if (png.cities.some((c) => c.tags.length > 1))
     rows.push({ text: png.words.contested, seal: true });
-  rows.forEach((row, n) => {
-    const y = top + n * LEGEND_ROW + LEGEND_ROW / 2;
+  rows.push({ text: png.words.unplanned, seal: null });
+  ctx.font = `400 ${SMALL_PX}px ${look.font}`;
+  return rows.map((row) => {
+    const lines = wrap(ctx, row.text, WIDTH - 2 * PAD - 48);
+    return { ...row, lines, height: Math.max(LEGEND_ROW, lines.length * 28 + 16) };
+  });
+}
+type Legend = ReturnType<typeof legendOf>;
+
+function drawLegend(ctx: Ctx, look: Look, legend: Legend, top: number) {
+  let y = top;
+  for (const row of legend) {
+    const mid = y + LEGEND_ROW / 2;
+    ctx.save();
     ctx.strokeStyle = row.seal ? look.seal : look.ink;
-    ctx.lineWidth = 3;
-    ctx.setLineDash([9, 5]);
-    ctx.strokeRect(PAD + 2, y - 14, 28, 28);
-    ctx.setLineDash([]);
-    ctx.lineWidth = 1;
+    ctx.lineWidth = row.seal === null ? 1 : 3;
+    if (row.seal === null) ctx.globalAlpha = 0.5;
+    else ctx.setLineDash([9, 5]);
+    ctx.strokeRect(PAD + 2, mid - 14, 28, 28);
+    ctx.restore();
     ctx.fillStyle = look.ink;
     ctx.textAlign = "left";
     ctx.font = `400 ${SMALL_PX}px ${look.font}`;
-    ctx.fillText(cut(ctx, row.text, WIDTH - 2 * PAD - 48), PAD + 48, y);
-  });
-  return rows.length * LEGEND_ROW;
+    row.lines.forEach((text, n) => ctx.fillText(text, PAD + 48, mid + n * 28));
+    y += row.height;
+  }
+  return y - top;
 }
 
 /** Each planned city's rows in their fonts: its level and X, Y, then who plans it, wrapped, never cut. */
@@ -134,8 +155,9 @@ function drawList(ctx: Ctx, look: Look, head: string, rows: Rows, top: number) {
   });
 }
 
-/** The footer: a rule, the title and the date. */
-function drawFoot(ctx: Ctx, look: Look, title: string, date: string, height: number) {
+/** The footer: a rule, the title and the date, and "Planned, not held" under them. */
+function drawFoot(ctx: Ctx, look: Look, png: RoomPng, date: string, height: number) {
+  const title = png.title;
   const y = height - FOOT + 12;
   ctx.strokeStyle = look.ink;
   line(ctx, PAD, y, WIDTH - PAD, y);
@@ -146,6 +168,8 @@ function drawFoot(ctx: Ctx, look: Look, title: string, date: string, height: num
   const room = WIDTH - 2 * PAD - ctx.measureText(date).width - 24;
   ctx.textAlign = "left";
   ctx.fillText(cut(ctx, title, room), PAD, y + 26);
+  ctx.font = `700 ${SMALL_PX}px ${look.font}`;
+  ctx.fillText(png.words.stamp, PAD, y + 58);
 }
 
 /** Draws the room's city plan as one picture; `date` is when it is made ("Dec 5, 2026, 18:40 ST"). */
@@ -155,18 +179,33 @@ export function drawRoom(png: RoomPng, date: string): HTMLCanvasElement {
   const head = headOf(probe, look, png);
   const frame = frameOf(png.cities);
   const rows = rowsOf(probe, look, png.cities);
-  const legend = (png.cities.some((c) => c.tags.length > 1) ? 2 : 1) * LEGEND_ROW;
+  const legend = legendOf(probe, look, png);
   const height =
-    head.height + PAD + mapHeight(frame) + PAD + legend + PAD + listHeight(rows) + PAD + FOOT;
+    head.height +
+    PAD +
+    mapHeight(frame) +
+    PAD +
+    legend.reduce((h, r) => h + r.height, 0) +
+    PAD +
+    listHeight(rows) +
+    PAD +
+    FOOT;
   const { canvas, ctx } = canvasOf(height);
   ctx.fillStyle = look.paper;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   drawHead(ctx, look, head, date);
   let y = head.height + PAD;
-  y += drawRoomMap(ctx, look, { cities: png.cities, mud: png.words.mud }, frame, y) + PAD;
-  y += drawLegend(ctx, look, png, y) + PAD;
+  y +=
+    drawRoomMap(
+      ctx,
+      look,
+      { cities: png.cities, mud: png.words.mud, stamp: png.words.stamp },
+      frame,
+      y,
+    ) + PAD;
+  y += drawLegend(ctx, look, legend, y) + PAD;
   drawList(ctx, look, png.words.head, rows, y);
-  drawFoot(ctx, look, png.title, date, height);
+  drawFoot(ctx, look, png, date, height);
   return canvas;
 }
 

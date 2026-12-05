@@ -1,5 +1,5 @@
 // The war room's PNG map (issue 1029, D187 PR 5), with the plan PNG's own pieces (map-plan-png-*.ts, D176):
-// the double-ruled frame, X and Y on ruled bands at round numbers, the hatched sheet, the mud's square, the
+// the double-ruled frame, X and Y on ruled bands at round numbers, the hatched sheet, the grid, the mud's square, the
 // castle and turrets, and the game's 86 cities with the planner's engraving (MapPlanPieces.tsx), every city no
 // alliance plans drawn lighter. Each planned city has a dashed frame (a plan, never a holding), seal red when
 // contested, and its tags in a cartouche placed by the map's one tag rule (`labelsOf`): never over a city, the
@@ -17,6 +17,7 @@ import {
   drawCastle,
   drawFrame,
   engrave,
+  line,
   type At,
   type Ctx,
   type Look,
@@ -24,7 +25,6 @@ import {
 import { PAD, WIDTH } from "./map-plan-png-lists";
 import { BAND_L, BAND_T, drawBands, drawHatch, INSET } from "./map-plan-png-map";
 import { ART_PX, ART_TILES, citySide, FULL_PX, UNLIT } from "./MapPlanPieces";
-import { tagText } from "./RoomCityLayer";
 import type { PngCity } from "./war-room-png-data";
 
 /** The map's most room, in pixels: the picture's width less the frame and bands, and a phone's screen high. */
@@ -34,8 +34,8 @@ const MAP_H = 1100;
 const MARGIN = CITY_TILES / 2 + 22;
 /** The fewest tiles across, so one city by the castle is not drawn huge. */
 const MIN_SPAN = 120;
-/** A tag's letters, at least: about 8 points on a phone's screen when the picture fills its width. */
-export const TAG_PX = 24;
+/** A tag's letters: the plan PNG's floor for its main marks (NUMBER_MIN_PX), about 10 points on a phone. */
+export const TAG_PX = 30;
 const TAG_H = TAG_PX + 12;
 const TAG_PAD = 8;
 const MUD_PX = 22;
@@ -86,6 +86,24 @@ function ticksOf(f: Frame): [number[], number[]] {
   return [of(f.x1, f.x2), of(f.y1, f.y2)];
 }
 
+/** The sheet's grid, as the room map's: a faint ink line at each band's number and a small cross where two
+ * meet. */
+function drawGrid(ctx: Ctx, look: Look, [xs, ys]: [number[], number[]], at: At, map: Box) {
+  ctx.save();
+  ctx.strokeStyle = look.ink;
+  ctx.globalAlpha = 0.2;
+  for (const x of xs) line(ctx, at(x, 0).px, map.y, at(x, 0).px, map.y + map.h);
+  for (const y of ys) line(ctx, map.x, at(0, y).py, map.x + map.w, at(0, y).py);
+  ctx.globalAlpha = 0.55;
+  for (const x of xs)
+    for (const y of ys) {
+      const { px, py } = at(x, y);
+      line(ctx, px - 5, py, px + 5, py, 1.5);
+      line(ctx, px, py - 5, px, py + 5, 1.5);
+    }
+  ctx.restore();
+}
+
 /** The mud's square, lightly washed with a dashed edge, and its word in its top left corner, whose box is
  * returned so no tag covers it. */
 function drawMud(ctx: Ctx, look: Look, at: At, word: string): Box {
@@ -97,8 +115,7 @@ function drawMud(ctx: Ctx, look: Look, at: At, word: string): Box {
   ctx.fillRect(a.px, a.py, w, h);
   ctx.globalAlpha = 0.7;
   ctx.strokeStyle = look.dark ? look.ink : look.plum;
-  ctx.lineWidth = 2;
-  ctx.setLineDash([10, 6]);
+  ctx.lineWidth = 1.5;
   ctx.strokeRect(a.px, a.py, w, h);
   ctx.restore();
   ctx.fillStyle = look.dark ? look.ink : look.plum;
@@ -107,6 +124,20 @@ function drawMud(ctx: Ctx, look: Look, at: At, word: string): Box {
   const label = { x: a.px + 6, y: a.py + 4, w: ctx.measureText(word).width + 6, h: MUD_PX + 8 };
   if (w >= 2 * label.w) ctx.fillText(word, label.x, label.y + label.h / 2);
   return label;
+}
+
+/** "Planned, not held" ruled twice in the map's top left corner, so a cropped map still says it; returns its
+ * box so no tag covers it. */
+function drawStamp(ctx: Ctx, look: Look, text: string, map: Box): Box {
+  ctx.font = `700 ${MUD_PX + 4}px ${look.font}`;
+  const box = { x: map.x + 10, y: map.y + 10, w: ctx.measureText(text).width + 24, h: MUD_PX + 22 };
+  ctx.fillStyle = look.map["--map-sheet"] ?? look.paper;
+  ctx.fillRect(box.x, box.y, box.w, box.h);
+  drawFrame(ctx, look, box.x, box.y, box.w, box.h);
+  ctx.fillStyle = look.ink;
+  ctx.textAlign = "left";
+  ctx.fillText(text, box.x + 12, box.y + box.h / 2);
+  return box;
 }
 
 /** A city at `p`: its ground with an inked edge and, once it is large enough, its engraving; lighter while
@@ -175,7 +206,7 @@ function drawTags(
   cities: PngCity[],
   at: At,
   map: Box,
-  mud: Box,
+  avoid: Box[],
   tile: number,
 ) {
   ctx.font = `700 ${TAG_PX}px ${look.font}`;
@@ -187,7 +218,7 @@ function drawTags(
   const planned = new Set(cities.map(key));
   const others = CITIES.filter((c) => !planned.has(key(c)));
   const castle = placeAt(CASTLE, CASTLE_HALF * tile);
-  const lines = [...cities.map((c) => [tagText(c.tags)]), ...others.map(() => []), []];
+  const lines = [...cities.map((c) => [c.label]), ...others.map(() => []), []];
   const places = [
     ...cities.map((c) => placeAt(c, side / 2 + FRAME_GAP + 2)),
     ...others.map((c) => placeAt(c, side / 2)),
@@ -195,7 +226,7 @@ function drawTags(
   ];
   const room: Room = {
     box: map,
-    avoid: [mud],
+    avoid,
     line: TAG_H,
     letter: TAG_PX * 0.6,
     nameMax: map.w,
@@ -205,7 +236,7 @@ function drawTags(
   const boxes = labelsOf(lines, places, castle, -1, room);
   cities.forEach((c, i) => {
     const b = boxes[i];
-    if (b) drawTag(ctx, look, b, tagText(c.tags), c.tags.length > 1);
+    if (b) drawTag(ctx, look, b, c.label, c.tags.length > 1);
   });
 }
 
@@ -213,7 +244,7 @@ function drawTags(
 export function drawRoomMap(
   ctx: Ctx,
   look: Look,
-  png: { cities: PngCity[]; mud: string },
+  png: { cities: PngCity[]; mud: string; stamp: string },
   f: Frame,
   top: number,
 ) {
@@ -231,13 +262,15 @@ export function drawRoomMap(
   ctx.clip();
   const sheet = { left: map.x, top: map.y, w, h };
   drawHatch(ctx, look, sheet);
+  drawGrid(ctx, look, ticksOf(f), at, map);
   const mud = drawMud(ctx, look, at, png.mud);
   drawCastle(ctx, look, at, CASTLE, f.tile);
   const planned = new Set(png.cities.map(key));
   for (const c of CITIES) drawCity(ctx, look, at(c.x, c.y), f.tile, planned.has(key(c)));
   const side = citySide(f.tile) * f.tile;
   for (const c of png.cities) drawPlanned(ctx, look, at(c.x, c.y), side, c.tags.length > 1);
-  drawTags(ctx, look, png.cities, at, map, mud, f.tile);
+  const stamp = drawStamp(ctx, look, png.stamp, map);
+  drawTags(ctx, look, png.cities, at, map, [mud, stamp], f.tile);
   ctx.restore();
   drawBands(ctx, look, ticksOf(f), at, sheet);
   return mapHeight(f);

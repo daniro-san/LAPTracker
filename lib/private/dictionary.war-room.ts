@@ -118,6 +118,8 @@ export const warRoomEn = {
   "warRoom.png.axes": "X, Y = a city’s middle tile. The game shows the map turned; go by X and Y.",
   "warRoom.png.planned": "Planned city, with its alliance’s tag",
   "warRoom.png.contested": "Contested: planned for two or more alliances",
+  "warRoom.png.stamp": "Planned, not held",
+  "warRoom.png.tag": "{tags} · Lv{level}",
 } as const;
 
 type WarRoomKey = keyof typeof warRoomEn;
@@ -245,6 +247,8 @@ export const warRoomPt: WarRoomWords = {
     "X, Y = o quadrado central de uma cidade. O jogo mostra o mapa girado; use X e Y.",
   "warRoom.png.planned": "Cidade planejada, com a tag da aliança",
   "warRoom.png.contested": "Disputada: planejada para duas ou mais alianças",
+  "warRoom.png.stamp": "Planejada, não detida",
+  "warRoom.png.tag": "{tags} · Lv{level}",
 };
 
 export const warRoomFr: WarRoomWords = {
@@ -372,6 +376,8 @@ export const warRoomFr: WarRoomWords = {
     "X, Y = la case centrale d’une ville. Le jeu montre la carte tournée ; repérez-vous avec X et Y.",
   "warRoom.png.planned": "Ville prévue, avec le tag de son alliance",
   "warRoom.png.contested": "Disputée : prévue pour deux alliances ou plus",
+  "warRoom.png.stamp": "Prévu, pas tenu",
+  "warRoom.png.tag": "{tags} · Lv{level}",
 };
 
 export const warRoomRu: WarRoomWords = {
@@ -498,4 +504,6 @@ export const warRoomRu: WarRoomWords = {
     "X, Y = средняя клетка города. Игра показывает карту повёрнутой; ориентируйтесь по X и Y.",
   "warRoom.png.planned": "Запланированный город, с тегом его альянса",
   "warRoom.png.contested": "Спорный: запланирован для двух и более альянсов",
+  "warRoom.png.stamp": "Запланировано, не занято",
+  "warRoom.png.tag": "{tags} · Lv{level}",
 };
