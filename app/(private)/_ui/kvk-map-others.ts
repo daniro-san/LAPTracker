@@ -24,6 +24,8 @@ export interface Tags {
   /** Other alliances on the plot with no room for "TAG · n": named with their count in a line under the map,
    * so the count is never lost (issue 1081). */
   unlabelled: SceneData["clusters"];
+  /** Where each of the war room's planned cities' tags goes (`withOthers`' `cities`), or null. */
+  cities: (LabelBox | null)[];
 }
 
 /** Whether a mark's point is on the plot. */
@@ -46,13 +48,15 @@ function tagRoomOf(cam: Camera, size: Size): Room {
 
 /**
  * The marks' tags (`lines`, `places`, `first`: the chosen mark's index or -1) with the other alliances' at
- * the view. A mark with no lines gets no tag but keeps every tag off it.
+ * the view, and the war room's planned cities' (`cities`, placed after the alliances'). A mark with no lines
+ * gets no tag but keeps every tag off it.
  */
 export function withOthers(
   clusters: SceneData["clusters"],
   marks: { lines: string[][]; places: Place[]; first: number },
   view: { cam: Camera; size: Size },
   castle: { x: number; y: number },
+  cities: { lines: string[][]; places: Place[] } = { lines: [], places: [] },
 ): Tags {
   const { cam, size } = view;
   const to = projectIn(cam, size);
@@ -60,10 +64,15 @@ export function withOthers(
   const sizes = { extent: ENGRAVED.extent, selected: ENGRAVED.selected };
   // Other alliances' labels are placed before the members' (after the chosen member's), and never dropped
   // (panel, round 2): an alliance's mark always says which it is.
-  const lines = [...clusters.map((c) => [c.label]), ...marks.lines];
-  const places = [...points.map((p) => placeOf(p, "cluster", false, PX, sizes)), ...marks.places];
+  const lines = [...clusters.map((c) => [c.label]), ...cities.lines, ...marks.lines];
+  const places = [
+    ...points.map((p) => placeOf(p, "cluster", false, PX, sizes)),
+    ...cities.places,
+    ...marks.places,
+  ];
   const n = clusters.length;
-  const first = marks.first < 0 ? -1 : n + marks.first;
+  const m = n + cities.lines.length;
+  const first = marks.first < 0 ? -1 : m + marks.first;
   const room = tagRoomOf(cam, size);
   const at = to(castle.x, castle.y);
   // An alliance's label never covers a member's mark (labelsOf keeps every label off the other marks); one
@@ -79,8 +88,9 @@ export function withOthers(
       onPlot(points[i] as { cx: number; cy: number }, size),
   );
   return {
-    lines: [...lines.slice(n), ...lines.slice(0, n)],
-    boxes: [...all.slice(n), ...all.slice(0, n)],
+    lines: [...lines.slice(m), ...lines.slice(0, n)],
+    boxes: [...all.slice(m), ...all.slice(0, n)],
     unlabelled,
+    cities: all.slice(n, m),
   };
 }

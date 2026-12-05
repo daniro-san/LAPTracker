@@ -20,6 +20,7 @@ import {
   castleAway,
   castleTicks,
   clampCam,
+  fitAllOf,
   fitOf,
   foundAt,
   fromTransform,
@@ -104,6 +105,16 @@ describe("true scale", () => {
       expect(a.cy).toBeGreaterThanOrEqual(0);
       expect(b.cx).toBeLessThanOrEqual(WIDE.w);
       expect(b.cy).toBeLessThanOrEqual(WIDE.h);
+    }
+  });
+
+  it("holds the war room's planned cities in Fit", () => {
+    const city = { x: 120, y: 880, tags: ["[LNK]"], own: false };
+    const d = { ...data([dot(1, 495, 505), dot(2, 505, 495)]), room: { cities: [city] } };
+    for (const cam of [fitOf(d, WIDE), fitAllOf(d, WIDE)]) {
+      const at = projectIn(cam, WIDE)(city.x, city.y);
+      expect(at.cx).toBeGreaterThanOrEqual(0);
+      expect(at.cy).toBeGreaterThanOrEqual(0);
     }
   });
 

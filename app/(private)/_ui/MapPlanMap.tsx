@@ -76,7 +76,7 @@ export interface PlanMapOthers {
   onToggle: (on: boolean) => void;
 }
 
-const NO_TAGS: Tags = { lines: [], boxes: [], unlabelled: [] };
+const NO_TAGS: Tags = { lines: [], boxes: [], unlabelled: [], cities: [] };
 
 type MapProps = {
   /** What Fit frames: the castle and the spots as the plan opened. */
