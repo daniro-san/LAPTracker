@@ -33,6 +33,7 @@ import { shotsEn } from "./dictionary.shots";
 import { squadsEn } from "./dictionary.squads";
 import { theftsEn } from "./dictionary.thefts";
 import { translateEn } from "./dictionary.translate";
+import { warRoomEn } from "./dictionary.war-room";
 
 export const WORKSPACE_LANGUAGES = DESK_LANGUAGES;
 export type WorkspaceLanguage = DeskLanguage;
@@ -310,6 +311,7 @@ const en = {
   ...recruitEn,
   ...allianceLinkEn,
   ...seatEn,
+  ...warRoomEn,
 } as const;
 
 export type WorkspaceKey = keyof typeof en;

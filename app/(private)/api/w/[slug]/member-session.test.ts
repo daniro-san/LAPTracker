@@ -136,6 +136,7 @@ const FIXTURES: Record<string, Partial<Record<Method, Fixture>>> = {
   },
   "raid-opponent/route.ts": { POST: { body: { action: "clear", saturday: "2026-11-28" } } },
   "map-plans/route.ts": { POST: { body: { action: "delete", id: 1, requestId: ID } } },
+  "war-room/route.ts": { POST: { body: { action: "leave", room: 1 } } },
   "insights/debrief/card/route.ts": { GET: {} },
   "insights/kvk-map/route.ts": {
     GET: { query: "?part=list" },

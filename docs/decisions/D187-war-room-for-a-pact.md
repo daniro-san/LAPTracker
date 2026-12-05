@@ -173,3 +173,12 @@ Question 2 has three options. **A:** alliance-level only: each alliance as a cen
   The room adds nothing to it as long as it has no history.
 
 - The 24 h window for a demoted officer (D71) also applies to the room. Record it with the follow-up above.
+
+### Amendment 2026-12-05b (build agent, PR 1 of the build plan)
+
+- **No "left" state.** The migration (0115) keeps `war_room_alliances` with the states `invited` and `accepted` only. Leaving, declining or being removed deletes the alliance's row, so nothing of a former member stays in the room. The build plan's "state (invited, accepted, left)" is replaced by this.
+- **Rows name alliances, not workspaces.** A room's rows hold `union_id`, so a tracked alliance with no desk can be invited and accepts once it has one (decision 2). Who invited is the inviting alliance, never a person. The rows are in `WORKSPACE_TABLES` with the `union` scope and are never downloaded; a deleted workspace's alliance leaves each room first (`leaveEveryRoom`).
+- **Analytics not in PR 1.** "Measure after release" needs events without the alliance's tag, and `ws_action` carries it (issue 452). PR 1 sends no war room event; a later PR adds tag-free ones.
+- **"One tap" means no waiting and nobody else's say, not one touch.** Leave, Decline and a removal vote ask once ("Leave this room? …", with "Not now" first) before they send, because DESIGN.md says nothing is deleted on one tap and none of the three can be taken back (designer and allied war lead review of PR 1). Leaving still needs no vote, no wait and no other alliance.
+- **What the invited alliance is told.** The invite card names the other alliances already invited (pending invites are shown to all) and says the room sees the alliance's tag, its area on the room's map (one centre of its members' last known places, never one member's place or name) and the plans it adds. An open removal vote on an alliance is shown to that alliance too.
+- **A removal happens only when a ballot is cast (orchestrator, review of PR 1258).** A removal needs a vote cast that reaches the majority. A leave clears the leaver's own ballots and never removes anyone by itself, even when the smaller room would make an open vote's count enough; the next ballot cast is judged against the new count. A decline changes no count.

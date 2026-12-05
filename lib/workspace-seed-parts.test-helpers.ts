@@ -39,6 +39,7 @@ import {
 } from "./schema-shield";
 import { memberSquads, playerHistory, playerReads, squadQueue, squadReads } from "./schema-squads";
 import { theftAttackers, theftFollowUps, thefts } from "./schema-thefts";
+import { warRoomAlliances, warRooms, warRoomVotes } from "./schema-war-room";
 
 export const SEED_AT = new Date("2026-11-18T12:00:00Z");
 export const DAY = "2026-11-18";
@@ -278,6 +279,28 @@ export async function seedKeyAndData(db: Db, ws: number, unionId: number, office
     .insert(workspaceDiscord)
     .values({ workspaceId: ws, botSeenAt: SEED_AT, commands: [], commandsAt: SEED_AT });
   await seedPush(db, ws, officer);
+}
+/** D187: a war room with the alliance and an alliance with no desk in it, and the alliance's vote on it. */
+export async function seedWarRoom(db: Db, unionId: number) {
+  const other = unionId + 1_000_000;
+  const room = id(
+    await db
+      .insert(warRooms)
+      .values({ requestId: `room-${unionId}`, createdAt: SEED_AT, changedAt: SEED_AT })
+      .returning({ id: warRooms.id }),
+  );
+  const row = { roomId: room, state: "accepted" as const, invitedAt: SEED_AT, acceptedAt: SEED_AT };
+  await db.insert(warRoomAlliances).values([
+    { ...row, unionId, invitedBy: null },
+    { ...row, unionId: other, invitedBy: unionId },
+  ]);
+  await db.insert(warRoomVotes).values({
+    roomId: room,
+    targetUnionId: other,
+    unionId,
+    openedAt: SEED_AT,
+    castAt: SEED_AT,
+  });
 }
 
 /** D165: a raid opponent and one of its reads, with their full answers (D170). */

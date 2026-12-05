@@ -26,6 +26,7 @@ import { shotsPt } from "./dictionary.shots.pt-BR";
 import { squadsPt } from "./dictionary.squads";
 import { theftsPt } from "./dictionary.thefts";
 import { translatePt } from "./dictionary.translate";
+import { warRoomPt } from "./dictionary.war-room";
 
 export const pt: WorkspaceDictionary = {
   ...calendarPt,
@@ -370,4 +371,5 @@ export const pt: WorkspaceDictionary = {
     "Use para membros que não conseguem usar o Discord. Se o link chegar a alguém de fora da aliança, ou se um membro sair mal, crie um novo link: o antigo para na hora.",
   "howto.link.open": "Abrir Configurações da aliança",
   ...seatPt,
+  ...warRoomPt,
 };

@@ -29,6 +29,7 @@ import * as retention from "./schema-retention";
 import * as shield from "./schema-shield";
 import * as squads from "./schema-squads";
 import * as thefts from "./schema-thefts";
+import * as warRoom from "./schema-war-room";
 
 /** A Postgres error code: a known class, then three letters or digits. */
 const SQLSTATE = /^(?:[0-5][0-9A-Z]|58|72|F0|HV|P0|XX)[0-9A-Z]{3}$/;
@@ -61,6 +62,7 @@ const TABLES = new Set(
     shield,
     squads,
     thefts,
+    warRoom,
   ].flatMap((file) =>
     Object.values(file).flatMap((t: unknown) => (is(t, PgTable) ? [getTableName(t)] : [])),
   ),

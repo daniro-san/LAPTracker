@@ -70,6 +70,7 @@ import {
 } from "../schema-shield";
 import { memberSquads, playerHistory, playerReads, squadQueue, squadReads } from "../schema-squads";
 import { theftAttackers, theftFollowUps, thefts } from "../schema-thefts";
+import { warRoomAlliances, warRoomVotes } from "../schema-war-room";
 
 /**
  * How a table's rows belong to a workspace: its own `workspace_id`, its roll call's or its thanks share's,
@@ -208,6 +209,11 @@ export const WORKSPACE_TABLES: readonly WorkspaceTable[] = [
   // D157: what officers and members sent the site's owner; it is for the owner, so never downloaded.
   { file: null, table: feedback, scope: "workspace" },
   { file: null, table: feedbackPictures, scope: "workspace" },
+  // D187: the war room's rows name the alliance, not the workspace: its place in each room and its removal
+  // ballots. Never downloaded, as a room holds other alliances' plans; the purge makes the alliance leave
+  // each room first (`leaveEveryRoom`), so the rooms stay for the others.
+  { file: null, table: warRoomAlliances, scope: "union" },
+  { file: null, table: warRoomVotes, scope: "union" },
 ];
 
 /** Never downloaded from any table, whatever the list says (CLAUDE.md, D71, D22). Every full upstream answer

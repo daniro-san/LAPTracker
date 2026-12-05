@@ -113,6 +113,16 @@ const PlansLink = ({ slug, t }: { slug: string; t: WorkspaceDictionary }) => (
   </a>
 );
 
+/** D187: the war room, behind the `war-room` flag. */
+const WarRoomLink = ({ slug, t }: { slug: string; t: WorkspaceDictionary }) => (
+  <a
+    href={`/w/${slug}/war-room`}
+    className="inline-flex min-h-11 items-center font-semibold text-plum underline underline-offset-4"
+  >
+    {t["warRoom.open"]}
+  </a>
+);
+
 /** The thanks sheet of "Quiet contributors". Its help names this list, not the week's growth list (D114's
  * words stay on Members and Home). */
 function quietShare(
@@ -151,7 +161,7 @@ const openInsights = (params: Promise<{ slug: string }>, levels: InsightsLevels)
               askedOf(levels),
             ),
           };
-      const [view, channels, planner, lead] = await Promise.all([
+      const [view, channels, planner, warRoom, lead] = await Promise.all([
         insightsView(db, access, now, zone, {
           pulseWeek: levels.pulse,
           pulseDay: levels.pulseDay,
@@ -159,9 +169,10 @@ const openInsights = (params: Promise<{ slug: string }>, levels: InsightsLevels)
         }),
         channelNames(db, access, env),
         isOn("map-planner"),
+        isOn("war-room"),
         kvkDebriefLead(db, access, now, { zone, paused: await killsGainsPaused() }),
       ]);
-      return { view, channel: channels.members, now, map, trueScale, planner, lead };
+      return { view, channel: channels.members, now, map, trueScale, planner, warRoom, lead };
     },
     "insights",
   );
@@ -282,6 +293,7 @@ export default async function InsightsPage({
       <p className="mt-2 text-body-sm text-ink/80">{t["insights.lead"]}</p>
       {data.lead && <DebriefLead lead={data.lead} slug={slug} t={t} language={language} />}
       {data.planner && <PlansLink slug={slug} t={t} />}
+      {data.warRoom && <WarRoomLink slug={slug} t={t} />}
       <div className="mt-4">
         <Spread
           main={<InsightsMain {...{ opened, levels, words, index, map }} />}

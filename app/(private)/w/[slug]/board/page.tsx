@@ -1,7 +1,8 @@
 // /w/[slug]/board, the members' board (D105, issue 331): read-only, for a member's session and for an officer
 // looking at what members see. The access check first (requireBoard: never a WorkspaceAccess), then this
 // week's member-marked Calendar entries on the viewer's own clock with server time beside them, the notices
-// marked for members with their end day, and Start here. Nothing about any person but the viewer's own linked
+// marked for members with their end day, and Start here. With the `war-room` flag, one line per war room the
+// alliance is in, naming the other alliances by tag (D187). Nothing about any person but the viewer's own linked
 // player's name, on the way to their own page (issue 988).
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
@@ -15,7 +16,9 @@ import type { WorkspaceDictionary } from "@/lib/private/dictionary";
 import { channelNames } from "@/lib/private/discord-webhooks";
 import { featureOn } from "@/lib/private/features";
 import { SLUG } from "@/lib/private/sign-in";
+import { alliancesText, boardWarRooms } from "@/lib/private/war-room";
 import { serverDay } from "@/lib/schedule";
+import { fill } from "@/lib/words";
 
 import { boardFrame, BoardPerson } from "../../../_ui/BoardAccount";
 import { BoardOwnPage } from "../../../_ui/BoardOwnPage";
@@ -56,14 +59,17 @@ function PreviewStrip({ slug, t }: { slug: string; t: WorkspaceDictionary }) {
 function readBoard(slug: string, jar: CookieReader, now: Date, today: string) {
   return withPageDb(async (db) => {
     const access = await requireBoard(db, slug, jar, now);
-    if (!access.ok || !featureOn(access, "board")) return { access, view: null, channel: null };
-    // D129: the members' channel's name only, the workspace's own or else the site's.
-    const [view, channels] = await Promise.all([
+    if (!access.ok || !featureOn(access, "board"))
+      return { access, view: null, channel: null, warRooms: [] };
+    // D129: the members' channel's name only, the workspace's own or else the site's. D187: the war rooms
+    // the alliance is in, behind the `war-room` flag.
+    const [view, channels, warRooms] = await Promise.all([
       boardView(db, access, today),
       channelNames(db, access, getEnv()),
+      boardWarRooms(db, access, now),
     ]);
     // D126: with notices off the view has none (boardView); they stay stored.
-    return { access, view, channel: channels.members };
+    return { access, view, channel: channels.members, warRooms };
   });
 }
 
@@ -74,7 +80,7 @@ export default async function BoardPage({ params }: { params: Promise<{ slug: st
   const now = new Date();
   const env = getEnv();
   const today = serverDay(now, env);
-  const { access, view, channel } = await readBoard(slug, jar, now, today);
+  const { access, view, channel, warRooms } = await readBoard(slug, jar, now, today);
   if (!access.ok) {
     refuse(slug, access.reason, `/w/${slug}/board`);
     redirect(`/w/${slug}`);
@@ -119,6 +125,20 @@ export default async function BoardPage({ params }: { params: Promise<{ slug: st
         </a>
       </p>
       {access.officer && <p className="text-body-sm text-ink/75">{t["board.preview.only"]}</p>}
+      {/* D187 decision 4: each war room the alliance is in, by the other alliances' tags only. */}
+      {/* Outside session replay, as the room itself (D163 amendment from D187). */}
+      {warRooms.length > 0 && (
+        <div className="ph-no-capture">
+          {warRooms.map((others) => (
+            <p
+              key={others.map((a) => a.unionId).join()}
+              className="mt-3 border-l-4 border-plum pl-3"
+            >
+              {fill(t["warRoom.board"], { tags: alliancesText(others, language) })}
+            </p>
+          ))}
+        </div>
+      )}
       <BoardOwnPage slug={slug} own={view.own} t={t} />
       <Week {...{ t, language, today, now: now.getTime() }} {...view} />
       <Notices t={t} language={language} notices={view.notices} linked={linked} />

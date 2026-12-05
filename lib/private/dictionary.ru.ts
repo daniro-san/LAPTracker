@@ -4,6 +4,7 @@
 import type { WorkspaceDictionary } from "./dictionary";
 import { lookupRu } from "./dictionary.lookup";
 import { seatRu } from "./dictionary.seat";
+import { warRoomRu } from "./dictionary.war-room";
 
 export const ru: WorkspaceDictionary = {
   "calendar.nav.aria": "Виды календаря",
@@ -4087,5 +4088,6 @@ export const ru: WorkspaceDictionary = {
     "Используйте её для участников, которые не могут пользоваться Discord. Если ссылка попала к кому-то за пределами альянса или участник ушёл не по-хорошему, создайте новую: старая перестанет работать сразу.",
   "howto.link.open": "Открыть настройки альянса",
   ...seatRu,
+  ...warRoomRu,
   ...lookupRu,
 };
