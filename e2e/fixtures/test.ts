@@ -101,6 +101,10 @@ const DAILY_FIELDS = ["active", "daily_tech", "daily_honor"];
 
 const slugOf = (side: Side) => ALLIANCES[side].slug;
 
+/** D187: a war room shows its own members' places only after its officer asked (`?members=1`). */
+const asksPlaces = (path: string, slug: string, search: URLSearchParams) =>
+  new RegExp(`^/w/${slug}/war-room/\\d+$`).test(path) && search.get("members") === "1";
+
 /**
  * The fields an answer from `path` may carry, and whose they are (null: any alliance's); none for any other
  * path.
@@ -131,7 +135,8 @@ function allowedAt(
     if (path === `/api/w/${slug}/data-export`) return { side, fields: [] };
     // The desk's pages and answers.
     if (new RegExp(`^(/api)?/w/${slug}(/|$)`).test(path) && !path.startsWith(`/w/${slug}/board`)) {
-      return { side, fields: ["joined_at", ...DAILY_FIELDS] };
+      const places = asksPlaces(path, slug, search) ? ["x", "y"] : [];
+      return { side, fields: [...places, "joined_at", ...DAILY_FIELDS] };
     }
   }
   return null;
@@ -145,6 +150,25 @@ function mapAt(path: string, search: URLSearchParams): Side | null {
     new RegExp(`^/w/${slugOf(side)}/plans/\\d+$`).test(path) ||
     (path === `/api/w/${slugOf(side)}/insights/kvk-map` && search.get("part") === "card");
   return SIDES.find(holds) ?? null;
+}
+
+/** Whether the answer is a war room (D187): its map holds each accepted alliance's centre, the own one too. */
+const roomAt = (path: string) =>
+  SIDES.some((side) => new RegExp(`^/w/${slugOf(side)}/war-room/\\d+$`).test(path));
+
+/**
+ * `body` of a war room without the centres it may hold, so all the rest is still scanned: the list of the
+ * newest roster's centres (one alliance in, or both, in tag order; plain or escaped JSON), and each centre as
+ * its line under the map prints it ("X 713045, Y 713412").
+ */
+function withoutRoomCentres(body: string): string {
+  const [a, b] = SIDES.map((side) => centreOn(side, "9999-12-31"));
+  const lists = [[a], [b], [a, b]].flatMap((centres) => {
+    const list = `"clusters":${JSON.stringify(centres)}`;
+    return [list, list.replaceAll('"', '\\"')];
+  });
+  const lines = [a, b].map((c) => `X ${Math.round(c?.x ?? 0)}, Y ${Math.round(c?.y ?? 0)}`);
+  return [...lists, ...lines].reduce((text, part) => text.replaceAll(part, "(centre)"), body);
 }
 
 /**
@@ -183,7 +207,9 @@ export function leaksIn(url: string, body: string): string[] {
   const mayCarry = (field: string, side?: Side) =>
     !!allowed?.fields.includes(field) &&
     (side === undefined || allowed.side === null || side === allowed.side);
-  const { squares, days } = map ? withoutMapParts(map, body) : { squares: body, days: body };
+  const { squares, days } = map
+    ? withoutMapParts(map, body)
+    : { squares: roomAt(path) ? withoutRoomCentres(body) : body, days: body };
   const textFor = (c: (typeof CHECKS)[number]) => {
     if (c.field === "x" || c.field === "y") return squares;
     return c.re === FORMATTED_LAST_ONLINE ? days : body;

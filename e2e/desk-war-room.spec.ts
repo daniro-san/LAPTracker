@@ -1,6 +1,8 @@
 // The war room (issue 1029, D187; the `war-room` flag is on in e2e/env.ts) on the seed's two desks: Lantern
 // Keep's officer starts a room with Moss Hollow invited, Moss Hollow's officer sees the invite on its own desk
-// and accepts it, and the room then names Lantern Keep for Moss Hollow. Both leave at the end, so no other
+// and accepts it, and the room then names Lantern Keep for Moss Hollow. Its map (PR 2) shows both alliances'
+// areas as text, and Moss Hollow's own members only after "Show our members", never Lantern Keep's. Both
+// leave at the end, so no other
 // spec sees the room (the members' board names the rooms an alliance is in). One project only: the two
 // desks are shared by the projects.
 import { ALLIANCES } from "./fixtures/seed";
@@ -38,6 +40,23 @@ test("War room: start a room, invite an alliance, and its officers accept on the
   await expect(
     page.getByRole("heading", { level: 1, name: `War room with [${A.tag}]` }),
   ).toBeVisible();
+
+  // The map: both alliances' last known areas, the viewer's own included; no member until asked, and then
+  // only the viewer's own.
+  await expect(page.getByRole("heading", { level: 2, name: "The room’s map" })).toBeVisible();
+  const escaped = (text: string) => text.replace(/[()[\]]/g, "\\$&");
+  for (const tag of [`[${A.tag}]`, `[${B.tag}] (your alliance)`]) {
+    const area = new RegExp(`^Last known area of ${escaped(tag)}: X \\d+, Y \\d+ · \\d+ members$`);
+    await expect(page.getByText(area)).toBeVisible();
+  }
+  const html = async () => await page.content();
+  const anyOf = (names: readonly string[], text: string) => names.some((n) => text.includes(n));
+  expect(anyOf(B.names, await html())).toBe(false);
+  await page.getByRole("link", { name: "Show our members" }).click();
+  await expect(page).toHaveURL(/\?members=1$/);
+  await expect(page.getByRole("link", { name: "Hide our members" })).toBeVisible();
+  expect(anyOf(B.names, await html())).toBe(true);
+  expect(anyOf(A.names, await html())).toBe(false);
 
   // Both leave, Moss Hollow first, then Lantern Keep: the room is deleted with the last one.
   const leaveRoom = async (slug: string) => {
