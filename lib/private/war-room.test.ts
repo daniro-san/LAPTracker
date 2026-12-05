@@ -3,10 +3,11 @@
 // last one out deletes the room; the cap of 10 counts invites; removal needs more than half of the other
 // accepted alliances, an invite does not vote and the creator cannot remove alone; with two alliances nobody
 // can be removed; a vote ends after 7 days; a deleted workspace leaves its rooms and the others keep them;
-// the daily job deletes a room 30 days after its last change. Invented alliances only.
+// the daily job deletes a room 30 days after its last change; a leave or a decline removes nobody; a
+// repeated start is the same room; the members' board line follows the flag. Invented alliances only.
 import { randomUUID } from "node:crypto";
 
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Db } from "../db";
 import { openTestDb, truncateAll } from "../db.test-helpers";
@@ -15,9 +16,18 @@ import { askDeletion, DELETION_GRACE_MS, purgeDueWorkspaces } from "../repo/work
 import { trackedSets } from "../schema-alliances";
 import { warRoomAlliances, warRooms, warRoomVotes } from "../schema-war-room";
 import { seedWorkspace } from "../workspace-data.test-helpers";
-import { requireWorkspace, type WorkspaceAccess } from "./access";
+import { requireBoard, requireWorkspace, type WorkspaceAccess } from "./access";
 import { createSession } from "./session";
-import { warRoomList, warRoomView, warRoomWrite, type WarRoomInput } from "./war-room";
+import {
+  boardWarRooms,
+  warRoomList,
+  warRoomView,
+  warRoomWrite,
+  type WarRoomInput,
+} from "./war-room";
+
+const flag = vi.hoisted(() => ({ on: true }));
+vi.mock("../flags", () => ({ isOn: async () => flag.on }));
 
 const NOW = new Date("2026-12-05T12:00:00Z");
 const DAY_MS = 86_400_000;
@@ -33,6 +43,7 @@ beforeAll(async () => {
 });
 beforeEach(async () => {
   await truncateAll(db);
+  flag.on = true;
 });
 
 /** Desks for `slugs`, each with its officer's access, and every one of them tracked with DESKLESS. */
@@ -183,5 +194,48 @@ describe("the war room (issue 1029, D187)", () => {
     expect(await purgeOldWarRooms(db, new Date(at(30).getTime() - 1))).toBe(0);
     expect(await purgeOldWarRooms(db, at(30))).toBe(1);
     expect(await db.select().from(warRoomAlliances)).toEqual([]);
+  });
+
+  it("removes nobody on a leave or a decline; the next ballot is judged against the new count", async () => {
+    const [ana, bea, cid, dov, eli, fay] = await desks("ana", "bea", "cid", "dov", "eli", "fay");
+    const room = await roomOf(ana, bea, cid, dov, eli);
+    await write(ana, { action: "invite", room, target: fay.unionId });
+    const vote = (by: WorkspaceAccess) => write(by, { action: "vote", room, target: dov.unionId });
+    // Five accepted: four others vote, three are needed.
+    expect(await vote(ana)).toEqual({ ok: true, removed: false });
+    expect(await vote(bea)).toEqual({ ok: true, removed: false });
+    // Four accepted after this: two would now be enough, and still nobody goes without a ballot.
+    expect(await write(eli, { action: "leave", room })).toEqual({ ok: true });
+    expect(await write(fay, { action: "decline", room })).toEqual({ ok: true });
+    expect(await view(dov, room)).not.toBeNull();
+    expect((await view(ana, room))?.votes).toMatchObject([{ ballots: 2, needed: 2 }]);
+    expect(await vote(cid)).toEqual({ ok: true, removed: true });
+  });
+
+  it("returns the same room for a repeated start, and none for another alliance's request id", async () => {
+    const [ana, bea] = await desks("ana", "bea");
+    const requestId = randomUUID();
+    const start = (by: WorkspaceAccess) =>
+      write(by, { action: "start", target: DESKLESS[0], requestId });
+    const first = await start(ana);
+    expect(first).toMatchObject({ ok: true });
+    expect(await start(ana)).toEqual(first);
+    expect(await start(bea)).toEqual({ ok: false, code: "invalid" });
+    expect(await db.select().from(warRooms)).toHaveLength(1);
+    expect((await warRoomList(db, bea, NOW)).rooms).toEqual([]);
+  });
+
+  it("names on the members' board the other alliances of each room, only while the flag is on", async () => {
+    const [ana, bea] = await desks("ana", "bea");
+    await roomOf(ana, bea);
+    await roomOf(ana); // Alone with an invite: no line.
+    const { token } = await createSession(db, ana.workspaceId, ana.user.id, NOW, null, "officer");
+    const board = await requireBoard(db, "ana", { get: () => ({ value: token }) }, NOW);
+    if (!board.ok) throw new Error("no board");
+    const tags = async () =>
+      (await boardWarRooms(db, board, NOW)).map((others) => others.map((a) => a.unionId));
+    expect(await tags()).toEqual([[bea.unionId]]);
+    flag.on = false;
+    expect(await tags()).toEqual([]);
   });
 });

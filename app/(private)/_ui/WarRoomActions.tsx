@@ -5,11 +5,12 @@
 // page again, or opens the new room; a refusal says why in one line. Every rule is checked on the server; the
 // browser only sends the officer's choice. A read-only seat sees none of these (`data-write`).
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useId, useState } from "react";
 
 import { buttonClass } from "@/lib/brand/components/Button";
 import { FIELD } from "@/lib/brand/components/controls";
 
+import { AskSheet } from "./AskSheet";
 import { newRequestId } from "./request-id";
 import { RefusalLine, SIGNED_OUT } from "./SignedOut";
 
@@ -90,14 +91,24 @@ function Note({ note }: { note: { ok: boolean; text: string } | null }) {
   );
 }
 
+/**
+ * Resolves once a closed sheet's history entry is gone: the sheet steps back off it (sheet-close.ts), and a
+ * page opened before that back would be undone by it. The time limit covers a browser that sends no popstate.
+ */
+const sheetGone = () =>
+  new Promise<void>((done) => {
+    window.addEventListener("popstate", () => done(), { once: true });
+    setTimeout(done, 500);
+  });
+
 type WarRoomButton = {
   label: string;
   body: object;
   primary?: boolean;
   /** The page to open once it went through (the room after Accept, the list after Leave). */
   after?: string;
-  /** Asked first, for a write that cannot be taken back (Leave, Decline, a vote): DESIGN.md, nothing goes on
-   * one tap. "Not now" comes first, the write second. */
+  /** Asked first in the shared AskSheet, for a write that cannot be taken back (Leave, Decline, a vote):
+   * DESIGN.md, nothing goes on one tap. "Not now" is the main answer and has the focus. */
   ask?: string;
 };
 
@@ -113,44 +124,34 @@ export function WarRoomButtons(props: {
 }) {
   const { busy, note, send } = useWrite(props.slug, props.errors, props.removed);
   const [asking, setAsking] = useState<WarRoomButton | null>(null);
+  const askId = useId();
   return (
     <div data-write>
-      {asking ? (
-        <div role="group" aria-label={asking.ask} className="border-l-4 border-seal pl-3">
-          <p className="font-semibold">{asking.ask}</p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => setAsking(null)}
-              className={buttonClass("secondary")}
-            >
-              {props.notNow}
-            </button>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void send(asking.body, asking.after).then(() => setAsking(null))}
-              className={buttonClass("primary", "break-words")}
-            >
-              {asking.label}
-            </button>
-          </div>
-        </div>
-      ) : (
-        <div className="flex flex-wrap gap-2">
-          {props.buttons.map((b) => (
-            <button
-              key={b.label}
-              type="button"
-              disabled={busy}
-              onClick={() => (b.ask ? setAsking(b) : void send(b.body, b.after))}
-              className={buttonClass(b.primary ? "primary" : "secondary", "break-words")}
-            >
-              {b.label}
-            </button>
-          ))}
-        </div>
+      <div className="flex flex-wrap gap-2">
+        {props.buttons.map((b) => (
+          <button
+            key={b.label}
+            type="button"
+            disabled={busy}
+            onClick={() => (b.ask ? setAsking(b) : void send(b.body, b.after))}
+            className={buttonClass(b.primary ? "primary" : "secondary", "break-words")}
+          >
+            {b.label}
+          </button>
+        ))}
+      </div>
+      {asking?.ask && (
+        <AskSheet
+          id={askId}
+          question={asking.ask}
+          yes={asking.label}
+          no={props.notNow}
+          seal
+          onAnswer={(yes) => {
+            setAsking(null);
+            if (yes) void sheetGone().then(() => send(asking.body, asking.after));
+          }}
+        />
       )}
       <Note note={note} />
     </div>

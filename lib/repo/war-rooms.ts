@@ -137,26 +137,18 @@ const dropRow = (tx: Tx, roomId: number, unionId: number) =>
     .where(and(eq(warRoomAlliances.roomId, roomId), eq(warRoomAlliances.unionId, unionId)));
 
 /**
- * After the accepted alliances changed: every open vote that now has its majority removes its target, again
- * until none has; the room is deleted when no accepted alliance is left. A change (D187).
+ * After the accepted alliances changed: a change (D187); the room is deleted when no accepted alliance is
+ * left. It removes nobody: a removal happens only when a cast ballot reaches the majority (`voteToRemove`),
+ * and the next ballot after a leave is judged against the new count (D187 amendment 2026-12-05b).
  */
 async function settle(tx: Tx, roomId: number, now: Date): Promise<void> {
   await changed(tx, roomId, now);
-  for (;;) {
-    const [room] = await roomsByIds(tx, [roomId], now);
-    const accepted = (room?.alliances ?? []).filter((a) => a.state === "accepted");
-    if (accepted.length === 0) {
-      await tx.delete(warRooms).where(eq(warRooms.id, roomId));
-      return;
-    }
-    const needed = votesNeeded(accepted.length);
-    if (needed === null) return;
-    const out = accepted.find(
-      (a) => (room?.ballots ?? []).filter((b) => b.targetUnionId === a.unionId).length >= needed,
-    );
-    if (!out) return;
-    await dropRow(tx, roomId, out.unionId);
-  }
+  const [left] = await tx
+    .select({ unionId: warRoomAlliances.unionId })
+    .from(warRoomAlliances)
+    .where(and(eq(warRoomAlliances.roomId, roomId), eq(warRoomAlliances.state, "accepted")))
+    .limit(1);
+  if (!left) await tx.delete(warRooms).where(eq(warRooms.id, roomId));
 }
 
 export type Refusal = "not_found" | "full" | "taken" | "two";

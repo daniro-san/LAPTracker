@@ -41,12 +41,14 @@ test("War room: start a room, invite an alliance, and its officers accept on the
 
   // Both leave, Moss Hollow first, then Lantern Keep: the room is deleted with the last one.
   const leaveRoom = async (slug: string) => {
-    // Leave asks once first; the second "Leave the room" is the one that sends.
+    // Leave asks once first, in a sheet; its "Leave the room" is the one that sends.
     const button = page.getByRole("button", { name: "Leave the room" });
     await hydrated(button);
     await button.click();
-    await expect(page.getByRole("button", { name: "Not now" })).toBeVisible();
-    await answered(page, guards, `/api/w/${slug}/war-room`, () => button.click());
+    const ask = page.getByRole("alertdialog");
+    await expect(ask.getByRole("button", { name: "Not now" })).toBeFocused();
+    const yes = ask.getByRole("button", { name: "Leave the room" });
+    await answered(page, guards, `/api/w/${slug}/war-room`, () => yes.click());
     await expect(page.getByText("Your alliance is in no war room yet.")).toBeVisible();
   };
   await leaveRoom(B.slug);

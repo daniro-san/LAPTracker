@@ -6,6 +6,7 @@
 import { z } from "zod";
 
 import type { Db } from "../db";
+import { isOn } from "../flags";
 import { allianceLabels, trackedAllianceIds, type AllianceLabel } from "../repo/alliances";
 import {
   accept,
@@ -96,7 +97,12 @@ const allianceOf = (labels: Labels, ownId: number, unionId: number): RoomAllianc
 
 async function labelsOf(db: Db, rooms: RoomRow[], extra: number[] = []): Promise<Labels> {
   const ids = new Set(extra);
-  for (const r of rooms) for (const a of r.alliances) ids.add(a.unionId);
+  // The inviter too: it may have left the room since, and is still named by its tag.
+  for (const r of rooms)
+    for (const a of r.alliances) {
+      ids.add(a.unionId);
+      if (a.invitedBy !== null) ids.add(a.invitedBy);
+    }
   return allianceLabels(db, [...ids]);
 }
 
@@ -226,13 +232,14 @@ export async function warRoomWrite(
 
 /**
  * The members' board (D187 decision 4): for each room the alliance is in with at least one other accepted
- * alliance, those alliances' tags. Nothing else of the room.
+ * alliance, those alliances' tags. Nothing else of the room. None while the `war-room` flag is off.
  */
 export async function boardWarRooms(
   db: Db,
   access: BoardAccess,
   now: Date,
 ): Promise<RoomAlliance[][]> {
+  if (!(await isOn("war-room"))) return [];
   const own = access.unionId;
   const rows = (await roomsOf(db, own, now)).filter((r) => stateIn(r, own) === "accepted");
   const labels = await labelsOf(db, rows);

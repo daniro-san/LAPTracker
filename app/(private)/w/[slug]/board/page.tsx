@@ -9,7 +9,6 @@ import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 
 import { getEnv } from "@/lib/env";
-import { isOn } from "@/lib/flags";
 import { withPageDb } from "@/lib/page";
 import { pageReader, requireBoard, type CookieReader } from "@/lib/private/access";
 import { boardView } from "@/lib/private/board";
@@ -67,7 +66,7 @@ function readBoard(slug: string, jar: CookieReader, now: Date, today: string) {
     const [view, channels, warRooms] = await Promise.all([
       boardView(db, access, today),
       channelNames(db, access, getEnv()),
-      isOn("war-room").then((on) => (on ? boardWarRooms(db, access, now) : [])),
+      boardWarRooms(db, access, now),
     ]);
     // D126: with notices off the view has none (boardView); they stay stored.
     return { access, view, channel: channels.members, warRooms };
@@ -127,11 +126,19 @@ export default async function BoardPage({ params }: { params: Promise<{ slug: st
       </p>
       {access.officer && <p className="text-body-sm text-ink/75">{t["board.preview.only"]}</p>}
       {/* D187 decision 4: each war room the alliance is in, by the other alliances' tags only. */}
-      {warRooms.map((others) => (
-        <p key={others.map((a) => a.unionId).join()} className="mt-3 border-l-4 border-plum pl-3">
-          {fill(t["warRoom.board"], { tags: alliancesText(others, language) })}
-        </p>
-      ))}
+      {/* Outside session replay, as the room itself (D163 amendment from D187). */}
+      {warRooms.length > 0 && (
+        <div className="ph-no-capture">
+          {warRooms.map((others) => (
+            <p
+              key={others.map((a) => a.unionId).join()}
+              className="mt-3 border-l-4 border-plum pl-3"
+            >
+              {fill(t["warRoom.board"], { tags: alliancesText(others, language) })}
+            </p>
+          ))}
+        </div>
+      )}
       <BoardOwnPage slug={slug} own={view.own} t={t} />
       <Week {...{ t, language, today, now: now.getTime() }} {...view} />
       <Notices t={t} language={language} notices={view.notices} linked={linked} />
