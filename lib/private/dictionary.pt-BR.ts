@@ -293,7 +293,7 @@ export const pt: WorkspaceDictionary = {
   "profile.me.loading": "Procurando seu nome na aliança…",
   "profile.me.linked": "No jogo, você é {name}.",
   "profile.me.pending":
-    "Aguardando outro oficial confirmar que você é {name}, o R5 da aliança. Eles veem isso no Início, em Para revisar.",
+    "Aguardando outro oficial confirmar que você é {name}, o R5 da aliança. Eles veem isso no Início, em Para revisar. Sem outro oficial, fale com o dono do site.",
   "profile.me.gone": "Seu jogador não está mais na aliança.",
   "profile.me.unlink": "Não sou eu",
   "profile.me.undo": "Dá para desfazer quando quiser.",

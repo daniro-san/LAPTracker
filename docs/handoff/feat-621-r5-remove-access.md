@@ -50,11 +50,19 @@ Closes #621 (the part still open: the owner's decision of 2026-11-30, "only the 
 
 ## Open issues
 - **Security must-fix 1, decided (orchestrator, 2026-12-05): the R5's link needs a second officer.** An officer's own "This is me" link to the player the newest roster ranks R5 stays pending until another officer approves it on Home's "To review". The rule is one function, `ownLinkState` in `lib/private/desk-access.ts`, used by both places that set an officer's own link: the desk's profile (`linkPlayer`) and the board's claim (`claimPlayer`). `decideLink` refuses an officer's Approve of their own link (`none`, 404), which the rule needs. A link approved before its player became R5 stays approved; there is no re-check. The profile sheet shows the pending line with one new string, `profile.me.pending` (EN, PT-BR, FR, RU). Test: `lib/private/desk-access.test.ts`, "an officer's own link to the roster's R5 waits until another officer approves it". It was proven by two deliberate breaks, each restored by hash: the rule removed, and the self-approval guard removed.
+- **Review of PR 1256, fixed.**
+  - Critical: an officer could send `/join` naming the R5's player and approve their own request. One guard, `approvesOwn` (`lib/private/me-link.ts`), now refuses an officer's Approve of their own link (`decideLink`, 404) and of their own /join request (`answerJoinRequest`, 403 `own`; the request stays). Test in `join-requests/route.test.ts`, proven by a deliberate break. On a refused own request, the page shows the generic "failed" line; there are no new words for it.
+  - Home's "To review" and its count leave out the viewer's own pending link; other officers still see it (assertions in `desk-access.test.ts`, proven by a deliberate break). The claim push (`pushClaim`) still counts every pending link for every officer, the claimant included: it is not per viewer.
+  - The profile's pending line now ends "With no other officer, ask the site’s owner." **/admin cannot approve a pending link today.** In an alliance with one officer, the owner has no button for it; this was not built.
+  - The export leaves out `access_removed_entry`, `access_removed_by` and `access_remove_request_id` (`lib/repo/workspace-data.ts`), as it leaves out `allowlist_added_by`.
+  - Docs: D142 amendment (the R5 link and no self-approval), D123 amendment (why this Undo is not trash.ts), D181 line (the owner's entry).
 - **Accepted limitation (orchestrator, 2026-12-05): the site's owner is not protected.** The code has no identity for the owner's Discord account. If the owner has an allowlist entry in a workspace, its R5 can remove it. The owner keeps /admin (PIN) and can add themselves back.
 - Security must-fix 2 (a Remove stopped halfway leaves sessions open) was fixed for the card. /admin's `endAllowlistEntry` has the same gap from before this change: if the sign-out throws after the update, a retry answers 404. Follow-up.
 - Every viewer of the card now receives workspace-user ids (small integers) in the page payload. No Discord ids and no roster fields.
 
 ## Next
+- Review findings left for later (PR 1256): test gaps 5, 6 and 8 (/admin Remove, Block or add cancelling a pending Undo, and `endAllowlistEntry` deleting push devices; the route's refusals for an unknown user, a blocked person, no running entry and a read-only seat; Undo past `UNDO_MS`, by another officer, or after an /admin add or block), and finding 3 (move `ownLinkState` next to the link code in `me-link.ts`).
+- Possible: a way for the site's owner to approve a pending link on /admin, for an alliance with one officer.
 - Follow-up: make /admin's Remove replay end the desk when the earlier call stopped halfway.
 - Follow-up (designer, nice to have): the shared `AskSheet` has no scrim at 1280 in dark mode.
 
