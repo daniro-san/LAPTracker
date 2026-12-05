@@ -90,7 +90,9 @@ export async function startSnapshot(
               eq(snapshots.status, expected.status),
               eq(snapshots.startedAt, expected.startedAt),
               // Also when the run closed normally: it may still have a write waiting to commit.
-              guard ? guardedTakeoverLock(expected.id, guard) : takeoverLock(expected.id),
+              guard
+                ? guardedTakeoverLock(expected.id, startedAt, guard)
+                : takeoverLock(expected.id),
             ),
           )
           .returning({ id: snapshots.id });

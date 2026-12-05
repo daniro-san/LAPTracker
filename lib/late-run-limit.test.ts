@@ -202,6 +202,28 @@ describe("a retry or a forced run in an event with several windows", () => {
     expect(await c.press("before", { force: true })).toMatchObject(tooLate("retry_too_late"));
   });
 
+  // The takeover's statement judges lateness on this server's clock, never the database's: PGlite's follows the
+  // system time, which is past the limit at 03:00 and long before the event in January.
+  it.each([utc("03:00"), new Date("2026-01-01T00:00:00Z")])(
+    "runs a forced re-run at exactly 45 minutes whatever the real time (%s)",
+    async (real) => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(real);
+      try {
+        const r = READINGS[0];
+        const c = await upTo(r);
+        await c.tickAt(r.due);
+        c.clock.now = afterDue(r, LIMIT);
+        expect(await c.press(r.phase, { force: true })).toMatchObject({
+          ok: true,
+          summary: { status: "complete" },
+        });
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
+
   it("leaves a tick idle when another caller saved the reading first", async () => {
     const r = READINGS[1];
     const c = await upTo(r);
