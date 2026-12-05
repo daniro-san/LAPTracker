@@ -17,6 +17,8 @@ allowBuilds:
 # two weeks. Bump cross-spawn to 7.1.x and remove this entry on or after 2026-12-12.
 # cross-spawn (2026-12-04): a second high advisory, Windows-only (backslashes before a quote), same path and same
 # fix (7.1.x) as above. Remove it with the bump on or after 2026-12-12.
+# cross-spawn (2026-12-05): a third high advisory, Windows-only (a command that is not a plain program name or
+# path), same path and same fix (7.1.1+) as above. Remove it with the bump on or after 2026-12-12.
 # dompurify (2026-12-04): a high advisory on the SAFE_FOR_TEMPLATES option, reached only through posthog-js, which
 # never turns that option on (it reads DOMPurify's default, off). The patched 3.5.0 was released on 2026-11-22,
 # younger than D172's two weeks. Bump dompurify to 3.5.x (override, or a posthog-js release that pulls it) and
@@ -27,3 +29,4 @@ auditConfig:
     - GHSA-ghv9-86vm-4v8m
     - GHSA-m6qr-m48x-3xhh
     - GHSA-hrxw-jjj6-2g2j
+    - GHSA-w3gc-668g-rf8f

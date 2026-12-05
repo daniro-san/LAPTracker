@@ -4,7 +4,7 @@ import { and, asc, eq } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { testContext, TEST_ENV } from "./app-context.test-helpers";
-import { chaos, utc } from "./chaos.test-helpers";
+import { chaos, NO_LATE_LIMIT, utc, W2_START } from "./chaos.test-helpers";
 import { IDS, minutes } from "./collector.test-helpers";
 import type { Db } from "./db";
 import { openTestDb, truncateAll } from "./db.test-helpers";
@@ -64,6 +64,28 @@ function claimAt(c: Chaos, at: Date) {
     if (++clockReads === 2) c.clock.now = at;
     return c.clock.now;
   };
+}
+
+/** While a forced takeover's statement runs, PGlite's clock (Date.now) moves on 1 ms at each read, so that statement
+ * measures a lock wait above 0 and under 1 s. Returns how many such statements ran, and the undo. */
+function slowTakeovers() {
+  const client = (db as unknown as { $client: { query: (...a: unknown[]) => Promise<unknown> } })
+    .$client;
+  const query = client.query;
+  const seen = { statements: 0 };
+  client.query = async (...args) => {
+    if (typeof args[0] !== "string" || !args[0].includes("statement_timestamp"))
+      return query.apply(client, args);
+    seen.statements++;
+    let at = Date.now();
+    const clock = vi.spyOn(Date, "now").mockImplementation(() => ++at);
+    try {
+      return await query.apply(client, args);
+    } finally {
+      clock.mockRestore();
+    }
+  };
+  return { seen, undo: () => void (client.query = query) };
 }
 
 /** Everything a refused run could change or spend: the rows, each kind of upstream call, the messages and the
@@ -200,6 +222,63 @@ describe("a retry or a forced run in an event with several windows", () => {
     expect(await c.press("before", { force: true })).toMatchObject({ ok: true });
     c.clock.now = afterDue(r, last + 1);
     expect(await c.press("before", { force: true })).toMatchObject(tooLate("retry_too_late"));
+  });
+
+  // The takeover's statement judges lateness on this server's clock, never the database's: PGlite's follows the
+  // system time, which is past the limit at 03:00 and long before the event in January.
+  it.each([utc("03:00"), new Date("2026-01-01T00:00:00Z")])(
+    "runs a forced re-run at exactly 45 minutes whatever the real time (%s)",
+    async (real) => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(real);
+      try {
+        const r = READINGS[0];
+        const c = await upTo(r);
+        await c.tickAt(r.due);
+        c.clock.now = afterDue(r, LIMIT);
+        expect(await c.press(r.phase, { force: true })).toMatchObject({
+          ok: true,
+          summary: { status: "complete" },
+        });
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
+
+  it("runs a forced re-run at exactly 45 minutes after a lock wait under 1 s", async () => {
+    const r = READINGS[0];
+    const c = await upTo(r);
+    await c.tickAt(r.due);
+    c.clock.now = afterDue(r, LIMIT);
+    const slow = slowTakeovers();
+    try {
+      expect(await c.press(r.phase, { force: true })).toMatchObject({
+        ok: true,
+        summary: { status: "complete" },
+      });
+    } finally {
+      slow.undo();
+    }
+    expect(slow.seen.statements).toBe(1);
+  });
+
+  // Without the 45-minute limit, only window 1's End's 12:15 limit applies. A forced re-run at 12:14 ST is allowed
+  // although PGlite's clock, the system time, is already past 12:15.
+  it("judges window 1's End's 12:15 limit on this server's clock", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(utc("15:00"));
+    try {
+      const c = await chaos(db, "02:00", NO_LATE_LIMIT);
+      for (const r of READINGS.slice(0, 2)) await c.tickAt(r.due);
+      c.clock.now = new Date(W2_START.getTime() - minutes(1));
+      expect(await c.press("after", { force: true })).toMatchObject({
+        ok: true,
+        summary: { status: "complete" },
+      });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("leaves a tick idle when another caller saved the reading first", async () => {
