@@ -285,18 +285,18 @@ describe("the war room's map (D187 decision 3)", () => {
   }
 
   it("leaves the desk's centres as they were: every alliance but the desk's own", async () => {
-    const { ana } = await seeded();
+    const { ana, bea, cid } = await seeded();
     expect((await mapClusters(db, { not: ana.unionId }, DAY)).clusters).toEqual([
-      { tag: "BEA", members: 3, x: 500, y: 501 },
-      { tag: "CID", members: 3, x: 800, y: 801 },
+      { unionId: bea.unionId, tag: "BEA", members: 3, x: 500, y: 501 },
+      { unionId: cid.unionId, tag: "CID", members: 3, x: 800, y: 801 },
     ]);
   });
 
   it("shows each accepted alliance as its centre, the viewer's own included, and nobody else", async () => {
     const { ana, bea, cid, room } = await seeded();
     const centres = [
-      { tag: "ANA", members: 3, x: 200, y: 201 },
-      { tag: "BEA", members: 3, x: 500, y: 501 },
+      { unionId: ana.unionId, tag: "ANA", members: 3, x: 200, y: 201 },
+      { unionId: bea.unionId, tag: "BEA", members: 3, x: 500, y: 501 },
     ];
     expect((await map(ana, room))?.clusters).toEqual(centres);
     expect((await map(bea, room))?.clusters).toEqual(centres);

@@ -224,7 +224,7 @@ describe("the other alliances' clusters", () => {
         ]),
       );
     const { map } = await view(LATER);
-    expect(map?.clusters).toEqual([{ tag: "RIV", members: 5, x: 200, y: 300 }]);
+    expect(map?.clusters).toEqual([{ unionId: THEIRS, tag: "RIV", members: 5, x: 200, y: 300 }]);
     expect(map?.clustersAt).toEqual(at("23:00"));
     expect(JSON.stringify(map)).not.toMatch(/Invented (?:[789]|10)/);
     expect((await view(LATER, { event: id, reading: "start" })).map).toMatchObject({
@@ -247,7 +247,7 @@ describe("the other alliances' clusters", () => {
       ]),
     ]);
     expect((await mapClusters(db, { not: OURS }, DAY)).clusters).toEqual([
-      { tag: "TRI", members: 3, x: 300, y: 400 },
+      { unionId: 900_004, tag: "TRI", members: 3, x: 300, y: 400 },
     ]);
   });
 });

@@ -36,9 +36,10 @@ export interface RoomMapModel {
 }
 
 function areasOf(map: MapNow, accepted: RoomAlliance[], { t, language }: Ctx): RoomArea[] {
-  const byTag = new Map(map.clusters.map((c) => [c.tag, c]));
+  // By the alliance's id: a tag can be missing, changed or shared by two alliances.
+  const byId = new Map(map.clusters.map((c) => [c.unionId, c]));
   return accepted.map((a) => {
-    const c = byTag.get(a.tag ?? "");
+    const c = byId.get(a.unionId);
     const line = c
       ? fill(t["warRoom.map.area"], {
           x: Math.round(c.x),

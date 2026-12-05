@@ -11,8 +11,10 @@ import type { Db } from "../db";
  * show) one member's own place. */
 export const MIN_PLACED = 3;
 
-/** Another alliance on the map: its tag, its members, and the mean of their places in map squares. */
+/** An alliance on the map: its id (a room names its row by it, never by its tag), its tag, its members, and
+ * the mean of their places in map squares. */
 export interface MapCluster {
+  unionId: number;
   tag: string;
   members: number;
   x: number;
@@ -43,6 +45,7 @@ export async function mapClusters(
           sql`, `,
         )})`;
   const result = await db.execute<{
+    union_id: string | number;
     tag: string;
     members: number;
     x: number;
@@ -64,7 +67,7 @@ export async function mapClusters(
       where r.read_day = (select day from d) and ${alliances}
         and r.is_fresh and r.error is null and r.member_count > 0
     )
-    select tag, member_count as members, avg(x) filter (where ok = 1) as x,
+    select union_id, tag, member_count as members, avg(x) filter (where ok = 1) as x,
       avg(y) filter (where ok = 1) as y, max(source_updated_at) as at
     from placed
     where tag is not null
@@ -75,6 +78,7 @@ export async function mapClusters(
   return {
     at: times.length > 0 ? new Date(Math.max(...times)) : null,
     clusters: result.rows.map((r) => ({
+      unionId: Number(r.union_id),
       tag: r.tag,
       members: Number(r.members),
       x: Number(r.x),
