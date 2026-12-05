@@ -155,5 +155,7 @@ The Officers' Desk and the members' board (`lib/private/dictionary*.ts`, the tra
 | last known place     | последнее известное место | `mapPlan.start*`, `mapPlan.left*`, `mapPlan.others*` — a member's newest place from the tracker, possibly hours or days old |
 | As of                | По состоянию на           | `asOf.at` — a reading's time; the ST suffix is added by code                                                                |
 | Remove access        | Убрать доступ             | `access.remove*` — the R5's removal of a desk seat, undone right after with Undo (Отменить)                                 |
+| War room             | War room                  | `warRoom.*` — the shared room where allied alliances plan; the name stays English                                           |
+| tag                  | тег                       | `warRoom.*` — an alliance's short name, written as [ABC]                                                                    |
 
 Game names stay English as on the other desk languages: Sanctuary, KvK, AD Tech, Raid Shield, Elixir Scramble, Secret Operations, R1–R5, ST. Might, Kills and Members use the game's words above (Мощь, Убийства, Участники).
