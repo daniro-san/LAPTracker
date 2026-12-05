@@ -43,10 +43,10 @@ Closes #621 (the part still open: the owner's decision of 2026-11-30, "only the 
   - Remove not ending the desk: 2 tests fail.
   - Undo not setting `allowlisted`: the Undo test fails.
   - replay guard removed: the replay test fails.
-- e2e on my own Postgres 18 (password auth, port 54621): the new test and the D181 read-only test, phone project, `--repeat-each=3`: 6 passed. Run again after the review fixes (see the report for the final numbers).
+- e2e on my own Postgres 18 (password auth, port 54621): the new test and the D181 read-only test, phone project, `--repeat-each=3`: 6 passed, before and after the review fixes (clean build).
 - Screenshots at 360 and 1280, light and dark (card, question, Undo): `/Users/danilordasilva/orca/workspaces/LAPTracker/wt/_shots/access621/`.
-- Reviews: one designer persona (no must-fix) and one adversarial security persona (2 must-fix; see Open issues).
-- `pnpm vitest related --run` and `pnpm check`: see the report.
+- Reviews: one designer persona (no must-fix; should-fix 1–3 applied) and one adversarial security persona (2 must-fix: 2 fixed in code, 1 needs the owner; should-fix 3 fixed).
+- `pnpm vitest related --run` on the changed files: 4085 passed, 27 skipped. `pnpm check` on the final code: passes (595 test files, 4085 tests passed, 27 skipped; i18n up to date).
 
 ## Open issues
 - **Owner decision, security must-fix 1: how the R5 is proven.** An officer's own "This is me" is approved at once (D142), and any officer can remove another person's link from a member card. An R4 can therefore link themselves to the R5's player, or first unlink the real R5. They then pass `isR5` and can remove other people's entries. The damage is bounded: entries only, never a block, never a role holder's access, Undo for 60 s, and /admin restores. Options:
