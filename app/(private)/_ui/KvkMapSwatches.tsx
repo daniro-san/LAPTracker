@@ -1,7 +1,7 @@
 "use client";
 
-// The map legend's swatches (issues 928, 1044; the war room's city, D187): each mark drawn on its own, as the
-// engraved plot or the square map draws it. One table for every map's legend (KvkMapBody.tsx).
+// The map legend's swatches (issues 928, 1044; the war room's city and planned city, D187): each mark drawn
+// on its own, as the engraved plot or the square map draws it. One table for every map's legend (KvkMapBody.tsx).
 import type { ReactNode } from "react";
 
 import { GhostMark } from "./GhostPlace";
@@ -23,6 +23,7 @@ import {
   Rings,
   Swatch,
 } from "./KvkMapEngraved";
+import { PlannedFrame } from "./RoomCityLayer";
 
 /** The legend's callout: a "+" where the line ends. */
 const CALLOUT_PLUS = "M11 12h4M13 10v4";
@@ -68,6 +69,7 @@ const ENGRAVED_SWATCH: Partial<Record<NonNullable<LegendRow["mark"]>, [string, R
     </g>,
   ],
   other: ["-3.5 -3.5 7 7", <Other key="o" />],
+  area: ["-4.5 -4.5 9 9", <Other key="a" heavy />],
   callout: [
     "-7 -7 24 24",
     <g key="k">
@@ -115,6 +117,8 @@ const ENGRAVED_SWATCH: Partial<Record<NonNullable<LegendRow["mark"]>, [string, R
       <rect x={1.5} y={1.5} width={13} height={13} fill="url(#legend-ci-city)" />
     </g>,
   ],
+  planned: ["-10 -10 20 20", <PlannedFrame key="pl" side={13} u={1} contested={false} />],
+  contested: ["-10 -10 20 20", <PlannedFrame key="co" side={13} u={1} contested />],
 };
 
 /** A row's drawing: the engraved one (a kills band's plate included), or the square map's. */

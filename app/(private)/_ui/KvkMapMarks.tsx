@@ -44,6 +44,7 @@ import {
 import { FollowLayer, followTagsOf, type Follow } from "./KvkMapFollow";
 import { FollowTags, markBox } from "./KvkMapFollowTags";
 import { Label, targetOf } from "./KvkMapScene";
+import { cityTagsIn } from "./RoomCityLayer";
 import type { View } from "./useMapView";
 
 const SVG = "pointer-events-none absolute inset-0 size-full";
@@ -200,7 +201,8 @@ export function tagsOf(ctx: Ctx): Tags {
     places: marks.map((m) => placeOf(m, kindOf(m), isChosen(m), PX, sizes)),
     first: marks.findIndex(isChosen),
   };
-  return withOthers(data.clusters, own, view, data.castle);
+  const cities = data.room && cityTagsIn(view, data.room.cities);
+  return withOthers(data.clusters, own, view, data.castle, cities);
 }
 
 /** Each member's ground up close, under the trail and the marks. */
@@ -267,7 +269,7 @@ function Marks(ctx: Ctx) {
       {/* Other alliances over the members' marks, so a building never hides one (panel, round 2). */}
       {data.clusters.map((c, i) => (
         <g key={i} transform={scaled(to(c.x, c.y))}>
-          <Other />
+          <Other heavy={data.room !== undefined} />
         </g>
       ))}
     </svg>

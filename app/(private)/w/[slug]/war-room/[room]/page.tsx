@@ -6,7 +6,9 @@
 // a read-only seat sees it without its buttons (`data-write`, D181). Alliances only, by tag. The map (PR 2):
 // each accepted alliance's last known area, the viewer's own included, with the numbers as text under it; the
 // viewer's own members only after "Show our members" (`?members=1`, off at first), which reads them on the
-// server for its own alliance only. The whole page is outside session replay (`ph-no-capture`).
+// server for its own alliance only. The city split (PR 3) right under the map: the planned cities as text,
+// the viewer's own flags and its picks (WarRoomCities.tsx). The whole page is outside session replay
+// (`ph-no-capture`).
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
@@ -29,11 +31,11 @@ import { SignedInFrame } from "../../../../_ui/Frame";
 import { NowMapBody } from "../../../../_ui/NowMapBody";
 import { openRollCall } from "../../../../_ui/roll-call-page";
 import { warRoomMapModel, type RoomMapModel } from "../../../../_ui/war-room-map-data";
-import { choiceText, errorsOf, LINK, roomName } from "../../../../_ui/war-room-words";
+import { choiceText, errorsOf, LINK, roomName, ROW } from "../../../../_ui/war-room-words";
 import { WarRoomButtons, WarRoomPick } from "../../../../_ui/WarRoomActions";
+import { WarRoomCities } from "../../../../_ui/WarRoomCities";
 
 const ROOM = /^[1-9]\d{0,8}$/;
-const ROW = "border-t border-rule py-2 first:border-t-0";
 
 type Props = { room: RoomView; slug: string; t: WorkspaceDictionary };
 
@@ -292,7 +294,7 @@ export default async function WarRoomPage({
   if (!data) notFound();
   const room: RoomView = data.view;
   const props = { room, slug, t };
-  const map = warRoomMapModel(data.map, room.accepted, { slug, t, language, zone });
+  const map = warRoomMapModel(data.map, room, { slug, t, language, zone });
   return (
     <SignedInFrame access={access} language={language} t={t} current="insights" waiting={waiting}>
       <div className="ph-no-capture">
@@ -301,6 +303,9 @@ export default async function WarRoomPage({
         </a>
         <PageHead title={<bdi>{roomName(room, t, language)}</bdi>} />
         <RoomMap {...props} model={map} members={members} />
+        <Section id="war-room-cities" head={t["warRoom.cities.head"]}>
+          <WarRoomCities {...props} language={language} />
+        </Section>
         <Alliances {...props} />
         <Invite {...props} />
         <Votes {...props} at={dateWords(language, zone).at} />

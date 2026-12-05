@@ -96,3 +96,42 @@ export const CITIES: readonly { level: number; x: number; y: number }[] = [
   { level: 1, x: 944, y: 399 },
   { level: 1, x: 951, y: 528 },
 ];
+
+/** The most cities one alliance may hold: 6 on server 325, once the highest city level (Lv6) is unlocked
+ * (owner, issue 1029, 2026-11-30). The war room's city split flags a plan over it, never blocks it (D187). */
+export const CITY_LIMIT = 6;
+
+/** The game's rule for an alliance's first city: its level (issue 1029, the game wiki's city rules). */
+export const FIRST_CITY_LEVEL = 1;
+
+const SKY = { x: 421, y: 485 };
+const NIGHTFALL = { x: 559, y: 404 };
+const LIONHEART = { x: 578, y: 570 };
+const CHAOS = { x: 383, y: 343 };
+
+/**
+ * The cities whose whole region the owner traced in the game (issue 1029, region border batches 2–4,
+ * 2026-11-30, ±2 tiles): Sky Fortress, Nightfall Fortress, Lionheart Fortress and the Temple of Chaos. Whether
+ * two cities' regions share a border is known only when both are here; nothing is said about any other city.
+ */
+export const MEASURED_REGIONS: readonly { x: number; y: number }[] = [
+  SKY,
+  NIGHTFALL,
+  LIONHEART,
+  CHAOS,
+];
+
+/**
+ * The measured regions that share a border, read from the traced corners: Sky and Nightfall (x ≈ 523.5),
+ * Sky and Chaos (y ≈ 384.5 and x ≈ 402.5), Sky and Lionheart (x ≈ 473.5, y 554–580), and Nightfall and
+ * Lionheart (x ≈ 592.5). Chaos borders neither Nightfall (23 tiles apart) nor Lionheart.
+ */
+export const MEASURED_BORDERS: readonly (readonly [
+  { x: number; y: number },
+  { x: number; y: number },
+])[] = [
+  [SKY, NIGHTFALL],
+  [SKY, CHAOS],
+  [SKY, LIONHEART],
+  [NIGHTFALL, LIONHEART],
+];

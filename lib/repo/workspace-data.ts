@@ -70,7 +70,7 @@ import {
 } from "../schema-shield";
 import { memberSquads, playerHistory, playerReads, squadQueue, squadReads } from "../schema-squads";
 import { theftAttackers, theftFollowUps, thefts } from "../schema-thefts";
-import { warRoomAlliances, warRoomVotes } from "../schema-war-room";
+import { warRoomAlliances, warRoomCityPicks, warRoomVotes } from "../schema-war-room";
 
 /**
  * How a table's rows belong to a workspace: its own `workspace_id`, its roll call's or its thanks share's,
@@ -214,6 +214,9 @@ export const WORKSPACE_TABLES: readonly WorkspaceTable[] = [
   // each room first (`leaveEveryRoom`), so the rooms stay for the others.
   { file: null, table: warRoomAlliances, scope: "union" },
   { file: null, table: warRoomVotes, scope: "union" },
+  // D187 (D163 amendment 2026-12-05, "Kept for"): the alliance's own city picks are in its download, never
+  // another alliance's; they go with the alliance's row in each room.
+  { file: "war-room-city-picks", table: warRoomCityPicks, scope: "union" },
 ];
 
 /** Never downloaded from any table, whatever the list says (CLAUDE.md, D71, D22). Every full upstream answer

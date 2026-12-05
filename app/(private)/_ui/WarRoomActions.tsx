@@ -1,7 +1,7 @@
 "use client";
 
-// The war room's writes (issue 1029, D187): one tap (accept, decline, leave, vote) or a pick and a tap
-// (start a room with a first invite, invite into a room). Each posts to the war room route and then reads the
+// The war room's writes (issue 1029, D187): one tap (accept, decline, leave, vote, take a city off the plan)
+// or a pick and a tap (start a room with a first invite, invite into a room, plan a city). Each posts to the war room route and then reads the
 // page again, or opens the new room; a refusal says why in one line. Every rule is checked on the server; the
 // browser only sends the officer's choice. A read-only seat sees none of these (`data-write`).
 import { useRouter } from "next/navigation";
@@ -213,6 +213,66 @@ export function WarRoomPick(props: {
       <button
         type="submit"
         disabled={busy || target === 0}
+        className={buttonClass("primary", "mt-3")}
+      >
+        {props.words.go}
+      </button>
+      <Note note={note} />
+    </form>
+  );
+}
+
+/** Pick one of the game's cities, by level, then one button: the viewer's alliance plans to take it (D187
+ * decision 6). The game's rules are flagged on the page, never checked here. */
+export function WarRoomCityPick(props: {
+  slug: string;
+  room: number;
+  groups: { label: string; choices: { value: string; label: string }[] }[];
+  words: { pick: string; choose: string; go: string };
+  errors: WarRoomErrors;
+}) {
+  const { busy, note, send } = useWrite(props.slug, props.errors);
+  const [city, setCity] = useState("");
+  const id = useId();
+  const go = () => {
+    const [x, y] = city.split(",").map(Number);
+    if (!x || !y) return;
+    void send({ action: "pick", room: props.room, x, y, on: true }).then(
+      (done) => done && setCity(""),
+    );
+  };
+  return (
+    <form
+      data-write
+      className="mt-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        go();
+      }}
+    >
+      <label htmlFor={id} className="block text-body-sm font-semibold">
+        {props.words.pick}
+      </label>
+      <select
+        id={id}
+        value={city}
+        onChange={(e) => setCity(e.target.value)}
+        className={`${FIELD} mt-1 sm:max-w-sm`}
+      >
+        <option value="">{props.words.choose}</option>
+        {props.groups.map((g) => (
+          <optgroup key={g.label} label={g.label}>
+            {g.choices.map((c) => (
+              <option key={c.value} value={c.value}>
+                {c.label}
+              </option>
+            ))}
+          </optgroup>
+        ))}
+      </select>
+      <button
+        type="submit"
+        disabled={busy || city === ""}
         className={buttonClass("primary", "mt-3")}
       >
         {props.words.go}

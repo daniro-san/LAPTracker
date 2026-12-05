@@ -10,6 +10,7 @@ import type { ShieldSuggestion } from "@/lib/shield-check";
 
 import { CASTLE, EXTENT, RING, SELECTED, type Extent } from "./kvk-map-art-size";
 import type { TimelineData } from "./kvk-map-live";
+import type { CityMark } from "./RoomCityLayer";
 
 /** The plot's inner margin at the fit view, in plot units: room for a label beside an edge house. */
 const PAD = 12;
@@ -78,9 +79,9 @@ export interface SceneData {
   /** The Now view (issue 1088): every member's places and trail over the chosen days, by uid, so none is
    * asked for. */
   trails?: Record<number, TimelineData>;
-  /** The war room's map (D187): the game's cities under the marks, and no member count while it shows no
-   * member. The desk's maps are not. */
-  room?: boolean;
+  /** The war room's map (D187): the game's cities under the marks, its planned cities (the city split) with
+   * their alliances' tags, and no member count while it shows no member. The desk's maps have none. */
+  room?: { cities: CityMark[] };
 }
 
 /** The fit view frames everything round the castle; the other is a box of `span` squares round (cx, cy). */

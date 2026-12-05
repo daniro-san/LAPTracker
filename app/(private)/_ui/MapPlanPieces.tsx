@@ -40,6 +40,8 @@ type View = { size: Size; cam: Camera };
 
 /** The selected piece's corners stand this many pixels beyond its footprint, at every zoom. */
 const CHOSEN_PX = 4;
+/** An unplanned city's opacity on the war room's sheet: lighter than a planned one and an alliance's area. */
+const UNLIT = 0.5;
 /** A city is never drawn smaller than this, in pixels, so the sheet shows where they are at every zoom. */
 const CITY_MIN_PX = 5;
 /** A city's engraving shows from this many pixels across, and its full cut from this many (the castle's
@@ -75,13 +77,23 @@ const NoGo = ({ side, u, edge }: { side: number; u: number; edge: boolean }) => 
   />
 );
 
+/** A city's drawn side in tiles at `k` pixels a tile: its 13 × 13 ground, never under CITY_MIN_PX. */
+export const citySide = (k: number) => Math.max(CITY_TILES, CITY_MIN_PX / k);
+
 /** The cities, in tiles under the zoom, in A2's engraving: each a walled town (kvk-map-city-engraving.ts) on its
  * hatched 13 × 13 ground with an inked edge; only the ground while it is small. While `placing`, their ground
- * and the castle's square light up red. */
-function Cities({ id, k, placing }: { id: string; k: number; placing: boolean }) {
+ * and the castle's square light up red. With `lit` (the war room's planned cities, D187), every other city is
+ * drawn lighter. */
+export function Cities(props: {
+  id: string;
+  k: number;
+  placing: boolean;
+  lit?: ReadonlySet<string> | undefined;
+}) {
+  const { id, k, placing, lit } = props;
   const u = 1 / k;
   const px = CITY_TILES * k;
-  const side = Math.max(CITY_TILES, CITY_MIN_PX * u);
+  const side = citySide(k);
   const art = px >= ART_PX ? (px >= FULL_PX ? "full" : "tiny") : null;
   const castle = 2 * CASTLE_HALF;
   return (
@@ -96,7 +108,12 @@ function Cities({ id, k, placing }: { id: string; k: number; placing: boolean })
         </defs>
       )}
       {CITIES.map((c) => (
-        <g key={`${c.x},${c.y}`} data-city={c.level} transform={`translate(${c.x} ${-c.y})`}>
+        <g
+          key={`${c.x},${c.y}`}
+          data-city={c.level}
+          transform={`translate(${c.x} ${-c.y})`}
+          opacity={lit && !lit.has(`${c.x},${c.y}`) ? UNLIT : undefined}
+        >
           <rect
             x={-side / 2}
             y={-side / 2}
@@ -118,22 +135,6 @@ function Cities({ id, k, placing }: { id: string; k: number; placing: boolean })
         </g>
       )}
     </g>
-  );
-}
-
-/** The cities alone over a true-scale map at its view, when `shown`: the war room's sheet (D187), with the
- * planner's art. Nothing before the plot is measured. */
-export function CityLayer({ view, shown }: { view: View | null; shown: boolean | undefined }) {
-  const id = `c${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
-  if (!view || !shown) return null;
-  const t = toTransform(view.cam, view.size);
-  return (
-    <svg aria-hidden="true" className="pointer-events-none absolute inset-0 size-full">
-      <Hatches id={id} u={1 / t.k} />
-      <g transform={`translate(${t.x} ${t.y}) scale(${t.k})`}>
-        <Cities id={id} k={t.k} placing={false} />
-      </g>
-    </svg>
   );
 }
 

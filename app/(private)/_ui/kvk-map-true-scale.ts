@@ -94,7 +94,7 @@ export const fromTransform = (t: { k: number; x: number; y: number }, { w, h }: 
 });
 
 /** What Fit frames: the castle, the places (members', or a plan's spots) and the other alliances' centres. */
-export type Framed = Pick<SceneData, "castle"> & {
+export type Framed = Pick<SceneData, "castle" | "room"> & {
   dots: readonly { x: number; y: number }[];
   clusters: readonly { x: number; y: number }[];
 };
@@ -106,10 +106,17 @@ const scaleFor = (p: { x: number; y: number }, c: { x: number; y: number }, size
     (size.h - 2 * PAD) / (2 * Math.max(CASTLE_HALF, Math.abs(p.y - c.y) + HALF)),
   );
 
-/** Fit of everything: centred on the castle, every footprint, the castle with its turrets and the other
- * alliances' centres inside the grid in view, on both axes, at one scale. */
+/** The other alliances' centres inside the grid, and the war room's planned cities (D187): what Fit always
+ * holds. */
+const heldOf = (data: Framed) => [
+  ...data.clusters.map((c) => ({ x: inGrid(c.x), y: inGrid(c.y) })),
+  ...(data.room?.cities ?? []),
+];
+
+/** Fit of everything: centred on the castle, every footprint, the castle with its turrets, the other
+ * alliances' centres inside the grid and the room's planned cities in view, on both axes, at one scale. */
 export function fitAllOf(data: Framed, size: Size): Camera {
-  const centres = data.clusters.map((c) => ({ x: inGrid(c.x), y: inGrid(c.y) }));
+  const centres = heldOf(data);
   const s = Math.min(
     scaleFor(data.castle, data.castle, size),
     ...[...data.dots, ...centres].map((p) => scaleFor(p, data.castle, size)),
@@ -134,10 +141,9 @@ export function fitOf(data: Framed, size: Size): Camera {
   const needs = data.dots.map((p) => scaleFor(p, data.castle, size)).sort((a, b) => b - a);
   const kept = needs[Math.ceil(MOST * needs.length) - 1];
   if (kept === undefined) return all;
-  // Every other alliance's centre stays in view: Fit never leaves an alliance out with no arrow.
-  const centres = data.clusters.map((c) =>
-    scaleFor({ x: inGrid(c.x), y: inGrid(c.y) }, data.castle, size),
-  );
+  // Every other alliance's centre stays in view: Fit never leaves an alliance out with no arrow; nor a city
+  // the war room plans.
+  const centres = heldOf(data).map((c) => scaleFor(c, data.castle, size));
   const s = Math.min(scaleFor(data.castle, data.castle, size), kept, ...centres);
   return s > FAR_WIDER * all.s ? clampCam({ cx: data.castle.x, cy: data.castle.y, s }, size) : all;
 }

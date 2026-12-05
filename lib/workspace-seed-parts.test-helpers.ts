@@ -39,7 +39,7 @@ import {
 } from "./schema-shield";
 import { memberSquads, playerHistory, playerReads, squadQueue, squadReads } from "./schema-squads";
 import { theftAttackers, theftFollowUps, thefts } from "./schema-thefts";
-import { warRoomAlliances, warRooms, warRoomVotes } from "./schema-war-room";
+import { warRoomAlliances, warRoomCityPicks, warRooms, warRoomVotes } from "./schema-war-room";
 
 export const SEED_AT = new Date("2026-11-18T12:00:00Z");
 export const DAY = "2026-11-18";
@@ -301,6 +301,7 @@ export async function seedWarRoom(db: Db, unionId: number) {
     openedAt: SEED_AT,
     castAt: SEED_AT,
   });
+  await db.insert(warRoomCityPicks).values({ roomId: room, unionId, x: 421, y: 485 });
 }
 
 /** D165: a raid opponent and one of its reads, with their full answers (D170). */

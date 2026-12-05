@@ -111,6 +111,7 @@ describe("POST /api/w/[slug]/data-export (D125)", () => {
       "kvk-claims",
       "caravan-asks",
       "map-plans",
+      "war-room-city-picks",
       "notices",
       "notice-texts",
       "notice-posts",
@@ -168,6 +169,11 @@ describe("POST /api/w/[slug]/data-export (D125)", () => {
     expect(csv("notice-texts.csv")).toContain("Olá, aliança");
     expect(csv("member-facts.csv")).toContain("101;Ana Example;notes");
     expect(csv("member-facts.csv")).toContain("Officer nse");
+    // D187: the alliance's own city picks, with the city (columns city_x and city_y; a plain x or y never
+    // leaves).
+    expect(csv("war-room-city-picks.csv")).toMatch(
+      /^\uFEFFroom_id;union_id;city_x;city_y\r\n\d+;\d+;421;485\r\n/,
+    );
     expect(csv("thefts.csv").split("\r\n")).toHaveLength(3);
     expect(csv("thefts-deleted.csv").split("\r\n")).toHaveLength(3);
     expect(csv("README.txt")).toContain("Arquivos");
