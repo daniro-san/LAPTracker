@@ -6,8 +6,10 @@
 // is aria-hidden: the list of planned cities under the map says the same as text.
 import { useId } from "react";
 
+import { CASTLE } from "@/config/kvk-map";
+
 import { Hatches } from "./kvk-map-hatches";
-import { projectIn, toTransform } from "./kvk-map-true-scale";
+import { CASTLE_HALF, projectIn, toTransform } from "./kvk-map-true-scale";
 import { Cities, citySide } from "./MapPlanPieces";
 import type { View } from "./useMapView";
 
@@ -56,13 +58,17 @@ export function PlannedFrame({
 }
 
 const TAG = {
-  own: "bg-(--map-sheet) text-plum shadow-[inset_0_0_0_1.5px_var(--plum)]",
+  own: "bg-(--map-sheet) text-plum shadow-[inset_0_0_0_2px_var(--plum)]",
   other: "bg-(--map-sheet) text-ink shadow-[inset_0_0_0_1px_var(--map-line)]",
   contested: "bg-seal text-paper",
 } as const;
 
 /** A box by its centre, in pixels. */
 type Box = { x: number; y: number; w: number; h: number };
+/** How much of `b` lies over `a`, in square pixels. */
+const over = (a: Box, b: Box) =>
+  Math.max(0, (a.w + b.w) / 2 - Math.abs(a.x - b.x)) *
+  Math.max(0, (a.h + b.h) / 2 - Math.abs(a.y - b.y));
 const clear = (a: Box, b: Box) =>
   Math.abs(a.x - b.x) >= (a.w + b.w) / 2 || Math.abs(a.y - b.y) >= (a.h + b.h) / 2;
 
@@ -78,8 +84,22 @@ const areaBoxes = (view: View, areas: { x: number; y: number; label: string }[])
   });
 };
 
+/** The castle's drawing at the view (its symbol is about 44 px across zoomed out), so no tag covers it. */
+const castleBox = (view: View): Box => {
+  const { cx, cy } = projectIn(view.cam, view.size)(CASTLE.x, CASTLE.y);
+  const side = Math.max(44, 2 * CASTLE_HALF * view.cam.s);
+  return { x: cx, y: cy, w: side, h: side };
+};
+
+/** What a city's tag keeps off: the castle, and the alliances' areas with their labels. */
+const keptOff = (view: View, areas: { x: number; y: number; label: string }[]) => [
+  castleBox(view),
+  ...areaBoxes(view, areas),
+];
+
 /** The planned cities' tags, in pixels over the plot: above each frame, else under, right or left of it,
- * the first side clear of the tags already placed and of the alliances' areas; above when none is. Off the
+ * the first side clear of the tags already placed, the castle and the alliances' areas; the side least in their way
+ * when none is. Off the
  * plot, none. */
 function CityTags({ view, cities, areas }: { view: View; cities: CityMark[]; areas: Box[] }) {
   const to = projectIn(view.cam, view.size);
@@ -98,7 +118,10 @@ function CityTags({ view, cities, areas }: { view: View; cities: CityMark[]; are
           { x: cx + reach + w / 2, y: cy, w, h: TAG_H },
           { x: cx - reach - w / 2, y: cy, w, h: TAG_H },
         ];
-        const box = sides.find((b) => placed.every((p) => clear(p, b))) ?? (sides[0] as Box);
+        const cost = (b: Box) => placed.reduce((sum, p) => sum + over(p, b), 0);
+        const box =
+          sides.find((b) => placed.every((p) => clear(p, b))) ??
+          sides.reduce((best, b) => (cost(b) < cost(best) ? b : best));
         placed.push(box);
         const { x, y } = box;
         return (
@@ -144,7 +167,7 @@ export function RoomCityLayer(props: {
           ))}
         </g>
       </svg>
-      <CityTags view={view} cities={cities} areas={areaBoxes(view, props.areas)} />
+      <CityTags view={view} cities={cities} areas={keptOff(view, props.areas)} />
     </>
   );
 }

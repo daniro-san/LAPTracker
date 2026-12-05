@@ -82,14 +82,16 @@ export function WarRoomCities(props: Props) {
                 data-planned-city={c.contested ? "contested" : "planned"}
                 className={`${ROW} sm:flex sm:items-center sm:gap-4 ${c.contested ? "border-l-4 border-l-seal pl-3" : ""}`}
               >
-                <span className="font-semibold tabular-nums">{cityText(c, t)}</span>
-                <span className={`block text-body-sm ${c.contested ? "font-semibold" : ""}`}>
-                  {fill(t[c.contested ? "warRoom.cities.contested" : "warRoom.cities.for"], {
-                    tags,
-                  })}
-                </span>
+                <div className="sm:flex-1">
+                  <span className="font-semibold tabular-nums">{cityText(c, t)}</span>
+                  <span className={`block text-body-sm ${c.contested ? "font-semibold" : ""}`}>
+                    {fill(t[c.contested ? "warRoom.cities.contested" : "warRoom.cities.for"], {
+                      tags,
+                    })}
+                  </span>
+                </div>
                 {c.mine && (
-                  <div className="mt-1">
+                  <div className="mt-1 sm:mt-0">
                     <WarRoomButtons
                       slug={slug}
                       errors={errorsOf(t)}
