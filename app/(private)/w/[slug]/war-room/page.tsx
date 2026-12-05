@@ -57,11 +57,17 @@ function Invite({ invite, slug, t, language }: Words & { invite: RoomInvite }) {
       <p className="mt-1 break-words">
         {fill(t["warRoom.invite.in"], { tags: alliancesText(invite.accepted, language) })}
       </p>
+      {invite.invited.length > 0 && (
+        <p className="mt-1 break-words">
+          {fill(t["warRoom.invite.also"], { tags: alliancesText(invite.invited, language) })}
+        </p>
+      )}
       <p className="mt-1 text-body-sm text-ink/75">{t["warRoom.invite.note"]}</p>
       <div className="mt-3">
         <WarRoomButtons
           slug={slug}
           errors={errorsOf(t)}
+          notNow={t["warRoom.notNow"]}
           buttons={[
             {
               label: t["warRoom.accept"],
@@ -69,7 +75,11 @@ function Invite({ invite, slug, t, language }: Words & { invite: RoomInvite }) {
               primary: true,
               after: `/w/${slug}/war-room/${invite.id}`,
             },
-            { label: t["warRoom.decline"], body: { action: "decline", room: invite.id } },
+            {
+              label: t["warRoom.decline"],
+              body: { action: "decline", room: invite.id },
+              ask: t["warRoom.decline.ask"],
+            },
           ]}
         />
       </div>

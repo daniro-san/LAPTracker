@@ -1,5 +1,5 @@
 // The war room's membership rules (issue 1029, D187 decision 2) against a real Postgres (PGlite): a room is
-// shown only to an alliance that accepted it, an invited one sees only its invite; leaving is at once and the
+// shown only to an alliance that accepted it, an invited one sees only its invite and who else is invited; leaving is at once and the
 // last one out deletes the room; the cap of 10 counts invites; removal needs more than half of the other
 // accepted alliances, an invite does not vote and the creator cannot remove alone; with two alliances nobody
 // can be removed; a vote ends after 7 days; a deleted workspace leaves its rooms and the others keep them;
@@ -79,12 +79,17 @@ describe("the war room (issue 1029, D187)", () => {
     const [ana, bea, cid] = await desks("ana", "bea", "cid");
     const room = await roomOf(ana);
     await write(ana, { action: "invite", room, target: bea.unionId });
+    await write(ana, { action: "invite", room, target: DESKLESS[1] });
     expect(await view(ana, room)).not.toBeNull();
     expect(await view(bea, room)).toBeNull();
     expect(await view(cid, room)).toBeNull();
     const asked = await warRoomList(db, bea, NOW);
     expect(asked.rooms).toEqual([]);
     expect(asked.invites.map((i) => [i.id, i.by?.unionId])).toEqual([[room, ana.unionId]]);
+    // The other pending invites are on the card (D187: invites are shown to all).
+    expect(asked.invites[0]?.invited.map((a) => a.unionId).sort()).toEqual(
+      [DESKLESS[0], DESKLESS[1]].sort(),
+    );
     expect(await warRoomList(db, cid, NOW)).toMatchObject({ rooms: [], invites: [] });
     // Not in the room: no write on it reaches it.
     expect(await write(cid, { action: "leave", room })).toEqual({ ok: false, code: "not_found" });
@@ -126,6 +131,8 @@ describe("the war room (issue 1029, D187)", () => {
     expect(await vote(ana)).toEqual({ ok: true, removed: false });
     expect(await vote(eli)).toEqual({ ok: false, code: "not_found" });
     expect((await view(bea, room))?.votes).toMatchObject([{ ballots: 1, needed: 2 }]);
+    // The target sees the vote on itself.
+    expect((await view(dov, room))?.votes).toMatchObject([{ target: { own: true }, ballots: 1 }]);
     expect(await vote(bea)).toEqual({ ok: true, removed: true });
     expect(await view(dov, room)).toBeNull();
     expect((await view(ana, room))?.votes).toEqual([]);

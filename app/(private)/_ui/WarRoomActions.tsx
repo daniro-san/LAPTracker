@@ -57,22 +57,24 @@ function useWrite(slug: string, errors: WarRoomErrors, removed?: string) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
-  const send = async (body: object, after?: string) => {
+  /** Whether it went through. */
+  const send = async (body: object, after?: string): Promise<boolean> => {
     setBusy(true);
     setNote(null);
     const answer = await post(slug, body, errors);
     if (typeof answer === "string") {
       setNote({ ok: false, text: answer });
       setBusy(false);
-      return;
+      return false;
     }
     if (answer.room !== undefined || after) {
       router.push(answer.room === undefined ? (after ?? "") : `/w/${slug}/war-room/${answer.room}`);
-      return;
+      return true;
     }
     if (answer.removed && removed) setNote({ ok: true, text: removed });
     setBusy(false);
     router.refresh();
+    return true;
   };
   return { busy, note, send };
 }
@@ -88,31 +90,68 @@ function Note({ note }: { note: { ok: boolean; text: string } | null }) {
   );
 }
 
+type WarRoomButton = {
+  label: string;
+  body: object;
+  primary?: boolean;
+  /** The page to open once it went through (the room after Accept, the list after Leave). */
+  after?: string;
+  /** Asked first, for a write that cannot be taken back (Leave, Decline, a vote): DESIGN.md, nothing goes on
+   * one tap. "Not now" comes first, the write second. */
+  ask?: string;
+};
+
 /** Buttons side by side that each send one body: Accept and Decline, Leave, a vote. */
 export function WarRoomButtons(props: {
   slug: string;
-  /** `after`: the page to open once it went through (the room after Accept, the list after Leave). */
-  buttons: { label: string; body: object; primary?: boolean; after?: string }[];
+  buttons: WarRoomButton[];
   errors: WarRoomErrors;
+  /** "Not now", under a question. */
+  notNow: string;
   /** The line after a vote that removed an alliance. */
   removed?: string;
 }) {
   const { busy, note, send } = useWrite(props.slug, props.errors, props.removed);
+  const [asking, setAsking] = useState<WarRoomButton | null>(null);
   return (
     <div data-write>
-      <div className="flex flex-wrap gap-2">
-        {props.buttons.map((b) => (
-          <button
-            key={b.label}
-            type="button"
-            disabled={busy}
-            onClick={() => void send(b.body, b.after)}
-            className={buttonClass(b.primary ? "primary" : "secondary", "break-words")}
-          >
-            {b.label}
-          </button>
-        ))}
-      </div>
+      {asking ? (
+        <div role="group" aria-label={asking.ask} className="border-l-4 border-seal pl-3">
+          <p className="font-semibold">{asking.ask}</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => setAsking(null)}
+              className={buttonClass("secondary")}
+            >
+              {props.notNow}
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void send(asking.body, asking.after).then(() => setAsking(null))}
+              className={buttonClass("primary", "break-words")}
+            >
+              {asking.label}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-wrap gap-2">
+          {props.buttons.map((b) => (
+            <button
+              key={b.label}
+              type="button"
+              disabled={busy}
+              onClick={() => (b.ask ? setAsking(b) : void send(b.body, b.after))}
+              className={buttonClass(b.primary ? "primary" : "secondary", "break-words")}
+            >
+              {b.label}
+            </button>
+          ))}
+        </div>
+      )}
       <Note note={note} />
     </div>
   );
@@ -132,11 +171,12 @@ export function WarRoomPick(props: {
   const [target, setTarget] = useState(0);
   const go = () => {
     if (target === 0) return;
+    // After an invite the alliance leaves the list, so the choice goes back to none.
     void send(
       props.room === null
         ? { action: "start", target, requestId }
         : { action: "invite", room: props.room, target },
-    );
+    ).then((done) => done && setTarget(0));
   };
   return (
     <form

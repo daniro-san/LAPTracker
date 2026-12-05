@@ -18,7 +18,7 @@ export const warRoomEn = {
   "warRoom.invite.from": "{by} invites your alliance to a war room.",
   "warRoom.invite.in": "In the room: {tags}",
   "warRoom.invite.note":
-    "If you accept, every alliance in the room sees your alliance’s tag and the plans you add, never a member’s name or base. You can leave at any time with one tap.",
+    "If you accept, every alliance in the room sees your alliance’s tag, its area on the room’s map (one centre of your members’ last known places, never one member’s place or name) and the plans you add. You can leave at any time.",
   "warRoom.accept": "Accept",
   "warRoom.decline": "Decline",
   "warRoom.start.head": "Start a war room",
@@ -55,6 +55,12 @@ export const warRoomEn = {
   "warRoom.gone": "This room or invite is no longer there. Reload the page.",
   "warRoom.board":
     "Your alliance is in the war room with {tags}. Other alliances see our area, never your base. Ask your officers.",
+  "warRoom.invite.also": "Also invited: {tags}",
+  "warRoom.decline.ask": "Decline this invite? To join later, your alliance needs a new invite.",
+  "warRoom.leave.ask": "Leave this room? To come back, your alliance needs a new invite.",
+  "warRoom.vote.ask": "Vote to remove {tag}? A vote can’t be taken back.",
+  "warRoom.vote.onYou": "Votes to remove your alliance: {n} of {needed}, open until {when} ST",
+  "warRoom.notNow": "Not now",
 } as const;
 
 type WarRoomKey = keyof typeof warRoomEn;
@@ -77,7 +83,7 @@ export const warRoomPt: WarRoomWords = {
   "warRoom.invite.from": "{by} convida sua aliança para uma sala de guerra.",
   "warRoom.invite.in": "Na sala: {tags}",
   "warRoom.invite.note":
-    "Se aceitar, todas as alianças da sala veem a tag da sua aliança e os planos que ela acrescentar, nunca o nome ou a base de um membro. Você pode sair a qualquer momento com um toque.",
+    "Se aceitar, todas as alianças da sala veem a tag da sua aliança, a área dela no mapa da sala (um só centro entre as últimas posições conhecidas dos seus membros, nunca a posição ou o nome de um membro) e os planos que ela acrescentar. Você pode sair a qualquer momento.",
   "warRoom.accept": "Aceitar",
   "warRoom.decline": "Recusar",
   "warRoom.start.head": "Iniciar uma sala de guerra",
@@ -117,6 +123,13 @@ export const warRoomPt: WarRoomWords = {
   "warRoom.gone": "Esta sala ou convite não existe mais. Recarregue a página.",
   "warRoom.board":
     "Sua aliança está na sala de guerra com {tags}. As outras alianças veem nossa área, nunca a sua base. Pergunte aos seus oficiais.",
+  "warRoom.invite.also": "Também convidadas: {tags}",
+  "warRoom.decline.ask":
+    "Recusar este convite? Para entrar depois, sua aliança precisa de um novo convite.",
+  "warRoom.leave.ask": "Sair desta sala? Para voltar, sua aliança precisa de um novo convite.",
+  "warRoom.vote.ask": "Votar para remover {tag}? Um voto não pode ser desfeito.",
+  "warRoom.vote.onYou": "Votos para remover sua aliança: {n} de {needed}, aberto até {when} ST",
+  "warRoom.notNow": "Agora não",
 };
 
 export const warRoomFr: WarRoomWords = {
@@ -136,7 +149,7 @@ export const warRoomFr: WarRoomWords = {
   "warRoom.invite.from": "{by} invite votre alliance à une salle de guerre.",
   "warRoom.invite.in": "Dans la salle : {tags}",
   "warRoom.invite.note":
-    "Si vous acceptez, chaque alliance de la salle voit le tag de votre alliance et les plans que vous ajoutez, jamais le nom ou la base d’un membre. Vous pouvez partir à tout moment d’une seule pression.",
+    "Si vous acceptez, chaque alliance de la salle voit le tag de votre alliance, sa zone sur la carte de la salle (un seul centre des derniers lieux connus de vos membres, jamais le lieu ni le nom d’un membre) et les plans que vous ajoutez. Vous pouvez partir à tout moment.",
   "warRoom.accept": "Accepter",
   "warRoom.decline": "Refuser",
   "warRoom.start.head": "Lancer une salle de guerre",
@@ -176,6 +189,15 @@ export const warRoomFr: WarRoomWords = {
   "warRoom.gone": "Cette salle ou invitation n’est plus là. Rechargez la page.",
   "warRoom.board":
     "Votre alliance est dans la salle de guerre avec {tags}. Les autres alliances voient notre zone, jamais votre base. Demandez à vos officiers.",
+  "warRoom.invite.also": "Aussi invitées : {tags}",
+  "warRoom.decline.ask":
+    "Refuser cette invitation ? Pour entrer plus tard, votre alliance a besoin d’une nouvelle invitation.",
+  "warRoom.leave.ask":
+    "Quitter la salle ? Pour revenir, votre alliance a besoin d’une nouvelle invitation.",
+  "warRoom.vote.ask": "Voter pour retirer {tag} ? Un vote ne peut pas être annulé.",
+  "warRoom.vote.onYou":
+    "Votes pour retirer votre alliance : {n} sur {needed}, ouvert jusqu’à {when} ST",
+  "warRoom.notNow": "Pas maintenant",
 };
 
 export const warRoomRu: WarRoomWords = {
@@ -195,7 +217,7 @@ export const warRoomRu: WarRoomWords = {
   "warRoom.invite.from": "{by} приглашает ваш альянс в War room.",
   "warRoom.invite.in": "В комнате: {tags}",
   "warRoom.invite.note":
-    "Если вы примете, каждый альянс в комнате увидит тег вашего альянса и планы, которые вы добавите, но никогда имя участника или его базу. Выйти можно в любой момент одним нажатием.",
+    "Если вы примете, каждый альянс в комнате увидит тег вашего альянса, его зону на карте комнаты (один центр по последним известным местам участников, никогда место или имя одного участника) и планы, которые вы добавите. Выйти можно в любой момент.",
   "warRoom.accept": "Принять",
   "warRoom.decline": "Отклонить",
   "warRoom.start.head": "Начать War room",
@@ -235,4 +257,12 @@ export const warRoomRu: WarRoomWords = {
   "warRoom.gone": "Этой комнаты или приглашения больше нет. Обновите страницу.",
   "warRoom.board":
     "Ваш альянс в War room с {tags}. Другие альянсы видят нашу зону, но никогда вашу базу. Спросите у офицеров.",
+  "warRoom.invite.also": "Также приглашены: {tags}",
+  "warRoom.decline.ask":
+    "Отклонить это приглашение? Чтобы войти позже, вашему альянсу нужно новое приглашение.",
+  "warRoom.leave.ask":
+    "Выйти из этой комнаты? Чтобы вернуться, вашему альянсу нужно новое приглашение.",
+  "warRoom.vote.ask": "Проголосовать за удаление {tag}? Голос нельзя отозвать.",
+  "warRoom.vote.onYou": "Голосов за удаление вашего альянса: {n} из {needed}, открыто до {when} ST",
+  "warRoom.notNow": "Не сейчас",
 };

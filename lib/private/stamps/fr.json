@@ -3644,7 +3644,7 @@
   "warRoom.invites.head": "d4c32b9f",
   "warRoom.invite.from": "7c658174",
   "warRoom.invite.in": "bd3a3561",
-  "warRoom.invite.note": "6ae1c42b",
+  "warRoom.invite.note": "361e83ce",
   "warRoom.accept": "89713b9c",
   "warRoom.decline": "a2d285b3",
   "warRoom.start.head": "5cfd14d3",
@@ -3676,5 +3676,11 @@
   "warRoom.failed": "e77df5b5",
   "warRoom.taken": "dad63905",
   "warRoom.gone": "3b4645e8",
-  "warRoom.board": "ab028066"
+  "warRoom.board": "ab028066",
+  "warRoom.invite.also": "327bce42",
+  "warRoom.decline.ask": "17ff63f6",
+  "warRoom.leave.ask": "7d3b1554",
+  "warRoom.vote.ask": "81fbccc7",
+  "warRoom.vote.onYou": "831fa87d",
+  "warRoom.notNow": "a0e63d7c"
 }

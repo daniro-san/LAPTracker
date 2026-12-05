@@ -135,11 +135,13 @@ function VoteRow({ room, slug, t, a, at }: Props & { a: RoomAlliance; at: (d: Da
         <WarRoomButtons
           slug={slug}
           errors={errorsOf(t)}
+          notNow={t["warRoom.notNow"]}
           removed={t["warRoom.vote.removed"]}
           buttons={[
             {
               label: fill(t["warRoom.vote.go"], { tag }),
               body: { action: "vote", room: room.id, target: a.unionId },
+              ask: fill(t["warRoom.vote.ask"], { tag }),
             },
           ]}
         />
@@ -148,13 +150,26 @@ function VoteRow({ room, slug, t, a, at }: Props & { a: RoomAlliance; at: (d: Da
   );
 }
 
+/** Hidden while the alliance is alone; "nobody can be removed" with two in; else the rule, a vote open on the
+ * viewer's own alliance (it sees it, D187), and a row per other alliance. */
 function Votes(props: Props & { at: (d: Date) => string }) {
-  const { room, t } = props;
+  const { room, t, at } = props;
+  if (room.accepted.length < 2) return null;
+  const onYou = room.votes.find((v) => v.target.own);
   return (
     <Section id="war-room-vote" head={t["warRoom.vote.head"]}>
       <p className="mt-2 max-w-prose text-body-sm">
         {room.canVote ? t["warRoom.vote.rule"] : t["warRoom.vote.two"]}
       </p>
+      {onYou && (
+        <p className="mt-2 border-l-4 border-seal pl-3 font-semibold">
+          {fill(t["warRoom.vote.onYou"], {
+            n: onYou.ballots,
+            needed: onYou.needed,
+            when: at(onYou.endsAt),
+          })}
+        </p>
+      )}
       {room.canVote && (
         <ul className="mt-2">
           {room.accepted
@@ -180,11 +195,13 @@ function Leave({ room, slug, t }: Props) {
         <WarRoomButtons
           slug={slug}
           errors={errorsOf(t)}
+          notNow={t["warRoom.notNow"]}
           buttons={[
             {
               label: t["warRoom.leave.go"],
               body: { action: "leave", room: room.id },
               after: `/w/${slug}/war-room`,
+              ask: t["warRoom.leave.ask"],
             },
           ]}
         />

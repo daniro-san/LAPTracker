@@ -24,7 +24,8 @@ import {
 } from "../repo/war-rooms";
 import type { BoardAccess, WorkspaceAccess } from "./access";
 
-const room = z.number().int().positive();
+/** A room id: `war_rooms.id` is a 4-byte serial. */
+const room = z.number().int().positive().max(2_147_483_647);
 const target = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
 
 /** The route's writes. */
@@ -69,11 +70,13 @@ export interface RoomView extends RoomCard {
   choices: RoomAlliance[];
 }
 
-/** An invite to the viewer's alliance: who invited it and who is in. */
+/** An invite to the viewer's alliance: who invited it, who is in, and who else is invited (D187: pending
+ * invites are shown to all). */
 export interface RoomInvite {
   id: number;
   by: RoomAlliance | null;
   accepted: RoomAlliance[];
+  invited: RoomAlliance[];
 }
 
 export interface WarRoomList {
@@ -139,7 +142,12 @@ export async function warRoomList(
     invites: asked.map((r) => {
       const card = cardOf(r, labels, own);
       const mine = card.invited.find((a) => a.own);
-      return { id: r.id, by: mine?.by ?? null, accepted: card.accepted };
+      return {
+        id: r.id,
+        by: mine?.by ?? null,
+        accepted: card.accepted,
+        invited: card.invited.filter((a) => !a.own),
+      };
     }),
     choices,
   };
