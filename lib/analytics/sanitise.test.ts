@@ -158,5 +158,11 @@ describe("PostHog before_send (D77)", () => {
     expect(out.$exception_values).toEqual([missing]);
     expect(out.$exception_message).toBe(missing);
     expect(out).toMatchObject({ area: "workspace", section: "thefts", error_source: "app" });
+    // Without a list to rebuild them from, the SDK's copies of the message go.
+    const bare = sanitiseEvent(
+      { event: "$exception", properties: { $exception_message: "byName.Bramble is undefined" } },
+      "/w/ogs/thefts",
+    ).properties;
+    expect(bare).not.toHaveProperty("$exception_message");
   });
 });
