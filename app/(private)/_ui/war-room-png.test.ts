@@ -73,10 +73,13 @@ describe("the war room's PNG", () => {
 
   it("says when it was made and that the cities are planned, not held", () => {
     const drawn = recordingCanvas();
-    drawRoom(roomPngOf(room, t, "en"), DATE);
+    const png = roomPngOf(room, t, "en");
+    drawRoom(png, DATE);
     const texts = drawn.map((d) => d.text);
     expect(texts).toContain(DATE);
-    expect(texts.join(" ")).toContain("Planned, not held");
+    // The whole sentence in the head; the stamp on the map and in the footer, for a cropped picture.
+    expect(texts.join(" ")).toContain(png.words.note);
+    expect(texts.filter((x) => x === "Planned, not held").length).toBe(2);
   });
 
   it("is 1080 px wide, like the plan's, with each planned city's tag and level on the map at 30 px or more", () => {
