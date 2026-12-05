@@ -39,7 +39,8 @@ export function lookOf() {
     paper: token("paper"),
     ink: token("ink"),
     plum: token("plum"),
-    seal: token("seal"),
+    // The seal is read from its brand token: the theme names it only where a class uses it.
+    seal: colour("var(--seal)"),
     rule: token("rule"),
     font: getComputedStyle(document.body).fontFamily,
     map: Object.fromEntries(TOKENS.map((t) => [t, colour(`var(${t})`)])),
