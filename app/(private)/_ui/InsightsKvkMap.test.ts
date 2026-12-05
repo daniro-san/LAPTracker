@@ -284,7 +284,7 @@ describe("the KvK map card", () => {
   });
 
   it("labels the clusters with the newest update among them, and says some may be older", () => {
-    const clusters = [{ tag: "RIV", members: 94, x: 600, y: 300 }];
+    const clusters = [{ unionId: 900_002, tag: "RIV", members: 94, x: 600, y: 300 }];
     expect(card({ more: { clusters, clustersAt: at("23:00") } })).toContain(
       "Other alliances: newest tracker update Sat, Nov 21, 21:00 ST; some may be older. Centre of the members’ last known places. The note about last known places applies",
     );

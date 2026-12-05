@@ -142,7 +142,7 @@ describe("map plan reads (issue 1029)", () => {
     } as const;
     const { id } = (await createMapPlan(db, ana, input, NOW, TEST_ENV)) as { id: number };
     const view = await mapPlanView(db, ana, id, DAY);
-    expect(view?.clusters).toEqual([{ tag: "TRI", members: 3, x: 633, y: 244 }]);
+    expect(view?.clusters).toEqual([{ unionId: 67100002, tag: "TRI", members: 3, x: 633, y: 244 }]);
     expect(view?.clustersAt).toEqual(NOW);
     const sent = JSON.stringify(view);
     for (const leak of ["611", "655", "222", "266", "Rival", "301"])

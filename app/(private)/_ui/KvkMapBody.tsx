@@ -12,27 +12,11 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 
 import { Readout } from "@/app/_ui/charts/Readout";
 
-import { GhostMark } from "./GhostPlace";
 import { Caret } from "./InsightsSets";
 import type { CardModel, LegendRow, OpenModel, Picker } from "./kvk-map-card-data";
 import { checked, noticeOf, waitFor, whenDue, type AskPart, type Notice } from "./kvk-map-live";
-import { Castle, Group, House } from "./KvkMapArt";
-import {
-  Building,
-  CastlePicture,
-  Dial,
-  EDGE_ARROW,
-  GRID_KEY,
-  Ground,
-  Jar,
-  MudBand,
-  Other,
-  Patterns,
-  Plate,
-  Rings,
-  Swatch,
-} from "./KvkMapEngraved";
 import { KvkMapScene } from "./KvkMapScene";
+import { SwatchOf } from "./KvkMapSwatches";
 import { TimelineContext, type TimelineSource } from "./KvkMapTimeline";
 import { KvkReadingSelect } from "./KvkReadingSelect";
 import { MapExpand } from "./MapExpand";
@@ -177,92 +161,13 @@ export const HowTo = ({ words, trueScale }: { words: MapModel["words"]; trueScal
   </details>
 );
 
-/** The legend's callout: a "+" where the line ends. */
-const CALLOUT_PLUS = "M11 12h4M13 10v4";
-
-/** The square map's swatches, 16 px. */
-const SWATCH: Partial<Record<NonNullable<LegendRow["mark"]>, ReactNode>> = {
-  castle: <Castle cx={0} cy={0} size={11} />,
-  group: <Group cx={0} cy={0} />,
-  shield: <House shield cx={0} cy={0} />,
-};
-
-/** The engraved map's swatches (issue 928): each mark as the plot draws it, in its own box. */
-const ENGRAVED_SWATCH: Partial<Record<NonNullable<LegendRow["mark"]>, [string, ReactNode]>> = {
-  castle: ["0 0 1000 1000", <CastlePicture key="c" cx={500} cy={517} side={1000} px={60} />],
-  group: ["-6.5 -6.5 13 13", <Rings key="g" />],
-  shield: [
-    "-7.5 -8 15 15",
-    <g key="s">
-      <Jar />
-      <Building />
-    </g>,
-  ],
-  footprint: [
-    "-8 -9 16 16",
-    <g key="f">
-      <Ground x={0} y={0} side={11} />
-      <Building />
-    </g>,
-  ],
-  beyond: [
-    "0 0 12 12",
-    <g key="b">
-      <Patterns id="legend" />
-      <rect width={12} height={12} className="fill-(--map-desk)" />
-      <rect width={12} height={12} fill="url(#legend-desk)" />
-    </g>,
-  ],
-  mud: [
-    "0 0 16 16",
-    <g key="m">
-      <Patterns id="legend-m" unit={0.5} />
-      <MudBand id="legend-m" unit={0.5} box={{ x: 1, y: 1, width: 14, height: 14 }} />
-    </g>,
-  ],
-  other: ["-3.5 -3.5 7 7", <Other key="o" />],
-  callout: [
-    "-7 -7 24 24",
-    <g key="k">
-      <line x1={0} y1={0} x2={13} y2={12} className="stroke-ink" strokeWidth={0.6} />
-      <path d={CALLOUT_PLUS} className="stroke-ink" strokeWidth={0.8} />
-      <Rings />
-    </g>,
-  ],
-  dial: ["-22 -22 44 44", <Dial key="d" angle={-35} />],
-  edge: [
-    "-9 -9 27 18",
-    <g key="e">
-      <path d={EDGE_ARROW} className="fill-ink" />
-      <circle r={7.5} className="fill-(--map-sheet) stroke-ink" strokeWidth={1.2} />
-    </g>,
-  ],
-  sheet: [
-    "0 0 16 12",
-    <g key="h" className="fill-none stroke-ink">
-      <rect x={0.5} y={0.5} width={15} height={11} strokeWidth={1} />
-      <path d={GRID_KEY} strokeOpacity={0.3} strokeWidth={1} />
-    </g>,
-  ],
-  trail: [
-    "-6 -6 12 12",
-    <g key="t" className="fill-plum/70">
-      <polyline points="-4,4 0,-1 4,2" className="fill-none stroke-plum/50" strokeWidth={1} />
-      <rect x={-5.5} y={2.5} width={3} height={3} />
-      <circle cx={0} cy={-1} r={1.2} />
-      <circle cx={4} cy={2} r={3} className="fill-none stroke-plum" strokeWidth={0.8} />
-    </g>,
-  ],
-  ghost: ["-8 -9 16 16", <GhostMark key="gh" cx={0} cy={0} side={11} unit={1} />],
-};
-
 /** The engraved map's legend: the reading's shield and kills rows with their counts, then what each of its
  * own marks is, as the approved prototype lists them. */
 function engravedRows(model: MapModel): { marks: LegendRow[]; sheet: LegendRow[] } {
   const { legend } = model.words;
   const row = (mark: LegendRow["mark"], label: string): LegendRow => ({ mark, label, count: null });
   return {
-    marks: [
+    marks: model.marks ?? [
       ...model.legend.filter((r) => r.mark !== "castle" && r.mark !== "group"),
       ...(model.scene.clusters.length > 0 ? [row("other", legend.other)] : []),
       row("group", legend.group),
@@ -301,26 +206,6 @@ function EngravedLegend({ model }: { model: MapModel }) {
   );
 }
 
-/** A row's drawing: the engraved one (a kills band's plate included), or the square map's. */
-function SwatchOf({ row, engraved }: { row: LegendRow; engraved: boolean }) {
-  if (engraved && row.band)
-    return (
-      <Swatch box="-3.3 3.05 6.6 3.7">
-        <Plate band={row.band} />
-      </Swatch>
-    );
-  const art = engraved && row.mark ? ENGRAVED_SWATCH[row.mark] : undefined;
-  if (art) return <Swatch box={art[0]}>{art[1]}</Swatch>;
-  const square = row.mark ? SWATCH[row.mark] : undefined;
-  return square ? (
-    <svg viewBox="-6 -6 12 12" aria-hidden="true" className="size-4 shrink-0">
-      {square}
-    </svg>
-  ) : (
-    <span className={`${engraved ? "size-11" : "size-4"} shrink-0`} />
-  );
-}
-
 /** Each mark drawn on its own with its words and count. */
 const Legend = ({ rows, engraved }: { rows: LegendRow[]; engraved: boolean }) => (
   <ul className="mt-2 text-body-sm">
@@ -339,7 +224,11 @@ const Legend = ({ rows, engraved }: { rows: LegendRow[]; engraved: boolean }) =>
 export type MapModel = Pick<
   CardModel,
   "event" | "above" | "below" | "items" | "scene" | "words" | "absent" | "legend"
-> & { labels: Pick<CardModel["labels"], "prompt" | "promptA2" | "stepPrev" | "stepNext"> };
+> & {
+  labels: Pick<CardModel["labels"], "prompt" | "promptA2" | "stepPrev" | "stepNext">;
+  /** The engraved legend's marks when the caller draws other ones (the war room, D187); else the desk's. */
+  marks?: LegendRow[];
+};
 
 /** The map and everything that is made from the same data. `live` is where a member's timeline comes
  * from: the KvK map's readings, with their check; the Now view carries its trails in the scene. */
@@ -349,6 +238,7 @@ export function MapShown({
   notice,
   trueScale,
   above,
+  under,
 }: {
   model: MapModel;
   live: Pick<TimelineSource, "check" | "checking" | "version">;
@@ -356,6 +246,8 @@ export function MapShown({
   trueScale: boolean;
   /** The caller's own controls between the lines and the map (the Now view's trail range). */
   above?: ReactNode;
+  /** The caller's own lines right under the map (the war room's areas). */
+  under?: ReactNode;
 }) {
   const { labels } = model;
   const Scene = trueScale ? KvkMapTrueScale : KvkMapScene;
@@ -390,6 +282,7 @@ export function MapShown({
       <figure className="ph-no-capture mt-1">
         {trueScale ? <MapExpand words={model.words.expand}>{readout}</MapExpand> : readout}
       </figure>
+      {under}
       <HowTo words={model.words} trueScale={trueScale} />
       <Lines lines={model.below} />
       {model.absent.map((group) => (

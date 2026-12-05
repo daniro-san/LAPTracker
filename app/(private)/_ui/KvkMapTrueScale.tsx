@@ -13,7 +13,8 @@
 // (D163 amendment 2026-11-30b). The plot is aria-hidden ("In this view", the readout, the lists and the sheet
 // say the same) and, with the sheet, inside ph-no-capture; nothing of the view goes to the address, storage,
 // logs or analytics. The readout's member is followed from reading to reading (KvkMapFollow.tsx, issue 1044).
-// Expand gives the map and its readout the whole window (MapExpand.tsx).
+// Expand gives the map and its readout the whole window (MapExpand.tsx). The war room's scene (`room`, D187)
+// has the game's cities under its marks, as the planner draws them.
 import {
   useId,
   useReducer,
@@ -55,6 +56,7 @@ import { FitMost, InView } from "./KvkMapInView";
 import { Field, PastEdge, tagsOf, type Ctx, type Tags } from "./KvkMapMarks";
 import { NoMatch, tapOn } from "./KvkMapScene";
 import { useMapPick } from "./MapPick";
+import { CityLayer } from "./MapPlanPieces";
 import { useView, type View } from "./useMapView";
 
 /** A tap on the plot: a turret names itself; the castle's dial goes to it; an arrow at the edge frames
@@ -169,6 +171,7 @@ export function TrueSceneView({
         }}
         strip={<Mine data={data} words={words} dispatch={dispatch} />}
       >
+        <CityLayer view={view} shown={data.room} />
         {ctx && tags && <Field {...{ ctx, tags, words, follow, named }} />}
         {view && zoom.fit && <PastEdge data={data} view={view} />}
       </MapFrame>

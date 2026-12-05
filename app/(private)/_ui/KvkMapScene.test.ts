@@ -84,7 +84,7 @@ function at(
   const map = kvkMapOf({ id: 354, at: WAR, live: true }, through, {
     scans: scans && [{ uid: 2, shielding: 1, scanAt: new Date("2026-11-21T01:40:00Z") }],
     roster: [{ uid: 2, power: 12_400_000, lastOnlineAt: new Date("2026-11-21T20:30:00Z") }],
-    clusters: [{ tag: "RIV", members: 94, x: 600, y: 300 }],
+    clusters: [{ unionId: 900_002, tag: "RIV", members: 94, x: 600, y: 300 }],
     clustersAt: WAR,
   });
   const copy = WORKSPACE_DICTIONARIES[language];

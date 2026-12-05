@@ -3682,5 +3682,20 @@
   "warRoom.leave.ask": "7d3b1554",
   "warRoom.vote.ask": "81fbccc7",
   "warRoom.vote.onYou": "831fa87d",
-  "warRoom.notNow": "a0e63d7c"
+  "warRoom.notNow": "a0e63d7c",
+  "warRoom.map.head": "e4083275",
+  "warRoom.map.noteShort": "c406af3e",
+  "warRoom.map.note": "bb0febd7",
+  "warRoom.map.plot": "82e03524",
+  "warRoom.map.area": "791c0bd1",
+  "warRoom.map.noArea": "cd46f7eb",
+  "warRoom.map.at": "252ef055",
+  "warRoom.map.legend.area": "6c337862",
+  "warRoom.map.legend.city": "eafc94cd",
+  "warRoom.map.inView": "c1b5f1a8",
+  "warRoom.map.hidden": "5701ecb6",
+  "warRoom.map.shown": "2e7af040",
+  "warRoom.map.show": "78f84f7a",
+  "warRoom.map.hide": "97d5230a",
+  "warRoom.map.only": "0a44f88d"
 }
