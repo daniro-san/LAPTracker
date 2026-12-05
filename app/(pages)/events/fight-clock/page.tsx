@@ -32,6 +32,7 @@ import {
   PulseDetails,
   PulseStrip,
   stripsReadout,
+  stripWords,
   type Column,
 } from "@/app/_ui/PulseStrip";
 import { SiteFooter } from "@/app/_ui/SiteFooter";
@@ -280,7 +281,7 @@ function SampledRow({ event, columns, v }: { event: FightClockEvent; columns: Co
             peak={peak}
             everyMin={everyMin}
             zone={clock}
-            copy={copy}
+            words={stripWords(copy)}
             locale={locale}
           />
           <SlotLinks event={event} columns={columns} v={v} />

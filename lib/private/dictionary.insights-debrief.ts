@@ -45,6 +45,19 @@ export const insightsDebriefEn = {
     "Gains with no clear time: a reading lacks the member’s kills, their kills go down between readings, or the readings don’t add up to their gain above. They are never split by guess.",
   "debrief.when.missing":
     "No reading of the alliance at {time}, so the kills are not split by time.",
+  "debrief.slots.head": "By 15 minutes",
+  "debrief.slots.busiest":
+    "Busiest 30 minutes: {from}–{to} ST, {kills} kills, {share} of the kills gained together.",
+  "debrief.slots.noBusiest": "Too few readings to name the busiest 30 minutes.",
+  "debrief.slots.key":
+    "Shaded: the KvK, {open}–{close} ST. A hollow box: no update from the game. A line: no reading.",
+  "debrief.slots.rest":
+    "These columns and {rest} kills with no clear 15 minutes add up to the bars above. The game updates an alliance every 10 to 13 minutes, so a 15-minute column can hold two updates or none.",
+  "debrief.slots.kills": "{kills} kills",
+  "debrief.slots.line": "{kills} kills · {n} members gained kills",
+  "debrief.slots.noUpdate": "No update from the game",
+  "debrief.slots.noReading": "No reading",
+  "debrief.slots.who": "Who gained kills, {from}–{to} ST ({n})",
   "debrief.mud.head": "Fighting in the mud",
   "debrief.mud.lead":
     "At each 15-minute reading of the KvK event, {from}–{to} ST: members whose city stood inside the Royal City’s square around the castle (X and Y {lo}–{hi}), on any server, attacking or defending. Only fight readings count: a fight reading is one where at least one of us was in the mud. A member who has already left while others are still in the mud shows as not in the mud there. From each member’s tracker history. It shows where a city stood, not what anyone fought. Not seen never counts against anyone, and this is never a score.",
@@ -141,6 +154,19 @@ export const insightsDebriefPt: DebriefWords = {
     "Ganhos sem horário claro: uma leitura não tem os kills do membro, os kills dele caem entre leituras, ou as leituras não somam o ganho mostrado acima. Eles nunca são divididos por palpite.",
   "debrief.when.missing":
     "Nenhuma leitura da aliança às {time}, então os kills não são divididos por horário.",
+  "debrief.slots.head": "A cada 15 minutos",
+  "debrief.slots.busiest":
+    "30 minutos mais movimentados: {from}–{to} ST, {kills} kills, {share} dos kills ganhos juntos.",
+  "debrief.slots.noBusiest": "Leituras de menos para apontar os 30 minutos mais movimentados.",
+  "debrief.slots.key":
+    "Sombreado: a KvK, {open}–{close} ST. Caixa vazada: sem atualização do jogo. Linha: sem leitura.",
+  "debrief.slots.rest":
+    "Estas colunas e {rest} kills sem 15 minutos claros somam as barras acima. O jogo atualiza uma aliança a cada 10 a 13 minutos, então uma coluna de 15 minutos pode ter duas atualizações ou nenhuma.",
+  "debrief.slots.kills": "{kills} kills",
+  "debrief.slots.line": "{kills} kills · {n} membros ganharam kills",
+  "debrief.slots.noUpdate": "Sem atualização do jogo",
+  "debrief.slots.noReading": "Sem leitura",
+  "debrief.slots.who": "Quem ganhou kills, {from}–{to} ST ({n})",
   "debrief.mud.head": "Fighting in the mud",
   "debrief.mud.lead":
     "Em cada leitura de 15 minutos do evento da KvK, {from}–{to} ST: membros cuja cidade estava dentro do quadrado da Cidade Real em volta do castelo (X e Y {lo}–{hi}), em qualquer servidor, atacando ou defendendo. Só as leituras de luta contam: uma leitura de luta é aquela em que pelo menos um dos nossos aparece em Fighting in the mud. Um membro que já saiu enquanto outros ainda estão lá aparece como fora nessa leitura. Vem do histórico de cada membro no tracker. Mostra onde a cidade estava, não contra o que alguém lutou. Não visto nunca conta contra ninguém, e isto nunca é uma pontuação.",
@@ -237,6 +263,19 @@ export const insightsDebriefFr: DebriefWords = {
     "Gains sans heure claire : un relevé n’a pas les Kills du membre, ses Kills baissent entre deux relevés, ou les relevés ne donnent pas son gain ci-dessus. Ils ne sont jamais répartis par estimation.",
   "debrief.when.missing":
     "Aucun relevé de l’alliance à {time}, donc les Kills ne sont pas répartis par heure.",
+  "debrief.slots.head": "Par 15 minutes",
+  "debrief.slots.busiest":
+    "Les 30 minutes les plus chargées : {from}–{to} ST, {kills} Kills, {share} des Kills gagnés ensemble.",
+  "debrief.slots.noBusiest": "Trop peu de relevés pour nommer les 30 minutes les plus chargées.",
+  "debrief.slots.key":
+    "En grisé : la KvK, {open}–{close} ST. Une case creuse : pas de mise à jour du jeu. Un trait : aucun relevé.",
+  "debrief.slots.rest":
+    "Ces colonnes et {rest} Kills sans quart d’heure clair donnent les barres ci-dessus. Le jeu met à jour une alliance toutes les 10 à 13 minutes, donc une colonne de 15 minutes peut contenir deux mises à jour ou aucune.",
+  "debrief.slots.kills": "{kills} Kills",
+  "debrief.slots.line": "{kills} Kills · {n} membres ont gagné des Kills",
+  "debrief.slots.noUpdate": "Pas de mise à jour du jeu",
+  "debrief.slots.noReading": "Aucun relevé",
+  "debrief.slots.who": "Qui a gagné des Kills, {from}–{to} ST ({n})",
   "debrief.mud.head": "Fighting in the mud",
   "debrief.mud.lead":
     "À chaque relevé de 15 minutes de l’événement KvK, {from}–{to} ST : les membres dont la ville se trouvait dans le carré de la Cité royale autour du château (X et Y {lo}–{hi}), sur n’importe quel serveur, en attaque ou en défense. Seuls les relevés de combat comptent : un relevé de combat est un relevé où au moins l’un des nôtres était en Fighting in the mud. Un membre déjà parti alors que d’autres y sont encore apparaît comme absent de la zone à ce relevé. D’après l’historique de chaque membre dans le tracker. Cela montre où se trouvait une ville, pas contre quoi quelqu’un s’est battu. Non vu ne compte jamais contre personne, et ce n’est jamais un score.",

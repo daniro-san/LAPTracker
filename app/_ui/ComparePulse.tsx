@@ -19,6 +19,7 @@ import {
   PulseDetails,
   PulseStrip,
   stripsReadout,
+  stripWords,
 } from "./PulseStrip";
 import { LABEL } from "./StatTable";
 import { WindowsNote } from "./WindowsNote";
@@ -117,7 +118,7 @@ function Strips(props: {
               peak={props.peak}
               everyMin={everyMin}
               zone={clock}
-              copy={copy}
+              words={stripWords(copy)}
               locale={locale}
             />
           </div>

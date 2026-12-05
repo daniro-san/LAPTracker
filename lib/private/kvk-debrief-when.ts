@@ -27,7 +27,7 @@ export interface KvkWhen {
 export type KvkWhenResult = { split: KvkWhen } | { missing: Date };
 
 /** A reading's kills by uid; someone listed twice has none. */
-function killsAt(r: EventReading): Map<number, number | null> {
+export function killsAt(r: EventReading): Map<number, number | null> {
   const out = new Map<number, number | null>();
   for (const m of r?.members ?? []) out.set(m.uid, out.has(m.uid) ? null : m.kills);
   return out;
@@ -38,7 +38,7 @@ const usableAt = (readings: readonly EventReading[], kind: EventReading["kind"],
 
 /** A member's three parts (prep, KvK, after), when every reading has their kills, never falling, and the
  * parts add up to `gain`; else null. */
-function partsOf(at: readonly Map<number, number | null>[], uid: number, gain: number) {
+export function partsOf(at: readonly Map<number, number | null>[], uid: number, gain: number) {
   const ks = at.map((k) => k.get(uid) ?? null);
   const [a, b, c, d] = ks;
   if (a == null || b == null || c == null || d == null) return null;
@@ -47,16 +47,25 @@ function partsOf(at: readonly Map<number, number | null>[], uid: number, gain: n
     : null;
 }
 
-/**
- * `gainers`: the Thanks list's members and gains (Start to End). `readings`: the alliance's readings of the
- * event (`eventReadings`). Null without a usable Start or End.
- */
-export function kvkWhen(
+/** The four readings the split needs: the Start, the reading at the KvK's own time, the one at its close (the
+ * End when the End comes first) and the End, with when the End was read. */
+export interface WhenFrame {
+  start: EventReading;
+  opened: EventReading;
+  closed: EventReading;
+  end: EventReading;
+  endAt: Date;
+  /** The End was read at or before the close: no after part. */
+  endFirst: boolean;
+}
+
+/** The split's readings, the time of the first one the alliance has no usable row at, or null without a usable
+ * Start or End. */
+export function whenFrame(
   readings: readonly EventReading[],
-  gainers: readonly { uid: number; gain: number }[],
   open: Date,
   close: Date,
-): KvkWhenResult | null {
+): WhenFrame | { missing: Date } | null {
   const start = readings.find((r) => r.kind === "start" && r.members);
   const end = readings.find((r) => r.kind === "end" && r.members);
   if (!start || !end) return null;
@@ -71,8 +80,26 @@ export function kvkWhen(
   const endFirst = endAt.getTime() <= close.getTime();
   const closed = endFirst ? end : usableAt(readings, "sample", close);
   if (!closed) return { missing: close };
-  const at = [start, opened, closed, end].map(killsAt);
-  const split: KvkWhen = { open, close, prep: 0, kvk: 0, after: endFirst ? null : 0, unsplit: 0 };
+  return { start, opened, closed, end, endAt, endFirst };
+}
+
+/** The frame's four readings' kills by uid, for `partsOf`. */
+export const frameKills = (f: WhenFrame) => [f.start, f.opened, f.closed, f.end].map(killsAt);
+
+/**
+ * `gainers`: the Thanks list's members and gains (Start to End). `readings`: the alliance's readings of the
+ * event (`eventReadings`). Null without a usable Start or End.
+ */
+export function kvkWhen(
+  readings: readonly EventReading[],
+  gainers: readonly { uid: number; gain: number }[],
+  open: Date,
+  close: Date,
+): KvkWhenResult | null {
+  const f = whenFrame(readings, open, close);
+  if (!f || "missing" in f) return f;
+  const at = frameKills(f);
+  const split: KvkWhen = { open, close, prep: 0, kvk: 0, after: f.endFirst ? null : 0, unsplit: 0 };
   for (const { uid, gain } of gainers) {
     const parts = partsOf(at, uid, gain);
     if (!parts) split.unsplit += gain;
