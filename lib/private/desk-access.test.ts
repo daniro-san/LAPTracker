@@ -9,7 +9,7 @@ import { openTestDb, truncateAll } from "../db.test-helpers";
 import { dailyReads, dailyRosters, workspaces, workspaceUsers } from "../schema";
 import { requireWorkspace } from "./access";
 import { isR5, whoCanOpen } from "./desk-access";
-import { decideLink } from "./me-link";
+import { decideLink, linkReviews } from "./me-link";
 import { linkPlayer } from "./profile";
 import { createSession, SESSION_COOKIE } from "./session";
 
@@ -120,6 +120,9 @@ describe("the R5's own link (issue 621)", () => {
     expect(await linkPlayer(db, ana, 101, T0)).toMatchObject({
       player: { uid: 101, pending: true },
     });
+    // To review: another officer sees the claim; its own officer does not (they cannot approve it).
+    expect(await linkReviews(db, ana)).toEqual([]);
+    expect((await linkReviews(db, await as("Rio"))).map((l) => l.userId)).toEqual([ana.user.id]);
     expect(await isR5(db, ana)).toBe(false);
     const claim = { userId: ana.user.id, uid: 101 };
     expect(await decideLink(db, ana, claim, "approve")).toBe("none");

@@ -16,7 +16,7 @@ export const profileEn = {
   "profile.me.loading": "Looking for your name in the alliance…",
   "profile.me.linked": "In the game, you are {name}.",
   "profile.me.pending":
-    "Waiting for another officer to confirm that you are {name}, the alliance’s R5. They see it on Home, under To review.",
+    "Waiting for another officer to confirm that you are {name}, the alliance’s R5. They see it on Home, under To review. With no other officer, ask the site’s owner.",
   "profile.me.gone": "Your player is no longer in the alliance.",
   "profile.me.unlink": "This isn’t me",
   "profile.me.undo": "You can remove this link any time.",

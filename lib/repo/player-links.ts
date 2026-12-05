@@ -171,24 +171,36 @@ export async function linksOfPlayer(db: Db, workspaceId: number, uid: number): P
     );
 }
 
-/** The links waiting for an officer, the oldest first. */
-export async function linksToReview(db: Db, workspaceId: number): Promise<LinkRow[]> {
+/** Pending links of the workspace; without `viewer`'s own, which another officer approves (issue 621). */
+const waiting = (workspaceId: number, viewer?: number) =>
+  and(
+    eq(workspaceUsers.workspaceId, workspaceId),
+    eq(workspaceUsers.playerLink, "pending"),
+    viewer === undefined ? undefined : ne(workspaceUsers.id, viewer),
+  );
+
+/** The links waiting for an officer, the oldest first; without `viewer`'s own when given. */
+export async function linksToReview(
+  db: Db,
+  workspaceId: number,
+  viewer?: number,
+): Promise<LinkRow[]> {
   return db
     .select(linkColumns)
     .from(workspaceUsers)
-    .where(
-      and(eq(workspaceUsers.workspaceId, workspaceId), eq(workspaceUsers.playerLink, "pending")),
-    )
+    .where(waiting(workspaceId, viewer))
     .orderBy(asc(workspaceUsers.playerLinkedAt), asc(workspaceUsers.id));
 }
 
-/** How many links wait for an officer: the number `linksToReview` lists. */
-export async function countLinksToReview(db: Db, workspaceId: number): Promise<number> {
+/** How many links wait for an officer: the number `linksToReview` lists for `viewer`. */
+export async function countLinksToReview(
+  db: Db,
+  workspaceId: number,
+  viewer?: number,
+): Promise<number> {
   const [row] = await db
     .select({ n: sql<number>`count(*)::int` })
     .from(workspaceUsers)
-    .where(
-      and(eq(workspaceUsers.workspaceId, workspaceId), eq(workspaceUsers.playerLink, "pending")),
-    );
+    .where(waiting(workspaceId, viewer));
   return row?.n ?? 0;
 }

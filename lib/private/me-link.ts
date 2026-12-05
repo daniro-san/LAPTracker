@@ -70,6 +70,13 @@ export async function linkedName(db: Db, board: BoardAccess): Promise<string | n
   return uid === undefined ? null : ownName(db, board.unionId, uid);
 }
 
+/**
+ * Issue 621: an officer never approves their own "This is me" or their own /join request (the same Discord
+ * user, so the same workspace user); another officer does. Every approval path asks this.
+ */
+export const approvesOwn = (access: WorkspaceAccess, userId: number | undefined): boolean =>
+  userId === access.user.id;
+
 export type ClaimResult = { state: LinkState } | "not_in_alliance" | "taken" | "linked";
 
 /** The member says they are `uid`. A member who already has a link removes it first ("linked"). */
@@ -109,7 +116,8 @@ export interface LinkReview {
 
 /** The links waiting for an officer, with the player's name and rank and the name hint. */
 export async function linkReviews(db: Db, access: WorkspaceAccess): Promise<LinkReview[]> {
-  const links = await linksToReview(db, access.workspaceId);
+  // The viewer's own claim waits for another officer (issue 621): theirs to see on their profile, not here.
+  const links = await linksToReview(db, access.workspaceId, access.user.id);
   if (links.length === 0) return [];
   const players = await playersOf(db, access.unionId);
   const roster = new Map(players.map((p) => [p.uid, p]));
@@ -164,7 +172,7 @@ export async function decideLink(
 ): Promise<"ok" | "taken" | "none"> {
   const { userId, uid } = claim;
   // Issue 621: an officer never approves their own link; another officer does.
-  if (action === "approve" && userId === access.user.id) return "none";
+  if (action === "approve" && approvesOwn(access, userId)) return "none";
   if (action === "approve") return approveLink(db, access.workspaceId, userId, uid);
   return (await clearLink(db, access.workspaceId, userId, uid)) ? "ok" : "none";
 }

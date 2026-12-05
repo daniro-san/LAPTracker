@@ -158,6 +158,21 @@ const accessOf = async (slug: string) => {
 };
 
 describe("POST /api/w/[slug]/join-requests (issue 868)", () => {
+  it("refuses an officer's Approve of their own /join request, so no link is made (issue 621)", async () => {
+    await db
+      .update(joinRequests)
+      .set({ discordUserId: "officer-alpha" })
+      .where(eq(joinRequests.workspaceId, ids.alpha ?? 0));
+    const res = await post("alpha", { action: "approve", id: await requestId(), uid: UID });
+    expect([res.status, await res.json()]).toEqual([403, { code: "own" }]);
+    const [me] = await db
+      .select()
+      .from(workspaceUsers)
+      .where(eq(workspaceUsers.discordUserId, "officer-alpha"));
+    expect(me?.playerLink).toBeNull();
+    expect(await db.select().from(joinRequests)).toHaveLength(1);
+  });
+
   it("Approve: an approved link, the member role from the bot, and the welcome when it is on", async () => {
     const alpha = ids.alpha ?? 0;
     await db

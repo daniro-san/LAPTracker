@@ -24,7 +24,7 @@ import { setLink } from "../repo/player-links";
 import { liveCallout } from "../repo/post-touches";
 import { discordState } from "../repo/workspace-discord";
 import { postsOf } from "../repo/workspace-posts";
-import { findWorkspaceBySlug } from "../repo/workspaces";
+import { findWorkspaceBySlug, findWorkspaceUser } from "../repo/workspaces";
 import { matchName } from "../screenshot/match-name";
 import type { WorkspaceAccess } from "./access";
 import { postTitle, welcomeText } from "./catalog-posts";
@@ -33,7 +33,7 @@ import { givableRoles, giveMemberRole } from "./discord-member-role";
 import { noticeChannels } from "./discord-webhooks";
 import { featureOn } from "./features";
 import { privateLog } from "./log";
-import { playersOf } from "./me-link";
+import { approvesOwn, playersOf } from "./me-link";
 import { discordMessages } from "./notice-formats";
 import { postMessages } from "./notice-publish";
 import type { Player } from "./profile";
@@ -98,7 +98,7 @@ export interface JoinDeps {
 export type JoinAnswer =
   | { ok: true; role: "given" | "failed" | "none"; welcome: "posted" | "failed" | "off" }
   | { ok: true; declined: true }
-  | { ok: false; code: "gone" | "taken" };
+  | { ok: false; code: "gone" | "taken" | "own" };
 
 /** The welcome post (D159) for one approved member, when the owner allows it and officers turned it on. */
 async function welcome(
@@ -150,6 +150,19 @@ async function role(
   return given;
 }
 
+/** The roster player an Approve links, or why it stops: gone, or the officer's own request (issue 621). */
+async function approvable(
+  db: Db,
+  access: WorkspaceAccess,
+  discordUserId: string,
+  uid: number,
+): Promise<Player | "gone" | "own"> {
+  const player = (await playersOf(db, access.unionId)).find((p) => p.uid === uid);
+  if (!player) return "gone";
+  const asker = await findWorkspaceUser(db, access.workspaceId, discordUserId);
+  return approvesOwn(access, asker?.id) ? "own" : player;
+}
+
 /**
  * An officer's answer to one open request of the workspace. Approve names the player the officer picked, who
  * must be in the newest roster; "taken" when another user holds that player with an approved link, and the
@@ -169,8 +182,8 @@ export async function answerJoinRequest(
     const gone = await deleteJoinRequest(db, access.workspaceId, request.id);
     return gone ? { ok: true, declined: true } : { ok: false, code: "gone" };
   }
-  const player = (await playersOf(db, access.unionId)).find((p) => p.uid === input.uid);
-  if (!player) return { ok: false, code: "gone" };
+  const player = await approvable(db, access, request.discordUserId, input.uid);
+  if (typeof player === "string") return { ok: false, code: player };
   // The delete is the claim: of two officers answering at once, only one goes on.
   if (!(await deleteJoinRequest(db, access.workspaceId, request.id)))
     return { ok: false, code: "gone" };
