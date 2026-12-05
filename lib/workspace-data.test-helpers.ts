@@ -36,6 +36,7 @@ import {
   seedNotices,
   seedRaid,
   seedRecruitReads,
+  seedWarRoom,
   WEEK,
 } from "./workspace-seed-parts.test-helpers";
 
@@ -214,6 +215,6 @@ export async function seedEverything(
   await seedImports(db, ws);
   await seedKeyAndData(db, ws, unionId, officer);
   await seedAllianceLink(db, ws, officer);
-  await seedRecruitReads(db, ws);
+  await Promise.all([seedRecruitReads(db, ws), seedWarRoom(db, unionId)]);
   await seedRaid(db, ws, officer);
 }
