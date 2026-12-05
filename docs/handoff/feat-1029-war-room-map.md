@@ -3,6 +3,7 @@
 ## Built
 
 - `mapClusters` (`lib/repo/map-clusters.ts`) takes the set of alliances to read: `{ not: own }` for the desk (the same statement as before; all three desk callers switched) or `{ in: accepted }` for a room. There is one query. Centres are averaged in the database and never stored.
+- `MapCluster` now carries the alliance's `unionId`, and the room's area rows are matched to centres by it, never by tag. Before this, a missing, changed or shared tag showed "No area" or another alliance's row (privacy review; orchestrator asked to fix before the PR). The desk's payloads are unchanged: every desk path turns centres into the scene's label, tag, count and place (`clustersOf`) before anything reaches the client.
 - `acceptedRoom` (`lib/private/war-room.ts`): the one access check for any read of one room, now used by `warRoomView` and the map.
 - `warRoomMap` (`lib/private/war-room-map.ts`): each accepted alliance's centre and size, the viewer's own included. The viewer's own members (`nowMembers`) are read only when asked, always for `access`'s alliance, and only their newest place (no trail).
 - The room page (`app/(private)/w/[slug]/war-room/[room]/page.tsx`): "The room's map" comes first. A state line ("Our members are hidden on this map.") and a "Show our members" / "Hide our members" link (`?members=1`, off at first, read on the server). Then the desk's true-scale engraved map (`NowMapBody`, with no trail range), and right under it one row per accepted alliance: its tag (with "your alliance" for the viewer's own) and "Last known area: X, Y · n members", or "No area". One line says when the tracker data is from. Everything is inside the page's `ph-no-capture`.
@@ -36,6 +37,7 @@
   - the room shows each accepted alliance with the own one included, and an invited alliance gets null (break: the own alliance left out): failed;
   - no member of another alliance, even with the own members shown (break: members read for another alliance): failed;
   - own members only when asked, never another's (break: always read): failed.
+- `app/(private)/_ui/war-room-map-data.test.ts`: two alliances with the same tag get their own rows. With the break of matching by tag it failed; restored, hash checked.
 - e2e `e2e/desk-war-room.spec.ts` (phone project, local Postgres 18, password auth) passed. On Moss Hollow's view it checks:
   - both alliances' area rows;
   - "hidden" by default, with no own member name in the HTML;
@@ -59,7 +61,6 @@ These are review items not applied, for follow-up:
 - **The alliance centre mark is the weakest mark on the room's sheet,** below the city squares (game artist, designer). Making it heavier changes the shared `Other` mark, the desk's too. The artist wants a stronger centre with the cities unchanged; the designer also suggests lighter cities.
 - **"LNK · 11" can end against a city square,** which leaves a stray edge (designer, game artist, game designer).
 - **With members shown at 360, the own members' group ring covers the own centre and its label** (artist, user).
-- **The area rows match a centre to an alliance by tag** (privacy). An alliance with no tag, a changed tag or a duplicate tag would show "No area" or the wrong row. Nothing leaks: both centres are shared in the room. Matching by `union_id` needs `mapClusters` to return it, which changes the desk's read shape.
 - **Nice to have:**
   - each area row's distance from the mud (game designer);
   - a time per alliance (user);
