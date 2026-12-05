@@ -1,0 +1,58 @@
+// The war room (issue 1029, D187; the `war-room` flag is on in e2e/env.ts) on the seed's two desks: Lantern
+// Keep's officer starts a room with Moss Hollow invited, Moss Hollow's officer sees the invite on its own desk
+// and accepts it, and the room then names Lantern Keep for Moss Hollow. Both leave at the end, so no other
+// spec sees the room (the members' board names the rooms an alliance is in). One project only: the two
+// desks are shared by the projects.
+import { ALLIANCES } from "./fixtures/seed";
+import { answered, deskFrame, expect, hydrated, signIn, test } from "./fixtures/test";
+
+const [A, B] = [ALLIANCES.a, ALLIANCES.b];
+
+test("War room: start a room, invite an alliance, and its officers accept on their own desk", async ({
+  page,
+  context,
+  guards,
+}, info) => {
+  test.skip(info.project.name !== "phone", "one project starts the room the two desks share");
+  await signIn(context, "a", "officer");
+  await page.goto(`/w/${A.slug}/war-room`);
+  await expect(page.getByRole("heading", { level: 1, name: "War room" })).toBeVisible();
+  await deskFrame(page, A);
+  await page.getByLabel("Alliance to invite").selectOption({ label: `[${B.tag}] ${B.name}` });
+  const start = page.getByRole("button", { name: "Start the room" });
+  await hydrated(start);
+  await answered(page, guards, `/api/w/${A.slug}/war-room`, () => start.click());
+  await expect(
+    page.getByRole("heading", { level: 1, name: "War room, only your alliance so far" }),
+  ).toBeVisible();
+  await expect(page.getByText(`invited by [${A.tag}]`)).toBeVisible();
+
+  // Moss Hollow's officer, on Moss Hollow's desk.
+  await context.clearCookies();
+  await signIn(context, "b", "officer");
+  await page.goto(`/w/${B.slug}/war-room`);
+  await expect(page.getByText(`[${A.tag}] invites your alliance to a war room.`)).toBeVisible();
+  const accept = page.getByRole("button", { name: "Accept" });
+  await hydrated(accept);
+  await answered(page, guards, `/api/w/${B.slug}/war-room`, () => accept.click());
+  await expect(
+    page.getByRole("heading", { level: 1, name: `War room with [${A.tag}]` }),
+  ).toBeVisible();
+
+  // Both leave, Moss Hollow first, then Lantern Keep: the room is deleted with the last one.
+  const leaveRoom = async (slug: string) => {
+    const button = page.getByRole("button", { name: "Leave the room" });
+    await hydrated(button);
+    await answered(page, guards, `/api/w/${slug}/war-room`, () => button.click());
+    await expect(page.getByText("Your alliance is in no war room yet.")).toBeVisible();
+  };
+  await leaveRoom(B.slug);
+  await context.clearCookies();
+  await signIn(context, "a", "officer");
+  await page.goto(`/w/${A.slug}/war-room`);
+  await page
+    .getByRole("link", { name: /^War room/ })
+    .last()
+    .click();
+  await leaveRoom(A.slug);
+});

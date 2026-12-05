@@ -80,8 +80,9 @@ export const SERVER_ENV: Record<string, string> = {
   POSTHOG_KEY: "",
   POSTHOG_PERSONAL_API_KEY: "",
   POSTHOG_QUERY_API_KEY: "",
-  // The KvK matchup (D152) and the map planner (D176) are on, so they are tested; no other flag is.
-  LOCAL_FLAGS: "kvk-matchup,map-planner",
+  // The KvK matchup (D152), the map planner (D176) and the war room (D187) are on, so they are tested; no
+  // other flag is.
+  LOCAL_FLAGS: "kvk-matchup,map-planner,war-room",
   GROQ_API_KEY: "gsk_e2e-placeholder-not-a-real-key",
   // 32 bytes, base64, as `openssl rand -base64 32` writes one: it seals the workspaces' own tracker keys.
   WORKSPACE_KEYS_SECRET: Buffer.alloc(32, 7).toString("base64"),
