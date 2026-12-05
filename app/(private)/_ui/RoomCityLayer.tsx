@@ -1,7 +1,8 @@
 // The war room's cities (D187, PR 2 and PR 3, the city split) over its true-scale sheet: the game's 86 cities
 // with the planner's art (MapPlanPieces.tsx), every city no alliance plans drawn lighter, and each planned
-// city in a dashed frame (a plan, never a holding) with its alliances' tags in a boxed tag above it: the
-// viewer's own in plum, a contested city's frame and tag in seal red with every tag side by side. Everything
+// city in a dashed frame (a plan, never a holding) with its alliances' tags in a square cartouche beside it:
+// the viewer's own ruled in plum, another's in ink, a contested city's frame in seal red and its tag a solid
+// seal chip with every tag side by side. Everything
 // is aria-hidden: the list of planned cities under the map says the same as text.
 import { useId } from "react";
 
@@ -55,9 +56,9 @@ export function PlannedFrame({
 }
 
 const TAG = {
-  own: "bg-plum text-paper",
+  own: "bg-(--map-sheet) text-plum shadow-[inset_0_0_0_1.5px_var(--plum)]",
   other: "bg-(--map-sheet) text-ink shadow-[inset_0_0_0_1px_var(--map-line)]",
-  contested: "bg-(--map-sheet) text-seal shadow-[inset_0_0_0_1.5px_var(--seal)]",
+  contested: "bg-seal text-paper",
 } as const;
 
 /** A box by its centre, in pixels. */
@@ -104,7 +105,7 @@ function CityTags({ view, cities, areas }: { view: View; cities: CityMark[]; are
           <span
             key={`${c.x},${c.y}`}
             data-city-tag={tone(c)}
-            className={`absolute w-max -translate-1/2 rounded-xs px-1 text-xs leading-4 font-semibold whitespace-nowrap ${TAG[tone(c)]}`}
+            className={`absolute w-max -translate-1/2 px-1 text-xs leading-4 font-semibold whitespace-nowrap ${TAG[tone(c)]}`}
             style={{ left: x, top: y }}
           >
             {text}

@@ -2,8 +2,8 @@
 // "contested" when two or more do, and the game's rules flagged in neutral words, never enforced: more than
 // CITY_LIMIT cities, no Lv1 city (an alliance's first city is Lv1), and a city that borders none of the
 // alliance's other picks, said only where both regions' borders are measured (MEASURED_BORDERS) and never
-// guessed elsewhere. A pick is always "planned", never "held". Cities are listed in the game's City List order
-// (by level), never by alliance: there is no count, table or ranking of alliances by cities (D75).
+// guessed elsewhere. A pick is always "planned", never "held". Cities are listed contested first, then in the
+// game's City List order (by level), never by alliance: there is no count, table or ranking of alliances by cities (D75).
 import {
   CITIES,
   CITY_LIMIT,
@@ -69,7 +69,8 @@ export function cityFlags(picks: Point[]): CityFlags {
   };
 }
 
-/** The planned cities in the City List's order, each with its accepted alliances by tag. */
+/** The planned cities, contested first (what the pact has to agree), then in the City List's order, each with
+ * its accepted alliances by tag. */
 export function citySplit(picks: CityPick[], accepted: RoomAlliance[]): PlannedCity[] {
   const byId = new Map(accepted.map((a) => [a.unionId, a]));
   return CITIES.flatMap((c) => {
@@ -79,5 +80,5 @@ export function citySplit(picks: CityPick[], accepted: RoomAlliance[]): PlannedC
       .sort((a, b) => allianceText(a).localeCompare(allianceText(b), "en"));
     if (by.length === 0) return [];
     return [{ ...c, by, contested: by.length > 1, mine: by.some((a) => a.own) }];
-  });
+  }).sort((a, b) => Number(b.contested) - Number(a.contested));
 }

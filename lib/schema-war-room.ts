@@ -101,8 +101,9 @@ export const warRoomCityPicks = pgTable(
     /** The alliance that plans to take the city. */
     unionId: big("union_id").notNull(),
     /** The city's coordinate on the 1–1000 grid, as in `CITIES` (config/kvk-cities.ts). */
-    x: smallint("x").notNull(),
-    y: smallint("y").notNull(),
+    /** Named `city_x`/`city_y` in the database: a column named `x` or `y` never leaves in a download. */
+    x: smallint("city_x").notNull(),
+    y: smallint("city_y").notNull(),
   },
   (t) => [
     primaryKey({ columns: [t.roomId, t.unionId, t.x, t.y] }),

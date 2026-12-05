@@ -73,7 +73,8 @@ export const warRoomEn = {
   "warRoom.map.at": "Tracker data of {date}, newest {time} ST; some alliances’ data may be older.",
   "warRoom.map.legend.area":
     "TAG · n: an alliance of this room, at the centre of its members’ last known places",
-  "warRoom.map.legend.city": "A city, 13 × 13 map squares, to scale",
+  "warRoom.map.legend.city":
+    "A city, 13 × 13 map squares, to scale; lighter while no alliance of this room plans it",
   "warRoom.map.inView": "Alliances in view: {list}",
   "warRoom.map.hidden": "Our members are hidden on this map.",
   "warRoom.map.shown": "Our members are shown. Only your alliance sees them.",
@@ -82,7 +83,7 @@ export const warRoomEn = {
   "warRoom.map.only":
     "Only your alliance sees its members here, each at their last known place. The other alliances see your area, never a member.",
   "warRoom.map.legend.planned":
-    "[TAG]: a city planned for an alliance of this room, not who holds it",
+    "[TAG]: a city planned for an alliance of this room, not who holds it; your alliance’s tag is ruled in plum",
   "warRoom.map.legend.contested": "[TAG] / [TAG]: contested, planned for two or more alliances",
   "warRoom.cities.head": "Cities planned",
   "warRoom.cities.lead":
@@ -101,10 +102,12 @@ export const warRoomEn = {
   "warRoom.cities.flag.over":
     "Your alliance plans more than {limit} cities. In the game, an alliance holds at most {limit}.",
   "warRoom.cities.flag.first":
-    "None of your alliance’s planned cities is Lv1. In the game, an alliance’s first city is Lv1.",
+    "None of your alliance’s planned cities is Lv1. In the game, an alliance that holds no city yet starts with a Lv1 city.",
   "warRoom.cities.flag.apart":
-    "{city} doesn’t border another city your alliance plans, by the borders measured in the game. In the game, a later city borders one the alliance holds.",
+    "{city}: its region doesn’t touch the region of another city your alliance plans (borders measured in the game). In the game, a new city’s region must touch the region of a city the alliance holds.",
   "warRoom.cities.flag.note": "These are the game’s rules, to help the plan. Nothing is blocked.",
+  "warRoom.cities.talk":
+    "A contested city is planned by more than one alliance. Agree in the room who takes it; each alliance can take only its own plan off.",
 } as const;
 
 type WarRoomKey = keyof typeof warRoomEn;
@@ -186,7 +189,8 @@ export const warRoomPt: WarRoomWords = {
     "Dados do rastreador de {date}, o mais recente às {time} ST; os de algumas alianças podem ser mais antigos.",
   "warRoom.map.legend.area":
     "TAG · n: uma aliança desta sala, no centro dos últimos lugares conhecidos dos seus membros",
-  "warRoom.map.legend.city": "Uma cidade, 13 × 13 quadrados do mapa, em escala",
+  "warRoom.map.legend.city":
+    "Uma cidade, 13 × 13 quadrados do mapa, em escala; mais clara enquanto nenhuma aliança desta sala a planeja",
   "warRoom.map.inView": "Alianças à vista: {list}",
   "warRoom.map.hidden": "Nossos membros estão ocultos neste mapa.",
   "warRoom.map.shown": "Nossos membros estão à mostra. Só a sua aliança os vê.",
@@ -195,7 +199,7 @@ export const warRoomPt: WarRoomWords = {
   "warRoom.map.only":
     "Só a sua aliança vê os seus membros aqui, cada um no último lugar conhecido. As outras alianças veem a sua área, nunca um membro.",
   "warRoom.map.legend.planned":
-    "[TAG]: uma cidade planejada para uma aliança desta sala, não quem a detém",
+    "[TAG]: uma cidade planejada para uma aliança desta sala, não quem a detém; a tag da sua aliança aparece em ameixa",
   "warRoom.map.legend.contested": "[TAG] / [TAG]: disputada, planejada para duas ou mais alianças",
   "warRoom.cities.head": "Cidades planejadas",
   "warRoom.cities.lead":
@@ -214,10 +218,12 @@ export const warRoomPt: WarRoomWords = {
   "warRoom.cities.flag.over":
     "Sua aliança planeja mais de {limit} cidades. No jogo, uma aliança tem no máximo {limit}.",
   "warRoom.cities.flag.first":
-    "Nenhuma cidade planejada da sua aliança é Lv1. No jogo, a primeira cidade de uma aliança é Lv1.",
+    "Nenhuma cidade planejada da sua aliança é Lv1. No jogo, uma aliança que ainda não tem cidade começa com uma cidade Lv1.",
   "warRoom.cities.flag.apart":
-    "{city} não faz fronteira com outra cidade que sua aliança planeja, pelas fronteiras medidas no jogo. No jogo, uma cidade seguinte faz fronteira com uma que a aliança tem.",
+    "{city}: a região dela não faz fronteira com a região de outra cidade que sua aliança planeja (fronteiras medidas no jogo). No jogo, a região de uma cidade nova precisa fazer fronteira com a de uma cidade que a aliança tem.",
   "warRoom.cities.flag.note": "São as regras do jogo, para ajudar o plano. Nada é bloqueado.",
+  "warRoom.cities.talk":
+    "Uma cidade disputada é planejada por mais de uma aliança. Combine na sala quem a toma; cada aliança só pode tirar o próprio plano.",
 };
 
 export const warRoomFr: WarRoomWords = {
@@ -299,7 +305,8 @@ export const warRoomFr: WarRoomWords = {
     "Données du tracker du {date}, la plus récente à {time} ST ; celles de certaines alliances peuvent être plus anciennes.",
   "warRoom.map.legend.area":
     "TAG · n : une alliance de cette salle, au centre des dernières positions connues de ses membres",
-  "warRoom.map.legend.city": "Une ville, 13 × 13 cases de la carte, à l’échelle",
+  "warRoom.map.legend.city":
+    "Une ville, 13 × 13 cases de la carte, à l’échelle ; plus pâle tant qu’aucune alliance de cette salle ne la prévoit",
   "warRoom.map.inView": "Alliances visibles : {list}",
   "warRoom.map.hidden": "Nos membres sont masqués sur cette carte.",
   "warRoom.map.shown": "Nos membres sont affichés. Seule votre alliance les voit.",
@@ -308,7 +315,7 @@ export const warRoomFr: WarRoomWords = {
   "warRoom.map.only":
     "Seule votre alliance voit ses membres ici, chacun à sa dernière position connue. Les autres alliances voient votre zone, jamais un membre.",
   "warRoom.map.legend.planned":
-    "[TAG] : une ville prévue pour une alliance de cette salle, sans dire qui la tient",
+    "[TAG] : une ville prévue pour une alliance de cette salle, sans dire qui la tient ; le tag de votre alliance est souligné en prune",
   "warRoom.map.legend.contested": "[TAG] / [TAG] : disputée, prévue pour deux alliances ou plus",
   "warRoom.cities.head": "Villes prévues",
   "warRoom.cities.lead":
@@ -327,10 +334,12 @@ export const warRoomFr: WarRoomWords = {
   "warRoom.cities.flag.over":
     "Votre alliance prévoit plus de {limit} villes. Dans le jeu, une alliance en tient au plus {limit}.",
   "warRoom.cities.flag.first":
-    "Aucune ville prévue par votre alliance n’est Lv1. Dans le jeu, la première ville d’une alliance est Lv1.",
+    "Aucune ville prévue par votre alliance n’est Lv1. Dans le jeu, une alliance qui ne tient encore aucune ville commence par une ville Lv1.",
   "warRoom.cities.flag.apart":
-    "{city} ne touche aucune autre ville prévue par votre alliance, selon les bordures mesurées dans le jeu. Dans le jeu, une ville prise plus tard touche une ville que l’alliance détient.",
+    "{city} : sa région ne touche celle d’aucune autre ville que votre alliance prévoit (bordures mesurées dans le jeu). Dans le jeu, la région d’une nouvelle ville doit toucher celle d’une ville que l’alliance tient.",
   "warRoom.cities.flag.note": "Ce sont les règles du jeu, pour aider le plan. Rien n’est bloqué.",
+  "warRoom.cities.talk":
+    "Une ville disputée est prévue par plus d’une alliance. Convenez dans la salle qui la prend ; chaque alliance ne peut retirer que son propre plan.",
 };
 
 export const warRoomRu: WarRoomWords = {
@@ -411,7 +420,8 @@ export const warRoomRu: WarRoomWords = {
     "Данные трекера за {date}, самые новые в {time} ST; данные некоторых альянсов могут быть старше.",
   "warRoom.map.legend.area":
     "TAG · n: альянс этой комнаты, в центре последних известных мест его участников",
-  "warRoom.map.legend.city": "Город, 13 × 13 клеток карты, в масштабе",
+  "warRoom.map.legend.city":
+    "Город, 13 × 13 клеток карты, в масштабе; светлее, пока ни один альянс этой комнаты его не планирует",
   "warRoom.map.inView": "Альянсы в поле зрения: {list}",
   "warRoom.map.hidden": "Наши участники скрыты на этой карте.",
   "warRoom.map.shown": "Наши участники показаны. Их видит только ваш альянс.",
@@ -420,7 +430,7 @@ export const warRoomRu: WarRoomWords = {
   "warRoom.map.only":
     "Только ваш альянс видит здесь своих участников, каждого в последнем известном месте. Другие альянсы видят вашу зону, но никогда не участника.",
   "warRoom.map.legend.planned":
-    "[TAG]: город, запланированный для альянса этой комнаты, без указания, кто его держит",
+    "[TAG]: город, запланированный для альянса этой комнаты, без указания, кто его держит; тег вашего альянса выделен сливовым цветом",
   "warRoom.map.legend.contested": "[TAG] / [TAG]: спорный, запланирован для двух и более альянсов",
   "warRoom.cities.head": "Запланированные города",
   "warRoom.cities.lead":
@@ -439,8 +449,10 @@ export const warRoomRu: WarRoomWords = {
   "warRoom.cities.flag.over":
     "Ваш альянс планирует больше {limit} городов. В игре у альянса может быть не больше {limit}.",
   "warRoom.cities.flag.first":
-    "Ни один из запланированных городов вашего альянса не Lv1. В игре первый город альянса — Lv1.",
+    "Ни один из запланированных городов вашего альянса не Lv1. В игре альянс, у которого пока нет ни одного города, начинает с города Lv1.",
   "warRoom.cities.flag.apart":
-    "{city} не граничит ни с одним другим городом из плана вашего альянса по границам, измеренным в игре. В игре следующий город граничит с тем, который уже есть у альянса.",
+    "{city}: его территория не граничит с территорией другого города из плана вашего альянса (границы измерены в игре). В игре территория нового города должна граничить с территорией города, который держит альянс.",
   "warRoom.cities.flag.note": "Это правила игры, для помощи в плане. Ничего не блокируется.",
+  "warRoom.cities.talk":
+    "Спорный город планируют сразу несколько альянсов. Договоритесь в комнате, кто его возьмёт; каждый альянс может снять только свой план.",
 };

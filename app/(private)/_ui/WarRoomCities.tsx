@@ -1,6 +1,7 @@
 // The war room's city split (issue 1029, D187 decision 6, PR 3) as text under the room's map: every planned
-// city in the game's City List order (by level, never by alliance: no count, table or ranking, D75), each
-// "planned for [TAG]", or "contested" with every tag side by side; the viewer's own alliance's flags of the
+// city, contested first and then in the game's City List order (by level, never by alliance: no count, table
+// or ranking, D75), each "planned for [TAG]", or "contested" with every tag side by side and a line on
+// agreeing it; the viewer's own alliance's flags of the
 // game's rules (more than CITY_LIMIT cities, no Lv1 city, a city that borders none of its others where the
 // borders are measured), never a block; a "Take off our plan" on its own cities; and "Plan this city". The
 // buttons sit in `data-write`, so a read-only seat sees the plan without them.
@@ -66,6 +67,9 @@ export function WarRoomCities(props: Props) {
     <>
       <p className="mt-1 max-w-prose text-body-sm">{t["warRoom.cities.lead"]}</p>
       <Flags room={room} t={t} />
+      {room.cities.some((c) => c.contested) && (
+        <p className="mt-2 max-w-prose text-body-sm">{t["warRoom.cities.talk"]}</p>
+      )}
       {room.cities.length === 0 ? (
         <p className="mt-2">{t["warRoom.cities.none"]}</p>
       ) : (
@@ -76,7 +80,7 @@ export function WarRoomCities(props: Props) {
               <li
                 key={`${c.x},${c.y}`}
                 data-planned-city={c.contested ? "contested" : "planned"}
-                className={`${ROW} ${c.contested ? "border-l-4 border-l-seal pl-3" : ""}`}
+                className={`${ROW} sm:flex sm:items-center sm:gap-4 ${c.contested ? "border-l-4 border-l-seal pl-3" : ""}`}
               >
                 <span className="font-semibold tabular-nums">{cityText(c, t)}</span>
                 <span className={`block text-body-sm ${c.contested ? "font-semibold" : ""}`}>

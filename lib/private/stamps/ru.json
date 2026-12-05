@@ -3692,14 +3692,14 @@
   "warRoom.map.noArea": "cd46f7eb",
   "warRoom.map.at": "252ef055",
   "warRoom.map.legend.area": "6c337862",
-  "warRoom.map.legend.city": "eafc94cd",
+  "warRoom.map.legend.city": "f7700c0d",
   "warRoom.map.inView": "c1b5f1a8",
   "warRoom.map.hidden": "5701ecb6",
   "warRoom.map.shown": "2e7af040",
   "warRoom.map.show": "78f84f7a",
   "warRoom.map.hide": "97d5230a",
   "warRoom.map.only": "0a44f88d",
-  "warRoom.map.legend.planned": "c231419c",
+  "warRoom.map.legend.planned": "e21a3f13",
   "warRoom.map.legend.contested": "3d59455d",
   "warRoom.cities.head": "813a384f",
   "warRoom.cities.lead": "92300577",
@@ -3715,7 +3715,8 @@
   "warRoom.cities.drop": "3d767ca2",
   "warRoom.cities.dropAsk": "e2eef17b",
   "warRoom.cities.flag.over": "f2c10783",
-  "warRoom.cities.flag.first": "fb609c25",
-  "warRoom.cities.flag.apart": "ba160409",
-  "warRoom.cities.flag.note": "2d4ff984"
+  "warRoom.cities.flag.first": "51d34df4",
+  "warRoom.cities.flag.apart": "1f1e1178",
+  "warRoom.cities.flag.note": "2d4ff984",
+  "warRoom.cities.talk": "ce51021b"
 }
