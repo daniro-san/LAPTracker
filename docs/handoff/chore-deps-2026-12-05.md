@@ -21,7 +21,7 @@
 
 posthog-js also brings `@posthog/browser-common` 0.14.2 and `@posthog/types` 1.427.2. `dompurify` stays at 3.4.18.
 
-- `pnpm-workspace.yaml`: a dated audit exception for GHSA-w3gc-668g-rf8f. It is a third high cross-spawn advisory, published 2026-12-04 19:52 UTC. It is Windows-only and reached only through eslint, with the same fix (7.1.1+) as the two entries before it. Remove it with the bump in issue 1103, on or after 2026-12-12. Without it, `pnpm audit --audit-level high` fails on dev and on every PR.
+- (Reached dev first with PR 1249, so this PR no longer changes `pnpm-workspace.yaml`.) A dated audit exception for GHSA-w3gc-668g-rf8f. It is a third high cross-spawn advisory, published 2026-12-04 19:52 UTC. It is Windows-only and reached only through eslint, with the same fix (7.1.1+) as the two entries before it. Remove it with the bump in issue 1103, on or after 2026-12-12. Without it, `pnpm audit --audit-level high` fails on dev and on every PR.
 
 ## Decisions
 
