@@ -41,7 +41,7 @@ type View = { size: Size; cam: Camera };
 /** The selected piece's corners stand this many pixels beyond its footprint, at every zoom. */
 const CHOSEN_PX = 4;
 /** An unplanned city's opacity on the war room's sheet: lighter than a planned one and an alliance's area. */
-const UNLIT = 0.5;
+export const UNLIT = 0.5;
 /** A city is never drawn smaller than this, in pixels, so the sheet shows where they are at every zoom. */
 const CITY_MIN_PX = 5;
 /** A city's engraving shows from this many pixels across, and its full cut from this many (the castle's
@@ -51,14 +51,24 @@ const FULL_PX = 110;
 /** The engraving's box fits in this many tiles, inside its 13 × 13 ground, so it never covers a spot beside. */
 const ART_TILES = 12.4;
 
-/** The city's engraving in one cut, defined once and used by every city: its box fitted in ART_TILES and
- * centred on (0, 0), in tiles. */
-function CityArt({ id, art, tiny }: { id: string; art: Engraving; tiny: boolean }) {
+/** A city's engraving at `k` pixels a tile, the one rule for the planner's sheet and the war room's PNG: none
+ * while the city is under ART_PX, the simple cut under FULL_PX, then the full cut; its box fitted in ART_TILES
+ * (`scale`, tiles an engraving unit) round its middle (`cx`, `cy`, in engraving units). */
+export function cityArtAt(k: number) {
+  const px = CITY_TILES * k;
+  if (px < ART_PX) return null;
+  const tiny = px < FULL_PX;
+  const art: Engraving = tiny ? CITY_TINY_ART : CITY_ART;
   const [l, t, r, b] = art.box;
-  const k = ART_TILES / Math.max(r - l, b - t);
+  return { art, tiny, scale: ART_TILES / Math.max(r - l, b - t), cx: (l + r) / 2, cy: (t + b) / 2 };
+}
+
+/** The city's engraving in one cut, defined once and used by every city: fitted in ART_TILES and centred on
+ * (0, 0), in tiles. */
+function CityArt({ id, cut }: { id: string; cut: NonNullable<ReturnType<typeof cityArtAt>> }) {
   return (
-    <g id={id} transform={`scale(${k}) translate(${-(l + r) / 2} ${-(t + b) / 2})`}>
-      <Layers art={art} tiny={tiny} />
+    <g id={id} transform={`scale(${cut.scale}) translate(${-cut.cx} ${-cut.cy})`}>
+      <Layers art={cut.art} tiny={cut.tiny} />
     </g>
   );
 }
@@ -92,19 +102,14 @@ export function Cities(props: {
 }) {
   const { id, k, placing, lit } = props;
   const u = 1 / k;
-  const px = CITY_TILES * k;
   const side = citySide(k);
-  const art = px >= ART_PX ? (px >= FULL_PX ? "full" : "tiny") : null;
+  const art = cityArtAt(k);
   const castle = 2 * CASTLE_HALF;
   return (
     <g data-cities="">
       {art && (
         <defs>
-          <CityArt
-            id={`${id}-town`}
-            art={art === "full" ? CITY_ART : CITY_TINY_ART}
-            tiny={art === "tiny"}
-          />
+          <CityArt id={`${id}-town`} cut={art} />
         </defs>
       )}
       {CITIES.map((c) => (

@@ -39,6 +39,8 @@ export function lookOf() {
     paper: token("paper"),
     ink: token("ink"),
     plum: token("plum"),
+    // The seal is read from its brand token: the theme names it only where a class uses it.
+    seal: colour("var(--seal)"),
     rule: token("rule"),
     font: getComputedStyle(document.body).fontFamily,
     map: Object.fromEntries(TOKENS.map((t) => [t, colour(`var(${t})`)])),
@@ -58,7 +60,14 @@ export type Look = ReturnType<typeof lookOf>;
 export type Ctx = CanvasRenderingContext2D;
 
 /** Paints an engraving's layers with the map's recipe, its picture's units `k` pixels each from (x, y). */
-function engrave(ctx: Ctx, look: Look, art: Engraving, at: Transform, tiny = false, back?: string) {
+export function engrave(
+  ctx: Ctx,
+  look: Look,
+  art: Engraving,
+  at: Transform,
+  tiny = false,
+  back?: string,
+) {
   ctx.save();
   ctx.translate(at.x, at.y);
   ctx.scale(at.k, at.k);
@@ -69,7 +78,7 @@ function engrave(ctx: Ctx, look: Look, art: Engraving, at: Transform, tiny = fal
   }
   ctx.restore();
 }
-type Transform = { x: number; y: number; k: number };
+export type Transform = { x: number; y: number; k: number };
 
 /** `text` cut with "…" to fit `width` pixels. */
 export function cut(ctx: Ctx, text: string, width: number) {

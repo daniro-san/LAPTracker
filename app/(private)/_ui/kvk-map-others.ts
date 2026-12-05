@@ -6,7 +6,7 @@
 import { ENGRAVED } from "./kvk-map-art-size";
 import { measured, TAG_PAD, textScale } from "./kvk-map-measure";
 import { labelRoom } from "./kvk-map-sheet";
-import { castleSide, projectIn, PX, type Camera, type Size } from "./kvk-map-true-scale";
+import { castleKeepSide, projectIn, PX, type Camera, type Size } from "./kvk-map-true-scale";
 import {
   labelsOf,
   placeOf,
@@ -35,7 +35,7 @@ export const onPlot = (m: { cx: number; cy: number }, size: Size) =>
 /** The engraved plot's room for tags at a view, in pixels, at the reader's text size. */
 function tagRoomOf(cam: Camera, size: Size): Room {
   const { box, avoid } = labelRoom(cam, size);
-  const wide = roomIn(box, PX, castleSide(cam) * ENGRAVED.castleSpan + 2 * PX, avoid, true);
+  const wide = roomIn(box, PX, castleKeepSide(cam.s), avoid, true);
   const text = textScale();
   return {
     ...wide,

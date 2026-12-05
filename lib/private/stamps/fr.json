@@ -3718,5 +3718,15 @@
   "warRoom.cities.flag.first": "51d34df4",
   "warRoom.cities.flag.apart": "1f1e1178",
   "warRoom.cities.flag.note": "2d4ff984",
-  "warRoom.cities.talk": "ce51021b"
+  "warRoom.cities.talk": "ce51021b",
+  "warRoom.png.export": "09d2c849",
+  "warRoom.png.hint": "3d3446da",
+  "warRoom.png.title": "2b3cc535",
+  "warRoom.png.date": "8a6ca64b",
+  "warRoom.png.note": "8ad666f1",
+  "warRoom.png.axes": "362ffa7b",
+  "warRoom.png.planned": "98d9d2b7",
+  "warRoom.png.contested": "20c0a523",
+  "warRoom.png.stamp": "81cc3d76",
+  "warRoom.png.tag": "f4e925cf"
 }

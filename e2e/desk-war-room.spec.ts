@@ -2,10 +2,13 @@
 // Keep's officer starts a room with Moss Hollow invited, Moss Hollow's officer sees the invite on its own desk
 // and accepts it, and the room then names Lantern Keep for Moss Hollow. Its map (PR 2) shows both alliances'
 // areas as text, and Moss Hollow's own members only after "Show our members", never Lantern Keep's. Its city
-// split (PR 3): Moss Hollow plans the Lv6 city at (421, 485), and the list and the map tag it. Both
+// split (PR 3): Moss Hollow plans the Lv6 city at (421, 485), and the list and the map tag it; the plan saves
+// as a PNG (PR 5). Both
 // leave at the end, so no other
 // spec sees the room (the members' board names the rooms an alliance is in). One project only: the two
 // desks are shared by the projects.
+import { readFile } from "node:fs/promises";
+
 import { ALLIANCES, centreOn } from "./fixtures/seed";
 import { answered, deskFrame, expect, hydrated, signIn, test } from "./fixtures/test";
 
@@ -77,6 +80,16 @@ test("War room: start a room, invite an alliance, and its officers accept on the
   await expect(planned.getByText("Lv6 · X 421, Y 485", { exact: true })).toBeVisible();
   await expect(planned.getByText(`Planned for [${B.tag}]`, { exact: true })).toBeVisible();
   await expect(page.locator('[data-city-tag="own"]')).toHaveText(`[${B.tag}]`);
+
+  // The city plan as a picture (PR 5): one PNG, made in the browser and saved.
+  const picture = page.getByRole("button", { name: "Save the city plan as a picture" });
+  await hydrated(picture);
+  const download = page.waitForEvent("download");
+  await picture.click();
+  const png = await download;
+  expect(png.suggestedFilename()).toMatch(/^war-room-\d+-cities\.png$/);
+  const bytes = await readFile(await png.path());
+  expect(bytes.subarray(1, 4).toString()).toBe("PNG");
 
   // Both leave, Moss Hollow first, then Lantern Keep: the room is deleted with the last one.
   const leaveRoom = async (slug: string) => {

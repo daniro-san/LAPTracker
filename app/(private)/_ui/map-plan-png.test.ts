@@ -9,6 +9,7 @@ import type { Spot } from "./map-plan-edit";
 import { drawPlan, NUMBER_MIN_PX, type PngPlan } from "./map-plan-png";
 import { spotLayout } from "./map-plan-png-art";
 import { byName, PART_MAX, sheetsOf, TILE_MIN } from "./map-plan-sheets";
+import { recordingCanvas } from "./png.test-helpers";
 
 const CASTLE = { x: 500, y: 500 };
 /** A formation of 4 columns × 24 rows, numbered from 2 (spot 1 is the far one below), each kept. */
@@ -47,36 +48,7 @@ afterEach(() => {
 
 /** Every text the PNG draws with its font, and each engraving's path, on a recording canvas. */
 function drawnOf(p: PngPlan) {
-  const drawn: { text: string; font: string }[] = [];
-  const state: Record<string, unknown> = { font: "10px serif" };
-  const px = () => Number(/(\d+)px/.exec(String(state.font))?.[1] ?? 10);
-  const ctx = new Proxy(state, {
-    get: (o, k) => {
-      if (k === "fillText")
-        return (text: string) => void drawn.push({ text, font: String(o.font) });
-      if (k === "measureText") return (text: string) => ({ width: 0.55 * px() * text.length });
-      if (k === "fill")
-        return (path?: { d: string }) =>
-          void (path && drawn.push({ text: `path:${path.d.slice(0, 12)}`, font: "" }));
-      return k in o ? o[k as string] : () => undefined;
-    },
-    set: (o, k, v) => {
-      o[k as string] = v;
-      return true;
-    },
-  });
-  const el = { getContext: () => ctx, style: {}, remove: () => undefined, append: () => undefined };
-  vi.stubGlobal("document", {
-    createElement: () => ({ ...el }),
-    body: { append: () => undefined },
-  });
-  vi.stubGlobal("getComputedStyle", () => ({ color: "rgb(0, 0, 0)", fontFamily: "serif" }));
-  vi.stubGlobal(
-    "Path2D",
-    class {
-      constructor(readonly d: string) {}
-    },
-  );
+  const drawn = recordingCanvas();
   const pictures = drawPlan(p);
   return { drawn, pictures };
 }

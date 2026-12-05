@@ -108,6 +108,18 @@ export const warRoomEn = {
   "warRoom.cities.flag.note": "These are the game’s rules, to help the plan. Nothing is blocked.",
   "warRoom.cities.talk":
     "A contested city is planned by more than one alliance. Agree in the room who takes it; each alliance can take only its own plan off.",
+  "warRoom.png.export": "Save the city plan as a picture",
+  "warRoom.png.hint":
+    "A PNG to post in Discord: the cities planned with the alliances’ tags, the castle and the mud. No member and no alliance’s area is in it.",
+  "warRoom.png.title": "City plan · {tags}",
+  "warRoom.png.date": "{date}, {time} ST",
+  "warRoom.png.note":
+    "Planned, not held: the plan of the alliances in this room, not who holds a city.",
+  "warRoom.png.axes": "X, Y = a city’s middle tile. The game shows the map turned; go by X and Y.",
+  "warRoom.png.planned": "Planned city, with its alliance’s tag",
+  "warRoom.png.contested": "Contested: planned for two or more alliances",
+  "warRoom.png.stamp": "Planned, not held",
+  "warRoom.png.tag": "{tags} · Lv{level}",
 } as const;
 
 type WarRoomKey = keyof typeof warRoomEn;
@@ -224,6 +236,19 @@ export const warRoomPt: WarRoomWords = {
   "warRoom.cities.flag.note": "São as regras do jogo, para ajudar o plano. Nada é bloqueado.",
   "warRoom.cities.talk":
     "Uma cidade disputada é planejada por mais de uma aliança. Combine na sala quem a toma; cada aliança só pode tirar o próprio plano.",
+  "warRoom.png.export": "Salvar o plano de cidades como imagem",
+  "warRoom.png.hint":
+    "Um PNG para postar no Discord: as cidades planejadas com as tags das alianças, o castelo e o mud. Nenhum membro e nenhuma área de aliança aparecem nele.",
+  "warRoom.png.title": "Plano de cidades · {tags}",
+  "warRoom.png.date": "{date}, {time} ST",
+  "warRoom.png.note":
+    "Planejada, não detida: o plano das alianças desta sala, não quem detém uma cidade.",
+  "warRoom.png.axes":
+    "X, Y = o quadrado central de uma cidade. O jogo mostra o mapa girado; use X e Y.",
+  "warRoom.png.planned": "Cidade planejada, com a tag da aliança",
+  "warRoom.png.contested": "Disputada: planejada para duas ou mais alianças",
+  "warRoom.png.stamp": "Planejada, não detida",
+  "warRoom.png.tag": "{tags} · Lv{level}",
 };
 
 export const warRoomFr: WarRoomWords = {
@@ -340,6 +365,19 @@ export const warRoomFr: WarRoomWords = {
   "warRoom.cities.flag.note": "Ce sont les règles du jeu, pour aider le plan. Rien n’est bloqué.",
   "warRoom.cities.talk":
     "Une ville disputée est prévue par plus d’une alliance. Convenez dans la salle qui la prend ; chaque alliance ne peut retirer que son propre plan.",
+  "warRoom.png.export": "Enregistrer le plan des villes en image",
+  "warRoom.png.hint":
+    "Un PNG à publier sur Discord : les villes prévues avec les tags des alliances, le château et le mud. Aucun membre et aucune zone d’alliance n’y figure.",
+  "warRoom.png.title": "Plan des villes · {tags}",
+  "warRoom.png.date": "{date}, {time} ST",
+  "warRoom.png.note":
+    "Prévu, pas tenu : le plan des alliances de cette salle, pas qui tient une ville.",
+  "warRoom.png.axes":
+    "X, Y = la case centrale d’une ville. Le jeu montre la carte tournée ; repérez-vous avec X et Y.",
+  "warRoom.png.planned": "Ville prévue, avec le tag de son alliance",
+  "warRoom.png.contested": "Disputée : prévue pour deux alliances ou plus",
+  "warRoom.png.stamp": "Prévu, pas tenu",
+  "warRoom.png.tag": "{tags} · Lv{level}",
 };
 
 export const warRoomRu: WarRoomWords = {
@@ -455,4 +493,17 @@ export const warRoomRu: WarRoomWords = {
   "warRoom.cities.flag.note": "Это правила игры, для помощи в плане. Ничего не блокируется.",
   "warRoom.cities.talk":
     "Спорный город планируют сразу несколько альянсов. Договоритесь в комнате, кто его возьмёт; каждый альянс может снять только свой план.",
+  "warRoom.png.export": "Сохранить план городов как картинку",
+  "warRoom.png.hint":
+    "PNG для публикации в Discord: запланированные города с тегами альянсов, замок и mud. Ни участников, ни зон альянсов на ней нет.",
+  "warRoom.png.title": "План городов · {tags}",
+  "warRoom.png.date": "{date}, {time} ST",
+  "warRoom.png.note":
+    "Запланировано, не занято: план альянсов этой комнаты, а не то, кто держит город.",
+  "warRoom.png.axes":
+    "X, Y = средняя клетка города. Игра показывает карту повёрнутой; ориентируйтесь по X и Y.",
+  "warRoom.png.planned": "Запланированный город, с тегом его альянса",
+  "warRoom.png.contested": "Спорный: запланирован для двух и более альянсов",
+  "warRoom.png.stamp": "Запланировано, не занято",
+  "warRoom.png.tag": "{tags} · Lv{level}",
 };
