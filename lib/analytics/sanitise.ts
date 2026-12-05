@@ -7,12 +7,17 @@
 // - on /w/<slug> and /admin, `section`: the page's first segment from a closed list ("home" for the root,
 //   `other` for anything else), so page views answer "which tabs are used" (D115); Calendar's KvK plan,
 //   caravans and garrison pages are sections of their own (issue 1064);
-// - exception messages scrubbed in every area (D115, replacing D77's "[masked]" on the workspace and /admin):
-//   the type, the words and the stack frames stay; digit runs, emails, URLs' query strings and quoted text go.
-//   Quoted text stays only where the engine quotes a built-in member: "(reading 'map')", never
-//   "(reading 'Bramble')". Before all of that, the private-field redactor (lib/redact.ts `redactPrivate`), the
-//   same rule the server's errors pass (D115's 2026-11-21 amendment).
-import { redactPrivate } from "../redact";
+// - exceptions as lib/analytics/exception.ts leaves them (D115, 2026-12-05 amendment, issue 979): a fixed
+//   description instead of the message, the type, our own frames' places, the other frames' kind of file, and
+//   `error_source`.
+import {
+  cleanFrames,
+  describeMessage,
+  safeType,
+  sourceOf,
+  type IsOwn,
+  type RawFrame,
+} from "./exception";
 
 export type Area = "public" | "workspace" | "admin";
 
@@ -38,48 +43,6 @@ const FROM_QUERY =
 const URL_LIKE = /^(?:[a-z][a-z\d+.-]*:\/\/|\/)/i;
 /** `href="…"` inside `$elements_chain`, which also matches `attr__href="…"`. */
 const HREF_IN_CHAIN = /(href=")([^"?#]*)[^"]*"/g;
-/** A URL or a path inside free text, such as an exception message. */
-const URL_IN_TEXT = /((?:[a-z][a-z\d+.-]*:\/\/|\/)[^\s?#"'<>]*)[?#][^\s"'<>]*/gi;
-const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
-/**
- * Text between quotes, each closed by its own kind: "…", '…', `…`, ‘…’ or “…”. A quote with a letter or
- * digit on its outer side is an apostrophe (can't, it's, Ana’s), not a delimiter.
- */
-const QUOTED = /(?<![\p{L}\p{N}_])(?:(["'`])([^]*?)\1|‘([^]*?)’|“([^]*?)”)(?![\p{L}\p{N}_])/gu;
-/** A property path an engine quotes: map, a.b, a[0], a.b(). */
-const CODE = /^[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*|\[\d+\])*(?:\(\))?$/;
-const CODE_BEFORE = /(?:reading|setting|evaluating) $/;
-/**
- * Built-in members an engine names in "(reading 'map')": the only quoted words kept. Anything else in
- * quotes may be a name ("(reading 'Bramble')", a field keyed by a name), so it goes.
- */
-const BUILT_IN = new Set(
-  (
-    "map filter find findIndex forEach reduce some every includes indexOf length push pop shift " +
-    "unshift slice splice sort concat join split trim replace replaceAll toString toLowerCase " +
-    "toUpperCase toFixed toISOString getTime localeCompare startsWith endsWith padStart at flat " +
-    "flatMap then catch finally keys values entries get set has add delete size call apply bind " +
-    "name id type value current children props style focus blur close showModal randomUUID " +
-    "getRandomValues clipboard writeText json text status ok headers body data target " +
-    "addEventListener removeEventListener querySelector closest contains getBoundingClientRect " +
-    "scrollIntoView preventDefault stopPropagation parentNode documentElement crypto navigator " +
-    "window document localStorage sessionStorage"
-  ).split(" "),
-);
-/** Each part of the path is a built-in member, an index, or a one-letter minified variable. */
-const builtInPath = (inner: string) =>
-  CODE.test(inner) &&
-  inner
-    .split(/[.[\]()]+/)
-    .filter(Boolean)
-    .every((part) => BUILT_IN.has(part) || /^\d+$/.test(part) || /^[a-z]$/.test(part));
-/** Around a kept piece's letter while digits are scrubbed: U+2063, removed from the message first. */
-const MARK = String.fromCharCode(0x2063);
-/** Pieces of code kept per message, one letter each (a–z); past that, quoted code is scrubbed too. */
-const MAX_HELD = 26;
-/** An exception message is cut to this before it is scrubbed (the server's app error keeps 500). */
-const MESSAGE_CHARS = 2_000;
-
 /** The desk's and the board's pages, and /admin's (D115). */
 const SECTIONS = new Set([
   "board",
@@ -131,34 +94,6 @@ export function areaOf(path: string): { area: Area; workspace?: string; section?
   return { area: "workspace", workspace: desk[1], section: calendar ?? sectionOf(desk[2]) };
 }
 
-/** An exception message without what could name or locate a person (D115); see the header. */
-export function scrubMessage(text: string): string {
-  const held: string[] = [];
-  // The redactor (linear) reads it whole; then the cut, so every rule below works on at most MESSAGE_CHARS,
-  // on the browser's main thread too.
-  const quoted = redactPrivate(text)
-    .slice(0, MESSAGE_CHARS)
-    .replaceAll(MARK, "")
-    .replace(URL_IN_TEXT, "$1")
-    .replace(EMAIL, "[email]")
-    .replace(QUOTED, (all: string, ...groups: unknown[]) => {
-      const inner = String(groups[1] ?? groups[2] ?? groups[3] ?? "");
-      const at = groups[4] as number;
-      const whole = groups[5] as string;
-      const code = builtInPath(inner) && CODE_BEFORE.test(whole.slice(Math.max(0, at - 11), at));
-      if (!code || held.length === MAX_HELD) return `${all.at(0)}…${all.at(-1)}`;
-      held.push(all);
-      return `${MARK}${String.fromCharCode(97 + held.length - 1)}${MARK}`;
-    });
-  return quoted
-    .replace(/\d+/g, "#")
-    .split(MARK)
-    .map((part, i) => (i % 2 === 1 ? (held[part.charCodeAt(0) - 97] ?? "") : part))
-    .join("");
-}
-
-const scrub = (value: unknown) => (typeof value === "string" ? scrubMessage(value) : value);
-
 function cutValue(key: string, value: unknown): unknown {
   if (typeof value !== "string") return value;
   if (key === "$elements_chain") return value.replace(HREF_IN_CHAIN, '$1$2"');
@@ -173,35 +108,78 @@ function cutElements(elements: unknown): unknown {
   }));
 }
 
+/** Our own bundle's scripts: a path under /_next/static of path characters only, ending in .js. */
+const OWN_SCRIPT = /^\/_next\/static(?:\/[\w.~%()[\]@+-]+)+\.m?js$/;
+
+/** A frame's file is ours when it is one of our scripts on the page's own origin, as the browser wrote it. */
+const ownOn =
+  (origin: string): IsOwn =>
+  (_frame, file) => {
+    try {
+      const url = new URL(file);
+      return (
+        url.origin === origin &&
+        `${url.origin}${url.pathname}` === file &&
+        OWN_SCRIPT.test(url.pathname)
+      );
+    } catch {
+      return false;
+    }
+  };
+
 interface ExceptionEntry {
+  type?: unknown;
   value?: unknown;
-  stacktrace?: { frames?: Props[] };
+  stacktrace?: { frames?: RawFrame[] };
 }
 
-function cutException(entry: ExceptionEntry): ExceptionEntry {
-  const frames = entry.stacktrace?.frames?.map((frame) =>
-    Object.fromEntries(Object.entries(frame).map(([k, v]) => [k, cutValue(k, v)])),
-  );
+function originOf(url: unknown): string {
+  try {
+    return typeof url === "string" ? new URL(url).origin : "";
+  } catch {
+    return "";
+  }
+}
+
+function cutException(entry: ExceptionEntry, page: string, isOwn: IsOwn): ExceptionEntry {
+  const frames = entry.stacktrace?.frames && cleanFrames(entry.stacktrace.frames, page, isOwn);
   return {
     ...entry,
-    value: scrub(entry.value),
+    type: safeType(entry.type),
+    value: describeMessage(entry.type, entry.value),
     ...(entry.stacktrace && { stacktrace: { ...entry.stacktrace, ...(frames && { frames }) } }),
   };
+}
+
+/** What the SDK copies from an exception's type and message; without a list to rebuild them from, they go. */
+const EXCEPTION_TEXT = [
+  "$exception_message",
+  "$exception_type",
+  "$exception_values",
+  "$exception_types",
+];
+
+/** `$exception_list` and what the SDK copies from it, cleaned; `error_source` from every frame. */
+function cutExceptions(props: Props, out: Props): void {
+  const page = typeof props.$current_url === "string" ? withoutQuery(props.$current_url) : "";
+  const isOwn = ownOn(originOf(page));
+  const list = (props.$exception_list as ExceptionEntry[]).map((e) => cutException(e, page, isOwn));
+  out.$exception_list = list;
+  out.error_source = sourceOf(list.flatMap((e) => e.stacktrace?.frames ?? []));
+  if ("$exception_message" in props) out.$exception_message = list[0]?.value;
+  if ("$exception_type" in props) out.$exception_type = list[0]?.type;
+  if ("$exception_values" in props) out.$exception_values = list.map((e) => e.value);
+  if ("$exception_types" in props) out.$exception_types = list.map((e) => e.type);
 }
 
 function cutProps(props: Props): Props {
   const out: Props = {};
   for (const [key, value] of Object.entries(props)) {
-    if (!FROM_QUERY.test(key)) out[key] = cutValue(key, value);
+    // An exception's text is rebuilt from its list below, or goes.
+    if (!FROM_QUERY.test(key) && !EXCEPTION_TEXT.includes(key)) out[key] = cutValue(key, value);
   }
   if ("$elements" in props) out.$elements = cutElements(props.$elements);
-  if (Array.isArray(props.$exception_list)) {
-    out.$exception_list = props.$exception_list.map(cutException);
-  }
-  if (Array.isArray(props.$exception_values)) {
-    out.$exception_values = props.$exception_values.map(scrub);
-  }
-  if ("$exception_message" in props) out.$exception_message = scrub(props.$exception_message);
+  if (Array.isArray(props.$exception_list)) cutExceptions(props, out);
   return out;
 }
 

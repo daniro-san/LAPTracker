@@ -44,11 +44,9 @@ describe("exception fingerprint (issue 978)", () => {
 
   it("gives two different page-document errors two fingerprints", () => {
     const base = sentFingerprint(raw(`${HOST}/`));
-    const message = sentFingerprint(
-      raw(`${HOST}/`, (entry) => (entry.value = "null is not an object (evaluating 'a.b')")),
-    );
-    const line = sentFingerprint(raw(`${HOST}/`, (_, frame) => (frame.lineno = 2)));
-    expect(new Set([base, message, line]).size).toBe(3);
+    const message = sentFingerprint(raw(`${HOST}/`, (entry) => (entry.value = "a is not defined")));
+    const fn = sentFingerprint(raw(`${HOST}/`, (_, frame) => (frame.function = "eval code")));
+    expect(new Set([base, message, fn]).size).toBe(3);
   });
 
   it.each<[string, (entry: Entry, frame: Entry) => void]>([

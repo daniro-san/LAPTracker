@@ -2,8 +2,8 @@
 // command counts, the desk's writes (`ws_action`), the sign-in's start and failures (issue 781), an invite's
 // sign-in failures, an alliance link's page opened (issue 1064), and the phone share target's imports
 // (issue 781). A closed list, each with properties that are codes, enums or numbers: no name, no text, no
-// roster field, no member value, no secret. The one text is `$exception`'s message and frames, which pass
-// redact(), redactPrivate and scrubMessage first. Production with
+// roster field, no member value, no secret. `$exception` carries a fixed description, not the error's message,
+// and only our own frames' places (lib/analytics/exception.ts, issue 979). Production with
 // POSTHOG_KEY only, as D77; anywhere else nothing is sent. Events have the fixed distinct id
 // `laptracker-server` (as D91's flag read) and no person profile, except `ws_action`, which belongs to the
 // officer's pseudonymous id (lib/analytics/person.ts), the same one the desk's page identifies, so funnels
@@ -13,6 +13,7 @@
 import { after } from "next/server";
 
 import { analyticsKey } from "./events";
+import { cleanFrames, sourceOf, type IsOwn, type RawFrame } from "./exception";
 import { POSTHOG_INGEST_HOST } from "./region";
 
 export const SERVER_DISTINCT_ID = "laptracker-server";
@@ -217,8 +218,8 @@ export function eventWorkspace(w: {
 
 export interface ServerEvents {
   /**
-   * A server error (lib/report-error.ts, D115's 2026-11-21 amendment): its class, its message and stack frames
-   * after redact(), redactPrivate and scrubMessage, where (`kind`, the route pattern, the desk's or /admin's
+   * A server error (lib/report-error.ts, D115's 2026-11-21 and 2026-12-05 amendments): its class, a fixed
+   * description of its message, and its frames (our own with their places), where (`kind`, the route pattern, the desk's or /admin's
    * `section`), and whether our code caught it (`handled`). Never a request body, query string or user text.
    */
   $exception: {
@@ -300,8 +301,18 @@ export function wireProperties(e: ServerEvent): Wire {
 }
 
 /** `$exception`'s own properties, in PostHog's error tracking format as posthog-js and posthog-node build it. */
+/** A server frame is ours when the build injected its chunk's id, or it is a file of the build's server output. */
+const ownServerFrame: IsOwn = (frame, file) =>
+  typeof frame.chunk_id === "string" ||
+  (file.startsWith("/") && file.includes("/.next/server/") && !file.includes("/node_modules/"));
+
 function exceptionProperties(p: ServerEvents["$exception"]): Wire {
-  const frames = p.stack ? stackFrames(p.stack) : [];
+  // Issue 979: our own frames keep their places, the others only their kind of file.
+  const frames = cleanFrames(
+    p.stack ? (stackFrames(p.stack) as RawFrame[]) : [],
+    "",
+    ownServerFrame,
+  );
   return {
     $exception_list: [
       {
@@ -312,6 +323,7 @@ function exceptionProperties(p: ServerEvents["$exception"]): Wire {
       },
     ],
     $exception_level: "error",
+    error_source: sourceOf(frames),
     kind: p.kind,
     route: p.route,
     ...(p.section && { section: p.section }),

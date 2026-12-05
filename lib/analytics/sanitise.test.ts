@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { sanitiseEvent, scrubMessage } from "./sanitise";
+import { sanitiseEvent } from "./sanitise";
 
 const HOST = "https://laptracker-inky.vercel.app";
 
@@ -99,88 +99,64 @@ describe("PostHog before_send (D77)", () => {
     expect(desk.properties).toMatchObject({ workspace: "ogs", alliance: "OGs", language: "fr" });
   });
 
-  it("scrubs exception messages in every area and keeps the type, the words and the frames (D115)", () => {
+  it("sends an exception as a fixed description, its type, our own frames' places and where it came from (D115, issue 979)", () => {
     const out = sanitiseEvent(
       {
         event: "$exception",
         properties: {
           $pathname: "/w/ogs/thefts",
+          $current_url: `${HOST}/w/ogs/thefts?m=4242`,
           $exception_list: [
             {
               type: "TypeError",
-              value: "Member 'Ana' at 512, 384 failed: /api/x?token=1",
+              value: "byName.Bramble is undefined",
               stacktrace: {
                 frames: [
-                  { filename: `${HOST}/_next/static/a.js?v=1`, lineno: 3, function: "TheftForm" },
+                  {
+                    filename: `${HOST}/w/ogs/thefts?m=4242`,
+                    lineno: 1,
+                    colno: 9,
+                    function: "global code",
+                  },
+                  {
+                    filename: `${HOST}/_next/static/chunks/0a1b.js?v=1`,
+                    lineno: 3,
+                    colno: 40,
+                    function: "Object.Bramble",
+                    chunk_id: "c-1",
+                  },
                 ],
               },
             },
           ],
-          $exception_values: ["Member 'Ana' at 512, 384 failed"],
-          $exception_message: "mail ana.lee@example.com",
+          $exception_values: ["byName.Bramble is undefined"],
+          $exception_message: "byName.Bramble is undefined",
         },
       },
       "/w/ogs/thefts",
     ).properties;
+    const missing = "read a property of a missing value";
     expect(out.$exception_list).toEqual([
       {
         type: "TypeError",
-        value: "Member '…' at #, # failed: /api/x",
+        value: missing,
         stacktrace: {
-          frames: [{ filename: `${HOST}/_next/static/a.js`, lineno: 3, function: "TheftForm" }],
+          frames: [
+            { function: "global code", filename: "<page>", in_app: false },
+            {
+              function: "?",
+              filename: `${HOST}/_next/static/chunks/0a1b.js`,
+              lineno: 3,
+              colno: 40,
+              chunk_id: "c-1",
+              in_app: true,
+            },
+          ],
         },
       },
     ]);
-    expect(out.$exception_values).toEqual(["Member '…' at #, # failed"]);
-    expect(out.$exception_message).toBe("mail [email]");
-    expect(out).toMatchObject({ area: "workspace", workspace: "ogs", section: "thefts" });
-  });
-
-  it("keeps only the built-in members an engine quotes, and nothing else in quotes", () => {
-    expect(scrubMessage("Cannot read properties of undefined (reading 'map')")).toBe(
-      "Cannot read properties of undefined (reading 'map')",
-    );
-    expect(scrubMessage("undefined is not an object (evaluating 'e.children[0].length')")).toBe(
-      "undefined is not an object (evaluating 'e.children[0].length')",
-    );
-    // A name in the engine's own quotes goes too: an object keyed by names, a field named after a player.
-    expect(scrubMessage("Cannot read properties of undefined (reading 'Bramble')")).toBe(
-      "Cannot read properties of undefined (reading '…')",
-    );
-    expect(scrubMessage("Cannot set properties of null (setting 'DragonSlayer99')")).toBe(
-      "Cannot set properties of null (setting '…')",
-    );
-    expect(scrubMessage("undefined is not an object (evaluating 'byName.Bramble')")).toBe(
-      "undefined is not an object (evaluating '…')",
-    );
-    expect(scrubMessage("crypto.randomUUID is not a function")).toBe(
-      "crypto.randomUUID is not a function",
-    );
-    expect(scrubMessage("(reading 'Ana Lee')")).toBe("(reading '…')");
-    expect(scrubMessage("No row for “Ana” in Thefts")).toBe("No row for “…” in Thefts");
-    expect(scrubMessage('Unexpected token "Ž" in JSON at position 12')).toBe(
-      'Unexpected token "…" in JSON at position #',
-    );
-    expect(scrubMessage("Loading chunk 4521 failed: https://x.app/_next/a.js?dpl=9")).toBe(
-      "Loading chunk # failed: https://x.app/_next/a.js",
-    );
-  });
-
-  it("closes each quote with its own kind and takes an apostrophe inside a word for one", () => {
-    expect(scrubMessage(`can't access property "Bramble", x is undefined`)).toBe(
-      `can't access property "…", x is undefined`,
-    );
-    expect(scrubMessage("it's 'Ana'")).toBe("it's '…'");
-    expect(scrubMessage("Ana’s ‘Bramble’ and `Quill`")).toBe("Ana’s ‘…’ and `…`");
-  });
-
-  it("applies the private-field redactor and cuts a long message to 2,000 characters first (D115, 2026-11-21)", () => {
-    expect(scrubMessage("bad row x=512 https://phs-image.globallap.com/h/ab.png")).toBe(
-      "bad row x=… …",
-    );
-    // 100 kB that made the URL and email rules quadratic: only the first 2,000 characters are read.
-    expect(scrubMessage("a.".repeat(50_000) + "phs-image.globallap.co")).toBe("a.".repeat(1_000));
-    for (const text of ["a@b.".repeat(25_000), "/a?".repeat(33_000)])
-      expect(scrubMessage(`${text} TAIL`)).not.toContain("TAIL");
+    expect(out.$exception_values).toEqual([missing]);
+    expect(out.$exception_message).toBe(missing);
+    expect(out).toMatchObject({ area: "workspace", section: "thefts", error_source: "app" });
   });
 });

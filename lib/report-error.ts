@@ -4,13 +4,18 @@
 // caught error without reaching lib/notify (D71). Imports only lib/analytics, lib/env, lib/redact and
 // lib/app-context's type: lib/app-context imports this module for AppContext.report, so no value comes back.
 import { analyticsKey } from "./analytics/events";
-import { areaOf, scrubMessage } from "./analytics/sanitise";
+import { describeMessage, safeType } from "./analytics/exception";
+import { areaOf } from "./analytics/sanitise";
 import { captureServer, sendLater, type EventWorkspace } from "./analytics/server";
 import type { AppContext } from "./app-context";
+import type { DownFlag } from "./data-unavailable";
 import { secretsOf } from "./env";
 import { redact } from "./redact";
 
 const MESSAGE_CHARS = 500;
+/** lib/query-errors.ts's message: an operation, our tables, and a SQLSTATE or socket code. */
+const QUERY_ERROR =
+  /^Database query failed: (?:select|insert|update|delete|query)(?: [a-z][a-z_]{0,62}){0,40} \((?:[0-9A-Z]{5}|E[A-Z_]{2,20}|connection|no code)\)$/;
 const STACK_LINES = 12;
 /** A V8 frame: `at fn (file:line:col)`, `at file:line:col`, `at fn (native)`, `at fn (<anonymous>)`. */
 const FRAME_LINE = /^at (?:async )?(?:[^()]+ \()?(?:[^()]+:\d+:\d+|native|<anonymous>)\)?$/;
@@ -62,6 +67,19 @@ export function appErrorDetail(error: unknown, secrets: readonly string[]): AppE
   };
 }
 
+/**
+ * What PostHog gets for the message (D115, 2026-12-05, issue 979): a QueryError's own message, which it builds
+ * from fixed values only (D115, 2026-11-29), told apart by its `databaseDown` flag and its exact shape; any other
+ * error's, a fixed description.
+ */
+function sentMessage(error: unknown, detail: AppErrorDetail): string {
+  const query =
+    error instanceof Error &&
+    typeof (error as Partial<DownFlag>).databaseDown === "boolean" &&
+    QUERY_ERROR.test(error.message);
+  return query ? error.message : describeMessage(detail.name, detail.message);
+}
+
 /** The desk's or /admin's section a route pattern is in ("/(private)/w/[slug]/thefts/page" → thefts). */
 function sectionOfRoute(route: string): string | undefined {
   const path = route
@@ -72,23 +90,24 @@ function sectionOfRoute(route: string): string | undefined {
 }
 
 /**
- * PostHog's error tracking: the error's class, its message (after redact(), redactPrivate and scrubMessage)
- * and its redacted frames, `kind`, the route pattern and its section, and under a workspace its slug and tag
+ * PostHog's error tracking: the error's class, a fixed description of its message (lib/analytics/exception.ts)
+ * and its frames as `cleanFrames` leaves them, `kind`, the route pattern and its section, and under a workspace its slug and tag
  * (issue 452), only for a slug a workspace has, and the release and commit (issue 781). No request body, query string or user text: only the error's
  * own. Sent after the response, so the error path never waits for it.
  */
 export function sendException(
   ctx: Pick<AppContext, "env" | "fetch">,
-  entry: { route: string; kind: string; handled: boolean },
+  entry: { route: string; kind: string; handled: boolean; error: unknown },
   detail: AppErrorDetail,
   workspace?: () => Promise<EventWorkspace | null>,
 ): void {
   const section = sectionOfRoute(entry.route);
   const properties = {
-    name: detail.name,
+    name: safeType(detail.name),
     kind: entry.kind,
     route: entry.route,
-    message: scrubMessage(detail.message),
+    // Issue 979: never the error's own text, which app_errors keeps for /admin/errors.
+    message: sentMessage(entry.error, detail),
     ...(detail.stack && { stack: detail.stack }),
     handled: entry.handled,
     ...(section && { section }),

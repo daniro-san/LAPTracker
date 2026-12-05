@@ -96,15 +96,11 @@ describe("server events (D115)", () => {
           stacktrace: {
             type: "raw",
             frames: [
+              // Issue 979: another file keeps only its kind; no function name the engine did not write.
+              { platform: "node:javascript", function: "?", filename: "<other>", in_app: false },
               {
                 platform: "node:javascript",
-                function: "Page",
-                filename: "node:internal/x",
-                in_app: false,
-              },
-              {
-                platform: "node:javascript",
-                function: "render",
+                function: "?",
                 filename: "/var/task/.next/server/app/page.js",
                 lineno: 1,
                 colno: 2045,
@@ -115,6 +111,7 @@ describe("server events (D115)", () => {
         },
       ],
       $exception_level: "error",
+      error_source: "app",
       kind: "render",
       route: "/w/[slug]",
       section: "home",

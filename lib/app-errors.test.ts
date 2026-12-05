@@ -2,6 +2,7 @@ import { DrizzleQueryError } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
+import { UNLISTED } from "./analytics/exception";
 import { ADMIN_WEBHOOK, TEST_ENV, testContext } from "./app-context.test-helpers";
 import { minutes, T0 } from "./collector.test-helpers";
 import { openTestDb, truncateAll } from "./db.test-helpers";
@@ -131,7 +132,7 @@ describe("app errors", () => {
     const [sent] = exceptions(posts);
     for (const text of [stored, JSON.stringify(sent)])
       for (const leak of LEAKS) expect(text).not.toContain(leak);
-    // The name is public: /admin/errors keeps it; PostHog never gets it (quoted text is scrubbed).
+    // The name is public: /admin/errors keeps it; PostHog never gets it (a fixed description, issue 979).
     expect(JSON.stringify(sent)).not.toContain("Invented Bramble");
     expect(stored).toContain("Bad row: x=… y=… last_online_at=… daily_tech=… …");
     expect(stored).toContain('\\"nick_name\\":\\"Invented Bramble\\"');
@@ -139,17 +140,24 @@ describe("app errors", () => {
     expect(stored).toContain('\\"path\\": [\\n      \\"x\\"\\n    ]');
     // The app sends no Discord alert of its own (PostHog does, D115).
     expect(posts.filter((p) => p.url === ADMIN_WEBHOOK)).toHaveLength(0);
-    // PostHog's $exception: the scrubbed message, the frames, not handled for a render error.
-    const frame = expect.objectContaining({ platform: "node:javascript", in_app: true });
+    // PostHog's $exception: a fixed description, the frames (this test's file is not the build's, so each
+    // keeps only its kind), not handled for a render error.
+    const frame = {
+      platform: "node:javascript",
+      function: "?",
+      filename: "<other>",
+      in_app: false,
+    };
     expect(sent).toMatchObject({
       $exception_list: [
         {
           type: "Error",
-          value: expect.stringContaining("Bad row: x=… y=…"),
+          value: UNLISTED,
           mechanism: { handled: false },
           stacktrace: { type: "raw", frames: expect.arrayContaining([frame]) },
         },
       ],
+      error_source: "other",
       kind: "render",
       route: "/w/[slug]/thefts",
       section: "thefts",
@@ -191,9 +199,7 @@ describe("app errors", () => {
     // Outside a request the send starts at once and posts before its first await: one call, one post.
     expect(exceptions(posts)).toHaveLength(1);
     expect(exceptions(posts)[0]).toMatchObject({
-      $exception_list: [
-        { type: "TypeError", value: "boom: x=… y=… daily_tech=… …", mechanism: { handled: true } },
-      ],
+      $exception_list: [{ type: "TypeError", value: UNLISTED, mechanism: { handled: true } }],
       kind: "workspaces.purge_failed",
       route: "/api/tick",
     });

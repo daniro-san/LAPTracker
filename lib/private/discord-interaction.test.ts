@@ -261,7 +261,8 @@ describe("the deferred flow", () => {
       properties: {
         kind: "w.import.discord_failed",
         route: "lib/private/import-discord.ts",
-        $exception_list: [{ value: "Database query failed: insert screenshot_drafts (#)" }],
+        // A QueryError's message is built from fixed values, so it is sent whole (D115, issue 979).
+        $exception_list: [{ value: "Database query failed: insert screenshot_drafts (23514)" }],
       },
     });
     expect(JSON.stringify(sent)).not.toContain("InventedBramble");
