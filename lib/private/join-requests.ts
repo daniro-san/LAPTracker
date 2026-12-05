@@ -198,6 +198,7 @@ export async function answerJoinRequest(
       uid: player.uid,
       state: "approved",
       at: now,
+      by: access.user.id,
     });
   } catch (error) {
     await putBack();

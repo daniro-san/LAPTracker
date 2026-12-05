@@ -59,6 +59,11 @@ beforeEach(async () => {
     const tier = name === "Wren" ? "read_only" : "officer";
     tokens[name] = (await createSession(db, workspaceId, ids[name], T0, null, tier)).token;
   }
+  // Issue 621: the R5's link counts once another officer approved it.
+  await db
+    .update(workspaceUsers)
+    .set({ playerLinkBy: ids.Rio })
+    .where(eq(workspaceUsers.id, ids.Ana ?? 0));
   await db.insert(dailyReads).values({ day: "2026-11-06", startedAt: T0, status: "complete" });
   await db.insert(dailyRosters).values({
     readDay: "2026-11-06",

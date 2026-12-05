@@ -12,6 +12,8 @@ export const seatEn = {
   "access.leadR5":
     "As the R5, you can remove access the site’s owner gave. For anything else, ask the site’s owner.",
   "access.leadOthers": "To remove someone, ask your R5 or the site’s owner.",
+  "access.leadUnconfirmed":
+    "To get “Remove access”, tap “This isn’t me” in your profile, then link yourself again under “This is me”. Another officer confirms it on Home, under To review.",
   "access.officer": "Officer",
   "access.readOnly": "Read-only",
   "access.until": "until {date}",
@@ -43,6 +45,8 @@ export const seatPt: Record<SeatKey, string> = {
   "access.leadR5":
     "Como R5, você pode remover o acesso que o dono do site deu. Para qualquer outra coisa, peça ao dono do site.",
   "access.leadOthers": "Para remover alguém, peça ao seu R5 ou ao dono do site.",
+  "access.leadUnconfirmed":
+    "Para obter “Remover acesso”, toque em “Não sou eu” no seu perfil e vincule-se de novo em “Este sou eu”. Outro oficial confirma no Início, em Para revisar.",
   "access.officer": "Oficial",
   "access.readOnly": "Só leitura",
   "access.until": "até {date}",
@@ -73,6 +77,8 @@ export const seatFr: Record<SeatKey, string> = {
   "access.leadR5":
     "En tant que R5, vous pouvez retirer l’accès donné par le propriétaire du site. Pour le reste, demandez au propriétaire du site.",
   "access.leadOthers": "Pour retirer quelqu’un, demandez à votre R5 ou au propriétaire du site.",
+  "access.leadUnconfirmed":
+    "Pour obtenir « Retirer l’accès », touchez « Ce n’est pas moi » dans votre profil, puis reliez-vous à nouveau sous « C’est moi ». Un autre officier le confirme sur l’Accueil, sous « À vérifier ».",
   "access.officer": "Officier",
   "access.readOnly": "Lecture seule",
   "access.until": "jusqu’au {date}",
@@ -103,6 +109,8 @@ export const seatRu: Record<SeatKey, string> = {
   "access.leadR5":
     "Как R5, вы можете убрать доступ, выданный владельцем сайта. По всем остальным вопросам обратитесь к владельцу сайта.",
   "access.leadOthers": "Чтобы убрать кого-то, обратитесь к вашему R5 или к владельцу сайта.",
+  "access.leadUnconfirmed":
+    "Чтобы получить «Убрать доступ», нажмите «Это не я» в профиле, затем снова привяжите себя в разделе «Это я». Другой офицер подтвердит это на «Главной», в разделе «К проверке».",
   "access.officer": "Офицер",
   "access.readOnly": "Только чтение",
   "access.until": "до {date}",

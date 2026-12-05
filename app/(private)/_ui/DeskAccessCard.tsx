@@ -15,6 +15,8 @@ export function DeskAccessCard(props: {
   language: WorkspaceLanguage;
   /** The R5's own desk: the workspace's slug and the R5's own workspace user; null for everyone else. */
   removal: { slug: string; self: number } | null;
+  /** The roster's R5 by a link nobody else approved: the line says how to get it confirmed. */
+  unconfirmed: boolean;
 }) {
   const { t, removal } = props;
   const rows = props.people.map((p) => ({
@@ -31,7 +33,15 @@ export function DeskAccessCard(props: {
       </h2>
       <p className="mt-1 text-body-sm text-ink/80">{t["access.lead"]}</p>
       <p className="mt-1 text-body-sm text-ink/80">
-        {t[removal ? "access.leadR5" : "access.leadOthers"]}
+        {
+          t[
+            removal
+              ? "access.leadR5"
+              : props.unconfirmed
+                ? "access.leadUnconfirmed"
+                : "access.leadOthers"
+          ]
+        }
       </p>
       <DeskAccessList rows={rows} slug={removal?.slug ?? ""} t={t} />
     </section>

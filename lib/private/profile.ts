@@ -103,7 +103,7 @@ export async function linkPlayer(
 ): Promise<Profile | "not_in_alliance" | "taken"> {
   const player = (await latestRoster(db, access.unionId)).find((p) => p.uid === uid);
   if (!player) return "not_in_alliance";
-  const link = { uid, state: ownLinkState(true, player), at: now };
+  const link = { uid, state: ownLinkState(true, player), at: now, by: access.user.id };
   if ((await setLink(db, access.workspaceId, access.user.id, link)) === "taken") return "taken";
   return {
     name: access.user.displayName ?? "",

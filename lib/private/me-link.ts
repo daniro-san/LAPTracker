@@ -91,7 +91,12 @@ export async function claimPlayer(
   if (!player) return "not_in_alliance";
   // As on the desk (D87): an officer's own link is approved, except to the roster's R5; a member's waits.
   const state = ownLinkState(board.officer, player);
-  const done = await setLink(db, board.workspaceId, board.userId, { uid, state, at: now });
+  const done = await setLink(db, board.workspaceId, board.userId, {
+    uid,
+    state,
+    at: now,
+    by: board.userId,
+  });
   return done === "taken" ? "taken" : { state };
 }
 
@@ -173,6 +178,6 @@ export async function decideLink(
   const { userId, uid } = claim;
   // Issue 621: an officer never approves their own link; another officer does.
   if (action === "approve" && approvesOwn(access, userId)) return "none";
-  if (action === "approve") return approveLink(db, access.workspaceId, userId, uid);
+  if (action === "approve") return approveLink(db, access.workspaceId, userId, uid, access.user.id);
   return (await clearLink(db, access.workspaceId, userId, uid)) ? "ok" : "none";
 }

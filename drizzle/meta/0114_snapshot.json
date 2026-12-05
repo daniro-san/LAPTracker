@@ -1,5 +1,5 @@
 {
-  "id": "6d1bb5e9-262b-4a83-93a0-0e693bcc8a39",
+  "id": "402685d5-2894-4beb-ba12-a05350b0cad0",
   "prevId": "b31acf88-65f3-4807-abf9-d17851b31e0f",
   "version": "7",
   "dialect": "postgresql",
@@ -2286,6 +2286,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "player_link_by": {
+          "name": "player_link_by",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "whats_new_seen": {
           "name": "whats_new_seen",
           "type": "text",
@@ -2335,6 +2341,21 @@
             "id"
           ],
           "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "workspace_users_player_link_by_ws_fk": {
+          "name": "workspace_users_player_link_by_ws_fk",
+          "tableFrom": "workspace_users",
+          "tableTo": "workspace_users",
+          "columnsFrom": [
+            "workspace_id",
+            "player_link_by"
+          ],
+          "columnsTo": [
+            "workspace_id",
+            "id"
+          ],
+          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },

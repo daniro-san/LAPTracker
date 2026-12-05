@@ -24,6 +24,8 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 
+import { sameWorkspace } from "./schema-same-workspace";
+
 const tstz = (name: string) => timestamp(name, { withTimezone: true });
 // Ids and totals exceed 2^31 (uids ~4.6e11, power ~4e9) but stay far below 2^53.
 const big = (name: string) => bigint(name, { mode: "number" });
@@ -475,6 +477,11 @@ export const workspaceUsers = pgTable(
      */
     playerLink: text("player_link", { enum: ["approved", "pending"] }),
     playerLinkedAt: tstz("player_linked_at"),
+    /**
+     * Issue 621: the workspace user who approved the link (an officer's own link: that officer). Null while
+     * pending, and on links approved before this column; the R5's Remove needs one approved by someone else.
+     */
+    playerLinkBy: integer("player_link_by"),
     /** Issue 782: the newest release whose officer notes this officer opened on What's new; null: none. */
     whatsNewSeen: text("whats_new_seen"),
     /** Issue 868: when an officer's `/join` Approve posted this member's welcome; the daily welcome skips them. */
@@ -484,6 +491,13 @@ export const workspaceUsers = pgTable(
     // Issue 496: the target of the composite workspace foreign keys (lib/schema-same-workspace.ts).
     unique("workspace_users_workspace_id_id_unique").on(t.workspaceId, t.id),
     unique("workspace_users_workspace_discord_unique").on(t.workspaceId, t.discordUserId),
+    sameWorkspace(
+      "workspace_users_player_link_by_ws_fk",
+      t.workspaceId,
+      t.playerLinkBy,
+      { workspaceId: t.workspaceId, id: t.id },
+      "set null",
+    ),
     // D142: one approved link per player in a workspace (one player per user is the row itself). Pending
     // claims reserve nothing, so a false claim never locks the real player out.
     uniqueIndex("workspace_users_player_unique")

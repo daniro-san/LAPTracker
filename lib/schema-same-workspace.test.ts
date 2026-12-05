@@ -55,7 +55,7 @@ describe("composite workspace foreign keys (issue 496)", () => {
     const keys = await workspaceKeys();
     // feedback_pictures → feedback keeps one column: a send's workspace_id can be null (a public page).
     const own = keys.filter((k) => k.parent !== "feedback");
-    expect(own.length).toBe(67);
+    expect(own.length).toBe(68);
     for (const k of own) {
       expect(k.columns, k.name).toHaveLength(2);
       expect(k.columns[0], k.name).toBe("workspace_id");
@@ -76,8 +76,10 @@ describe("composite workspace foreign keys (issue 496)", () => {
       const child = sql.identifier(k.child);
       const column = sql.identifier(k.columns.at(-1) ?? "");
       const other = sql`(select id from ${sql.identifier(parent)} where workspace_id = ${bravo.workspaceId} limit 1)`;
-      // Bravo's own child rows go first, so a unique key on the column cannot answer before the foreign key.
-      await db.execute(sql`delete from ${child} where workspace_id = ${bravo.workspaceId}`);
+      // Bravo's own child rows go first, so a unique key on the column cannot answer before the foreign key;
+      // not for a key to its own table (workspace_users.player_link_by), whose bravo rows are the parents.
+      if (k.child !== parent)
+        await db.execute(sql`delete from ${child} where workspace_id = ${bravo.workspaceId}`);
       const one = sql`(select ctid from ${child} where workspace_id = ${alpha.workspaceId} limit 1)`;
       const point = db.execute(sql`update ${child} set ${column} = ${other} where ctid = ${one}`);
       // An alpha row must exist for the check to run: an update of no rows would pass.

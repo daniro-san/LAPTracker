@@ -29,17 +29,25 @@ export const ownLinkState = (
 ): LinkState => (officer && !ranksR5(player) ? "approved" : "pending");
 
 /**
- * The R5's own desk (issue 621): an officer's session, not a read-only seat, whose approved "This is me"
- * (D142) is the player the alliance's newest daily roster ranks R5. A link approved while the player was not
- * the R5 stays approved if they become it.
+ * The R5's own desk (issue 621): an officer's session, not a read-only seat, whose "This is me" (D142) is
+ * the player the alliance's newest daily roster ranks R5, approved by another officer. "unconfirmed": the
+ * link is approved but by the officer themself, or before the approver was recorded; null: not the R5. A
+ * link approved while the player was not the R5 stays approved if they become it.
  */
-export async function isR5(db: Db, access: WorkspaceAccess): Promise<boolean> {
-  if (access.readOnly) return false;
+export async function r5Standing(
+  db: Db,
+  access: WorkspaceAccess,
+): Promise<"r5" | "unconfirmed" | null> {
+  if (access.readOnly) return null;
   const me = await ownLink(db, access.workspaceId, access.user.id);
-  if (me?.state !== "approved") return false;
+  if (me?.state !== "approved") return null;
   const roster = await latestRoster(db, access.unionId);
-  return roster.some((m) => m.uid === me.uid && ranksR5(m));
+  if (!roster.some((m) => m.uid === me.uid && ranksR5(m))) return null;
+  return me.by !== null && me.by !== access.user.id ? "r5" : "unconfirmed";
 }
+
+export const isR5 = async (db: Db, access: WorkspaceAccess): Promise<boolean> =>
+  (await r5Standing(db, access)) === "r5";
 
 /**
  * The R5's Remove of a person's running entry, or its Undo (`undo`), under the question's request id (D100):

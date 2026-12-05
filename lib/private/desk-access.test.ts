@@ -1,6 +1,7 @@
 // Alliance settings' "Who can open the desk" (issue 621's list, D181): who holds a desk session or an
 // allowlist entry that still runs, each marked Officer or Read-only; members, blocked accounts, ended entries
 // and another workspace's people are not listed.
+import { eq } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { T0 } from "../collector.test-helpers";
@@ -8,7 +9,7 @@ import type { Db } from "../db";
 import { openTestDb, truncateAll } from "../db.test-helpers";
 import { dailyReads, dailyRosters, workspaces, workspaceUsers } from "../schema";
 import { requireWorkspace } from "./access";
-import { isR5, whoCanOpen } from "./desk-access";
+import { isR5, r5Standing, whoCanOpen } from "./desk-access";
 import { decideLink, linkReviews } from "./me-link";
 import { linkPlayer } from "./profile";
 import { createSession, SESSION_COOKIE } from "./session";
@@ -43,6 +44,42 @@ async function seed(workspaceId: number, people: Record<string, Person>) {
       tokens[name] = (await createSession(db, workspaceId, user?.id ?? 0, T0, null, session)).token;
   }
   return tokens;
+}
+
+/** A workspace whose newest roster ranks player 101 R5, with two officers; `as` opens one's desk. */
+async function r5Desk() {
+  const [ws] = await db
+    .insert(workspaces)
+    .values({ unionId: 1, slug: "ogs", discordGuildId: "1", leaderRoleIds: ["2"] })
+    .returning({ id: workspaces.id });
+  const tokens = await seed(ws?.id ?? 0, {
+    Ana: { session: "officer" },
+    Rio: { session: "officer" },
+  });
+  await db.insert(dailyReads).values({ day: "2026-11-06", startedAt: T0, status: "complete" });
+  await db.insert(dailyRosters).values({
+    readDay: "2026-11-06",
+    unionId: 1,
+    memberCount: 1,
+    isFresh: true,
+    sourceUpdatedAt: T0,
+    memberUids: [101],
+    memberNames: ["Corvin"],
+    memberPower: [1000],
+    memberKills: [0],
+    rawJson: { members: [{ uid: 101, rank_code: 105, rank_label: "R5" }] },
+  });
+  const as = async (name: string) => {
+    const access = await requireWorkspace(
+      db,
+      "ogs",
+      { get: (n) => (n === SESSION_COOKIE ? { value: tokens[name] ?? "" } : undefined) },
+      T0,
+    );
+    if (!access.ok) throw new Error("no access");
+    return access;
+  };
+  return as;
 }
 
 describe("who can open the desk (D181)", () => {
@@ -85,37 +122,7 @@ describe("who can open the desk (D181)", () => {
 
 describe("the R5's own link (issue 621)", () => {
   it("an officer's own link to the roster's R5 waits until another officer approves it", async () => {
-    const [ws] = await db
-      .insert(workspaces)
-      .values({ unionId: 1, slug: "ogs", discordGuildId: "1", leaderRoleIds: ["2"] })
-      .returning({ id: workspaces.id });
-    const tokens = await seed(ws?.id ?? 0, {
-      Ana: { session: "officer" },
-      Rio: { session: "officer" },
-    });
-    await db.insert(dailyReads).values({ day: "2026-11-06", startedAt: T0, status: "complete" });
-    await db.insert(dailyRosters).values({
-      readDay: "2026-11-06",
-      unionId: 1,
-      memberCount: 1,
-      isFresh: true,
-      sourceUpdatedAt: T0,
-      memberUids: [101],
-      memberNames: ["Corvin"],
-      memberPower: [1000],
-      memberKills: [0],
-      rawJson: { members: [{ uid: 101, rank_code: 105, rank_label: "R5" }] },
-    });
-    const as = async (name: string) => {
-      const access = await requireWorkspace(
-        db,
-        "ogs",
-        { get: (n) => (n === SESSION_COOKIE ? { value: tokens[name] ?? "" } : undefined) },
-        T0,
-      );
-      if (!access.ok) throw new Error("no access");
-      return access;
-    };
+    const as = await r5Desk();
     const ana = await as("Ana");
     expect(await linkPlayer(db, ana, 101, T0)).toMatchObject({
       player: { uid: 101, pending: true },
@@ -128,6 +135,23 @@ describe("the R5's own link (issue 621)", () => {
     expect(await decideLink(db, ana, claim, "approve")).toBe("none");
     expect(await isR5(db, ana)).toBe(false);
     expect(await decideLink(db, await as("Rio"), claim, "approve")).toBe("ok");
+    expect(await isR5(db, ana)).toBe(true);
+  });
+
+  it("counts an R5 link only when another officer approved it", async () => {
+    const as = await r5Desk();
+    const [ana, rio] = [await as("Ana"), await as("Rio")];
+    const link = (by: number | null) =>
+      db
+        .update(workspaceUsers)
+        .set({ playerUid: 101, playerLink: "approved", playerLinkBy: by })
+        .where(eq(workspaceUsers.id, ana.user.id));
+    // A link approved before the approver was recorded, then one the officer approved themself.
+    await link(null);
+    expect(await r5Standing(db, ana)).toBe("unconfirmed");
+    await link(ana.user.id);
+    expect(await isR5(db, ana)).toBe(false);
+    await link(rio.user.id);
     expect(await isR5(db, ana)).toBe(true);
   });
 });
