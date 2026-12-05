@@ -17,6 +17,7 @@ import {
 import { latestRoster } from "../repo/workspace-rosters";
 import { matchName } from "../screenshot/match-name";
 import type { BoardAccess, WorkspaceAccess } from "./access";
+import { ownLinkState } from "./desk-access";
 import type { WorkspaceDictionary } from "./dictionary";
 import { linkWords, type LinkWords } from "./dictionary.me";
 import { rankOf } from "./members";
@@ -79,10 +80,10 @@ export async function claimPlayer(
   now: Date,
 ): Promise<ClaimResult> {
   if (board.player) return "linked";
-  const roster = await playersOf(db, board.unionId);
-  if (!roster.some((p) => p.uid === uid)) return "not_in_alliance";
-  // An officer's own link is approved, as on the desk (D87); a member's waits for an officer.
-  const state = board.officer ? "approved" : "pending";
+  const player = (await latestRoster(db, board.unionId)).find((p) => p.uid === uid);
+  if (!player) return "not_in_alliance";
+  // As on the desk (D87): an officer's own link is approved, except to the roster's R5; a member's waits.
+  const state = ownLinkState(board.officer, player);
   const done = await setLink(db, board.workspaceId, board.userId, { uid, state, at: now });
   return done === "taken" ? "taken" : { state };
 }
@@ -162,6 +163,8 @@ export async function decideLink(
   action: "approve" | "unlink",
 ): Promise<"ok" | "taken" | "none"> {
   const { userId, uid } = claim;
+  // Issue 621: an officer never approves their own link; another officer does.
+  if (action === "approve" && userId === access.user.id) return "none";
   if (action === "approve") return approveLink(db, access.workspaceId, userId, uid);
   return (await clearLink(db, access.workspaceId, userId, uid)) ? "ok" : "none";
 }

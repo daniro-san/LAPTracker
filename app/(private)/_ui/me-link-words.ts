@@ -12,6 +12,7 @@ const THIS_IS_ME_KEYS = [
   "profile.me.gone",
   "profile.me.linked",
   "profile.me.loading",
+  "profile.me.pending",
   "profile.me.noResult",
   "profile.me.none",
   "profile.me.undo",

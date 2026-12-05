@@ -127,6 +127,19 @@ export async function approveLink(
   return done;
 }
 
+/** The user's own link: the player and its state; null when none. */
+export async function ownLink(
+  db: Db,
+  workspaceId: number,
+  userId: number,
+): Promise<{ uid: number; state: LinkState } | null> {
+  const [row] = await db
+    .select({ uid: workspaceUsers.playerUid, state: workspaceUsers.playerLink })
+    .from(workspaceUsers)
+    .where(and(eq(workspaceUsers.workspaceId, workspaceId), eq(workspaceUsers.id, userId)));
+  return row?.uid != null && row.state ? { uid: row.uid, state: row.state } : null;
+}
+
 export interface LinkRow {
   /** The workspace user who holds the link: what an officer's answer names. */
   userId: number;

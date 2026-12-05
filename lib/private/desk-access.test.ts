@@ -6,9 +6,11 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { T0 } from "../collector.test-helpers";
 import type { Db } from "../db";
 import { openTestDb, truncateAll } from "../db.test-helpers";
-import { workspaces, workspaceUsers } from "../schema";
+import { dailyReads, dailyRosters, workspaces, workspaceUsers } from "../schema";
 import { requireWorkspace } from "./access";
-import { whoCanOpen } from "./desk-access";
+import { isR5, whoCanOpen } from "./desk-access";
+import { decideLink } from "./me-link";
+import { linkPlayer } from "./profile";
 import { createSession, SESSION_COOKIE } from "./session";
 
 const DAY = 86_400_000;
@@ -78,5 +80,51 @@ describe("who can open the desk (D181)", () => {
       { name: "Wren", officer: false, until, entry: true },
       { name: "Ivo", officer: false, until, entry: true },
     ]);
+  });
+});
+
+describe("the R5's own link (issue 621)", () => {
+  it("an officer's own link to the roster's R5 waits until another officer approves it", async () => {
+    const [ws] = await db
+      .insert(workspaces)
+      .values({ unionId: 1, slug: "ogs", discordGuildId: "1", leaderRoleIds: ["2"] })
+      .returning({ id: workspaces.id });
+    const tokens = await seed(ws?.id ?? 0, {
+      Ana: { session: "officer" },
+      Rio: { session: "officer" },
+    });
+    await db.insert(dailyReads).values({ day: "2026-11-06", startedAt: T0, status: "complete" });
+    await db.insert(dailyRosters).values({
+      readDay: "2026-11-06",
+      unionId: 1,
+      memberCount: 1,
+      isFresh: true,
+      sourceUpdatedAt: T0,
+      memberUids: [101],
+      memberNames: ["Corvin"],
+      memberPower: [1000],
+      memberKills: [0],
+      rawJson: { members: [{ uid: 101, rank_code: 105, rank_label: "R5" }] },
+    });
+    const as = async (name: string) => {
+      const access = await requireWorkspace(
+        db,
+        "ogs",
+        { get: (n) => (n === SESSION_COOKIE ? { value: tokens[name] ?? "" } : undefined) },
+        T0,
+      );
+      if (!access.ok) throw new Error("no access");
+      return access;
+    };
+    const ana = await as("Ana");
+    expect(await linkPlayer(db, ana, 101, T0)).toMatchObject({
+      player: { uid: 101, pending: true },
+    });
+    expect(await isR5(db, ana)).toBe(false);
+    const claim = { userId: ana.user.id, uid: 101 };
+    expect(await decideLink(db, ana, claim, "approve")).toBe("none");
+    expect(await isR5(db, ana)).toBe(false);
+    expect(await decideLink(db, await as("Rio"), claim, "approve")).toBe("ok");
+    expect(await isR5(db, ana)).toBe(true);
   });
 });

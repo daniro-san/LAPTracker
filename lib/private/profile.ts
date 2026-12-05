@@ -2,11 +2,12 @@
 // the workspace's own alliance (D71: union_id = access.unionId). Only each member's uid, name, might and rank are read.
 // Nothing here is logged or sent to analytics.
 import type { Db } from "../db";
-import { clearLink, setLink } from "../repo/player-links";
+import { clearLink, ownLink, setLink } from "../repo/player-links";
 import { latestRoster, type RosterEntry } from "../repo/workspace-rosters";
 import { updateWorkspaceUser } from "../repo/workspaces";
 import { matchName } from "../screenshot/match-name";
 import type { WorkspaceAccess } from "./access";
+import { ownLinkState } from "./desk-access";
 import { rankOf } from "./members";
 
 const NAME_MAX = 32;
@@ -35,8 +36,11 @@ const playerOf = (e: RosterEntry): Player => ({
 
 export interface Profile {
   name: string;
-  /** The linked player; `name` is null when the alliance's newest roster no longer lists them. */
-  player: { uid: number; name: string | null } | null;
+  /**
+   * The linked player; `name` is null when the alliance's newest roster no longer lists them. `pending`: a
+   * link to the roster's R5 waits for another officer (issue 621).
+   */
+  player: { uid: number; name: string | null; pending: boolean } | null;
   /** Players of the alliance whose name is like the officer's, while none is linked. */
   suggestions: Player[];
   /** The alliance's newest roster, for the search; empty once a player is linked. */
@@ -55,26 +59,24 @@ function suggestionsFor(name: string, roster: Player[]): Player[] {
   return [];
 }
 
-async function profileOf(
-  db: Db,
-  access: WorkspaceAccess,
-  name: string,
-  playerUid: number | null,
-): Promise<Profile> {
-  const roster = (await latestRoster(db, access.unionId)).map(playerOf);
-  if (playerUid === null)
+async function profileOf(db: Db, access: WorkspaceAccess, name: string): Promise<Profile> {
+  const [roster, link] = await Promise.all([
+    latestRoster(db, access.unionId).then((r) => r.map(playerOf)),
+    ownLink(db, access.workspaceId, access.user.id),
+  ]);
+  if (link === null)
     return { name, player: null, suggestions: suggestionsFor(name, roster), roster };
-  const listed = roster.find((p) => p.uid === playerUid);
+  const listed = roster.find((p) => p.uid === link.uid);
   return {
     name,
-    player: { uid: playerUid, name: listed?.name ?? null },
+    player: { uid: link.uid, name: listed?.name ?? null, pending: link.state === "pending" },
     suggestions: [],
     roster: [],
   };
 }
 
 export function profileView(db: Db, access: WorkspaceAccess): Promise<Profile> {
-  return profileOf(db, access, access.user.displayName ?? "", access.user.playerUid);
+  return profileOf(db, access, access.user.displayName ?? "");
 }
 
 export async function renameOfficer(
@@ -85,12 +87,13 @@ export async function renameOfficer(
   const name = cleanName(raw);
   if (name === null) return "invalid_name";
   await updateWorkspaceUser(db, access.workspaceId, access.user.id, { chosenName: name });
-  return profileOf(db, access, name, access.user.playerUid);
+  return profileOf(db, access, name);
 }
 
 /**
  * "This is me": only a member of the workspace's own alliance, in its newest roster. An officer's link is
- * approved at once (D142); a player another user of the workspace holds is "taken".
+ * approved at once (D142), except one to the roster's R5 (`ownLinkState`, issue 621); a player another user
+ * of the workspace holds is "taken".
  */
 export async function linkPlayer(
   db: Db,
@@ -100,11 +103,11 @@ export async function linkPlayer(
 ): Promise<Profile | "not_in_alliance" | "taken"> {
   const player = (await latestRoster(db, access.unionId)).find((p) => p.uid === uid);
   if (!player) return "not_in_alliance";
-  const link = { uid, state: "approved" as const, at: now };
+  const link = { uid, state: ownLinkState(true, player), at: now };
   if ((await setLink(db, access.workspaceId, access.user.id, link)) === "taken") return "taken";
   return {
     name: access.user.displayName ?? "",
-    player: { uid, name: player.name },
+    player: { uid, name: player.name, pending: link.state === "pending" },
     suggestions: [],
     roster: [],
   };
@@ -112,5 +115,5 @@ export async function linkPlayer(
 
 export async function unlinkPlayer(db: Db, access: WorkspaceAccess): Promise<Profile> {
   await clearLink(db, access.workspaceId, access.user.id);
-  return profileOf(db, access, access.user.displayName ?? "", null);
+  return profileOf(db, access, access.user.displayName ?? "");
 }
