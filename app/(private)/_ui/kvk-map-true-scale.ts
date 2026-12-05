@@ -286,6 +286,12 @@ export function castleTicks(cam: Camera, size: Size, castle: { x: number; y: num
 export const castleSide = (cam: Camera) =>
   Math.max(ENGRAVED.castleSymbol * PX, 2 * CASTLE_HALF * cam.s) / ENGRAVED.castleSpan;
 
+/** The side, in pixels at `s` pixels a tile, of the box round the castle a map's tag keeps out of: the
+ * castle's drawing (its symbol while it is small, `castleSide` × its span) and a margin. One rule for the desk
+ * maps' tags (kvk-map-others.ts) and the war room's PNG. */
+export const castleKeepSide = (s: number) =>
+  Math.max(ENGRAVED.castleSymbol * PX, 2 * CASTLE_HALF * s) + 2 * PX;
+
 /** A turret's side in pixels, by the castle's rule: its symbol, then its 3 × 3 tiles. Null while the castle is
  * still a symbol: the symbol stands for the castle with its turrets, so none sits on it. */
 export const turretSide = (cam: Camera) =>

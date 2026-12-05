@@ -9,8 +9,7 @@
 import { CITIES, CITY_TILES } from "@/config/kvk-cities";
 import { CASTLE, GRID, MUD } from "@/config/kvk-map";
 
-import { CITY_ART, CITY_TINY_ART } from "./kvk-map-city-engraving";
-import { CASTLE_HALF } from "./kvk-map-true-scale";
+import { CASTLE_HALF, castleKeepSide } from "./kvk-map-true-scale";
 import { labelsOf, type Box, type LabelBox, type Place, type Room } from "./kvk-map-view";
 import {
   cut,
@@ -24,7 +23,7 @@ import {
 } from "./map-plan-png-art";
 import { PAD, WIDTH } from "./map-plan-png-lists";
 import { BAND_L, BAND_T, drawBands, drawHatch, INSET } from "./map-plan-png-map";
-import { ART_PX, ART_TILES, citySide, FULL_PX, UNLIT } from "./MapPlanPieces";
+import { cityArtAt, citySide, UNLIT } from "./MapPlanPieces";
 import type { PngCity } from "./war-room-png-data";
 
 /** The map's most room, in pixels: the picture's width less the frame and bands, and a phone's screen high. */
@@ -35,7 +34,7 @@ const MARGIN = CITY_TILES / 2 + 22;
 /** The fewest tiles across, so one city by the castle is not drawn huge. */
 const MIN_SPAN = 120;
 /** A tag's letters: the plan PNG's floor for its main marks (NUMBER_MIN_PX), about 10 points on a phone. */
-export const TAG_PX = 30;
+const TAG_PX = 30;
 const TAG_H = TAG_PX + 12;
 const TAG_PAD = 8;
 const MUD_PX = 22;
@@ -151,13 +150,10 @@ function drawCity(ctx: Ctx, look: Look, p: { px: number; py: number }, tile: num
   ctx.strokeStyle = look.map["--map-line"] ?? look.ink;
   ctx.lineWidth = 1;
   ctx.strokeRect(p.px - side / 2, p.py - side / 2, side, side);
-  const px = CITY_TILES * tile;
-  const art = px >= FULL_PX ? CITY_ART : px >= ART_PX ? CITY_TINY_ART : null;
-  if (art) {
-    const [l, t, r, b] = art.box;
-    const k = (ART_TILES * tile) / Math.max(r - l, b - t);
-    const at = { x: p.px - (k * (l + r)) / 2, y: p.py - (k * (t + b)) / 2, k };
-    engrave(ctx, look, art, at, art === CITY_TINY_ART);
+  const cut = cityArtAt(tile);
+  if (cut) {
+    const k = cut.scale * tile;
+    engrave(ctx, look, cut.art, { x: p.px - k * cut.cx, y: p.py - k * cut.cy, k }, cut.tiny);
   }
   ctx.restore();
 }
@@ -198,18 +194,23 @@ function drawTag(ctx: Ctx, look: Look, b: LabelBox, text: string, contested: boo
   ctx.fillText(cut(ctx, text, b.w - 2 * TAG_PAD), b.x + b.w / 2, b.y + b.h / 2);
 }
 
-/** Each planned city's tags where the map's tag rule finds room: off every city, the castle, the mud's word
- * and the other tags, and nearer its own city than any other. */
-function drawTags(
-  ctx: Ctx,
-  look: Look,
+/** The map's pixels for a tile of the game's grid, the map's top left corner at `map`. */
+export const atOf =
+  (f: Frame, map: { x: number; y: number }): At =>
+  (x, y) => ({ px: map.x + (x - f.x1) * f.tile, py: map.y + (f.y2 - y) * f.tile });
+
+/** Where each planned city's tag goes by the map's tag rule, or null: off every city, the castle (with the
+ * desk maps' keep-out box, `castleKeepSide`), the boxes to `avoid` and the other tags, and nearer its own city
+ * than any other; `width` measures a tag in its font. */
+export function tagsOf(
   cities: PngCity[],
-  at: At,
+  f: Frame,
   map: Box,
   avoid: Box[],
-  tile: number,
+  width: (s: string) => number,
 ) {
-  ctx.font = `700 ${TAG_PX}px ${look.font}`;
+  const { tile } = f;
+  const at = atOf(f, map);
   const side = citySide(tile) * tile;
   const placeAt = (p: Point, r: number): Place => {
     const { px, py } = at(p.x, p.y);
@@ -230,10 +231,16 @@ function drawTags(
     line: TAG_H,
     letter: TAG_PX * 0.6,
     nameMax: map.w,
-    castle: castle.reach,
-    measure: (s) => ctx.measureText(s).width + 2 * TAG_PAD,
+    castle: castleKeepSide(tile),
+    measure: (s) => width(s) + 2 * TAG_PAD,
   };
-  const boxes = labelsOf(lines, places, castle, -1, room);
+  return labelsOf(lines, places, castle, -1, room);
+}
+
+/** Each planned city's tag where `tagsOf` puts it. */
+function drawTags(ctx: Ctx, look: Look, cities: PngCity[], f: Frame, map: Box, avoid: Box[]) {
+  ctx.font = `700 ${TAG_PX}px ${look.font}`;
+  const boxes = tagsOf(cities, f, map, avoid, (s) => ctx.measureText(s).width);
   cities.forEach((c, i) => {
     const b = boxes[i];
     if (b) drawTag(ctx, look, b, c.label, c.tags.length > 1);
@@ -252,7 +259,7 @@ export function drawRoomMap(
   const fw = BAND_L + w + 2 * INSET;
   const fx = (WIDTH - fw) / 2;
   const map = { x: fx + INSET + BAND_L, y: top + INSET + BAND_T, w, h };
-  const at: At = (x, y) => ({ px: map.x + (x - f.x1) * f.tile, py: map.y + (f.y2 - y) * f.tile });
+  const at = atOf(f, map);
   drawFrame(ctx, look, fx, top, fw, h + BAND_T + 2 * INSET);
   ctx.fillStyle = look.map["--map-sheet"] ?? look.paper;
   ctx.fillRect(map.x, map.y, w, h);
@@ -270,7 +277,7 @@ export function drawRoomMap(
   const side = citySide(f.tile) * f.tile;
   for (const c of png.cities) drawPlanned(ctx, look, at(c.x, c.y), side, c.tags.length > 1);
   const stamp = drawStamp(ctx, look, png.stamp, map);
-  drawTags(ctx, look, png.cities, at, map, [mud, stamp], f.tile);
+  drawTags(ctx, look, png.cities, f, map, [mud, stamp]);
   ctx.restore();
   drawBands(ctx, look, ticksOf(f), at, sheet);
   return mapHeight(f);

@@ -6,9 +6,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { WORKSPACE_DICTIONARIES } from "@/lib/private/dictionary";
 import type { RoomAlliance, RoomView } from "@/lib/private/war-room";
 
+import { CASTLE_HALF } from "./kvk-map-true-scale";
 import { recordingCanvas } from "./png.test-helpers";
 import { drawRoom } from "./war-room-png";
-import { roomPngOf } from "./war-room-png-data";
+import { roomPngOf, type PngCity } from "./war-room-png-data";
+import { atOf, frameOf, tagsOf } from "./war-room-png-map";
 
 const t = WORKSPACE_DICTIONARIES.en;
 const ours: RoomAlliance = { unionId: 11, tag: "OAK", name: "Oak Hall", badgeId: null, own: true };
@@ -90,6 +92,32 @@ describe("the war room's PNG", () => {
       const on = drawn.filter((d) => d.text === tag);
       expect(on.length, tag).toBeGreaterThan(0);
       for (const d of on) expect(Number(/(\d+)px/.exec(d.font)?.[1])).toBeGreaterThanOrEqual(30);
+    }
+  });
+
+  it("never puts a tag over the castle, even for a planned place right beside it", () => {
+    for (const x of [516, 520, 524]) {
+      const city: PngCity = {
+        x,
+        y: 500,
+        tags: ["[OAK]"],
+        label: "[OAK] · Lv6",
+        city: "",
+        line: "",
+      };
+      const f = frameOf([city]);
+      const map = { x: 0, y: 0, w: (f.x2 - f.x1) * f.tile, h: (f.y2 - f.y1) * f.tile };
+      const [box] = tagsOf([city], f, map, [], (s) => s.length * 18);
+      const c = atOf(f, map)(500, 500);
+      const half = CASTLE_HALF * f.tile;
+      expect(box, String(x)).toBeTruthy();
+      if (!box) continue;
+      const apart =
+        box.x >= c.px + half ||
+        box.x + box.w <= c.px - half ||
+        box.y >= c.py + half ||
+        box.y + box.h <= c.py - half;
+      expect(apart, String(x)).toBe(true);
     }
   });
 });

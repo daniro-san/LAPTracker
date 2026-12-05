@@ -9,9 +9,10 @@
   - Map: the planned cities and the castle with room for the tags (at least 120 tiles across), double-ruled frame, X and Y every 50 on ruled bands, a faint grid with crosses, hatching, the mud's square with its word, the castle and turrets, the 86 cities with the planner's engraving (unplanned at half strength), dashed frames on planned cities (seal red when contested), tags at 30 px placed with the map's tag rule (`labelsOf`), and a "Planned, not held" stamp in the corner.
   - Under it: a legend (planned, contested, a city no alliance plans), the planned cities in words in two columns, contested first with a seal bar, and a footer with the title, date and "Planned, not held".
   - One tag colour for every alliance (no plum "own" tag): the picture is the pact's record.
+- One source after /pr-review of PR 1261: the city engraving's choice by size and its fit are `cityArtAt` (`MapPlanPieces.tsx`), used by the planner's sheet and the PNG; the box round the castle that tags keep out of is `castleKeepSide` (`kvk-map-true-scale.ts`), used by the desk maps' tags (`kvk-map-others.ts`, same value as before) and the PNG. The PNG's tag placement is the pure `tagsOf`; it had passed half the castle's width as that box (fixed).
 - Reuse of the plan PNG pipeline (D176): exported `canvasOf`, new `savePng` (the plan's export uses it too), `engrave`, `drawBands` (now takes X and Y lists), `drawHatch`, `INSET`/`BAND_L`/`BAND_T`, and `lookOf` gains `seal`. The planner's city constants (`UNLIT`, `ART_PX`, `FULL_PX`, `ART_TILES`) are exported from `MapPlanPieces.tsx`. No new dependency, no migration.
 - Words: 10 `warRoom.png.*` keys in `lib/private/dictionary.war-room.ts`; pt-BR, fr and ru by the translate-copy flow, stamped. The PNG reuses `warRoom.cities.*`, `warRoom.map.legend.city` and `insights.map.mud.label`.
-- Tests: `app/(private)/_ui/war-room-png.test.ts`, 3 tests (privacy, wording, Discord shape). The recording canvas moved to `app/(private)/_ui/png.test-helpers.ts`, shared with `map-plan-png.test.ts`. e2e `e2e/desk-war-room.spec.ts` saves the PNG after the pick and checks the file name and the PNG signature.
+- Tests: `app/(private)/_ui/war-room-png.test.ts`, 4 tests (privacy, wording, Discord shape, no tag over the castle). The recording canvas moved to `app/(private)/_ui/png.test-helpers.ts`, shared with `map-plan-png.test.ts`. e2e `e2e/desk-war-room.spec.ts` saves the PNG after the pick and checks the file name and the PNG signature.
 
 ## Decisions
 
@@ -27,7 +28,7 @@
 
 ## Verified
 
-- `war-room-png.test.ts`: each rule proven by a deliberate break, run (failed), restored, sha256 checked (log in `wt/_notes/war5-breaks.log`): the input's keys (alliance objects added), a bare number drawn (a centre's X), the head sentence dropped, the footer stamp dropped, tags at 24 px.
+- `war-room-png.test.ts`: each rule proven by a deliberate break, run (failed), restored, sha256 checked (log in `wt/_notes/war5-breaks.log`): the input's keys (alliance objects added), a bare number drawn (a centre's X), the head sentence dropped, the footer stamp dropped, tags at 24 px; after /pr-review, the castle's keep-out box at half width.
 - `pnpm vitest related --run` on the changed source files: 177 files, 1273 tests passed.
 - e2e `desk-war-room` (phone project, fresh build, local Postgres 18): passed, with the download.
 - Shots in `wt/_shots/war5/`: `png-light.png`, `png-dark.png` (1080 × 1938), `room-*` and `cities-*` at 360 and 1280, light and dark, from the e2e seed with two alliances and a contested Lv6 city. The shots spec's guard reported two unreadable RSC prefetch answers after switching sessions; no field leak, and the spec is not committed.
@@ -42,6 +43,8 @@
 - The read-only seat's button is hidden by CSS only, as the plan's Export PNG; the picture holds only what the page already shows.
 
 ## Next
+
+- Test coverage not written (/pr-review): `frameOf` at the grid's edges (planned cities near X or Y 1 or 1000, a span over 1000 tiles after widening, one city by the castle at the 120-tile floor), and `drawTags`/`tagsOf` with crowded cities (a tag with no free spot, three or more alliances' "+N", tags kept off the mud's word and the stamp).
 
 - PR 4 (drawn areas) if real use asks for it; then the PNG adds areas and the staging test, and the hint's "no alliance's area" copy and D187 decision 7 must be checked again.
 - Game artist ideas not applied: a paper halo behind the castle and the castle's marks on the bands, the barred neatline of the room map, a serif title, a stamped tag bottom rule.
