@@ -73,6 +73,8 @@ These are review items not applied, for follow-up:
 
 - PR 3 (city split): build on the room's `CityLayer` and legend row.
 - Decide the centre mark's weight for the room (follow-up above).
+- `warRoomMapModel` coverage: only the same-tag rule has a unit test. The room's legend rows (areas, cities, members' rows only while shown), its words ("an alliance of this room", "Alliances in view") and the scene's `room` flag are covered only by the e2e flow and the screenshots (/pr-review comment).
+- The own-members read: with "Show our members" on, `nowMembers` reads 14 days of the members' tracker history, and the room keeps only each member's newest place. A read of the newest row per member would cost less (/pr-review comment).
 
 What was missing from the task prompt? It did not say whether D187's "86 cities on the planner's sheet" belong in PR 2; I built them, as D187's plan lists them.
 

@@ -5,7 +5,7 @@
 // leave at the end, so no other
 // spec sees the room (the members' board names the rooms an alliance is in). One project only: the two
 // desks are shared by the projects.
-import { ALLIANCES } from "./fixtures/seed";
+import { ALLIANCES, centreOn } from "./fixtures/seed";
 import { answered, deskFrame, expect, hydrated, signIn, test } from "./fixtures/test";
 
 const [A, B] = [ALLIANCES.a, ALLIANCES.b];
@@ -44,14 +44,16 @@ test("War room: start a room, invite an alliance, and its officers accept on the
   // The map: both alliances' last known areas, the viewer's own included; no member until asked, and then
   // only the viewer's own.
   await expect(page.getByRole("heading", { level: 2, name: "The room’s map" })).toBeVisible();
-  const area = /Last known area: X \d+, Y \d+ · \d+ members/;
-  for (const tag of [A.tag, B.tag])
+  // Each alliance's centre and size from the newest daily roster, as the row prints them.
+  for (const side of ["a", "b"] as const) {
+    const { x, y, count } = centreOn(side, "9999-12-31");
+    const row = page.getByRole("listitem").filter({ hasText: `[${ALLIANCES[side].tag}]` });
     await expect(
-      page
-        .getByRole("listitem")
-        .filter({ hasText: `[${tag}]` })
-        .filter({ hasText: area }),
+      row.getByText(`Last known area: X ${Math.round(x)}, Y ${Math.round(y)} · ${count} members`, {
+        exact: true,
+      }),
     ).toBeVisible();
+  }
   await expect(page.getByText("Our members are hidden on this map.")).toBeVisible();
   const html = async () => await page.content();
   const anyOf = (names: readonly string[], text: string) => names.some((n) => text.includes(n));

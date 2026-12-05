@@ -280,8 +280,11 @@ export default async function WarRoomPage({
     `war-room/${raw}`,
     async (db, access, _today, _language, zone) => {
       const now = new Date();
-      const view = await warRoomView(db, access, Number(raw), now);
-      const map = view && (await warRoomMap(db, access, Number(raw), now, zone, members));
+      // Each read checks on its own that the viewer's alliance has accepted the room.
+      const [view, map] = await Promise.all([
+        warRoomView(db, access, Number(raw), now),
+        warRoomMap(db, access, Number(raw), now, zone, members),
+      ]);
       return view && map && { view, map };
     },
     "insights",
