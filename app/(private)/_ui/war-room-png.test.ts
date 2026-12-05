@@ -11,8 +11,8 @@ import { drawRoom } from "./war-room-png";
 import { roomPngOf } from "./war-room-png-data";
 
 const t = WORKSPACE_DICTIONARIES.en;
-const ours: RoomAlliance = { unionId: 11, tag: "OAK", name: "Oak Hall", own: true };
-const ally: RoomAlliance = { unionId: 22, tag: "ELM", name: "Elm Rest", own: false };
+const ours: RoomAlliance = { unionId: 11, tag: "OAK", name: "Oak Hall", badgeId: null, own: true };
+const ally: RoomAlliance = { unionId: 22, tag: "ELM", name: "Elm Rest", badgeId: null, own: false };
 const room: RoomView = {
   id: 7,
   accepted: [ally, ours],
