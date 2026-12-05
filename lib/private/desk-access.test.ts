@@ -7,10 +7,13 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { T0 } from "../collector.test-helpers";
 import type { Db } from "../db";
 import { openTestDb, truncateAll } from "../db.test-helpers";
+import { endAllowlistEntry } from "../repo/allowlist-end";
+import { ownLink } from "../repo/player-links";
+import { allowUser } from "../repo/workspaces";
 import { dailyReads, dailyRosters, workspaces, workspaceUsers } from "../schema";
-import { requireWorkspace } from "./access";
-import { isR5, r5Standing, whoCanOpen } from "./desk-access";
-import { decideLink, linkReviews } from "./me-link";
+import { requireBoard, requireWorkspace } from "./access";
+import { changeDeskEntry, isR5, r5Standing, whoCanOpen } from "./desk-access";
+import { claimPlayer, decideLink, linkReviews } from "./me-link";
 import { linkPlayer } from "./profile";
 import { createSession, SESSION_COOKIE } from "./session";
 
@@ -46,7 +49,7 @@ async function seed(workspaceId: number, people: Record<string, Person>) {
   return tokens;
 }
 
-/** A workspace whose newest roster ranks player 101 R5, with two officers; `as` opens one's desk. */
+/** A workspace whose newest roster ranks player 101 R5, with two officers; `as` opens one's desk, `board` the board. */
 async function r5Desk() {
   const [ws] = await db
     .insert(workspaces)
@@ -79,7 +82,17 @@ async function r5Desk() {
     if (!access.ok) throw new Error("no access");
     return access;
   };
-  return as;
+  const board = async (name: string) => {
+    const access = await requireBoard(
+      db,
+      "ogs",
+      { get: (n) => (n === SESSION_COOKIE ? { value: tokens[name] ?? "" } : undefined) },
+      T0,
+    );
+    if (!access.ok) throw new Error("no board");
+    return access;
+  };
+  return { as, board };
 }
 
 describe("who can open the desk (D181)", () => {
@@ -122,7 +135,7 @@ describe("who can open the desk (D181)", () => {
 
 describe("the R5's own link (issue 621)", () => {
   it("an officer's own link to the roster's R5 waits until another officer approves it", async () => {
-    const as = await r5Desk();
+    const { as } = await r5Desk();
     const ana = await as("Ana");
     expect(await linkPlayer(db, ana, 101, T0)).toMatchObject({
       player: { uid: 101, pending: true },
@@ -139,7 +152,7 @@ describe("the R5's own link (issue 621)", () => {
   });
 
   it("counts an R5 link only when another officer approved it", async () => {
-    const as = await r5Desk();
+    const { as } = await r5Desk();
     const [ana, rio] = [await as("Ana"), await as("Rio")];
     const link = (by: number | null) =>
       db
@@ -153,5 +166,34 @@ describe("the R5's own link (issue 621)", () => {
     expect(await isR5(db, ana)).toBe(false);
     await link(rio.user.id);
     expect(await isR5(db, ana)).toBe(true);
+  });
+
+  it("keeps an officer's board claim on the roster's R5 pending, with no approver", async () => {
+    const { board } = await r5Desk();
+    const ana = await board("Ana");
+    expect(await claimPlayer(db, ana, 101, T0)).toEqual({ state: "pending" });
+    expect(await ownLink(db, ana.workspaceId, ana.userId)).toEqual({
+      uid: 101,
+      state: "pending",
+      by: null,
+    });
+  });
+
+  it("restores nothing on an Undo after /admin added the person again and removed them", async () => {
+    const { as } = await r5Desk();
+    const ana = await as("Ana");
+    const until = new Date(T0.getTime() + 7 * DAY);
+    await seed(ana.workspaceId, { Wren: { allowlisted: true, allowlistExpiresAt: until } });
+    const [wren] = await db
+      .select()
+      .from(workspaceUsers)
+      .where(eq(workspaceUsers.displayName, "Wren"));
+    const input = { user: wren?.id ?? 0, requestId: "remove-wren" };
+    expect(await changeDeskEntry(db, ana, input, T0)).toBe(true);
+    await allowUser(db, ana.workspaceId, wren?.discordUserId ?? "", until, "admin");
+    await endAllowlistEntry(db, ana.workspaceId, wren?.discordUserId ?? "", false);
+    expect(await changeDeskEntry(db, ana, { ...input, undo: true }, T0)).toBe(false);
+    const [after] = await db.select().from(workspaceUsers).where(eq(workspaceUsers.id, input.user));
+    expect(after?.allowlisted).toBe(false);
   });
 });

@@ -52,7 +52,10 @@ export async function endAllowlistEntry(
   return "ok";
 }
 
-/** Whether `userId`'s row of the workspace holds this removal's request id, its Undo made. */
+/**
+ * Whether this removal's own Undo already worked: the row keeps its request id and the Undo cleared both the
+ * time and the kept entry. /admin's add, Remove and Block clear only the time, so they never read as one.
+ */
 async function undoSeen(db: Db, workspaceId: number, userId: number, requestId: string) {
   const [again] = await db
     .select({ id: workspaceUsers.id })
@@ -63,6 +66,7 @@ async function undoSeen(db: Db, workspaceId: number, userId: number, requestId: 
         eq(workspaceUsers.id, userId),
         eq(workspaceUsers.accessRemoveRequestId, requestId),
         isNull(workspaceUsers.accessRemovedAt),
+        isNull(workspaceUsers.accessRemovedEntry),
       ),
     );
   return again !== undefined;
