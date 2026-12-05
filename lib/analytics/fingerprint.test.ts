@@ -49,6 +49,21 @@ describe("exception fingerprint (issue 978)", () => {
     expect(new Set([base, message, fn]).size).toBe(3);
   });
 
+  it("gives two page-document errors of one type with unlisted messages two fingerprints, by their place (issue 979)", () => {
+    const unlisted = (value: string, colno: number) =>
+      sentFingerprint(
+        raw(`${HOST}/`, (entry, frame) => {
+          entry.value = value;
+          frame.colno = colno;
+        }),
+      );
+    const first = unlisted("Bramble went wrong", 16);
+    // The same error with another name in its message stays one issue; one elsewhere is a new one.
+    expect(unlisted("Oakheart went wrong", 16)).toBe(first);
+    expect(unlisted("something else failed", 210)).not.toBe(first);
+    expect(first).not.toMatch(/bramble|went|wrong/i);
+  });
+
   it.each<[string, (entry: Entry, frame: Entry) => void]>([
     ["a frame in a script file", (_, f) => (f.filename = `${HOST}/_next/static/chunks/a1.js`)],
     [

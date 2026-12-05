@@ -6,7 +6,13 @@
 import { getTableName, is } from "drizzle-orm";
 import { PgPreparedQuery, PgTable } from "drizzle-orm/pg-core";
 
-import { databaseDown, type DownFlag } from "./data-unavailable";
+import {
+  databaseDown,
+  QUERY_OPERATIONS,
+  queryErrorMessage,
+  UNNAMED_QUERY,
+  type DownFlag,
+} from "./data-unavailable";
 import * as schema from "./schema";
 import * as alliances from "./schema-alliances";
 import * as board from "./schema-board";
@@ -36,7 +42,6 @@ const SYSCALLS = [
   "EHOSTUNREACH",
   "ENETUNREACH",
 ];
-const OPERATIONS = ["select", "insert", "update", "delete"];
 /** Every table of ours; a test reads the schema files and fails when one is missing. */
 const TABLES = new Set(
   [
@@ -87,7 +92,7 @@ function codeOf(error: unknown): string | undefined {
 
 /** "insert member_facts", "select" or "query": Drizzle's operation and our schema's tables, never SQL text. */
 function labelOf(metadata: QueryMetadata | undefined): string {
-  const operation = OPERATIONS.find((o) => o === metadata?.type) ?? "query";
+  const operation = QUERY_OPERATIONS.find((o) => o === metadata?.type) ?? UNNAMED_QUERY;
   const named: unknown[] = Array.isArray(metadata?.tables) ? metadata.tables : [];
   return [operation, ...[...TABLES].filter((t) => named.includes(t))].join(" ");
 }
@@ -99,7 +104,7 @@ export class QueryError extends Error implements DownFlag {
   readonly code?: string;
 
   constructor(label: string, code: string | undefined, down: boolean) {
-    super(`Database query failed: ${label} (${code ?? (down ? "connection" : "no code")})`);
+    super(queryErrorMessage(label, code, down));
     this.databaseDown = down;
     if (code !== undefined) this.code = code;
   }

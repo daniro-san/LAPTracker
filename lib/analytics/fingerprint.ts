@@ -5,8 +5,9 @@
 // (PostHog docs, error-tracking/fingerprints).
 //
 // It is set only for an unhandled error whose every frame is in the page document: after `sanitiseEvent`, such
-// a frame's file is PAGE_FILE and it has no line or column (issue 979). It is built from each exception's type,
-// its fixed description and each frame's engine-written function name: only what the event already carries.
+// a frame's file is PAGE_FILE (issue 979). It is built from each exception's type, its fixed description and
+// each frame's line, column and engine-written function name: only what the event already carries, and no
+// message text. The line and column keep two errors apart whose messages are both on no list.
 // Every other error keeps PostHog's grouping.
 import { PAGE_FILE } from "./exception";
 import type { Captured } from "./sanitise";
@@ -14,6 +15,8 @@ import type { Captured } from "./sanitise";
 interface Frame {
   filename?: unknown;
   function?: unknown;
+  lineno?: unknown;
+  colno?: unknown;
 }
 
 interface Entry {
@@ -33,7 +36,9 @@ const part = (entry: Entry) =>
   [
     String(entry.type),
     String(entry.value ?? ""),
-    ...(entry.stacktrace?.frames ?? []).map((f) => String(f.function)),
+    ...(entry.stacktrace?.frames ?? []).map(
+      (f) => `${String(f.lineno)}:${String(f.colno)}:${String(f.function)}`,
+    ),
   ].join("|");
 
 /** The fingerprint of an error in the page document, or undefined for every other event. */

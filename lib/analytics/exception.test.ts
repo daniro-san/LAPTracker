@@ -145,7 +145,7 @@ const frame = (filename: string, fn = "Object.Bramble"): RawFrame => ({
 });
 
 describe("an exception's frames (issue 979)", () => {
-  it("keep their place only in our own bundle, and only an engine-written function name", () => {
+  it("keep their place only in our own bundle or the page document, and only an engine-written function name", () => {
     const frames = cleanFrames(
       [
         { ...frame(`${HOST}/_next/static/chunks/a.js?dpl=Bramble`), chunk_id: "c-1" },
@@ -168,7 +168,14 @@ describe("an exception's frames (issue 979)", () => {
         chunk_id: "c-1",
         in_app: true,
       },
-      { platform: "web:javascript", function: "global code", filename: "<page>", in_app: false },
+      {
+        platform: "web:javascript",
+        function: "global code",
+        filename: "<page>",
+        lineno: 4,
+        colno: 2,
+        in_app: false,
+      },
       { platform: "web:javascript", function: "?", filename: "<extension>", in_app: false },
       { platform: "web:javascript", function: "?", filename: "<extension>", in_app: false },
       { platform: "web:javascript", function: "?", filename: "<other>", in_app: false },

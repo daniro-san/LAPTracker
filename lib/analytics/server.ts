@@ -424,8 +424,9 @@ function chunkIds(): Map<string, string> {
 
 /**
  * Node's `at …` lines as PostHog's raw frames (the fields of @posthog/core's node parser), outermost first as
- * PostHog orders them. A frame on an absolute path outside node_modules is the app's. A frame in a chunk the
- * build uploaded a map for carries its `chunk_id`, which PostHog resolves to our file, line and function.
+ * PostHog orders them. A frame in a chunk the build uploaded a map for carries its `chunk_id`, which PostHog
+ * resolves to our file, line and function. Which frames are ours, and what of them is sent, is `cleanFrames`'
+ * with `ownServerFrame` (issue 979).
  */
 export function stackFrames(stack: string): object[] {
   const ids = chunkIds();
@@ -442,7 +443,6 @@ export function stackFrames(stack: string): object[] {
           function: m[1] ?? "?",
           ...(filename && { filename }),
           ...(m[3] && { lineno: Number(m[3]), colno: Number(m[4]) }),
-          in_app: !!filename?.startsWith("/") && !filename.includes("/node_modules/"),
           ...(chunk && { chunk_id: chunk }),
         },
       ];

@@ -142,7 +142,7 @@ describe("PostHog before_send (D77)", () => {
         value: missing,
         stacktrace: {
           frames: [
-            { function: "global code", filename: "<page>", in_app: false },
+            { function: "global code", filename: "<page>", lineno: 1, colno: 9, in_app: false },
             {
               function: "?",
               filename: `${HOST}/_next/static/chunks/0a1b.js`,

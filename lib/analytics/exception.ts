@@ -5,7 +5,8 @@
 //   message but never copying from it; an unknown message is UNLISTED;
 // - the type stays when it is a built-in error name or a class name in an error's shape, else "Error";
 // - a frame keeps its file, line, column and chunk id only when its file is our own bundle; any other frame
-//   keeps only what kind of file it was (PAGE, EXTENSION or OTHER). A function name stays only when the
+//   keeps only what kind of file it was (PAGE, EXTENSION or OTHER), and a PAGE frame its line and column too,
+//   numbers only, so issue 978's fingerprint tells two page-document errors apart (lib/analytics/fingerprint.ts). A function name stays only when the
 //   engine wrote it (`global code`), because a function can be named after a key: our own frames get their
 //   names back from the source maps;
 // - `error_source` says where the error came from (ErrorSource).
@@ -247,7 +248,7 @@ function kindOf(frame: RawFrame, file: string, page: string, isOwn: IsOwn): stri
 
 /**
  * The frames with only what is safe to send: our own frames' file (no query string), line, column and chunk
- * id; every other frame's kind of file. `page` is the page's URL without query string, "" on the server.
+ * id; a page-document frame's kind of file, line and column; every other frame's kind of file. `page` is the page's URL without query string, "" on the server.
  */
 export function cleanFrames(frames: RawFrame[], page: string, isOwn: IsOwn): RawFrame[] {
   return frames.map((frame) => {
@@ -258,12 +259,16 @@ export function cleanFrames(frames: RawFrame[], page: string, isOwn: IsOwn): Raw
         ? frame.function
         : "?";
     const base = { platform: frame.platform, function: fn };
+    const place = {
+      ...(typeof frame.lineno === "number" && { lineno: frame.lineno }),
+      ...(typeof frame.colno === "number" && { colno: frame.colno }),
+    };
+    if (kind === PAGE_FILE) return { ...base, filename: kind, ...place, in_app: false };
     if (kind !== "own") return { ...base, filename: kind, in_app: false };
     return {
       ...base,
       filename: file,
-      ...(typeof frame.lineno === "number" && { lineno: frame.lineno }),
-      ...(typeof frame.colno === "number" && { colno: frame.colno }),
+      ...place,
       ...(typeof frame.chunk_id === "string" && { chunk_id: frame.chunk_id }),
       in_app: true,
     };

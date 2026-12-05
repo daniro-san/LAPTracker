@@ -208,6 +208,27 @@ describe("app errors", () => {
     expect(posts.filter((p) => p.url === ADMIN_WEBHOOK)).toHaveLength(0);
   });
 
+  it("sends a message whole only for a QueryError's flag and exact shape, else its fixed description (issue 979)", () => {
+    const { ctx, posts } = testContext(db, ON);
+    const flagged = (message: string) => Object.assign(new Error(message), { databaseDown: true });
+    const errors = [
+      // A QueryError's own message, sent whole.
+      flagged("Database query failed: select members (08006)"),
+      // Its shape with no flag, and the flag with a message not exactly its shape.
+      new Error("Database query failed: select members (08006)"),
+      flagged("Database query failed: select members (08006) Bramble"),
+    ];
+    for (const error of errors)
+      reportError(ctx, { route: "/api/tick", kind: "tick.failed", error });
+    expect(
+      exceptions(posts).map((p) => (p.$exception_list as { value: string }[])[0]?.value),
+    ).toEqual([
+      "Database query failed: select members (08006)",
+      "database query failed",
+      "database query failed",
+    ]);
+  });
+
   it("purges rows older than 30 days (D115, 2026-11-21)", async () => {
     const now = new Date(T0.getTime() + 60 * 24 * HOUR);
     for (const days of [31, 29]) {

@@ -117,9 +117,16 @@ describe("the $exception posthog-js sends (issue 979)", () => {
     ]);
   });
 
-  it("keeps our own frame's place and only the kind of file of the others", () => {
+  it("keeps our own frame's place, a page frame's line and column, and only the kind of file of the others", () => {
     expect(list(0)[0]?.stacktrace?.frames).toEqual([
-      { platform: "web:javascript", function: "?", filename: "<page>", in_app: false },
+      {
+        platform: "web:javascript",
+        function: "?",
+        filename: "<page>",
+        lineno: 1,
+        colno: 16,
+        in_app: false,
+      },
       {
         platform: "web:javascript",
         function: "?",

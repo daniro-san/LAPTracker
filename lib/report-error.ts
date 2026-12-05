@@ -1,21 +1,19 @@
 // An error as it leaves our code (D61, D115's 2026-11-21 amendment): its detail after redact() (secrets and,
 // through redactPrivate, private roster values), and PostHog's `$exception`. Apart from lib/app-errors.ts,
 // which adds the app_errors row, so lib/push.ts (and through it lib/private) can report a
-// caught error without reaching lib/notify (D71). Imports only lib/analytics, lib/env, lib/redact and
-// lib/app-context's type: lib/app-context imports this module for AppContext.report, so no value comes back.
+// caught error without reaching lib/notify (D71). Imports only lib/analytics, lib/env, lib/redact,
+// lib/data-unavailable (`isQueryError`, which imports nothing) and lib/app-context's type: lib/app-context imports
+// this module for AppContext.report, so no value comes back.
 import { analyticsKey } from "./analytics/events";
 import { describeMessage, safeType } from "./analytics/exception";
 import { areaOf } from "./analytics/sanitise";
 import { captureServer, sendLater, type EventWorkspace } from "./analytics/server";
 import type { AppContext } from "./app-context";
-import type { DownFlag } from "./data-unavailable";
+import { isQueryError } from "./data-unavailable";
 import { secretsOf } from "./env";
 import { redact } from "./redact";
 
 const MESSAGE_CHARS = 500;
-/** lib/query-errors.ts's message: an operation, our tables, and a SQLSTATE or socket code. */
-const QUERY_ERROR =
-  /^Database query failed: (?:select|insert|update|delete|query)(?: [a-z][a-z_]{0,62}){0,40} \((?:[0-9A-Z]{5}|E[A-Z_]{2,20}|connection|no code)\)$/;
 const STACK_LINES = 12;
 /** A V8 frame: `at fn (file:line:col)`, `at file:line:col`, `at fn (native)`, `at fn (<anonymous>)`. */
 const FRAME_LINE = /^at (?:async )?(?:[^()]+ \()?(?:[^()]+:\d+:\d+|native|<anonymous>)\)?$/;
@@ -69,15 +67,11 @@ export function appErrorDetail(error: unknown, secrets: readonly string[]): AppE
 
 /**
  * What PostHog gets for the message (D115, 2026-12-05, issue 979): a QueryError's own message, which it builds
- * from fixed values only (D115, 2026-11-29), told apart by its `databaseDown` flag and its exact shape; any other
+ * from fixed values only (D115, 2026-11-29), told apart by `isQueryError` (its `databaseDown` flag and its exact shape); any other
  * error's, a fixed description.
  */
 function sentMessage(error: unknown, detail: AppErrorDetail): string {
-  const query =
-    error instanceof Error &&
-    typeof (error as Partial<DownFlag>).databaseDown === "boolean" &&
-    QUERY_ERROR.test(error.message);
-  return query ? error.message : describeMessage(detail.name, detail.message);
+  return isQueryError(error) ? error.message : describeMessage(detail.name, detail.message);
 }
 
 /** The desk's or /admin's section a route pattern is in ("/(private)/w/[slug]/thefts/page" → thefts). */
