@@ -48,4 +48,6 @@ Issue #1213 (from the #946 inventory, `docs/handoff/docs-946-library-inventory.m
 
 What was missing from the task prompt? Nothing blocking; the issue's suggested name `zonedInstant` collides with an existing calendar export, so the module uses `zonedToUtc`.
 
+Note 2026-12-05 (issue #1219): the skipped and repeated wall-time rule under Open issues is decided by D186 ("compatible", as `Temporal`), and the thefts page's formatters now use `dayIn` and `timeIn` in `lib/calendar-time.ts`. Both follow-ups under Next are done; the `Temporal` switch remains.
+
 PR: (added by the orchestrator)

@@ -5,6 +5,7 @@
 import { notFound, redirect } from "next/navigation";
 
 import { SERVER } from "@/config/alliances";
+import { dayIn, timeIn } from "@/lib/calendar-time";
 import { dateWords } from "@/lib/date-words";
 import { getEnv } from "@/lib/env";
 import { withPageDb } from "@/lib/page";
@@ -28,20 +29,13 @@ function formats(
   zone: string,
 ): TheftFormats & { hhmm: (at: Date) => string } {
   const words = dateWords(language, zone);
-  // Machine values for the form's fields, never shown as words.
-  const field = new Intl.DateTimeFormat("en-GB", {
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-    timeZone: zone,
-  });
-  const day = new Intl.DateTimeFormat("en-CA", { timeZone: zone });
   return {
     when: words.at,
     date: words.day,
     sentence: words.sentence,
-    day: (at) => day.format(at),
-    hhmm: (at) => field.format(at),
+    // Machine values for the form's fields, never shown as words.
+    day: (at) => dayIn(zone, at.getTime()),
+    hhmm: (at) => timeIn(zone, at.getTime()),
   };
 }
 
