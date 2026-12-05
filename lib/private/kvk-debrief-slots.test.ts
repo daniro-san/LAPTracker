@@ -96,6 +96,16 @@ describe("kvkSlots", () => {
   });
 });
 
+describe("kvkSlots without a split", () => {
+  it("returns null with no frame, a missing frame, or sampling off", () => {
+    expect(kvkSlots([], GAINERS, OPEN, CLOSE, 15)).toBeNull();
+    const noOpen = READINGS.filter((r) => r.dueAt.getTime() !== OPEN.getTime());
+    expect(kvkSlots(noOpen, GAINERS, OPEN, CLOSE, 15)).toBeNull();
+    expect(kvkSlots(READINGS, GAINERS, OPEN, CLOSE, 0)).toBeNull();
+    expect(slots(READINGS)).not.toBeNull();
+  });
+});
+
 describe("kvkSlotsWords", () => {
   it("names the busiest 30 minutes with their share of the kills gained, and each slot's readout", () => {
     const s = slots(READINGS);

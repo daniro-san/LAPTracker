@@ -31,7 +31,7 @@ Part of #284.
 - No new decision number.
 
 ## Deviations
-- **The who list:** D158 rule 7 (c) says up to 12 names inline, and 13 to 60 in the sheet or the pane. This build uses the debrief's existing `<details>` pattern for every count, as Fighting in the mud does. Moving both to `SetSheet` is a follow-up.
+- **The who list:** D158 rule 7 (c) says up to 12 names inline, and 13 to 60 in the sheet or the pane. This build uses the debrief's existing `<details>` pattern for every count, as Fighting in the mud does. Recorded in D158's amendment of 2026-12-05. Moving both to `SetSheet` is a follow-up.
 - **Design review "side by side":** there is no approved prototype for this surface. The reviewer compared the app against the public fight clock strip, the reference look.
 
 ## Verified
@@ -67,5 +67,9 @@ Part of #284.
 - **Analytics** (product persona): count a slot's who list opening (`ws_drilldown_opened`, kind `kvk_slot`) to see whether officers use the who list.
 
 What was missing from the task prompt? The prompt did not say whether the who list should show per-member kills. I left them out, per the adversarial and designer reviews and D75.
+
+## Review round 2026-12-05
+- D158 got a dated amendment recording the `<details>` choice for the debrief's who-lists; the component is unchanged.
+- Added one test for the null returns of `kvkSlots` (no frame, a missing frame, `everyMin` of 0 or less). Under a deliberate break (the guard removed) it failed; the file was restored with its hash checked.
 
 PR: (added by the orchestrator)
