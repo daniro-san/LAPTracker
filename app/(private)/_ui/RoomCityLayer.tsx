@@ -2,8 +2,9 @@
 // with the planner's art (MapPlanPieces.tsx), every city no alliance plans drawn lighter, and each planned
 // city in a dashed frame (a plan, never a holding) with its alliances' tags in a square cartouche beside it:
 // the viewer's own ruled in plum, another's in ink, a contested city's frame in seal red and its tag a solid
-// seal chip with every tag side by side, placed by the map's one tag rule (kvk-map-others.ts's withOthers).
-// Everything is aria-hidden: the list of planned cities under the map says the same as text.
+// seal chip with the tags side by side (three or more: the first and "+N"), placed by the map's one tag rule
+// (kvk-map-others.ts's withOthers). Everything is aria-hidden: the list of planned cities under the map says
+// the same as text.
 import { useId } from "react";
 
 import { Hatches } from "./kvk-map-hatches";
@@ -59,13 +60,18 @@ const TAG = {
   contested: "bg-seal text-paper",
 } as const;
 
+/** A planned city's tag text: one or two alliances' tags, or with three or more the first and "+N", so the
+ * text stays under the map's tag width (the list under the map names every alliance). */
+export const tagText = (tags: string[]) =>
+  tags.length > 2 ? `${tags[0]} +${tags.length - 1}` : tags.join(" / ");
+
 /** The planned cities' tag lines and places at the view, for the map's one tag rule (kvk-map-others.ts's
  * `withOthers`): each tag keeps off every mark and tag and stays nearer its own city than any other. */
 export function cityTagsIn(view: View, cities: CityMark[]) {
   const to = projectIn(view.cam, view.size);
   const half = (citySide(view.cam.s) * view.cam.s) / 2 + GAP_PX;
   return {
-    lines: cities.map((c) => [c.tags.join(" / ")]),
+    lines: cities.map((c) => [tagText(c.tags)]),
     places: cities.map((c): Place => ({ ...to(c.x, c.y), body: half, reach: half })),
   };
 }
@@ -82,14 +88,15 @@ function CityTags({ cities, boxes }: { cities: CityMark[]; boxes: (LabelBox | nu
             <span
               key={`${c.x},${c.y}`}
               data-city-tag={tone(c)}
-              className={`absolute w-max px-1 text-xs leading-4 font-semibold whitespace-nowrap ${TAG[tone(c)]}`}
+              className={`absolute w-max truncate px-1 text-xs leading-4 font-semibold ${TAG[tone(c)]}`}
               style={{
                 left: b.x + b.ax * b.w,
                 top: b.y + b.ay * b.h,
+                maxWidth: b.w,
                 transform: `translate(${-b.ax * 100}%, ${-b.ay * 100}%)`,
               }}
             >
-              {c.tags.join(" / ")}
+              {tagText(c.tags)}
             </span>
           )
         );

@@ -39,6 +39,8 @@
 
 - /pr-review round (2026-12-05): migration regenerated with drizzle-kit as 0116 (file, snapshot, journal idx 116; drift check clean); city tags moved onto `withOthers`/`labelsOf`; the two tests above; the D187 amendment records `room: { cities }` and `RoomCityLayer` replacing `CityLayer`. The e2e and the shots were rerun on a fresh build: at 360 light and dark every planned city has its tag and "LNK · 11" now keeps off a city frame.
 
+- Re-review round (2026-12-05): a city of three or more alliances shows its first tag and "+N" (`tagText`), and the drawn tag is held to its placed box (`maxWidth`, truncate), so it never spills over a neighbour. New `app/(private)/_ui/kvk-map-others.test.ts`: `withOthers` with planned cities keeps every member's and alliance's label text and places the cities' tags (`cityTagsIn`); a city of three alliances gets "[AAAA] +2" in a box that holds it. Breaks proven and restored by hash: the index shift, no city boxes, no "+N" cap.
+
 ## Open issues
 
 - The user persona wanted a neutral (not red) contested colour and a softer word. Kept D187's "contested" and the seal red for game feel, with the talk line. Owner may decide otherwise.
