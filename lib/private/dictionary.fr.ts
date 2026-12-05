@@ -293,6 +293,8 @@ export const fr: WorkspaceDictionary = {
   "profile.me.lead": "Facultatif : dites au bureau quel joueur de l’alliance vous êtes.",
   "profile.me.loading": "Recherche de votre nom dans l’alliance…",
   "profile.me.linked": "Dans le jeu, vous êtes {name}.",
+  "profile.me.pending":
+    "En attente qu’un autre officier confirme que vous êtes {name}, le R5 de l’alliance. Il apparaît sur l’Accueil, sous À vérifier.",
   "profile.me.gone": "Votre joueur n’est plus dans l’alliance.",
   "profile.me.unlink": "Ce n’est pas moi",
   "profile.me.undo": "Vous pourrez retirer ce lien à tout moment.",

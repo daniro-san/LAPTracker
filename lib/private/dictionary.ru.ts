@@ -913,6 +913,8 @@ export const ru: WorkspaceDictionary = {
   "profile.me.lead": "Необязательно: укажите в Штабе офицеров, какой игрок в альянсе — это вы.",
   "profile.me.loading": "Ищем ваше имя в альянсе…",
   "profile.me.linked": "В игре вы — {name}.",
+  "profile.me.pending":
+    "Ждём, пока другой офицер подтвердит, что вы — {name}, R5 альянса. Они видят это на «Главной», в разделе «К проверке».",
   "profile.me.gone": "Вашего игрока больше нет в альянсе.",
   "profile.me.unlink": "Это не я",
   "profile.me.undo": "Эту связь можно убрать в любое время.",

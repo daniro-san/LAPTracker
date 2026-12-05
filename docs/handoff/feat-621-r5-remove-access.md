@@ -27,14 +27,14 @@ Closes #621 (the part still open: the owner's decision of 2026-11-30, "only the 
 - **Tests**: `app/(private)/api/w/[slug]/desk-access/route.test.ts` has 4 tests, and `e2e/desk.spec.ts` has 1 e2e (phone project; one seeded guest per repeat, users 21–23). `member-session.test.ts` gained the route's fixture. `desk-access.test.ts` and `full-answers.test.ts` were updated for the new fields.
 
 ## Decisions
-- **R5 = an approved "This is me" link to the roster's R5.** This is the only R5 signal the code has. It is weak (see Open issues).
+- **R5 = an approved "This is me" link to the roster's R5.** This is the only R5 signal the code has. Such a link now needs a second officer's Approve (see Open issues).
 - **Remove applies to allowlist entries only.** A person who holds only the leadership role has no Remove: they would sign straight back in. The lead says they keep access while they hold the role on Discord. This matches /admin, whose Remove also needs an entry.
 - **Undo puts back the entry, not the sessions.** Removal must end the sessions the way /admin does, and deleted sessions cannot be restored. After Undo the person signs in again, and their push devices are not restored.
 - **The undo state lives on `workspace_users`, not in `trash.ts`'s helpers.** Those helpers soft-delete a whole row and filter reads with `live()`. Here the row stays and only the entry goes. The rules match trash.ts: same `UNDO_MS`, deleter-only Undo, request-id replay.
 - Designer review: should-fix 1–3 were applied (row layout, the question's tense, a shorter lead with an R5-only line). Item 6 (a retry wording on a failed Undo) was not applied: `UndoLine` hides Undo after a failure, so "Try again" would be wrong.
 
 ## Deviations
-- **"Nobody can remove the site owner" is not enforced.** The code has no identity for the site owner's Discord account. If the owner has an allowlist entry in a workspace, its R5 can remove it. The owner keeps /admin (PIN) and can add themselves back.
+- **"Nobody can remove the site owner" is not enforced.** It was accepted as a limitation on 2026-12-05 (see Open issues).
 
 ## Verified
 - One deliberate break per behaviour, each restored and checked by hash:
@@ -49,17 +49,12 @@ Closes #621 (the part still open: the owner's decision of 2026-11-30, "only the 
 - `pnpm vitest related --run` on the changed files: 4085 passed, 27 skipped. `pnpm check` on the final code: passes (595 test files, 4085 tests passed, 27 skipped; i18n up to date).
 
 ## Open issues
-- **Owner decision, security must-fix 1: how the R5 is proven.** An officer's own "This is me" is approved at once (D142), and any officer can remove another person's link from a member card. An R4 can therefore link themselves to the R5's player, or first unlink the real R5. They then pass `isR5` and can remove other people's entries. The damage is bounded: entries only, never a block, never a role holder's access, Undo for 60 s, and /admin restores. Options:
-  - (a) the site owner confirms the R5 link on /admin;
-  - (b) a link to the roster's R5 is never self-approved, so another officer must approve it;
-  - (c) an R5 role id per workspace on /admin.
-
-  Recommendation: (b). It is the smallest change and uses the existing approval flow.
+- **Security must-fix 1, decided (orchestrator, 2026-12-05): the R5's link needs a second officer.** An officer's own "This is me" link to the player the newest roster ranks R5 stays pending until another officer approves it on Home's "To review". The rule is one function, `ownLinkState` in `lib/private/desk-access.ts`, used by both places that set an officer's own link: the desk's profile (`linkPlayer`) and the board's claim (`claimPlayer`). `decideLink` refuses an officer's Approve of their own link (`none`, 404), which the rule needs. A link approved before its player became R5 stays approved; there is no re-check. The profile sheet shows the pending line with one new string, `profile.me.pending` (EN, PT-BR, FR, RU). Test: `lib/private/desk-access.test.ts`, "an officer's own link to the roster's R5 waits until another officer approves it". It was proven by two deliberate breaks, each restored by hash: the rule removed, and the self-approval guard removed.
+- **Accepted limitation (orchestrator, 2026-12-05): the site's owner is not protected.** The code has no identity for the owner's Discord account. If the owner has an allowlist entry in a workspace, its R5 can remove it. The owner keeps /admin (PIN) and can add themselves back.
 - Security must-fix 2 (a Remove stopped halfway leaves sessions open) was fixed for the card. /admin's `endAllowlistEntry` has the same gap from before this change: if the sign-out throws after the update, a retry answers 404. Follow-up.
 - Every viewer of the card now receives workspace-user ids (small integers) in the page payload. No Discord ids and no roster fields.
 
 ## Next
-- Owner: choose how the R5 is proven (above).
 - Follow-up: make /admin's Remove replay end the desk when the earlier call stopped halfway.
 - Follow-up (designer, nice to have): the shared `AskSheet` has no scrim at 1280 in dark mode.
 
