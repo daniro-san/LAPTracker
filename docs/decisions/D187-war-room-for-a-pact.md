@@ -11,9 +11,11 @@ Why: the owner (issue #1029, 2026-11-30 and 2026-12-01) wants a "public war-room
 - a new member on a 360 px phone;
 - an adversarial privacy and abuse reviewer.
 
-The panel saw no player data. Two follow-up questions were put back to two personas (below), and both changed their position. The panel agrees on all five questions. On question 1, the way an alliance is removed from a room was a 3-to-1 split, closed by a rule that both sides accept. Nothing goes to the owner.
+The panel saw no player data. Two follow-up questions were put back to two personas (below), and both changed their position. The panel agrees on all five questions. On question 1, the way an alliance is removed from a room split the panel: two personas (our war lead, the game designer) wanted the host to remove alone, the allied war lead refused any creator power, and the other three did not say. Decision 2 closes it with a majority vote and no creator power. Only the allied war lead's condition was tested against that rule; the two others were not asked again. Nothing goes to the owner.
 
 ### Verdicts
+
+Question 2 has three options. **A:** alliance-level only: each alliance as a centre and size, plus the areas it draws. **B:** every alliance's individual bases, gathered in one view. **C:** the viewer's own members individually, and the other alliances as A.
 
 | Question         | Product                                                                                | Our war lead                                                   | Allied war lead                                                                                                                          | Game designer                                                                | New member                                             | Privacy reviewer                                                                                                                    |
 | ---------------- | -------------------------------------------------------------------------------------- | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
@@ -30,13 +32,19 @@ The panel saw no player data. Two follow-up questions were put back to two perso
 
 2. **Who signs in (question 1).** There is no separate account. A person signs in to their own alliance's desk with Discord, as today (D71: the alliance's leadership roles in its own Discord server, re-checked within 24 h; the desk allowlist). An alliance without a desk asks for one through the existing free flow (D130). The allied war lead's condition: it must take a few taps in simple English on an old phone.
    - **A room** belongs to one pact on one server. One alliance's desk creates it. That alliance may invite another tracked alliance of the same server by picking it from the tracked list.
-   - **Joining.** An invite shows at once to every alliance already in the room. The invited alliance is in only after its own officers accept it on their desk. A room holds at most 10 alliances, which is Pathfinder's hosted limit.
+   - **Joining.** An invite shows at once to every alliance already in the room. The invited alliance is in only after its own officers accept it on their desk. A room holds at most 10 alliances, counting accepted alliances and pending invites together, the example limit of one hosted Pathfinder (see the research below).
    - **No creator powers.** Once the room exists, the alliance that created it has no extra power. Any alliance in the room may invite. Nobody edits another alliance's areas or city picks.
-   - **Leaving and removal.** Any alliance leaves at once with one tap. An alliance is removed only when a majority of the other alliances in the room vote to remove it. This closes the split: three personas wanted the host to remove alone, and the allied war lead refused any creator power. The room closes when its last alliance leaves.
+   - **Leaving and removal.** Any alliance leaves at once with one tap. An alliance is removed only by a vote. This closes the split: two personas wanted the host to remove alone, and the allied war lead refused any creator power. The rules of the vote:
+   - **Who votes:** only alliances that have accepted, other than the target. Pending invites do not vote.
+   - **Majority:** more than half of those voters. A vote cast by an alliance that then leaves or is removed is cleared.
+   - **Expiry:** a vote ends 7 days after it was opened, with the removal not done. The 7 days give officers who check the desk weekly one full cycle, and stop an old grievance from staying open for a new quarrel.
+   - **Two alliances:** nobody can remove anyone, because the one other voter would be a creator in all but name. Either leaves with one tap.
+   - **Cap:** pending invites count toward the cap of 10, so an accepted invite can always be taken.
+   - **Closing:** the room closes when its last alliance leaves.
    - **People.** A person's access follows their own alliance's roles. A demoted officer can keep access for up to 24 h, as on the desk. The privacy reviewer accepts this as a residual risk, and the follow-up below records it.
 
 3. **What they see (question 2): C, where everything shared is A.**
-   - **Shared with the room:** each alliance that has accepted, as its centre and size. This is the desk's own read and marker: `mapClusters` in `lib/repo/map-clusters.ts`, the mean of at least `MIN_PLACED` last known places, averaged in the database, with the newest daily roster time, drawn with `withOthers`. There is one implementation, so the room shows exactly what each member alliance already sees on its own desk, and no more.
+   - **Shared with the room:** each alliance that has accepted, as its centre and size. This is the desk's own read and marker: the mean of at least `MIN_PLACED` last known places, averaged in the database, with the newest daily roster time, drawn with `withOthers`. `mapClusters` in `lib/repo/map-clusters.ts` leaves out the caller's own alliance (`union_id <> ownUnionId`), because the desk draws its own members, not a centre. For the room, PR 2 changes the one function to take the set of alliances to read: the desk passes every tracked alliance but its own, as today; the room passes the accepted alliances of that room, the viewer's own included. There is no second copy of the query, so the room shows exactly what each member alliance already sees of the others on its own desk, and no more. Centres are never stored.
    - **Also shared:** each alliance's own drawn areas and city picks (decisions 5 and 6).
    - **Only to the viewer's own alliance:** its own members' last known places, as on the desk map (`nowMembers`, D163 amendment 2026-11-30g). They are drawn only in that alliance's own view, never sent to another alliance, and never exported. Showing them is a toggle, off at first.
    - **Never:** option B (any other alliance's individual bases), any other alliance's member name, uid or place, a search, a history or a time slider. All six personas block B.
@@ -83,7 +91,7 @@ The panel saw no player data. Two follow-up questions were put back to two perso
 - **Not kept.** Centres and places are read when the room is opened, never stored with a room, and have no history or time slider.
 - **Never sent.** Rooms, areas, picks, centres and places never go to logs, `run_logs`, analytics or session replay (the room is inside `ph-no-capture`; events carry actions and counts only), AI or translation requests, Discord posts or a shared cache. Errors leave as codes through `privately`.
 - **Export.** The room's PNG holds only drawn areas, the city split, tags and landmarks: no centre, no place, no name.
-- **Kept for.** An alliance's areas and picks are deleted when it leaves or is removed. A room and everything in it is deleted 30 days after its last change, or when its last alliance leaves. A room is not in any alliance's download (D125), because it holds other alliances' plans; each alliance's own areas and picks are.
+- **Kept for.** An alliance's areas and picks are deleted when it leaves or is removed. A workspace deleted under D125 counts as its alliance leaving: its membership, votes, areas and picks go, and the room goes on for the others. A room and everything in it is deleted 30 days after its last change, or when its last alliance leaves. A change is an alliance accepting, leaving or being removed, or an area or pick saved or deleted; an invite or a vote is not. A room is not in any alliance's download (D125), because it holds other alliances' plans; each alliance's own areas and picks are.
 
 ### Research (official sources, read 2026-12-05)
 
@@ -111,20 +119,23 @@ The panel saw no player data. Two follow-up questions were put back to two perso
      - one migration: rooms; room alliances with their state (invited, accepted, left), who invited whom and when; and removal votes;
      - `lib/private/war-room.ts` with the access rule (the viewer's alliance has accepted the room);
      - `/w/[slug]/war-room`: list, create, invite from the tracked alliances of the server, accept, decline, leave, and vote to remove;
-     - the cap of 10;
+     - the cap of 10 (accepted alliances and pending invites together);
+     - the removal vote rules of decision 2, and their 7-day expiry;
+     - deletion of a deleted workspace's rows from the room (it counts as leaving);
+     - the daily purge of a room 30 days after its last change, as defined in the amendment (the flag may go on once PR 1 is merged);
      - the members' board line;
      - the flag;
      - the D163 amendment above, appended;
      - the glossary term "war room".
-   - **Tests, one per rule:** a non-member alliance gets 404; an invited alliance that has not accepted sees only the invite; leaving removes access at once; removal needs a majority of the others; the creator cannot remove alone; the 11th invite is refused; another workspace's slug gets 404.
+   - **Tests, one per rule:** a non-member alliance gets 404; an invited alliance that has not accepted sees only the invite; leaving removes access at once; removal needs more than half of the other accepted alliances and a pending invite does not vote; a two-alliance room cannot remove; a vote expires after 7 days; the creator cannot remove alone; the 11th invite is refused; a deleted workspace leaves the room and the others keep it; the purge; another workspace's slug gets 404.
    - **Screenshots:** list, invite and accept at 360 and 1280, light and dark; the board line at 360.
 2. **The room's map.**
    - **Scope:**
      - the planner's sheet (castle, turrets, mud, 86 cities at true scale; the A2 engraved style, `MapExpand`);
-     - the accepted alliances' centres through `mapClusters`, filtered to the room;
+     - the accepted alliances' centres, the viewer's own included, through `mapClusters` changed to read a given set of alliances (the desk's call unchanged);
      - the own members toggle (off at first) through `nowMembers`;
      - the labels of the amendment, always on screen at 360 px.
-   - **Tests:** the room read never returns a non-accepted alliance or another alliance's member field (a privacy guard like `test-privacy-guards`); own members only for the own alliance.
+   - **Tests:** the room read never returns a non-accepted alliance or another alliance's member field (a privacy guard like `test-privacy-guards`); the viewer's own alliance has a centre in the room; the desk's read returns what it did before; own members only for the own alliance.
    - **Screenshots:** the map at 360, 390 and 1280, light and dark. Then the review gate in COMMON.md: designer, game designer, game artist, user persona and adversarial reviewer, against the map brief.
 3. **City split.**
    - **Scope:**
@@ -132,8 +143,8 @@ The panel saw no player data. Two follow-up questions were put back to two perso
      - flags for the 6 limit, Lv1 first, and borders where measured;
      - no ranking;
      - attribution;
-     - retention: a daily purge 30 days after a room's last change, plus deletion on leave or remove.
-   - **Tests:** contested when two pick one city; each flag; one alliance cannot change another's pick; the purge; leaving deletes the leaver's picks.
+     - deletion on leave or remove.
+   - **Tests:** contested when two pick one city; each flag; one alliance cannot change another's pick; leaving deletes the leaver's picks.
    - **Screenshots:** a contested city and the flags at 360 and 1280.
 4. **Drawn areas.**
    - **Scope:**

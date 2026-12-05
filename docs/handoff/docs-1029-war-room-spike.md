@@ -32,6 +32,15 @@
 - **The allied war lead changed position after a follow-up.** It first asked for a vote of all alliances before a new one joins. It accepted no vote, on two conditions: invites visible to all, and no creator powers. Removal by majority meets both conditions and the other personas' wish to remove a spy.
 - The owner is not asked anything: the panel agrees on all five questions.
 
+## Note 2026-12-05, after /pr-review of PR 1255
+Fixes to D187 (not yet merged, edited in place):
+- Centres: `mapClusters` leaves out the caller's own alliance. PR 2 now changes that one function to read a given set of alliances; the room passes its accepted alliances, own included, and the desk's call stays as it is. Centres are still never stored.
+- Retention: a deleted workspace counts as its alliance leaving. Its rows go and the room survives for the others. "Last change" is defined (accept, leave, removal, area or pick saved or deleted; not an invite or a vote), and the daily purge moves from PR 3 into PR 1.
+- Removal vote: only accepted alliances other than the target vote; pending invites do not vote but count toward the cap of 10; a vote ends after 7 days; a vote by an alliance that leaves is cleared; in a two-alliance room nobody can remove, either leaves.
+- Options A, B and C are defined before the verdict table.
+- Wording: the "3-to-1 split" and "three personas" now match the table (two wanted host removal, one refused creator power, three did not say). The cap of 10 is the example limit of one hosted Pathfinder, as in the research.
+- Panel consistency: the claim "the panel agrees on all five questions" is kept, but only the allied war lead's condition was tested against the vote rule. The two personas who wanted host removal were not asked again, and the 7-day expiry and two-alliance rule were not put to any persona. No verdict in the table changed.
+
 ## Verified
 - `pnpm check` on the final commit (through `heavy.sh`): see the orchestrator report for the result.
 - Sources were read on 2026-12-05. The game's terms were read only; nothing came from the game client or its traffic.
