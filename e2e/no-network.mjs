@@ -61,7 +61,7 @@ const STUB = process.env.E2E_STUB_URL;
 if (STUB) {
   const TO_STUB = [
     ["https://api.groq.com/", `${STUB}/groq/`],
-    ["https://discord.com/api/webhooks/", `${STUB}/discord/webhooks/`],
+    ["https://discord.com/api/v10/webhooks/", `${STUB}/discord/v10/webhooks/`],
   ];
   const send = globalThis.fetch;
   const { Request } = globalThis;

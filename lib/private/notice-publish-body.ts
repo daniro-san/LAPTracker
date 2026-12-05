@@ -1,5 +1,6 @@
 // One webhook post's body for "Publish to Discord" (D102): JSON, or with the notice's picture (D119) the
 // multipart form Discord's webhook takes. Apart from notice-publish.ts for its size.
+import type { DiscordInit } from "../http-discord";
 
 /** A notice's picture as Discord receives it (D119): a file beside the first message. */
 export interface PostedPicture {
@@ -17,7 +18,7 @@ const EXTENSION: Record<string, string> = {
  * The request's body: JSON, or with a picture `payload_json` beside `files[0]`, the embed's image pointing at
  * the attachment.
  */
-export function bodyOf(payload: object, picture: PostedPicture | null): RequestInit {
+export function bodyOf(payload: object, picture: PostedPicture | null): DiscordInit {
   if (!picture) {
     return { headers: { "content-type": "application/json" }, body: JSON.stringify(payload) };
   }

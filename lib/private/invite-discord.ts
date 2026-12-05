@@ -5,6 +5,7 @@
 import { z } from "zod";
 
 import type { Env } from "../env";
+import { discordApi, type DiscordInit } from "../http-discord";
 import type { InviteGuild } from "../schema-invites";
 import { privateLog } from "./log";
 
@@ -16,17 +17,13 @@ const MAX_GUILDS = 200;
 
 type BotEnv = Pick<Env, "DISCORD_API_BASE_URL" | "DISCORD_BOT_TOKEN">;
 
-/** A permission bit set: a decimal string (API v8+, and v6's `permissions_new`) or a number (v6's `permissions`). */
-const bitsSchema = z.union([z.string().regex(/^\d+$/), z.number().int().nonnegative()]);
-
-// The unversioned API answers in v6's shape, where `permissions` is a number and the full set is the string
-// `permissions_new`. Both shapes are read, so no server is skipped for its version (issue 1063, 2026-12-01).
+// API v10's partial guild: `permissions` is the account's permission bit set as decimal text (issue 1248; v6's
+// number and `permissions_new` are gone since v8).
 const guildSchema = z.object({
   id: z.string().regex(/^\d{17,20}$/),
   name: z.string(),
   owner: z.boolean().optional(),
-  permissions: bitsSchema.optional(),
-  permissions_new: z.string().regex(/^\d+$/).optional(),
+  permissions: z.string().regex(/^\d+$/).optional(),
 });
 
 /**
@@ -44,7 +41,7 @@ export function manageable(body: unknown): InviteGuild[] | null {
   }
   return guilds
     .filter((g) => {
-      const bits = BigInt(g.permissions_new ?? g.permissions ?? "0");
+      const bits = BigInt(g.permissions ?? "0");
       return g.owner === true || (bits & (ADMINISTRATOR | MANAGE_GUILD)) !== 0n;
     })
     .slice(0, MAX_GUILDS)
@@ -67,10 +64,8 @@ const roleSchema = z.object({
   managed: z.boolean().optional(),
 });
 
-const base = (env: BotEnv) => env.DISCORD_API_BASE_URL.replace(/\/$/, "");
-
-function bot(env: BotEnv, doFetch: typeof fetch, path: string, init: RequestInit = {}) {
-  return doFetch(`${base(env)}${path}`, {
+function bot(env: BotEnv, doFetch: typeof fetch, path: string, init: DiscordInit = {}) {
+  return discordApi(doFetch, env.DISCORD_API_BASE_URL, path, {
     ...init,
     headers: {
       authorization: `Bot ${env.DISCORD_BOT_TOKEN}`,

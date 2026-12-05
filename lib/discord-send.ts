@@ -1,5 +1,8 @@
 // The Discord webhook transport (D31): post a message and keep its id, or edit the one we posted.
 // The webhook URL is a secret: never log it, never put it in an error (a fetch error can carry it).
+// lib/http-discord sends each request on API v10 with Discord's User-Agent (issue 1248).
+import { discordWebhook, type DiscordInit } from "./http-discord";
+
 const SEND_TIMEOUT_MS = 5_000;
 
 /** A file sent with the message (D58): `files[0]` beside `payload_json`, as Discord's upload expects. */
@@ -9,7 +12,7 @@ export interface Attachment {
 }
 
 /** A new body per request: the 404 re-post sends the same message again. */
-function encode(body: object, file?: Attachment): RequestInit {
+function encode(body: object, file?: Attachment): DiscordInit {
   if (!file) {
     return { headers: { "content-type": "application/json" }, body: JSON.stringify(body) };
   }
@@ -23,12 +26,13 @@ function encode(body: object, file?: Attachment): RequestInit {
 async function call(
   fetchFn: typeof fetch,
   method: "POST" | "PATCH",
-  url: string,
+  webhook: string,
+  rest: string,
   body: object,
   file?: Attachment,
 ) {
   try {
-    return await fetchFn(url, {
+    return await discordWebhook(fetchFn, webhook, rest, {
       method,
       ...encode(body, file),
       signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
@@ -39,7 +43,7 @@ async function call(
 }
 
 async function post(fetchFn: typeof fetch, webhook: string, body: object, file?: Attachment) {
-  const res = await call(fetchFn, "POST", `${webhook}?wait=true`, body, file);
+  const res = await call(fetchFn, "POST", webhook, "?wait=true", body, file);
   if (!res?.ok) {
     console.error("notify.failed", { http_status: res?.status ?? null });
     return null;
@@ -67,7 +71,8 @@ export async function sendOrEdit(
   const res = await call(
     fetchFn,
     "PATCH",
-    `${webhook}/messages/${encodeURIComponent(messageId)}`,
+    webhook,
+    `/messages/${encodeURIComponent(messageId)}`,
     body,
     file,
   );
@@ -90,8 +95,8 @@ export async function editOnly(
   threadId?: string | null,
 ): Promise<"ok" | "gone" | "failed"> {
   const thread = threadId ? `?thread_id=${encodeURIComponent(threadId)}` : "";
-  const url = `${webhook}/messages/${encodeURIComponent(messageId)}${thread}`;
-  const res = await call(fetchFn, "PATCH", url, body);
+  const rest = `/messages/${encodeURIComponent(messageId)}${thread}`;
+  const res = await call(fetchFn, "PATCH", webhook, rest, body);
   if (res?.ok) return "ok";
   return res?.status === 404 ? "gone" : "failed";
 }

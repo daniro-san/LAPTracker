@@ -128,6 +128,15 @@ export function memoryImageCache(): ImageCache & { keys: () => string[] } {
   };
 }
 
+/** Issue 1248: a webhook asked off API v10, or without Discord's User-Agent, which this stand-in refuses. */
+function offV10(url: string, init: RequestInit | undefined): boolean {
+  if (!/^https:\/\/discord\.com\/api\/(v\d+\/)?webhooks\//.test(url)) return false;
+  const agent = (init?.headers as Record<string, string> | undefined)?.["user-agent"] ?? "";
+  return (
+    !url.startsWith("https://discord.com/api/v10/webhooks/") || !agent.startsWith("DiscordBot (")
+  );
+}
+
 export function testContext(db: Db, env = TEST_ENV) {
   const clock = { now: T0 };
   /** `file`: the name of the picture sent with the message (D58), as multipart `files[0]`. */
@@ -143,7 +152,9 @@ export function testContext(db: Db, env = TEST_ENV) {
     v1,
     internal: fakeInternal(),
     fetch: async (input, init) => {
-      const [url = "", query] = String(input).split("?");
+      if (offV10(String(input), init)) return new Response(null, { status: 400 });
+      // `url`: the webhook as configured, so tests compare it with the env's.
+      const [url = "", query] = String(input).replace("/api/v10/", "/api/").split("?");
       const sent = { url, ...readMessage(init?.body) };
       if (init?.method === "PATCH") {
         const [hook = "", messageId = ""] = url.split("/messages/");

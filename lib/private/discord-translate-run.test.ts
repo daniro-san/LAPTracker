@@ -37,7 +37,7 @@ function discordStub(thread: Response, threadPosts = Infinity) {
   const calls: { method: string; path: string; bot: boolean; body: Record<string, unknown> }[] = [];
   let posted = 0;
   const fetcher: typeof fetch = async (url, init) => {
-    const path = String(url).replace("https://discord.test/api", "");
+    const path = String(url).replace("https://discord.test/api/v10", "");
     const bot = new Headers(init?.headers).get("authorization")?.startsWith("Bot ") ?? false;
     calls.push({ method: init?.method ?? "GET", path, bot, body: JSON.parse(String(init?.body)) });
     if (path.endsWith("/threads")) return thread.clone();

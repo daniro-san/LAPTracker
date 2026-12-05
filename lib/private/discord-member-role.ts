@@ -7,6 +7,7 @@ import { z } from "zod";
 
 import type { Db } from "../db";
 import type { Env } from "../env";
+import { discordApi } from "../http-discord";
 import { recordFailure } from "../repo/auth-attempts";
 import { discordState, saveMemberRole } from "../repo/workspace-discord";
 import { findWorkspaceBySlug } from "../repo/workspaces";
@@ -32,24 +33,18 @@ const bits = z
   .string()
   .regex(/^\d+$/)
   .transform((text) => BigInt(text));
-const roleFields = {
+/**
+ * A role as API v10 sends it: all its permission bits as text. A number is never read: v6's left out the
+ * newer permissions, and JSON rounds one past 2^53, so either could make a powerful role look safe (issues
+ * 976, 989); a role that comes without text is not offered.
+ */
+const roleSchema = z.object({
   id: z.string(),
   name: z.string(),
   position: z.number(),
   managed: z.boolean().optional(),
-};
-/**
- * All the role's permission bits, as text: `permissions_new` when Discord sends it (API v6 and v7, whose
- * `permissions` is a number that stops at bit 30), else `permissions` as text (v8 and above). A number alone is
- * never read: it leaves out the newer permissions, and JSON rounds one past 2^53, so either could make a
- * powerful role look safe (issues 976, 989).
- */
-const roleSchema = z.union([
-  z
-    .object({ ...roleFields, permissions_new: bits })
-    .transform(({ permissions_new, ...role }) => ({ ...role, permissions: permissions_new })),
-  z.object({ ...roleFields, permissions: bits }),
-]);
+  permissions: bits,
+});
 type DiscordRole = z.infer<typeof roleSchema>;
 
 const ADMINISTRATOR = 1n << 3n;
@@ -135,12 +130,6 @@ export type RolesRefusal =
 export type RolesResult =
   { ok: true; roles: Role[]; hidden: HiddenRoles } | { ok: false; code: RolesRefusal };
 
-/**
- * These calls' address, always on API v10, instead of any version the configured base ends with. Discord
- * answers an address with no version as v6, which sends permissions as numbers (issue 976).
- */
-const base = (env: RoleEnv) => `${env.DISCORD_API_BASE_URL.replace(/(\/v\d+)?\/?$/, "")}/v10`;
-
 /** Discord's "Unknown guild" and "Missing access": the only refusals that are about the server. */
 const NO_SERVER: unknown[] = [10004, 50001];
 
@@ -204,12 +193,10 @@ function sortRoles(
 }
 
 function botGet(deps: RoleDeps, path: string) {
-  return deps
-    .fetch(`${base(deps.env)}${path}`, {
-      headers: { authorization: `Bot ${deps.env.DISCORD_BOT_TOKEN}` },
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    })
-    .catch(() => null);
+  return discordApi(deps.fetch, deps.env.DISCORD_API_BASE_URL, path, {
+    headers: { authorization: `Bot ${deps.env.DISCORD_BOT_TOKEN}` },
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  }).catch(() => null);
 }
 
 /**
@@ -315,12 +302,11 @@ export async function giveMemberRole(
   userId: string,
   role: string,
 ): Promise<"given" | "failed"> {
-  const res = await deps
-    .fetch(`${base(deps.env)}/guilds/${guildId}/members/${userId}/roles/${role}`, {
-      method: "PUT",
-      headers: { authorization: `Bot ${deps.env.DISCORD_BOT_TOKEN}` },
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    })
-    .catch(() => null);
+  const path = `/guilds/${guildId}/members/${userId}/roles/${role}`;
+  const res = await discordApi(deps.fetch, deps.env.DISCORD_API_BASE_URL, path, {
+    method: "PUT",
+    headers: { authorization: `Bot ${deps.env.DISCORD_BOT_TOKEN}` },
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  }).catch(() => null);
   return res?.ok ? "given" : "failed";
 }

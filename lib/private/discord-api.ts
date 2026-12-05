@@ -1,6 +1,7 @@
 // Discord's interaction numbers, the permission bits read here, and the calls that edit an interaction's own
 // message and post one after it: shared by the screenshot import (D96), the Translate commands (D101) and
-// `/kills` and `/player` (D169).
+// `/kills` and `/player` (D169), on API v10 through lib/http-discord (issue 1248).
+import { discordApi } from "../http-discord";
 
 /** Interaction types. */
 export const PING = 1;
@@ -31,6 +32,23 @@ export interface Webhook {
 
 const TIMEOUT_MS = 10_000;
 
+/** The interaction's webhook, `rest` after it, with `message` as JSON and mentions off; null on a network error or timeout. */
+function toWebhook(
+  fetcher: typeof fetch,
+  discordBase: string,
+  { applicationId, token }: Webhook,
+  rest: string,
+  method: "PATCH" | "POST",
+  message: object,
+): Promise<Response | null> {
+  return discordApi(fetcher, discordBase, `/webhooks/${applicationId}/${token}${rest}`, {
+    method,
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ ...message, allowed_mentions: { parse: [] } }),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  }).catch(() => null);
+}
+
 /** Edits the interaction's first answer with `message`, mentions off; null on a network error or timeout. */
 export function editOriginal(
   fetcher: typeof fetch,
@@ -38,27 +56,15 @@ export function editOriginal(
   webhook: Webhook,
   message: object,
 ): Promise<Response | null> {
-  const { applicationId, token } = webhook;
-  const url = `${discordBase.replace(/\/$/, "")}/webhooks/${applicationId}/${token}/messages/@original`;
-  return fetcher(url, {
-    method: "PATCH",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ ...message, allowed_mentions: { parse: [] } }),
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-  }).catch(() => null);
+  return toWebhook(fetcher, discordBase, webhook, "/messages/@original", "PATCH", message);
 }
 
 /** Posts a message (everyone in the channel sees it, unless its `flags` are EPHEMERAL), mentions off; null on a network error or timeout. */
 export function followUp(
   fetcher: typeof fetch,
   discordBase: string,
-  { applicationId, token }: Webhook,
+  webhook: Webhook,
   message: object,
 ): Promise<Response | null> {
-  return fetcher(`${discordBase.replace(/\/$/, "")}/webhooks/${applicationId}/${token}`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ ...message, allowed_mentions: { parse: [] } }),
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-  }).catch(() => null);
+  return toWebhook(fetcher, discordBase, webhook, "", "POST", message);
 }

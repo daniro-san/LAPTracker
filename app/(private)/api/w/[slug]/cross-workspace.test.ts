@@ -273,7 +273,7 @@ describe("Alpha's officer naming Bravo's records (issue 471)", () => {
     const checked = await call(two, "discord", { body: { action: "check" } });
     expect([checked.status, checked.json.code]).toEqual([409, "bot_missing"]);
     expect(asked.filter((u) => u.includes("/guilds/"))).toEqual([
-      `${ctx.env.DISCORD_API_BASE_URL}/guilds/${ALPHA}`,
+      `https://discord.com/api/v10/guilds/${ALPHA}`,
     ]);
     expect(await ownedRows(db, b.workspace)).toEqual(before);
   });

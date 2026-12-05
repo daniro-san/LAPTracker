@@ -4,10 +4,12 @@
 //   site's own key (LAP_API_KEY) gets no answer, as before the stub;
 // - POST /groq/openai/v1/chat/completions: Translate (D81), each word of the text written backwards, so the
 //   untranslated guard sees none of the source's words;
-// - POST /discord/webhooks/<id>/<token>: a notice posted to Discord (D102);
+// - POST /discord/v10/webhooks/<id>/<token>: a notice posted to Discord (D102);
 // - Discord's sign-in at DISCORD_API_BASE_URL (issue 1063): GET /discord/oauth2/authorize, a page that stands
-//   in for the hand-off to the Discord app, then POST /discord/oauth2/token, GET /discord/users/@me and GET
-//   /discord/users/@me/guilds, one invented account that owns one server.
+//   in for the hand-off to the Discord app, then POST /discord/v10/oauth2/token, GET /discord/v10/users/@me and
+//   GET /discord/v10/users/@me/guilds, one invented account that owns one server.
+// Like Discord on API v10 (issue 1248), the API routes answer only a request on /v10 with a `DiscordBot (`
+// User-Agent; the authorize page is a page and needs neither.
 // e2e/no-network.mjs sends Groq's and Discord's webhook URLs here. GET /__stub/received lists what was
 // answered, for the specs. A POST to the last two whose body is neither JSON nor a multipart post with a
 // `payload_json` part gets 400. Any other request gets no answer: its body is read, then the socket is closed,
@@ -22,7 +24,7 @@ import { URL } from "node:url";
 const port = Number(process.argv[2]);
 const QUOTA = readFileSync("fixtures/v1-20261116T105019Z/quota-before.json", "utf8");
 const SITE_KEY = `Bearer ${process.env.LAP_API_KEY}`;
-const WEBHOOK = /^\/discord\/webhooks\/\d+\/[\w-]+$/;
+const WEBHOOK = /^\/discord\/v10\/webhooks\/\d+\/[\w-]+$/;
 /** The invented Discord account and its one server (issue 1063); e2e/invite.spec.ts reads their names. */
 const E2E_DISCORD = {
   user: { id: "700000000000000901", username: "e2e-founder", global_name: "E2E Founder" },
@@ -31,9 +33,9 @@ const E2E_DISCORD = {
 /** The authorize page is a page (a string); the rest are JSON. */
 const SIGN_IN = {
   "GET /discord/oauth2/authorize": "<p>Opening the Discord app…</p>",
-  "POST /discord/oauth2/token": { access_token: "e2e-bearer", token_type: "Bearer" },
-  "GET /discord/users/@me": E2E_DISCORD.user,
-  "GET /discord/users/@me/guilds": [E2E_DISCORD.guild],
+  "POST /discord/v10/oauth2/token": { access_token: "e2e-bearer", token_type: "Bearer" },
+  "GET /discord/v10/users/@me": E2E_DISCORD.user,
+  "GET /discord/v10/users/@me/guilds": [E2E_DISCORD.guild],
 };
 
 /**
@@ -93,6 +95,16 @@ async function answer(req, res) {
       choices: [{ finish_reason: "stop", message: { role: "assistant", content: text } }],
       usage: { prompt_tokens: 1, completion_tokens: 1 },
     });
+  }
+  if (pathname.startsWith("/discord/")) return answerDiscord(req, res, { pathname, raw, record });
+  req.socket.destroy();
+}
+
+/** Discord's sign-in and webhooks; on /v10, only with Discord's User-Agent (issue 1248). Else no answer. */
+async function answerDiscord(req, res, { pathname, raw, record }) {
+  const agent = req.headers["user-agent"] ?? "";
+  if (pathname.startsWith("/discord/v10/") && !agent.startsWith("DiscordBot (")) {
+    return req.socket.destroy();
   }
   const signIn = SIGN_IN[`${req.method} ${pathname}`];
   if (signIn) {

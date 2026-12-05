@@ -9,6 +9,7 @@ import { z } from "zod";
 import type { AppContext } from "../app-context";
 import type { Db } from "../db";
 import type { Env } from "../env";
+import { discordApi } from "../http-discord";
 import { recordFailure } from "../repo/auth-attempts";
 import { webhookLook } from "../repo/workspace-branding";
 import {
@@ -161,10 +162,14 @@ type Deps = { env: Secret & Pick<Env, "DISCORD_API_BASE_URL">; fetch: typeof fet
 /** Discord's answer about a webhook: its server, or why there is none. Posts nothing. */
 async function webhookGuild(deps: Deps, url: string): Promise<string | "refused" | "unreachable"> {
   const [, id, token] = WEBHOOK_URL.exec(url) ?? [];
-  const base = deps.env.DISCORD_API_BASE_URL.replace(/\/$/, "");
-  const res = await deps
-    .fetch(`${base}/webhooks/${id}/${token}`, { signal: AbortSignal.timeout(TIMEOUT_MS) })
-    .catch(() => null);
+  const res = await discordApi(
+    deps.fetch,
+    deps.env.DISCORD_API_BASE_URL,
+    `/webhooks/${id}/${token}`,
+    {
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    },
+  ).catch(() => null);
   if (res && [401, 403, 404].includes(res.status)) return "refused";
   const body = res?.ok ? ((await res.json().catch(() => null)) as { guild_id?: unknown }) : null;
   return typeof body?.guild_id === "string" ? body.guild_id : "unreachable";

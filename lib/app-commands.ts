@@ -8,6 +8,7 @@
 import { z } from "zod";
 
 import type { Env } from "./env";
+import { discordApi, type DiscordInit } from "./http-discord";
 import type { Feature } from "./workspace-features";
 
 export const IMPORT_COMMAND = { name: "Send to LAPTracker", type: 3 } as const;
@@ -147,7 +148,7 @@ export type RegisterResult =
   | { ok: false; code: "discord_token"; status: number }
   | { ok: true; guilds: { guildId: string; status: number }[] };
 
-type Send = (path: string, init: RequestInit) => Promise<Response | null>;
+type Send = (path: string, init: DiscordInit) => Promise<Response | null>;
 
 const tokenSchema = z.object({ access_token: z.string().min(1) });
 
@@ -186,11 +187,11 @@ export async function registerAppCommands(
   const id = env.DISCORD_CLIENT_ID;
   const secret = env.DISCORD_CLIENT_SECRET;
   if (!id || !secret) return { ok: false, code: "no_credentials" };
-  const base = env.DISCORD_API_BASE_URL.replace(/\/$/, "");
   const send: Send = (path, init) =>
-    fetcher(`${base}${path}`, { ...init, signal: AbortSignal.timeout(TIMEOUT_MS) }).catch(
-      () => null,
-    );
+    discordApi(fetcher, env.DISCORD_API_BASE_URL, path, {
+      ...init,
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    }).catch(() => null);
 
   const token = await clientToken(send, id, secret);
   if ("status" in token) return { ok: false, code: "discord_token", status: token.status };

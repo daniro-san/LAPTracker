@@ -17,7 +17,7 @@ import { createSession, SESSION_COOKIE } from "@/lib/private/session";
 import { workspaces, workspaceUsers } from "@/lib/schema";
 import { workspaceWebhooks } from "@/lib/schema-discord";
 import { noticePictures, noticePublishes } from "@/lib/schema-notices";
-import { HOOK_SECRET, saveHook } from "@/lib/shield-post.test-helpers";
+import { asked, HOOK_SECRET, saveHook } from "@/lib/shield-post.test-helpers";
 
 const holder = vi.hoisted(() => ({ ctx: null as AppContext | null }));
 vi.mock("@/lib/app-context", async (original) => ({
@@ -149,7 +149,7 @@ describe("POST /api/w/[slug]/notices/publish", () => {
     expect(first.status).toBe(200);
     expect(first.json).toMatchObject({ audience: "members", languages: ["en", "fr"] });
     expect(sent).toHaveLength(1);
-    expect(sent[0]?.url).toBe(`${HOOK}members?wait=true`);
+    expect(sent[0]?.url).toBe(`${asked(HOOK)}members?wait=true`);
     expect(sent[0]?.body.allowed_mentions).toEqual({ parse: [] });
     expect(String(sent[0]?.body.content)).toContain("**Garden rota**");
     expect(String(sent[0]?.body.content)).toContain("\\*roses\\* @\u200beveryone");
@@ -187,7 +187,7 @@ describe("POST /api/w/[slug]/notices/publish", () => {
   it("posts a leadership notice to the leaders' channel", async () => {
     const token = await officer();
     await publish(token, await notice(token, false));
-    expect(sent.map((s) => s.url)).toEqual([`${HOOK}leaders?wait=true`]);
+    expect(sent.map((s) => s.url)).toEqual([`${asked(HOOK)}leaders?wait=true`]);
   });
 
   it("opens a forum post named after the notice and puts the rest inside it", async () => {
@@ -204,8 +204,8 @@ describe("POST /api/w/[slug]/notices/publish", () => {
     });
     expect((await publish(token, id.json.id as number)).status).toBe(200);
     expect(sent.map((s) => s.url)).toEqual([
-      `${HOOK}members?wait=true`,
-      `${HOOK}members?wait=true&thread_id=900`,
+      `${asked(HOOK)}members?wait=true`,
+      `${asked(HOOK)}members?wait=true&thread_id=900`,
     ]);
     expect(sent[0]?.body.thread_name).toBe("Garden rota");
     expect(sent[1]?.body.thread_name).toBeUndefined();

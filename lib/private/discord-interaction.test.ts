@@ -111,7 +111,7 @@ describe("the deferred flow", () => {
     expect(calls[0]).toEqual({ url: CDN, method: "GET" });
     const edit = calls.find((c) => c.method === "PATCH");
     expect(edit?.url).toBe(
-      "https://discord.test/api/webhooks/900/interaction-token/messages/@original",
+      "https://discord.test/api/v10/webhooks/900/interaction-token/messages/@original",
     );
     const [draft] = await db.select().from(screenshotDrafts);
     expect(JSON.parse(edit?.body ?? "{}").content).toBe(

@@ -6,6 +6,7 @@
 // can ping anyone.
 import { ChatError, type ChatModel } from "../ai/groq";
 import { translateText, type WritingLanguage } from "../ai/notice-writing";
+import { discordApi } from "../http-discord";
 import { fill } from "../words";
 import {
   WORKSPACE_DICTIONARIES,
@@ -66,17 +67,15 @@ const noThread = (refused: number): ThreadResult => ({ sent: null, refused });
 
 /** One call to Discord; the response, or null on a network error or timeout. */
 function discord(deps: TranslationDeps, path: string, body: unknown, bot = false) {
-  return deps
-    .fetch(`${deps.discordBase.replace(/\/$/, "")}${path}`, {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        ...(bot && { authorization: `Bot ${deps.botToken}` }),
-      },
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    })
-    .catch(() => null);
+  return discordApi(deps.fetch, deps.discordBase, path, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      ...(bot && { authorization: `Bot ${deps.botToken}` }),
+    },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  }).catch(() => null);
 }
 
 /** Edits the asker's own message (the private reply or the picker). */

@@ -157,18 +157,6 @@ describe("Choose a role (issue 976)", () => {
     expect(await db.select().from(workspaceDiscord)).toEqual([]);
   });
 
-  it("reads permissions_new, which API v6 and v7 send beside a number cut at bit 30 (issue 989)", async () => {
-    const timeout = permissionsOf([40]);
-    const v6 = { ...helpers, permissions: Number(timeout) & 0x7fffffff, permissions_new: timeout };
-    answerRoles([everyone, member, bot, v6]);
-    expect((await choose()).body).toEqual({
-      roles: [offered],
-      hidden: { ...NOTHING_HIDDEN, powerful: ["Helpers"] },
-    });
-    answerRoles([everyone, bot, { ...v6, permissions_new: permissionsOf(ORDINARY_BITS) }]);
-    expect((await choose()).body).toMatchObject({ roles: [{ id: HELPERS, name: "Helpers" }] });
-  });
-
   it("says why roles are not listed, with the names of only the roles to change", async () => {
     answerRoles([everyone, member, helpers, officers, someApp, bot, top]);
     const hidden = { above: true, powerful: ["Helpers"], leadership: true, managed: true };
