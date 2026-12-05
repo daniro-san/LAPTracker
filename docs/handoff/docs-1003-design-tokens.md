@@ -44,7 +44,12 @@
   - It found no false statement against the code.
   - It confirmed that `.claude/agents/translator.md` still finds `## Voice`, unchanged, and that `.claude/skills/hand-drawn-svg/SKILL.md` still finds "Ornament budget".
   - It listed eight rules the trim had dropped (stat-card failed After, server-pulse 3:1 and bar meanings, header short wordmark, primary button solid face, "Last update failed", Mark pair height, four tabs wrapping, two file paths). All eight are restored.
-- `pnpm vitest related --run lib/brand/tokens.test.ts lib/brand/tokens.css docs/DESIGN.md` and `pnpm check`: see the report. Both ran through `heavy.sh`.
+- `pnpm vitest related --run lib/brand/tokens.test.ts lib/brand/tokens.css docs/DESIGN.md` (through `heavy.sh`): exit 0, 2 of 2 passed.
+- `pnpm check` (through `heavy.sh`): exit 1.
+  - Prettier, ESLint and tsc passed.
+  - Vitest: 4,074 passed, 3 failed, all in `lib/late-run-limit.test.ts` ("a retry or a forced run in an event with several windows").
+  - The same 3 fail on a clean origin/dev (06afa2c8) worktree, so the failure was already there and has nothing to do with this change.
+  - Because vitest failed, the chain stopped. I ran its last two steps directly: `scripts/check-drift.ts` exit 0, `scripts/i18n-check.ts` exit 0.
 
 ## Docs corrected (Docs stay true)
 
@@ -64,6 +69,7 @@
 
 ## Next
 
+- Fix `lib/late-run-limit.test.ts`: it fails 3 tests on dev as of 2026-12-05.
 - Follow-ups: the margin question above; the `globals.css:505` comment; `preview.py` reading `tokens.css`; the "only shadow" wording against the other users of `--sheet-shadow`.
 
 What was missing from the task prompt? Nothing. The issue's own checklist (keep-list of sections, translator and hand-drawn-svg citations, one design-persona check) filled the rest.
