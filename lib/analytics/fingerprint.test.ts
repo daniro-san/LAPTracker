@@ -44,11 +44,24 @@ describe("exception fingerprint (issue 978)", () => {
 
   it("gives two different page-document errors two fingerprints", () => {
     const base = sentFingerprint(raw(`${HOST}/`));
-    const message = sentFingerprint(
-      raw(`${HOST}/`, (entry) => (entry.value = "null is not an object (evaluating 'a.b')")),
-    );
-    const line = sentFingerprint(raw(`${HOST}/`, (_, frame) => (frame.lineno = 2)));
-    expect(new Set([base, message, line]).size).toBe(3);
+    const message = sentFingerprint(raw(`${HOST}/`, (entry) => (entry.value = "a is not defined")));
+    const fn = sentFingerprint(raw(`${HOST}/`, (_, frame) => (frame.function = "eval code")));
+    expect(new Set([base, message, fn]).size).toBe(3);
+  });
+
+  it("gives two page-document errors of one type with unlisted messages two fingerprints, by their place (issue 979)", () => {
+    const unlisted = (value: string, colno: number) =>
+      sentFingerprint(
+        raw(`${HOST}/`, (entry, frame) => {
+          entry.value = value;
+          frame.colno = colno;
+        }),
+      );
+    const first = unlisted("Bramble went wrong", 16);
+    // The same error with another name in its message stays one issue; one elsewhere is a new one.
+    expect(unlisted("Oakheart went wrong", 16)).toBe(first);
+    expect(unlisted("something else failed", 210)).not.toBe(first);
+    expect(first).not.toMatch(/bramble|went|wrong/i);
   });
 
   it.each<[string, (entry: Entry, frame: Entry) => void]>([

@@ -26,6 +26,32 @@ export interface DownFlag {
   databaseDown: boolean;
 }
 
+// A QueryError's message (lib/query-errors.ts, D115): built and recognised from this one definition, so the
+// two cannot drift. Here, not in lib/query-errors.ts, which patches Drizzle and loads the schema when imported.
+const QUERY_FAILED = "Database query failed:";
+/** Drizzle's operations a QueryError names. */
+export const QUERY_OPERATIONS = ["select", "insert", "update", "delete"] as const;
+/** The operation of a query Drizzle says nothing about (a raw `execute`, a relational query). */
+export const UNNAMED_QUERY = "query";
+const QUERY_ERROR_MESSAGE = new RegExp(
+  `^${QUERY_FAILED} (?:${[...QUERY_OPERATIONS, UNNAMED_QUERY].join("|")})(?: [a-z][a-z_]{0,62}){0,40} ` +
+    `\\((?:[0-9A-Z]{5}|E[A-Z_]{2,20}|connection|no code)\\)$`,
+);
+
+/** A QueryError's message: its label (an operation and our tables), and its code or why it has none. */
+export function queryErrorMessage(label: string, code: string | undefined, down: boolean): string {
+  return `${QUERY_FAILED} ${label} (${code ?? (down ? "connection" : "no code")})`;
+}
+
+/** An error with a QueryError's `databaseDown` flag and a message of exactly its shape. */
+export function isQueryError(error: unknown): error is Error & DownFlag {
+  return (
+    error instanceof Error &&
+    typeof (error as Partial<DownFlag>).databaseDown === "boolean" &&
+    QUERY_ERROR_MESSAGE.test(error.message)
+  );
+}
+
 /** True when `error`, or an error it wraps (Drizzle wraps the driver's), says the database cannot be reached. */
 export function databaseDown(error: unknown): boolean {
   for (let e = error, depth = 0; depth < 5; depth++) {

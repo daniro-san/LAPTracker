@@ -69,7 +69,12 @@ describe("server events (D115)", () => {
   });
 
   it("carry codes, enums and counts only: an AI generation has no prompt or output; an error is PostHog's shape", () => {
+    // The build's chunk-id map names the page's chunk (see "server stack frames" below).
+    (globalThis as { _posthogChunkIds?: unknown })._posthogChunkIds = {
+      "Error\n    at /var/task/.next/server/app/page.js:1:1": "c-page",
+    };
     const [error, ai, command] = EVENTS.map(wireProperties);
+    delete (globalThis as { _posthogChunkIds?: unknown })._posthogChunkIds;
     expect(ai).toEqual({
       $process_person_profile: false,
       $lib: "laptracker-server",
@@ -96,18 +101,15 @@ describe("server events (D115)", () => {
           stacktrace: {
             type: "raw",
             frames: [
+              // Issue 979: another file keeps only its kind; no function name the engine did not write.
+              { platform: "node:javascript", function: "?", filename: "<other>", in_app: false },
               {
                 platform: "node:javascript",
-                function: "Page",
-                filename: "node:internal/x",
-                in_app: false,
-              },
-              {
-                platform: "node:javascript",
-                function: "render",
+                function: "?",
                 filename: "/var/task/.next/server/app/page.js",
                 lineno: 1,
                 colno: 2045,
+                chunk_id: "c-page",
                 in_app: true,
               },
             ],
@@ -115,6 +117,7 @@ describe("server events (D115)", () => {
         },
       ],
       $exception_level: "error",
+      error_source: "app",
       kind: "render",
       route: "/w/[slug]",
       section: "home",
@@ -220,5 +223,24 @@ describe("server stack frames in PostHog (D115, 2026-11-21)", () => {
     const others = frames.filter((f) => f.filename !== chunk);
     expect(others.length).toBeGreaterThan(0);
     for (const frame of others) expect(frame).not.toHaveProperty("chunk_id");
+  });
+
+  it("keep a place only for a frame in a chunk the map names: a message's frame-shaped line keeps none (issue 979)", () => {
+    // A message changed after its stack was read leaves its old lines in the stack, frame-shaped.
+    const stack =
+      "at /var/task/.next/server/app/Bramble Oak.js:1:1\nat /var/task/.next/server/Bramble.js:2:2";
+    const sent = wireProperties({
+      event: "$exception",
+      properties: {
+        name: "Error",
+        kind: "render",
+        route: "/",
+        message: "unknown error",
+        stack,
+        handled: false,
+      },
+    });
+    expect(JSON.stringify(sent)).not.toContain("Bramble");
+    expect(sent).toMatchObject({ error_source: "other" });
   });
 });

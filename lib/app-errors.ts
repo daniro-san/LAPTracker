@@ -56,7 +56,7 @@ export async function recordAppError(ctx: AppContext, entry: AppErrorEntry): Pro
   // Every error goes to PostHog, before the per-second gate below, which only spares the database.
   sendException(
     ctx,
-    { route: entry.route, kind: entry.kind, handled: entry.handled ?? false },
+    { route: entry.route, kind: entry.kind, handled: entry.handled ?? false, error: entry.error },
     detail,
     slug ? () => workspaceOf(ctx, slug) : undefined,
   );
